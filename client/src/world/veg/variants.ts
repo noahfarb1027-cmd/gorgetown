@@ -194,7 +194,7 @@ export const VARIANTS: VariantDef[] = [
       lv({ seg: 1.5, sides: [8, 5], maxSeg1: 4, curve: 0.002, wobble: 0.004, up: 0.2, sag: 0, taper: 0.06, kidStart: 0.08, kidEnd: 0.97, kidEvery: 0.24, kidMin: 20, kidAng: [98, 52], kidRad: 0.22, fork: 0 }),
       lv({ seg: 0.9, sides: [3, 0], maxSeg1: 1, curve: 0.01, wobble: 0.03, up: 0, tipUp: 0.14, sag: 0.05, taper: 0.3 }),
     ],
-    card: card({ len: 1.55, aspect: 0.7, tiles: TILES.spruce, every: 0.8, start: 0.25, ang: [62, 48], flat: 1, droop: 38, cross: 0, fill: 0, leafScale: 1 }),
+    card: card({ len: 2.3, aspect: 0.75, tiles: TILES.spruce, every: 0.7, start: 0.25, ang: [62, 48], flat: 1, droop: 38, cross: 0, fill: 0, leafScale: 1 }),
     views: 4, tilePx: 208, evergreen: true, seed: 83,
   },
   {
@@ -204,7 +204,7 @@ export const VARIANTS: VariantDef[] = [
       lv({ seg: 1.5, sides: [8, 5], maxSeg1: 4, curve: 0.004, wobble: 0.008, up: 0.2, sag: 0, taper: 0.07, kidStart: 0.3, kidEnd: 0.96, kidEvery: 1.25, kidMin: 8, whorl: 5, kidAng: [86, 58], kidRad: 0.26, fork: 0 }),
       lv({ seg: 1.0, sides: [4, 3], maxSeg1: 2, curve: 0.02, wobble: 0.05, up: 0.0, tipUp: 0.12, sag: 0.02, taper: 0.3 }),
     ],
-    card: card({ len: 1.8, aspect: 0.9, tiles: TILES.pine, every: 0.95, start: 0.3, ang: [50, 35], flat: 0.75, droop: -18, cross: 0.2, fill: 0, leafScale: 1 }),
+    card: card({ len: 2.4, aspect: 0.95, tiles: TILES.pine, every: 0.8, start: 0.3, ang: [50, 35], flat: 0.75, droop: -18, cross: 0.2, fill: 0, leafScale: 1 }),
     views: 6, tilePx: 208, evergreen: true, seed: 89,
   },
   {
@@ -215,7 +215,7 @@ export const VARIANTS: VariantDef[] = [
       lv({ seg: 1.3, sides: [8, 5], maxSeg1: 4, curve: 0.012, wobble: 0.02, up: 0.2, sag: 0, taper: 0.1, kidStart: 0.42, kidEnd: 0.96, kidEvery: 0.85, kidMin: 7, whorl: 4, kidAng: [82, 46], kidRad: 0.3, fork: 0 }),
       lv({ seg: 0.9, sides: [4, 3], maxSeg1: 2, curve: 0.03, wobble: 0.07, up: 0.02, tipUp: 0.16, sag: 0.01, taper: 0.3 }),
     ],
-    card: card({ len: 1.6, aspect: 0.95, tiles: TILES.pine, every: 0.7, start: 0.3, ang: [55, 35], flat: 0.6, droop: -22, cross: 0.3, fill: 0, leafScale: 1 }),
+    card: card({ len: 2.1, aspect: 1.0, tiles: TILES.pine, every: 0.6, start: 0.3, ang: [55, 35], flat: 0.6, droop: -22, cross: 0.3, fill: 0, leafScale: 1 }),
     views: 6, tilePx: 176, evergreen: true, seed: 97,
   },
   {
@@ -226,7 +226,7 @@ export const VARIANTS: VariantDef[] = [
       lv({ seg: 1.4, sides: [8, 5], maxSeg1: 4, curve: 0.004, wobble: 0.006, up: 0.2, sag: 0, taper: 0.05, kidStart: 0.1, kidEnd: 0.97, kidEvery: 0.27, kidMin: 20, kidAng: [92, 60], kidRad: 0.22, fork: 0 }),
       lv({ seg: 0.9, sides: [3, 0], maxSeg1: 1, curve: 0.02, wobble: 0.04, up: 0.0, tipUp: -0.05, sag: 0.05, taper: 0.3 }),
     ],
-    card: card({ len: 1.5, aspect: 0.8, tiles: [...TILES.scale, ...TILES.spruce], every: 0.75, start: 0.2, ang: [58, 42], flat: 1, droop: 14, cross: 0, fill: 0, leafScale: 1 }),
+    card: card({ len: 2.2, aspect: 0.85, tiles: [...TILES.scale, ...TILES.spruce], every: 0.65, start: 0.2, ang: [58, 42], flat: 1, droop: 14, cross: 0, fill: 0, leafScale: 1 }),
     views: 4, tilePx: 200, evergreen: true, seed: 101,
   },
   // ───────── small ornamentals ─────────
@@ -293,7 +293,7 @@ export const VARIANTS: VariantDef[] = [
       lv({ seg: 1.0, sides: [5, 4], maxSeg1: 3, curve: 0.003, wobble: 0.006, up: 0.2, sag: 0, taper: 0.1, kidStart: 0.04, kidEnd: 0.97, kidEvery: 0.17, kidMin: 20, kidAng: [52, 28], kidRad: 0.3, fork: 0 }),
       lv({ seg: 0.6, sides: [0, 0], maxSeg1: 1, curve: 0.02, wobble: 0.03, up: 0.2, sag: 0, taper: 0.3 }),
     ],
-    card: card({ len: 0.95, aspect: 0.85, tiles: TILES.scale, every: 0.6, start: 0.3, ang: [40, 25], flat: 0, cross: 0.5, fill: 0, leafScale: 1 }),
+    card: card({ len: 1.2, aspect: 0.9, tiles: TILES.scale, every: 0.45, start: 0.3, ang: [40, 25], flat: 0, cross: 0.5, fill: 0, leafScale: 1 }),
     views: 4, tilePx: 160, evergreen: true, seed: 137,
   },
   // ───────── shrubs ─────────

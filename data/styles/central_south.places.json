@@ -104,5 +104,122 @@
   "sources": [
    "Cornell Facilities facility record 3002"
   ]
+ },
+ "2033": {
+  "name": "Statler Hall",
+  "zone": "Central Campus",
+  "built": 1949,
+  "architect": "Holabird & Root",
+  "styleLabel": "Mid-century modern",
+  "use": "Nolan School of Hotel Administration; Statler Auditorium; Mac's and Terrace caf\u00e9s",
+  "blurb": "Home of the Hotel School, funded by the foundation of hotelier Ellsworth Statler. Students run parts of the attached hotel and restaurants as coursework.",
+  "sources": [
+   "Cornell Facilities facility record 2033"
+  ],
+  "enterable": true
+ },
+ "2033A": {
+  "name": "The Statler Hotel",
+  "short": "Statler Hotel",
+  "zone": "Central Campus",
+  "built": 1987,
+  "architect": "David Sheffield (The Architects' Cooperative)",
+  "styleLabel": "Late modern",
+  "use": "Teaching hotel of the Nolan School; Taverna Banfi; executive education centre",
+  "blurb": "A working hotel in the middle of campus that doubles as a laboratory for hotel-school students. The present nine-storey tower replaced a smaller original hotel wing in the 1980s.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities facility record 2033A"
+  ]
+ },
+ "2087": {
+  "name": "Uris Hall",
+  "zone": "Central Campus",
+  "built": 1973,
+  "architect": "Gordon Bunshaft (Skidmore, Owings & Merrill)",
+  "styleLabel": "Late modern (Cor-Ten steel)",
+  "use": "Economics, Psychology, Sociology; Einaudi Center; large lecture hall",
+  "blurb": "A square box of weathering steel that rusted to a dark brown by design, earning the nickname 'Old Rusty'. It was designed by Gordon Bunshaft, architect of Lever House, and named for the Uris brothers.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities facility record 2087"
+  ]
+ },
+ "1009": {
+  "name": "Ives Hall",
+  "zone": "Central Campus",
+  "built": 1998,
+  "styleLabel": "Postmodern limestone",
+  "use": "School of Industrial and Labor Relations (ILR): classrooms, Catherwood Library",
+  "blurb": "Main building of the ILR School, named for Irving Ives, the state senator who sponsored the law creating it in 1945. The school began in wartime quonset huts before moving onto the old Veterinary College site.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities facility record 1009"
+  ]
+ },
+ "1001": {
+  "name": "Barton Hall",
+  "zone": "Athletics",
+  "built": 1915,
+  "architect": "Lewis F. Pilcher",
+  "styleLabel": "Norman / Collegiate Gothic armory",
+  "use": "Indoor track and field, ROTC, exams, concerts and career fairs",
+  "blurb": "Built as the state drill hall during the First World War and named for Colonel Frank Barton, an early Cornell ROTC officer. Its two-acre unobstructed floor was among the largest column-free rooms in the world when new.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities facility record 1001"
+  ]
+ },
+ "2038": {
+  "name": "Anabel Taylor Hall",
+  "zone": "Central Campus",
+  "built": 1953,
+  "architect": "Starrett & Van Vleck",
+  "styleLabel": "Collegiate Gothic",
+  "use": "Cornell United Religious Work, interfaith chapel, One World Room, Durland Alternatives Library",
+  "blurb": "Given by Myron Taylor in memory of his wife as an interfaith centre. Its entrance tower holds the university's memorial to Cornellians killed in the Second World War.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities facility record 2038"
+  ]
+ },
+ "2021": {
+  "name": "Myron Taylor Hall",
+  "zone": "Central Campus",
+  "built": 1932,
+  "architect": "Jackson, Robertson & Adams",
+  "styleLabel": "Collegiate Gothic",
+  "use": "Cornell Law School: classrooms, moot court, Law Library reading room",
+  "blurb": "Home of the Law School since 1932, the gift of Myron C. Taylor, a Cornell law graduate who went on to chair U.S. Steel. Its cathedral-like reading room is one of the most photographed interiors on campus.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities facility record 2021"
+  ]
+ },
+ "2021A": {
+  "name": "Jane Foster Library Addition",
+  "short": "Law Library addition",
+  "zone": "Central Campus",
+  "built": 1989,
+  "styleLabel": "Collegiate Gothic revival",
+  "use": "Cornell Law Library stacks and offices",
+  "blurb": "A 1980s extension of the Law School, clad in the same local stone so that it reads as part of Myron Taylor Hall.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities facility record 2021A"
+  ]
+ },
+ "3028": {
+  "name": "Hughes Hall",
+  "zone": "Central Campus",
+  "built": 1963,
+  "architect": "Eggers & Higgins",
+  "styleLabel": "Simplified Collegiate Gothic",
+  "use": "Cornell Law School offices and clinics (formerly law student residence)",
+  "blurb": "Named for Charles Evans Hughes, who taught law at Cornell in the 1890s before becoming Chief Justice of the United States. It was built as a dormitory for law students.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities facility record 3028"
+  ]
  }
 }

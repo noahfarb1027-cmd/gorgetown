@@ -16,6 +16,8 @@ import { tileUV } from "./textures";
 import type { CrownShape, VariantDef } from "./variants";
 
 const TAU = Math.PI * 2;
+/** Global spray-count multiplier (crown fullness vs triangles). */
+const CARD_DENSITY = 2.0;
 const RAD = Math.PI / 180;
 /** Wind flexibility by branch level (metres of sway per metre^1.5 of length). */
 const FLEX = [0.0, 0.0045, 0.012, 0.02];
@@ -248,7 +250,7 @@ function grow(sk: Skeleton, lvl: number, px: number, py: number, pz: number, dx:
   // last tube level: sprays
   const C = def.card;
   const span = (0.97 - C.start) * actual;
-  const n = Math.max(0, Math.round((span / C.every) * rng.range(0.85, 1.15)));
+  const n = Math.max(0, Math.round((span / C.every) * CARD_DENSITY * rng.range(0.85, 1.15)));
   let phi = rng.range(0, TAU);
   for (let k = 0; k < n; k++) {
     const t = C.start + (0.97 - C.start) * ((k + rng.range(0.25, 0.75)) / n);

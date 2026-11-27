@@ -3091,5 +3091,420 @@
    "Cornell Facilities record data/raw/facilities/3016.json",
    "footprint client/public/campus/buildings.json"
   ]
+ },
+ "1041": {
+  "archetype": "neoclassical",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#a8947a",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#c9c0ae"
+  },
+  "plinth": {
+   "height": 1.5,
+   "color": "#c2b9a8"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#8a8b93",
+   "edge": "cornice"
+  },
+  "floors": 3,
+  "floorHeight": 4.4,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.2,
+   "h": 2.3,
+   "spacing": 3.6,
+   "sill": 0.9,
+   "frame": "#ebe8df",
+   "glass": "clear",
+   "surround": "lintel_sill"
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "W",
+   "color": "#ebe8df",
+   "steps": 4
+  },
+  "features": [
+   {
+    "type": "pilasters",
+    "spacing": 3.6
+   },
+   {
+    "type": "belt_courses",
+    "every": 1
+   },
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 7
+   }
+  ],
+  "notes": "The 1923 Beaux-Arts front block of Stocking Hall, a 54 m long bar facing WEST onto Wing Drive at Tower Road: three storeys of tan-brown brick over a raised stone-banded basement, 15 bays with projecting end pavilions, brick pilasters with stone bases and capitals linking the 2nd and 3rd storeys, limestone string courses and a plain heavy cornice. Grey slate mansard/hip roof with seven white pedimented dormers (alternating triangular and segmental pediments). White sash windows.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/1041.jpg)",
+   "Cornell Facilities record data/raw/facilities/1041.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "1041A": {
+  "archetype": "contemporary_glass",
+  "wall": {
+   "material": "glass_curtain",
+   "color": "#8fa3a8",
+   "accent": "#a8947a"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#b9bdbd"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "floors": 4,
+  "floorHeight": 4.6,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 1.5,
+   "h": 4.0,
+   "spacing": 1.6,
+   "sill": 0.1,
+   "frame": "#b9bdbd",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "N"
+  },
+  "features": [
+   {
+    "type": "sign",
+    "text": "CORNELL DAIRY BAR",
+    "side": "N"
+   }
+  ],
+  "notes": "NO PHOTO AVAILABLE (Cornell's image is a placeholder) - from memory, keep plain. The rebuilt centre of Stocking Hall (about 2013): a modern block whose Tower Road (north) side is a tall clear-glass wall through which the stainless-steel tanks of the teaching dairy plant are visible, with the Dairy Bar cafe at street level; the rest is tan brick to match old Stocking. Detail here is unverified.",
+  "confidence": "memory",
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/1041A.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "1063": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#b09677",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#3d3120"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 3,
+  "floorHeight": 4.2,
+  "windows": {
+   "type": "ribbon",
+   "w": 4.5,
+   "h": 1.1,
+   "spacing": 9.0,
+   "sill": 1.4,
+   "frame": "#3a2c1e",
+   "glass": "bronze",
+   "surround": "none"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "S"
+  },
+  "notes": "1980s east block of Stocking at Tower and Judd Falls Roads: light tan brick with ROUNDED corners, mostly blank walls with a few short deeply-set strip windows in dark brown metal, and a recessed dark-framed clerestory band under the roof. The 2010s east addition (1063A) wraps its north side.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/1063.jpg)",
+   "Cornell Facilities record data/raw/facilities/1063.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "1063A": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#b09677",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#8a8f92"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "floors": 3,
+  "floorHeight": 4.4,
+  "windows": {
+   "type": "punched_modern",
+   "w": 1.8,
+   "h": 2.2,
+   "spacing": 4.5,
+   "sill": 0.9,
+   "frame": "#6a6f72",
+   "glass": "dark",
+   "surround": "none"
+  },
+  "notes": "NO PHOTO AVAILABLE (placeholder image). Recent addition on the NE of Stocking Hall; specced plainly as tan brick with modern punched windows to sit with its neighbours - an assumption, not observed.",
+  "confidence": "inferred",
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/1063A.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "1042A": {
+  "archetype": "neoclassical",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#b0987b",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#d1bfa9"
+  },
+  "plinth": {
+   "height": 1.6,
+   "color": "#c8b8a2"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#6f737a",
+   "edge": "bracketed_cornice"
+  },
+  "floors": 3,
+  "floorHeight": 4.3,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.4,
+   "h": 2.3,
+   "spacing": 3.8,
+   "sill": 0.9,
+   "frame": "#f1eee6",
+   "glass": "clear",
+   "surround": "lintel_sill"
+  },
+  "topWindows": {
+   "h": 1.1,
+   "sill": 1.4
+  },
+  "entrance": {
+   "type": "portico",
+   "side": "W",
+   "color": "#d1bfa9",
+   "steps": 9
+  },
+  "features": [
+   {
+    "type": "portico",
+    "side": "W",
+    "columns": 6,
+    "order": "ionic",
+    "pediment": false,
+    "width": 17,
+    "depth": 2.5,
+    "height": 10,
+    "steps": 9
+   },
+   {
+    "type": "belt_courses",
+    "every": 1
+   },
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 2
+   }
+  ],
+  "notes": "Compact tan-brick Beaux-Arts block on Wing Drive with a grand front out of scale with its size: a row of six giant smooth stone IONIC columns, two storeys tall, standing on a high stepped stone platform and carrying a plain stone entablature; a low attic storey of small windows above, then a modillioned (blocked) cornice and slate roof with white dormers. White sash windows; broad stone steps with metal handrails.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/1042A.jpg)",
+   "Cornell Facilities record data/raw/facilities/1042A.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "1042W": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#a39075",
+   "accent": "#6e6252",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "concrete",
+   "color": "#b5b2a6"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 4,
+  "floorHeight": 3.8,
+  "windows": {
+   "type": "slit",
+   "w": 0.9,
+   "h": 14,
+   "spacing": 5.5,
+   "sill": 0.5,
+   "frame": "#2a2e33",
+   "glass": "dark",
+   "surround": "none"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "E"
+  },
+  "notes": "1967 lab wing behind Wing Hall: a nearly blank four-storey cube of mottled tan-and-brown brick with a flat concrete coping. Its only openings are full-height vertical SLOTS, each a stack of dark windows and pale spandrel panels (four slots on one face), and a low brick porch at one corner.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/1042W.jpg)",
+   "Cornell Facilities record data/raw/facilities/1042W.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "1064": {
+  "archetype": "art_deco",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#c2ad8c",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#cfc8b8"
+  },
+  "plinth": {
+   "height": 0.8,
+   "color": "#8a7f78"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 4,
+  "floorHeight": 4.2,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.2,
+   "h": 2.0,
+   "spacing": 3.9,
+   "sill": 0.9,
+   "frame": "#8a8f90",
+   "glass": "clear",
+   "surround": "lintel_sill"
+  },
+  "groundWindows": {
+   "surround": "stone"
+  },
+  "entrance": {
+   "type": "modern_canopy",
+   "side": "W",
+   "color": "#b9bdbd",
+   "steps": 5
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": "W",
+    "width": 14
+   },
+   {
+    "type": "belt_courses",
+    "every": 4
+   }
+  ],
+  "notes": "Long (135 m) flat-roofed 1961 block on Tower Road at Judd Falls Road, twin in spirit to Riley-Robb: limestone-faced ground storey on a granite base, three storeys of plain yellow-buff brick with single one-over-one windows under limestone lintels, glass-block panels here and there, a glazed entrance vestibule under a projecting flat roof. Rear additions step down the slope to the east. Many window air-conditioners.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/1064.jpg)",
+   "Cornell Facilities record data/raw/facilities/1064.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "1062": {
+  "archetype": "art_deco",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#d3b893",
+   "accent": "#5d5a50",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#c9bfaf"
+  },
+  "plinth": {
+   "height": 1.0,
+   "color": "#8c5f55"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 4,
+  "floorHeight": 4.4,
+  "windows": {
+   "type": "rect_casement",
+   "w": 1.4,
+   "h": 2.3,
+   "spacing": 4.1,
+   "sill": 0.9,
+   "frame": "#b9bdbd",
+   "glass": "clear",
+   "surround": "flat_band"
+  },
+  "topWindows": {
+   "h": 2.0
+  },
+  "groundWindows": {
+   "h": 1.8,
+   "surround": "stone"
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "W",
+   "color": "#b9bdbd",
+   "steps": 8
+  },
+  "features": [
+   {
+    "type": "tower",
+    "where": "center",
+    "w": 14,
+    "h": 23,
+    "top": "flat"
+   },
+   {
+    "type": "belt_courses",
+    "every": 3
+   }
+  ],
+  "notes": "Stripped-classical 1956 block facing WEST over a lawn on Wing Drive. Bright YELLOW brick upper storeys on a limestone ground floor and red-granite base, flat roof, ends projecting slightly as pavilions and a stepped-up centre with a squat brick penthouse. Signature detail: on the centre block the 2nd and 3rd floor windows are tied into tall vertical strips by panels of dark veined grey-green MARBLE between them (eight strips), under a limestone string course at the 4th floor. Entrance up a wide flight of steps in a dark marble frame with silver aluminium doors, flanked by limestone relief heads of Ceres and Pomona. Two yellow-brick shop wings behind.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/1062.jpg)",
+   "Cornell Facilities record data/raw/facilities/1062.json",
+   "footprint client/public/campus/buildings.json"
+  ]
  }
 }

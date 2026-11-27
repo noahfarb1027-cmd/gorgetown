@@ -52,7 +52,7 @@ export function makeUniforms(maxVariants: number): VegUniforms {
     uSunCol: { value: new THREE.Color(1, 0.96, 0.88) },
     uA2C: { value: 0 },
     uLeafGrow: { value: 1 },
-    uTwigTint: { value: new THREE.Color(1.12, 0.98, 0.9) },
+    uTwigTint: { value: new THREE.Color(0.8, 0.71, 0.65) },
     uTune: { value: new THREE.Vector4(0.42, 0.3, 0.4, 0) },
     uImpAtlas: { value: null },
     uTileRect: { value: new Float32Array(maxVariants * 4) },
@@ -182,7 +182,7 @@ const FRAG_COLOR = /* glsl */ `
     float lod = max(0.0, 0.5 * log2(max(dot(gx, gx), dot(gy, gy)) + 1e-8));
     float far = clamp(lod * 0.5 - 0.25, 0.0, 1.0);
     float on = mix(step(t.b, vegDens - 0.004), vegDens, far);
-    float leafA = t.g * on;
+    float leafA = clamp(t.g * on * (1.0 + lod * 0.7), 0.0, 1.0);
     float twigA = t.r * (1.0 + lod * uTune.y) * step(vMisc.x, 1.5);
     vegAlpha = max(twigA, leafA);
     vegLeaf = clamp(leafA * 3.0, 0.0, 1.0);
@@ -242,7 +242,7 @@ function patchTree(shader: { vertexShader: string; fragmentShader: string; unifo
       {
         vec3 vd = normalize(vWPos - uCamPos);
         float back = pow(max(dot(vd, uSunDir), 0.0), 3.0);
-        outgoingLight += diffuseColor.rgb * uSunCol * (back * vegLeaf * 0.3);
+        outgoingLight += diffuseColor.rgb * uSunCol * ((0.16 + back * 0.3) * vegLeaf);
       }
       #endif
       #include <opaque_fragment>`)
@@ -286,7 +286,7 @@ export function makeDepthMaterial(U: VegUniforms): THREE.ShaderMaterial {
         if (vMisc.x > 0.5) {
           vec4 t = texture2D(uAtlas, vTuv);
           float dens = vLeafA.a;
-          float leafA = t.g * mix(step(t.b, dens - 0.004), dens, 0.6);
+          float leafA = t.g * mix(step(t.b, dens - 0.004), dens, 0.6) * 2.2;
           float twigA = t.r * 1.6 * step(vMisc.x, 1.5);
           if (max(leafA * 1.6, twigA) < 0.25 + 0.5 * n) discard;
         }

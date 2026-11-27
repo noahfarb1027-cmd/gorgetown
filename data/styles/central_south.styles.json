@@ -74,12 +74,13 @@
     "spacing": 13
    }
   ],
-  "notes": "East front on Ho Plaza: a long slate-roofed range (c.7 bays, 2 storeys + a row of small gabled dormers, two tall stone chimneys on the ridge) between two gabled pavilions. The NORTH pavilion is the signature: a tall stone gable (not a real tower \u2014 'tower' here stands for a 13 m wide gabled entrance block with stepped corner buttresses and a small chimney-like finial at the apex) holding one huge pointed-arch traceried Memorial Room window (c.5 m wide x 9 m tall, limestone surround) directly above a low Tudor-arched doorway reached by a stone terrace and steps. The SOUTH end has a smaller gable with a 2-storey flat-roofed limestone bay window. Building steps down the slope to the west (4-5 storeys on the downhill side). Wall colour sanity-adjusted: the facility photo is in flat overcast (#5a534c measured). Entrance side read from the photo plus campus layout.",
+  "notes": "East front on Ho Plaza: a long slate-roofed range (c.7 bays, 2 storeys + a row of small gabled dormers, two tall stone chimneys on the ridge) between two gabled pavilions. The NORTH pavilion is the signature: a tall stone gable (not a real tower \u2014 'tower' here stands for a 13 m wide gabled entrance block with stepped corner buttresses and a small chimney-like finial at the apex) holding one huge pointed-arch traceried Memorial Room window (c.5 m wide x 9 m tall, limestone surround) directly above a low Tudor-arched doorway reached by a stone terrace and steps. The SOUTH end has a smaller gable with a 2-storey flat-roofed limestone bay window. Building steps down the slope to the west (4-5 storeys on the downhill side). Wall colour sanity-adjusted: the facility photo is in flat overcast (#5a534c measured). Entrance side read from the photo plus campus layout. Aerial confirms: an E-W north wing (Memorial Room) whose EAST gable is the entrance front on Ho Plaza, and a N-S wing running south from it, set back c.6 m behind a small forecourt.",
   "confidence": "photo",
   "sources": [
    "Cornell facilities photo 2020.jpg",
    "data/raw/facilities/2020.json",
-   "footprint + LiDAR (buildings.json)"
+   "footprint + LiDAR (buildings.json)",
+   "NYS orthoimagery crop of Ho Plaza"
   ]
  },
  "2005": {
@@ -118,7 +119,7 @@
   },
   "entrance": {
    "type": "gothic_arch",
-   "side": "N",
+   "side": "S",
    "color": "#4e6d76",
    "steps": 1
   },
@@ -132,12 +133,13 @@
     "every": 3
    }
   ],
-  "notes": "Low, rambling, many-gabled red-brick chapel. Every gable end carries a big round ROSE WINDOW in a ring of dark-and-buff banded brick; below, paired lancet stained-glass windows under polychrome arches (alternating dark blue-black and buff voussoirs) linked by a dark brick band at the springing line. Entrances are small gabled brick porches with a pointed arch on short stone colonnettes and TEAL-BLUE plank double doors (#4e6d76 measured). Brick in the photo reads salmon-orange (#daa58a in sun; spec uses a mid value). No tall tower in the reference photo \u2014 do not add one. Entrance side (N) is from memory, the photo does not show orientation.",
+  "notes": "Low, rambling, many-gabled red-brick chapel. Every gable end carries a big round ROSE WINDOW in a ring of dark-and-buff banded brick; below, paired lancet stained-glass windows under polychrome arches (alternating dark blue-black and buff voussoirs) linked by a dark brick band at the springing line. Entrances are small gabled brick porches with a pointed arch on short stone colonnettes and TEAL-BLUE plank double doors (#4e6d76 measured). Brick in the photo reads salmon-orange (#daa58a in sun; spec uses a mid value). No tall tower in the reference photo \u2014 do not add one. Aerial: a cross-gabled cluster \u2014 long E-W nave with several gables radiating from a crossing at the east end and a transept wing to the north. The photographed porch opens onto the brick-paved terrace on the SOUTH side.",
   "confidence": "photo",
   "sources": [
    "Cornell facilities photo 2005.jpg",
    "data/raw/facilities/2005.json",
-   "footprint + LiDAR (buildings.json)"
+   "footprint + LiDAR (buildings.json)",
+   "NYS orthoimagery crop of Ho Plaza"
   ]
  },
  "2009": {
@@ -175,14 +177,17 @@
   },
   "entrance": {
    "type": "round_arch",
-   "side": "W",
+   "side": "N",
    "color": "#4a2e22",
    "steps": 5
   },
   "features": [
    {
     "type": "tower",
-    "where": "W",
+    "where": [
+     -32,
+     55
+    ],
     "w": 6.5,
     "h": 27,
     "top": "pyramid",
@@ -190,7 +195,7 @@
    },
    {
     "type": "tower",
-    "where": "N",
+    "where": "E",
     "w": 3,
     "h": 24,
     "top": "spire"
@@ -204,12 +209,13 @@
     "count": 1
    }
   ],
-  "notes": "Red-brick Romanesque with a square brick tower set in the angle of the L: open belfry of paired round arches on each face, then a tall WEDGE-shaped (steep hipped, ridge-topped) roof in verdigris copper (#a6b9a0 measured) with iron cresting on the ridge. A second, slimmer turret has a conical pale-slate spire with a red band. Main block has a big dark slate hipped roof and a rounded (apsidal) end ringed by a continuous arcade of round-arched windows on the top floor and segmental ones below. Tower positions (W / N) are approximate \u2014 read from one photo; check against the aerial.",
+  "notes": "Red-brick Romanesque with a square brick tower set in the angle of the L: open belfry of paired round arches on each face, then a tall WEDGE-shaped (steep hipped, ridge-topped) roof in verdigris copper (#a6b9a0 measured) with iron cresting on the ridge. A second, slimmer turret has a conical pale-slate spire with a red band. Main block has a big dark slate hipped roof and a rounded (apsidal) end ringed by a continuous arcade of round-arched windows on the top floor and segmental ones below. Aerial: the rounded apse is the WEST end (toward Ho Plaza); the square tower stands on the north side in the angle with the east cross-wing (approx x -32, z 55); the conical turret is further east (position approximate).",
   "confidence": "photo",
   "sources": [
    "Cornell facilities photo 2009.jpg",
    "data/raw/facilities/2009.json",
-   "footprint + LiDAR (buildings.json)"
+   "footprint + LiDAR (buildings.json)",
+   "NYS orthoimagery crop of Ho Plaza"
   ]
  },
  "2088": {
@@ -261,7 +267,8 @@
   "sources": [
    "Cornell facilities photo 2088.jpg",
    "data/raw/facilities/2088.json",
-   "footprint + LiDAR (buildings.json)"
+   "footprint + LiDAR (buildings.json)",
+   "NYS orthoimagery crop of Ho Plaza"
   ]
  },
  "2704": {
@@ -537,6 +544,576 @@
   "sources": [
    "Cornell facilities photo 3002.jpg",
    "data/raw/facilities/3002.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "2033": {
+  "archetype": "art_deco",
+  "wall": {
+   "material": "limestone",
+   "color": "#e2d7c6",
+   "accent": "#b5695a",
+   "coursing": "coursed"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#e2d7c6"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "floors": 5,
+  "floorHeight": 4.0,
+  "windows": {
+   "type": "rect_casement",
+   "w": 1.6,
+   "h": 1.9,
+   "spacing": 4.0,
+   "sill": 0.9,
+   "frame": "#9aa0a2",
+   "glass": "clear",
+   "surround": "flat_band"
+  },
+  "topWindows": {
+   "surround": "lintel_sill"
+  },
+  "entrance": {
+   "type": "round_arch",
+   "side": "W",
+   "color": "#5a6062",
+   "steps": 3
+  },
+  "features": [
+   {
+    "type": "belt_courses",
+    "every": 3
+   }
+  ],
+  "sides": {
+   "S": {
+    "wall": {
+     "material": "glass_curtain",
+     "color": "#52605f",
+     "coursing": "panel"
+    },
+    "windows": {
+     "type": "curtain_wall",
+     "w": 1.5,
+     "h": 3.6,
+     "spacing": 1.5,
+     "frame": "#b8bcbc",
+     "glass": "reflective_green"
+    }
+   }
+  },
+  "notes": "Two-tone 1949 block along East Ave: lower three storeys creamy horizontally-striated limestone, upper two storeys red-pink brick (accent colour), plain aluminium windows, with a multi-storey limestone-and-glass ARCHED entrance on East Ave (1987). The SOUTH end (the facility photo) is the 2000s Beck Center: sheer blank cream limestone planes (#eee2d8 measured in sun) with a few tiny square windows, beside a 4-storey green-glass curtain wall crossed by continuous thin horizontal sunshade rails and topped by a block of metal louvres. The auditorium is at the south end too. Upper brick colour is from Cornell's description, not seen in the photo.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 2033.jpg",
+   "data/raw/facilities/2033.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "2033A": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "limestone",
+   "color": "#cfc3a8",
+   "accent": "#b89a8c",
+   "coursing": "panel"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#d8ceb6"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "floors": 9,
+  "floorHeight": 3.3,
+  "groundFloorHeight": 4.5,
+  "windows": {
+   "type": "punched_modern",
+   "w": 1.4,
+   "h": 1.5,
+   "spacing": 3.6,
+   "sill": 0.9,
+   "frame": "#3c3a36",
+   "glass": "dark",
+   "surround": "none"
+  },
+  "groundWindows": {
+   "type": "ribbon",
+   "w": 3.0,
+   "h": 2.2
+  },
+  "entrance": {
+   "type": "modern_canopy",
+   "side": "E",
+   "color": "#3c3a36"
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": "E",
+    "width": 20
+   },
+   {
+    "type": "belt_courses",
+    "every": 6
+   }
+  ],
+  "notes": "Nine-storey cream slab, the tallest thing on central campus: a flat grid of square dark punched windows (wider strip windows in the centre bays), with thin pinkish granite bands at the 3rd and 9th storeys and a broader 2-storey podium. The entry has a round-arched recess and a porte-coch\u00e8re of white arched (barrel-vault) canopies on slim columns over the drop-off loop. Entrance side E is from memory (Statler Drive loop) \u2014 verify. Colours measured #c0b198 / #ada588 (old, slightly yellowed photo).",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 2033A.jpg",
+   "data/raw/facilities/2033A.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "2087": {
+  "archetype": "brutalist",
+  "wall": {
+   "material": "corten",
+   "color": "#3b2b24",
+   "coursing": "panel"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#2e231e"
+  },
+  "plinth": {
+   "height": 4.0,
+   "color": "#8d8a80"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 3,
+  "floorHeight": 4.4,
+  "groundFloorHeight": 4.5,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 2.6,
+   "h": 3.0,
+   "spacing": 3.1,
+   "frame": "#2e231e",
+   "glass": "bronze"
+  },
+  "groundWindows": {
+   "type": "curtain_wall",
+   "glass": "dark"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "W",
+   "color": "#2a2420"
+  },
+  "features": [
+   {
+    "type": "cantilever",
+    "side": "W",
+    "depth": 5
+   },
+   {
+    "type": "cantilever",
+    "side": "E",
+    "depth": 5
+   },
+   {
+    "type": "cantilever",
+    "side": "N",
+    "depth": 5
+   },
+   {
+    "type": "cantilever",
+    "side": "S",
+    "depth": 5
+   }
+  ],
+  "notes": "'Old Rusty': a perfectly square (56 x 56 m), flat-topped box of near-black weathering steel and bronze glass \u2014 three identical storeys gridded by deep exposed steel girders and columns (about 18 bays per side), FLOATING on a recessed, mostly glazed ground storey with a few massive piers, all standing on a broad one-storey platform of pebble-aggregate concrete. Identical on all four sides. Photo is in shade (#1f2023); spec colour is dark rust-brown.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 2087.jpg",
+   "data/raw/facilities/2087.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "1009": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "limestone",
+   "color": "#c8c6bd",
+   "accent": "#b9b6ab",
+   "coursing": "coursed"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#d3d0c6"
+  },
+  "plinth": {
+   "height": 1.6,
+   "color": "#6a685c"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "floors": 4,
+  "floorHeight": 4.3,
+  "windows": {
+   "type": "punched_modern",
+   "w": 1.0,
+   "h": 1.0,
+   "spacing": 7.0,
+   "sill": 1.4,
+   "frame": "#274045",
+   "glass": "dark",
+   "surround": "stone"
+  },
+  "groundWindows": {
+   "type": "ribbon",
+   "w": 6.0,
+   "h": 0.9,
+   "sill": 0.6
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "N",
+   "color": "#274045"
+  },
+  "features": [
+   {
+    "type": "belt_courses",
+    "every": 1
+   }
+  ],
+  "notes": "1998 ILR classroom building on Tower Road: pale grey-cream limestone laid in wide smooth courses alternating with thin ROCK-FACED (rusticated) bands; sculptural massing with one large wall plane that SLOPES back like a buttress/ramp, a tall narrow slot window, a deep square recess high up, and only a few small square deeply-set teal-framed windows \u2014 mostly blank stone. A low rubble fieldstone wall (#6a685c) runs along the sidewalk. Entrance side N (Tower Rd) inferred from the photo's street.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 1009.jpg",
+   "data/raw/facilities/1009.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "1001": {
+  "archetype": "arena",
+  "wall": {
+   "material": "llenroc",
+   "color": "#6e6557",
+   "coursing": "random_ashlar"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#cfc6b0"
+  },
+  "plinth": {
+   "height": 1.0
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "edge": "crenellated"
+  },
+  "floors": 2,
+  "floorHeight": 6.0,
+  "windows": {
+   "type": "rect_casement",
+   "w": 0.9,
+   "h": 2.4,
+   "spacing": 4.4,
+   "group": 2,
+   "sill": 1.2,
+   "frame": "#d0c8b4",
+   "glass": "clear",
+   "surround": "stone"
+  },
+  "entrance": {
+   "type": "gothic_arch",
+   "side": "W",
+   "color": "#3a2f28",
+   "steps": 4
+  },
+  "features": [
+   {
+    "type": "tower",
+    "where": "W",
+    "w": 16,
+    "h": 30,
+    "top": "crenellated"
+   },
+   {
+    "type": "tower",
+    "where": [
+     205,
+     150
+    ],
+    "w": 10,
+    "h": 20,
+    "top": "crenellated"
+   },
+   {
+    "type": "tower",
+    "where": [
+     205,
+     90
+    ],
+    "w": 10,
+    "h": 20,
+    "top": "crenellated"
+   },
+   {
+    "type": "crenellation"
+   },
+   {
+    "type": "buttresses",
+    "spacing": 8.8
+   }
+  ],
+  "sides": {
+   "W": {
+    "windows": {
+     "type": "industrial_grid",
+     "w": 3.0,
+     "h": 10,
+     "spacing": 3.2,
+     "glass": "clear"
+    }
+   }
+  },
+  "notes": "A fortress wrapped round a train-shed: one enormous shallow ARCHED (segmental barrel) roof over the 130 x 75 m drill floor, with rows of long ridge skylights/monitors, sitting on low battlemented stone walls with stepped buttresses. The WEST end (now half hidden by Statler) is the showpiece: massive square crenellated Norman towers \u2014 the tallest about 6 storeys with a corner stair turret and flagpole \u2014 flanking the fully GLAZED arched gable of the shed (a steel-and-glass curtain wall the full width of the roof arch). Lower crenellated turrets at the other corners. Tower positions are approximate. Wall colour adjusted from an evening-light photo (#5e564b).",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 1001.jpg",
+   "data/raw/facilities/1001.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "2038": {
+  "archetype": "collegiate_gothic",
+  "wall": {
+   "material": "llenroc",
+   "color": "#8a7f70",
+   "coursing": "random_ashlar"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#d2c8b4"
+  },
+  "plinth": {
+   "height": 0.8
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#9a938a",
+   "edge": "eave"
+  },
+  "floors": 3,
+  "floorHeight": 3.9,
+  "windows": {
+   "type": "mullioned_group",
+   "w": 0.6,
+   "h": 1.7,
+   "spacing": 4.5,
+   "group": 2,
+   "sill": 0.9,
+   "frame": "#3a3a38",
+   "glass": "leaded",
+   "surround": "stone"
+  },
+  "entrance": {
+   "type": "gothic_arch",
+   "side": "E",
+   "color": "#5a4030",
+   "steps": 3
+  },
+  "features": [
+   {
+    "type": "tower",
+    "where": "E",
+    "w": 9,
+    "h": 26,
+    "top": "crenellated"
+   },
+   {
+    "type": "buttresses",
+    "spacing": 4.5
+   },
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 4
+   }
+  ],
+  "notes": "Late (1953) collegiate Gothic in Ithaca stone with pale mottled grey-buff slate. A stout square crenellated tower (corner turret, narrow slit lights, WWII memorial inside) marks the Central Avenue entrance; beside it the CHAPEL ends in a polygonal apse with tall narrow round-headed lancets and stepped buttresses under a faceted slate roof. Long 2-3 storey gabled ranges with limestone-mullioned windows close the north side of the Law School court. Measured #a89b8c wall / #c8bfb5 roof in hard spring sun; darkened slightly.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 2038.jpg",
+   "data/raw/facilities/2038.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "2021": {
+  "archetype": "collegiate_gothic",
+  "wall": {
+   "material": "llenroc",
+   "color": "#74684c",
+   "accent": "#8a7650",
+   "coursing": "random_ashlar"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#cdc3a8"
+  },
+  "plinth": {
+   "height": 0.9
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#6e6558",
+   "edge": "eave"
+  },
+  "floors": 3,
+  "floorHeight": 4.2,
+  "windows": {
+   "type": "mullioned_group",
+   "w": 0.6,
+   "h": 1.9,
+   "spacing": 4.6,
+   "group": 2,
+   "sill": 0.9,
+   "frame": "#33322f",
+   "glass": "leaded",
+   "surround": "stone"
+  },
+  "entrance": {
+   "type": "gothic_arch",
+   "side": "E",
+   "color": "#b07a2e",
+   "steps": 5
+  },
+  "features": [
+   {
+    "type": "tower",
+    "where": "center",
+    "w": 11,
+    "h": 35,
+    "top": "flat",
+    "belfry": true
+   },
+   {
+    "type": "chimneys",
+    "count": 3
+   },
+   {
+    "type": "dormers",
+    "kind": "shed",
+    "count": 6
+   },
+   {
+    "type": "buttresses",
+    "spacing": 9
+   }
+  ],
+  "notes": "L-plan Law School in warm brown-ochre Ithaca stone (#74684c measured) with thick multi-toned slate roofs. Two unmistakable pieces: (1) the east GABLE END of the library wing facing Central Ave \u2014 a sheer stone gable with one huge flat-headed limestone-mullioned window (5 lights x 4 transoms, c.5 x 9 m) over a low 3-light window, a quatrefoil roundel in the apex and a tall chimney on the left shoulder, 'MYRON TAYLOR HALL' carved below the sill; (2) the square TOWER (c.35 m) at the angle: plain shaft with pairs of small windows on five levels, paired open belfry slots at the top, limestone string courses, flat parapet with slightly raised corners, and a Tudor-arched oak door in a limestone frontispiece at its foot. Tower placed 'center' = at the knee of the L; exact position needs the aerial.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 2021.jpg",
+   "data/raw/facilities/2021.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "2021A": {
+  "archetype": "collegiate_gothic",
+  "wall": {
+   "material": "llenroc",
+   "color": "#74684c",
+   "coursing": "random_ashlar"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#cdc3a8"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#6e6558",
+   "edge": "eave"
+  },
+  "floors": 4,
+  "floorHeight": 3.8,
+  "windows": {
+   "type": "mullioned_group",
+   "w": 0.6,
+   "h": 1.8,
+   "spacing": 4.5,
+   "group": 2,
+   "sill": 0.9,
+   "frame": "#33322f",
+   "glass": "clear",
+   "surround": "stone"
+  },
+  "notes": "1989 library addition on the south/east side of Myron Taylor Hall, built to match it in Ithaca stone and slate. Cornell's photo for this code actually shows the Myron Taylor tower, and there is no description \u2014 kept deliberately plain; needs a real reference before detailing.",
+  "confidence": "inferred",
+  "sources": [
+   "Cornell facilities photo 2021A.jpg",
+   "data/raw/facilities/2021A.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "3028": {
+  "archetype": "collegiate_gothic",
+  "wall": {
+   "material": "llenroc",
+   "color": "#6c6454",
+   "coursing": "coursed"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#cfc6b2"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#747472",
+   "edge": "eave"
+  },
+  "floors": 4,
+  "floorHeight": 3.3,
+  "windows": {
+   "type": "rect_casement",
+   "w": 0.6,
+   "h": 1.5,
+   "spacing": 3.6,
+   "group": 2,
+   "sill": 0.9,
+   "frame": "#2f2f2d",
+   "glass": "clear",
+   "surround": "lintel_sill"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "N",
+   "color": "#2f2f2d"
+  },
+  "features": [
+   {
+    "type": "dormers",
+    "kind": "shed",
+    "count": 8
+   },
+   {
+    "type": "colonnade",
+    "side": "N",
+    "columns": 8,
+    "order": "tuscan"
+   }
+  ],
+  "notes": "Simplified 1960s Gothic: coursed grey-brown Ithaca stone, steel casements with plain limestone sills (no carved frames), steep grey slate roof with wide SHED dormers. The low link to Myron Taylor has a ground-floor LOGGIA of square stone piers with limestone caps (8 bays, now glazed in behind) under a limestone fascia, facing the court. Photo is overcast (#4e483b measured, lifted). Loggia side N is read from the courtyard photo and is approximate.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 3028.jpg",
+   "data/raw/facilities/3028.json",
    "footprint + LiDAR (buildings.json)"
   ]
  }

@@ -559,7 +559,6 @@
   "name": "Central Energy Plant",
   "short": "Heating Plant",
   "zone": "Central Campus",
-  "built": 1922,
   "styleLabel": "Industrial",
   "use": "Combined heat and power plant supplying steam and electricity to campus",
   "blurb": "The twin brick smokestacks mark the plant that heats nearly every campus building through miles of underground steam lines. It burned coal for most of a century, switched to natural gas turbines around 2010, and Cornell's facilities record dates the present plant building to 2001.",
@@ -789,6 +788,112 @@
   "enterable": false,
   "sources": [
    "Cornell Facilities record data/raw/facilities/2080C.json"
+  ]
+ },
+ "1041": {
+  "name": "Stocking Hall (West)",
+  "short": "Stocking",
+  "zone": "Ag Quad",
+  "built": 1923,
+  "architect": "Lewis F. Pilcher (New York State Architect)",
+  "styleLabel": "Beaux-Arts",
+  "use": "Department of Food Science offices, classrooms and labs",
+  "blurb": "Stocking has been the home of dairy and food science since 1923. Its teaching dairy plant, behind this original wing, turns milk from Cornell's own herd into the ice cream sold at the Dairy Bar.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/1041.json"
+  ]
+ },
+ "1041A": {
+  "name": "Stocking Hall and the Cornell Dairy Bar",
+  "short": "Dairy Bar",
+  "zone": "Ag Quad",
+  "built": 2013,
+  "styleLabel": "Contemporary",
+  "use": "Cornell Dairy Bar, teaching dairy plant, food science labs and winery",
+  "blurb": "Students line up here for Cornell Dairy ice cream made a few metres away. The processing plant sits behind glass so passers-by on Tower Road can watch it run. Cornell's facilities record gives 2010 for this rebuilt section.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/1041A.json"
+  ]
+ },
+ "1063": {
+  "name": "Stocking Hall (East)",
+  "short": "Stocking East",
+  "zone": "Ag Quad",
+  "built": 1988,
+  "styleLabel": "Late Modern",
+  "use": "Food science pilot plant and laboratories",
+  "blurb": "The round-cornered 1980s wing of Stocking Hall holds food-processing pilot plants.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/1063.json"
+  ]
+ },
+ "1063A": {
+  "name": "Stocking Hall East Addition",
+  "short": "Stocking Addition",
+  "zone": "Ag Quad",
+  "built": 2010,
+  "styleLabel": "Contemporary",
+  "use": "Food science laboratories",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/1063A.json"
+  ]
+ },
+ "1042A": {
+  "name": "Wing Hall",
+  "short": "Wing",
+  "zone": "Ag Quad",
+  "built": 1913,
+  "styleLabel": "Beaux-Arts",
+  "use": "Microbiology and molecular biology labs and offices",
+  "blurb": "Built for animal husbandry and named for Henry H. Wing, who led that department, the hall hides behind six oversized Ionic columns. It is on the National Register of Historic Places.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/1042A.json"
+  ]
+ },
+ "1042W": {
+  "name": "Wing Hall Laboratory Wing",
+  "short": "Wing Hall Wing",
+  "zone": "Ag Quad",
+  "built": 1967,
+  "styleLabel": "Mid-century modern",
+  "use": "Microbiology research laboratories",
+  "blurb": "A 1960s laboratory block added behind Wing Hall, lit only by tall slot windows.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/1042W.json"
+  ]
+ },
+ "1064": {
+  "name": "Morrison Hall",
+  "short": "Morrison",
+  "zone": "Ag Quad",
+  "built": 1961,
+  "architect": "James MacKenzie",
+  "styleLabel": "Stripped Classical / mid-century",
+  "use": "Department of Animal Science classrooms, labs and offices",
+  "blurb": "Home of animal science, named for Frank B. Morrison, whose textbook Feeds and Feeding was a standard for generations of farmers and students.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/1064.json"
+  ]
+ },
+ "1062": {
+  "name": "Riley-Robb Hall",
+  "short": "Riley-Robb",
+  "zone": "Ag Quad",
+  "built": 1956,
+  "architect": "Coffin & Coffin",
+  "styleLabel": "Stripped Classical",
+  "use": "Department of Biological and Environmental Engineering",
+  "blurb": "Built for agricultural engineering and named for two of its early professors, Howard Riley and Byron Robb. Carved heads of Ceres and Pomona, Roman goddesses of grain and fruit, flank the front steps.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/1062.json"
   ]
  }
 }

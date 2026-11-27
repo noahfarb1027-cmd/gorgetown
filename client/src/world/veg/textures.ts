@@ -283,25 +283,25 @@ function drawConifer(P: TilePainter, kind: "spruce" | "pine" | "scale", rng: Rng
       const tipLight = shade + 0.12 * t;
       if (kind === "spruce") {
         // bottle-brush: dense forward-swept needles on both sides + a solid core
-        P.green(x, y, x1, y1, depth === 0 ? 7 : 6, shade * 0.9);
+        P.green(x, y, x1, y1, depth === 0 ? 11 : 9, shade * 0.9);
         const m = Math.max(2, Math.round(seg / (2.3 * k)));
         for (let j = 0; j < m; j++) {
           const f = (j + rng.next()) / m;
           const px = x + (x1 - x) * f, py = y + (y1 - y) * f;
           for (const sd of [1, -1]) {
             const na = a + sd * rng.range(0.6, 1.0);
-            const nl = rng.range(6, 10) * k * (1 - 0.3 * t);
-            P.green(px, py, px + Math.sin(na) * nl, py - Math.cos(na) * nl, 1.5, tipLight * rng.range(0.9, 1.05));
+            const nl = rng.range(8, 14) * k * (1 - 0.3 * t);
+            P.green(px, py, px + Math.sin(na) * nl, py - Math.cos(na) * nl, 2.4, tipLight * rng.range(0.9, 1.05));
           }
         }
       } else if (kind === "scale") {
-        P.green(x, y, x1, y1, depth === 0 ? 5 : depth === 1 ? 5.5 : 4.5, tipLight);
+        P.green(x, y, x1, y1, depth === 0 ? 8 : depth === 1 ? 8 : 7, tipLight);
       } else if (kind === "pine" && t > 0.5) {
         const m = 3;
         for (let j = 0; j < m; j++) for (const sd of [1, -1]) {
           const na = a + sd * rng.range(0.35, 0.8);
           const nl = rng.range(22, 34) * k;
-          P.green(x1, y1, x1 + Math.sin(na) * nl, y1 - Math.cos(na) * nl, 1.5, tipLight * rng.range(0.85, 1.05));
+          P.green(x1, y1, x1 + Math.sin(na) * nl, y1 - Math.cos(na) * nl, 2.3, tipLight * rng.range(0.85, 1.05));
         }
       }
       x = x1; y = y1;
@@ -322,7 +322,7 @@ function drawConifer(P: TilePainter, kind: "spruce" | "pine" | "scale", rng: Rng
       for (let j = 0; j < m; j++) {
         const na = a + rng.sym(2.2);
         const nl = rng.range(24, 38) * k;
-        P.green(x, y, x + Math.sin(na) * nl, y - Math.cos(na) * nl, 1.5, rng.range(0.62, 1.0));
+        P.green(x, y, x + Math.sin(na) * nl, y - Math.cos(na) * nl, 2.3, rng.range(0.62, 1.0));
       }
     }
   };

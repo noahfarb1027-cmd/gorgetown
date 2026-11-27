@@ -88,7 +88,7 @@ def disk_max(a, r, c, radius):
 
 
 def crown_profile(chm, r, c, h, rmax=12):
-    """median over 16 directions of the distance at which the canopy drops below 45 % of the tree height."""
+    """median over 16 directions of the distance at which the canopy drops below 40 % of the tree height."""
     n = len(r)
     ang = np.arange(16) * (np.pi / 8)
     res = np.full((n, 16), float(rmax))
@@ -96,7 +96,7 @@ def crown_profile(chm, r, c, h, rmax=12):
     for d in np.arange(1.0, rmax + 0.1, 1.0):
         rr = r[:, None] + d * np.sin(ang)[None]; cc = c[:, None] + d * np.cos(ang)[None]
         v = sample(chm, rr, cc)
-        end = (v < 0.45 * h[:, None]) & ~done
+        end = (v < 0.4 * h[:, None]) & ~done
         res[end] = d - 0.5
         done |= end
     return np.median(res, 1)
@@ -262,7 +262,9 @@ def main():
     h = np.where(h_l >= 2.5, np.minimum(h_l, np.where(has_dbh, 1.6 * h_a + 4, 60)), np.where(has_dbh, np.minimum(h_a, 9), 5.0))
     h = np.where(recent & (I["dbh"] < 4), np.minimum(h, 6.0), h)
     h = np.clip(h, H_MIN, H_MAX)
-    r_prof = crown_profile(chm_t, ir, ic, h)
+    # leaf-off crowns are spiky in the CHM: measure crown extent on a closed (5 m max → 1 m blur) surface
+    chm_c = ndi.gaussian_filter(ndi.maximum_filter(chm_t, footprint=L.disk(2)), 1.0)
+    r_prof = np.maximum(crown_profile(chm_c, ir, ic, h) - 1.5, 1.0)
     r_sp = I["spread"] * 0.3048 / 2
     r_inv = np.where(r_sp > 0.5, r_sp, np.where(h_l >= 2.5, r_prof, 0.18 * h + 0.6))
     r_cap = np.where(I["kind"] == L.KIND_CONIFER, 0.16 * h + 1.5, 0.24 * h + 2.5)
@@ -318,8 +320,8 @@ def main():
     # crown radius: CHM profile, limited by the spacing to neighbours and by height
     allp = np.column_stack([np.concatenate([ir, pr]), np.concatenate([ic, pc])])
     nn = cKDTree(allp).query(np.column_stack([pr, pc]), k=3)[0]
-    pr_r = crown_profile(chm_t, pr, pc, ph)
-    pr_r = np.minimum(pr_r, np.maximum(0.75 * nn[:, 1:].mean(1), 1.5))
+    pr_r = np.maximum(crown_profile(chm_c, pr, pc, ph) - 1.5, 1.0)
+    pr_r = np.minimum(pr_r, np.maximum(0.8 * nn[:, 1:].mean(1), 1.5))
 
     # ── evergreen classifier (trained on inventory genera) ──
     Xi = features(ir, ic, h)

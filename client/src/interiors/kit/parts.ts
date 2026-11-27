@@ -6,7 +6,7 @@ import type { MatDef, RGB, V3 } from "./builder";
 export type Col = number | string;
 export interface Surf { mat: string; color: Col }
 /** Opening in a wall: `u` = centre along the wall, `w` wide, from `y0` (default floor) to `y1`. */
-export interface Opening { u: number; w: number; y0?: number; y1: number }
+export interface Opening { u: number; w: number; y0?: number; y1: number; /** reveal depth override */ r?: number }
 
 export const SKY_DAY: RGB = [1.55, 1.75, 2.05], SKY_NIGHT: RGB = [0.035, 0.05, 0.1];
 export const WARM: RGB = [2.6, 2.0, 1.25];
@@ -42,13 +42,13 @@ export function archPts(w: number, rise: number, n = 10): [number, number][] {
 
 /** Wall in the local plane z = 0 from x = 0..len, facing +z, between yb..yt, with rectangular openings and reveals. */
 export function wallRun(R: Room, s: Surf, len: number, yb: number, yt: number, ops: Opening[] = [], o: { reveal?: number; collide?: boolean; thick?: number } = {}) {
-  const b = R.b, m = R.mat(s.mat), d = o.reveal ?? 0.3;
+  const b = R.b, m = R.mat(s.mat), d0 = o.reveal ?? 0.3;
   b.color(s.color);
   const O = ops.filter((p) => (p.y0 ?? 0) < yt && p.y1 > yb).sort((p, q) => p.u - q.u);
   let x = 0;
   const q = (x0: number, x1: number, y0: number, y1: number) => { if (x1 - x0 > 0.005 && y1 - y0 > 0.005) b.quad(m, [x0, y0, 0], [x1, y0, 0], [x1, y1, 0], [x0, y1, 0]); };
   for (const p of O) {
-    const xa = p.u - p.w / 2, xb = p.u + p.w / 2, y0 = Math.max(yb, p.y0 ?? 0), y1 = Math.min(yt, p.y1);
+    const xa = p.u - p.w / 2, xb = p.u + p.w / 2, y0 = Math.max(yb, p.y0 ?? 0), y1 = Math.min(yt, p.y1), d = p.r ?? d0;
     q(x, xa, yb, yt); q(xa, xb, yb, y0); q(xa, xb, y1, yt);
     if (d > 0) {
       b.quad(m, [xa, y0, 0], [xa, y0, -d], [xa, y1, -d], [xa, y1, 0]); b.quad(m, [xb, y0, -d], [xb, y0, 0], [xb, y1, 0], [xb, y1, -d]);
@@ -338,3 +338,11 @@ export function counter(R: Room, w: number, d: number, h: number, body: Col, top
   boxL(R, 0, 0, w, d, 0, h);
 }
 export const V = (x: number, y: number, z: number): V3 => [x, y, z];
+/** Run `fn` in a wall frame centred on world coordinate `v` along side `side` of rectangle `r`. */
+export function put(R: Room, r: { x0: number; z0: number; x1: number; z1: number; y?: number }, side: string, v: number, fn: () => void) {
+  onWall(R, r, side, (_l, u) => R.b.at(u(v), 0, 0, 0, fn));
+}
+/** Floor strip joining two rooms through a wall gap (world rectangle). */
+export function sill(R: Room, x0: number, z0: number, x1: number, z1: number, s: Surf, y = 0) {
+  R.b.color(s.color); R.b.quad(R.mat(s.mat), [x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]); R.space.floor(x0, z0, x1, z1, y);
+}
