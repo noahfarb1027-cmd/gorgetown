@@ -51,3 +51,7 @@ P0 = breaks the core loop or looks broken; P1 = clearly below the bar; P2 = poli
 - P2 Gates frit reads pale orange after tone mapping; Sibley's suspended pod only visible looking up; Mui Ho deck undersides heavy.
 - P2 Milstein: the "bump" is modelled on the crit-room floor; in reality the crit room sits beneath it.
 - P2 Specs are text-sourced (no photo viewed) — validate top 20 against photos when an image source is available.
+- P2 Bespoke rooms ignore new spec geometry: ADW Library cruciform plan, Willard Straight lobby ironwork, Statler stacked Beck atria, Morrison two-level food hall.
+- P2 Sage Hall atrium (3002) shows stray white floor rectangles (not sun patches; source unknown).
+- P2 Sage Chapel nave has no seated people (triangle budget).
+- P2 McGraw Tower stair/playing cabin: 18 legacy walk "inside" flags.
