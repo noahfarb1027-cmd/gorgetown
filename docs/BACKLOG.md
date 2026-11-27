@@ -44,3 +44,10 @@ P0 = breaks the core loop or looks broken; P1 = clearly below the bar; P2 = poli
 - P2 Far LOD doesn't show rose windows / tracery / arches / monitors.
 - P2 Decor pieces are separate draws (~106 in a heavily decorated double) → merge static decor per room.
 - P2 Atrium upper galleries have no stair; Lincoln Hall reads as a generic music building.
+
+## Interiors (after real-life spec passes, Nov 27)
+- P2 2707: a cork board floats in the corridor beside a sunken lecture room (generic corridor template), 6 walk flags.
+- P2 Olin Hall 2024 and Savage 2032 (no spec) share the `ell` entrance template — research specs for them.
+- P2 Gates frit reads pale orange after tone mapping; Sibley's suspended pod only visible looking up; Mui Ho deck undersides heavy.
+- P2 Milstein: the "bump" is modelled on the crit-room floor; in reality the crit room sits beneath it.
+- P2 Specs are text-sourced (no photo viewed) — validate top 20 against photos when an image source is available.
