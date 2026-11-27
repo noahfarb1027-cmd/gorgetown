@@ -270,3 +270,11 @@ button.gt-row:hover { background: rgba(30, 31, 27, .04); } .gt-row.is-sel { back
 .gt-creator-foot .ink { background: var(--ink); color: var(--paper); border: 0; padding: 0 22px; min-height: 48px; font: 600 15px var(--sans); border-radius: 3px; cursor: pointer; }
 .gt-creator-foot .ghost { background: transparent; color: var(--ink); border: 1px solid var(--ink); padding: 0 18px; min-height: 48px; font: 500 15px var(--sans); border-radius: 3px; cursor: pointer; }
 @media (max-width: 700px) { .gt-creator-body { grid-template-columns: 1fr; } .gt-creator-stage { max-height: 38vh; } .gt-creator-head h2 { font-size: 32px; } }
+
+/* ── Intro fly-in title (intro.ts) ── */
+.gt-intro { position: absolute; inset: 0; z-index: 30; display: grid; place-content: center; text-align: center; color: #fff; pointer-events: none; text-shadow: 0 2px 30px rgba(0,0,0,.45); transition: opacity .8s; }
+.gt-intro-k { font: 600 12px var(--sans); letter-spacing: .3em; opacity: .9; }
+.gt-intro-t { font-family: var(--serif); font-size: clamp(56px, 12vw, 120px); line-height: 1; letter-spacing: -.02em; margin: 10px 0; }
+.gt-intro-s { font: 500 12px var(--sans); letter-spacing: .14em; text-transform: uppercase; opacity: .7; }
+.gt-intro.dim { opacity: .0; transition: opacity 2.5s; }
+.gt-intro.out { opacity: 0; }
