@@ -1,0 +1,150 @@
+/**
+ * Open-world layer wiring (docs/SPECS.md §1–8): collectibles, random events, missions + rank, the Phone,
+ * avatar creator, world audio and McGraw Tower concerts. main.ts calls setupExtras(...) once and update(dt) per frame.
+ */
+import * as THREE from "three";
+import type { World } from "./world/world";
+import type { Player } from "./player";
+import type { Net } from "./net";
+import type { Hud } from "./ui/index";
+import type { Activity, ActivityResult } from "./activities/types";
+import { EventDirector } from "./events/director";
+import { Progress, MISSIONS } from "./progress/progress";
+import { creditPreview, previewBalance, previewLedger } from "./progress/bux";
+import { createPhone } from "./ui/phone";
+import { openCreator } from "./ui/creator";
+import { AmbientAudio } from "./audio/ambient";
+import { DEFAULT_LOOK, type Look } from "../../shared/config";
+import { track } from "./analytics";
+
+export interface ExtrasHost {
+  world: World; scene: THREE.Scene; player: Player; net: Net; hud: Hud;
+  activities(): Activity[];
+  bestOf(key: string): number | null;
+  online(): boolean; // signed in with server economy
+  isInside(): boolean;
+  insideFac(): string | null;
+  teleport(x: number, z: number): void;
+  setPromptOverride(text: string | null, act?: () => void): void;
+  look: Look; setLook(l: Look): void;
+  quality: "high" | "low";
+}
+
+const CONCERTS: [number, number][] = [[7, 45], [13, 10], [18, 0]]; // daily chimes concert start times (Ithaca local)
+
+export function setupExtras(h: ExtrasHost) {
+  const progress = new Progress();
+  const audio = new AmbientAudio();
+  try { if (localStorage.getItem("gt_muted") === "1") audio.setMuted(true); } catch { /* ignore */ }
+  const rand = Math.random;
+  const pay = (bux: number, reason: string) => {
+    if (bux <= 0) return;
+    // online: server RPCs own the balance (collect / claim_mission_step); offline: shared preview store
+    if (!h.online()) h.hud.setBux(creditPreview(bux, reason));
+    const r = progress.report({ bux });
+    if (r.rankUp) rankUp(r.rankUp);
+  };
+  const rankUp = (rank: string) => { h.hud.toast(`Promoted: you're now a ${rank}.`, 5000); track("rank_up", { rank }); };
+
+  // ── collectibles ──
+  const C = h.world.collectibles;
+  let plaqueOpen = false;
+  // ── events ──
+  const events = new EventDirector({
+    world: h.world, scene: h.scene, player: () => h.player.pos,
+    toast: (t, ms) => h.hud.toast(t, ms), prompt: (t, a) => h.setPromptOverride(t, a), pay, rand,
+  });
+
+  // ── phone ──
+  const badges = () => { const c = C?.counts(); const b: string[] = []; if (c && c.ids >= 25) b.push("Lost & Found"); if (c && c.plaquesTotal && c.plaques >= c.plaquesTotal) b.push("Campus Historian"); return b; };
+  const phone = createPhone({
+    activities: () => h.activities().map((a) => ({ key: a.key, title: a.title, kicker: a.kicker, best: h.bestOf(a.key), units: a.units, x: a.venue.marker?.x ?? venueXZ(a)?.x, z: a.venue.marker?.z ?? venueXZ(a)?.z, where: a.kicker.split("·")[0].trim(), unavailable: a.unavailable?.(h.world.look, new Date()) ?? null })),
+    missions: () => progress.current().map(({ m, step, index }) => ({ title: m.title, step: step.text, from: step.from, sms: step.sms, index, total: m.steps.length, ...goalXZ(step.goal) })),
+    collection: () => ({ ...(C?.counts() ?? { ids: 0, idsTotal: 0, plaques: 0, plaquesTotal: 0 }), badges: badges() }),
+    friends: () => [...h.net.remotes.values()].map((r) => ({ name: r.name, x: r.avatar.root.position.x, z: r.avatar.root.position.z })),
+    wallet: () => ({ balance: h.online() ? 0 : previewBalance(), preview: !h.online(), ledger: previewLedger() }),
+    rank: () => progress.rank,
+    player: () => ({ x: h.player.pos.x, z: h.player.pos.z }),
+    goTo: (x, z, label) => { h.teleport(x, z); h.hud.toast(`Travelled to ${label}`); },
+    settings: {
+      quality: h.quality, muted: audio.muted,
+      setQuality: (q) => { const u = new URL(location.href); u.searchParams.set("q", q); location.href = u.toString(); },
+      setMuted: (m) => { audio.setMuted(m); try { localStorage.setItem("gt_muted", m ? "1" : "0"); } catch { /* ignore */ } },
+      editAvatar: () => openCreator(h.look, "You").then((l) => l && h.setLook(l)),
+    },
+  });
+  function venueXZ(a: Activity) {
+    const fac = a.venue.fac; if (!fac) return null;
+    const b = h.world.buildings.byFac.get(fac)?.[0]; return b ? { x: b.cx + b.radius + 4, z: b.cz } : null;
+  }
+  function goalXZ(g: (typeof MISSIONS)[number]["steps"][number]["goal"]): { x?: number; z?: number } {
+    if (g.kind === "near") return { x: g.x, z: g.z };
+    if (g.kind === "enter") { const b = h.world.buildings.byFac.get(g.fac[0])?.[0]; return b ? { x: b.cx + b.radius + 4, z: b.cz } : {}; }
+    if (g.kind === "activity") { const a = h.activities().find((q) => q.key === g.key); const v = a && (a.venue.marker ?? venueXZ(a)); return v ? { x: v.x, z: v.z } : {}; }
+    return {};
+  }
+
+  // first-session onboarding: the creator once, then the first mission text
+  let firstMsgShown = false;
+  try {
+    if (!localStorage.getItem("gt_look_set")) {
+      openCreator(h.look, "You").then((l) => { try { localStorage.setItem("gt_look_set", "1"); } catch { /* ignore */ } if (l) h.setLook(l); });
+    }
+  } catch { /* ignore */ }
+
+  // ── tower concerts ──
+  let lastConcert = "";
+  const tower = h.world.buildings.byFac.get("2010T")?.[0];
+  const towerDist = () => (tower ? Math.hypot(h.player.pos.x - tower.cx, h.player.pos.z - tower.cz) : 400);
+  const concert = () => import("./activities/games/chimes").then((m) => { audio.concert(m.ALMA_MATER, m.CHIME_MIDI, m.ALMA_BPM, towerDist); h.hud.toast("🔔 The chimes are playing from McGraw Tower.", 4000); }).catch(() => {});
+
+  let t = 0, nearT = 0, missionT = 0, lastFac: string | null = null;
+  return {
+    phone, progress, audio,
+    /** Activity finished (from the runner). */
+    onActivity(a: Activity, r: ActivityResult, payout: number) {
+      const rep = progress.report({ activity: { key: a.key, passed: r.passed, score: r.score }, bux: payout });
+      for (const d of rep.done) { h.hud.toast(`✓ ${d.step.text} · +${d.step.reward} Bux`, 4500); if (!h.online()) h.hud.setBux(creditPreview(d.step.reward, "mission")); }
+      if (rep.rankUp) rankUp(rep.rankUp);
+      phone.refresh();
+    },
+    update(dt: number) {
+      t += dt; const P = h.player.pos;
+      if (!firstMsgShown && t > 6) { firstMsgShown = true; const cur = progress.current()[0]; if (cur) h.hud.toast(`📱 ${cur.step.from}: ${cur.step.sms}`, 9000); }
+      // audio
+      const sp = Math.hypot(h.player.vel.x, h.player.vel.z);
+      const surface = h.isInside() ? "wood" : (h.world.ground.surfaceAt(P.x, P.z) as any);
+      audio.update(dt, { speed: sp, grounded: h.player.grounded, surface, look: h.world.look, windMs: h.world.env.weather?.windMs ?? 2, raining: !!h.world.env.weather?.raining, indoors: h.isInside() });
+      // concerts at real times
+      const ny = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" }));
+      const key = `${ny.toDateString()} ${ny.getHours()}:${ny.getMinutes()}`;
+      if (CONCERTS.some(([hh, mm]) => ny.getHours() === hh && ny.getMinutes() === mm) && key !== lastConcert && ny.getDay() !== 0 && ny.getDay() !== 6) { lastConcert = key; concert(); }
+      if (h.isInside()) {
+        const fac = h.insideFac();
+        if (fac && fac !== lastFac) { lastFac = fac; const r = progress.report({ enter: fac }); for (const d of r.done) { h.hud.toast(`✓ ${d.step.text} · +${d.step.reward} Bux`, 4500); if (!h.online()) h.hud.setBux(creditPreview(d.step.reward, "mission")); } if (r.rankUp) rankUp(r.rankUp); }
+        return;
+      }
+      lastFac = null;
+      // collectibles
+      const ev = C?.update(dt, P.x, P.z);
+      if (ev?.kind === "id") { pay(ev.reward, "collect_id"); h.hud.toast(`Found a lost student ID · ${ev.found} of ${ev.total} · +${ev.reward} Bux`); if (ev.setBonus) { pay(ev.setBonus, "lost_and_found"); h.hud.toast(`Badge: Lost & Found · +${ev.setBonus} Bux`, 5000); } progress.report({ collected: (C?.counts().ids ?? 0) + (C?.counts().plaques ?? 0) }); track("collect", { kind: "id" }); }
+      const pl = C?.plaqueNear(P.x, P.z);
+      if (pl && !plaqueOpen) h.setPromptOverride(`Read the plaque: ${pl.title}`, () => {
+        plaqueOpen = true;
+        h.hud.toast(`${pl.title}${pl.built ? " · " + pl.built : ""}: ${pl.text}`, 12000);
+        const e = C!.read(pl); if (e) { pay(e.reward, "plaque"); if (e.setBonus) { pay(e.setBonus, "campus_historian"); h.hud.toast(`Badge: Campus Historian · +${e.setBonus} Bux`, 5000); } progress.report({ collected: C!.counts().ids + C!.counts().plaques }); }
+        setTimeout(() => (plaqueOpen = false), 1500);
+      });
+      else if (!pl && !plaqueOpen) h.setPromptOverride(null);
+      // events
+      events.update(dt);
+      // missions with position goals (checked twice a second)
+      if ((missionT += dt) > 0.5) {
+        missionT = 0; const r = progress.report({ at: { x: P.x, z: P.z } });
+        for (const d of r.done) { h.hud.toast(`✓ ${d.step.text} · +${d.step.reward} Bux`, 4500); if (!h.online()) h.hud.setBux(creditPreview(d.step.reward, "mission")); const nx = progress.current().find((c) => c.m.id === d.m.id); if (nx) setTimeout(() => h.hud.toast(`📱 ${nx.step.from}: ${nx.step.sms}`, 9000), 5000); }
+        if (r.rankUp) rankUp(r.rankUp);
+      }
+      void nearT; void DEFAULT_LOOK;
+    },
+  };
+}
