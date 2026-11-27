@@ -56,7 +56,7 @@ export class Props {
   private poolMat: THREE.MeshBasicMaterial;
   private glow: THREE.Points | null = null;
   private lights: THREE.PointLight[] = [];
-  private lampPos: Float32Array = new Float32Array(0);
+  lampPos: Float32Array = new Float32Array(0);
   private night = 0;
   private lightT = 0;
   busStops: { x: number; z: number; name: string }[] = [];

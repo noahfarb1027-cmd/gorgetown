@@ -15,6 +15,8 @@ export class AmbientAudio {
   private windGain!: GainNode;
   private windFilter!: BiquadFilterNode;
   private rainGain!: GainNode;
+  private crowdGain!: GainNode;
+  private humGain!: GainNode;
   private noise!: AudioBuffer;
   private stepAcc = 0;
   private birdT = 2;
@@ -45,12 +47,21 @@ export class AmbientAudio {
     const rf = ctx.createBiquadFilter(); rf.type = "highpass"; rf.frequency.value = 2400;
     this.rainGain = ctx.createGain(); this.rainGain.gain.value = 0;
     rain.connect(rf).connect(this.rainGain).connect(this.master); rain.start();
+    // crowd murmur bed: band-passed noise with a slow syllabic wobble, scaled by nearby players
+    const crowd = ctx.createBufferSource(); crowd.buffer = buf; crowd.loop = true; crowd.playbackRate.value = 0.5;
+    const cf = ctx.createBiquadFilter(); cf.type = "bandpass"; cf.frequency.value = 520; cf.Q.value = 0.9;
+    const wob = ctx.createOscillator(), wobG = ctx.createGain(); wob.frequency.value = 3.1; wobG.gain.value = 180; wob.connect(wobG).connect(cf.frequency); wob.start();
+    this.crowdGain = ctx.createGain(); this.crowdGain.gain.value = 0;
+    crowd.connect(cf).connect(this.crowdGain).connect(this.master); crowd.start();
+    // sodium/LED lamp hum (120 Hz + a little 240 Hz) near lamps at night
+    this.humGain = ctx.createGain(); this.humGain.gain.value = 0; this.humGain.connect(this.master);
+    for (const [f, a] of [[120, 1], [240, 0.35]] as const) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f; g.gain.value = a; o.connect(g).connect(this.humGain); o.start(); }
   }
 
   setMuted(m: boolean) { this.muted = m; if (this.master) this.master.gain.value = m ? 0 : 0.7; }
 
   /** speed in m/s; surface under the player; indoors switches surface to wood/stone and silences weather. */
-  update(dt: number, o: { speed: number; grounded: boolean; surface: Surface; look: WorldLook; windMs: number; raining: boolean; indoors: boolean }) {
+  update(dt: number, o: { speed: number; grounded: boolean; surface: Surface; look: WorldLook; windMs: number; raining: boolean; indoors: boolean; nearPlayers?: number; lampDist?: number }) {
     const ctx = this.ctx; if (!ctx || this.muted) return;
     const t = ctx.currentTime, L = o.look;
     // ambience levels
@@ -58,6 +69,9 @@ export class AmbientAudio {
     this.windGain.gain.setTargetAtTime(windTarget, t, 1.5);
     this.windFilter.frequency.setTargetAtTime(260 + 140 * Math.sin(t * 0.13) + o.windMs * 25, t, 2);
     this.rainGain.gain.setTargetAtTime(o.raining && !o.indoors ? 0.05 : 0, t, 2);
+    this.crowdGain.gain.setTargetAtTime(Math.min(0.05, (o.nearPlayers ?? 0) * 0.008), t, 1.5);
+    const hum = !o.indoors && L.night > 0.6 && o.lampDist != null ? Math.max(0, 1 - o.lampDist / 6) : 0;
+    this.humGain.gain.setTargetAtTime(hum * 0.006, t, 0.6);
     // footsteps
     if (o.grounded && o.speed > 0.5) {
       this.stepAcc += o.speed * dt;

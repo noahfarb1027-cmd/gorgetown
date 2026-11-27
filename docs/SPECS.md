@@ -39,7 +39,7 @@ On first entry (and from the Phone): hoodie colour (8 swatches incl. carnelian),
 **Fallback (buildable now):** a 10-second camera move over our own world — from high above Cayuga Lake (backdrop), down the valley, up Libe Slope, settling behind the player at the Arts Quad, with the title card fading. Skippable; only on first visit.
 **With key:** stream Google Photorealistic 3D Tiles via 3d-tiles-renderer for the first 6 s with attribution visible, then crossfade to our world. Never cache beyond HTTP headers.
 
-## 8. Audio ◐ built (audio/ambient.ts: footsteps by surface, wind/rain, birds, crickets, bell synth) — chimes concerts + wiring pending
+## 8. Audio ☑ built (audio/ambient.ts: footsteps by surface, wind/rain, birds, crickets, bell synth, crowd murmur by nearby players, lamp hum at night; daily chimes concerts in extras.ts)
 Footsteps by surface (sample ground SDF class under the player: grass/concrete/asphalt/snow), ambient bed per zone (birds by day, crickets on summer nights, wind), crowd murmur scaled by nearby players, **the Chimes on the real hour** from McGraw Tower (spatial, audible campus-wide, louder near the tower), lamp hum near lamps at night. All synthesized or CC0.
 
 ## 9. More activities ◐ built: prelim, run_400, field_goal, shelver, dairy_scoop, stargazing, fish_toss, tour_guide (+ launch 7 by agents)

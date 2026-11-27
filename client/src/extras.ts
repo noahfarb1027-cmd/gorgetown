@@ -176,6 +176,7 @@ export function setupExtras(h: ExtrasHost) {
   const towerDist = () => (tower ? Math.hypot(h.player.pos.x - tower.cx, h.player.pos.z - tower.cz) : 400);
   const concert = () => import("./activities/games/chimes").then((m) => { audio.concert(m.ALMA_MATER, m.CHIME_MIDI, m.ALMA_BPM, towerDist); h.hud.toast("🔔 The chimes are playing from McGraw Tower.", 4000); }).catch(() => {});
 
+  let lampT = 0, lampDist = 99;
   let t = 0, nearT = 0, missionT = 0, lastFac: string | null = null;
   return {
     phone, progress, audio, inventory: inv,
@@ -192,7 +193,9 @@ export function setupExtras(h: ExtrasHost) {
       // audio
       const sp = Math.hypot(h.player.vel.x, h.player.vel.z);
       const surface = h.isInside() ? "wood" : (h.world.ground.surfaceAt(P.x, P.z) as any);
-      audio.update(dt, { speed: sp, grounded: h.player.grounded, surface, look: h.world.look, windMs: h.world.env.weather?.windMs ?? 2, raining: !!h.world.env.weather?.raining, indoors: h.isInside() });
+      let nearPlayers = 0; for (const r of h.net.remotes.values()) if (Math.hypot(r.avatar.root.position.x - P.x, r.avatar.root.position.z - P.z) < 20) nearPlayers++;
+      if ((lampT -= dt) <= 0) { lampT = 0.4; lampDist = 99; const lp = h.world.props?.lampPos; if (lp && h.world.look.night > 0.6) for (let i = 0; i < lp.length; i += 3) { const d = Math.hypot(lp[i] - P.x, lp[i + 2] - P.z); if (d < lampDist) lampDist = d; } }
+      audio.update(dt, { speed: sp, grounded: h.player.grounded, surface, look: h.world.look, windMs: h.world.env.weather?.windMs ?? 2, raining: !!h.world.env.weather?.raining, indoors: h.isInside(), nearPlayers: h.isInside() ? 0 : nearPlayers, lampDist });
       // concerts at real times
       const ny = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" }));
       const key = `${ny.toDateString()} ${ny.getHours()}:${ny.getMinutes()}`;
