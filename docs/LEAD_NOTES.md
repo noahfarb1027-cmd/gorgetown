@@ -73,3 +73,7 @@ McGraw belfry view, night pass (lamps, clock faces), QA sweep vs facility photos
   Cornell Store 2088 is underground (needs terrain cut + west front). 2033 = all of Statler Hall. Gaps: round towers, rose windows,
   gabled entrance pavilion with great window, wedge tower top (Barnes), barrel roof w/ glazed gable (Barton), two-material splits.
 - ALL SIX REGIONS MERGED → client/public/campus/styles.json + places.json via scripts/merge_styles.mjs.
+- UI: DONE (client/src/ui/*, API per /tmp/claude-0/briefs/ui.md; createHud(session, host, {touch?})). TODO on rewire: delete client/src/ui.ts,
+  import from "./ui/index"; move DM Sans + Instrument Serif @import to <link> in index.html; pass host.map = ortho/central (make a ~2000px
+  copy for phones); set PlaceEntry.kind/zone and normalise zone names; runLanding resolves only when progress().pct >= 100.
+  Unverified: phone help/landing/photo sheets, real touch devices.
