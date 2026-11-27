@@ -7,6 +7,7 @@ import { Water } from "./water";
 import { Backdrop } from "./backdrop";
 import { Bridges } from "./bridges";
 import { Obstacles } from "./obstacles";
+import { Collectibles } from "./collectibles";
 import { buildLandmarks, LANDMARK_SOLIDS } from "./landmarks";
 import type { Space, WorldLook } from "./types";
 
@@ -31,6 +32,7 @@ export class World implements Space {
   backdrop = new Backdrop();
   veg: Vegetation | null = null;
   obstacles = new Obstacles();
+  collectibles!: Collectibles;
   private envT = 0;
   private lookKey = "";
 
@@ -58,6 +60,7 @@ export class World implements Space {
     this.backdrop.load(base, this.terrain).then(() => this.water.load(base, this.backdrop.lake)).catch((e) => console.warn("backdrop", e));
     await Promise.all([this.props.load(base), this.loadVeg(base)]);
     this.props.addObstacles(this.obstacles);
+    this.collectibles = new Collectibles(this.terrain); this.scene.add(this.collectibles.group); await this.collectibles.load(base);
     P(1, "Ready");
     this.pushLook(true);
   }

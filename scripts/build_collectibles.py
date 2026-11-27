@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+"""Generate client/public/campus/collectibles.json: 100 lost student IDs on real footpaths and 40 historical
+plaques at the real main entrances of the most notable buildings (facts from places.json — researched, sourced)."""
+import json, math, os, random
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+C = os.path.join(ROOT, "client/public/campus")
+roads = json.load(open(f"{C}/ground/roads.json"))
+props = json.load(open(f"{C}/props.json"))
+places = json.load(open(f"{C}/places.json"))
+B = json.load(open(f"{C}/buildings2.json"))["buildings"]
+rng = random.Random(1865)  # Cornell's founding year: stable layout
+
+# central campus weighting: IDs are lost where students walk
+HOT = [(-110, 60, 250), (30, -300, 300), (-85, -67, 200), (500, -800, 400), (-400, -150, 300), (-110, 600, 300), (600, -200, 350), (300, 200, 300)]
+def weight(x, z):
+    return 0.15 + sum(math.exp(-((x - hx) ** 2 + (z - hz) ** 2) / (2 * r * r)) for hx, hz, r in HOT)
+cands = []
+for rd in roads:
+    if not str(rd.get("kind", "")).startswith(("footway", "path", "steps")) or "crosswalk" in rd["kind"]: continue
+    pts = rd["pts"]
+    for i in range(len(pts) - 1):
+        (x0, z0), (x1, z1) = pts[i], pts[i + 1]
+        L = math.hypot(x1 - x0, z1 - z0)
+        for k in range(int(L // 12) + 1):
+            t = (k * 12 + 6) / max(L, 1e-6)
+            if t > 1: break
+            x, z = x0 + (x1 - x0) * t, z0 + (z1 - z0) * t
+            if -1400 < x < 2100 and -2000 < z < 1400: cands.append((x, z, rd["kind"]))
+ids = []
+pool = cands[:]
+rng.shuffle(pool)
+pool.sort(key=lambda c: -weight(c[0], c[1]) * rng.random())
+for x, z, kind in pool:
+    if len(ids) >= 100: break
+    if all(math.hypot(x - i["x"], z - i["z"]) > 60 for i in ids):
+        ids.append({"id": f"id{len(ids)+1:03d}", "x": round(x + rng.uniform(-0.8, 0.8), 2), "z": round(z + rng.uniform(-0.8, 0.8), 2),
+                    "hidden": kind in ("path", "steps")})
+
+# plaques: notable buildings with a researched blurb and a real main entrance
+main = {}
+for e in props["entrances"]:
+    if e.get("main") and e.get("fac") and not e.get("service"): main.setdefault(str(e["fac"]), e)
+cent = {}
+for b in B:
+    if b.get("fac") and b["fac"] not in cent:
+        r = b["ring"]; cent[b["fac"]] = (sum(p[0] for p in r) / len(r), sum(p[1] for p in r) / len(r), b["h"])
+PRIORITY = ["2010T","2010","2013","2003","2002","2001","2004","2007","2008","2020","2005","2009","3002","1001","2047","1027","2033A","2087",
+            "3009","3004T","2000","2086","3003","1024","2019","2014","2016","3001","2613","2611","2603B","3018","1026","1014","1028B","2021","3011","3012","3013","2018"]
+plaques = []
+for fac in PRIORITY:
+    pl = places.get(fac); e = main.get(fac)
+    if not pl or not pl.get("blurb") or fac not in cent: continue
+    if e: x, z = e["x"], e["z"]
+    else: x, z = cent[fac][0], cent[fac][1]
+    # step 2.5 m out from the building toward the entrance side
+    cx, cz, _ = cent[fac]; dx, dz = x - cx, z - cz; d = math.hypot(dx, dz) or 1
+    plaques.append({"id": f"pl{len(plaques)+1:02d}", "fac": fac, "x": round(x + dx / d * 2.5, 2), "z": round(z + dz / d * 2.5, 2),
+                    "title": pl["name"], "built": pl.get("built"), "architect": pl.get("architect"), "text": pl["blurb"]})
+    if len(plaques) >= 40: break
+json.dump({"ids": ids, "plaques": plaques, "rewards": {"id": 10, "plaque": 5, "idSet": [25, 100], "plaqueSet": [len(plaques), 250]}},
+          open(f"{C}/collectibles.json", "w"), separators=(",", ":"))
+print("ids", len(ids), "hidden", sum(i["hidden"] for i in ids), "plaques", len(plaques))

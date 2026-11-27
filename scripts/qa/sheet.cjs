@@ -1,0 +1,61 @@
+#!/usr/bin/env node
+// Visual regression sheet: renders fixed viewpoints of the real world and pairs each with Cornell's facility photo.
+// Usage: node scripts/qa/sheet.cjs [out.png] [--base http://localhost:5173] [--only fac1,fac2] [--hour 14]
+const { chromium } = require("playwright");
+const { execFileSync } = require("child_process");
+const fs = require("fs");
+const a = process.argv.slice(2);
+const opt = (k, d) => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : d; };
+const out = a[0] && !a[0].startsWith("--") ? a[0] : "/tmp/claude-0/qa/sheet.png";
+const base = opt("base", "http://localhost:5173"), hour = opt("hour", "14");
+// fac, label, camera (bearing camera sits at, elevation, distance, target height)
+const VIEWS = [
+  ["2010T", "McGraw Tower", 60, 10, 95, 25], ["2010", "Uris Library", 250, 12, 70, 10], ["2013", "Goldwin Smith", 250, 10, 75, 10],
+  ["2003", "McGraw Hall", 100, 10, 70, 10], ["2002", "Morrill Hall", 100, 10, 60, 10], ["2004", "Sibley Hall", 180, 12, 90, 12],
+  ["2020", "Willard Straight", 100, 10, 80, 10], ["2005", "Sage Chapel", 160, 10, 60, 10], ["2009", "Barnes Hall", 90, 10, 55, 10],
+  ["3002", "Sage Hall", 270, 10, 75, 12], ["1001", "Barton Hall", 300, 12, 120, 14], ["2047", "Olin Library", 120, 10, 80, 12],
+  ["1027", "Mann Library", 200, 10, 80, 10], ["2033A", "Statler Hotel", 200, 10, 90, 15], ["2087", "Uris Hall", 200, 10, 70, 10],
+  ["3009", "Balch Hall", 225, 12, 90, 10], ["3004T", "Baker Tower", 90, 12, 80, 15], ["2000", "Duffield Hall", 180, 10, 80, 12],
+  ["2086", "Johnson Museum", 270, 10, 90, 15], ["3003", "Risley Hall", 180, 10, 75, 10],
+];
+(async () => {
+  const only = opt("only", null)?.split(",");
+  const views = VIEWS.filter((v) => !only || only.includes(v[0]));
+  fs.mkdirSync("/tmp/claude-0/qa/views", { recursive: true });
+  const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+  const p = await b.newPage({ viewport: { width: 640, height: 400 } });
+  p.on("pageerror", (e) => console.log("[pageerror]", e.message.slice(0, 200)));
+  const files = [];
+  for (const [fac, label, az, el, dist, ty] of views) {
+    const f = `/tmp/claude-0/qa/views/${fac}.png`;
+    try {
+      await p.goto(`${base}/dev/world.html?fac=${fac}&az=${az}&el=${el}&dist=${dist}&ty=${ty}&hour=${hour}&q=low&wx=clear`, { timeout: 120000 });
+      await p.waitForFunction(() => window.__ready, null, { timeout: 120000 });
+      await p.waitForTimeout(5000);
+      await p.screenshot({ path: f });
+      files.push([fac, label, f]);
+      process.stdout.write(".");
+    } catch (e) { console.log("\nfail", fac, e.message.slice(0, 100)); }
+  }
+  await b.close();
+  // tile: [render | reference photo] pairs, 2 pairs per row
+  fs.writeFileSync("/tmp/claude-0/qa/sheet.json", JSON.stringify(files));
+  execFileSync("python3", ["-I", "-c", `
+import json
+from PIL import Image, ImageDraw
+files = json.load(open('/tmp/claude-0/qa/sheet.json'))
+W, H = 400, 250
+rows = (len(files) + 1) // 2
+sheet = Image.new('RGB', (4 * W + 30, rows * (H + 24)), 'white')
+d = ImageDraw.Draw(sheet)
+for i, (fac, label, f) in enumerate(files):
+    x0 = (i % 2) * (2 * W + 30); y0 = (i // 2) * (H + 24)
+    sheet.paste(Image.open(f).convert('RGB').resize((W, H)), (x0, y0 + 20))
+    try:
+        ref = Image.open('/tmp/claude-0/ref/fac/' + fac + '.jpg').convert('RGB'); ref.thumbnail((W, H)); sheet.paste(ref, (x0 + W, y0 + 20))
+    except Exception: d.text((x0 + W + 10, y0 + 120), 'no reference photo', fill='gray')
+    d.text((x0 + 4, y0 + 4), f'{fac}  {label}   (left: game  right: Cornell photo)', fill='black')
+sheet.save('${out}')
+print('sheet', '${out}', sheet.size)
+`], { stdio: "inherit" });
+})();
