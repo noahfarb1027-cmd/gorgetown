@@ -19,5 +19,5 @@ echo "== economy (expected errors: non-Cornell email, out of order, too far, not
 psql -h /var/tmp -p $PORT -U postgres -d gt_test -tA -f scripts/qa/db/economy.sql 2>&1 | grep -v "^$\|CONTEXT\|^DETAIL\|^LINE\|^ *\^"
 echo "== RLS (expected: own rows only; self-update of bux and ledger inserts refused)"
 psql -h /var/tmp -p $PORT -U postgres -d gt_test -tA -f scripts/qa/db/rls.sql 2>&1 | grep -v "^$\|CONTEXT\|^LINE\|^ *\^"
-echo "== story (0009; expected errors: out of order ×2, already claimed ×2, not yet ×5, RLS insert refused, already graduated)"
+echo "== story (0009; expected errors: out of order ×3, already claimed ×2, not yet ×5, RLS insert refused, already graduated)"
 psql -h /var/tmp -p $PORT -U postgres -d gt_test -tA -f scripts/qa/db/story.sql 2>&1 | grep -v "^$\|CONTEXT\|^LINE\|^ *\^\|PL/pgSQL"

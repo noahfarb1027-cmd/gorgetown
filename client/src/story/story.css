@@ -111,3 +111,6 @@
   .sy-dlg { bottom: calc(250px + var(--sab, 0px)); }
   .sy-h { font-size: 28px; }
 }
+/* long option lists (colleges, ClubFest): scroll inside the card; dialogue choices never overflow the screen */
+.sy-opts.sy-scroll { max-height: min(52vh, 440px); overflow-y: auto; padding-right: 2px; }
+.sy-dlg .sy-opts { max-height: 42vh; overflow-y: auto; }

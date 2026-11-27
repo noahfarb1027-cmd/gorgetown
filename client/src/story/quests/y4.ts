@@ -1,6 +1,6 @@
 /** Senior year + Commencement (docs/STORY.md §6): capstone, mentoring Theo, Slope Day, graduation at Schoellkopf. */
 import type { Chapter } from "../types";
-import { F, SPOT, any, byClub, byCollege, collect, decorate, enter, fac, go, move, play, q, room, talk } from "./kit";
+import { F, SPOT, any, byClub, byCollege, collect, decorate, enter, fac, go, move, play, q, room, talk, time } from "./kit";
 
 export const Y4F: Chapter = {
   id: "y4f", year: 4, term: "Fall", title: "Last First Day",
@@ -10,6 +10,12 @@ export const Y4F: Chapter = {
     { code: "ENGL 4950", title: "Honors Essay Tutorial I", cr: 4, q: "y4f_cap.arts", college: ["arts"] },
     { code: "HADM 4890", title: "Student-Run Hotel Weekend: Planning", cr: 4, q: "y4f_cap.hotel", college: ["hotel"] },
     { code: "ALS 4940", title: "CALS Capstone I", cr: 4, q: "y4f_cap.cals", college: ["cals"] },
+    { code: "ARCH 4101", title: "Senior Studio I", cr: 4, q: "y4f_cap.aap", college: ["aap"] },
+    { code: "CS 4820", title: "Introduction to Analysis of Algorithms", cr: 4, q: "y4f_cap.bowers", college: ["bowers"] },
+    { code: "HE 4990", title: "Human Ecology Senior Capstone I", cr: 4, q: "y4f_cap.humec", college: ["humec"] },
+    { code: "ILRLR 4800", title: "Negotiation and Dispute Resolution", cr: 4, q: "y4f_cap.ilr", college: ["ilr"] },
+    { code: "PUBPOL 4980", title: "Senior Policy Seminar I", cr: 4, q: "y4f_cap.brooks", college: ["brooks"] },
+    { code: "AEM 4150", title: "Business Strategy", cr: 4, q: "y4f_cap.dyson", college: ["dyson"] },
     { code: "EDUC 2410", title: "Mentoring & Peer Advising", cr: 4, q: "y4f_mentor" },
     { code: "MUSIC 2220", title: "Carillon & Chimes II", cr: 3, q: "y4f_tower" },
     { code: "PE 1600", title: "Homecoming Practicum (S/U)", cr: 4 },
@@ -24,6 +30,12 @@ export const Y4F: Chapter = {
       eng: q("_", "Capstone Kickoff", "sam", "senior design teams posted!! we're together. Duffield, then the design review in Barton.", [enter(F.duffield, "Team meeting in Duffield Hall"), play("prelim", "Pass the design review", { pass: true, aplus: 850 })], 140, "acad", 70),
       arts: q("_", "Honors Essay Proposal", "alvarez", "Your honors proposal is due. Write in Uris Library, then defend the idea.", [enter(F.uris, "Write in Uris Library"), play("prelim", "Defend your proposal", { pass: true, aplus: 850 })], 140, "acad", 70),
       hotel: q("_", "Hotel Weekend Planning", "priya", "We're on the planning committee for the student-run hotel weekend at Statler. Tasting night!", [enter(F.statlerHotel, "Committee at The Statler Hotel"), play("stir_fry", "Run the menu tasting", { pass: true, aplus: 3500 })], 140, "acad", 70),
+      aap: q("_", "Thesis Proposal", "lena", "Senior studio: pin up your thesis proposal in Milstein, then the theory exam in Barton. Last one, I promise.", [enter(F.milstein, "Pin up in Milstein Hall"), play("prelim", "Pass the architecture theory exam", { pass: true, aplus: 850 })], 140, "acad", 70),
+      bowers: q("_", "Algorithms", "omar", "CS 4820. The proofs are long and the nights are longer. Gates Hall, then the prelim.", [enter(F.gates, "Study in Gates Hall"), play("prelim", "Pass the CS 4820 prelim", { pass: true, aplus: 850 })], 140, "acad", 70),
+      humec: q("_", "Capstone Kickoff", "hana", "Our HumEc capstone team: design studio in the Human Ecology Building, then the proposal review.", [enter(F.heb, "Team studio in the Human Ecology Building"), play("prelim", "Pass the proposal review", { pass: true, aplus: 850 })], 140, "acad", 70),
+      ilr: q("_", "Negotiation Theory", "rosa", "Negotiation seminar in King-Shaw Hall, then the theory exam. BATNA. Say it with me. BATNA.", [enter(F.kingShaw, "Seminar in King-Shaw Hall"), play("prelim", "Pass the ILRLR 4800 exam", { pass: true, aplus: 850 })], 140, "acad", 70),
+      brooks: q("_", "Policy Seminar", "eli", "Senior policy seminar: moot hearing practice at Myron Taylor Hall (thanks, Law School), then the exam.", [enter(F.myronTaylor, "Moot hearing at Myron Taylor Hall"), play("prelim", "Pass the seminar exam", { pass: true, aplus: 850 })], 140, "acad", 70),
+      dyson: q("_", "Strategy Case", "ben", "Strategy case competition prep in Warren. Then the case exam. I have SLIDES.", [enter(F.warren, "Case prep in Warren Hall"), play("prelim", "Pass the AEM 4150 case exam", { pass: true, aplus: 850 })], 140, "acad", 70),
       cals: q("_", "Capstone Fieldwork", "jordan", "CALS capstone fieldwork: the Botanic Gardens survey. Then present at Mann.", [go(fac(F.botanic, 60), "Survey the Botanic Gardens"), play("shelver", "Compile your sources at Mann (shelving shift)", { pass: true, aplus: 1400 })], 140, "acad", 70),
     }),
     q("y4f_mentor", "Theo", "maya", "Favour? There's a first-year on North named Theo who is very, very lost. You were him once. Go say hi.", [
@@ -33,6 +45,8 @@ export const Y4F: Chapter = {
           { id: "swim", label: "\"Swim test this week. Trust me.\"", pts: 60, track: "social", reply: "Theo: \"Okay. Okay! Helen Newman. Going.\"" },
           { id: "gorge", label: "\"Walk the gorges. Stay on the trail. Never swim.\"", pts: 60, track: "explore", reply: "Theo: \"That's... weirdly beautiful advice.\"" },
           { id: "people", label: "\"Say yes to people. That's the whole trick.\"", pts: 70, track: "social", reply: "Theo: \"Can I say yes to you? Like, can we get Dairy Bar?\"" },
+          { id: "help", label: "\"Go to office hours. And Cornell Health if you need it — that's what it's for.\"", pts: 70, track: "acad", reply: "Theo: \"Okay. Asking for help is allowed. Writing that down.\"" },
+          { id: "clubfest", label: "\"ClubFest in Barton. Sign up for one thing you've never tried.\"", pts: 60, track: "social", reply: "Theo: \"Even, like, the dragon people?\" You: \"Especially the dragon people.\"" },
         ],
       }),
     ], 90, "social", 50),
@@ -43,6 +57,27 @@ export const Y4F: Chapter = {
       pep: q("_", "Last Harvard Game", "dev", "LAST HARVARD GAME. Lynah. Band. Fish. Let's go.", [enter(F.lynah, "Lynah Rink"), play("fish_toss", "Fish Toss one last time")], 90, "social", 50),
       astro: q("_", "Meteor Night", "nia", "Meteor shower night at Fuertes. Seniors run the scopes.", [play("stargazing", "Run the meteor night", { pass: true })], 90, "explore", 50),
       culinary: q("_", "Senior Dinner", "nia", "Culinary society senior dinner. You're head chef.", [play("stir_fry", "Cook the senior dinner", { pass: true })], 90, "social", 50),
+      band: q("_", "Senior Halftime", "nia", "Your last Homecoming halftime with the Big Red Marching Band. Fischell, then the field.", [enter(F.fischell, "Last rehearsal at the Fischell Band Center"), go(fac(F.schoellkopf, 60), "March your senior halftime show")], 90, "social", 50),
+      acappella: q("_", "Senior Solo", "nia", "Fall concert in Bailey Hall, and the seniors get solos. You're closing the show.", [enter(F.bailey, "Concert in Bailey Hall"), talk("nia", fac(F.bailey), ["Standing ovation. For a cappella. In Bailey. You did that."], "Take your bow")], 90, "social", 50),
+      sun: q("_", "Senior Column", "nia", "Your senior column runs Friday. Write it at Olin, and check three facts before it prints.", [enter(F.olin, "Write in Olin Library"), collect(3, "Check 3 facts (IDs or plaques)")], 90, "social", 50),
+      debate: q("_", "Final Round", "nia", "Final round of the home tournament, in Bailey Hall. You're closing for the team.", [enter(F.bailey, "Final round in Bailey Hall"), talk("nia", fac(F.bailey), ["Last speech. Last word. Make it count."], "Close the debate", { id: "close", title: "Your closing", prompt: "Four minutes. No new arguments.", options: [
+        { id: "weigh", label: "Weigh the clash: why your side matters more", pts: 50, track: "acad", reply: "Nia: \"Unanimous. UNANIMOUS.\"" },
+        { id: "story", label: "Bring it home with one example", pts: 50, track: "social", reply: "Nia: \"The judge wrote 'that example' and underlined it.\"" },
+      ] })], 90, "acad", 50),
+      clubsport: q("_", "Senior Game", "dev", "senior game for the club team. warm up on the slope (yes the slope) and then we play", [play("slope_sprint", "Warm up: sprint Libe Slope", { pass: true }), talk("dev", SPOT.libeSlope, ["Four years of club sports and you never pulled a hamstring. Legend."], "Team photo with Dev")], 90, "ath", 50),
+      hockey: q("_", "Last Season", "dev", "LAST SEASON IN THE SECTION. Lynah. the fish. you know what to do", [enter(F.lynah, "Lynah Rink, one last season"), play("fish_toss", "Fish Toss one last time")], 90, "social", 50),
+      rotc: q("_", "Commissioning Prep", "cadre", "Senior cadets: report to Barton Hall for commissioning prep. Commissioning is the day before Commencement.", [enter(F.barton, "Report to Barton Hall"), talk("cadre", fac(F.barton), ["Four years of dawn PT. Your branch assignment came through. Congratulations."], "Get your assignment from the cadre")], 90, "ath", 50),
+      projteam: q("_", "Race Season", "sam", "the solar car RUNS. final systems check in Rhodes, then we ship it to competition. I'm emotional", [enter(F.rhodes, "Systems check in Rhodes Hall"), talk("sam", fac(F.rhodes), ["It drove. On sunlight. Four years and it DROVE.", "Okay I need to sleep for a week."], "Celebrate with Sam")], 90, "acad", 50),
+      slope: q("_", "Senior Doc", "nia", "Your senior documentary: the gorges. Film the suspension bridge and Beebe Lake from the trail. Never off it.", [go(SPOT.suspension, "Film at the suspension bridge"), go(fac(F.beebe, 40), "Film Beebe Lake")], 90, "explore", 50),
+      dragon: q("_", "Crew Chief", "crew", "You're crew chief this year. Brief the first-year builders in Rand Hall.", [enter(F.rand, "Brief the builders in Rand Hall"), talk("crew", fac(F.rand), ["Chief! What's the theme this year?"], "Give the build crew their theme", { id: "theme", title: "The dragon's theme", prompt: "Every dragon has a story.", options: [
+        { id: "phoenix", label: "A dragon that eats the engineers' phoenix", pts: 40, track: "social", reply: "Crew: \"Traditional. Correct.\"" },
+        { id: "lake", label: "A Cayuga Lake sea dragon", pts: 40, track: "explore", reply: "Crew: \"Blue scales. So many blue scales.\"" },
+        { id: "goose", label: "Half dragon, half goose", pts: 50, track: "social", reply: "Crew: \"Terrifying. We love it.\"" },
+      ] })], 90, "social", 50),
+      dance: q("_", "Senior Piece", "nia", "Seniors choreograph a piece for the Schwartz Center show. Rehearse, then perform.", [enter(F.schwartz, "Perform at the Schwartz Center"), talk("nia", fac(F.schwartz), ["Your choreography. Our troupe. That was the best thing we've ever done."], "Bow with the troupe")], 90, "social", 50),
+      coe: q("_", "Teaching Assistant", "nia", "COE asked you to TA the climbing class. Belay check at the Lindseth wall in Bartels.", [enter(F.bartels, "Teach at the Lindseth Climbing Wall"), talk("theo", fac(F.bartels), ["You're the TA? Okay. I trust the rope. I trust the rope."], "Belay-check a first-year")], 90, "ath", 50),
+      service: q("_", "Lead Volunteer", "nia", "You're a PSC lead volunteer now: run the Botanic Gardens planting day.", [go(fac(F.botanic, 60), "Lead planting day at the Botanic Gardens"), talk("maya", fac(F.botanic), ["Look at all these people you brought. First-year you would not believe it."], "Find Maya at the Gardens")], 90, "social", 50),
+      research: q("_", "The Poster", "alvarez", "Your research poster session is in Mann Library. Stand by it, explain it, survive it.", [enter(F.mann, "Poster session in Mann Library"), talk("alvarez", fac(F.mann), ["Three people asked you questions and you answered all three. That's research."], "Present to Prof. Alvarez")], 90, "acad", 50),
     }),
     q("y4f_tower", "161 Steps", "priya", "Remember freshman fall, the chimes? Go up McGraw Tower one more time. Bring a tissue.", [enter(F.tower, "Climb McGraw Tower"), play("chimes", "Play the Chimes, four years later", { pass: true })], 100, "social", 60),
   ],
@@ -61,6 +96,12 @@ export const Y4S: Chapter = {
     { code: "ENGL 4960", title: "Honors Essay Tutorial II", cr: 4, q: "y4s_cap.arts", college: ["arts"] },
     { code: "HADM 4900", title: "Student-Run Hotel Weekend", cr: 4, q: "y4s_cap.hotel", college: ["hotel"] },
     { code: "ALS 4950", title: "CALS Capstone II", cr: 4, q: "y4s_cap.cals", college: ["cals"] },
+    { code: "ARCH 4102", title: "Senior Studio II: Final Review", cr: 4, q: "y4s_cap.aap", college: ["aap"] },
+    { code: "CS 5150", title: "Software Engineering (Project)", cr: 4, q: "y4s_cap.bowers", college: ["bowers"] },
+    { code: "HE 4991", title: "Human Ecology Senior Capstone II", cr: 4, q: "y4s_cap.humec", college: ["humec"] },
+    { code: "ILRLR 4801", title: "Capstone: Mock Negotiation", cr: 4, q: "y4s_cap.ilr", college: ["ilr"] },
+    { code: "PUBPOL 4981", title: "Capstone: Policy Brief", cr: 4, q: "y4s_cap.brooks", college: ["brooks"] },
+    { code: "AEM 4940", title: "Capstone: Business Plan Pitch", cr: 4, q: "y4s_cap.dyson", college: ["dyson"] },
     { code: "UNIV 4990", title: "Senior Seminar: Four Years on the Hill", cr: 4, q: "y4s_slope" },
     { code: "ARTH 2400", title: "Dragons, Phoenixes & Campus Ritual", cr: 3, q: "y4s_dragon" },
     { code: "NS 1150", title: "Nutrition, Health & Society", cr: 4, q: "y4s_dairy" },
@@ -70,6 +111,59 @@ export const Y4S: Chapter = {
       eng: q("_", "Capstone: The Bridge", "sam", "final design review. our bridge holds 400% of the design load. I cried. Barton, final presentation.", [enter(F.barton, "Final review in Barton Hall"), play("prelim", "Ace your capstone review", { pass: true, aplus: 900 })], 160, "acad", 90, { req: "capstone" }),
       arts: q("_", "Capstone: The Essay", "alvarez", "Your honors essay defence is in Goldwin Smith. You're ready. You were ready in October.", [enter(F.goldwin, "Defend in Goldwin Smith Hall"), play("prelim", "Defend your honors essay", { pass: true, aplus: 900 })], 160, "acad", 90, { req: "capstone" }),
       hotel: q("_", "Capstone: The Weekend", "priya", "IT'S HOTEL WEEKEND. Statler is ours. Run the kitchen like we practised.", [enter(F.statlerHotel, "Open The Statler Hotel for the weekend"), play("stir_fry", "Run the hotel weekend kitchen", { pass: true, aplus: 3800 })], 160, "acad", 90, { req: "capstone" }),
+      aap: q("_", "Capstone: Final Review", "lena", "Final review week. Dragon Day first (we built it, it's ours), then pin up in Milstein. The jury is waiting.", [
+        any([play("dragon_build", "Build the senior segment of the dragon in Rand Hall"), enter(F.rand, "Finish your final model in Rand's shops")], "Dragon Day build in Rand — or finish your model there"),
+        enter(F.milstein, "Pin up in Milstein Hall"),
+        talk("panel", fac(F.milstein), ["We've looked at the drawings. We've looked at the model. Tell us what this building does for the people inside it."], "Present to the jury", { id: "jury", title: "Final review", prompt: "The jury leans in.", options: [
+          { id: "people", label: "Walk them through a day in the building", pts: 60, track: "acad", reply: "Panel: \"Clear, humane work. Congratulations.\"" },
+          { id: "site", label: "Start from the gorge and the site", pts: 60, track: "explore", reply: "Panel: \"You let the land lead. Beautiful.\"" },
+          { id: "craft", label: "Let the model and the craft speak", pts: 50, track: "acad", reply: "Panel: \"The best-built model in the room.\"" },
+        ] }),
+      ], 160, "acad", 90, { req: "capstone" }),
+      bowers: q("_", "Capstone: The Hackathon", "omar", "Capstone demo day is a hackathon in Gates Hall. Overnight. Bring snacks. Bring a charger. Bring me.", [
+        enter(F.gates, "Set up in Gates Hall"),
+        time(21, 6, "Hack through the night (after 9 PM Ithaca time)"),
+        talk("panel", fac(F.gates), ["You have three minutes. Show us it works."], "Demo to the judges", { id: "demo", title: "Demo day", prompt: "The projector flickers on.", options: [
+          { id: "live", label: "A live demo, no backup", pts: 60, track: "acad", reply: "Panel: \"It worked live. That never happens. First place.\"" },
+          { id: "users", label: "Start with the people who'll use it", pts: 60, track: "social", reply: "Panel: \"You built for humans. Best overall.\"" },
+          { id: "tests", label: "Show the tests and the architecture", pts: 50, track: "acad", reply: "Panel: \"The cleanest codebase we've seen. Honorable mention, and a job offer.\"" },
+        ] }),
+      ], 160, "acad", 90, { req: "capstone" }),
+      humec: q("_", "Capstone: The Project", "hana", "Our capstone opens in MVR: the design prototype plus a tasting of our nutrition menu. Cook first, then present.", [
+        play("stir_fry", "Cook the capstone tasting menu", { pass: true, aplus: 3800 }),
+        talk("panel", fac(F.mvr), ["We tried the menu. We sat in the chair you designed. Now tell us who this helps."], "Present in Martha Van Rensselaer Hall", { id: "humecCap", title: "Who it helps", prompt: "Human Ecology: design for people.", options: [
+          { id: "access", label: "Students with disabilities: a more accessible dorm", pts: 60, track: "acad", reply: "Panel: \"Thoughtful and buildable. Excellent.\"" },
+          { id: "food", label: "Students on a tight budget: cheap, healthy meals", pts: 60, track: "social", reply: "Panel: \"We want this in the dining halls.\"" },
+          { id: "kids", label: "Kids: a play space at the child care center", pts: 60, track: "social", reply: "Panel: \"The children tested it. They approve.\"" },
+        ] }),
+      ], 160, "acad", 90, { req: "capstone" }),
+      ilr: q("_", "Capstone: Mock Negotiation", "rosa", "The capstone mock negotiation is in Ives Hall: union vs. management, a real contract, the clock running. You're lead negotiator.", [
+        enter(F.ives, "Bargaining room in Ives Hall"),
+        talk("panel", fac(F.ives), ["Management offers 2% and no change to scheduling. The clock says 40 minutes. Your move."], "Open the negotiation", { id: "bargain", title: "Your opening move", prompt: "Interests, positions, or the door?", options: [
+          { id: "interests", label: "Ask what they really need, and trade on scheduling", pts: 70, track: "acad", reply: "Panel: \"Integrative bargaining. A deal both sides signed. Top marks.\"" },
+          { id: "anchor", label: "Anchor high: 6% and predictable schedules", pts: 50, track: "acad", reply: "Panel: \"Aggressive, but you landed at 4%. Well played.\"" },
+          { id: "mediator", label: "Propose a mediator before anyone digs in", pts: 60, track: "social", reply: "Panel: \"Wise. You kept the relationship. Strong pass.\"" },
+        ] }),
+        play("prelim", "Pass the written debrief", { pass: true, aplus: 900 }),
+      ], 160, "acad", 90, { req: "capstone" }),
+      brooks: q("_", "Capstone: The Policy Brief", "eli", "Capstone policy brief: research in Olin, then brief a real panel in Day Hall. Two pages. One recommendation.", [
+        enter(F.olin, "Research the brief in Olin Library"),
+        enter(F.day, "Brief the panel in Day Hall"),
+        talk("panel", fac(F.day), ["We've read your two pages. What should we do, and what will it cost?"], "Make your recommendation", { id: "brief", title: "The recommendation", prompt: "One sentence, then the evidence.", options: [
+          { id: "pilot", label: "Run a one-year pilot, then measure", pts: 70, track: "acad", reply: "Panel: \"Evidence-based and affordable. Approved.\"" },
+          { id: "scale", label: "Go big: fund it campus-wide now", pts: 50, track: "social", reply: "Panel: \"Ambitious. We'll fund half. Well argued.\"" },
+          { id: "partner", label: "Partner with the City of Ithaca", pts: 60, track: "social", reply: "Panel: \"Town and gown together. Strong work.\"" },
+        ] }),
+      ], 160, "acad", 90, { req: "capstone" }),
+      dyson: q("_", "Capstone: The Pitch", "ben", "PITCH DAY. Final run-through in Warren, then we pitch the judges at Sage Hall. I believe in us. Mostly in you.", [
+        enter(F.warren, "Final run-through in Warren Hall"),
+        enter(F.sageHall, "Pitch at Sage Hall"),
+        talk("panel", fac(F.sageHall), ["Nice deck. Why will this work, and why are you the team to do it?"], "Pitch the judges", { id: "pitch2", title: "The pitch", prompt: "Five minutes, then questions.", options: [
+          { id: "traction", label: "Show the numbers from your Ho Plaza pilot", pts: 70, track: "acad", reply: "Panel: \"Real customers. First place.\"" },
+          { id: "team", label: "Sell the team", pts: 60, track: "social", reply: "Panel: \"We'd back these founders. Runner-up.\"" },
+          { id: "impact", label: "Lead with the social impact", pts: 60, track: "social", reply: "Panel: \"Mission and margin. The impact prize is yours.\"" },
+        ] }),
+      ], 160, "acad", 90, { req: "capstone" }),
       cals: q("_", "Capstone: The Poster", "jordan", "CALS capstone poster session in Mann Library. And the Dairy Bar is serving your team's flavour. ICONIC.", [enter(F.mann, "Poster session in Mann Library"), play("dairy_scoop", "Serve your capstone flavour", { pass: true, aplus: 2400 })], 160, "acad", 90, { req: "capstone" }),
     }),
     q("y4s_dragon", "The Last Dragon Day", "crew", "Your last Dragon Day. The first-years have heard about you. (Not really. But wave.)", [

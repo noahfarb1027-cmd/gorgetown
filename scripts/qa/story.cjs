@@ -14,7 +14,8 @@ let shots = 0;
   const errors = []; p.on("pageerror", (e) => { errors.push(e.message); console.log("[pageerror]", e.message.slice(0, 200)); });
   p.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|WebSocket|ERR_CONNECTION|net::/i.test(m.text())) console.log("[console.error]", m.text().slice(0, 200)); });
   const results = {}; const ok = (k, v) => { results[k] = !!v; console.log((v ? "✓ " : "✗ ") + k); };
-  const shot = async (name) => { if (shots >= 10) return; shots++; await p.screenshot({ path: `${out}/${String(shots).padStart(2, "0")}_${name}.png` }); };
+  const maxShots = +(process.env.GT_QA_SHOTS ?? 10);
+  const shot = async (name) => { if (shots >= maxShots) return; shots++; await p.screenshot({ path: `${out}/${String(shots).padStart(2, "0")}_${name}.png` }); };
   const S = (expr, arg) => p.evaluate(expr, arg);
   const cur = () => S(() => window.__gt.extras.story.dev.current());
   const waitCur = (pred, ms = 20000) => p.waitForFunction(pred, null, { timeout: ms, polling: 250 }).then(() => true).catch(() => false);
@@ -122,7 +123,19 @@ let shots = 0;
   const alvOk = await clickPrompt("Talk to Prof");
   if (!alvOk) console.log("debug", JSON.stringify(await S(() => ({ P: window.__gt.player.pos, npcs: window.__gt.extras.story.dev.npcs(), prompt: document.querySelector(".gt-prompt")?.textContent, cur: window.__gt.extras.story.dev.current() }))));
   ok("Talk to Prof. Alvarez prompt", alvOk);
-  await finishDialogue("eng");
+  await finishDialogue();
+  // the college card lists every undergraduate college and school; typed nicknames filter it
+  const cinp = await p.waitForSelector(".sy-card input[data-filter]", { timeout: 15000 }).catch(() => null);
+  const nOpts = await S(() => document.querySelectorAll(".sy-scrim .sy-opt").length);
+  ok(`college card lists ${nOpts} colleges and schools`, cinp && nOpts === 10);
+  const aliasHits = {};
+  for (const [typed, want] of [["ilr", "Industrial and Labor"], ["humec", "Human Ecology"], ["dyson", "Dyson"], ["nolan", "Hotel"], ["a&s", "Arts and Sciences"], ["aap", "Architecture"], ["brooks", "Brooks"], ["cis", "Bowers"], ["cals", "Agriculture"], ["eng", "Engineering"]]) {
+    if (!cinp) break; await cinp.fill(typed); await p.waitForTimeout(120);
+    aliasHits[typed] = new RegExp(want).test(await S(() => document.querySelector(".sy-card [data-hint]")?.textContent ?? ""));
+  }
+  ok(`typed nicknames match (${JSON.stringify(aliasHits)})`, Object.values(aliasHits).length === 10 && Object.values(aliasHits).every(Boolean));
+  await shot("college_card");
+  if (cinp) await cinp.press("Enter"); // "eng" is still typed
   ok("college chosen: Engineering", await waitCur(() => window.__gt.extras.story.dev.state().choices.college === "eng"));
 
   // 7. ID card: enter Day Hall

@@ -7,7 +7,9 @@ import type { ChoiceDef, Chapter } from "./types";
 import { TRACKS, YEAR_NAME } from "./types";
 import type { CastMember } from "./cast";
 import type { Transcript } from "./state";
-import type { Hall } from "../dorm/halls";
+import { HALL_KIND_LABEL, hallKind, type Hall } from "../dorm/halls";
+/** "West Campus · the Gothics", "Cornell Heights · co-op", "Collegetown". */
+export const hallLabel = (h: Hall) => { const k = hallKind(h), area = h.area ?? (h.campus === "Collegetown" ? "Collegetown" : `${h.campus} Campus`); return k === "collegetown" || k === "hall" ? area : `${area} · ${HALL_KIND_LABEL[k]}`; };
 
 export const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 export const avatar = (c: CastMember, sm = false) => `<span class="sy-av${sm ? " sm" : ""}" style="--c:${c.color}" aria-hidden="true">${esc(c.initials)}</span>`;
@@ -94,7 +96,7 @@ export function dialogue(who: CastMember, lines: string[], choice?: ChoiceDef): 
     const draw = () => {
       const last = i >= lines.length - 1;
       el.innerHTML = `<div class="sy-dlg-h">${avatar(who)}<div><b>${esc(who.name)}</b><span>${esc(who.role)}</span></div></div><p>${esc(lines[i] ?? "")}</p>
-        ${last && choice ? `<div class="sy-k" style="margin-top:10px">${esc(choice.title)}</div><div class="sy-opts">${choice.options.map((o, k) => `<button class="sy-opt" data-o="${esc(o.id)}"><kbd>${k + 1}</kbd><b>${esc(o.label)}</b>${o.blurb ? `<span>${esc(o.blurb)}</span>` : ""}</button>`).join("")}</div>`
+        ${last && choice ? `<div class="sy-k" style="margin-top:10px">${esc(choice.title)}</div><div class="sy-opts">${choice.options.map((o, k) => `<button class="sy-opt" data-o="${esc(o.id)}">${kbd(k) ? `<kbd>${kbd(k)}</kbd>` : ""}<b>${esc(o.label)}</b>${o.blurb ? `<span>${esc(o.blurb)}</span>` : ""}</button>`).join("")}</div>`
           : `<div class="sy-more"><span>${i + 1} / ${lines.length}</span><button class="sy-btn go" style="min-height:36px;border-radius:3px;border:0;padding:0 14px;background:var(--ink);color:#fff;cursor:pointer">${last ? "Done" : "Next"} ›</button></div>`}`;
       el.querySelectorAll<HTMLButtonElement>("[data-o]").forEach((b) => (b.onclick = () => end(b.dataset.o!)));
       el.querySelector<HTMLButtonElement>(".sy-more button")?.addEventListener("click", adv);
@@ -103,7 +105,7 @@ export function dialogue(who: CastMember, lines: string[], choice?: ChoiceDef): 
     const end = (o: string | null) => { close(); res(o); };
     const close = mount(el, (e) => {
       const last = i >= lines.length - 1;
-      if (last && choice && /^Digit[1-9]$/.test(e.code)) { const o = choice.options[+e.code.slice(5) - 1]; if (o) end(o.id); }
+      if (last && choice && /^Digit[0-9]$/.test(e.code)) { const o = choice.options[digitPick(e.code, choice.options.length)]; if (o) end(o.id); }
       else if (e.code === "Enter" || e.code === "Space" || e.code === "KeyE") adv();
       else if (e.code === "Escape" && !choice) end(null);
     });
@@ -112,21 +114,96 @@ export function dialogue(who: CastMember, lines: string[], choice?: ChoiceDef): 
 }
 
 // ── standalone choice ──
+const digitPick = (code: string, n: number) => (/^Digit[0-9]$/.test(code) ? (code === "Digit0" ? 10 : +code.slice(5)) - 1 : -1) as number;
+const kbd = (k: number) => (k < 9 ? String(k + 1) : k === 9 ? "0" : "");
 export function choiceCard(c: ChoiceDef, kicker = "DECISION"): Promise<string | null> {
   return new Promise((res) => {
     const el = document.createElement("div"); el.className = "sy-scrim";
+    const many = c.options.length > 6;
     el.innerHTML = `<div class="sy-card" role="dialog"><div class="sy-k">${esc(kicker)}</div><h2 class="sy-h">${esc(c.title)}</h2><p class="sy-p">${esc(c.prompt)}</p>
-      <div class="sy-opts">${c.options.map((o, k) => `<button class="sy-opt" data-o="${esc(o.id)}"><kbd>${k + 1}</kbd><b>${esc(o.label)}</b>${o.blurb ? `<span>${esc(o.blurb)}</span>` : ""}</button>`).join("")}</div>
+      ${many ? `<input class="sy-input" data-filter placeholder="Type to search, e.g. ${c.id === "college" ? "ilr, humec, a&s, dyson, nolan…" : c.id === "club" ? "band, sun, rotc, solar car…" : "a few letters…"}" autocomplete="off" spellcheck="false" aria-label="Search the options"><p class="sy-note" data-hint>&nbsp;</p>` : ""}
+      <div class="sy-opts${many ? " sy-scroll" : ""}">${c.options.map((o, k) => `<button class="sy-opt" data-o="${esc(o.id)}">${kbd(k) ? `<kbd>${kbd(k)}</kbd>` : ""}<b>${esc(o.label)}</b>${o.blurb ? `<span>${esc(o.blurb)}</span>` : ""}</button>`).join("")}</div>
       <p class="sy-note">Esc to decide later (Story tracker → Decide).</p></div>`;
     const end = (o: string | null) => { close(); res(o); };
-    const close = mount(el, (e) => { if (/^Digit[1-9]$/.test(e.code)) { const o = c.options[+e.code.slice(5) - 1]; if (o) end(o.id); } if (e.code === "Escape") end(null); });
+    const inp = el.querySelector<HTMLInputElement>("[data-filter]"), hint = el.querySelector<HTMLElement>("[data-hint]");
+    const look = () => {
+      if (!inp || !hint) return null;
+      const t = inp.value, id = matchOption(t, c), nt = norm(t);
+      el.querySelectorAll<HTMLElement>("[data-o]").forEach((b) => (b.style.display = !nt || norm(b.textContent ?? "").includes(nt) || b.dataset.o === id ? "" : "none"));
+      const o = c.options.find((x) => x.id === id);
+      hint.textContent = !t ? "\u00a0" : o ? `Press Enter for ${o.label}.` : "Nothing matches — try another name, or pick from the list.";
+      return id;
+    };
+    const close = mount(el, (e) => {
+      const inInput = (e.target as HTMLElement)?.tagName === "INPUT";
+      if (inInput && e.code === "Enter") { const id = look(); if (id) end(id); return; }
+      if (!inInput) { const i = digitPick(e.code, c.options.length); const o = i >= 0 ? c.options[i] : undefined; if (o) end(o.id); }
+      if (e.code === "Escape") end(null);
+    });
+    inp?.addEventListener("input", look);
     el.querySelectorAll<HTMLButtonElement>("[data-o]").forEach((b) => (b.onclick = () => end(b.dataset.o!)));
+    if (inp) setTimeout(() => inp.focus(), 50);
   });
 }
 
 // ── dorm picker: type, pick, or random ──
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
-const ALIAS: Record<string, string> = { mlc: "3003", risley: "3003", dickson: "3018", cd: "3018", donlon: "3026", hr5: "3205", lr6: "3206", lr7: "3207", ckb: "3202", court: "3202", kay: "3202K", bauer: "3202A", morrison: "3221", tmh: "3221", ganedago: "3222", rbg: "3224", ginsburg: "3224", "ruth bader ginsburg": "3224", mcclintock: "3225", "barbara mcclintock": "3225", hu: "3223", "hu shih": "3223", shih: "3223", jameson: "3201", mews: "3203", holland: "3208", hilc: "3208", lr8: "3208", jam: "3209", lr9: "3209", ujamaa: "3210", lr10: "3210", akwekon: "3091", "akwe:kon": "3091", llc: "3007", comstock: "3007", balch: "3009", becker: "3032", bethe: "3033", keeton: "3034", rose: "3035", cook: "3031", "alice cook": "3031", cascadilla: "3001", sheldon: "3090", baker: "3004T" };
+/** Typed short names / nicknames → facility code (keys are norm()ed: lower case, punctuation → spaces). */
+const ALIAS: Record<string, string> = {
+  // North first-year halls
+  mlc: "3003", risley: "3003", "prudence risley": "3003", dickson: "3018", cd: "3018", mcllu: "3018", donlon: "3026", "mary donlon": "3026", hr5: "3205", "high rise": "3205", lr6: "3206", lr7: "3207",
+  ckb: "3202", court: "3202", kay: "3202K", bauer: "3202A", balch: "3009", hu: "3223", "hu shih": "3223", shih: "3223", rbg: "3224", ginsburg: "3224", "ruth bader ginsburg": "3224",
+  mcclintock: "3225", "barbara mcclintock": "3225", jameson: "3201", "george jameson": "3201", mews: "3203", loving: "3203", "loving house": "3203",
+  // North sophomore halls + program houses
+  morrison: "3221", tmh: "3221", "toni morrison": "3221", ganedago: "3222", "ganedago hall": "3222", holland: "3208", hilc: "3208", lr8: "3208", jam: "3209", "just about music": "3209", lr9: "3209",
+  ujamaa: "3210", lr10: "3210", akwekon: "3091", "akwe kon": "3091", llc: "3007", "latino living center": "3007", comstock: "3007", "anna comstock": "3007", ecology: "3127", "eco house": "3127", "ecology house": "3127", hurlburt: "3127",
+  townhouse: "3030A", townhouses: "3030A", th: "3030A", "townhouse a": "3030A", "townhouse b": "3030B", "townhouse c": "3030C", "townhouse d": "3030D", "townhouse e": "3030E", "townhouse f": "3030F", "townhouse g": "3030G", "townhouse h": "3030H",
+  // West
+  becker: "3032", bethe: "3033", keeton: "3034", rose: "3035", "flora rose": "3035", cook: "3031", "alice cook": "3031", baker: "3004T", "baker tower": "3004T", "north baker": "3004N", "south baker": "3004S",
+  boldt: "3006H", "boldt tower": "3006T", founders: "3005", mcfaddin: "3012", mennen: "3014", lyon: "3011", gothics: "3005", "104 west": "4759", cjl: "4759", "center for jewish living": "4759",
+  // co-ops
+  coop: "2564", "co op": "2564", wari: "2564", triphammer: "3122", "150 triphammer": "3122", whitby: "4764", "prospect of whitby": "4764", pow: "4764", "228 wait": "4764", "302 wait": "2525", "wait avenue": "2525", "wait ave": "2525",
+  "308 wait": "2501", "wait terrace": "2501", redbud: "3121", "von cramm": "3121", vc: "3121", "660 stewart": "4761", "660": "4761", watermargin: "4758", wm: "4758",
+  // Collegetown
+  cascadilla: "3001", casc: "3001", sheldon: "3090", "sheldon court": "3090", ctown: "3928", collegetown: "3928", apartment: "3928", "409 college": "3928", "college ave": "3928",
+  // chapter houses (generic)
+  greek: "4724", frat: "4724", fraternity: "4724", sorority: "4724", "chapter house": "4724", "south ave": "4724", "university ave": "4737",
+};
+/** Typed short names for choice options (colleges, clubs) → option id. Only used when that id is on the card. */
+export const OPT_ALIAS: Record<string, string> = {
+  // colleges
+  cals: "cals", ag: "cals", "ag school": "cals", agriculture: "cals", "life sciences": "cals",
+  aap: "aap", architecture: "aap", arch: "aap", art: "aap", planning: "aap", "architecture art and planning": "aap",
+  "a s": "arts", as: "arts", "a and s": "arts", cas: "arts", arts: "arts", "arts and sciences": "arts", "arts sciences": "arts",
+  bowers: "bowers", cis: "bowers", "cornell bowers": "bowers", cs: "bowers", "computer science": "bowers", "info sci": "bowers", infosci: "bowers", "information science": "bowers", stats: "bowers",
+  eng: "eng", engineering: "eng", engr: "eng", duffield: "eng", "cornell engineering": "eng",
+  humec: "humec", "hum ec": "humec", he: "humec", "human ecology": "humec", che: "humec",
+  ilr: "ilr", "industrial and labor relations": "ilr", labor: "ilr",
+  brooks: "brooks", "brooks school": "brooks", pubpol: "brooks", "public policy": "brooks", policy: "brooks", "jeb e brooks": "brooks",
+  dyson: "dyson", aem: "dyson", "applied economics": "dyson", business: "dyson", "sc johnson": "dyson", scj: "dyson",
+  hotel: "hotel", nolan: "hotel", sha: "hotel", hotelie: "hotel", "hotel school": "hotel", "hotel administration": "hotel", hospitality: "hotel",
+  // clubs
+  band: "band", brmb: "band", "marching band": "band", "big red marching band": "band", pep: "pep", "pep band": "pep",
+  acappella: "acappella", "a cappella": "acappella", "a capella": "acappella", acapella: "acappella", singing: "acappella", choir: "acappella",
+  chimes: "chimes", dance: "dance", "dance troupe": "dance", sun: "sun", "daily sun": "sun", "cornell daily sun": "sun", newspaper: "sun", journalism: "sun",
+  slope: "slope", "slope media": "slope", video: "slope", radio: "slope", debate: "debate", clubsport: "clubsport", "club sports": "clubsport", "club sport": "clubsport", rugby: "clubsport", ultimate: "clubsport",
+  hockey: "hockey", lynah: "hockey", "lynah faithful": "hockey", "student section": "hockey", rotc: "rotc", army: "rotc", navy: "rotc", "air force": "rotc",
+  projteam: "projteam", "project team": "projteam", "solar car": "projteam", dragon: "dragon", "dragon day": "dragon", outing: "outing", "outing club": "outing",
+  coe: "coe", "outdoor ed": "coe", "outdoor education": "coe", "outdoor odyssey": "coe", climbing: "coe", astro: "astro", astronomy: "astro", culinary: "culinary", cooking: "culinary",
+  service: "service", volunteer: "service", volunteering: "service", psc: "service", "public service center": "service", research: "research", lab: "research",
+};
+export function matchOption(text: string, c: ChoiceDef): string | null {
+  const t = norm(text); if (!t) return null;
+  const al = OPT_ALIAS[t] ?? OPT_ALIAS[t.replace(/ /g, "")]; if (al && c.options.some((o) => o.id === al)) return al;
+  if (c.options.some((o) => o.id === t)) return t;
+  let best: string | null = null, bs = 0;
+  for (const o of c.options) {
+    const n = norm(`${o.label} ${o.blurb ?? ""}`); const l = norm(o.label); let sc = 0;
+    if (l === t) sc = 100; else if (l.startsWith(t)) sc = 80; else if (l.includes(t)) sc = 60; else if (n.includes(t)) sc = 40;
+    if (sc > bs) { bs = sc; best = o.id; }
+  }
+  return bs >= 40 ? best : null;
+}
 export function matchHall(text: string, halls: Hall[]): Hall | null {
   const t = norm(text); if (!t) return null;
   const al = ALIAS[t]; if (al) { const h = halls.find((x) => x.fac === al); if (h) return h; }
@@ -143,9 +220,9 @@ export function dormPicker(opts: { halls: Hall[]; all: Hall[]; kicker: string; t
   return new Promise((res) => {
     const el = document.createElement("div"); el.className = "sy-scrim";
     el.innerHTML = `<div class="sy-card" role="dialog" aria-label="${esc(opts.title)}"><div class="sy-k">${esc(opts.kicker)}</div><h2 class="sy-h">${esc(opts.title)}</h2><p class="sy-p">${esc(opts.lead)}</p>
-      <input class="sy-input" placeholder="Type your residence hall, e.g. Balch, Dickson, Low Rise 7…" autocomplete="off" spellcheck="false" aria-label="Residence hall">
+      <input class="sy-input" placeholder="Type a hall or nickname, e.g. Balch, CKB, RBG, LR7, Watermargin…" autocomplete="off" spellcheck="false" aria-label="Residence hall">
       <p class="sy-note" data-hint>&nbsp;</p>
-      <div class="sy-list">${opts.halls.map((h) => `<button class="sy-opt" data-f="${h.fac}"><b>${esc(h.name)}${opts.current?.fac === h.fac ? " · current" : ""}</b><span>${esc(h.campus)} Campus</span></button>`).join("")}</div>
+      <div class="sy-list">${opts.halls.map((h) => `<button class="sy-opt" data-f="${h.fac}"><b>${esc(h.name)}${opts.current?.fac === h.fac ? " · current" : ""}</b><span>${esc(hallLabel(h))}</span></button>`).join("")}</div>
       <div class="sy-row"><button class="sy-btn go" data-a="rand">Surprise me (random hall)</button>${opts.current ? `<button class="sy-btn" data-a="keep">Keep ${esc(opts.current.name)}</button>` : ""}</div></div>`;
     const inp = el.querySelector<HTMLInputElement>("input")!, hint = el.querySelector<HTMLElement>("[data-hint]")!;
     const end = (h: Hall | null) => { close(); res(h); };

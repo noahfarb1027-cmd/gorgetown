@@ -10,6 +10,12 @@ export const F = {
   statlerHotel: "2033A", duffield: "2000", carpenter: "2042", rhodes: "2051", upson: "2045", dairy: "1041A", botanic: "2598",
   morrison: "3221", beebe: "3126", sage: "2005", bailey: "1024", appel: "3204", rpcc: "3212", teagle: "2611", urisHall: "2087",
   cascadilla: "3001", sheldon: "3090", balch: "3009", stocking: "1063A", kennedy: "1080S",
+  // college homes (places.json): ILR, Human Ecology + Brooks, Dyson, AAP, Bowers CIS
+  ives: "1009", ivesEast: "1008", kingShaw: "1007A", mvr: "1015A", heb: "1011", savage: "2032", warren: "1026",
+  sibley: "2004", milstein: "3802", tjaden: "2007", foundry: "2015", gates: "2044", cis: "2044A", sageHall: "3002",
+  // other venues
+  barnes: "2009", fischell: "2603C", bartels: "2631", meinig: "2631G", schwartz: "2016", weill: "1014", biotech: "1018",
+  anabel: "2038", health: "2704", myronTaylor: "2021", atkinson: "1037", ehub: "3928", upsonLab: "2045A", johnson: "2086", phillips: "2039H",
 } as const;
 
 export const SPOT = {
@@ -43,11 +49,16 @@ export function q(id: string, title: string, from: string, sms: string, objs: Ob
   return { id, title, from, sms, objs, ...extra, reward: { ...(extra.reward ?? {}), pts, track, bux } };
 }
 
+/** Best points a quest's own choices can add (talk/choice objectives). */
+const choicePts = (objs: Obj[]): number => objs.reduce((a, o) => a + (o.k === "any" ? choicePts(o.of) : (o.k === "talk" || o.k === "choice") && o.choice ? Math.max(0, ...o.choice.options.map((x) => x.pts ?? 0)) : 0), 0);
+/** Variants of one slot are worth the same: a variant whose choices can add points gives that much less as its reward. */
+const even = (v: Omit<Quest, "id" | "only">) => ({ ...v, reward: { ...v.reward, pts: Math.max(0, v.reward.pts - choicePts(v.objs)) } });
+
 /** One required slot with a variant per college: ids "<base>.<college>" (they share a server ord). */
 export function byCollege(base: string, v: Record<College, Omit<Quest, "id" | "only">>): Quest[] {
-  return (Object.keys(v) as College[]).map((c) => ({ ...v[c], id: `${base}.${c}`, only: { college: [c] } }));
+  return (Object.keys(v) as College[]).map((c) => ({ ...even(v[c]), id: `${base}.${c}`, only: { college: [c] } }));
 }
 /** One required slot with a variant per club. */
 export function byClub(base: string, v: Record<Club, Omit<Quest, "id" | "only">>): Quest[] {
-  return (Object.keys(v) as Club[]).map((c) => ({ ...v[c], id: `${base}.${c}`, only: { club: [c] } }));
+  return (Object.keys(v) as Club[]).map((c) => ({ ...even(v[c]), id: `${base}.${c}`, only: { club: [c] } }));
 }

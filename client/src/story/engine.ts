@@ -7,7 +7,7 @@ import type * as THREE from "three";
 import type { Activity, ActivityResult } from "../activities/types";
 import type { Building } from "../world/buildings";
 import { gameNow } from "../world/sky";
-import { HALLS, type Hall } from "../dorm/halls";
+import { HALLS, firstYearOk, hallKind, upperYearOk, type Hall } from "../dorm/halls";
 import { CHAPTERS, ORD, QUEST_BY_ID } from "./quests";
 import type { ChoiceDef, Obj, Place, Quest, Track } from "./types";
 import { COLLEGES, CLUBS, TRACKS, YEAR_NAME } from "./types";
@@ -16,6 +16,7 @@ import * as S from "./state";
 import { StoryWorld } from "./world";
 import { Tracker } from "./hud";
 import * as UI from "./ui";
+import { esc } from "./ui";
 import { playFinale } from "./finale";
 import * as Sync from "./sync";
 import { track } from "../analytics";
@@ -55,6 +56,8 @@ const ACT_TRACK: Record<string, Track> = {
 };
 const PAY_EVENT: Record<string, Extract<Obj, { k: "event" }>["id"]> = { free_food: "free_food", tourist_tip: "tourist", snowball_ko: "snowball", trivia_night: "trivia" };
 const NORTH_SPAWN = { x: 500, z: -905 };
+/** The classmate who texts you about your college's course quests (credits roll). */
+const COLLEGE_FRIEND: Record<string, string[]> = { aap: ["lena", "crew"], bowers: ["omar"], humec: ["hana"], ilr: ["rosa"], brooks: ["eli"], dyson: ["ben"] };
 const TOUR = [
   { name: "Schoellkopf Field", x: 520, z: 300 }, { name: "Libe Slope", x: -215, z: -118 }, { name: "McGraw Tower", x: -60, z: -55 },
   { name: "The Fall Creek suspension bridge", x: -162, z: -556 }, { name: "Beebe Lake", x: 290, z: -585 }, { name: "The Arts Quad", x: -40, z: -265 },
@@ -200,7 +203,7 @@ export class Story {
     if (this.busy) return;
     this.busy = true;
     try {
-      if (o.k === "choice") { const pick = await UI.choiceCard(o.choice, cast(q.from).name.toUpperCase()); if (pick && S.objOf(q, this.s) === o) { this.applyChoice(o.choice, pick); this.advance(q); } }
+      if (o.k === "choice") { const pick = await UI.choiceCard(this.liveChoice(o.choice), cast(q.from).name.toUpperCase()); if (pick && S.objOf(q, this.s) === o) { this.applyChoice(o.choice, pick); this.advance(q); } }
       else if (o.k === "dorm") { const h = await this.pickNorth(); if (h && S.objOf(q, this.s) === o) this.advance(q); }
       else if (o.k === "move") { const h = await this.pickHousing(o.campus); if (h && S.objOf(q, this.s) === o) this.advance(q); }
       else if (o.k === "ceremony") { await this.ceremony(); if (S.objOf(q, this.s) === o) this.advance(q); }
@@ -219,6 +222,11 @@ export class Story {
     } finally { this.busy = false; }
   }
 
+  /** A choice as shown now: "declare" drops the college you're already in (staying is its own option). */
+  private liveChoice(c: ChoiceDef): ChoiceDef {
+    if (c.id !== "declare") return c;
+    const cur = S.college(this.s); return { ...c, options: c.options.filter((o) => o.id !== cur) };
+  }
   private applyChoice(c: ChoiceDef, pick: string) {
     this.s.choices[c.id] = pick;
     if (c.id === "declare" && pick !== "stay") this.s.choices.college = pick;
@@ -233,29 +241,44 @@ export class Story {
 
   // ───────────────────────── housing ─────────────────────────
   private async pickNorth(): Promise<Hall | null> {
-    const north = HALLS.filter((h) => h.campus === "North");
+    const north = HALLS.filter(firstYearOk);
     const h = await UI.dormPicker({
       halls: north, all: HALLS, kicker: "MOVE-IN DAY · HOUSING", title: "Where are you living?",
-      lead: "Type your residence hall, pick one from the list, or let the housing office surprise you. First-years live on North Campus.",
-      wrongCampus: (x) => `${x.name} is on ${x.campus === "North" ? "North" : x.campus} Campus — that's for later years. First-years start on North.`,
+      lead: "Type your residence hall (nicknames work: CKB, RBG, LR7, JAM…), pick one from the list, or let the housing office surprise you. First-years live on North Campus: a first-year hall or a program house.",
+      wrongCampus: (x) => `${x.name} is ${x.campus === "North" ? "for upper-years" : `on ${x.area ?? `${x.campus} Campus`}`} — that's for later years. First-years start on North.`,
     });
     if (!h) return null;
     this.doMove(h);
+    // move-in day is scripted: the cart drops you at your hall's door
     const b = this.h.building(h.fac); const sp = b ? this.spotFor(b) : null;
     if (sp && !this.h.inside()) this.h.teleport(sp.x, sp.z);
     return h;
   }
+  /** Lottery vibe (y1s_housing) → the kinds listed first in the sophomore picker. */
+  private static VIBE: Record<string, string[]> = { gothic: ["gothic"], house: ["house"], north: ["sophomore", "program", "townhouse"], coop: ["coop"], ctown: ["collegetown"], greek: ["chapter"] };
   private async pickHousing(campus: "West" | "Collegetown" | "Any"): Promise<Hall | null> {
-    const list = HALLS.filter((h) => (campus === "Any" ? h.campus !== "North" : h.campus === campus));
+    const first = Story.VIBE[this.s.choices.west_vibe ?? ""] ?? [];
+    const rank = (h: Hall) => (first.includes(hallKind(h)) ? 0 : 1);
+    const list = HALLS.filter((h) => upperYearOk(h) && (campus === "Any" || h.campus === campus)).map((h, i) => ({ h, i })).sort((a, b) => rank(a.h) - rank(b.h) || a.i - b.i).map((x) => x.h);
     const cur = this.h.home() ?? null;
     const h = await UI.dormPicker({
       halls: list, all: HALLS, kicker: `${YEAR_NAME[S.chapter(this.s).year].toUpperCase()} YEAR · HOUSING`,
       title: campus === "West" ? "Pick your West Campus hall" : campus === "Collegetown" ? "Pick your Collegetown place" : "Where are you living this year?",
-      lead: campus === "West" ? "The Gothics (Founders, McFaddin, Mennen, Baker, Boldt, Lyon) or one of the five Houses." : "Collegetown (Cascadilla Hall, Sheldon Court) or West Campus. Or keep the room you have.",
-      wrongCampus: (x) => `${x.name} is on ${x.campus} Campus.`, current: campus === "Any" && cur && cur.campus !== "North" ? cur : null,
+      lead: campus === "West" ? "The Gothics (Founders, McFaddin, Mennen, Baker, Boldt, Lyon) or one of the five Houses."
+        : "West Campus (the Gothics or a House), North's sophomore halls, program houses and Townhouses, the eight co-ops, Collegetown, or a fraternity/sorority house. Or keep the room you have.",
+      wrongCampus: (x) => (firstYearOk(x) && !upperYearOk(x) ? `${x.name} is a first-year hall.` : `${x.name} is on ${x.area ?? `${x.campus} Campus`}.`),
+      current: campus === "Any" && cur && upperYearOk(cur) ? cur : null,
     });
     if (!h) return null;
-    if (h.fac !== cur?.fac) this.doMove(h);
+    if (h.fac !== cur?.fac) {
+      this.doMove(h);
+      // moving day is a chapter transition: cut to the new hall's door
+      const b = this.h.building(h.fac); const sp = b ? this.spotFor(b) : null;
+      if (sp && !this.h.inside()) {
+        await UI.infoCard("MOVING DAY", h.name, `Boxes, a borrowed hand truck and one more trip than you planned. ${esc(UI.hallLabel(h))}. Your decor is in storage until you place it again.`, "Move in");
+        this.h.teleport(sp.x, sp.z);
+      }
+    }
     return h;
   }
   private doMove(h: Hall) { this.h.moveIn(h.fac); this.s.dorms.push(h.fac); this.save(); }
@@ -322,7 +345,7 @@ export class Story {
     const visited = Object.keys(this.s.done).length;
     await playFinale({
       name: this.h.name(), college: col?.name ?? "Gorge Town", classYear: S.classYear(this.s), gpa, honors: hon, score, points: S.totalPts(this.s), credits: S.credits(this.s).earned, bux,
-      cast: ["maya", "riley", "jordan", "sam", "priya", "dev", "alvarez", "nia", "theo"].map((id) => ({ name: cast(id).name, role: cast(id).role })),
+      cast: [...new Set(["maya", "riley", "jordan", "sam", "priya", "dev", "alvarez", "nia", "theo", ...(COLLEGE_FRIEND[S.college(this.s) ?? ""] ?? [])])].map((id) => ({ name: cast(id).name, role: cast(id).role })),
       tour: TOUR,
       stats: [["Quests completed", String(visited)], ["Cumulative GPA", gpa?.toFixed(2) ?? "—"], ["Big Red Points", S.totalPts(this.s).toLocaleString()],
         ["Homes", this.s.dorms.map((f) => HALLS.find((h) => h.fac === f)?.name ?? f).join(" → ") || "—"], ["Club", CLUBS.find((c) => c.id === S.club(this.s))?.name ?? "—"]],

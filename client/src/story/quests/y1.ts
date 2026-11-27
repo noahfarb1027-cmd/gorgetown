@@ -1,15 +1,12 @@
 /** Freshman year (docs/STORY.md §6): North Campus, the Swim Test, first prelims, Dragon Day, the housing lottery. */
-import type { Chapter } from "../types";
+import type { Chapter, ChoiceDef } from "../types";
+import { COLLEGES } from "../types";
 import { F, SPOT, any, byCollege, collect, decorate, enter, event, fac, go, move, play, q, room, talk, time, choose } from "./kit";
 
-const COLLEGE_CHOICE = {
-  id: "college", title: "Which college admitted you?", prompt: "Every Cornellian belongs to one of the undergraduate colleges. It shapes your classes, your buildings and your capstone.",
-  options: [
-    { id: "eng", label: "Engineering", blurb: "Duffield, Carpenter, Rhodes. Prelims in Barton you will remember." },
-    { id: "arts", label: "Arts & Sciences", blurb: "Goldwin Smith, Klarman, the Uris stacks." },
-    { id: "hotel", label: "Hotel Administration", blurb: "Statler Hall and real kitchens." },
-    { id: "cals", label: "Agriculture & Life Sciences", blurb: "Mann Library, the Dairy, the Botanic Gardens." },
-  ],
+/** Convocation: every undergraduate college and school (types.ts COLLEGES). Type to filter: "ilr", "humec", "a&s"… */
+export const COLLEGE_CHOICE: ChoiceDef = {
+  id: "college", title: "Which college admitted you?", prompt: "Every Cornellian belongs to one of the undergraduate colleges or schools. It shapes your classes, your buildings and your capstone.",
+  options: COLLEGES.map((c) => ({ id: c.id, label: c.name, blurb: c.blurb })),
 };
 
 export const Y1F: Chapter = {
@@ -20,6 +17,12 @@ export const Y1F: Chapter = {
     { code: "PSYCH 1101", title: "Introduction to Psychology", cr: 4, q: "y1f_prelim.arts", college: ["arts"] },
     { code: "HADM 1150", title: "Introduction to Hospitality", cr: 4, q: "y1f_prelim.hotel", college: ["hotel"] },
     { code: "BIOG 1440", title: "Introductory Biology", cr: 4, q: "y1f_prelim.cals", college: ["cals"] },
+    { code: "ARCH 1101", title: "Design I", cr: 4, q: "y1f_prelim.aap", college: ["aap"] },
+    { code: "CS 1110", title: "Introduction to Computing: A Design and Development Perspective", cr: 4, q: "y1f_prelim.bowers", college: ["bowers"] },
+    { code: "HD 1150", title: "Introduction to Human Development", cr: 4, q: "y1f_prelim.humec", college: ["humec"] },
+    { code: "ILRLR 1100", title: "Introduction to U.S. Labor History", cr: 4, q: "y1f_prelim.ilr", college: ["ilr"] },
+    { code: "PUBPOL 1101", title: "Introduction to Public Policy", cr: 4, q: "y1f_prelim.brooks", college: ["brooks"] },
+    { code: "AEM 1200", title: "Introduction to Business Management", cr: 4, q: "y1f_prelim.dyson", college: ["dyson"] },
     { code: "FWS 1100", title: "First-Year Writing Seminar: Gorges & Gothic", cr: 3, q: "y1f_fws" },
     { code: "CHEM 2070", title: "General Chemistry I", cr: 4 },
     { code: "MUSIC 1100", title: "Bells, Towers & Public Music", cr: 3, q: "y1f_chimes" },
@@ -36,7 +39,8 @@ export const Y1F: Chapter = {
     ], 60, "social", 30),
     q("y1f_convo", "New Student Convocation", "alvarez", "Welcome! I'm Professor Alvarez, your faculty advisor. Convocation is at Schoellkopf Field — come find me by the Crescent afterwards.", [
       go(fac(F.schoellkopf, 60), "Walk to Schoellkopf Field for Convocation"),
-      talk("alvarez", fac(F.schoellkopf), ["Four years from now you'll walk onto this same field in a cap and gown. People always laugh when I say that. Then it happens.", "For now: which college admitted you? It decides most of your schedule — and what your capstone will be."], "Meet Prof. Alvarez at Schoellkopf", COLLEGE_CHOICE),
+      talk("alvarez", fac(F.schoellkopf), ["Four years from now you'll walk onto this same field in a cap and gown. People always laugh when I say that. Then it happens.", "For now: which college admitted you? It decides most of your schedule — and what your capstone will be."], "Meet Prof. Alvarez at Schoellkopf"),
+      choose(COLLEGE_CHOICE, "Tell Prof. Alvarez your college"),
     ], 50, "acad", 30),
     q("y1f_id", "Your Student ID", "registrar", "Your student ID card is ready for pickup in Day Hall. Bring a photo ID. Smile optional.", [enter(F.day, "Pick up your ID at Day Hall")], 30, "explore", 30),
     q("y1f_swim", "The Swim Test", "jordan", "did u do the swim test yet?? you literally can't graduate without it. Helen Newman. go. now. I'll wait (I won't)", [play("swim_test", "Pass the Swim Test at Helen Newman Hall", { pass: true })], 120, "ath", 80,
@@ -46,6 +50,16 @@ export const Y1F: Chapter = {
       arts: q("_", "First Prelim: Psych", "jordan", "Psych prelim is in Barton (yes, the armory, yes it echoes). Bring two pencils and your entire memory.", [enter(F.barton, "Get to Barton Hall"), play("prelim", "Pass your PSYCH 1101 prelim", { pass: true, aplus: 850 })], 120, "acad", 60),
       hotel: q("_", "First Prelim: Hospitality", "priya", "Hotelie group chat says the 1150 prelim is in Barton today. Dress code: awake.", [enter(F.barton, "Get to Barton Hall"), play("prelim", "Pass your HADM 1150 prelim", { pass: true, aplus: 850 })], 120, "acad", 60),
       cals: q("_", "First Prelim: Bio", "jordan", "Intro Bio prelim in Barton. 400 of us in one room. It's fine. It's FINE.", [enter(F.barton, "Get to Barton Hall"), play("prelim", "Pass your BIOG 1440 prelim", { pass: true, aplus: 850 })], 120, "acad", 60),
+      aap: q("_", "First Desk Crit", "lena", "hi!! Lena, AAP, I sleep in Milstein now. First desk crit for Design I is TODAY. Bring your model. Bring tape.", [enter(F.milstein, "Pin up in Milstein Hall's studio"), talk("lena", fac(F.milstein), ["Okay, the critic's coming. Don't apologise for your model. Never apologise for your model.", "...They want to know what your project is ABOUT. Quick, pick a line."], "Present your model at the crit", { id: "crit1", title: "Your first crit", prompt: "Three critics, one foam-core box.", options: [
+        { id: "light", label: "\"It's about how light moves through the space.\"", pts: 40, track: "acad", reply: "Lena: \"They nodded!! Nodding is good. Nodding is the best.\"" },
+        { id: "gorge", label: "\"It's about the gorges — the way the ground drops away.\"", pts: 40, track: "explore", reply: "Lena: \"Very Ithaca. They loved it.\"" },
+        { id: "honest", label: "\"Honestly, I made it at 4 a.m.\"", pts: 20, track: "social", reply: "Lena: \"They laughed. Then they wrote things down. Next time, sleep.\"" },
+      ] })], 120, "acad", 60),
+      bowers: q("_", "First Prelim: CS 1110", "omar", "Omar here, Bowers, fueled by Gates Hall cold brew. CS 1110 prelim is in Barton. Office hours in Gates first?", [enter(F.gates, "Office hours in Gates Hall"), play("prelim", "Pass your CS 1110 prelim", { pass: true, aplus: 850 })], 120, "acad", 60),
+      humec: q("_", "First Prelim: Human Development", "hana", "Hi! Hana, HumEc. HD 1150 review session in Martha Van Rensselaer, then the prelim in Barton. MVR's café has the good muffins.", [enter(F.mvr, "Review session in Martha Van Rensselaer Hall"), play("prelim", "Pass your HD 1150 prelim", { pass: true, aplus: 850 })], 120, "acad", 60),
+      ilr: q("_", "First Prelim: Labor History", "rosa", "Rosa, ILR. Labor history prelim! Catherwood Library in Ives Hall first — the Kheel Center archives are unreal — then Barton.", [enter(F.ives, "Study at Catherwood Library in Ives Hall"), play("prelim", "Pass your ILRLR 1100 prelim", { pass: true, aplus: 850 })], 120, "acad", 60),
+      brooks: q("_", "First Prelim: Public Policy", "eli", "Eli, Brooks School. PUBPOL 1101 prelim in Barton. We meet on MVR's second floor first; there are whiteboards everywhere.", [enter(F.mvr, "Study group in Martha Van Rensselaer Hall"), play("prelim", "Pass your PUBPOL 1101 prelim", { pass: true, aplus: 850 })], 120, "acad", 60),
+      dyson: q("_", "First Prelim: Business Management", "ben", "Ben, Dyson. I have a startup idea (later). First: AEM 1200 prelim. Warren Hall review, then Barton.", [enter(F.warren, "Review session in Warren Hall"), play("prelim", "Pass your AEM 1200 prelim", { pass: true, aplus: 850 })], 120, "acad", 60),
     }),
     q("y1f_fws", "Writing Seminar", "alvarez", "Your writing seminar wants a place essay. Start at Goldwin Smith, then find three primary sources on campus — lost IDs and historical plaques both count.", [
       enter(F.goldwin, "Go to your seminar in Goldwin Smith Hall"),
@@ -70,6 +84,12 @@ export const Y1S: Chapter = {
     { code: "HIST 1531", title: "Cities & Campuses: An American History", cr: 4, q: "y1s_course.arts", college: ["arts"] },
     { code: "HADM 1350", title: "Culinary Fundamentals", cr: 4, q: "y1s_course.hotel", college: ["hotel"] },
     { code: "FDSC 1101", title: "Science & Technology of Foods", cr: 4, q: "y1s_course.cals", college: ["cals"] },
+    { code: "ART 1301", title: "Drawing I", cr: 4, q: "y1s_course.aap", college: ["aap"] },
+    { code: "INFO 1300", title: "Introductory Design and Programming for the Web", cr: 4, q: "y1s_course.bowers", college: ["bowers"] },
+    { code: "DEA 1101", title: "Design Studio I", cr: 4, q: "y1s_course.humec", college: ["humec"] },
+    { code: "ILROB 1220", title: "Introduction to Organizational Behavior", cr: 4, q: "y1s_course.ilr", college: ["ilr"] },
+    { code: "PUBPOL 2300", title: "Introduction to Policy Analysis", cr: 4, q: "y1s_course.brooks", college: ["brooks"] },
+    { code: "AEM 2100", title: "Introductory Statistics", cr: 4, q: "y1s_course.dyson", college: ["dyson"] },
     { code: "FWS 1120", title: "First-Year Writing Seminar: The Library as Archive", cr: 3, q: "y1s_fws2" },
     { code: "ECON 1110", title: "Introductory Microeconomics", cr: 4, q: "y1s_finals" },
     { code: "ARCH 1110", title: "Seeing the Built Campus", cr: 4 },
@@ -83,6 +103,16 @@ export const Y1S: Chapter = {
       eng: q("_", "Duffield All-Nighter", "sam", "multivar problem set + prelim. I live in Duffield now. bring snacks. then Barton.", [enter(F.duffield, "Study in Duffield Hall's atrium"), play("prelim", "Pass the MATH 1920 prelim", { pass: true, aplus: 850 })], 120, "acad", 60),
       arts: q("_", "Office Hours in Klarman", "alvarez", "Come to office hours in Klarman Hall — then your history prelim. The atrium is the best room on campus, don't tell anyone I said so.", [enter(F.klarman, "Go to office hours in Klarman Hall"), play("prelim", "Pass the HIST 1531 prelim", { pass: true, aplus: 850 })], 120, "acad", 60),
       hotel: q("_", "Culinary Lab", "priya", "Culinary lab practical! Statler first, then we cook for real at the Morrison wok line.", [enter(F.statler, "Check in at Statler Hall"), play("stir_fry", "Pass your practical at the stir-fry station", { pass: true, aplus: 3200 })], 120, "acad", 60),
+      aap: q("_", "Drawing the Quad", "lena", "Drawing I meets in Olive Tjaden Hall, then we go draw the Arts Quad in the cold. Bring gloves you can draw in (they don't exist).", [enter(F.tjaden, "Studio in Olive Tjaden Hall"), go(SPOT.artsQuad, "Draw the Arts Quad"), collect(2, "Sketch 2 campus details (IDs or plaques)")], 120, "acad", 60),
+      bowers: q("_", "Your First Website", "omar", "INFO 1300 project: build a real website. Lab in the new CIS Building on Hoy Road, then demo it.", [enter(F.cis, "Lab in the Computing and Information Science Building"), talk("omar", fac(F.cis), ["It loads! It actually loads. Okay, what's it FOR, though?"], "Demo your site to Omar", { id: "site", title: "Your INFO 1300 site", prompt: "What did you build?", options: [
+        { id: "portfolio", label: "A portfolio of your best work", pts: 40, track: "acad", reply: "Omar: \"Clean. Recruiters will love it.\"" },
+        { id: "goose", label: "A live goose-sighting map of campus", pts: 50, track: "explore", reply: "Omar: \"This is the most important website at Cornell.\"" },
+        { id: "club", label: "A site for your floor's intramural team", pts: 40, track: "social", reply: "Omar: \"Your floor is going to be insufferable now.\"" },
+      ] })], 120, "acad", 60),
+      humec: q("_", "Design Studio", "hana", "DEA studio in the Human Ecology Building: redesign a dorm room for real humans. Then do it to yours.", [enter(F.heb, "Studio in the Human Ecology Building"), decorate(3, "Apply it: arrange your room (3 things placed)")], 120, "acad", 60),
+      ilr: q("_", "Group Dynamics", "rosa", "OB group exercise in King-Shaw Hall, then the prelim in Barton. Our group has a 'vibes person'. It's me.", [enter(F.kingShaw, "Group exercise in King-Shaw Hall"), play("prelim", "Pass the ILROB 1220 prelim", { pass: true, aplus: 850 })], 120, "acad", 60),
+      brooks: q("_", "Policy Analysis", "eli", "Policy analysis problem set: Uris Hall for the econ review session, then the prelim in Barton.", [enter(F.urisHall, "Review session in Uris Hall"), play("prelim", "Pass the PUBPOL 2300 prelim", { pass: true, aplus: 850 })], 120, "acad", 60),
+      dyson: q("_", "Stats in the Stacks", "ben", "AEM 2100 stats — Mann Library's data desk is next door to Warren. Then I'm making you shelve. It's my work-study. Help.", [enter(F.warren, "Lecture in Warren Hall"), play("shelver", "Pass a shelving shift at Mann", { pass: true, aplus: 1400 })], 120, "acad", 60),
       cals: q("_", "Food Science Lab", "jordan", "Food Sci lab is in Stocking Hall — and the lab literally ends at the Dairy Bar counter. Best class at Cornell, I said it.", [play("dairy_scoop", "Pass the Dairy Bar practical in Stocking Hall", { pass: true, aplus: 2000 })], 120, "acad", 60),
     }),
     q("y1s_fws2", "Second Writing Seminar", "alvarez", "Second seminar: the library as archive. Read in Uris Library — the A.D. White reading room — then bring back two more sources.", [enter(F.uris, "Read in Uris Library"), collect(2, "Find 2 more sources around campus")], 90, "acad", 50, { req: "fws" }),
@@ -92,6 +122,7 @@ export const Y1S: Chapter = {
         id: "roomie1", title: "What do you say?", prompt: "Riley looks like they rehearsed this.", options: [
           { id: "kind", label: "\"You're right. Lamp off at midnight, and I owe you cereal.\"", pts: 60, track: "social", reply: "Riley: \"...okay that was way easier than I thought. Roommate contract?\"" },
           { id: "direct", label: "\"Let's write a roommate agreement. Both of us.\"", pts: 50, track: "dorm", reply: "Riley: \"A contract. With clauses. I love it.\" (Maya has a template. Of course she does.)" },
+          { id: "maya", label: "\"Want to ask Maya to help us figure it out?\"", pts: 50, track: "social", reply: "Maya: \"Proud of you both for asking. Snacks and a roommate agreement in my room, 8 PM.\"" },
           { id: "avoid", label: "\"Sure, sure.\" (Change nothing.)", pts: 10, track: "social", reply: "Riley: \"...cool.\" The lamp stays on. It gets weird for a week." },
         ],
       }),
@@ -100,12 +131,16 @@ export const Y1S: Chapter = {
       any([play("dragon_build", "Build a dragon segment in Rand Hall"), talk("crew", SPOT.artsQuad, ["You came! The parade route runs right across the Arts Quad, toward the engineers' phoenix.", "Every year since 1901, more or less. Every year the dragon is bigger than it should be. That's the point."], "Watch the route on the Arts Quad with the build crew")], "Build in Rand Hall — or watch on the Arts Quad"),
     ], 90, "social", 50),
     q("y1s_finals", "Finals at Olin", "jordan", "finals szn 😩 Olin is the move. I saved you a carrel (I did not). Then the econ final in Barton.", [enter(F.olin, "Study at Olin Library"), play("prelim", "Pass your ECON 1110 final", { pass: true, aplus: 850 })], 120, "acad", 70),
-    q("y1s_housing", "Housing Lottery", "maya", "Housing selection is open! Most sophomores move down to West Campus — the Gothics or one of the five Houses. Pick a vibe.", [
+    q("y1s_housing", "Housing Lottery", "maya", "Housing selection is open! Most sophomores move down to West Campus — the Gothics or one of the five Houses — but there's a lot more. Pick a vibe.", [
       choose({ id: "west_vibe", title: "Next year on West", prompt: "You'll choose your actual hall when you move in next fall.", options: [
         { id: "gothic", label: "The Gothics", blurb: "Stone, slate roofs, Baker Tower. Like living in a castle with bad Wi-Fi." },
         { id: "house", label: "A West Campus House", blurb: "Alice Cook, Becker, Bethe, Keeton or Rose: dining hall downstairs, house professor upstairs." },
+        { id: "north", label: "Stay on North", blurb: "The sophomore halls (Toni Morrison, Ganędagǫ:) or a program house: Risley, Ujamaa, Akwe:kon, LLC, HILC, JAM, Ecology House." },
+        { id: "coop", label: "A co-op", blurb: "Cook and clean together: Wari, Triphammer, Prospect of Whitby, Watermargin, Redbud, the Wait Avenue houses, 660 Stewart." },
+        { id: "ctown", label: "Collegetown", blurb: "Cascadilla Hall, Sheldon Court or an apartment over College Avenue." },
+        { id: "greek", label: "A chapter house", blurb: "Sophomores can live in a fraternity or sorority house on University Hill." },
       ] }, "Enter the housing lottery"),
-    ], 40, "dorm", 30, { done: "Lottery done. Next fall: West Campus." }),
+    ], 40, "dorm", 30, { done: "Lottery done. You'll pick your actual room on moving day next fall." }),
   ],
   sides: [
     q("y1s_s_stars", "Clear Night at Fuertes", "maya", "Rare clear night! Fuertes Observatory opens its telescope to the public on clear Friday nights. Go after dark.", [time(19, 5, "Be at Fuertes after dark (7 PM – 5 AM Ithaca time)", fac(F.fuertes)), play("stargazing", "Stargaze at Fuertes")], 90, "explore", 50),

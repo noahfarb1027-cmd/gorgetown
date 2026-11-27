@@ -43,3 +43,14 @@ select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000d1'
 select 'graduate', public.graduate_story(4100);
 select 'graduate twice (expect already graduated)', public.graduate_story(4100);
 select 'grad walk claim after graduating', public.claim_story_quest('grad_walk');
+-- every college has its own variant per slot (ILR, Human Ecology, Dyson, …): a second student claims new-college variants
+insert into auth.users(id,email) values ('00000000-0000-0000-0000-0000000000d2','story2@cornell.edu') on conflict do nothing;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000d2',false), set_config('request.jwt.claims','{"email":"story2@cornell.edu"}',false);
+select 'profile 2', (public.create_profile('Sto','T',2030,'student')).bux;
+select 'college variants seeded', count(*) from public.story_quests where id like '%.ilr' or id like '%.humec' or id like '%.dyson' or id like '%.aap' or id like '%.bowers' or id like '%.brooks';
+insert into public.story_progress(user_id, ord, updated_at) values (auth.uid(), (select ord from public.story_quests where id = 'y1f_prelim.ilr'), now() - interval '1 minute');
+insert into public.activity_sessions(user_id, activity, seed, finished_at, score) values (auth.uid(), 'prelim', 1, now(), 800);
+select 'ILR first prelim', public.claim_story_quest('y1f_prelim.ilr');
+select 'HumEc variant of a claimed slot (expect out of order)', public.claim_story_quest('y1f_prelim.humec');
+update public.story_progress set ord = (select ord from public.story_quests where id = 'y4s_cap.dyson') where user_id = auth.uid();
+select 'Dyson capstone pitch', public.claim_story_quest('y4s_cap.dyson');

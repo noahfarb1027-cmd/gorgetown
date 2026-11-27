@@ -37,8 +37,9 @@ Each semester is a **chapter**:
   Outdoor Education gorge hike for Outing Club members. Real: two PE classes.
 - **First-Year Writing Seminars** — two (freshman fall and spring).
 - **120 credits.**
-- **Your college's capstone** — Engineering senior design, Arts & Sciences honors essay, Hotel's student-run
-  hotel weekend, CALS capstone.
+- **Your college's capstone** — one per college (§12): Engineering senior design, A&S honors essay, Hotel's
+  student-run hotel weekend, CALS poster, AAP final jury, Bowers hackathon, HumEc design/nutrition project, ILR mock
+  negotiation, Brooks policy brief, Dyson business pitch.
 - **6,000 Big Red Points.** Required quests (≈5,000 before the degree audit) plus choices and activity bonuses get you close; a handful of side quests closes the gap.
 
 **Graduation score** = points + 250 × GPA. Honors: *cum laude* 7,600 · *magna cum laude* 8,200 · *summa cum laude*
@@ -50,9 +51,10 @@ Each semester is a **chapter**:
 2. Story: a **letterboxed cinematic** — the player is placed on North Campus between Robert Purcell and the Low
    Rises, the camera's real world runs behind the bars, and typewriter captions roll: "AUGUST. ITHACA, NEW YORK." —
    "Move-in day on North Campus." — "Orange carts, a line for the elevator, and a goose that has seen this before."
-3. **"Where are you living?"** — type a residence hall (fuzzy matched: "dickson", "mlc", "ganedago"…), pick one of
-   the 12 North Campus halls from the list, or **Surprise me** for a random one. First-years live on North; typing a
-   West or Collegetown hall gets a gentle "that's for later years" and the closest North match.
+3. **"Where are you living?"** — type a residence hall (fuzzy matched, plus nicknames: "dickson", "ckb", "rbg",
+   "lr7", "jam", "llc"…), pick one of the 21 first-year halls and program houses from the list (§12), or **Surprise
+   me** for a random one. First-years live on North; typing a West, co-op or Collegetown place gets a gentle "that's
+   for later years".
 4. That sets the home dorm (`dormState.moveIn`) and drops a **move-in box** into storage (pennant, lake print, desk
    lamp, succulent trio). First quest: **Unpack** — go to your room and place 2 things.
 5. **Text from Maya (your RA)**: floor meeting out front. Then the First Week proper.
@@ -75,15 +77,25 @@ Each semester is a **chapter**:
 
 ## 5. Choices
 
-- **College** (Convocation, freshman fall): Engineering · Arts & Sciences · Hotel Administration · CALS. Each has its
-  own course quest every semester (different buildings, activities and course titles) and capstone.
-  Sophomore spring lets you **declare** (keep) or **internally transfer** (switch) — a real Cornell option.
-- **Club** (ClubFest in Barton, sophomore fall): Outing Club (gorge walks, PE credit) · Chimes crew (McGraw
-  Tower) · Pep band (Lynah) · Astronomy society (Fuertes) · Culinary society (Morrison/stir-fry). Club quests in
-  sophomore, junior and senior years.
+- **College** (Convocation, freshman fall; a choice card after Prof. Alvarez's lines): all ten undergraduate colleges
+  and schools (§12). Each has its own course quest every semester (its real buildings, activities and course titles)
+  and its own capstone. Sophomore spring lets you **declare** (keep) or **internally transfer** (switch) to any other
+  college — a real Cornell option (Bowers: "affiliate with a Bowers major").
+- **Club** (ClubFest in Barton, sophomore fall): 19 student activities (§12). Club quests in sophomore, junior and
+  senior years.
+- **Balance**: every variant of a slot pays the same: course quests 120/120/120/120/120/130/140 points and a 160-point
+  capstone (1,030 per college, 530 Bux), club quests 90/100/90. A variant whose own choices can add points gives that
+  much less as its reward (`even()` in `quests/kit.ts`), so no college or club is worth more than another.
+- **Typed fields**: the dorm picker and any long choice card (colleges, ClubFest) take a typed name and common
+  nicknames (`ALIAS` and `OPT_ALIAS` in `story/ui.ts`): "humec", "ilr", "aap", "dyson", "nolan", "hotel", "brooks",
+  "bowers", "cis", "eng", "cals", "a&s"; "brmb", "sun", "rotc", "solar car", "coe", "psc"…; "ckb", "rbg", "lr7",
+  "wari", "whitby", "redbud", "th", "ctown", "greek"…
 - **Roommate moments** (dialogue choices): kind / direct / avoid. They change Social points and later texts.
-- **Housing**: freshman year on **North** (pick), sophomore year move to **West Campus** (a Gothic or one of the five
-  Houses), junior year to **Collegetown** (Cascadilla Hall or Sheldon Court) or stay West, senior year keep or move.
+- **Housing**: freshman year on **North** (a first-year hall or program house), then every year from sophomore fall
+  any upper-year home (§12): West Campus (the Gothics, the five Houses), North's sophomore halls, program houses and
+  Townhouses, the eight co-ops, Collegetown, or a fraternity/sorority house (housing only, no chapter names, no
+  parties). The housing-lottery "vibe" in freshman spring lists that kind first. A move is a chapter transition: a
+  **Moving day** card, then you're at your new hall's door.
   Each move resets the layout for that room template (decor goes back to storage) and a family care package arrives —
   that's the room-upgrade path: string lights (soph), bookshelf (junior), record player (senior).
 
@@ -101,7 +113,7 @@ Barton (**PE 1**) → College course II → Second writing seminar (Uris Library
 talk to the build crew) → Finals at Olin → Housing lottery (West Campus). *Sides:* stargazing at Fuertes after dark,
 Trivia Night at Willard Straight, find 5 lost IDs.
 
-**Y2 Fall — Down the Slope.** Move to West (decorate 3) → ClubFest in Barton (choose club) → Club quest →
+**Y2 Fall — Down the Slope.** Moving day: most go to West; any upper-year home works (decorate 3) → ClubFest in Barton (choose club) → Club quest →
 Homecoming field goals at Schoellkopf → College course III (prelim) → Riley's housemate meeting. *Sides:* catch the
 TCAT, Dairy Bar, Snowball fight (live event), plaque hunt.
 
@@ -109,7 +121,7 @@ TCAT, Dairy Bar, Snowball fight (live event), plaque hunt.
 Library shelving job → College course IV → Botanic Gardens study break → Finals at Uris Library.
 *Sides:* Beebe Lake gorge walk, Trivia Night, stargazing.
 
-**Y3 Fall — Collegetown.** Move to Collegetown (decorate 4) → Catch the bus (TCAT) → Become a tour guide (tour_guide)
+**Y3 Fall — Collegetown.** Junior-year housing: Collegetown, the Townhouses, a co-op, or keep your room (decorate 4) → Catch the bus (TCAT) → Become a tour guide (tour_guide)
 → Club leadership → College course V → Harvard weekend II (shootout). *Sides:* Dairy Bar, Chimes requests, find IDs.
 
 **Y3 Spring — Thaw.** Career fair in Barton (talk to a recruiter) → College research (lab/kitchen/dairy) →
@@ -166,7 +178,10 @@ Quests: `{ id, title, from, sms, objs[], reward: { pts, track, bux, gift? }, cou
 ## 9. UI
 
 - **Tracker** (top-left, under the place title): chapter kicker, quest title, objective, distance, bearing arrow,
-  buttons: *Travel* (fast travel, like the Phone's Go), *Talk/Decide/Wait* when relevant. Collapsible.
+  buttons: *Travel* (teleports to the **current objective's** target only), *Go to room* when the objective is in
+  your room, *Talk/Decide/Wait* when relevant. Collapsible. The map's "Go there" and the Phone's go-to are
+  locked during a story run (`story/lock.ts`); scripted moves are move-in day, moving day between years and the
+  commencement credits.
 - **World beacon**: a soft carnelian light column + ground ring at the target.
 - **Title card**, **dialogue card** (initials avatar, name, role, lines, choices), **choice card**, **dorm picker**,
   **transcript**, **graduation + credits**, **mode chooser**, **cinematic captions**.
@@ -186,5 +201,59 @@ architects, the Chimes, Harvard fish, Slope Day on the last day of classes).
 All wiring is in `extras.ts` (marked `// STORY`): `story.update(dt)` every frame (before the indoor early return),
 `story.onActivity` from `onActivity`, `story.onPay(reason)` from the shared `pay()`, collectibles, the prompt override
 (story prompts yield to plaques/events), the mode chooser after the creator, a Phone "Story" tab and a Settings row
-(`ui/phone.ts` gained an optional `settings.extra` render hook). `dorm/halls.ts` gained the two Collegetown halls.
+(`ui/phone.ts` gained an optional `settings.extra` render hook). `dorm/halls.ts` gained the Collegetown halls, co-ops, Townhouses, upper-year program houses and two generic chapter houses (with `kind`, `yr`, `area`).
 No edits to `main.ts`, `player.ts`, `avatar.ts`, `world/**` or `interiors/**`.
+
+## 12. Final option lists
+
+Source of truth: `client/src/story/types.ts` (colleges, clubs) and `client/src/dorm/halls.ts` (housing). Verified
+against Cornell's 2025–26 structure: eight admitting undergraduate colleges and schools, with the SC Johnson College of
+Business admitting to Dyson and Nolan; Cornell Bowers CIS is not an admitting college (its majors are reached through
+A&S, Engineering or CALS), and Story Mode lets you start as a Bowers major.
+
+**Colleges and schools** (id · home buildings, facility codes · capstone)
+
+| College | Home | Capstone (senior spring) |
+| --- | --- | --- |
+| `cals` College of Agriculture and Life Sciences | Mann Library 1027, Stocking Hall 1063A, Kennedy 1080S, Botanic Gardens | Poster in Mann + capstone flavour at the Dairy Bar |
+| `aap` College of Architecture, Art, and Planning | Sibley 2004, Rand 2017, Milstein 3802, Olive Tjaden 2007, the Foundry 2015 | Dragon Day build in Rand, pin-up and final jury in Milstein |
+| `arts` College of Arts and Sciences | Goldwin Smith 2013, Klarman 2013A, Uris Library 2010, Olin 2047 | Honors essay defence in Goldwin Smith |
+| `bowers` Cornell Ann S. Bowers College of Computing and Information Science | Gates Hall 2044, Computing and Information Science Building 2044A | Overnight hackathon + demo day in Gates |
+| `eng` College of Engineering | Duffield 2000, Carpenter 2042, Rhodes 2051, Upson 2045, Phillips 2039H | Senior design review in Barton |
+| `humec` College of Human Ecology | Martha Van Rensselaer 1015A, Human Ecology Building 1011, Savage 2032 | Nutrition tasting menu + design presentation at MVR |
+| `ilr` School of Industrial and Labor Relations | Ives Hall 1009 (Catherwood Library, Kheel Center), Ives East 1008, King-Shaw 1007A | Mock union–management negotiation in Ives + written debrief |
+| `brooks` Cornell Jeb E. Brooks School of Public Policy | Martha Van Rensselaer 1015A (2nd–3rd floors) | Policy brief: research in Olin, brief a panel in Day Hall |
+| `dyson` Charles H. Dyson School of Applied Economics and Management | Warren Hall 1026 (+ Sage Hall 3002, the eHub 3928) | Business-plan pitch: Warren run-through, judges at Sage Hall |
+| `hotel` Peter and Stephanie Nolan School of Hotel Administration | Statler Hall 2033, The Statler Hotel 2033A | The student-run hotel weekend kitchen |
+
+Course codes are representative of each college's real curriculum (e.g. ILRLR 1100, ILROB 1220, ILRLE 2400,
+ILRHR 2600; HD 1150, DEA 1101, FSAD 1250; PUBPOL 1101, 2350; AEM 1200, 2210, 2400, 3245; ARCH 1101, 2101; CS 1110,
+2800, 3110, 4820, INFO 1300, 2950), with invented titles where needed.
+
+**Clubs** (ClubFest): Big Red Marching Band · Pep band · an a cappella group · Chimes crew · a dance troupe · The
+Cornell Daily Sun · Slope Media · the debate team · a club sports team · hockey fans (the Lynah student section) ·
+ROTC · an engineering project team (solar car) · the Dragon Day build crew · Outing Club · Cornell Outdoor Education
+(PE credit) · Astronomy society · Culinary society · volunteering (Cornell Public Service Center) · a research lab.
+Real names only where institutional; everything else is generic.
+
+**Housing — first year (North Campus)**: Balch · Clara Dickson (McLLU) · Mary Donlon · Low Rise 6 · Low Rise 7 ·
+High Rise 5 · Court · Kay · Bauer (Court-Kay-Bauer) · Hu Shih · Ruth Bader Ginsburg · Barbara McClintock · George
+Jameson · Mews (Loving House) · program houses: Risley · Holland International Living Center (LR8) · Just About Music
+(LR9) · Ujamaa (LR10) · Akwe:kon · Latino Living Center (Anna Comstock House) · Ecology House (Hurlburt House).
+Toni Morrison and Ganędagǫ: are sophomore halls (places.json) and are offered from sophomore year.
+
+**Housing — sophomore year on**: everything above marked for both years (Dickson, Mews and the seven program houses) ·
+Toni Morrison · Ganędagǫ: · Townhouses A–H (North) · West Campus: Founders · McFaddin · Mennen · Baker Tower · North
+Baker · South Baker · Boldt · Boldt Tower · Lyon · Alice Cook · Carl Becker · Hans Bethe · William Keeton · Flora
+Rose · 104 West (Center for Jewish Living) · co-ops: Wari · Triphammer · Prospect of Whitby · Wait Avenue (302 Wait) ·
+Wait Terrace (308 Wait) · Redbud (Von Cramm Hall) · 660 Stewart Avenue · Watermargin · Collegetown: Cascadilla Hall ·
+Sheldon Court · a Collegetown apartment (409 College Ave) · a fraternity/sorority house on South Avenue or University
+Avenue (generic; housing only). Not modelled (no building of their own in places.json): Language House, Equity &
+Engagement Community, Sober Living Community, Veterans House.
+
+**Other choice nodes**: roommate talk (kind / agreement / ask Maya / avoid), housing-lottery vibe (Gothics / West
+House / stay on North / co-op / Collegetown / chapter house), junior-year plan with Riley (Collegetown / West / co-op /
+North / undecided), career-fair pitch (story / grades / honest / outside class / a question back), advice for Theo
+(swim test / gorges / people / office hours + Cornell Health / ClubFest), plus per-college and per-club choices
+(crits, juries, demos, negotiations, testimony, pitches, subteams, songs, motions).
+
