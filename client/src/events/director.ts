@@ -5,7 +5,7 @@ import type { World } from "../world/world";
 
 /**
  * Random events (docs/SPECS.md §2): short emergent moments near the player, at most one at a time,
- * one every ~4 minutes. Debug: ?event=goose|food|tourist starts one immediately.
+ * one every ~4 minutes. Debug: ?event=goose|food|tourist|bus starts one immediately.
  */
 export interface EventHost {
   world: World;
@@ -15,6 +15,8 @@ export interface EventHost {
   prompt(text: string | null, act?: () => void): void;
   pay(bux: number, reason: string): void;
   rand(): number;
+  /** Fast travel (bus): move the player to x,z. */
+  travel?(x: number, z: number, label: string): void;
 }
 
 interface GameEvent { id: string; update(dt: number): boolean /* false = finished */; dispose(): void }
@@ -37,11 +39,11 @@ export class EventDirector {
     }
     if ((this.wait -= dt) > 0) return;
     const hour = new Date().getHours();
-    const pool = ["goose", "tourist", ...((hour >= 11 && hour < 14) || (hour >= 17 && hour < 21) || this.forced ? ["food"] : [])];
-    const pick = this.forced ?? pool[Math.floor(this.h.rand() * pool.length)];
+    const pool = ["goose", "tourist", ...(nearStop(this.h) ? ["bus", "bus"] : []), ...((hour >= 11 && hour < 14) || (hour >= 17 && hour < 21) || this.forced ? ["food"] : [])];
+    const wasForced = this.forced, pick = this.forced ?? pool[Math.floor(this.h.rand() * pool.length)];
     this.forced = null;
-    this.active = pick === "goose" ? goose(this.h) : pick === "food" ? food(this.h) : tourist(this.h);
-    if (!this.active) this.wait = 30;
+    this.active = pick === "goose" ? goose(this.h) : pick === "food" ? food(this.h) : pick === "bus" ? bus(this.h) : tourist(this.h);
+    if (!this.active) { this.wait = wasForced ? 0.3 : 30; this.forced = wasForced; } // a forced event retries until its conditions hold
   }
 }
 
@@ -159,5 +161,62 @@ function tourist(h: EventHost): GameEvent | null {
       return true;
     },
     dispose() { h.scene.remove(npc.root); h.prompt(null); },
+  };
+}
+
+// ───────────────────── TCAT about to leave (fast travel) ─────────────────────
+// A generic campus bus (white/blue, no TCAT branding) pulls into the real stop nearest the player; board within 20 s
+// to ride to a real stop across campus. Free — it's a convenience, not a reward.
+function nearStop(h: EventHost, r = 45) {
+  const p = h.player(); let best: { x: number; z: number; name: string } | null = null, bd = r;
+  for (const s of h.world.props?.busStops ?? []) { const d = Math.hypot(s.x - p.x, s.z - p.z); if (d < bd) { bd = d; best = s; } }
+  return best;
+}
+function busMesh(): THREE.Group {
+  const g = new THREE.Group();
+  const white = new THREE.MeshStandardMaterial({ color: "#eef0f2", roughness: 0.5 }), blue = new THREE.MeshStandardMaterial({ color: "#2c5aa0", roughness: 0.5 });
+  const glass = new THREE.MeshStandardMaterial({ color: "#1d2a36", roughness: 0.15, metalness: 0.3 }), tire = new THREE.MeshStandardMaterial({ color: "#1a1a1a", roughness: 0.9 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(2.55, 2.6, 12), white); body.position.y = 1.75;
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.57, 0.35, 12.02), blue); stripe.position.y = 1.0;
+  const win = new THREE.Mesh(new THREE.BoxGeometry(2.58, 0.95, 10.4), glass); win.position.set(0, 2.25, -0.3);
+  const shield = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.3, 0.05), glass); shield.position.set(0, 2.1, 6.01);
+  g.add(body, stripe, win, shield);
+  for (const [x, z] of [[-1.2, 3.8], [1.2, 3.8], [-1.2, -3.6], [1.2, -3.6]]) { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.3, 14), tire); t.rotation.z = Math.PI / 2; t.position.set(x, 0.5, z); g.add(t); }
+  g.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
+  return g;
+}
+function bus(h: EventHost): GameEvent | null {
+  const stop = nearStop(h); if (!stop || !h.travel) return null;
+  const stops = (h.world.props?.busStops ?? []).filter((s) => Math.hypot(s.x - stop.x, s.z - stop.z) > 500 && Math.hypot(s.x, s.z) < 1800);
+  if (!stops.length) return null;
+  const dest = stops[Math.floor(h.rand() * stops.length)];
+  const p = h.player(), away = Math.atan2(stop.x - p.x, stop.z - p.z); // arrive from beyond the stop, heading past it
+  const dir = new THREE.Vector3(Math.sin(away + Math.PI / 2), 0, Math.cos(away + Math.PI / 2));
+  const o = busMesh(); h.scene.add(o);
+  const stopAt = new THREE.Vector3(stop.x + Math.sin(away) * 3.2, 0, stop.z + Math.cos(away) * 3.2);
+  const start = stopAt.clone().addScaledVector(dir, -70), end = stopAt.clone().addScaledVector(dir, 90);
+  o.rotation.y = Math.atan2(dir.x, dir.z);
+  let t = 0, phase: "arrive" | "wait" | "leave" = "arrive", boarded = false;
+  h.toast(`🚌 Bus to ${dest.name} pulling into ${stop.name}. Board within 20 s.`, 5000);
+  const place = (v: THREE.Vector3) => { o.position.set(v.x, h.world.floorAt(v.x, v.z, 999), v.z); };
+  place(start);
+  return {
+    id: "bus",
+    update(dt) {
+      t += dt;
+      if (phase === "arrive") { const k = Math.min(1, t / 6), e = 1 - (1 - k) * (1 - k); place(start.clone().lerp(stopAt, e)); if (k >= 1) { phase = "wait"; t = 0; } }
+      else if (phase === "wait") {
+        const pp = h.player(), d = Math.hypot(pp.x - stopAt.x, pp.z - stopAt.z);
+        if (d < 9 && !boarded) h.prompt(`Board the bus to ${dest.name} (${Math.max(0, Math.ceil(20 - t))} s)`, () => {
+          boarded = true; h.prompt(null);
+          h.travel!(dest.x + 2.5, dest.z + 2.5, dest.name); h.toast(`You rode the bus to ${dest.name}.`, 4000);
+          phase = "leave"; t = 0;
+        });
+        else if (!boarded) h.prompt(null);
+        if (t > 20) { phase = "leave"; t = 0; h.prompt(null); }
+      } else { const k = Math.min(1, t / 6); place(stopAt.clone().lerp(end, k * k)); if (k >= 1) return false; }
+      return true;
+    },
+    dispose() { h.scene.remove(o); h.prompt(null); },
   };
 }

@@ -65,7 +65,7 @@ export function setupExtras(h: ExtrasHost) {
   // ── events ──
   const events = new EventDirector({
     world: h.world, scene: h.scene, player: () => h.player.pos,
-    toast: (t, ms) => h.hud.toast(t, ms), prompt: (t, a) => h.setPromptOverride(t, a), pay, rand,
+    toast: (t, ms) => h.hud.toast(t, ms), prompt: (t, a) => h.setPromptOverride(t, a), pay, rand, travel: (x, z) => h.teleport(x, z),
   });
 
   // ── snowball fight (SPECS §11) ──
@@ -179,7 +179,7 @@ export function setupExtras(h: ExtrasHost) {
   let lampT = 0, lampDist = 99;
   let t = 0, nearT = 0, missionT = 0, lastFac: string | null = null;
   return {
-    phone, progress, audio, inventory: inv,
+    phone, progress, audio, inventory: inv, events,
     /** Activity finished (from the runner). */
     onActivity(a: Activity, r: ActivityResult, payout: number) {
       const rep = progress.report({ activity: { key: a.key, passed: r.passed, score: r.score }, bux: payout });

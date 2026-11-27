@@ -49,6 +49,7 @@ export class Net {
     this.room = await client.joinOrCreate(NET.roomName, {
       token: opts.token, guestName: opts.guestName, look: opts.look, x: this.me.pos.x, z: this.me.pos.z,
     });
+    if (this.pendingTp) { this.room.send("tp", this.pendingTp); this.pendingTp = null; }
     this.room.onMessage("correct", (p: { x: number; y: number; z: number }) => { if (!this.holdAt) this.me.pos.set(p.x, p.y, p.z); });
     this.room.onMessage("say", (m: { id: string; text: string }) => {
       const r = this.remotes.get(m.id);
@@ -100,8 +101,11 @@ export class Net {
   onTrivia(cb: (m: TriviaMsg) => void) { this.triviaCbs.add(cb); return () => { this.triviaCbs.delete(cb); }; }
 
   /** Tell the server we jumped somewhere (map travel, leaving a building) so its speed check doesn't snap us back. */
+  private pendingTp: { x: number; y: number; z: number } | null = null;
   teleport(x: number, y: number, z: number) {
-    this.room?.send("tp", { x, y, z });
+    // joining is async: a teleport made before the room exists is sent once it does (else the server's join
+    // position wins and the next move is "corrected" straight back)
+    if (this.room) this.room.send("tp", { x, y, z }); else this.pendingTp = { x, y, z };
     Object.assign(this.last, { x, y, z });
   }
 
