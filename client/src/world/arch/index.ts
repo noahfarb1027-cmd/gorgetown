@@ -153,7 +153,7 @@ export async function createArch(opts: { renderer: THREE.WebGLRenderer; quality:
       const c = makeCtx(rec, roof, style, true, true);
       if (c.fac.length < 2) return new THREE.BufferGeometry();
       const own = isTowerBuilding(c);
-      if (!own && rec.kind !== "bridge") planVoids(c);
+      if (!own && rec.kind !== "bridge") { planPassages(c); planVoids(c); }
       return buildFarGeometry(c, roof, own);
     },
     dispose(b) {

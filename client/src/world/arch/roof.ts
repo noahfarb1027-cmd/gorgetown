@@ -151,7 +151,7 @@ function emitBarrel(c: Ctx, B: Barrel) {
     mb.tri(R, a, f, e); mb.tri(R, a, e, b);
   }
   // raised skylight monitors along the crown: long low glazed boxes with a shallow cap, broken into runs
-  if (B.monitors && !c.far) {
+  if (B.monitors) {
     const rows = B.monitors, P = mb.bucket("plain"), T = mb.bucket("trim");
     const mw = Math.min(3.2, B.wv * 0.05), mh = 1.4, runs = Math.max(2, Math.round(B.wu / 30)), gap = 3;
     const runL = (B.wu * 0.84 - gap * (runs - 1)) / runs;
@@ -162,6 +162,14 @@ function emitBarrel(c: Ctx, B: Barrel) {
         const u0 = -B.wu * 0.42 + k * (runL + gap), u1 = u0 + runL;
         mb.color(lin("#2e3a42"));
         mb.box(P, u0, u1, y, y + mh, d - mw / 2, d + mw / 2, 15);
+        if (c.far) {
+          // far LOD: glazed box + cap only (no mullions); the glass lights up at night
+          mb.color(lin("#3a3630"));
+          mb.box(mb.bucket("farglow"), u0 + 0.1, u1 - 0.1, y + 0.15, y + mh - 0.1, d - mw / 2 - 0.02, d + mw / 2 + 0.02, 3);
+          mb.color(c.roofC, 0.92);
+          mb.box(R, u0 - 0.2, u1 + 0.2, y + mh, y + mh + 0.25, d - mw / 2 - 0.35, d + mw / 2 + 0.35, 31);
+          continue;
+        }
         mb.color(c.trimC, 0.9);
         const nm = Math.max(1, Math.round(runL / 1.6));
         for (let i = 0; i <= nm; i++) { const u = u0 + (runL * i) / nm; mb.box(T, u - 0.06, u + 0.06, y, y + mh, d - mw / 2 - 0.02, d + mw / 2 + 0.02, 15); }

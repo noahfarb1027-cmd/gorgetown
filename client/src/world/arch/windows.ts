@@ -80,14 +80,22 @@ export interface KitCtx {
 }
 
 /**
+ * Large glazing split into lighting cells (curtain walls, ribbons): `n` mullion cells across the pane, numbered from
+ * `col0` (its position along the building perimeter, in cells), on storey `storey` (≥ 0). At night each cell lights on
+ * its own and whole storeys can stay dark, instead of the pane glowing as one.
+ */
+export interface GlassCells { n: number; col0: number; storey: number }
+
+/**
  * Glass polygon. `glow` marks stained glass lit from inside: the glass shader always lights it at night (flag carried
  * as +10 on the reflectivity channel) and tints the glow by the vertex colour (`color`, a jewel tone).
  */
-export function glassPoly(k: KitCtx, pts: ArrayLike<number>, d: number, kind: string, h: number, v0 = 0, glow = false, color?: string) {
+export function glassPoly(k: KitCtx, pts: ArrayLike<number>, d: number, kind: string, h: number, v0 = 0, glow = false, color?: string, cells?: GlassCells) {
   const { mb } = k, b = mb.bucket("glass");
   const g0 = GLASS[kind] ?? GLASS.dark;
   const g: [string, number] = glow ? [color ?? "#6a4a5a", g0[1] + 10] : g0;
-  const seed = ((k.seed % 9973) * 0.6180339 + k.wi * 0.754877) % 1;
+  // mullion-cell glazing shares one building-wide seed: the cell (storey, perimeter column) picks the light
+  const seed = cells ? ((k.seed % 9973) * 0.6180339 + 0.31) % 1 : ((k.seed % 9973) * 0.6180339 + k.wi * 0.754877) % 1;
   mb.color(lin(g[0]));
   const n = pts.length / 2, base = b.nv;
   let umin = 1e9, umax = -1e9;
@@ -95,7 +103,9 @@ export function glassPoly(k: KitCtx, pts: ArrayLike<number>, d: number, kind: st
   const save = [mb.x0, mb.x1, mb.x2, mb.x3], ag = mb.aoGrade;
   mb.aoGrade = null;
   for (let i = 0; i < n; i++) {
-    mb.extra(seed, g[1], (pts[i * 2] - umin) / (umax - umin || 1), (pts[i * 2 + 1] - v0) / (h || 1));
+    const u01 = (pts[i * 2] - umin) / (umax - umin || 1);
+    // cells: x2 = 2 + storey * 2048 + perimeter column (the glass shader splits it back into per-cell ids)
+    mb.extra(seed, g[1], cells ? 2 + cells.storey * 2048 + cells.col0 + u01 * cells.n : u01, (pts[i * 2 + 1] - v0) / (h || 1));
     mb.v(b, pts[i * 2], pts[i * 2 + 1], d, 0, 0, 1, pts[i * 2], pts[i * 2 + 1]);
   }
   for (let i = 1; i < n - 1; i++) mb.tri(b, base, base + i, base + i + 1);
@@ -191,7 +201,7 @@ export function surround(k: KitCtx, o: Outline, spec: WindowSpec, sill = true) {
 }
 
 /** Glass, frame and glazing bars at depth -rv inside outline `o`; plus the reveal faces. */
-export function glazing(k: KitCtx, o: Outline, spec: WindowSpec, rv: number, opts: { revealTrim?: boolean; mullionEvery?: number } = {}) {
+export function glazing(k: KitCtx, o: Outline, spec: WindowSpec, rv: number, opts: { revealTrim?: boolean; mullionEvery?: number; cells?: { storey: number; perimU: number } } = {}) {
   const { mb } = k, t = spec.type, hw = o.w / 2, h = o.h;
   const frameC = lin(spec.frame, "#e8e4d8");
   const P = mb.bucket("plain");
@@ -203,7 +213,15 @@ export function glazing(k: KitCtx, o: Outline, spec: WindowSpec, rv: number, opt
     mb.extrude(mb.bucket(stone ? "trim" : k.wallB), o.pts, true, -rv, 0, true);
   }
   const gd = -rv;
-  glassPoly(k, o.pts, gd, spec.glass ?? "dark", h);
+  let cells: GlassCells | undefined;
+  if ((t === "curtain_wall" || t === "ribbon") && o.w > 2.5) {
+    // one lighting cell per mullion bay (curtain walls: the same count as the mullions drawn below)
+    const ev = t === "curtain_wall" ? Math.max(0.6, opts.mullionEvery ?? 1.5) : opts.mullionEvery ?? 1.4;
+    const n = Math.max(1, Math.round(o.w / ev)), cw = o.w / n;
+    const st = opts.cells?.storey ?? k.wi % 7;
+    cells = { n, storey: Math.max(0, Math.min(40, st)), col0: Math.round((opts.cells?.perimU ?? k.wi * 37) / cw) % 1024 };
+  }
+  glassPoly(k, o.pts, gd, spec.glass ?? "dark", h, 0, false, undefined, cells);
   const fd = gd + 0.03;
   mb.color(frameC);
   if (t === "slit") return;

@@ -128,6 +128,12 @@ export class Materials {
           // per-window constants arrive as interpolated varyings: quantise before hashing or the hash turns
           // float jitter into per-pixel speckle
           float wid = floor(vX.x * 4096.0 + 0.5);
+          // large glazing (curtain walls, ribbons) carries mullion cells in vX.z = 2 + storey * 2048 + column:
+          // each cell gets its own id (quantised like wid), and whole storeys can stay dark
+          float cz = vX.z - 2.0, isCell = step(0.0, cz);
+          float cSt = floor(max(cz, 0.0) / 2048.0 + 1e-4), cCol = floor(max(cz, 0.0) - cSt * 2048.0);
+          float cid = wid + isCell * (cSt * 389.0 + cCol * 53.0);
+          float stDark = isCell * step(0.8, ahash(wid * 0.0213 + cSt * 1.913 + 7.0));
           vec3 wV = normalize(cameraPosition - vWP);
           vec3 wN = dot(vWN, vWN) > 1e-10 ? normalize(vWN) : vec3(0.0, 1.0, 0.0);
           vec3 R = reflect(-wV, wN);
@@ -137,7 +143,7 @@ export class Materials {
           sky = mix(vec3(0.20, 0.21, 0.19), sky, smoothstep(-0.25, 0.05, R.y));
           sky = mix(sky * vec3(0.06, 0.08, 0.14), sky, day);
           // per-window variation (stable): reflections of sky vs trees/buildings opposite, curtains, open panes
-          float wv = ahash(wid * 0.0531 + 1.7);
+          float wv = ahash(cid * 0.0531 + 1.7);
           // stained glass (rose windows, chapel tracery): flagged by +10 on the reflectivity channel; always lit at night
           float stain = step(5.0, vX.y);
           float ry = vX.y - 10.0 * stain;
@@ -145,11 +151,12 @@ export class Materials {
           // soft horizon band: the lower part of a pane reflects darker ground / buildings
           sky *= mix(0.72, 1.08, smoothstep(0.0, 0.85, vX.w));
           // faint interior: darker toward the top (ceiling), blinds on some windows
-          float blind = step(0.72, ahash(wid * 0.00731 + 2.0)) * step(0.55, vX.w);
+          float blind = step(0.72, ahash(cid * 0.00731 + 2.0)) * step(0.55, vX.w);
           vec3 inside = gt * (0.55 + 0.35 * (1.0 - vX.w)) + vec3(0.5, 0.48, 0.44) * blind * 0.5;
           diffuseColor.rgb = inside * day * 0.6;
-          float lit = max(step(0.52, ahash(wid * 0.0917 + 0.37)), stain) * uLook.x;
-          vec3 warm = mix(vec3(1.0, 0.66, 0.30), vec3(1.0, 0.86, 0.60), ahash(wid * 0.0031 + 5.0));
+          // cells: ~62 % of cells on lit storeys, ~20 % of storeys dark → about half the glass lit
+          float lit = max(step(mix(0.52, 0.38, isCell), ahash(cid * 0.0917 + 0.37)) * (1.0 - stDark), stain) * uLook.x;
+          vec3 warm = mix(vec3(1.0, 0.66, 0.30), vec3(1.0, 0.86, 0.60), ahash(cid * 0.0031 + 5.0));
           // jewel-toned stained glass: the glow takes the glass colour, with warm light through the pale panes
           warm = mix(warm, clamp(gt * 3.2 + vec3(0.18, 0.12, 0.08), 0.0, 1.2), stain * 0.75);
           diffuseColor.rgb = mix(diffuseColor.rgb, gt * 0.9 + 0.04, stain * day);
@@ -195,11 +202,18 @@ export class Materials {
             // fade to the average when cells get smaller than a pixel
             float vis = clamp(1.0 - max(fw.x, fw.y) * 1.2, 0.0, 1.0);
             float mask = mix(vW2.x * vW2.y, mx * my, vis) * inr;
-            float seed = floor(vW2.z * 4096.0 + 0.5) / 4096.0;
-            float lit = step(0.52, fhash(cell + seed * 37.0)) * uLook.x;
+            // seed quantised before use; +2 flags curtain-wall / ribbon cells (see far.ts)
+            float sq = floor(vW2.z * 4096.0 + 0.5), big = step(8191.5, sq);
+            float seed = mod(sq, 4096.0) / 4096.0;
+            float stDark = big * step(0.8, fhash(vec2(cell.y * 1.37 + 3.1, seed * 53.0)));
+            float lit = step(mix(0.52, 0.38, big), fhash(cell + seed * 37.0)) * (1.0 - stDark) * uLook.x;
             vec3 warm = mix(vec3(1.0, 0.66, 0.30), vec3(1.0, 0.86, 0.60), fhash(cell.yx + seed));
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.10, 0.13, 0.17) + 0.25 * vec3(0.36, 0.5, 0.7) * (1.0 - uLook.x), mask * 0.82);
             farGlow = warm * lit * mask * 1.1;
+          }
+          else if (vW.z < -0.5) {
+            // lit glass (stained glass, monitors, passage lamps): glows by its own colour at night, like the near glass
+            farGlow = clamp(vColor.rgb * 3.2 + vec3(0.18, 0.12, 0.08), 0.0, 1.2) * uLook.x * 1.1;
           }
           diffuseColor.rgb *= 1.0 - 0.22 * uLook.z;
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.92, 0.96), uLook.y * smoothstep(0.5, 0.85, vNy));

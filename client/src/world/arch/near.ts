@@ -536,7 +536,8 @@ function emitOpenings(c: Ctx, F: Facade, ops: Opening[], uA: number, uB: number,
     spandrels(mb, F.wallB, op.o);
     const rv = revealOf(op.spec, F.wallMat);
     const sur = op.spec.surround ?? "none";
-    glazing(c.kit, op.o, op.spec, rv, { revealTrim: sur === "stone" || sur === "quoined" || sur === "hood_mold", mullionEvery: op.me });
+    const storey = Math.round((yb - c.f0) / (c.fh || 3.5)) + 4;
+    glazing(c.kit, op.o, op.spec, rv, { revealTrim: sur === "stone" || sur === "quoined" || sur === "hood_mold", mullionEvery: op.me, cells: { storey, perimU: F.u0 + op.uc - op.o.w / 2 } });
     if (op.spec.type !== "curtain_wall") surround(c.kit, op.o, op.spec, op.spec.type !== "punched_modern" && op.spec.type !== "slit" && op.spec.type !== "ribbon" || sur !== "none");
   });
 }

@@ -7,6 +7,32 @@ import { emitRoof } from "./roof";
 import { massFeatures } from "./features/mass";
 import { hash01 } from "./util";
 import { emitVoidLining } from "./features/void";
+import { farGableFeatures } from "./features/gable";
+import { offset, outline } from "./windows";
+import { lin, mulRGB } from "./util";
+
+/**
+ * Far LOD passages (features/passage.ts plans them in both LODs): the arch is a dark decal with a stone surround on
+ * both mouths, not a real hole; a warm lamp glow at night deep in the arch.
+ */
+function farPassages(c: Ctx) {
+  const { mb } = c;
+  for (const F of c.fac) for (const D of F.doors) {
+    if (!D.pass) continue;
+    const arch = D.type === "gothic_arch" ? "pointed" : D.type === "round_arch" ? "round" : "rect";
+    const o = outline(arch, D.w, D.h, 6);
+    mb.frame(F.ax, 0, F.az, F.tx, F.tz); mb.shift(D.u, D.thr, 0); mb.noAO();
+    mb.color(mulRGB(F.wallC, 0.16));
+    mb.fan(mb.bucket("plain"), o.pts, 0.06);
+    mb.color(lin("#3a2a18"));
+    mb.fan(mb.bucket("farglow"), [-D.w * 0.18, 0.05, D.w * 0.18, 0.05, D.w * 0.18, D.h * 0.55, -D.w * 0.18, D.h * 0.55], 0.07);
+    mb.color(c.trimC);
+    const path: number[] = [];
+    for (let i = 1; i < o.pts.length / 2; i++) path.push(o.pts[i * 2], o.pts[i * 2 + 1]);
+    path.push(o.pts[0], o.pts[1]);
+    mb.band(mb.bucket("trim"), path, offset(path, 0.42, false), false, 0.09);
+  }
+}
 
 export function buildFarGeometry(c: Ctx, roof: RoofMesh | null, own: boolean): THREE.BufferGeometry {
   const { mb } = c;
@@ -27,6 +53,16 @@ export function buildFarGeometry(c: Ctx, roof: RoofMesh | null, own: boolean): T
     let hf = w.type === "curtain_wall" ? 0.8 : Math.min(0.85, w.h / fh);
     const sill = w.type === "curtain_wall" ? 0.1 : Math.min(0.9 - hf, (w.sill ?? 0.9) / fh);
     if (w.type === "ribbon") wf = 1.001;
+    // curtain walls / ribbons: one far cell per mullion bay (as near), flagged (+2 on the seed) so the shader lights
+    // cells on their own with some storeys dark
+    const big = w.type === "curtain_wall" || w.type === "ribbon";
+    let cellW = F.s;
+    if (big && has) {
+      const me = w.type === "ribbon" ? Math.max(1.1, Math.min(w.w, 1.8)) : Math.max(0.7, Math.min(w.spacing, w.w, 2.4));
+      cellW = (uR - uL) / Math.max(1, Math.round((uR - uL) / me));
+      if (w.type === "curtain_wall") wf = Math.max(0.8, 1 - 0.07 / cellW);
+    }
+    const fseed = big ? seed + 2 : seed;
     const us = [0];
     for (const p of [F.top, F.grd]) for (let i = 0; i < p.length; i += 2) if (p[i] > 1e-3 && p[i] < F.len - 1e-3) us.push(p[i]);
     if (has) { if (uL > 0.05) us.push(uL); if (uR < F.len - 0.05) us.push(uR); }
@@ -41,8 +77,8 @@ export function buildFarGeometry(c: Ctx, roof: RoofMesh | null, own: boolean): T
       const dn = F.interior ? 0.02 : 1.2;
       const ya0 = evalPoly(F.grd, a + 1e-4) - dn, yb0 = evalPoly(F.grd, b - 1e-4) - dn, ya1 = evalPoly(F.top, a + 1e-4), yb1 = evalPoly(F.top, b - 1e-4);
       const vtx = (u: number, y: number) => {
-        mb.extra(u - uL, y - c.f0, on ? F.s : 0, fh);
-        aw2.push(wf, hf, seed, Math.min(n, Math.floor((Math.min(ya1, yb1) - c.f0) / fh + 0.3)) + sill);
+        mb.extra(u - uL, y - c.f0, on ? cellW : 0, fh);
+        aw2.push(wf, hf, fseed, Math.min(n, Math.floor((Math.min(ya1, yb1) - c.f0) / fh + 0.3)) + sill);
         return mb.v(FW, u, y, 0, 0, 0, 1, 0, 0);
       };
       // tall plinth: the ground storey in its own material colour (split the quad at the plinth top)
@@ -72,6 +108,7 @@ export function buildFarGeometry(c: Ctx, roof: RoofMesh | null, own: boolean): T
     for (const D of holes) if (D.hole!.first) { emitVoidLining(c, F, D); mb.frame(F.ax, 0, F.az, F.tx, F.tz); }
   }
   mb.noAO();
+  if (!own && c.rec.kind !== "bridge") { farPassages(c); farGableFeatures(c); }
   if (!own) emitRoof(c, roof);
   massFeatures(c, roof, own);
   // merge all buckets
@@ -83,6 +120,8 @@ export function buildFarGeometry(c: Ctx, roof: RoofMesh | null, own: boolean): T
   for (const b of mb.buckets.values()) {
     pos.set(b.pos.subarray(0, b.nv * 3), vo * 3); nor.set(b.nor.subarray(0, b.nv * 3), vo * 3); col.set(b.col.subarray(0, b.nv * 3), vo * 3);
     if (b === FW) { aW.set(b.ax.subarray(0, b.nv * 4), vo * 4); aW2.set(aw2, vo * 4); }
+    // lit glass (stained glass, monitors): aW.z = -1 makes the far shader glow it by its vertex colour at night
+    else if (b.name === "farglow") for (let i = 0; i < b.nv; i++) aW[(vo + i) * 4 + 2] = -1;
     for (let i = 0; i < b.ni; i++) idx[io + i] = b.idx[i] + vo;
     vo += b.nv; io += b.ni;
   }

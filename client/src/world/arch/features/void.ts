@@ -15,14 +15,36 @@
  * Interior (roof-mesh) facades standing inside the void start at its soffit.
  * Collision: an elevated void changes nothing; a void whose floor is at grade is walkable like a passage
  * (Ctx.passages box + side-wall colliders).
+ *
+ * Extensions (Johnson Museum):
+ *   cantilever?: { side: FeatureSide, depth: number, ribbon?: boolean }
+ *       the bridge over the void (soffit y1 up to the wall top) runs on past the footprint: a box `depth` m proud of
+ *       the `side` facade nearest the void, spanning that whole facade (its ends flush with the neighbouring walls),
+ *       with a soffit underneath — the pier below stays where the footprint puts it. `ribbon` (default true) puts a
+ *       long strip window and a row of slot windows on its outer face.
+ *   split?: { at: [x, z], w?: number, depth?: number, y0?: number }
+ *       a full-height shadow joint between two slabs of the core: the facade nearest `at` gets a dark recessed slot
+ *       (w wide) from y0 (m above base, default grade) to the wall top, and the part of that facade beyond the joint
+ *       (away from the void) stands `depth` m proud as a separate slab.
  */
 import type { FeatureSide } from "../../types";
 import type { Ctx, DoorPlan, Facade } from "../near";
 import { colBox, evalPoly, minPoly } from "../near";
 import { angDiff, lin, mulRGB, sideBearing } from "../util";
+import { glassPoly } from "../windows";
 import { cast } from "./passage";
 
-type VoidSpec = { type: "void"; side?: FeatureSide; at?: [number, number]; w?: number; y0: number; y1: number; soffit?: string; floor?: string };
+type VoidSpec = {
+  type: "void"; side?: FeatureSide; at?: [number, number]; w?: number; y0: number; y1: number; soffit?: string; floor?: string;
+  cantilever?: { side: FeatureSide; depth: number; ribbon?: boolean };
+  split?: { at: [number, number]; w?: number; depth?: number; y0?: number };
+};
+/** Planned extensions, carried on the entry mouth's DoorPlan. */
+type VoidExt = {
+  spec?: VoidSpec;
+  cant?: { F: Facade; depth: number; y0: number; y1: number; ribbon: boolean };
+  split?: { F: Facade; u: number; w: number; depth: number; y0: number; away: number };
+};
 
 /** Fill a dip in F's wall top over [a, b] (below y) with the lowest wall-top level there that clears y. */
 function liftTop(F: Facade, a: number, b: number, y: number): boolean {
@@ -108,14 +130,96 @@ export function planVoids(c: Ctx) {
       colBox(c, uA - w / 2 - 0.6, uA - w / 2, -L, 0, y0, Y1);
       colBox(c, uA + w / 2, uA + w / 2 + 0.6, -L, 0, y0, Y1);
     }
-    (pa as DoorPlan & { spec?: VoidSpec }).spec = f;
+    const ext = pa as DoorPlan & VoidExt;
+    ext.spec = f;
+    // the bridge cantilevers past the pier on `cantilever.side`: the facade facing that side nearest the void
+    if (f.cantilever && f.cantilever.depth > 0) {
+      const sb = sideBearing(f.cantilever.side), mx = x0 - A.nx * L / 2, mz = z0 - A.nz * L / 2;
+      let C: Facade | null = null, cd = Infinity;
+      for (const F of c.fac) {
+        if (F.hole || F.len < 4 || angDiff(F.bearing, sb) > 50) continue;
+        const d = Math.hypot(F.ax + F.tx * F.len / 2 - mx, F.az + F.tz * F.len / 2 - mz);
+        if (d < cd) { cd = d; C = F; }
+      }
+      const top = C ? minPoly(C.top, 0, C.len) : 0;
+      if (C && cd < 60 && top > Y1 + 2) ext.cant = { F: C, depth: f.cantilever.depth, y0: Y1, y1: top, ribbon: f.cantilever.ribbon !== false };
+    }
+    if (f.split) {
+      const sw = f.split.w ?? 1.2, [sx, sz] = f.split.at;
+      let S: Facade | null = null, su = 0, sd = Infinity;
+      for (const F of c.fac) {
+        if (F.hole || F.len < sw + 4) continue;
+        const u = Math.max(sw / 2 + 0.3, Math.min(F.len - sw / 2 - 0.3, (sx - F.ax) * F.tx + (sz - F.az) * F.tz));
+        const d = Math.hypot(F.ax + F.tx * u - sx, F.az + F.tz * u - sz);
+        if (d < sd) { sd = d; S = F; su = u; }
+      }
+      if (S && sd < 8) {
+        // the slab away from the void stands proud (on the void's own facade: the side away from the mouth)
+        const away = S === A ? (su > uA ? 1 : -1) : su > S.len / 2 ? 1 : -1;
+        S.keep.push([su - sw / 2 - 0.3, su + sw / 2 + 0.3]);
+        ext.split = { F: S, u: su, w: sw, depth: f.split.depth ?? 0.9, y0: f.split.y0 !== undefined ? c.rec.base + f.split.y0 : -1e9, away };
+      }
+    }
+  }
+}
+
+/** Bridge cantilever + slab joint (see the header). Frame state is left on the last facade drawn. */
+function emitVoidExtras(c: Ctx, D: DoorPlan) {
+  const { mb } = c, X = D as DoorPlan & VoidExt;
+  const K = X.cant;
+  if (K) {
+    const F = K.F, W = mb.bucket(F.wallB), L = F.len, dp = K.depth;
+    mb.frame(F.ax, 0, F.az, F.tx, F.tz); mb.uvU = F.u0; mb.noAO();
+    mb.color(F.wallC);
+    // front, ends, top; the soffit (bottom) is toned darker by box()
+    mb.box(W, 0, L, K.y0, K.y1, 0, dp, 61);
+    // soffit edge beam + a parapet lip on the roof edge
+    mb.color(F.wallC, 0.9);
+    mb.box(W, 0, L, K.y1, K.y1 + 0.6, dp - 0.4, dp, 29);
+    if (K.ribbon && K.y1 - K.y0 > 5) {
+      const P = mb.bucket("plain"), yr = K.y0 + (K.y1 - K.y0) * 0.38, hr = Math.min(1.9, (K.y1 - K.y0) * 0.16);
+      // long strip window (dark frame recess + glass lit in mullion cells), then a row of slot windows above
+      mb.color(lin("#3a3a38"));
+      mb.box(P, 1.2, L - 1.2, yr - 0.12, yr + hr + 0.12, dp, dp + 0.02, 1);
+      if (c.far) { mb.color(lin("#2c3a44")); mb.rect(P, 1.35, yr, L - 1.35, yr + hr, dp + 0.03); }
+      else {
+        const sv = mb.saveFrame();
+        mb.shift(L / 2, yr, dp + 0.03);
+        const o = { pts: [-(L - 2.7) / 2, 0, (L - 2.7) / 2, 0, (L - 2.7) / 2, hr, -(L - 2.7) / 2, hr] };
+        const n = Math.max(1, Math.round((L - 2.7) / 1.6));
+        glassPoly({ ...c.kit, mb }, o.pts, 0, "reflective_blue", hr, 0, false, undefined, { n, storey: 30, col0: Math.round(F.u0 / 1.6) % 1024 });
+        mb.color(lin("#3a3a38"));
+        for (let i = 1; i < n; i++) { const u = -(L - 2.7) / 2 + ((L - 2.7) * i) / n; mb.box(P, u - 0.04, u + 0.04, 0, hr, 0, 0.04, 1); }
+        mb.restoreFrame(sv);
+      }
+      const ys = yr + hr + 1.1, ns = Math.max(2, Math.floor((L - 3) / 1.7));
+      mb.color(mulRGB(F.wallC, 0.28));
+      for (let i = 0; i < ns; i++) { const u = 1.5 + ((L - 3) * (i + 0.5)) / ns; mb.rect(P, u - 0.5, ys, u + 0.5, ys + 0.55, dp + 0.02); }
+    }
+  }
+  const S = X.split;
+  if (S) {
+    const F = S.F, W = mb.bucket(F.wallB), P = mb.bucket("plain");
+    const a = S.u - S.w / 2, b = S.u + S.w / 2;
+    const y0 = Math.max(S.y0, minPoly(F.grd, a, b) - 0.3), y1 = minPoly(F.top, a, b);
+    mb.frame(F.ax, 0, F.az, F.tx, F.tz); mb.uvU = F.u0; mb.noAO();
+    // the joint: a deep shadow slot
+    mb.color(mulRGB(F.wallC, 0.22));
+    mb.rect(P, a, y0, b, y1, 0.02);
+    // the far slab stands proud: a skin `depth` in front of the wall from the joint to the facade's end
+    const u0 = S.away > 0 ? b : 0, u1 = S.away > 0 ? F.len : a;
+    const t0 = Math.max(y0, minPoly(F.grd, u0, u1) - 1), t1 = minPoly(F.top, u0, u1);
+    if (u1 - u0 > 2 && t1 - t0 > 4) {
+      mb.color(F.wallC);
+      mb.box(W, u0, u1, t0, t1, 0, S.depth, 1 | 16 | (S.away > 0 ? 4 : 8));
+    }
   }
 }
 
 /** Floor, soffit and side walls of a void, drawn from its entry mouth. Frame: facade F (u along, d outward). */
 export function emitVoidLining(c: Ctx, F: Facade, D: DoorPlan) {
   const { mb } = c, H = D.hole!, L = H.len, l = D.a, r = D.b;
-  const f = (D as DoorPlan & { spec?: VoidSpec }).spec;
+  const f = (D as DoorPlan & VoidExt).spec;
   const W = mb.bucket(F.wallB), P = mb.bucket("plain");
   mb.noAO();
   // side walls (inward-facing), a shade darker: they are mostly in shadow
@@ -128,9 +232,10 @@ export function emitVoidLining(c: Ctx, F: Facade, D: DoorPlan) {
   // floor: a paved terrace / roof deck
   mb.color(lin(f?.floor ?? "#9b968b"));
   mb.box(P, l, r, H.y0 - 0.3, H.y0, -L, 0, 16);
-  if (c.far || c.lite) return;
+  if (c.far || c.lite) { emitVoidExtras(c, D); return; }
   // a low parapet along both open edges of the floor
   mb.color(F.wallC, 0.95);
   mb.box(W, l, r, H.y0, H.y0 + 1.0, -0.35, 0, 31);
   mb.box(W, l, r, H.y0, H.y0 + 1.0, -L, -L + 0.35, 63);
+  emitVoidExtras(c, D);
 }

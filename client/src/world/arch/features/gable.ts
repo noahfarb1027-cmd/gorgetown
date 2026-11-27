@@ -17,7 +17,8 @@ import type { FeatureSide } from "../../types";
 import type { Ctx, Facade } from "../near";
 import { evalPoly, rowBot } from "../near";
 import { angDiff, sideBearing } from "../util";
-import { glassPoly, outline, type KitCtx } from "../windows";
+import { glassPoly, offset, outline, type KitCtx } from "../windows";
+import { lin } from "../util";
 
 export interface Gable { F: Facade; u: number; peak: number; base: number; prof: (u: number) => number }
 
@@ -100,6 +101,7 @@ export function roseWindows(c: Ctx, f: { side?: FeatureSide | "all"; r?: number;
 }
 
 function rose(c: Ctx, F: Facade, u: number, yc: number, r: number, color?: string) {
+  if (c.far) { farRose(c, F, u, yc, r, color); return; }
   const { mb } = c, kit = c.kit, T = mb.bucket("trim");
   const segs = c.lite ? 20 : 32, d = 0.06;
   mb.frame(F.ax, 0, F.az, F.tx, F.tz); mb.shift(u, yc, 0); mb.uvU = F.u0 + u; mb.uvV = yc;
@@ -162,6 +164,7 @@ export function traceryWindow(c: Ctx, f: { side?: FeatureSide; w?: number; h?: n
     h *= 0.94; if (h < w * 1.3) w *= 0.95;
   }
   if (h < 2.5 || w < 1.2) return;
+  if (c.far) { farTracery(c, F, u, y0, w, h, f.lights); return; }
   const o = outline("pointed", w, h, c.lite ? 8 : 14);
   const d = 0.05;
   mb.frame(F.ax, 0, F.az, F.tx, F.tz); mb.shift(u, y0, 0); mb.uvU = F.u0 + u; mb.uvV = y0;
@@ -210,8 +213,62 @@ export function traceryWindow(c: Ctx, f: { side?: FeatureSide; w?: number; h?: n
   F.bays = F.bays.filter((q) => Math.abs(q - u) > w / 2 + Math.max(0.4, F.s / 2 - 0.3));
 }
 
+/** Default jewel tone of a rose window (the near glass shader's leaded default, `glassPoly`). */
+const ROSE = "#6a4a5a";
+
+/**
+ * Far LOD rose: a flat glass disc (glows by its colour at night through the far shader's "farglow" bucket) inside a
+ * dark-and-stone ring and a few spokes. ~40 triangles.
+ */
+function farRose(c: Ctx, F: Facade, u: number, yc: number, r: number, color?: string) {
+  const { mb } = c, T = mb.bucket("trim"), segs = 12, d = 0.08;
+  mb.frame(F.ax, 0, F.az, F.tx, F.tz); mb.shift(u, yc, 0); mb.noAO();
+  const ring = (rad: number): number[] => { const p: number[] = []; for (let i = 0; i < segs; i++) { const a = (i / segs) * Math.PI * 2; p.push(Math.cos(a) * rad, Math.sin(a) * rad); } return p; };
+  mb.color(lin(color ?? ROSE));
+  mb.fan(mb.bucket("farglow"), ring(r * 0.92), d);
+  mb.color(c.accentC);
+  mb.band(mb.bucket(F.wallB), ring(r * 0.92), ring(r * 1.22), true, d + 0.01);
+  mb.color(c.trimC);
+  mb.band(T, ring(r * 1.22), ring(r * 1.32), true, d + 0.02);
+  mb.fan(T, ring(r * 0.2), d + 0.02);
+  const tk = Math.max(0.12, r * 0.07);
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI, ca = Math.cos(a), sa = Math.sin(a), pu = -sa * tk * 0.5, pv = ca * tk * 0.5, R = r * 0.92;
+    mb.q(T, -ca * R - pu, -sa * R - pv, d + 0.015, ca * R - pu, sa * R - pv, d + 0.015, ca * R + pu, sa * R + pv, d + 0.015, -ca * R + pu, -sa * R + pv, d + 0.015);
+  }
+}
+
+/** Far LOD tracery window: a pointed glass panel (lit at night) in a stone frame, with its mullions. */
+function farTracery(c: Ctx, F: Facade, u: number, y0: number, w: number, h: number, lights?: number) {
+  const { mb } = c, T = mb.bucket("trim"), d = 0.08;
+  const o = outline("pointed", w, h, 6);
+  mb.frame(F.ax, 0, F.az, F.tx, F.tz); mb.shift(u, y0, 0); mb.noAO();
+  // warm amber glass: the far shader glows "farglow" by its colour at night
+  mb.color(lin("#5a4636"));
+  mb.fan(mb.bucket("farglow"), o.pts, d);
+  mb.color(c.trimC);
+  const path: number[] = [];
+  for (let i = 1; i < o.pts.length / 2; i++) path.push(o.pts[i * 2], o.pts[i * 2 + 1]);
+  path.push(o.pts[0], o.pts[1]);
+  mb.band(T, path, offset(path, 0.45, false), false, d + 0.02);
+  mb.box(T, -w / 2 - 0.5, w / 2 + 0.5, -0.3, 0.02, d, d + 0.28, 17);
+  const L = Math.max(2, lights ?? Math.max(3, Math.round(w / 0.9))), lw = w / L, tk = 0.16;
+  for (let i = 1; i < L; i++) { const q = -w / 2 + lw * i; mb.box(T, q - tk / 2, q + tk / 2, 0, o.topAt(q) - 0.2, d, d + 0.03, 1); }
+  const nt = Math.max(1, Math.round(o.spring / 2.2));
+  for (let k = 1; k <= nt; k++) { const v = (o.spring * k) / (nt + 1); mb.box(T, -w / 2, w / 2, v - tk / 2, v + tk / 2, d, d + 0.03, 1); }
+}
+
 type Loose = { type: string; [k: string]: unknown };
 /** Gable features that replace ordinary windows: run after planDoors, before emitWalls. */
+/** Far LOD: cheap rose and tracery windows (flat glowing glass + stone ring / mullions). */
+export function farGableFeatures(c: Ctx) {
+  for (const f of (c.style.features ?? []) as Loose[]) {
+    try {
+      if (f.type === "rose_window") roseWindows(c, f as Parameters<typeof roseWindows>[1]);
+      else if (f.type === "tracery_window") traceryWindow(c, f as Parameters<typeof traceryWindow>[1]);
+    } catch (e) { console.warn("arch far gable", c.rec.id, e); }
+  }
+}
 export function gableFeaturesBeforeWalls(c: Ctx) {
   if (c.far) return;
   for (const f of (c.style.features ?? []) as Loose[]) if (f.type === "tracery_window") { try { traceryWindow(c, f as Parameters<typeof traceryWindow>[1]); } catch (e) { console.warn("arch tracery", c.rec.id, e); } }
