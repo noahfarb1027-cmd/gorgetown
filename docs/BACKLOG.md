@@ -1,0 +1,26 @@
+# Backlog (lead-owned, triaged)
+P0 = breaks the core loop or looks broken; P1 = clearly below the bar; P2 = polish/breadth.
+
+## In flight (agents)
+- Activity framework + harness + markers + main.ts wiring
+- Games: swim_test, chimes · stir_fry, lynah_shootout · slope_sprint, slope_sled, tcat_catch
+- Interiors: distinct per building, real scale, solid furniture + walk-test
+- Architecture QA of top-20 buildings + feature colliders
+- Vegetation: conifer cards, LOD pop, backlit trunks
+
+## Next (lead, in order)
+- P0 QA harness: scripts/qa/activities.cjs (bot plays every activity via harness + in-world), scripts/qa/sheet.cjs (fixed viewpoints)
+- P0 Core loop polish: first-session onboarding (3 activities in 5 minutes — markers near spawn, "First Week" toast trail)
+- P1 Run 400 at Barton (hotspot exists; no game yet) — spec + build
+- P1 Phone (PLAN §4): map, missions, wallet, friends, inbox — the HUD has map/place; add Phone sheet
+- P1 Random events (lost tourist, goose blockade, free-food alert) — event system + 3 events
+- P1 Collectibles: 100 lost student IDs + historical plaques with real facts
+- P1 Rank system (Prefrosh → Legend) from Bux/activities
+- P2 More activities from PLAN §5 (Prelim at Barton trivia, Dairy Bar Scoop, Fish Toss, Field Goal w/ live wind, Fuertes stargazing w/ real sky)
+- P2 Avatar creator (hoodie colours, Goose, jersey #)
+- P2 Intro fly-in (needs Google Map Tiles key → spec, park; build fallback fly-in over our own world)
+- P2 Audio: footsteps by surface, ambient crowd, Chimes on the real hour
+- P2 Perf: draco/meshopt geometry, KTX2, per-build budget gate
+
+## Parked (needs Noah)
+- Supabase auth/economy live, Fly multiplayer, domain, Resend — see NOAH_TODO.md

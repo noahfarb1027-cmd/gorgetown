@@ -78,3 +78,11 @@ McGraw belfry view, night pass (lamps, clock faces), QA sweep vs facility photos
   copy for phones); set PlaceEntry.kind/zone and normalise zone names; runLanding resolves only when progress().pct >= 100.
   Unverified: phone help/landing/photo sheets, real touch devices.
 - shells: DONE. 4,599 buildings (463 Cornell + 4,007 OSM + outline/bridge/underground), 464k roof tris. Tree-return filter fixed inflated heights; Sibley dome, McGraw spire, post-2020 heights set. Weak: some flat roofs → shallow gables (4776/4778), Bailey/Baker Tower centres approximate. Rerun trees_build.py now that OSM footprints exist (removes false trees on house roofs).
+
+## Overnight operating mode (Noah: "keep going all night, everything should be done")
+Cycle: integrate landed work → `npx vite build` snapshot → bots (scripts/qa/*.cjs: activities, interiors walk, collisions) →
+visual sheet (scripts/qa/sheet.cjs: 20 viewpoints + interiors vs /tmp/claude-0/ref/fac photos) → budgets (payload, tris, calls) →
+triage (docs/BACKLOG.md P0/P1/P2) → fix → preview deploy → commit.
+Priority: core loop (land → marker → play → Bux → share → return) first; then PLAN §4–5 breadth.
+Blocked on Noah (Supabase/Fly/domain/GitHub): spec precisely in docs, park, move on.
+Production promotion only when core loop passes bots + visual sheet.
