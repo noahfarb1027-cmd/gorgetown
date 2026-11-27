@@ -136,7 +136,7 @@ export class Environment {
     const D2R = Math.PI / 180, alt = sp.altitude * D2R, az = sp.azimuth * D2R;
     L.sunDir.set(Math.sin(az) * Math.cos(alt), Math.sin(alt), -Math.cos(az) * Math.cos(alt));
     const cloud = this.weather?.cloud ?? 0.25;
-    const day = THREE.MathUtils.smoothstep(alt, -0.10, 0.16);
+    const day = THREE.MathUtils.smoothstep(alt, -0.13, 0.09); // light holds until the sun is actually down
     L.night = 1 - THREE.MathUtils.smoothstep(alt, -0.12, 0.03);
     const golden = THREE.MathUtils.smoothstep(alt, -0.02, 0.06) * (1 - THREE.MathUtils.smoothstep(alt, 0.14, 0.36));
 
@@ -161,8 +161,9 @@ export class Environment {
     const mAlt = Math.max(mp.altitude * D2R, 0.5), mAz = mp.azimuth * D2R;
     this.moonDir.set(Math.sin(mAz) * Math.cos(mAlt), Math.sin(mAlt), -Math.cos(mAz) * Math.cos(mAlt));
     this.moon.intensity = 1.1 * L.night * (1 - cloud * 0.5);
-    this.hemi.intensity = 0.42 + 0.75 * day + cloud * 0.5 * day;
+    this.hemi.intensity = 0.42 + 0.75 * day + cloud * 0.5 * day + 0.45 * golden; // low sun: the bright sky does most of the lighting
     this.hemi.color.set("#5b6ea8").lerp(new THREE.Color("#cfe2ff"), day).lerp(new THREE.Color("#d9dde2"), cloud * day * 0.7);
+    this.hemi.color.lerp(new THREE.Color("#ffd6b0"), golden * 0.45 * (1 - cloud));
     this.hemi.groundColor.set("#23283a").lerp(new THREE.Color(L.snow > 0.3 ? "#c9d0d8" : "#6e6a50"), day);
 
     const fog = this.scene.fog as THREE.FogExp2;

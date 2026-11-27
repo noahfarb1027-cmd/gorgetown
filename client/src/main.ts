@@ -166,7 +166,7 @@ async function boot() {
   }
 
   // ── main loop ──
-  let last = performance.now(), slowT = 0, envT = 0;
+  let last = performance.now(), slowT = 0, envT = 15;
   const loop = () => {
     const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now;
     player.tick(dt);
