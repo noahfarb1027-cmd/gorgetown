@@ -48,7 +48,9 @@ export class World implements Space {
     P(0.7, "Planting trees");
     this.props = new Props(this.terrain, this.quality);
     this.scene.add(this.props.group, this.water.group, this.backdrop.group);
-    await Promise.all([this.props.load(base), this.backdrop.load(base, this.terrain).then(() => this.water.load(base, this.backdrop.lake)), this.loadVeg(base)]);
+    // The far horizon (terrain + 4 MB aerial) streams in after the player can already see campus.
+    this.backdrop.load(base, this.terrain).then(() => this.water.load(base, this.backdrop.lake)).catch((e) => console.warn("backdrop", e));
+    await Promise.all([this.props.load(base), this.loadVeg(base)]);
     P(1, "Ready");
     this.pushLook(true);
   }

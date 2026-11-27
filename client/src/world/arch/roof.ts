@@ -3,7 +3,7 @@ import * as THREE from "three";
 import type { RoofMesh } from "../types";
 import type { Ctx, Facade } from "./near";
 import { evalPoly } from "./near";
-import { mulRGB } from "./util";
+import { lin, mixRGB, mulRGB } from "./util";
 
 /** Roof surface height at (x, z) by brute-force triangle lookup; NaN when outside. */
 export function roofYAt(roof: RoofMesh | null, x: number, z: number): number {
@@ -22,6 +22,59 @@ export function roofYAt(roof: RoofMesh | null, x: number, z: number): number {
     if (Number.isNaN(best) || y > best) best = y;
   }
   return best;
+}
+
+
+/**
+ * Height lookup over the roof mesh's non-vertical triangles only (grid-accelerated). Used to orient vertical faces:
+ * the outward side of a wall is the side where the roof is lower (or absent).
+ */
+export class RoofField {
+  private cells = new Map<number, number[]>();
+  constructor(private roof: RoofMesh, private G = 4) {
+    const P = roof.positions, I = roof.indices;
+    for (let t = 0; t < I.length; t += 3) {
+      const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3;
+      const nx = (P[b + 1] - P[a + 1]) * (P[c + 2] - P[a + 2]) - (P[b + 2] - P[a + 2]) * (P[c + 1] - P[a + 1]);
+      const ny = (P[b + 2] - P[a + 2]) * (P[c] - P[a]) - (P[b] - P[a]) * (P[c + 2] - P[a + 2]);
+      const nz = (P[b] - P[a]) * (P[c + 1] - P[a + 1]) - (P[b + 1] - P[a + 1]) * (P[c] - P[a]);
+      const l = Math.hypot(nx, ny, nz);
+      if (l < 1e-9 || Math.abs(ny) / l < 0.3) continue;
+      const x0 = Math.floor(Math.min(P[a], P[b], P[c]) / G), x1 = Math.floor(Math.max(P[a], P[b], P[c]) / G);
+      const z0 = Math.floor(Math.min(P[a + 2], P[b + 2], P[c + 2]) / G), z1 = Math.floor(Math.max(P[a + 2], P[b + 2], P[c + 2]) / G);
+      for (let i = x0; i <= x1; i++) for (let j = z0; j <= z1; j++) {
+        const k = i * 100003 + j;
+        let L = this.cells.get(k);
+        if (!L) this.cells.set(k, (L = []));
+        L.push(t);
+      }
+    }
+  }
+  /** Highest non-vertical roof surface at (x, z), or -Infinity outside the roof. */
+  at(x: number, z: number): number {
+    const L = this.cells.get(Math.floor(x / this.G) * 100003 + Math.floor(z / this.G));
+    if (!L) return -Infinity;
+    const P = this.roof.positions, I = this.roof.indices;
+    let best = -Infinity;
+    for (const t of L) {
+      const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3;
+      const d = (P[b + 2] - P[c + 2]) * (P[a] - P[c]) + (P[c] - P[b]) * (P[a + 2] - P[c + 2]);
+      if (Math.abs(d) < 1e-9) continue;
+      const l1 = ((P[b + 2] - P[c + 2]) * (x - P[c]) + (P[c] - P[b]) * (z - P[c + 2])) / d;
+      const l2 = ((P[c + 2] - P[a + 2]) * (x - P[c]) + (P[a] - P[c]) * (z - P[c + 2])) / d;
+      const l3 = 1 - l1 - l2;
+      if (l1 < -1e-4 || l2 < -1e-4 || l3 < -1e-4) continue;
+      const y = l1 * P[a + 1] + l2 * P[b + 1] + l3 * P[c + 1];
+      if (y > best) best = y;
+    }
+    return best;
+  }
+  /** +1 when the horizontal normal (nx, nz) at (x, z) points outward (towards the lower side), -1 when inward. */
+  side(x: number, z: number, nx: number, nz: number, e = 0.6): number {
+    const hp = this.at(x + nx * e, z + nz * e), hm = this.at(x - nx * e, z - nz * e);
+    if (hp === hm) return 1;
+    return hp < hm ? 1 : -1;
+  }
 }
 
 export function emitRoof(c: Ctx, roof: RoofMesh | null) {
@@ -53,6 +106,10 @@ export function emitRoof(c: Ctx, roof: RoofMesh | null) {
   const P = roof.positions, I = roof.indices;
   const wallC = c.wallC, roofC = c.roofC;
   const skip = c.roofSkip;
+  const field = c.roofField;
+  const pitchedMat = /slate|shingle|tile_red|standing_seam|copper/.test(c.roofB);
+  const FD = mb.bucket("r:membrane_dark");
+  const deckC = mixRGB(mulRGB(roofC, 1), lin("#7b7b76"), 0.6);
   for (let t = 0; t < I.length; t += 3) {
     if (skip && skip[t / 3]) continue;
     let a = I[t] * 3, b = I[t + 1] * 3;
@@ -66,7 +123,11 @@ export function emitRoof(c: Ctx, roof: RoofMesh | null) {
     if (ny < 0) { const s = a; a = b; b = s; nx = -nx; ny = -ny; nz = -nz; }
     const v = [a, b, d];
     if (ny < 0.35) {
-      // steep interior face = wall
+      // steep interior face = wall; orient it outward (towards the lower side of the roof)
+      if (field && Math.abs(ny) < 0.2) {
+        const hx = Math.hypot(nx, nz) || 1;
+        if (field.side((P[a] + P[b] + P[d]) / 3, (P[a + 2] + P[b + 2] + P[d + 2]) / 3, nx / hx, nz / hx) < 0) { const s2 = v[0]; v[0] = v[1]; v[1] = s2; nx = -nx; ny = -ny; nz = -nz; }
+      }
       const hl = Math.hypot(nx, nz) || 1, tx = -nz / hl, tz = nx / hl;
       mb.color(wallC, 0.96);
       const i0 = W.nv;
@@ -74,10 +135,18 @@ export function emitRoof(c: Ctx, roof: RoofMesh | null) {
       mb.tri(W, i0, i0 + 1, i0 + 2);
       continue;
     }
+    if (ny > 0.992) {
+      // flat decks are never slate/shingle/seamed metal: membrane in a neutral version of the roof colour
+      const Rb = pitchedMat ? FD : R;
+      mb.color(pitchedMat ? deckC : roofC);
+      const j0 = Rb.nv;
+      for (const k of v) mb.wv(Rb, P[k], P[k + 1], P[k + 2], nx, ny, nz, P[k] * ax + P[k + 2] * az, -P[k] * az + P[k + 2] * ax);
+      mb.tri(Rb, j0, j0 + 1, j0 + 2);
+      continue;
+    }
     mb.color(roofC);
     const i0 = R.nv;
-    if (ny > 0.992) for (const k of v) mb.wv(R, P[k], P[k + 1], P[k + 2], nx, ny, nz, P[k] * ax + P[k + 2] * az, -P[k] * az + P[k + 2] * ax);
-    else {
+    {
       // quantise the fall direction to the building axes so courses line up across TIN triangles
       let hx = nx, hz = nz;
       const hl = Math.hypot(hx, hz); hx /= hl; hz /= hl;

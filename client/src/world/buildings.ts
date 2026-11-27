@@ -71,8 +71,20 @@ export class Buildings {
     let recs: BuildingRecord[];
     if (v2?.buildings?.length) {
       recs = v2.buildings;
-      const [p, i] = await Promise.all([bin(`${base}/shells.pos.bin`), bin(`${base}/shells.idx.bin`)]);
-      if (p && i) { this.pos = new Float32Array(p); this.idx = new Uint32Array(i); }
+      const pack = await j<{ origins: [number, number, number][] }>(`${base}/pack.json`);
+      const [p16, i16] = pack ? await Promise.all([bin(`${base}/shells.pos16.bin`), bin(`${base}/shells.idx16.bin`)]) : [null, null];
+      if (pack && p16 && i16 && pack.origins.length === recs.length) {
+        // packed: int16 centimetres relative to a per-building integer origin; uint16 local indices
+        const q = new Int16Array(p16), pos = new Float32Array(q.length);
+        recs.forEach((r, k) => {
+          const o = pack.origins[k], v0 = r.roof?.v0 ?? 0, vn = r.roof?.vn ?? 0;
+          for (let v = v0 * 3, e = (v0 + vn) * 3; v < e; v += 3) { pos[v] = o[0] + q[v] / 100; pos[v + 1] = o[1] + q[v + 1] / 100; pos[v + 2] = o[2] + q[v + 2] / 100; }
+        });
+        this.pos = pos; this.idx = Uint32Array.from(new Uint16Array(i16));
+      } else {
+        const [p, i] = await Promise.all([bin(`${base}/shells.pos.bin`), bin(`${base}/shells.idx.bin`)]);
+        if (p && i) { this.pos = new Float32Array(p); this.idx = new Uint32Array(i); }
+      }
     } else {
       const v1 = await j<{ buildings: any[] }>(`${base}/buildings.json`);
       recs = (v1?.buildings ?? []).map((b) => this.adaptV1(b));

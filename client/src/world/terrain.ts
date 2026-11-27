@@ -14,6 +14,17 @@ export class Terrain {
 
   static async load(base = "/campus"): Promise<Terrain> {
     const meta = (await (await fetch(`${base}/terrain.json`)).json()) as TerrainMeta;
+    // Prefer the packed 16-bit heightmap (half the download); fall back to raw float32.
+    try {
+      const pr = await fetch(`${base}/pack.json`);
+      if (pr.ok && (pr.headers.get("content-type") ?? "").includes("json")) {
+        const pk = (await pr.json()).terrain as { min: number; scale: number };
+        const u = new Uint16Array(await (await fetch(`${base}/terrain.u16.bin`)).arrayBuffer());
+        const f = new Float32Array(u.length);
+        for (let i = 0; i < u.length; i++) f[i] = pk.min + u[i] * pk.scale;
+        return new Terrain(meta, f);
+      }
+    } catch { /* fall through */ }
     const buf = await (await fetch(`${base}/terrain.bin`)).arrayBuffer();
     return new Terrain(meta, new Float32Array(buf));
   }

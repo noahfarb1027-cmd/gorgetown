@@ -47,6 +47,7 @@ async function tourMode() {
     requestAnimationFrame(loop);
   };
   loop();
+  if (p.has("noveg") && world.veg) world.veg.group.visible = false;
   (window as any).__world = world;
   (window as any).__go = async (at: string, azD: number, elD: number, dist: number, ty = 6) => {
     let x = 0, z = 0;

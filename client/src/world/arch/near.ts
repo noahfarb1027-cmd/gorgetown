@@ -4,6 +4,7 @@ import type { MeshBuilder } from "./builder";
 import { angDiff, bearingOf, clamp, compassOf, lin, mulRGB, ringArea, sideBearing, type RGB } from "./util";
 import { archKindOf, glazing, outline, revealOf, spandrels, surround, type KitCtx, type Outline } from "./windows";
 import { column, pediment, steps } from "./features/parts";
+import { RoofField } from "./roof";
 
 export interface DoorInfo { x: number; y: number; z: number; nx: number; nz: number; main: boolean; width: number }
 export interface DoorPlan { u: number; main: boolean; type: NonNullable<BuildingStyle["entrance"]>["type"]; w: number; h: number; thr: number; a: number; b: number; bays: number[]; covered: boolean }
@@ -32,6 +33,8 @@ export interface Facade {
 
 export interface Ctx {
   mb: MeshBuilder; rec: BuildingRecord; style: BuildingStyle; fac: Facade[]; ifac: Facade[]; roofSkip: Uint8Array | null; kit: KitCtx;
+  /** Non-vertical roof surface lookup (orients vertical roof-mesh faces). */
+  roofField?: RoofField | null;
   f0: number; rowY: number[]; n: number; fh: number;
   wallB: string; wallC: RGB; trimC: RGB; accentC: RGB; roofC: RGB; roofB: string;
   seed: number; lite: boolean; low: boolean; far: boolean;
@@ -167,6 +170,7 @@ export function interiorFacades(c: Ctx, roof: RoofMesh | null, skip: Uint8Array)
   const out: Facade[] = [];
   if (!roof) return out;
   const P = roof.positions, I = roof.indices, style = c.style;
+  const field = (c.roofField ??= new RoofField(roof));
   interface Cl { nx: number; nz: number; d: number; tris: number[] }
   const cls = new Map<string, Cl>();
   for (let t = 0; t < I.length; t += 3) {
@@ -177,6 +181,8 @@ export function interiorFacades(c: Ctx, roof: RoofMesh | null, skip: Uint8Array)
     const l = Math.hypot(nx, ny, nz), hl = Math.hypot(nx, nz);
     if (l < 1e-9 || Math.abs(ny) / l > 0.12 || hl < 1e-9) continue;
     nx /= hl; nz /= hl;
+    // triangle winding of vertical faces is arbitrary: point the normal to the lower (outer) side
+    if (field.side((P[a] + P[b] + P[d]) / 3, (P[a + 2] + P[b + 2] + P[d + 2]) / 3, nx, nz) < 0) { nx = -nx; nz = -nz; }
     const off = P[a] * nx + P[a + 2] * nz;
     const key = Math.round((Math.atan2(nx, nz) * 180) / Math.PI / 2) + ":" + Math.round(off / 0.25);
     let cl = cls.get(key);

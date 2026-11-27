@@ -37,7 +37,7 @@ type Target = { x: number; z: number; y: number; r: number; label: string };
   ]);
   const POS = new Float32Array(posBuf), IDX = new Uint32Array(idxBuf);
   const tm = await fetch("/campus/terrain.json").then((r) => r.json());
-  const TH = new Float32Array(await fetch("/campus/terrain.bin").then((r) => r.arrayBuffer()));
+  const TH = new Float32Array(await fetch("/campus/terrain.bin").then((r) => r.arrayBuffer()) as ArrayBuffer);
   const terrainPatch = (cx: number, cz: number, half: number) => {
     const c0 = Math.max(0, Math.floor((cx - half - tm.minX) / tm.cellSize)), c1 = Math.min(tm.cols - 1, Math.ceil((cx + half - tm.minX) / tm.cellSize));
     const r0 = Math.max(0, Math.floor((cz - half - tm.minZ) / tm.cellSize)), r1 = Math.min(tm.rows - 1, Math.ceil((cz + half - tm.minZ) / tm.cellSize));
