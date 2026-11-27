@@ -75,7 +75,13 @@ export class Environment {
     this.pmrem = new THREE.PMREMGenerator(renderer);
     this.sky.scale.setScalar(9000);
     this.sky.material.uniforms.uGain = { value: 0.3 };
-    this.sky.material.fragmentShader = this.sky.material.fragmentShader.replace("uniform float showSunDisc;", "uniform float showSunDisc;\nuniform float uGain;").replace("gl_FragColor = vec4( texColor, 1.0 );", "gl_FragColor = vec4( min( texColor * uGain, vec3( 40.0 ) ), 1.0 );");
+    this.sky.material.uniforms.uNight = { value: 0 };
+    this.sky.material.fragmentShader = this.sky.material.fragmentShader
+      .replace("uniform float showSunDisc;", "uniform float showSunDisc;\nuniform float uGain;\nuniform float uNight;")
+      .replace("gl_FragColor = vec4( texColor, 1.0 );", `vec3 nd = normalize( vWorldPosition - cameraPosition );
+        float hz = 1.0 - smoothstep( -0.02, 0.45, nd.y );
+        vec3 night = mix( vec3( 0.006, 0.010, 0.026 ), vec3( 0.045, 0.055, 0.095 ), hz ) + vec3( 0.05, 0.032, 0.014 ) * pow( hz, 6.0 ); // deep blue + faint town glow at the horizon
+        gl_FragColor = vec4( min( texColor * uGain, vec3( 40.0 ) ) + night * uNight * 3.0, 1.0 );`);
     this.sky.material.needsUpdate = true;
     this.dome.add(this.sky);
     // stars
@@ -165,6 +171,7 @@ export class Environment {
     fog.density = 0.00013 + cloud * 0.00010 + (this.weather?.snowing ? 0.0008 : 0) + (this.weather?.raining ? 0.00028 : 0) + ([45, 48].includes(this.weather?.code ?? -1) ? 0.0016 : 0);
     this.scene.background = null;
 
+    this.sky.material.uniforms.uNight.value = L.night * (1 - cloud * 0.4);
     (this.stars.material as THREE.PointsMaterial).opacity = L.night * (1 - cloud) * 0.9;
 
     if (force || Math.abs(alt - this.lastEnvAlt) > 0.02) { this.lastEnvAlt = alt; this.bakeEnv(day, cloud); }
