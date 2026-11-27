@@ -1,12 +1,31 @@
 /** Facade extraction, storey/bay layout, wall emission with real openings, doors. */
 import type { BuildingRecord, BuildingStyle, RoofMesh, WindowSpec } from "../types";
 import type { MeshBuilder } from "./builder";
-import { angDiff, bearingOf, clamp, compassOf, lin, mulRGB, ringArea, sideBearing, type RGB } from "./util";
+import { angDiff, bearingOf, clamp, compassOf, hslOf, lin, mulRGB, ringArea, sideBearing, type RGB } from "./util";
 import { archKindOf, glazing, outline, revealOf, spandrels, surround, type KitCtx, type Outline } from "./windows";
 import { column, pediment, steps } from "./features/parts";
-import { RoofField } from "./roof";
+import { RoofField, type Barrel } from "./roof";
+import type { TowerPlan } from "./features/mass";
 
 export interface DoorInfo { x: number; y: number; z: number; nx: number; nz: number; main: boolean; width: number }
+/**
+ * Solid geometry the generator builds (mostly outside the footprint ring) for player collision. World coords.
+ * Circle when `r` is set; otherwise an oriented box of half-extents hx (along (cos rot, sin rot) in x,z) and hz
+ * (along (-sin rot, cos rot)). Vertical extent y0..y1.
+ */
+export interface Collider { x: number; z: number; r?: number; hx?: number; hz?: number; rot?: number; y0: number; y1: number }
+
+/** Circle collider at local (u, d) of the MeshBuilder's current frame. */
+export function colCircle(c: Ctx, u: number, d: number, r: number, y0: number, y1: number) {
+  if (c.far) return;
+  c.colliders.push({ x: c.mb.wx(u, d), z: c.mb.wz(u, d), r, y0, y1 });
+}
+/** Box collider spanning local u0..u1, d0..d1 of the current frame. */
+export function colBox(c: Ctx, u0: number, u1: number, d0: number, d1: number, y0: number, y1: number) {
+  if (c.far || u1 - u0 < 0.02 || d1 - d0 < 0.02) return;
+  const { mb } = c, um = (u0 + u1) / 2, dm = (d0 + d1) / 2;
+  c.colliders.push({ x: mb.wx(um, dm), z: mb.wz(um, dm), hx: (u1 - u0) / 2, hz: (d1 - d0) / 2, rot: Math.atan2(mb.tz, mb.tx), y0, y1 });
+}
 export interface DoorPlan { u: number; main: boolean; type: NonNullable<BuildingStyle["entrance"]>["type"]; w: number; h: number; thr: number; a: number; b: number; bays: number[]; covered: boolean }
 
 export interface Facade {
@@ -33,12 +52,19 @@ export interface Facade {
 
 export interface Ctx {
   mb: MeshBuilder; rec: BuildingRecord; style: BuildingStyle; fac: Facade[]; ifac: Facade[]; roofSkip: Uint8Array | null; kit: KitCtx;
+  /** Tower feature index → placement snapped to the LiDAR spike. */
+  towerPlans?: Map<number, TowerPlan>;
+  /** Barrel-vault roof plan (extras). */
+  barrel?: Barrel | null;
+  /** Tall plinth = a ground storey in a different material (stucco over brick, Cor-Ten over concrete). */
+  gs?: { top: number; bk: string; col: RGB } | null;
   /** Non-vertical roof surface lookup (orients vertical roof-mesh faces). */
   roofField?: RoofField | null;
   f0: number; rowY: number[]; n: number; fh: number;
   wallB: string; wallC: RGB; trimC: RGB; accentC: RGB; roofC: RGB; roofB: string;
   seed: number; lite: boolean; low: boolean; far: boolean;
   cx: number; cz: number; eave: number; doors: DoorInfo[]; perim: number; area: number;
+  colliders: Collider[];
 }
 
 export const evalPoly = (p: number[] | number, u: number): number => {
@@ -174,6 +200,7 @@ export function interiorFacades(c: Ctx, roof: RoofMesh | null, skip: Uint8Array)
   interface Cl { nx: number; nz: number; d: number; tris: number[] }
   const cls = new Map<string, Cl>();
   for (let t = 0; t < I.length; t += 3) {
+    if (skip[t / 3]) continue;
     const a = I[t] * 3, b = I[t + 1] * 3, d = I[t + 2] * 3;
     let nx = (P[b + 1] - P[a + 1]) * (P[d + 2] - P[a + 2]) - (P[b + 2] - P[a + 2]) * (P[d + 1] - P[a + 1]);
     const ny = (P[b + 2] - P[a + 2]) * (P[d] - P[a]) - (P[b] - P[a]) * (P[d + 2] - P[a + 2]);
@@ -222,6 +249,7 @@ export function interiorFacades(c: Ctx, roof: RoofMesh | null, skip: Uint8Array)
       if (!run) return;
       const len = end - run.a;
       const ax = cl.nx * cl.d + tx * run.a, az = cl.nz * cl.d + tz * run.a;
+      const rt = Math.max(...run.top.filter((_, k) => k & 1));
       // duplicate of an outer wall that liftRim already raised to this height → drop (and hide its triangles)
       const dup = c.fac.some((F) => {
         if (F.nx * cl.nx + F.nz * cl.nz < 0.97) return false;
@@ -229,7 +257,7 @@ export function interiorFacades(c: Ctx, roof: RoofMesh | null, skip: Uint8Array)
         const u0 = (ax - F.ax) * F.tx + (az - F.az) * F.tz, u1 = u0 + len * (tx * F.tx + tz * F.tz);
         const a = Math.max(0, Math.min(u0, u1)), b = Math.min(F.len, Math.max(u0, u1));
         if (b - a < 0.6 * len) return false;
-        return minPoly(F.top, a, b) > Math.max(...run.top.filter((_, k) => k & 1)) - 1.0;
+        return minPoly(F.top, a, b) > rt - 1.0;
       });
       if (dup) {
         const a0 = run.a;
@@ -281,6 +309,77 @@ export function interiorFacades(c: Ctx, roof: RoofMesh | null, skip: Uint8Array)
   return out;
 }
 
+
+/**
+ * A rectangular upper block standing on a podium (Uris Hall on its platform): LiDAR gives its walls as a ragged
+ * fringe of vertical roof-mesh pieces. When the highest substantial roof level fills its oriented bounding box,
+ * replace that fringe with four clean walls on the box. Pushes facades into `out`, marks consumed triangles in `skip`.
+ */
+export function upperBlock(c: Ctx, roof: RoofMesh, skip: Uint8Array, out: Facade[]) {
+  const P = roof.positions, I = roof.indices;
+  let ax = 1, az = 0, bl = 0;
+  for (const F of c.fac) if (F.len > bl) { bl = F.len; ax = F.tx; az = F.tz; }
+  // area per 1 m level bin of near-horizontal triangles
+  const bins = new Map<number, { a: number; tris: number[] }>();
+  for (let t = 0; t < I.length; t += 3) {
+    const a = I[t] * 3, b = I[t + 1] * 3, d = I[t + 2] * 3;
+    const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[d] - P[a], vy = P[d + 1] - P[a + 1], vz = P[d + 2] - P[a + 2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.hypot(nx, ny, nz);
+    if (l < 1e-9 || Math.abs(ny) / l < 0.97) continue;
+    const k = Math.round((P[a + 1] + P[b + 1] + P[d + 1]) / 3);
+    let e = bins.get(k);
+    if (!e) bins.set(k, (e = { a: 0, tris: [] }));
+    e.a += Math.abs(ny) / 2; e.tris.push(t);
+  }
+  const levels = [...bins.entries()].sort((p, q) => q[0] - p[0]);
+  let lvl = NaN, tris: number[] = [], area = 0;
+  for (const [k, e] of levels) {
+    const nb = bins.get(k - 1), na = bins.get(k + 1);
+    const A = e.a + (nb?.a ?? 0) * 0.999 + (na?.a ?? 0) * 0;
+    if (A > Math.max(250, c.area * 0.3)) { lvl = k; tris = [...e.tris, ...(nb?.tris ?? [])]; area = A; break; }
+  }
+  if (!Number.isFinite(lvl) || lvl < c.eave + 5) return;
+  let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9, top = 0;
+  for (const t of tris) for (let j = 0; j < 3; j++) {
+    const p = I[t + j] * 3, u = P[p] * ax + P[p + 2] * az, v = -P[p] * az + P[p + 2] * ax;
+    u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); top = Math.max(top, P[p + 1]);
+  }
+  const boxA = (u1 - u0) * (v1 - v0);
+  if (boxA < 200 || area / boxA < 0.82 || boxA > c.area * 0.97) return;
+  // podium height just outside the box
+  const field = c.roofField!;
+  const pts = [[u0, v0], [u0, v1], [u1, v1], [u1, v0]].map(([u, v]) => [u * ax - v * az, u * az + v * ax]);
+  // consume vertical triangles within the box band
+  const cand: number[] = [];
+  let vArea = 0;
+  for (let t = 0; t < I.length; t += 3) {
+    let inside = true, ymax = -1e9, ymin = 1e9;
+    for (let j = 0; j < 3; j++) {
+      const p = I[t + j] * 3, u = P[p] * ax + P[p + 2] * az, v = -P[p] * az + P[p + 2] * ax;
+      if (u < u0 - 2.5 || u > u1 + 2.5 || v < v0 - 2.5 || v > v1 + 2.5) inside = false;
+      ymax = Math.max(ymax, P[p + 1]); ymin = Math.min(ymin, P[p + 1]);
+    }
+    if (!inside) continue;
+    const a = I[t] * 3, b = I[t + 1] * 3, d = I[t + 2] * 3;
+    const ny = (P[b + 2] - P[a + 2]) * (P[d] - P[a]) - (P[b] - P[a]) * (P[d + 2] - P[a + 2]);
+    const l = Math.hypot((P[b + 1] - P[a + 1]) * (P[d + 2] - P[a + 2]) - (P[b + 2] - P[a + 2]) * (P[d + 1] - P[a + 1]), ny, (P[b] - P[a]) * (P[d + 1] - P[a + 1]) - (P[b + 1] - P[a + 1]) * (P[d] - P[a]));
+    const nearEdge = (() => { for (let j = 0; j < 3; j++) { const p = I[t + j] * 3, u = P[p] * ax + P[p + 2] * az, v = -P[p] * az + P[p + 2] * ax; if (Math.min(Math.abs(u - u0), Math.abs(u - u1), Math.abs(v - v0), Math.abs(v - v1)) > 3) return false; } return true; })();
+    if (l > 1e-9 && Math.abs(ny) / l < 0.2 && nearEdge && ymax > lvl - 4) { cand.push(t); vArea += l / 2; }
+  }
+  // the box must really be walled by near-vertical faces (not a mansard / hip whose deck happens to be rectangular)
+  if (vArea < 0.4 * 2 * (u1 - u0 + v1 - v0) * (lvl - c.eave)) return;
+  for (const t of cand) skip[t / 3] = 1;
+  const grade = pts.map(([x, z]) => {
+    let g = -Infinity;
+    for (const [dx, dz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) g = Math.max(g, field.at(x + dx * 3.5 * (Math.abs(ax) > 0.5 ? 1 : 1), z + dz * 3.5));
+    return Number.isFinite(g) && g < lvl - 2 ? g : c.eave;
+  });
+  const rim = pts.map(([x, z]) => [x, z, top]);
+  const first = out.length;
+  ringFacades(c.rec, c.style, rim, pts, grade, false, out, 0);
+  for (let k = first; k < out.length; k++) { const F = out[k]; F.interior = true; F.lo = F.grd.map((v, j) => (j & 1 ? v - 0.02 : v)); }
+}
+
 /** Storey lines + bay rhythm. */
 export function layout(c: Ctx) {
   const { rec, style } = c;
@@ -317,6 +416,18 @@ export function layout(c: Ctx) {
   }
   if (n === 0) c.rowY = [c.f0];
   c.n = n; c.fh = fh;
+  // tall plinth (≥ ~a storey): the ground storey is a different material
+  const pl = style.plinth;
+  if (pl && pl.height >= 2.3 && n >= 2 && !c.far) {
+    const wm = style.wall.material, hc = hslOf(pl.color ?? "#8a8272");
+    const pm = (pl as { material?: string }).material;
+    let bk: string;
+    if (pm) bk = "w:" + pm;
+    else if (/stucco|shingle|clapboard/.test(wm)) bk = hc.s > 0.22 && (hc.h < 0.07 || hc.h > 0.93) ? "w:brick_red" : hc.l > 0.55 ? "w:limestone" : "w:bluestone_ashlar";
+    else if (/corten|metal|glass|concrete/.test(wm)) bk = "w:concrete";
+    else bk = "w:" + (wm.startsWith("brick") ? "limestone" : wm);
+    c.gs = { top: gmax + pl.height, bk, col: lin(pl.color, "#8a8272") };
+  }
   for (const F of c.fac) layoutFacade(c, F);
 }
 
@@ -342,7 +453,7 @@ export function layoutFacade(c: Ctx, F: Facade) {
 
 export const rowBot = (c: Ctx, k: number) => (k <= 0 ? c.f0 + k * c.fh : k <= c.n ? c.rowY[k] : c.rowY[c.n] + (k - c.n) * c.fh);
 
-function rowSpec(c: Ctx, F: Facade, k: number): WindowSpec {
+export function rowSpec(c: Ctx, F: Facade, k: number): WindowSpec {
   const st = c.style;
   let w = F.win;
   if (k === 0 && st.groundWindows) w = { ...w, ...st.groundWindows };
@@ -351,9 +462,9 @@ function rowSpec(c: Ctx, F: Facade, k: number): WindowSpec {
   return w;
 }
 
-interface Opening { uc: number; ys: number; o: Outline; spec: WindowSpec; me?: number }
+export interface Opening { uc: number; ys: number; o: Outline; spec: WindowSpec; me?: number }
 
-function openingsFor(c: Ctx, F: Facade, spec: WindowSpec, bays: number[], uA: number, uB: number, yb: number, yt: number): Opening[] {
+export function openingsFor(c: Ctx, F: Facade, spec: WindowSpec, bays: number[], uA: number, uB: number, yb: number, yt: number): Opening[] {
   const t = spec.type;
   if (t === "none" || !bays.length) return [];
   const H = yt - yb, segs = c.lite ? 6 : 8;
@@ -418,14 +529,25 @@ function emitOpenings(c: Ctx, F: Facade, ops: Opening[], uA: number, uB: number,
   });
 }
 
+/** Switch a facade between its own wall and the ground-storey (tall plinth) material. */
+export function groundSkin(c: Ctx, F: Facade, on: boolean) {
+  const G = c.gs, f = F as Facade & { _wb?: string; _wc?: RGB };
+  if (!G || F.interior) return;
+  if (f._wb === undefined) { f._wb = F.wallB; f._wc = F.wallC; }
+  F.wallB = on ? G.bk : f._wb; F.wallC = on ? G.col : f._wc!;
+}
+
 function emitPanel(c: Ctx, F: Facade, uA: number, uB: number, bays: number[], k0: number, yStart?: number) {
   const { mb } = c;
   if (uB - uA < 1e-3) return;
   const colTop = minPoly(F.top, uA, uB);
   let y = yStart ?? rowBot(c, k0);
+  const gsTop = c.gs && !F.interior ? c.gs.top : -1e9;
+  groundSkin(c, F, y <= gsTop + 0.6);
   mb.color(F.wallC);
   if (yStart === undefined) {
-    if (y > colTop - 0.05 || c.n === 0) { strip(mb, F.wallB, uA, uB, F.lo, F.top); return; }
+    if (y > colTop - 0.05 || c.n === 0) { groundSkin(c, F, colTop <= gsTop + 0.6); mb.color(F.wallC); strip(mb, F.wallB, uA, uB, F.lo, F.top); groundSkin(c, F, false); return; }
+    groundSkin(c, F, gsTop > -1e8); mb.color(F.wallC);
     strip(mb, F.wallB, uA, uB, F.lo, y);
   }
   for (let k = k0; k < c.n + 40; k++) {
@@ -434,10 +556,12 @@ function emitPanel(c: Ctx, F: Facade, uA: number, uB: number, bays: number[], k0
     let yt = rowBot(c, k + 1);
     if (yt > colTop) yt = colTop;
     else if (rowBot(c, k + 1) + 1.9 > colTop && k >= c.n - 1 && colTop - yt < 0.9) yt = Math.min(colTop, yt);
+    groundSkin(c, F, yt <= gsTop + 0.6);
     const spec = rowSpec(c, F, k);
     emitOpenings(c, F, F.blank ? [] : openingsFor(c, F, spec, bays, uA, uB, yb, yt), uA, uB, yb, yt);
     y = yt;
   }
+  groundSkin(c, F, false);
   mb.color(F.wallC);
   strip(mb, F.wallB, uA, uB, y, F.top);
 }
@@ -577,7 +701,7 @@ function emitDoor(c: Ctx, F: Facade, D: DoorPlan) {
       mb.box(P, cu - pw / 2, cu + pw / 2, lowG - 0.4, 0, 0, pd, 29); // deck
       mb.color(c.trimC);
       const np = pw > 4.2 ? 3 : 2;
-      for (let i = 0; i < np; i++) { const u = cu - pw / 2 + 0.1 + ((pw - 0.2) * i) / (np - 1); mb.box(P, u - 0.07, u + 0.07, 0, ph, pd - 0.2, pd - 0.06, 15); }
+      for (let i = 0; i < np; i++) { const u = cu - pw / 2 + 0.1 + ((pw - 0.2) * i) / (np - 1); mb.box(P, u - 0.07, u + 0.07, 0, ph, pd - 0.2, pd - 0.06, 15); colBox(c, u - 0.1, u + 0.1, pd - 0.23, pd - 0.03, D.thr, D.thr + ph); }
       mb.box(P, cu - pw / 2, cu + pw / 2, ph, ph + 0.2, pd - 0.24, pd - 0.02, 63);
       // shed roof
       const R = mb.bucket(c.roofB);
@@ -594,7 +718,7 @@ function emitDoor(c: Ctx, F: Facade, D: DoorPlan) {
       const pw = D.w + 1.5, pd = 1.7, ph = D.h + 0.45, r = 0.15;
       mb.color(c.trimC);
       steps(mb, sb, -pw / 2 - 0.2, pw / 2 + 0.2, 0, lowG, 0, pd + 0.25);
-      for (const sg of [-1, 1]) { column(mb, "trim", sg * (pw / 2 - r * 1.4), pd - r * 1.4, 0, ph, r, "tuscan", c.lite ? 8 : 10); mb.box(T, sg * (pw / 2 - r * 1.4) - r, sg * (pw / 2 - r * 1.4) + r, 0, ph, 0, 0.06, 13); }
+      for (const sg of [-1, 1]) { column(mb, "trim", sg * (pw / 2 - r * 1.4), pd - r * 1.4, 0, ph, r, "tuscan", c.lite ? 8 : 10); colCircle(c, sg * (pw / 2 - r * 1.4), pd - r * 1.4, r * 1.2, D.thr, D.thr + ph); mb.box(T, sg * (pw / 2 - r * 1.4) - r, sg * (pw / 2 - r * 1.4) + r, 0, ph, 0, 0.06, 13); }
       mb.box(T, -pw / 2, pw / 2, ph, ph + 0.4, 0, pd, 61);
       mb.box(T, -pw / 2 - 0.1, pw / 2 + 0.1, ph + 0.4, ph + 0.5, 0, pd + 0.1, 61);
       pediment(mb, "trim", -pw / 2 - 0.1, pw / 2 + 0.1, ph + 0.5, pw * 0.2, 0, pd, c.roofB, c.roofC);
@@ -604,7 +728,7 @@ function emitDoor(c: Ctx, F: Facade, D: DoorPlan) {
       const cw = D.w + (D.main ? 2.4 : 0.8), cd = D.main ? 2.4 : 1.2;
       mb.color(lin(style.trim?.color, "#9a9da0"), 0.9);
       mb.box(P, -cw / 2, cw / 2, D.h + 0.25, D.h + 0.43, 0, cd, 61);
-      if (D.main && cd > 2) for (const sg of [-1, 1]) mb.box(P, sg * (cw / 2 - 0.2) - 0.06, sg * (cw / 2 - 0.2) + 0.06, lowG, D.h + 0.25, cd - 0.3, cd - 0.18, 15);
+      if (D.main && cd > 2) for (const sg of [-1, 1]) { mb.box(P, sg * (cw / 2 - 0.2) - 0.06, sg * (cw / 2 - 0.2) + 0.06, lowG, D.h + 0.25, cd - 0.3, cd - 0.18, 15); colCircle(c, sg * (cw / 2 - 0.2), cd - 0.24, 0.12, D.thr + lowG, D.thr + D.h + 0.25); }
     }
     if (D.type === "gothic_arch" || D.type === "round_arch") {
       // label/hood mould over the arch
@@ -641,7 +765,9 @@ export function emitWalls(c: Ctx) {
     for (const D of ds) {
       emitPanel(c, F, u, D.a, F.bays.filter((q) => q > u && q < D.a), k0);
       mb.frame(F.ax, 0, F.az, F.tx, F.tz); mb.uvU = F.u0;
+      groundSkin(c, F, true);
       emitDoor(c, F, D);
+      groundSkin(c, F, false);
       u = D.b;
     }
     emitPanel(c, F, u, F.len, F.bays.filter((q) => q > u && q < F.len), k0);

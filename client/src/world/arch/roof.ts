@@ -4,6 +4,7 @@ import type { RoofMesh } from "../types";
 import type { Ctx, Facade } from "./near";
 import { evalPoly } from "./near";
 import { lin, mixRGB, mulRGB } from "./util";
+import { extrasOf } from "./extras";
 
 /** Roof surface height at (x, z) by brute-force triangle lookup; NaN when outside. */
 export function roofYAt(roof: RoofMesh | null, x: number, z: number): number {
@@ -77,8 +78,107 @@ export class RoofField {
   }
 }
 
+
+export interface Barrel { ax: number; az: number; cx: number; cz: number; wu: number; wv: number; y0: number; rise: number; glazed: boolean }
+
+/** Vault height above the spring line at cross-axis offset s. */
+const vaultY = (B: Barrel, s: number) => {
+  const h = B.rise, hw = B.wv / 2, R = (hw * hw + h * h) / (2 * h);
+  return Math.sqrt(Math.max(0, R * R - s * s)) - (R - h);
+};
+
+/**
+ * Barrel-vault roof (extras.barrel): plan it over the footprint's oriented box and hide the LiDAR roof triangles it
+ * replaces (anything under the vault + 2.5 m; towers rising through it stay).
+ */
+export function planBarrel(c: Ctx, roof: RoofMesh | null, skip: Uint8Array | null): Barrel | null {
+  const X = extrasOf(c.style);
+  if (!X.barrel) return null;
+  let ax = 1, az = 0, bl = 0;
+  for (const F of c.fac) if (F.len > bl) { bl = F.len; ax = F.tx; az = F.tz; }
+  const ext = () => {
+    let a = 1e9, b = -1e9, d = 1e9, e = -1e9;
+    for (const p of c.rec.ring) { const u = p[0] * ax + p[1] * az, v = -p[0] * az + p[1] * ax; a = Math.min(a, u); b = Math.max(b, u); d = Math.min(d, v); e = Math.max(e, v); }
+    return [a, b, d, e];
+  };
+  let [U0, U1, V0, V1] = ext();
+  if ((U1 - U0) * (V1 - V0) < 30 || c.area / ((U1 - U0) * (V1 - V0)) < 0.78) return null;
+  // the vault runs along the long side
+  if (V1 - V0 > U1 - U0) { const t = ax; ax = -az; az = t; [U0, U1, V0, V1] = ext(); }
+  const mu = (U0 + U1) / 2, mv = (V0 + V1) / 2;
+  const B: Barrel = { ax, az, cx: mu * ax - mv * az, cz: mu * az + mv * ax, wu: U1 - U0, wv: V1 - V0, y0: c.eave, rise: 0, glazed: X.barrel.glazedEnds };
+  // crown height: median roof height along the middle of the vault (towers at the ends don't count)
+  let top = Number.isFinite(c.rec.top) ? c.rec.top : c.eave + B.wv * 0.25;
+  if (roof) {
+    const P = roof.positions, hs: number[] = [];
+    for (let i = 0; i < P.length; i += 3) {
+      const u = (P[i] - B.cx) * ax + (P[i + 2] - B.cz) * az, v = -(P[i] - B.cx) * az + (P[i + 2] - B.cz) * ax;
+      if (Math.abs(v) < B.wv * 0.15 && Math.abs(u) < B.wu * 0.38) hs.push(P[i + 1]);
+    }
+    if (hs.length >= 3) { hs.sort((a, b) => a - b); top = hs[hs.length >> 1]; }
+  }
+  B.rise = Math.max(1.5, Math.min(B.wv * 0.5, top - c.eave));
+  if (roof && skip) {
+    const P = roof.positions, I = roof.indices;
+    for (let t = 0; t < I.length; t += 3) {
+      let ok = true;
+      for (let j = 0; j < 3 && ok; j++) {
+        const p = I[t + j] * 3, u = (P[p] - B.cx) * ax + (P[p + 2] - B.cz) * az, v = -(P[p] - B.cx) * az + (P[p + 2] - B.cz) * ax;
+        if (Math.abs(u) > B.wu / 2 + 0.5 || Math.abs(v) > B.wv / 2 + 0.5 || P[p + 1] > B.y0 + vaultY(B, Math.min(Math.abs(v), B.wv / 2)) + 2.5) ok = false;
+      }
+      if (ok) skip[t / 3] = 1;
+    }
+  }
+  return B;
+}
+
+function emitBarrel(c: Ctx, B: Barrel) {
+  const { mb } = c;
+  const R = mb.bucket(c.roofB), segs = c.far ? 8 : c.lite ? 14 : 22;
+  const hw = B.wv / 2, hl = B.wu / 2 + 0.25, ov = 0.3;
+  const xs: number[] = [], ys: number[] = [], arc: number[] = [0];
+  for (let i = 0; i <= segs; i++) { const s = -hw - ov + ((2 * (hw + ov)) * i) / segs; xs.push(s); ys.push(B.y0 + vaultY(B, Math.min(hw, Math.abs(s))) - (Math.abs(s) > hw ? (Math.abs(s) - hw) * 0.6 : 0)); }
+  for (let i = 1; i <= segs; i++) arc.push(arc[i - 1] + Math.hypot(xs[i] - xs[i - 1], ys[i] - ys[i - 1]));
+  mb.frame(B.cx, 0, B.cz, B.ax, B.az); mb.noAO();
+  mb.color(c.roofC);
+  // local frame: u along the vault axis, d across it (frame normal = (-az, ax)), v up
+  for (let i = 0; i < segs; i++) {
+    const d0 = xs[i], d1 = xs[i + 1], y0 = ys[i], y1 = ys[i + 1];
+    const tn = Math.hypot(d1 - d0, y1 - y0) || 1, nd = -(y1 - y0) / tn, nv = (d1 - d0) / tn;
+    const a = mb.v(R, -hl, y0, d0, 0, nv, nd, -hl, arc[i]), b = mb.v(R, hl, y0, d0, 0, nv, nd, hl, arc[i]);
+    const e = mb.v(R, hl, y1, d1, 0, nv, nd, hl, arc[i + 1]), f = mb.v(R, -hl, y1, d1, 0, nv, nd, -hl, arc[i + 1]);
+    // face up/out: (u along +x, d across) → wind so the normal points up
+    mb.tri(R, a, f, e); mb.tri(R, a, e, b);
+  }
+  // end lunettes (gable walls under the vault)
+  for (const sg of [-1, 1]) {
+    mb.frameFacing(B.cx + B.ax * sg * (B.wu / 2), 0, B.cz + B.az * sg * (B.wu / 2), B.ax * sg, B.az * sg);
+    const pts: number[] = [];
+    // frame u runs to the right seen from outside; cross-axis offset s maps to u = -sg * s
+    for (let i = 0; i <= segs; i++) { const s = xs[i]; if (Math.abs(s) > hw) continue; pts.push(-sg * s, ys[i]); }
+    const P2: number[] = [];
+    // CCW seen from outside: start at the right spring, go over the arch to the left
+    const arr: [number, number][] = [];
+    for (let i = 0; i < pts.length; i += 2) arr.push([pts[i], pts[i + 1]]);
+    arr.sort((p, q) => q[0] - p[0]);
+    for (const [u, y] of arr) P2.push(u, y);
+    if (B.glazed && !c.far) {
+      mb.color(lin("#39444c"));
+      mb.fan(mb.bucket("plain"), P2, -0.05);
+      mb.color(c.trimC, 0.9);
+      const T = mb.bucket("trim"), n = Math.max(3, Math.round(B.wv / 2.4));
+      for (let i = 1; i < n; i++) { const u = -hw + (B.wv * i) / n, yy = B.y0 + vaultY(B, Math.abs(u)); mb.box(T, u - 0.08, u + 0.08, B.y0, yy, -0.05, 0.08, 13); }
+      for (let k = 1; k < 4; k++) { const y = B.y0 + (B.rise * k) / 4; let half = 0; for (let i = 0; i <= 40; i++) { const u = (hw * i) / 40; if (B.y0 + vaultY(B, u) >= y) half = u; } mb.box(T, -half, half, y - 0.07, y + 0.07, -0.05, 0.08, 49); }
+    } else {
+      mb.color(c.wallC);
+      mb.fan(mb.bucket(c.wallB), P2, 0);
+    }
+  }
+}
+
 export function emitRoof(c: Ctx, roof: RoofMesh | null) {
   const { mb, rec } = c;
+  if (c.barrel) { emitBarrel(c, c.barrel); if (!roof) return; }
   const R = mb.bucket(c.roofB), W = mb.bucket(c.wallB);
   mb.noAO();
   // principal axis for quantising slope directions

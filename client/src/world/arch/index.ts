@@ -9,15 +9,19 @@ import type { BuildingRecord, BuildingStyle, RoofMesh, WorldLook } from "../type
 import { MeshBuilder } from "./builder";
 import { Materials } from "./materials";
 import { resolveStyle } from "./infer";
-import { buildFacades, emitWalls, interiorFacades, layout, layoutFacade, planDoors, type Ctx, type DoorInfo } from "./near";
-import { emitEdges, emitRoof, RoofField } from "./roof";
+import { buildFacades, emitWalls, interiorFacades, layout, layoutFacade, planDoors, upperBlock, type Collider, type Ctx, type DoorInfo, type Facade } from "./near";
+import { emitEdges, emitRoof, planBarrel, RoofField } from "./roof";
 import { facadeFeatures } from "./features/facade";
-import { isTowerBuilding, massFeatures } from "./features/mass";
+import { isTowerBuilding, massFeatures, planTower } from "./features/mass";
 import { buildFarGeometry } from "./far";
 import { hashStr, lin, pointInRing, ringArea, shiftHex } from "./util";
 
-export type { DoorInfo } from "./near";
-export interface NearBuilding { group: THREE.Group; doors: DoorInfo[]; triangles: number }
+export type { DoorInfo, Collider } from "./near";
+export interface NearBuilding {
+  group: THREE.Group; doors: DoorInfo[]; triangles: number;
+  /** Solid features (columns, posts, piers, towers, bays…) for collision; mostly outside the footprint ring. */
+  colliders?: Collider[];
+}
 export interface ArchSystem {
   /** Fill gaps from archetype defaults; when `authored` is null, INFER a sensible style from the record. */
   resolveStyle(rec: BuildingRecord, authored?: Partial<BuildingStyle> | null): BuildingStyle;
@@ -76,7 +80,7 @@ export function makeCtx(rec: BuildingRecord, roof: RoofMesh | null, style: Build
     mb, rec, style, fac: [], ifac: [], roofSkip: null, kit: { mb, wallB: "w:" + style.wall.material, wallC, trimC, accentC, lite: false, seed, wi: 0 },
     f0: rec.base, rowY: [rec.base], n: 0, fh: 3.5,
     wallB: "w:" + style.wall.material, wallC, trimC, accentC, roofC: lin(style.roof.color, "#6b6e73"), roofB: "r:" + style.roof.material,
-    seed, lite: low, low, far, cx, cz, eave, doors: [], perim: 0, area: Math.abs(ringArea(rec.ring)),
+    seed, lite: low, low, far, cx, cz, eave, doors: [], colliders: [], perim: 0, area: Math.abs(ringArea(rec.ring)),
   };
   if (roof && roof.indices.length) c.roofField = new RoofField(roof);
   if (c.roofField) { const lr = liftRim(rec, c.roofField); if (lr) { c.rec = lr; c.eave = Math.max(c.eave, lr.eave); } }
@@ -84,8 +88,15 @@ export function makeCtx(rec: BuildingRecord, roof: RoofMesh | null, style: Build
   for (const F of c.fac) c.perim += F.len;
   if (roof && roof.indices.length) {
     c.roofSkip = new Uint8Array(roof.indices.length / 3);
-    c.ifac = interiorFacades(c, roof, c.roofSkip);
-  }
+    c.barrel = planBarrel(c, roof, c.roofSkip);
+    if (!isTowerBuilding(c)) {
+      c.towerPlans = new Map();
+      (style.features ?? []).forEach((f, i) => { if (f.type === "tower") c.towerPlans!.set(i, planTower(c, f, c.roofSkip, roof)); });
+    }
+    const blk: Facade[] = [];
+    upperBlock(c, roof, c.roofSkip, blk);
+    c.ifac = [...blk, ...interiorFacades(c, roof, c.roofSkip)];
+  } else c.barrel = planBarrel(c, null, null);
   layout(c);
   for (const F of c.ifac) layoutFacade(c, F);
   let wins = 0;
@@ -129,7 +140,7 @@ export async function createArch(opts: { renderer: THREE.WebGLRenderer; quality:
         group.add(m);
         triangles += b.ni / 3;
       }
-      return { group, doors: c.doors, triangles };
+      return { group, doors: c.doors, triangles, colliders: c.colliders };
     },
     buildFar(rec, roof, style) {
       const c = makeCtx(rec, roof, style, true, true);

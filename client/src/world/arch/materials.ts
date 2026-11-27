@@ -125,6 +125,9 @@ export class Materials {
       s.fragmentShader = s.fragmentShader
         .replace("#include <color_fragment>", `
           vec3 gt = vColor.rgb;
+          // per-window constants arrive as interpolated varyings: quantise before hashing or the hash turns
+          // float jitter into per-pixel speckle
+          float wid = floor(vX.x * 4096.0 + 0.5);
           vec3 wV = normalize(cameraPosition - vWP);
           vec3 wN = dot(vWN, vWN) > 1e-10 ? normalize(vWN) : vec3(0.0, 1.0, 0.0);
           vec3 R = reflect(-wV, wN);
@@ -134,16 +137,16 @@ export class Materials {
           sky = mix(vec3(0.20, 0.21, 0.19), sky, smoothstep(-0.25, 0.05, R.y));
           sky = mix(sky * vec3(0.06, 0.08, 0.14), sky, day);
           // per-window variation (stable): reflections of sky vs trees/buildings opposite, curtains, open panes
-          float wv = ahash(vX.x * 53.1 + 1.7);
+          float wv = ahash(wid * 0.0531 + 1.7);
           float refl = mix(0.30, 0.95, fres) * clamp(0.55 + vX.y, 0.0, 2.0) * mix(0.65, 1.35, wv);
           // soft horizon band: the lower part of a pane reflects darker ground / buildings
           sky *= mix(0.72, 1.08, smoothstep(0.0, 0.85, vX.w));
           // faint interior: darker toward the top (ceiling), blinds on some windows
-          float blind = step(0.72, ahash(vX.x * 7.31 + 2.0)) * step(0.55, vX.w);
+          float blind = step(0.72, ahash(wid * 0.00731 + 2.0)) * step(0.55, vX.w);
           vec3 inside = gt * (0.55 + 0.35 * (1.0 - vX.w)) + vec3(0.5, 0.48, 0.44) * blind * 0.5;
           diffuseColor.rgb = inside * day * 0.6;
-          float lit = step(0.52, ahash(vX.x * 91.7 + 0.37)) * uLook.x;
-          vec3 warm = mix(vec3(1.0, 0.66, 0.30), vec3(1.0, 0.86, 0.60), ahash(vX.x * 3.1));
+          float lit = step(0.52, ahash(wid * 0.0917 + 0.37)) * uLook.x;
+          vec3 warm = mix(vec3(1.0, 0.66, 0.30), vec3(1.0, 0.86, 0.60), ahash(wid * 0.0031 + 5.0));
           float fall = 0.55 + 0.45 * smoothstep(1.0, 0.0, vX.w) + 0.25 * blind;
           vec3 glassGlow = sky * refl * 0.55 + warm * lit * fall * 1.5;
         `)
@@ -186,7 +189,7 @@ export class Materials {
             // fade to the average when cells get smaller than a pixel
             float vis = clamp(1.0 - max(fw.x, fw.y) * 1.2, 0.0, 1.0);
             float mask = mix(vW2.x * vW2.y, mx * my, vis) * inr;
-            float seed = vW2.z;
+            float seed = floor(vW2.z * 4096.0 + 0.5) / 4096.0;
             float lit = step(0.52, fhash(cell + seed * 37.0)) * uLook.x;
             vec3 warm = mix(vec3(1.0, 0.66, 0.30), vec3(1.0, 0.86, 0.60), fhash(cell.yx + seed));
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.10, 0.13, 0.17) + 0.25 * vec3(0.36, 0.5, 0.7) * (1.0 - uLook.x), mask * 0.82);

@@ -67,7 +67,7 @@ export function offset(pts: ArrayLike<number>, t: number, closed = true): number
 }
 
 const GLASS: Record<string, [string, number]> = {
-  clear: ["#35424c", 0.32], dark: ["#1c2228", 0.28], reflective_blue: ["#3c6181", 0.62], reflective_green: ["#3e6a5d", 0.58], bronze: ["#4b3a2a", 0.4], leaded: ["#2a2f31", 0.14],
+  clear: ["#35424c", 0.32], dark: ["#1a1f24", 0.2], reflective_blue: ["#3c6181", 0.62], reflective_green: ["#3e6a5d", 0.58], bronze: ["#33271d", 0.16], leaded: ["#2a2f31", 0.14],
 };
 
 export interface KitCtx {

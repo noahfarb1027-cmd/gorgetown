@@ -1,6 +1,7 @@
 /** Features applied along facades: plinth, belt courses, quoins, pilasters, buttresses, fins. */
 import type { Ctx, Facade } from "../near";
-import { evalPoly, minPoly, rowBot, strip } from "../near";
+import { evalPoly, minPoly, openingsFor, rowBot, rowSpec, strip } from "../near";
+import { extrasOf } from "../extras";
 import { lin } from "../util";
 
 /** Sub-ranges of [a, b] that avoid the facade's keep-clear zones. */
@@ -49,11 +50,17 @@ export function facadeFeatures(c: Ctx) {
   const belt = has("belt_courses") as { every?: number } | undefined;
   const quoins = has("quoins"), pil = has("pilasters") as { spacing?: number } | undefined, butt = has("buttresses") as { spacing?: number } | undefined;
   const fins = has("fins") as { spacing?: number; color?: string } | undefined;
+  const band = extrasOf(style).banding;
   for (const F of c.fac) {
     if (F.len < 0.8) continue;
     setFrame(c, F);
     const H = F.minTop - F.maxG;
-    if (plinth && plinth.height > 0.05 && H > plinth.height + 1) {
+    if (c.gs && H > c.gs.top - F.maxG + 1) {
+      // band capping the ground-storey material
+      mb.color(c.trimC);
+      const y = c.gs.top, e0 = F.cvx0 ? -0.08 : 0, e1 = F.len + (F.cvx1 ? 0.08 : 0);
+      for (const [a, b] of clearRanges(F, e0, e1)) mb.box(T, a, b, y - 0.05, y + 0.22, 0, 0.08, 61);
+    } else if (plinth && plinth.height > 0.05 && H > plinth.height + 1) {
       mb.color(plinth.color ? lin(plinth.color) : c.trimC, plinth.color ? 1 : 0.9);
       const top = Math.min(F.maxG + plinth.height, c.f0 > F.maxG ? Math.max(c.f0, F.maxG + 0.3) : F.maxG + plinth.height);
       const e0 = F.cvx0 ? -0.07 : 0, e1 = F.len + (F.cvx1 ? 0.07 : 0);
@@ -115,6 +122,28 @@ export function facadeFeatures(c: Ctx) {
           const x = u + sg * (w + 0.03);
           if (sg > 0) { mb.t3(T, x, y1, 0.98, x, y1, 0.5, x, y1 + 0.5, 0.5); mb.t3(T, x, y2, 0.53, x, y2, 0, x, y2 + 0.55, 0); }
           else { mb.t3(T, x, y1, 0.5, x, y1, 0.98, x, y1 + 0.5, 0.5); mb.t3(T, x, y2, 0, x, y2, 0.53, x, y2 + 0.55, 0); }
+        }
+      }
+    }
+    if (band && c.n >= 1 && !F.blank && H > 3) {
+      // polychrome bands at each storey's sill line and arch-spring line, broken around the openings
+      mb.color(lin(band.color));
+      for (let k = 0; k < c.n; k++) {
+        const yb = rowBot(c, k), yt = rowBot(c, k + 1);
+        if (yt > F.minTop + 0.05) break;
+        const spec = rowSpec(c, F, k);
+        const ops = openingsFor(c, F, spec, F.bays, 0, F.len, yb, yt);
+        const sill = ops.length ? ops[0].ys : yb + (spec.sill ?? 0.9);
+        const spring = ops.length ? ops[0].ys + ops[0].o.spring : sill + spec.h * 0.75;
+        for (const [y, hgt] of [[sill - 0.32, 0.22], [spring - 0.05, 0.24], [yb + 0.02, 0.16]] as [number, number][]) {
+          if (y + hgt > F.minTop - 0.2) continue;
+          let cuts: [number, number][] = [[F.cvx0 ? -0.02 : 0, F.len + (F.cvx1 ? 0.02 : 0)]];
+          if (y + hgt > sill - 0.1) for (const op of ops) {
+            const a = op.uc - op.o.w / 2 - 0.12, b = op.uc + op.o.w / 2 + 0.12, nx: [number, number][] = [];
+            for (const [r0, r1] of cuts) { if (b <= r0 || a >= r1) nx.push([r0, r1]); else { if (a - r0 > 0.05) nx.push([r0, a]); if (r1 - b > 0.05) nx.push([b, r1]); } }
+            cuts = nx;
+          }
+          for (const [a0, b0] of cuts) for (const [a, b] of clearRanges(F, a0, b0)) mb.box(mb.bucket(F.wallB), a, b, y, y + hgt, 0, 0.012, 1);
         }
       }
     }
