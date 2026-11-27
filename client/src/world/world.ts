@@ -6,6 +6,7 @@ import { Props } from "./props";
 import { Water } from "./water";
 import { Backdrop } from "./backdrop";
 import { Bridges } from "./bridges";
+import { buildLandmarks, LANDMARK_SOLIDS } from "./landmarks";
 import type { Space, WorldLook } from "./types";
 
 interface Vegetation {
@@ -47,6 +48,7 @@ export class World implements Space {
     this.scene.add(this.buildings.group);
     await this.buildings.load(base, (l) => P(0.4, l));
     const bridges = new Bridges(this.terrain); bridges.build(this.buildings.list.map((b) => b.rec)); this.scene.add(bridges.group);
+    this.scene.add(buildLandmarks(this.terrain));
     P(0.7, "Planting trees");
     this.props = new Props(this.terrain, this.quality);
     this.scene.add(this.props.group, this.water.group, this.backdrop.group);
@@ -103,6 +105,7 @@ export class World implements Space {
 
   collide(pos: THREE.Vector3, radius: number): void {
     this.buildings.collide(pos, radius);
+    for (const o of LANDMARK_SOLIDS) { const dx = pos.x - o.x, dz = pos.z - o.z, d = Math.hypot(dx, dz), R = o.r + radius; if (d < R && d > 1e-4) { pos.x = o.x + dx / d * R; pos.z = o.z + dz / d * R; } }
     const m = this.terrain.meta, pad = 12;
     pos.x = Math.min(Math.max(pos.x, m.minX + pad), this.terrain.maxX - pad);
     pos.z = Math.min(Math.max(pos.z, m.minZ + pad), this.terrain.maxZ - pad);
