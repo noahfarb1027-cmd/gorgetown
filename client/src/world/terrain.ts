@@ -342,8 +342,15 @@ const GROUND_COLOR = /* glsl */ `
   grass *= 0.94 + 0.12 * nB;                       // medium mottling
   grass *= 1.0 + fine * 0.10 * (nC - 0.5);         // blade-scale grain up close
   vec3 dirt = vec3(0.26, 0.21, 0.15) * (0.8 + 0.4 * nB);
-  vec3 col = mix(grass, dirt, smoothstep(0.22, 0.5, slope)); // steep banks / gorge walls go to earth and rock
-  col = mix(col, vec3(0.33, 0.32, 0.30) * (0.8 + 0.4 * nB), smoothstep(0.55, 0.8, slope));
+  vec3 col = mix(grass, dirt, smoothstep(0.16, 0.30, slope)); // steep banks go to earth…
+  // …and gorge walls to Ithaca shale: thin grey-brown horizontal beds, darker seams, a little iron staining.
+  float bed = vWPos.y * 2.3 + gNoise(wp * 0.08) * 2.0;
+  float strata = 0.5 + 0.5 * sin(bed * 6.2831) * (0.55 + 0.45 * gNoise(wp * 0.21 + vWPos.y));
+  float seam = smoothstep(0.92, 1.0, fract(vWPos.y * 0.55 + gNoise(wp * 0.05) * 0.6));
+  vec3 shale = mix(vec3(0.15, 0.15, 0.15), vec3(0.24, 0.23, 0.22), strata * 0.45 + 0.55 * nB); // dark grey Ithaca shale
+  shale = mix(shale, vec3(0.30, 0.22, 0.16), 0.2 * gNoise(wp * 0.11 + vWPos.y * 0.3));
+  shale *= 1.0 - 0.35 * seam;
+  col = mix(col, shale, smoothstep(0.30, 0.48, slope));
   float rough = 0.96;
   float snowHold = 1.0;
 

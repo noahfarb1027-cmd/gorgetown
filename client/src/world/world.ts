@@ -5,6 +5,7 @@ import { Buildings } from "./buildings";
 import { Props } from "./props";
 import { Water } from "./water";
 import { Backdrop } from "./backdrop";
+import { Bridges } from "./bridges";
 import type { Space, WorldLook } from "./types";
 
 interface Vegetation {
@@ -45,6 +46,7 @@ export class World implements Space {
     this.buildings = new Buildings(this.terrain, this.renderer, this.quality);
     this.scene.add(this.buildings.group);
     await this.buildings.load(base, (l) => P(0.4, l));
+    const bridges = new Bridges(this.terrain); bridges.build(this.buildings.list.map((b) => b.rec)); this.scene.add(bridges.group);
     P(0.7, "Planting trees");
     this.props = new Props(this.terrain, this.quality);
     this.scene.add(this.props.group, this.water.group, this.backdrop.group);

@@ -7,6 +7,10 @@ The client prefers the packed files when pack.json exists. Re-run after any shel
 import json, os, numpy as np
 D = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "client/public/campus")
 t = np.fromfile(f"{D}/terrain.bin", np.float32)
+bed_p = f"{D}/ground/water_bed.bin"
+if os.path.exists(bed_p):   # carve creek/lake beds so water surfaces aren't buried in the DTM
+    bed = np.fromfile(bed_p, np.float32)
+    ok = np.isfinite(bed); t = t.copy(); t[ok] = np.minimum(t[ok], bed[ok]); print("carved water beds:", int(ok.sum()), "cells")
 tmin, tmax = float(t.min()), float(t.max()); scale = (tmax - tmin) / 65535.0
 np.round((t - tmin) / scale).astype("<u2").tofile(f"{D}/terrain.u16.bin")
 err_t = float(np.abs((np.round((t - tmin) / scale) * scale + tmin) - t).max())

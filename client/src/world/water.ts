@@ -10,7 +10,7 @@ export class Water {
   private u = { uTime: { value: 0 } };
 
   constructor() {
-    this.material = new THREE.MeshStandardMaterial({ color: "#27424a", roughness: 0.12, metalness: 0.0, transparent: true, opacity: 0.9, envMapIntensity: 9 });
+    this.material = new THREE.MeshStandardMaterial({ color: "#4f6e72", roughness: 0.18, metalness: 0.0, transparent: true, opacity: 0.88, envMapIntensity: 9 });
     this.material.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, this.u);
       sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vWp;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;");
@@ -56,6 +56,6 @@ float wF(vec2 p){ return wN(p + uTime * vec2(0.21, 0.13)) * 0.6 + wN(p * 2.3 - u
     this.group.add(m);
   }
 
-  setLook(look: WorldLook) { this.material.color.set("#27424a").lerp(new THREE.Color("#0a1118"), look.night * 0.8); }
+  setLook(look: WorldLook) { this.material.color.set("#4f6e72").lerp(new THREE.Color("#0a1118"), look.night * 0.8); }
   tick(dt: number) { this.u.uTime.value += dt; }
 }

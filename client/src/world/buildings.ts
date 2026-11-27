@@ -164,6 +164,7 @@ export class Buildings {
       const geos: THREE.BufferGeometry[] = [];
       const owners: Building[] = [];
       for (const b of bs) {
+        if (b.rec.kind === "bridge") continue; // drawn by Bridges
         let g: THREE.BufferGeometry | null = null;
         try { g = this.arch && b.style ? this.arch.buildFar(b.rec, this.roofOf(b.rec), b.style) : this.fallbackGeo(b); }
         catch (e) { console.warn("buildFar", b.rec.id, e); g = this.fallbackGeo(b); }
