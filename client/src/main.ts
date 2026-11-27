@@ -11,7 +11,9 @@ import { initAnalytics, track } from "./analytics";
 import { DEFAULT_LOOK, GAME, type Look } from "../../shared/config";
 import { createRunner } from "./activities/runner";
 import { createMarkers, type Markers } from "./activities/markers";
-import { activityForHotspot, exteriorActivities, loadActivity } from "./activities/registry";
+import { activityForHotspot, exteriorActivities, loadActivity, loadAll } from "./activities/registry";
+import { setupExtras } from "./extras";
+import { shouldPlayIntro, flyIn } from "./intro";
 import type { Activity } from "./activities/types";
 
 interface InteriorHandle {
@@ -83,7 +85,8 @@ async function boot() {
   attract = false;
 
   // ── player ──
-  const look: Look = { ...DEFAULT_LOOK, ...((session.profile?.look as Partial<Look>) ?? {}) };
+  let savedLook: Partial<Look> = {}; try { savedLook = JSON.parse(localStorage.getItem("gt_look") ?? "{}"); } catch { /* ignore */ }
+  const look: Look = { ...DEFAULT_LOOK, ...savedLook, ...((session.profile?.look as Partial<Look>) ?? {}) };
   const avatar = new Avatar(look, session.name, !!session.guestName);
   scene.add(avatar.root);
   const input = new Input(canvas);
@@ -93,6 +96,15 @@ async function boot() {
   const sb = start ? B.byFac.get(start)?.[0] ?? B.find(start) : null;
   player.spawn((sb?.cx ?? arts.x) + (sb ? sb.radius + 8 : (Math.random() - 0.5) * 12), sb?.cz ?? arts.z + (Math.random() - 0.5) * 12);
   input.yaw = Math.PI;
+  if (shouldPlayIntro() && tower) {
+    const P = player.pos, endPos = new THREE.Vector3(P.x, P.y + 1.35 + Math.sin(input.pitch) * input.dist, P.z - Math.cos(input.pitch) * input.dist);
+    await flyIn({
+      camera, heightAt: (x, z) => world.terrain.heightAt(x, z), tower: new THREE.Vector3(tx, ty, tz),
+      end: { pos: endPos, look: new THREE.Vector3(P.x, P.y + 1.3, P.z) },
+      frame: (dt, f) => { world.update(dt, f, camera); pipe.setNight(world.look.night); pipe.render(scene, camera, dt); },
+      title: GAME.displayName,
+    });
+  }
 
   // ── interiors ──
   let interiors: Interiors | null = null;
@@ -151,8 +163,24 @@ async function boot() {
     const r = await runner.run(a);
     const o = lastOutcome as { payout: number; preview: boolean } | null;
     if (r && o && o.payout > 0) hud.toast(`+${o.payout} ${GAME.currency}${o.preview ? " (preview)" : ""} from ${a.title}`);
+    if (r) extras.onActivity(a, r, o?.payout ?? 0);
   }
 
+  // ── open-world layer (collectibles, events, missions, rank, phone, creator, audio) ──
+  let allActs: Activity[] = [];
+  loadAll().then((a) => (allActs = a)).catch(() => {});
+  let promptOverride: { text: string; act?: () => void } | null = null;
+  const extras = setupExtras({
+    world, scene, player, net, hud, quality,
+    activities: () => allActs,
+    bestOf: (key) => { try { const v = JSON.parse(localStorage.getItem("gt.preview.v1") ?? "null"); const runs = v?.runs?.[key] as { s: number }[] | undefined; return runs?.length ? Math.max(...runs.map((q) => q.s)) : null; } catch { return null; } },
+    online: () => !!session.token,
+    isInside: () => !!inside,
+    insideFac: () => inside?.b.rec.fac ?? null,
+    teleport: (x, z) => { if (inside) exitInterior(); player.pos.set(x, world.floorAt(x, z, 999), z); player.vel.set(0, 0, 0); net.teleport(player.pos.x, player.pos.y, player.pos.z); },
+    setPromptOverride: (text, act) => { promptOverride = text ? { text, act } : null; },
+    look, setLook: (l) => { Object.assign(look, l); avatar.setLook(look); net.send("look", look); try { localStorage.setItem("gt_look", JSON.stringify(look)); } catch { /* ignore */ } },
+  });
   net.onCount = (n) => hud.setOnline(n);
   net.onSay = (name, text) => hud.toast(`${name}: ${text}`);
   net.connect({ token: session.token, guestName: session.guestName, look })
@@ -204,6 +232,7 @@ async function boot() {
     if (!runner.active || runner.usesWorld) world.update(dt, inside ? inside.outPos : player.pos, camera);
     if (inside && !runner.active) inside.h.update(dt, world.look);
     if (!inside) markers?.update(dt, player.pos, world.look.night);
+    if (!runner.busy) extras.update(dt);
     pipe.setNight(inside || (runner.active && !runner.usesWorld) ? 0 : world.look.night);
     if ((envT += dt) > 15) { envT = 0; hud.setClock(gameNow().toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" })); }
     if ((slowT += dt) > 0.25 && !runner.busy) { slowT = 0; updateContext(); }
@@ -242,10 +271,11 @@ async function boot() {
     const door = B.doorNear(x, z, 2.8);
     const near = door?.b ?? (B.nearest(x, z, 1.6));
     if (near && interiors && near.rec.kind !== "bridge") hud.setPrompt(`Enter ${near.facts?.short ?? near.facts?.name ?? prettify(near.rec.name)}`, () => enterBuilding(near));
+    else if (promptOverride) hud.setPrompt(promptOverride.text, promptOverride.act);
     else hud.setPrompt(null);
   }
   loop();
-  (window as any).__gt = { world, player, net, hud, hasInteriors: () => !!interiors, tp: (x: number, z: number) => { player.pos.set(x, world.floorAt(x, z, 999), z); player.vel.set(0, 0, 0); net.teleport(player.pos.x, player.pos.y, player.pos.z); }, enter: (fac: string) => { const b = B.byFac.get(fac)?.[0]; if (b) return enterBuilding(b); }, exit: () => exitInterior(), runner, hotspots: () => inside?.h.hotspots ?? [], play: (key: string) => loadActivity(key).then(playActivity) };
+  (window as any).__gt = { world, player, net, hud, hasInteriors: () => !!interiors, tp: (x: number, z: number) => { player.pos.set(x, world.floorAt(x, z, 999), z); player.vel.set(0, 0, 0); net.teleport(player.pos.x, player.pos.y, player.pos.z); }, enter: (fac: string) => { const b = B.byFac.get(fac)?.[0]; if (b) return enterBuilding(b); }, exit: () => exitInterior(), runner, hotspots: () => inside?.h.hotspots ?? [], play: (key: string) => loadActivity(key).then(playActivity), extras };
 }
 
 function kindOf(b: Building): string {

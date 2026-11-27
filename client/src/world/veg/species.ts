@@ -44,7 +44,7 @@ const DEF: Profile = {
 };
 const P = (o: Partial<Profile>): Profile => ({ ...DEF, ...o });
 
-const CONIFER: Profile = P({ form: ["spruce", "pine", "hemlock"], bark: 0x54483e, summer: 0x2c4628, fall: [0x2c4628], fallDrop: 0, cling: 1, spring: 0x35522c, evergreen: true });
+const CONIFER: Profile = P({ form: ["spruce", "pine", "hemlock"], bark: 0x54483e, summer: 0x33512e, fall: [0x2c4628], fallDrop: 0, cling: 1, spring: 0x35522c, evergreen: true });
 
 export const GENUS: Record<string, Profile> = {
   Quercus: P({ form: ["oak", "oak", "tall"], bark: 0x56504a, summer: 0x3d5a26, fall: [...G.fallRusset, 0xa8552a, 0x8f3524], fallDrop: 0.08, cling: 0.3, spring: 0xb9b85c }),
@@ -80,11 +80,11 @@ export const GENUS: Record<string, Profile> = {
   Cladrastis: P({ form: ["maple"], bark: 0x86847c, barkType: 1, summer: 0x4c6e2e, fall: G.fallYellow, fallDrop: 0.3, cling: 0 }),
   Sassafras: P({ form: ["maple"], bark: 0x5f5247, summer: 0x4a6c2c, fall: [0xd9862a, 0xc2452a, 0xdcb836], fallDrop: 0.25, cling: 0 }),
   // conifers
-  Picea: P({ ...CONIFER, form: ["spruce"], bark: 0x5a4c42, summer: 0x2b4429 }),
-  Abies: P({ ...CONIFER, form: ["hemlock", "spruce"], bark: 0x6a655c, summer: 0x2d4a2e }),
-  Tsuga: P({ ...CONIFER, form: ["hemlock"], bark: 0x55473d, summer: 0x2e4a2a }),
-  Pseudotsuga: P({ ...CONIFER, form: ["hemlock", "spruce"], bark: 0x55483f, summer: 0x2f4b2c }),
-  Pinus: P({ ...CONIFER, form: ["pine", "blackpine"], bark: 0x5e4a3c, barkType: 2, summer: 0x36522c }),
+  Picea: P({ ...CONIFER, form: ["spruce"], bark: 0x5a4c42, summer: 0x2f4c2d }),
+  Abies: P({ ...CONIFER, form: ["hemlock", "spruce"], bark: 0x6a655c, summer: 0x32522f }),
+  Tsuga: P({ ...CONIFER, form: ["hemlock"], bark: 0x55473d, summer: 0x37552e }),
+  Pseudotsuga: P({ ...CONIFER, form: ["hemlock", "spruce"], bark: 0x55483f, summer: 0x35532f }),
+  Pinus: P({ ...CONIFER, form: ["pine", "blackpine"], bark: 0x4f4740, barkType: 0, summer: 0x3d5c35 }),
   Cedrus: P({ ...CONIFER, form: ["pine"], bark: 0x5c5046, summer: 0x3d5648 }),
   Thuja: P({ ...CONIFER, form: ["arborvitae"], bark: 0x6c5646, summer: 0x3b592c }),
   Chamaecyparis: P({ ...CONIFER, form: ["arborvitae", "hemlock"], bark: 0x6a5547, summer: 0x35542e }),
@@ -295,7 +295,9 @@ export function seasonLook(prof: Profile, variantEvergreen: boolean, season: num
 /** Highest leaf density any tree of a variant can reach this season — the impostor is baked at this density. */
 export function seasonMaxDensity(season: number, evergreen: boolean): number {
   if (evergreen) return 1;
-  return season === 2 || season === 3 || season === 1 ? 1 : season === 4 ? 0.6 : 0.3;
+  // late fall / winter: bake near-bare (most trees are), so the impostor crown has the mesh's twig extent; the few
+  // marcescent oaks and beeches saturate at this density
+  return season === 2 || season === 3 || season === 1 ? 1 : season === 4 ? 0.3 : 0.2;
 }
 
 /** How far leaf cards are grown (spring leaves are small). */

@@ -59,6 +59,10 @@ export interface CardDef {
   ang: [number, number];
   /** 0 random roll about the spray axis, 1 lying flat (normal up). */
   flat: number;
+  /** How strictly lateral sprays keep to the branch's horizontal plane (0 all around .. 1 two-ranked); default = flat. */
+  plane?: number;
+  /** Random spread of spray length (± fraction). */
+  lenVar?: number;
   /** Extra downward tilt of lateral sprays (deg) — hanging spruce branchlets. */
   droop: number;
   /** Probability that a lateral spray is a crossed pair. */
@@ -188,23 +192,23 @@ export const VARIANTS: VariantDef[] = [
   },
   // ───────── conifers ─────────
   {
-    name: "spruce", kind: TreeKind.Conifer, H: 19, R: 4.7, crown: { base: 0.07, shape: "cone" },
+    name: "spruce", kind: TreeKind.Conifer, H: 23, R: 5.4, crown: { base: 0.07, shape: "cone" },
     trunk: { r: 0.3, len: 1.0, lean: 0.01, stems: 1, spread: 0 },
     lv: [
       lv({ seg: 1.5, sides: [8, 5], maxSeg1: 4, curve: 0.002, wobble: 0.004, up: 0.2, sag: 0, taper: 0.06, kidStart: 0.08, kidEnd: 0.97, kidEvery: 0.24, kidMin: 20, kidAng: [98, 52], kidRad: 0.22, fork: 0 }),
       lv({ seg: 0.9, sides: [3, 0], maxSeg1: 1, curve: 0.01, wobble: 0.03, up: 0, tipUp: 0.14, sag: 0.05, taper: 0.3 }),
     ],
-    card: card({ len: 2.3, aspect: 0.75, tiles: TILES.spruce, every: 0.7, start: 0.25, ang: [62, 48], flat: 1, droop: 38, cross: 0, fill: 0, leafScale: 1 }),
+    card: card({ len: 1.2, aspect: 0.9, tiles: TILES.spruce, every: 0.32, start: 0.15, ang: [66, 44], flat: 0.55, plane: 0.25, lenVar: 0.35, droop: 34, cross: 0, fill: 0, leafScale: 1 }),
     views: 4, tilePx: 208, evergreen: true, seed: 83,
   },
   {
-    name: "pine", kind: TreeKind.Conifer, H: 22, R: 6.6, crown: { base: 0.3, shape: "pine" },
+    name: "pine", kind: TreeKind.Conifer, H: 25, R: 7.0, crown: { base: 0.3, shape: "pine" },
     trunk: { r: 0.34, len: 1.0, lean: 0.02, stems: 1, spread: 0 },
     lv: [
       lv({ seg: 1.5, sides: [8, 5], maxSeg1: 4, curve: 0.004, wobble: 0.008, up: 0.2, sag: 0, taper: 0.07, kidStart: 0.3, kidEnd: 0.96, kidEvery: 1.25, kidMin: 8, whorl: 5, kidAng: [86, 58], kidRad: 0.26, fork: 0 }),
       lv({ seg: 1.0, sides: [4, 3], maxSeg1: 2, curve: 0.02, wobble: 0.05, up: 0.0, tipUp: 0.12, sag: 0.02, taper: 0.3 }),
     ],
-    card: card({ len: 2.4, aspect: 0.95, tiles: TILES.pine, every: 0.8, start: 0.3, ang: [50, 35], flat: 0.75, droop: -18, cross: 0.2, fill: 0, leafScale: 1 }),
+    card: card({ len: 1.6, aspect: 0.95, tiles: TILES.pine, every: 0.46, start: 0.3, ang: [56, 34], flat: 0.65, plane: 0.45, lenVar: 0.3, droop: -14, cross: 0.12, fill: 0, leafScale: 1 }),
     views: 6, tilePx: 208, evergreen: true, seed: 89,
   },
   {
@@ -215,18 +219,18 @@ export const VARIANTS: VariantDef[] = [
       lv({ seg: 1.3, sides: [8, 5], maxSeg1: 4, curve: 0.012, wobble: 0.02, up: 0.2, sag: 0, taper: 0.1, kidStart: 0.42, kidEnd: 0.96, kidEvery: 0.85, kidMin: 7, whorl: 4, kidAng: [82, 46], kidRad: 0.3, fork: 0 }),
       lv({ seg: 0.9, sides: [4, 3], maxSeg1: 2, curve: 0.03, wobble: 0.07, up: 0.02, tipUp: 0.16, sag: 0.01, taper: 0.3 }),
     ],
-    card: card({ len: 2.1, aspect: 1.0, tiles: TILES.pine, every: 0.6, start: 0.3, ang: [55, 35], flat: 0.6, droop: -22, cross: 0.3, fill: 0, leafScale: 1 }),
+    card: card({ len: 1.45, aspect: 1.0, tiles: TILES.pine, every: 0.38, start: 0.3, ang: [58, 35], flat: 0.55, plane: 0.35, lenVar: 0.3, droop: -20, cross: 0.2, fill: 0, leafScale: 1 }),
     views: 6, tilePx: 176, evergreen: true, seed: 97,
   },
   {
     // hemlock / fir / douglas-fir: soft, feathery, flat sprays
-    name: "hemlock", kind: TreeKind.Conifer, H: 17, R: 4.9, crown: { base: 0.1, shape: "softcone" },
+    name: "hemlock", kind: TreeKind.Conifer, H: 22, R: 5.8, crown: { base: 0.1, shape: "softcone" },
     trunk: { r: 0.27, len: 1.0, lean: 0.015, stems: 1, spread: 0 },
     lv: [
       lv({ seg: 1.4, sides: [8, 5], maxSeg1: 4, curve: 0.004, wobble: 0.006, up: 0.2, sag: 0, taper: 0.05, kidStart: 0.1, kidEnd: 0.97, kidEvery: 0.27, kidMin: 20, kidAng: [92, 60], kidRad: 0.22, fork: 0 }),
       lv({ seg: 0.9, sides: [3, 0], maxSeg1: 1, curve: 0.02, wobble: 0.04, up: 0.0, tipUp: -0.05, sag: 0.05, taper: 0.3 }),
     ],
-    card: card({ len: 2.2, aspect: 0.85, tiles: [...TILES.scale, ...TILES.spruce], every: 0.65, start: 0.2, ang: [58, 42], flat: 1, droop: 14, cross: 0, fill: 0, leafScale: 1 }),
+    card: card({ len: 1.15, aspect: 0.95, tiles: TILES.hemlock, every: 0.3, start: 0.12, ang: [64, 40], flat: 0.75, plane: 0.55, lenVar: 0.35, droop: 18, cross: 0, fill: 0, leafScale: 1 }),
     views: 4, tilePx: 200, evergreen: true, seed: 101,
   },
   // ───────── small ornamentals ─────────

@@ -24,7 +24,8 @@ export const TILES = {
   orn: [8, 9],
   shrub: [10],
   locust: [11],
-  spruce: [12, 13],
+  spruce: [12],
+  hemlock: [13],
   pine: [14],
   scale: [15],
 } as const;
@@ -140,7 +141,16 @@ class TilePainter {
 
   leaf(shape: LeafShape, x: number, y: number, ang: number, size: number, id: number, shade: number): void {
     const p = this.poly;
-    leafPoly(shape, x, y, ang, size, p);
+    // never let a leaf run off the tile: a clipped leaf leaves a straight edge that reads as the card's rectangle
+    const lo = Math.max(3, this.S / 64), hi = this.S - lo;
+    for (let tries = 0; ; tries++) {
+      leafPoly(shape, x, y, ang, size, p);
+      let inside = true;
+      for (let i = 0; i < p.length; i++) if (p[i] < lo || p[i] > hi) { inside = false; break; }
+      if (inside) break;
+      if (tries >= 2) return;
+      size *= 0.7;
+    }
     const path = (c: Ctx) => {
       c.beginPath();
       c.moveTo(p[0], p[1]);
@@ -268,65 +278,147 @@ function addLeaves(P: TilePainter, st: SprayStyle, pts: LeafPt[], rng: Rng, spri
   }
 }
 
-function drawConifer(P: TilePainter, kind: "spruce" | "pine" | "scale", rng: Rng): void {
+type ConKind = "spruce" | "hemlock" | "pine" | "scale";
+
+/**
+ * Conifer foliage tiles. A tile is the tip of a bough: a short brown axis carrying a fan of small sprays, each a finely
+ * needled shoot with its own side shoots — so a ~1.3 m card reads as many small overlapping sprays with a ragged,
+ * feathery edge, never as one big frond. Sprays drawn first (underneath) are darker, giving depth inside the card.
+ */
+function drawConifer(P: TilePainter, kind: ConKind, rng: Rng): void {
   const S = P.S, k = P.k;
-  const shoot = (x: number, y: number, ang: number, len: number, w: number, depth: number, side: number): void => {
-    const n = depth === 0 ? 12 : depth === 1 ? 6 : 3;
-    const seg = len / n;
-    let a = ang;
-    const shade = rng.range(0.6, 0.92);
-    for (let i = 1; i <= n; i++) {
-      const t = i / n;
-      a += rng.sym(0.05) - side * (kind === "pine" ? 0.07 : 0.03);
-      const x1 = x + Math.sin(a) * seg, y1 = y - Math.cos(a) * seg;
-      P.twigSeg(x, y, x1, y1, w * (1 - 0.6 * t));
-      const tipLight = shade + 0.12 * t;
-      if (kind === "spruce") {
-        // bottle-brush: dense forward-swept needles on both sides + a solid core
-        P.green(x, y, x1, y1, depth === 0 ? 11 : 9, shade * 0.9);
-        const m = Math.max(2, Math.round(seg / (2.3 * k)));
-        for (let j = 0; j < m; j++) {
-          const f = (j + rng.next()) / m;
-          const px = x + (x1 - x) * f, py = y + (y1 - y) * f;
-          for (const sd of [1, -1]) {
-            const na = a + sd * rng.range(0.6, 1.0);
-            const nl = rng.range(8, 14) * k * (1 - 0.3 * t);
-            P.green(px, py, px + Math.sin(na) * nl, py - Math.cos(na) * nl, 2.4, tipLight * rng.range(0.9, 1.05));
-          }
-        }
-      } else if (kind === "scale") {
-        P.green(x, y, x1, y1, depth === 0 ? 8 : depth === 1 ? 8 : 7, tipLight);
-      } else if (kind === "pine" && t > 0.5) {
-        const m = 3;
-        for (let j = 0; j < m; j++) for (const sd of [1, -1]) {
-          const na = a + sd * rng.range(0.35, 0.8);
-          const nl = rng.range(22, 34) * k;
-          P.green(x1, y1, x1 + Math.sin(na) * nl, y1 - Math.cos(na) * nl, 2.3, tipLight * rng.range(0.85, 1.05));
+  const flat = kind === "hemlock" || kind === "scale";
+  // needle strokes along one shoot segment
+  const brush = (x: number, y: number, x1: number, y1: number, a: number, t: number, depth: number, shade: number): void => {
+    if (kind === "scale") {
+      P.green(x, y, x1, y1, depth === 0 ? 7 : 6, shade * (0.92 + 0.16 * t));
+      return;
+    }
+    const seg = Math.hypot(x1 - x, y1 - y);
+    if (kind === "pine") {
+      if (t < 0.35) return;
+      // bundles of long soft needles, swept forward, all around the shoot
+      const m = Math.max(1, Math.round(seg / (5 * k)));
+      for (let j = 0; j < m; j++) {
+        const f = (j + rng.next()) / m;
+        const px = x + (x1 - x) * f, py = y + (y1 - y) * f;
+        for (let q = 0; q < 3; q++) {
+          const na = a + rng.sym(0.95);
+          const nl = rng.range(18, 30) * k * (0.75 + 0.35 * t);
+          P.green(px, py, px + Math.sin(na) * nl, py - Math.cos(na) * nl, 1.7, shade * rng.range(0.85, 1.08));
         }
       }
+      return;
+    }
+    // spruce: short stiff needles all round (bottle-brush); hemlock: short flat two-ranked rows
+    const nl0 = kind === "hemlock" ? 6.5 : 7.5;
+    P.green(x, y, x1, y1, (depth === 0 ? 4.2 : 3.4), shade * 0.7);
+    const m = Math.max(2, Math.round(seg / ((kind === "hemlock" ? 2.4 : 2.1) * k)));
+    for (let j = 0; j < m; j++) {
+      const f = (j + rng.next()) / m;
+      const px = x + (x1 - x) * f, py = y + (y1 - y) * f;
+      for (const sd of [1, -1]) {
+        const na = a + sd * (kind === "hemlock" ? rng.range(1.15, 1.45) : rng.range(0.55, 1.05));
+        const nl = rng.range(0.75, 1.15) * nl0 * k * (1 - 0.35 * t) * (depth === 0 ? 1.1 : 1);
+        P.green(px, py, px + Math.sin(na) * nl, py - Math.cos(na) * nl, 1.6, shade * rng.range(0.9, 1.06) * (0.94 + 0.14 * t));
+      }
+    }
+  };
+  const shoot = (x: number, y: number, ang: number, len: number, w: number, depth: number, side: number, shade: number, maxD: number): void => {
+    const n = depth === 0 ? (kind === "pine" ? 6 : 9) : depth === 1 ? 5 : 3;
+    const seg = len / n;
+    let a = ang;
+    for (let i = 1; i <= n; i++) {
+      const t = i / n;
+      a += rng.sym(kind === "pine" ? 0.12 : 0.06) - side * (flat ? 0.035 : 0.05);
+      const x1 = x + Math.sin(a) * seg, y1 = y - Math.cos(a) * seg;
+      P.twigSeg(x, y, x1, y1, w * (1 - 0.6 * t));
+      brush(x, y, x1, y1, a, t, depth, Math.min(1, shade + 0.16 * t));
       x = x1; y = y1;
-      const maxD = kind === "scale" ? 2 : kind === "pine" ? 1 : 2;
-      if (depth < maxD && i >= (depth === 0 ? 2 : 1) && i < n) {
-        const both = kind !== "pine" || i % 2 === 0;
-        const sides = both ? [1, -1] : [];
+      if (depth < maxD && i < n && (kind !== "pine" || i % 2 === 0)) {
+        const sides = flat || kind === "pine" ? [i % 2 ? 1 : -1, ...(rng.chance(0.55) ? [i % 2 ? -1 : 1] : [])] : [1, -1];
         for (const sd of sides) {
-          const sp = kind === "scale" ? rng.range(0.45, 0.75) : kind === "pine" ? rng.range(0.5, 0.8) : rng.range(0.7, 1.0);
-          const cl = len * (depth === 0 ? (kind === "pine" ? 0.5 : 0.42) : 0.4) * (1 - 0.65 * t) * rng.range(0.75, 1.1);
-          if (cl > 8 * k) shoot(x, y, a + sd * sp, cl, Math.max(1.2, w * 0.55), depth + 1, sd);
+          const sp = flat ? rng.range(0.6, 0.95) : rng.range(0.55, 0.95);
+          const cl = len * (depth === 0 ? 0.42 : 0.45) * (1 - 0.6 * t) * rng.range(0.7, 1.15);
+          if (cl > 7 * k) shoot(x, y, a + sd * sp, cl, Math.max(1, w * 0.55), depth + 1, sd, shade * rng.range(0.94, 1.05), maxD);
         }
       }
     }
     if (kind === "pine") {
-      // terminal tuft: a fan of long needles
-      const m = depth === 0 ? 46 : 34;
+      // terminal tuft
+      const m = depth === 0 ? 22 : 14;
       for (let j = 0; j < m; j++) {
-        const na = a + rng.sym(2.2);
-        const nl = rng.range(24, 38) * k;
-        P.green(x, y, x + Math.sin(na) * nl, y - Math.cos(na) * nl, 2.3, rng.range(0.62, 1.0));
+        const na = a + rng.sym(1.4);
+        const nl = rng.range(20, 32) * k;
+        P.green(x, y, x + Math.sin(na) * nl, y - Math.cos(na) * nl, 1.7, (shade + 0.1) * rng.range(0.88, 1.06));
       }
     }
   };
-  shoot(S * 0.5, S * 0.985, rng.sym(0.04), S * (kind === "pine" ? 0.8 : 0.9), kind === "pine" ? 6 : 5, 0, 0);
+  if (kind === "spruce" || kind === "hemlock") {
+    // a ragged cluster: a wandering bough with two or three side limbs, carrying many small sprays in all directions.
+    // No overall leaf-like outline, and sky shows between the sprays.
+    const nodes: { x: number; y: number; a: number }[] = [];
+    const limb = (x: number, y: number, a: number, len: number, w: number, steps: number): void => {
+      const st = len / steps;
+      for (let i = 0; i < steps; i++) {
+        a += rng.sym(0.16);
+        const x1 = x + Math.sin(a) * st, y1 = y - Math.cos(a) * st;
+        P.twigSeg(x, y, x1, y1, w * (1 - 0.5 * i / steps));
+        x = x1; y = y1;
+        nodes.push({ x, y, a });
+      }
+    };
+    limb(S * 0.5, S * 0.985, rng.sym(0.06), S * 0.72, 4, 9);
+    const nSide = 2 + rng.int(2);
+    for (let j = 0; j < nSide; j++) {
+      const b = nodes[1 + rng.int(Math.max(1, nodes.length - 4))];
+      limb(b.x, b.y, b.a + (j % 2 ? 1 : -1) * rng.range(0.55, 1.0), S * rng.range(0.25, 0.4), 2.6, 5);
+    }
+    const lo = S * 0.05, hi = S * 0.95;
+    const sprays: { x: number; y: number; a: number; len: number }[] = [];
+    const nS = kind === "hemlock" ? 22 : 21;
+    for (let i = 0; i < nS; i++) {
+      const b = nodes[rng.int(nodes.length)];
+      const a = b.a + (rng.chance(0.5) ? 1 : -1) * rng.range(0.25, 1.3);
+      let len = S * rng.range(0.13, 0.27);
+      for (let t = 0; t < 4; t++) {
+        const ex = b.x + Math.sin(a) * len, ey = b.y - Math.cos(a) * len;
+        if (ex > lo && ex < hi && ey > lo && ey < hi) break;
+        len *= 0.65;
+      }
+      if (len > S * 0.05) sprays.push({ x: b.x, y: b.y, a, len });
+    }
+    sprays.forEach((sp, i) => {
+      const shade = 0.4 + 0.5 * (i / Math.max(1, sprays.length - 1)) + rng.sym(0.06);
+      shoot(sp.x, sp.y, sp.a, sp.len, 2.2, 0, 0, shade, 1);
+    });
+    return;
+  }
+  // the bough tip: a short axis carrying a fan of sprays, back (dark) to front (light)
+  const n = kind === "pine" ? 6 : kind === "scale" ? 4 : 7;
+  let bx = S * 0.5, by = S * 0.985, ba = rng.sym(0.05);
+  const axisLen = S * (kind === "pine" ? 0.5 : 0.42);
+  const sprays: { x: number; y: number; a: number; len: number }[] = [];
+  for (let i = 0; i < n; i++) {
+    const t = (i + 1) / n;
+    const step = axisLen / n;
+    ba += rng.sym(0.08);
+    const x1 = bx + Math.sin(ba) * step, y1 = by - Math.cos(ba) * step;
+    P.twigSeg(bx, by, x1, y1, (kind === "pine" ? 5 : 4) * (1 - 0.5 * t));
+    bx = x1; by = y1;
+    const sd = i % 2 ? 1 : -1;
+    const last = i === n - 1;
+    const sa = last ? ba + rng.sym(0.1) : ba + sd * rng.range(0.45, 0.85);
+    // reach the tile edge but not beyond: base sprays are longer, the leader spray reaches the top
+    const len = (last ? by - S * 0.02 : S * rng.range(0.4, 0.5) * (1 - 0.35 * t)) * (kind === "pine" ? 0.82 : 0.96);
+    sprays.push({ x: bx, y: by, a: sa, len });
+  }
+  // draw in shuffled order so overlaps vary, darker first
+  for (let i = sprays.length - 1; i > 0; i--) { const j = rng.int(i + 1); const t = sprays[i]; sprays[i] = sprays[j]; sprays[j] = t; }
+  sprays.forEach((s, i) => {
+    const shade = 0.42 + 0.42 * (i / Math.max(1, sprays.length - 1)) + rng.sym(0.05);
+    shoot(s.x, s.y, s.a, s.len, kind === "pine" ? 3.2 : 2.8, 0, 0, shade, kind === "pine" ? 1 : 2);
+  });
 }
 
 const STYLES: Record<string, SprayStyle> = {
@@ -429,7 +521,7 @@ export function makeVegTextures(tilePx: number, maxAniso: number, spring = false
     addLeaves(P, st, pts, rng, spring, style === "orn" || style === "shrub");
     P.commit(data, W, tile % ATLAS_COLS, Math.floor(tile / ATLAS_COLS));
   };
-  const conif = (tile: number, kind: "spruce" | "pine" | "scale", seed: number): void => {
+  const conif = (tile: number, kind: ConKind, seed: number): void => {
     P.begin();
     drawConifer(P, kind, new Rng(seed));
     P.commit(data, W, tile % ATLAS_COLS, Math.floor(tile / ATLAS_COLS));
@@ -441,6 +533,7 @@ export function makeVegTextures(tilePx: number, maxAniso: number, spring = false
   TILES.shrub.forEach((t, i) => broad(t, "shrub", 501 + i * 7));
   TILES.locust.forEach((t, i) => broad(t, "locust", 601 + i * 7));
   TILES.spruce.forEach((t, i) => conif(t, "spruce", 701 + i * 7));
+  TILES.hemlock.forEach((t, i) => conif(t, "hemlock", 751 + i * 7));
   TILES.pine.forEach((t, i) => conif(t, "pine", 801 + i * 7));
   TILES.scale.forEach((t, i) => conif(t, "scale", 901 + i * 7));
   P.dispose();

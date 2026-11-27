@@ -255,15 +255,17 @@ function grow(sk: Skeleton, lvl: number, px: number, py: number, pz: number, dx:
   for (let k = 0; k < n; k++) {
     const t = C.start + (0.97 - C.start) * ((k + rng.range(0.25, 0.75)) / n);
     sample(br, t, s);
-    phi += (C.flat > 0.5 ? 180 : 137.5) * RAD + rng.sym(0.5);
+    const plane = C.plane ?? C.flat;
+    phi += (plane > 0.5 ? 180 : 137.5) * RAD + rng.sym(0.5);
     const ang = (C.ang[0] + (C.ang[1] - C.ang[0]) * t) * RAD * rng.range(0.85, 1.15);
-    dirFrom(s[3], s[4], s[5], ang, phi, C.flat, d);
+    dirFrom(s[3], s[4], s[5], ang, phi, plane, d);
     if (C.droop !== 0) {
       // tilt toward (or away from) the ground
       d[1] -= Math.sin(C.droop * RAD) * rng.range(0.7, 1.2);
       const l = Math.hypot(d[0], d[1], d[2]) || 1; d[0] /= l; d[1] /= l; d[2] /= l;
     }
-    const cl = C.len * (1 - 0.3 * t) * rng.range(0.82, 1.15) * Math.min(1, 0.6 + actual / (C.len * 2));
+    const lv = C.lenVar ?? 0.16;
+    const cl = C.len * (1 - 0.3 * t) * rng.range(1 - lv, 1 + lv * 0.9) * Math.min(1, 0.6 + actual / (C.len * 2));
     addCard(sk, s, d[0], d[1], d[2], cl / C.len, windAt(t), phase, rng.chance(C.cross), cl);
   }
   sample(br, 1, s);

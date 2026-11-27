@@ -45,11 +45,13 @@ export interface VegetationDebug {
   variantInfo(): { name: string; kind: number; height: number; radius: number; tris0: number; tris1: number; trisShadow: number }[];
   atlasTexture(): THREE.Texture | null;
   impostorTexture(): THREE.Texture | null;
+  /** Mesh instances per variant this frame: [name, lod0, lod1]. */
+  counts(): [string, number, number][];
   detail(): { tris0: number; tris1: number; trisShadow: number; trisImp: number; calls0: number; calls1: number; callsShadow: number; lodScale: number };
 }
 
 const INST = 20;
-const IMP = 16;
+const IMP = 20;
 const CHUNK = 64;
 
 interface Quality {
@@ -215,6 +217,7 @@ export async function createVegetation(opts: { renderer: THREE.WebGLRenderer; qu
     atlasTexture: () => tex.atlas,
     impostorTexture: () => atlas.target.texture,
     detail: () => detail,
+    counts: () => defs.map((d, i) => [d.name, pool0[i]?.n ?? 0, pool1[i].n] as [string, number, number]),
   };
   const detail = { tris0: 0, tris1: 0, trisShadow: 0, trisImp: 0, calls0: 0, calls1: 0, callsShadow: 0, lodScale: 1 };
   const statsOut = { trees: 0, near: 0, mid: 0, far: 0, triangles: 0, drawCalls: 0 };
@@ -312,7 +315,7 @@ export async function createVegetation(opts: { renderer: THREE.WebGLRenderer; qu
     impArr = new Float32Array(Math.max(1, n) * IMP);
     impBuf = new THREE.InstancedInterleavedBuffer(impArr, IMP, 1);
     impBuf.setUsage(THREE.DynamicDrawUsage);
-    ["jA", "jB", "jC", "jD"].forEach((nm, k) => impGeo.setAttribute(nm, new THREE.InterleavedBufferAttribute(impBuf!, 4, k * 4)));
+    ["jA", "jB", "jC", "jD", "jE"].forEach((nm, k) => impGeo.setAttribute(nm, new THREE.InterleavedBufferAttribute(impBuf!, 4, k * 4)));
     impGeo.instanceCount = 0;
     impMesh.geometry = impGeo;
     statsOut.trees = n;
@@ -335,7 +338,13 @@ export async function createVegetation(opts: { renderer: THREE.WebGLRenderer; qu
       imp[p + 9] = _look.leafA[1] * (1 - m) + _look.leafB[1] * m;
       imp[p + 10] = _look.leafA[2] * (1 - m) + _look.leafB[2] * m;
       imp[p + 11] = Math.min(1, _look.density / seasonMaxDensity(season, everg));
-      imp[p + 12] = _look.bark[0] * 0.36 + 0.036; imp[p + 13] = _look.bark[1] * 0.36 + 0.028; imp[p + 14] = _look.bark[2] * 0.36 + 0.023;
+      // fine twigs and limbs/trunk, as the mesh shader colours them (see FRAG_COLOR in material.ts), before shading
+      const bk = _look.bark;
+      imp[p + 12] = (bk[0] * 0.3 + 0.0735); imp[p + 13] = (bk[1] * 0.3 + 0.056) * 0.95; imp[p + 14] = (bk[2] * 0.3 + 0.046) * 0.9;
+      const bt = tProf[k].barkType;
+      for (let c = 0; c < 3; c++) {
+        imp[p + 16 + c] = bt === 2 ? (bk[c] * 0.8 * 0.6 + [0.62, 0.6, 0.5][c] * 0.4) / 0.95 : bk[c] * (bt === 1 ? 0.92 : 1.0);
+      }
     }
     needImpFill = true;
   }
@@ -454,7 +463,7 @@ export async function createVegetation(opts: { renderer: THREE.WebGLRenderer; qu
     U.uSunCol.value.setRGB(1.6 * day, 1.5 * day, 1.3 * day);
     const wl = Math.hypot(dbg.wind.x, dbg.wind.z) || 1;
     U.uWind.value.set(dbg.wind.x / wl, dbg.wind.z / wl, dbg.wind.y, 0);
-    U.uTune.value.set(0.55, U.uA2C.value > 0.5 ? 0.55 : 0.7, 0.36, 0);
+    U.uTune.value.set(0.62, U.uA2C.value > 0.5 ? 0.45 : 0.5, 0.36, 0);
 
     // ── LOD distances from projected size
     const vh = renderer.domElement.height || 800;
@@ -531,7 +540,7 @@ export async function createVegetation(opts: { renderer: THREE.WebGLRenderer; qu
               p0.n++;
             } else grow0[v]++;
           }
-          if (!p0 || dist > d0 * 0.8 - 0.01) {
+          if (!p0 || dist > d0 * 0.93 - 0.01) {
             const p1 = pool1[v];
             if (p1.n < p1.cap) {
               const w = p1.n * INST;

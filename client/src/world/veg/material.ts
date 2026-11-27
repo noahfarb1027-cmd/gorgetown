@@ -120,8 +120,10 @@ vec3 vegTransform() {
     float dist = distance(uCamPos, iA.xyz);
     float d0 = max(min(iB.w * uLodK.x, uLodC.x), 0.001);
     float d1 = clamp(iB.w * uLodK.y, uLodC.y, uLodC.z);
-    float f0 = smoothstep(d0 * 0.8, d0, dist);
-    float f1 = 1.0 - smoothstep(d1 * 0.86, d1, dist);
+    // short cross-fade bands: LOD0/LOD1 share skeleton and cards, so a quick dissolve hides the swap without
+    // leaving many trees half-stippled at any moment
+    float f0 = smoothstep(d0 * 0.93, d0, dist);
+    float f1 = 1.0 - smoothstep(d1 * 0.9, d1, dist);
     if (uLodMode < 0.5) { hi = 1.0 - f0; }
     else if (uLodMode < 1.5) { lo = 1.0 - f0; hi = f1; }
     else if (uLodMode < 2.5) { float sr = uLodK.z * iB.w; hi = 1.0 - smoothstep(sr * 0.85, sr, dist); }
@@ -185,6 +187,14 @@ const FRAG_COLOR = /* glsl */ `
     float leafA = clamp(t.g * (1.0 + lod * 0.7), 0.0, 1.0) * on;
     float twigA = t.r * (1.0 + lod * uTune.y) * step(vMisc.x, 1.5);
     vegAlpha = max(twigA, leafA);
+    #ifndef VEG_BAKE
+    {
+      // thin out cards seen almost edge-on, which otherwise show as hard straight slivers at the crown edge
+      vec3 gN = cross(dFdx(vWPos), dFdy(vWPos));
+      float gl2 = dot(gN, gN);
+      if (gl2 > 1e-14) vegAlpha *= smoothstep(0.03, 0.2, abs(dot(gN * inversesqrt(gl2), normalize(uCamPos - vWPos))));
+    }
+    #endif
     vegLeaf = clamp(leafA * 3.0, 0.0, 1.0);
     float hsh = fract(t.b * 57.31 + vMisc.w * 3.7);
     vec3 lc = mix(vLeafA.rgb, vLeafB.rgb, mix(step(hsh, vLeafB.a), vLeafB.a, far));
@@ -192,7 +202,7 @@ const FRAG_COLOR = /* glsl */ `
     vegLum = mix(1.0, ll, vegLeaf);
     vegCol = mix(mix(vBark.rgb, vec3(0.105, 0.08, 0.066), 0.7) * uTwigTint, lc * ll, vegLeaf);
     // snow dusts the upper side of evergreen boughs and frosts bare twigs
-    float sn = uSnow * mix(0.3, smoothstep(-0.1, 0.7, vMisc.z) * (0.45 + 0.55 * t.a), vegLeaf);
+    float sn = uSnow * mix(0.3, smoothstep(0.05, 0.85, vMisc.z) * (0.35 + 0.6 * t.a), vegLeaf);
     vegCol = mix(vegCol, vec3(0.9, 0.93, 0.97), sn);
   } else {
     vec3 bk = texture2D(uBark, vTuv).rgb;
@@ -226,7 +236,8 @@ function patchTree(shader: { vertexShader: string; fragmentShader: string; unifo
             if (a < 0.2) discard;
             diffuseColor.a = a;
           } else {
-            if (diffuseColor.a < uTune.z + (vegNoise - 0.5) * 0.3) discard;
+            // a little dither on the threshold softens mip transitions; more than this reads as stipple
+            if (diffuseColor.a < uTune.z + (vegNoise - 0.5) * 0.1) discard;
             diffuseColor.a = 1.0;
           }
         }
@@ -244,7 +255,8 @@ function patchTree(shader: { vertexShader: string; fragmentShader: string; unifo
       {
         vec3 vd = normalize(vWPos - uCamPos);
         float back = pow(max(dot(vd, uSunDir), 0.0), 3.0);
-        outgoingLight += diffuseColor.rgb * uSunCol * ((0.16 + back * 0.3) * vegLeaf);
+        // leaves: translucency; limbs and trunks: sky/ground bounce so they never go black against the light
+        outgoingLight += diffuseColor.rgb * uSunCol * ((0.16 + back * 0.3) * vegLeaf + 0.13 * (1.0 - step(0.5, vMisc.x)));
       }
       outgoingLight *= 1.0 - uNight * mix(0.35, 0.82, step(0.5, vMisc.x));
       #endif
@@ -253,7 +265,8 @@ function patchTree(shader: { vertexShader: string; fragmentShader: string; unifo
       #ifdef VEG_BAKE
       {
         float sh = vegLum * vegAo * (0.74 + 0.26 * vMisc.z);
-        gl_FragColor = vec4(vegLeaf * sh, (1.0 - vegLeaf) * sh, vegLeaf, 1.0);
+        // wood shade is stored at 40 % for twig cards so the impostor can tell fine twigs from limbs and trunk
+        gl_FragColor = vec4(vegLeaf * sh, (1.0 - vegLeaf) * min(sh, 1.0) * (vMisc.x > 0.5 ? 0.4 : 1.0), vegLeaf, 1.0);
       }
       #endif`);
 }
@@ -310,6 +323,7 @@ export function makeImpostorMaterial(U: VegUniforms, nVariants: number): THREE.M
         attribute vec4 jB;
         attribute vec4 jC;
         attribute vec4 jD;
+        attribute vec4 jE;
         uniform vec3 uCamPos;
         uniform vec4 uLodK;
         uniform vec4 uLodC;
@@ -322,6 +336,7 @@ export function makeImpostorMaterial(U: VegUniforms, nVariants: number): THREE.M
         varying vec4 vImp;
         varying vec4 vLeaf;
         varying vec3 vBarkC;
+        varying vec3 vTrunkC;
         varying vec3 vRight;
         varying vec3 vToCam;
         vec3 impWP;`)
@@ -335,7 +350,7 @@ export function makeImpostorMaterial(U: VegUniforms, nVariants: number): THREE.M
         tc /= max(length(tc), 0.001);
         vec3 rgt = vec3(tc.z, 0.0, -tc.x);
         float d1 = clamp(jB.w * uLodK.y, uLodC.y, uLodC.z);
-        float fade = smoothstep(d1 * 0.86, d1, dist);
+        float fade = smoothstep(d1 * 0.9, d1, dist);
         float hgt = (tw.w + position.y * tw.y) * jA.w;
         impWP = jA.xyz + rgt * (position.x * tw.x * jB.x) + vec3(0.0, hgt, 0.0);
         float ph = jD.w * 6.2831853;
@@ -353,6 +368,7 @@ export function makeImpostorMaterial(U: VegUniforms, nVariants: number): THREE.M
         vImp = vec4(smoothstep(0.3, 0.7, f - i0), fade, position.x * 2.0, position.y);
         vLeaf = jC;
         vBarkC = jD.rgb;
+        vTrunkC = jE.rgb;
         vRight = rgt;
         vToCam = tc;
         vec3 objectNormal = tc;`)
@@ -362,27 +378,51 @@ export function makeImpostorMaterial(U: VegUniforms, nVariants: number): THREE.M
       .replace("#include <common>", /* glsl */ `#include <common>
         uniform sampler2D uImpAtlas;
         uniform float uSnow;
+        uniform float uNight;
+        uniform vec3 uSunCol;
+        float impLeafK;
         varying vec4 vUvAB;
         varying vec4 vImp;
         varying vec4 vLeaf;
         varying vec3 vBarkC;
+        varying vec3 vTrunkC;
         varying vec3 vRight;
         varying vec3 vToCam;`)
       .replace("#include <map_fragment>", /* glsl */ `
         vec4 s = mix(texture2D(uImpAtlas, vUvAB.xy), texture2D(uImpAtlas, vUvAB.zw), vImp.x);
         float leafCov = s.b * vLeaf.a;
-        float cov = max(s.a - s.b, 0.0) + leafCov;
-        float impA = clamp(clamp(max(s.a - s.b, 0.0) * 2.3 - 0.04, 0.0, 1.0) + clamp((leafCov - 0.1) * 2.0, 0.0, 1.0), 0.0, 1.0) * vImp.y;
+        float twCov0 = max(s.a - s.b, 0.0);
+        // leaves were baked at the season's fullest density; where this tree has dropped them, the twigs they hid show
+        float bare = s.b * (1.0 - vLeaf.a) * 0.28;
+        float twCov = twCov0 + bare;
+        float cov = twCov + leafCov;
+        // Coverage → opacity as if the baked layer were several overlapping layers deep: the mesh it replaces draws
+        // twigs and leaves alpha-tested with a per-mip alpha boost, so it reads denser than the averaged coverage.
+        // A steep ramp rather than a soft veil: the alpha-tested mesh reads as dark twigs with sky between them, and a
+        // uniform half-transparent haze in its place looks lighter and greyer at the hand-over even at equal coverage.
+        float aTw = smoothstep(0.05, 0.2, twCov);
+        float aLf = smoothstep(0.06, 0.3, leafCov);
+        float impA = clamp(aTw + aLf - aTw * aLf, 0.0, 1.0) * vImp.y;
         if (impA < 0.02) discard;
-        vec3 impCol = (vBarkC * s.g + vLeaf.rgb * (1.45 * s.r * vLeaf.a)) / max(cov, 0.004);
+        float wood = s.g / max(twCov0, 0.004);
+        // unmix: twig texels were baked at 0.4 × shade, limb texels at 1 × shade (shade ≈ 0.8)
+        float limb = clamp((wood - 0.3) / 0.5, 0.0, 1.0);
+        vec3 woodCol = mix(vBarkC, vTrunkC, limb) * (wood / mix(0.4, 1.0, limb));
+        vec3 impCol = (woodCol * twCov0 + vBarkC * (0.8 * bare) + vLeaf.rgb * (1.2 * s.r * vLeaf.a)) / max(cov, 0.004);
         float impLeaf = leafCov / max(cov, 0.004);
         float impSn = uSnow * mix(0.3, 0.55 * smoothstep(0.2, 0.9, vImp.w), impLeaf);
         impCol = mix(impCol, vec3(0.9, 0.93, 0.97), impSn);
+        impLeafK = impLeaf;
         diffuseColor = vec4(impCol, impA);`)
+      .replace("#include <opaque_fragment>", /* glsl */ `
+        // same translucency lift and night dimming as the mesh sprays (see patchTree)
+        outgoingLight += diffuseColor.rgb * uSunCol * (0.16 * impLeafK);
+        outgoingLight *= 1.0 - uNight * mix(0.65, 0.82, impLeafK);
+        #include <opaque_fragment>`)
       .replace("#include <normal_fragment_begin>", /* glsl */ `#include <normal_fragment_begin>
         {
-          float nx = vImp.z * 0.8;
-          float ny = (vImp.w - 0.5) * 1.0 + 0.3;
+          float nx = vImp.z * 0.55;
+          float ny = 0.1 + 0.6 * vImp.w;
           float nz = sqrt(max(0.1, 1.0 - nx * nx - ny * ny));
           vec3 nW = normalize(vRight * nx + vec3(0.0, ny, 0.0) + vToCam * nz);
           normal = normalize(mat3(viewMatrix) * nW);
