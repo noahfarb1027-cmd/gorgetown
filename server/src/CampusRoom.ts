@@ -1,7 +1,7 @@
 import { Room, Client } from "colyseus";
 import { schema, t, MapSchema } from "@colyseus/schema";
 import { NET, type MoveMsg, DEFAULT_LOOK } from "../../shared/config.js";
-import { verify, ALLOW_GUESTS, type Identity } from "./auth.js";
+import { verify, ALLOW_GUESTS, type Identity, recordPositions } from "./auth.js";
 
 export const Player = schema(
   {
@@ -34,6 +34,12 @@ export class CampusRoom extends Room {
 
   onCreate() {
     this.patchRate = NET.patchRateMs;
+    // Every 5 s, store signed-in players' positions (server-trusted) so collect() can validate proximity.
+    this.clock.setInterval(() => {
+      const rows: { user_id: string; x: number; z: number }[] = [];
+      this.clients.forEach((c) => { const id = c.auth as Identity, p = this.state.players.get(c.sessionId) as PlayerT | undefined; if (p && id?.userId) rows.push({ user_id: id.userId, x: p.x, z: p.z }); });
+      if (rows.length) recordPositions(rows).catch(() => {});
+    }, 5000);
 
     this.onMessage("move", (client, m: MoveMsg) => {
       const p = this.state.players.get(client.sessionId) as PlayerT | undefined;

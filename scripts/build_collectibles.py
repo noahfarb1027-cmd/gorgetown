@@ -59,4 +59,9 @@ for fac in PRIORITY:
     if len(plaques) >= 40: break
 json.dump({"ids": ids, "plaques": plaques, "rewards": {"id": 10, "plaque": 5, "idSet": [25, 100], "plaqueSet": [len(plaques), 250]}},
           open(f"{C}/collectibles.json", "w"), separators=(",", ":"))
+# server seed for collectible_defs (supabase/migrations/0002_world.sql)
+rows = [f"('{i['id']}','id',{i['x']},{i['z']},10)" for i in ids] + [f"('{p['id']}','plaque',{p['x']},{p['z']},5)" for p in plaques]
+open(os.path.join(ROOT, "supabase/seed/collectibles.sql"), "w").write(
+    "insert into public.collectible_defs(id, kind, x, z, reward) values\n  " + ",\n  ".join(rows) +
+    "\non conflict (id) do update set kind = excluded.kind, x = excluded.x, z = excluded.z, reward = excluded.reward;\n")
 print("ids", len(ids), "hidden", sum(i["hidden"] for i in ids), "plaques", len(plaques))

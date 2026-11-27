@@ -36,3 +36,13 @@ export async function verify(token: string | undefined): Promise<Identity | null
     return null;
   }
 }
+
+/** Upsert last known positions (service role) — used by the collect() RPC for proximity checks. */
+export async function recordPositions(rows: { user_id: string; x: number; z: number }[]) {
+  if (!SUPABASE_URL || !SERVICE_KEY) return;
+  await fetch(`${SUPABASE_URL}/rest/v1/positions`, {
+    method: "POST",
+    headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, "content-type": "application/json", Prefer: "resolution=merge-duplicates" },
+    body: JSON.stringify(rows.map((r) => ({ ...r, updated_at: new Date().toISOString() }))),
+  });
+}
