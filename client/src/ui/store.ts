@@ -1,11 +1,16 @@
 /**
  * Phone → Store (docs/SPECS.md §15): the cosmetics catalogue (shared/cosmetics.ts), bought with Bux.
+ * "Decor" section (§10): dorm decor (shared/decor.ts) — several copies allowed — plus the home-dorm picker.
  * Offline / guest: preview Bux + localStorage inventory; signed in: buy_item() RPC (0006_cosmetics.sql).
  * Follow-up: an in-world counter inside the Cornell Store building that opens this same view.
  */
 import { GAME, type Look } from "../../../shared/config";
 import { COSMETICS, SLOTS, isNumbered, type Cosmetic, type Slot } from "../../../shared/cosmetics";
 import type { Inventory } from "../progress/inventory";
+import { DECOR, DECOR_CATS, type Decor, type DecorCat } from "../../../shared/decor";
+import { TEMPLATES } from "../../../shared/dorm";
+import type { DecorInventory } from "../dorm/decor_inv";
+import type { Hall } from "../dorm/halls";
 
 export interface StoreHost {
   inv: Inventory;
@@ -15,6 +20,13 @@ export interface StoreHost {
   /** New spendable balance after a purchase (HUD). */
   onBalance(n: number): void;
   preview(): boolean;
+  /** Dorm decor + home dorm (SPECS §10). */
+  decor?: {
+    inv: DecorInventory; placed(): Record<string, number>;
+    halls: Hall[]; home(): Hall | undefined; setHome(fac: string): void; goHome(): void;
+    /** Spendable Bux right now (minus market escrow). */
+    available(): number;
+  };
 }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -57,9 +69,65 @@ export function isWorn(look: Look, c: Cosmetic) {
   return (look as unknown as Record<string, unknown>)[k] === c.id;
 }
 
+/** Small flat pictogram for a decor item. */
+export function decorIcon(d: Decor, size = 44): string {
+  const a = d.color, b = d.color2 ?? "#f3efe7";
+  const p: Record<DecorCat, string> = {
+    rugs: `<ellipse cx="24" cy="30" rx="19" ry="9" fill="${a}"/><ellipse cx="24" cy="30" rx="12" ry="5.5" fill="none" stroke="${b}" stroke-width="2"/>`,
+    posters: `<rect x="11" y="8" width="26" height="32" rx="1" fill="#f3efe7" stroke="#2b2c27" stroke-width="1.5"/><rect x="14" y="11" width="20" height="26" fill="${a}"/><path d="M14 31l7-8 5 5 4-3 4 4v8H14z" fill="${b}" opacity=".8"/>`,
+    lights: `<path d="M6 14q18 16 36 0" fill="none" stroke="#2b2c27" stroke-width="1.6"/>${[10, 17, 24, 31, 38].map((x, i) => `<circle cx="${x}" cy="${14 + Math.sin((i / 4) * Math.PI) * 8 + 3}" r="3" fill="${a}"/>`).join("")}`,
+    plants: `<path d="M17 30h14l-2 12H19z" fill="#c96f4a"/><ellipse cx="18" cy="22" rx="7" ry="4" fill="${a}" transform="rotate(-30 18 22)"/><ellipse cx="30" cy="20" rx="7" ry="4" fill="${a}" transform="rotate(30 30 20)"/><ellipse cx="24" cy="14" rx="4" ry="7" fill="${a}"/>`,
+    furniture: `<rect x="10" y="16" width="28" height="22" rx="6" fill="${a}"/><rect x="10" y="30" width="28" height="8" rx="3" fill="rgba(0,0,0,.18)"/>`,
+    things: `<ellipse cx="22" cy="31" rx="12" ry="8" fill="${a}"/><path d="M30 28q2-12 4-16" stroke="#1b1b1f" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="34" cy="12" r="3.6" fill="#1b1b1f"/>`,
+  };
+  return `<svg class="st-ico" viewBox="0 0 48 48" width="${size}" height="${size}" aria-hidden="true">${p[d.cat]}</svg>`;
+}
+
 export function createStore(host: StoreHost) {
   let filter: Slot | "all" = "all";
   let busy = "";
+  let section: "wear" | "decor" = "wear";
+  let dcat: DecorCat | "all" = "all";
+
+  function renderDecor(el: HTMLElement) {
+    const D = host.decor!, home = D.home(), placed = D.placed(), counts = D.inv.counts();
+    const items = DECOR.filter((d) => dcat === "all" || d.cat === dcat);
+    const opts = (c: "North" | "West") => D.halls.filter((h) => h.campus === c).map((h) => `<option value="${h.fac}" ${home?.fac === h.fac ? "selected" : ""}>${esc(h.name)}</option>`).join("");
+    const homeCard = `<div class="ph-row st-row"><div class="ph-main"><div class="ph-k">HOME DORM${home ? ` · ${esc(TEMPLATES[home.t].name.toUpperCase())}` : ""}</div>
+      <div class="st-t">${home ? esc(home.name) : "Not chosen yet"}</div>
+      <div class="ph-s">${home ? `${home.campus} Campus · ${TEMPLATES[home.t].w} × ${TEMPLATES[home.t].d} m. Walk in and take the “Your room” door, or go straight there.` : "Choose North or West Campus — or walk into any residence hall and move in."}</div>
+      <div class="st-chips" style="margin-top:8px"><select data-hall aria-label="Home dorm"><option value="">${home ? "Move to…" : "Choose a dorm…"}</option><optgroup label="North Campus">${opts("North")}</optgroup><optgroup label="West Campus">${opts("West")}</optgroup></select></div></div>
+      ${home ? `<button class="ph-go" data-home="1">Go to my room</button>` : ""}</div>`;
+    const row = (d: Decor) => {
+      const own = counts[d.id] ?? 0, pl = placed[d.id] ?? 0;
+      const kind = d.kind === "wall" ? "WALL" : d.kind === "rug" ? "FLOOR · RUG" : d.surface ? "FLOOR OR DESK" : "FLOOR";
+      return `<div class="ph-row st-row">${decorIcon(d)}<div class="ph-main"><div class="ph-k">${kind}${own ? ` · OWN ×${own}${pl ? `, ${pl} PLACED` : ""}` : ""}</div>
+        <div class="st-t">${esc(d.name)}</div><div class="ph-s">${esc(d.blurb)}</div></div>
+        <button class="ph-go st-buy" data-dbuy="${d.id}" ${busy === d.id ? "disabled" : ""}>${busy === d.id ? "…" : `${d.price} ${GAME.currencyShort}`}</button></div>`;
+    };
+    el.innerHTML = `
+      <div class="st-bal"><span>Available</span><b>${D.available().toLocaleString()}</b> <i>${GAME.currencyShort}</i></div>
+      <div class="st-chips"><button data-sec="wear">Clothes</button><button data-sec="decor" class="on">Decor</button></div>
+      ${homeCard}
+      <div class="st-chips"><button data-dc="all" class="${dcat === "all" ? "on" : ""}">All</button>${DECOR_CATS.map((c) => `<button data-dc="${c.cat}" class="${dcat === c.cat ? "on" : ""}">${c.label}</button>`).join("")}</div>
+      ${items.map(row).join("")}
+      <p class="ph-s st-foot">Original designs. Place decor in your room: Decorate (bottom left). ${GAME.currency} can't be bought with or exchanged for real money.</p>`;
+    el.querySelectorAll<HTMLButtonElement>("[data-sec]").forEach((b) => (b.onclick = () => { section = b.dataset.sec as "wear" | "decor"; render(el); }));
+    el.querySelectorAll<HTMLButtonElement>("[data-dc]").forEach((b) => (b.onclick = () => { dcat = b.dataset.dc as DecorCat | "all"; render(el); }));
+    el.querySelector<HTMLSelectElement>("[data-hall]")?.addEventListener("change", (e) => { const v = (e.target as HTMLSelectElement).value; if (v) { D.setHome(v); render(el); } });
+    el.querySelector<HTMLButtonElement>("[data-home]")?.addEventListener("click", () => D.goHome());
+    el.querySelectorAll<HTMLButtonElement>("[data-dbuy]").forEach((b) => (b.onclick = async () => {
+      const d = DECOR.find((x) => x.id === b.dataset.dbuy)!;
+      if (busy) return;
+      if (D.available() < d.price) { host.toast(`Not enough ${GAME.currencyShort}: ${d.name} costs ${d.price}.`); return; }
+      busy = d.id; render(el);
+      const r = await D.inv.buy(d);
+      busy = "";
+      if (r.ok) { host.onBalance(r.balance); host.toast(`Bought ${d.name}. ${D.home() ? "Place it from Decorate in your room." : "Pick a home dorm to place it."}`, 4000); }
+      else host.toast(r.reason);
+      if (el.isConnected) render(el);
+    }));
+  }
 
   function row(c: Cosmetic) {
     const own = host.inv.count(c.id), worn = isWorn(host.look(), c);
@@ -76,15 +144,18 @@ export function createStore(host: StoreHost) {
   }
 
   function render(el: HTMLElement) {
+    if (section === "decor" && host.decor) return renderDecor(el);
     const items = COSMETICS.filter((c) => filter === "all" || c.slot === filter);
     const lockedNote = host.inv.locked.bux ? ` · ${host.inv.locked.bux} held by market bids` : "";
     el.innerHTML = `
       <div class="st-bal"><span>Available</span><b>${host.inv.available().toLocaleString()}</b> <i>${GAME.currencyShort}${lockedNote}</i></div>
       ${host.preview() ? `<p class="ph-s">Preview ${GAME.currencyShort} and items stay on this device. Sign in with your Cornell email to keep them.</p>` : ""}
+      ${host.decor ? `<div class="st-chips"><button data-sec="wear" class="on">Clothes</button><button data-sec="decor">Decor</button></div>` : ""}
       <div class="st-chips"><button data-f="all" class="${filter === "all" ? "on" : ""}">All</button>${SLOTS.map((s) => `<button data-f="${s.slot}" class="${filter === s.slot ? "on" : ""}">${s.label}</button>`).join("")}</div>
       ${items.map(row).join("")}
       <p class="ph-s st-foot">Original designs, in-game only. ${GAME.currency} can't be bought with or exchanged for real money.</p>`;
     el.querySelectorAll<HTMLButtonElement>("[data-f]").forEach((b) => (b.onclick = () => { filter = b.dataset.f as Slot | "all"; render(el); }));
+    el.querySelectorAll<HTMLButtonElement>("[data-sec]").forEach((b) => (b.onclick = () => { section = b.dataset.sec as "wear" | "decor"; render(el); }));
     el.querySelectorAll<HTMLButtonElement>("[data-wear]").forEach((b) => (b.onclick = () => {
       const c = COSMETICS.find((x) => x.id === b.dataset.wear)!;
       host.equip(toggleWorn(host.look(), c)); render(el);
@@ -104,5 +175,5 @@ export function createStore(host: StoreHost) {
       if (el.isConnected) render(el);
     }));
   }
-  return { render };
+  return { render, showDecor() { section = "decor"; } };
 }

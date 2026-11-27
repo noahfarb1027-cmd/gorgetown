@@ -120,3 +120,13 @@ export async function marketSettle(p: { buyer: string; seller: string; item: str
   if (!r.ok || !body || typeof body.buyer_bux !== "number" || typeof body.seller_bux !== "number") return { ok: false, error: body?.message ?? `http ${r.status}` };
   return { ok: true, buyer_bux: body.buyer_bux, seller_bux: body.seller_bux };
 }
+
+/** Dorm room invite (docs/SPECS.md §10): lets the invited friend read the owner's dorm_rooms row via RLS (0007_dorm.sql). */
+export async function recordDormInvite(owner: string, guest: string, expiresAt: number) {
+  if (!SUPABASE_URL || !SERVICE_KEY) return;
+  await fetch(`${SUPABASE_URL}/rest/v1/dorm_invites`, {
+    method: "POST",
+    headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, "content-type": "application/json" },
+    body: JSON.stringify({ owner, guest, expires_at: new Date(expiresAt).toISOString() }),
+  });
+}

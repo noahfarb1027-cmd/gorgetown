@@ -9,7 +9,9 @@ export interface PhoneHost {
   activities(): { key: string; title: string; kicker: string; best: number | null; units: string; x?: number; z?: number; where: string; unavailable?: string | null }[];
   missions(): { title: string; step: string; from: string; sms: string; index: number; total: number; x?: number; z?: number }[];
   collection(): { ids: number; idsTotal: number; plaques: number; plaquesTotal: number; badges: string[] };
-  friends(): { name: string; x: number; z: number }[];
+  friends(): { id?: string; name: string; x: number; z: number }[];
+  /** Invite an online friend (session id) to your dorm room (SPECS §10). */
+  invite?(id: string, name: string): void;
   wallet(): { balance: number; preview: boolean; ledger: { d: number; r: string; at: number }[] };
   rank(): { rank: string; next: string | null; progress: number };
   player(): { x: number; z: number };
@@ -64,7 +66,7 @@ export function createPhone(host: PhoneHost) {
       <div class="ph-stat"><span>Lost student IDs returned</span><b>${c.ids} / ${c.idsTotal}</b></div>
       <div class="ph-stat"><span>Historical plaques read</span><b>${c.plaques} / ${c.plaquesTotal}</b></div>
       <div class="ph-k" style="margin-top:14px">BADGES</div><p class="ph-s">${c.badges.length ? c.badges.map(esc).join(" · ") : "None yet: find 25 IDs or read every plaque."}</p>`; }
-    if (tab === "Friends") return host.friends().map((f) => `<div class="ph-row"><div class="ph-main"><div class="ph-t">${esc(f.name)}</div><div class="ph-s">${dist(f.x, f.z)}</div></div><button class="ph-go" data-go="${f.x + 2},${f.z},${esc(f.name)}">Go to</button></div>`).join("")
+    if (tab === "Friends") return host.friends().map((f) => `<div class="ph-row"><div class="ph-main"><div class="ph-t">${esc(f.name)}</div><div class="ph-s">${dist(f.x, f.z)}</div></div>${host.invite && f.id ? `<button class="ph-go" data-inv="${esc(f.id)}" data-name="${esc(f.name)}" title="Invite to my room">Invite to my room</button>` : ""}<button class="ph-go" data-go="${f.x + 2},${f.z},${esc(f.name)}">Go to</button></div>`).join("")
       || `<p class="ph-empty">Nobody else is on campus right now. Share your link to bring friends.</p>`;
     if (tab === "Wallet") { const w = host.wallet(); return `
       <div class="ph-bal"><b>${w.balance.toLocaleString()}</b> <span>${GAME.currencyShort}</span></div>
@@ -88,6 +90,7 @@ export function createPhone(host: PhoneHost) {
     const ct = custom(tab), box = el.querySelector<HTMLElement>(".ph-custom");
     if (ct && box) ct.render(box);
     el.querySelectorAll<HTMLButtonElement>("[data-go]").forEach((b) => (b.onclick = () => { const [x, z, ...l] = b.dataset.go!.split(","); host.goTo(+x, +z, l.join(",")); close(); }));
+    el.querySelectorAll<HTMLButtonElement>("[data-inv]").forEach((b) => (b.onclick = () => host.invite?.(b.dataset.inv!, b.dataset.name ?? "")));
     el.querySelectorAll<HTMLButtonElement>("[data-q]").forEach((b) => (b.onclick = () => host.settings.setQuality(b.dataset.q as "high" | "low")));
     el.querySelectorAll<HTMLButtonElement>("[data-m]").forEach((b) => (b.onclick = () => { host.settings.setMuted(b.dataset.m === "1"); render(); }));
     el.querySelector<HTMLButtonElement>("[data-avatar]")?.addEventListener("click", () => { close(); host.settings.editAvatar(); });

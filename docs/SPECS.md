@@ -45,8 +45,25 @@ Footsteps by surface (sample ground SDF class under the player: grass/concrete/a
 ## 9. More activities ◐ built: prelim, run_400, field_goal, shelver, dairy_scoop, stargazing, fish_toss, tour_guide (+ launch 7 by agents)
 Next wave, in order: Run the 400 (Barton — hotspot exists), The Prelim (Barton trivia, real Cornell history questions with sources), Dairy Bar Scoop, Fish Toss (Lynah), Schoellkopf Field Goal (live wind), Fuertes Stargazing (real sky for now), Library Shelver (Uris/Mann call numbers), Campus Tour Guide (walk backwards, real facts). Each uses the Activity contract + server constants added to a new migration.
 
-## 10. Dorm room ☐
+## 10. Dorm room ☑ (shared/decor.ts, shared/dorm.ts, client/src/dorm/{halls,state,link,decor_inv,decor_mesh,ui}.ts, client/src/interiors/rooms/dorm.ts + interiors/index.ts routing, ui/store.ts Decor section, ui/phone.ts Friends invite, extras.ts wiring, progress.ts First Week step 1, main.ts enterBuilding(b, room) hook, server/src/dorm.ts + schema.ts + CampusRoom/index.ts, supabase/migrations/0007_dorm.sql; QA: scripts/qa/dorm.cjs, walk test `?walktest=dorm:<template>`)
 Personal room interior (template per dorm), placeable decor bought with Bux, invite friends (multiplayer room id = owner id). Needs Supabase for persistence → build local version first.
+Built: home dorm = one of 23 real halls (North: Balch, Risley, Dickson, Donlon, Low Rise 6/7, High Rise 5, Court/Kay/Bauer, Toni Morrison,
+Ganędagǫ:; West: Founders, McFaddin, Mennen, Baker Tower, Boldt, Lyon, Cook/Becker/Bethe/Keeton/Rose houses), saved in localStorage
+`gt_dorm`; chosen by walking into a hall ("Move in" door by the entrance) or Phone → Store → Decor; First Week step 1 is now "Find your
+dorm (choose North or West)". Four templates at real scale: Gothic single 3.2 × 3.6 m / 3.1 m (leaded pointed window, radiator, plaster,
+oak), mid-century double 4.0 × 4.6 / 2.6 (block walls, tile, wide window), North Campus contemporary double 3.8 × 4.8 / 2.75 (lofted
+beds, big low window), West Campus house single 3.3 × 3.6 / 2.7 (carpet, side window); built-in bed/desk/wardrobe(/shelf), closed door
+with a room number, painted view out of every window (sky, lake, distant campus; day/night crossfade). In your hall's entrance room a
+"Your room ↑" door takes you up; rooms are private. Decor: 35 original items, 25–400 Bux, several copies allowed (preview Bux +
+`gt_decor_v1` offline; `buy_decor()` online). Decorate (bottom-left in your room): ghost snaps to a 0.25 m floor/wall grid (desk-top
+items find level surfaces), R rotates, click/tap places (touch: tap to move, Place button), click a piece to move / rotate / put away;
+door approach, windows, built-ins and other pieces are respected; standing pieces add RoomSpace colliders plus gap fillers (< 0.65 m) so
+walk tests stay clean. Layout in `gt_dorm_layout_v1` (+ `dorm_rooms` upsert online). Invites: Phone → Friends → "Invite to my room"
+(walks you to your room, opens the private Colyseus room `dorm_<owner id>` with a server ticket, then invites); the friend gets a Join
+card with a 2-minute countdown; the server checks ticket / single-use token / recipient session / expiry / owner present / 6-visitor cap;
+visitors receive the layout read-only (edits denied), see each other's avatars, and are returned to campus when the host leaves.
+Known gaps: no signed-in persistence test (Supabase parked); visitors load the owner's room by template only (no owner-specific shell
+variation); decor isn't part of the vertex bake (lit by the room's dynamic lights).
 
 ## Parked — needs Noah (accounts/keys)
 Supabase live auth + economy · Fly.io multiplayer deploy · gorgetown.io domain · Resend email · Google Map Tiles key · PostHog key. Code paths for all of these exist and fall back gracefully.

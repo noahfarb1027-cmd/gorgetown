@@ -23,6 +23,10 @@ import { COSMETICS } from "../../shared/cosmetics";
 import { AmbientAudio } from "./audio/ambient";
 import { DEFAULT_LOOK, type Look } from "../../shared/config";
 import { track } from "./analytics";
+import { dormState } from "./dorm/state";
+import { DormLink } from "./dorm/link";
+import { inviteCard } from "./dorm/ui";
+import { hall as dormHall, homeDorm, HALLS } from "./dorm/halls";
 
 export interface ExtrasHost {
   world: World; scene: THREE.Scene; player: Player; net: Net; hud: Hud;
@@ -35,6 +39,8 @@ export interface ExtrasHost {
   setPromptOverride(text: string | null, act?: () => void): void;
   look: Look; setLook(l: Look): void;
   quality: "high" | "low";
+  /** Enter `room` of building `fac` directly (dorm rooms, SPECS §10); fac null = leave the interior. */
+  enterRoom(fac: string | null, room?: string): Promise<void>;
 }
 
 const CONCERTS: [number, number][] = [[7, 45], [13, 10], [18, 0]]; // daily chimes concert start times (Ithaca local)
@@ -90,9 +96,30 @@ export function setupExtras(h: ExtrasHost) {
   };
   // offline the local inventory is ready now; online, wait for Supabase before judging what's owned
   if (!h.online()) enforceOwned(); else void inv.refresh();
+  // ── dorm room (SPECS §10): home dorm, decor, invites ──
+  const dormLink = new DormLink(h.net, () => h.look);
+  dormState.link = dormLink;
+  const dormDone = (r: ReturnType<typeof progress.report>) => { for (const d of r.done) { h.hud.toast(`✓ ${d.step.text} · +${d.step.reward} Bux`, 4500); if (!h.online()) h.hud.setBux(creditPreview(d.step.reward, "mission")); } if (r.rankUp) rankUp(r.rankUp); };
+  dormState.hooks = {
+    toast: (t, ms) => h.hud.toast(t, ms), setBux: (n) => h.hud.setBux(n), online: () => h.online(),
+    player: () => ({ pos: h.player.pos, ry: h.player.ry, anim: h.player.avatar.anim }), look: () => h.look,
+    enterRoom: (fac, room) => h.enterRoom(fac, room), leaveInterior: () => { void h.enterRoom(null); },
+    movedIn: (hl) => { h.hud.toast(`Welcome home: ${hl.name} is your dorm. Decorate from Phone → Store → Decor.`, 5000); track("dorm_move_in", { hall: hl.name }); dormDone(progress.report({ dorm: true })); },
+    inOwnRoom: () => dormState.current === "own",
+  };
+  if (homeDorm()) dormDone(progress.report({ dorm: true })); // chose a dorm before this mission step existed
+  dormLink.onInvite = (inv) => { h.hud.toast(`📱 ${inv.from.replace(/ \(guest\)$/, "")} invited you to their room.`, 4000); inviteCard(inv, dormHall(inv.hall)?.name ?? "", () => void dormState.acceptInvite(inv)); };
+  dormLink.onError = (r) => h.hud.toast(({ offline: "They just went offline.", rate: "Slow down — too many invites this minute.", full: "Your room is full (6 visitors max).", self: "That's you.", no_ticket: "Couldn't open your room. Try again.", bad: "Invite failed." } as Record<string, string>)[r] ?? "Invite failed.");
+  if (h.online()) void dormState.inv.refresh();
   const store = createStore({
     inv, look: () => h.look, equip: (l) => h.setLook(l), toast: (t, ms) => h.hud.toast(t, ms),
     onBalance: (n) => h.hud.setBux(n), preview: () => !h.online(),
+    decor: {
+      inv: dormState.inv, placed: () => dormState.placed(), halls: HALLS, home: () => dormState.home(),
+      setHome: (fac) => { const was = dormState.home(); const hl = dormState.moveIn(fac); if (hl && was && was.fac !== hl.fac) h.hud.toast(`Moved to ${hl.name}. Your decor is back in storage until you place it again.`, 5000); },
+      goHome: () => { const hl = dormState.home(); if (hl) { phone.close(); void h.enterRoom(hl.fac, "dorm"); } },
+      available: () => inv.available(),
+    },
   });
   const market = createMarket({
     net: h.net, inv, toast: (t, ms) => h.hud.toast(t, ms), onBalance: (n) => h.hud.setBux(n), preview: () => !h.online(),
@@ -106,7 +133,8 @@ export function setupExtras(h: ExtrasHost) {
     activities: () => h.activities().map((a) => ({ key: a.key, title: a.title, kicker: a.kicker, best: h.bestOf(a.key), units: a.units, x: a.venue.marker?.x ?? venueXZ(a)?.x, z: a.venue.marker?.z ?? venueXZ(a)?.z, where: a.kicker.split("·")[0].trim(), unavailable: a.unavailable?.(h.world.look, new Date()) ?? null })),
     missions: () => progress.current().map(({ m, step, index }) => ({ title: m.title, step: step.text, from: step.from, sms: step.sms, index, total: m.steps.length, ...goalXZ(step.goal) })),
     collection: () => ({ ...(C?.counts() ?? { ids: 0, idsTotal: 0, plaques: 0, plaquesTotal: 0 }), badges: badges() }),
-    friends: () => [...h.net.remotes.values()].map((r) => ({ name: r.name, x: r.avatar.root.position.x, z: r.avatar.root.position.z })),
+    friends: () => [...h.net.remotes.entries()].map(([id, r]) => ({ id, name: r.name, x: r.avatar.root.position.x, z: r.avatar.root.position.z })),
+    invite: (id, name) => { phone.close(); void dormState.inviteFriend(id, name); },
     wallet: () => ({ balance: h.online() ? 0 : previewBalance(), preview: !h.online(), ledger: previewLedger() }),
     rank: () => progress.rank,
     player: () => ({ x: h.player.pos.x, z: h.player.pos.z }),
@@ -128,6 +156,7 @@ export function setupExtras(h: ExtrasHost) {
   }
   function goalXZ(g: (typeof MISSIONS)[number]["steps"][number]["goal"]): { x?: number; z?: number } {
     if (g.kind === "near") return { x: g.x, z: g.z };
+    if (g.kind === "dorm") return { x: 450, z: -900 };
     if (g.kind === "enter") { const b = h.world.buildings.byFac.get(g.fac[0])?.[0]; return b ? { x: b.cx + b.radius + 4, z: b.cz } : {}; }
     if (g.kind === "activity") { const a = h.activities().find((q) => q.key === g.key); const v = a && (a.venue.marker ?? venueXZ(a)); return v ? { x: v.x, z: v.z } : {}; }
     return {};

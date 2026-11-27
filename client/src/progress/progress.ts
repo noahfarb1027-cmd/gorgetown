@@ -30,7 +30,8 @@ export type Goal =
   | { kind: "enter"; fac: string[] } // enter any of these buildings
   | { kind: "activity"; key: string; pass?: boolean } // finish (and optionally pass) an activity
   | { kind: "near"; x: number; z: number; r: number } // reach a place
-  | { kind: "collect"; n: number }; // find n collectibles total
+  | { kind: "collect"; n: number } // find n collectibles total
+  | { kind: "dorm" }; // choose a home dorm (move in: SPECS §10)
 
 export interface Step { text: string; from: string; sms: string; goal: Goal; reward: number; where?: { x: number; z: number } }
 export interface Mission { id: string; title: string; steps: Step[]; available?: (d: Date) => boolean }
@@ -40,7 +41,7 @@ export const MISSIONS: Mission[] = [
   {
     id: "first_week", title: "First Week",
     steps: [
-      { from: "Maya (your RA)", sms: "Welcome to campus!! First things first — come find the dorms. North Campus is past the Thurston Ave bridge 🌉", text: "Walk to North Campus", goal: { kind: "near", x: 450, z: -900, r: 140 }, reward: 30, where: { x: 450, z: -900 } },
+      { from: "Maya (your RA)", sms: "Welcome to campus!! First things first — find your dorm. North Campus (Balch, Donlon, Dickson, Morrison…) is past the Thurston Ave bridge 🌉, West Campus (the Gothics + the Houses) is down the slope. Walk into a residence hall and move in.", text: "Find your dorm (choose North or West)", goal: { kind: "dorm" }, reward: 30, where: { x: 450, z: -900 } },
       { from: "Maya (your RA)", sms: "Ok you'll need your student ID. The card office is in Day Hall, by Ho Plaza.", text: "Go into Day Hall", goal: { kind: "enter", fac: ["2026"] }, reward: 30 },
       { from: "Jordan (pre-med, 3 alarms set)", sms: "did u do the swim test yet?? you literally can't graduate without it. Helen Newman, go", text: "Pass the Swim Test", goal: { kind: "activity", key: "swim_test", pass: true }, reward: 80 },
       { from: "Sam (Engineering, hasn't slept)", sms: "prelim moved to Barton. 10 min. RUN", text: "Get to Barton Hall", goal: { kind: "enter", fac: ["1001"] }, reward: 50 },
@@ -77,7 +78,7 @@ export class Progress {
   }
 
   /** Report something that happened; returns completed steps (for toasts/payouts) and a rank-up if any. */
-  report(ev: { enter?: string; activity?: { key: string; passed: boolean; score: number }; at?: { x: number; z: number }; bux?: number; collected?: number }) {
+  report(ev: { enter?: string; activity?: { key: string; passed: boolean; score: number }; at?: { x: number; z: number }; bux?: number; collected?: number; dorm?: boolean }) {
     const before = this.rank.index;
     if (ev.bux) this.s.lifetimeBux += ev.bux;
     if (ev.enter && !this.s.visited.includes(ev.enter)) this.s.visited.push(ev.enter);
@@ -92,11 +93,12 @@ export class Progress {
       const hit = (g.kind === "enter" && ev.enter && g.fac.includes(ev.enter))
         || (g.kind === "activity" && ev.activity?.key === g.key && (!g.pass || ev.activity.passed))
         || (g.kind === "near" && ev.at && Math.hypot(ev.at.x - g.x, ev.at.z - g.z) < g.r)
-        || (g.kind === "collect" && this.s.collect >= g.n);
+        || (g.kind === "collect" && this.s.collect >= g.n)
+        || (g.kind === "dorm" && !!ev.dorm);
       if (hit) { this.s.missions[m.id] = index + 1; this.s.lifetimeBux += step.reward; done.push({ m, step, last: index + 1 === m.steps.length }); }
     }
     const after = this.rank.index;
-    if (done.length || ev.activity || ev.enter || ev.bux || ev.collected) this.save();
+    if (done.length || ev.activity || ev.enter || ev.bux || ev.collected || ev.dorm) this.save();
     return { done, rankUp: after > before ? this.rank.rank : null };
   }
 }

@@ -1,26 +1,16 @@
 import { Room, Client } from "colyseus";
-import { schema, t, MapSchema } from "@colyseus/schema";
+import { schema, t } from "@colyseus/schema";
+import { Player } from "./schema.js";
 import { NET, type MoveMsg, DEFAULT_LOOK } from "../../shared/config.js";
 import { verify, ALLOW_GUESTS, type Identity, recordPositions } from "./auth.js";
 import { SnowballSim } from "./snowball.js";
 import { TriviaSim } from "./trivia.js";
 import { DragonBoard } from "./dragon.js";
 import { market } from "./market.js";
+import { dormHub } from "./dorm.js";
 
-export const Player = schema(
-  {
-    name: t.string(),
-    guest: t.boolean(),
-    look: t.string(), // JSON-encoded Look
-    x: t.float32(),
-    y: t.float32(),
-    z: t.float32(),
-    ry: t.float32(),
-    a: t.uint8(),
-    emote: t.string(),
-  },
-  "Player",
-);
+export { Player };
+
 export const CampusState = schema({ players: t.map(Player) }, "CampusState");
 
 type PlayerT = InstanceType<typeof Player>;
@@ -45,6 +35,7 @@ export class CampusRoom extends Room {
     this.trivia = new TriviaSim(this, () => this.state.players as unknown as Map<string, PlayerT>);
     this.dragon = new DragonBoard(this);
     market.attach(this); // Eco-Market (SPECS §14): one global book shared by every room instance
+    dormHub.attach(this); // Dorm rooms (SPECS §10): dorm_open tickets + invites to other campus sessions
     // Every 5 s, store signed-in players' positions (server-trusted) so collect() can validate proximity.
     this.clock.setInterval(() => {
       const rows: { user_id: string; x: number; z: number }[] = [];
@@ -128,6 +119,7 @@ export class CampusRoom extends Room {
     p.z = finite(options?.z) ? options.z! : 0;
     p.y = 0;
     this.state.players.set(client.sessionId, p);
+    dormHub.join(client);
     console.log(`[join] ${p.name} (${this.clients.length} in ${this.roomId})`);
   }
 
@@ -138,5 +130,6 @@ export class CampusRoom extends Room {
     this.trivia.leave(client.sessionId);
     this.dragon.leave(client.sessionId);
     market.leave(client.sessionId);
+    dormHub.leave(client.sessionId);
   }
 }

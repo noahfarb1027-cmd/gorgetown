@@ -29,6 +29,8 @@ export class Net {
   onCount?: (n: number) => void;
   onSay?: (name: string, text: string) => void;
   private acc = 0;
+  /** Credentials we joined with (reused to join private dorm rooms, SPECS §10). */
+  joinOpts: { token?: string; guestName?: string } | null = null;
   /** While inside a building: broadcast this (the doorway) instead of interior-local coordinates, and ignore server corrections. */
   holdAt: THREE.Vector3 | null = null;
   private last = { x: NaN, z: NaN, ry: NaN, a: -1, y: NaN };
@@ -43,6 +45,7 @@ export class Net {
     const url = serverUrl();
     if (!url) throw new Error("No game server configured");
     const client = new Client(url);
+    this.joinOpts = { token: opts.token, guestName: opts.guestName };
     this.room = await client.joinOrCreate(NET.roomName, {
       token: opts.token, guestName: opts.guestName, look: opts.look, x: this.me.pos.x, z: this.me.pos.z,
     });

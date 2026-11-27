@@ -1,6 +1,7 @@
 // Interior preview: /dev/interior.html?fac=2010T&room=stair | ?fac=<any> | ?name=Goldwin | ?kind=library | ?tpl=atrium
 //   (+ night=1, x,y,z,yaw,pitch,fov, q=low, arch=<archetype>, built=<year>, nostyle=1 to ignore styles/places data)
-// Walk test: ?walktest=1 (default room list) | ?walktest=2013,2047:stacks,kind:lab,tpl:atrium@3003 — random-walk bots per room;
+// Walk test: ?walktest=1 (default room list) | ?walktest=2013,2047:stacks,kind:lab,tpl:atrium@3003,dorm:gothic — random-walk bots per room;
+//   dorm:<gothic|midcentury|modern|westhouse> walks a dorm template furnished with its demo decor layout (SPECS §10);
 //   reports positions inside furniture (geometry within the walker's body), outside the floor, or over a void. Result in window.__walk.
 // WASD / arrows walk, drag to look, E uses the nearest exit/hotspot.
 import * as THREE from "three";
@@ -99,6 +100,8 @@ async function records(): Promise<BuildingRecord[]> {
 function area(r: [number, number][]) { let s = 0; for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length]; s += a[0] * b[1] - b[0] * a[1]; } return Math.abs(s) / 2; }
 
 // ───────────────────────── walk test ─────────────────────────
+/** A real hall per dorm template (client/src/dorm/halls.ts). */
+const DORM_FAC: Record<string, string> = { gothic: "3009", midcentury: "3026", modern: "3221", westhouse: "3031" };
 const DEFAULT_FACS = ["2001", "2004", "2008", "2014", "2016", "2019", "2021", "2026", "2044", "2049", "2081", "2087", "2088", "3001", "3002", "3018", "3026", "1022", "1024", "1062", "1076", "2015", "2040", "2702", "2611", "1170", "1043", "2707"];
 interface Viol { kind: string; at: number[]; what?: string }
 async function walkTest(spec: string, find: (fac: string | null, nm?: string) => BuildingRecord, data: (r: BuildingRecord) => { style: BuildingStyle | null; facts: PlaceFacts | null }, places: Record<string, unknown> | null) {
@@ -110,7 +113,8 @@ async function walkTest(spec: string, find: (fac: string | null, nm?: string) =>
     for (const f of DEFAULT_FACS) if (!BESPOKE[f] && (!places || places[f])) add(f);
     for (const t of ["corridor", "hall", "atrium", "ell", "stairhall", "open", "enfilade"]) add("2016", t);
     for (const k of ["residence", "dining", "gym", "chapel", "house", "utility", "library", "lab"]) jobs.push({ label: "kind:" + k, rec: find(null, "zzz-none"), room: k });
-  } else for (const s of spec.split(",")) { const [a, b] = s.split(":"); if (a === "kind" || a === "tpl") { const [k, f] = b.split("@"); jobs.push({ label: s, rec: f ? find(f) : find(null, "zzz-none"), room: k }); } else add(a, b); }
+    for (const t of Object.keys(DORM_FAC)) jobs.push({ label: "dorm:" + t, rec: find(DORM_FAC[t]), room: `dorm:${t}:demo` });
+  } else for (const s of spec.split(",")) { const [a, b] = s.split(":"); if (a === "dorm") jobs.push({ label: s, rec: find(DORM_FAC[b] ?? "3009"), room: `dorm:${b}:demo` }); else if (a === "kind" || a === "tpl") { const [k, f] = b.split("@"); jobs.push({ label: s, rec: f ? find(f) : find(null, "zzz-none"), room: k }); } else add(a, b); }
   if (p.has("parts")) { const n = num("parts", 1), k = num("part", 0), per = Math.ceil(jobs.length / n); jobs.splice(0, jobs.length, ...jobs.slice(k * per, (k + 1) * per)); }
   const out: any[] = []; (window as any).__walk = out;
   const raycaster = new THREE.Raycaster(); (raycaster as any).firstHitOnly = true;
@@ -119,6 +123,7 @@ async function walkTest(spec: string, find: (fac: string | null, nm?: string) =>
     const t0 = performance.now(); let h: InteriorHandle;
     try { const { style, facts } = data(job.rec); h = await interiors.enter(job.rec, style, facts, job.room); } catch (e) { out.push({ room: job.label, error: String(e) }); continue; }
     const meshes: THREE.Mesh[] = [];
+    h.scene.updateMatrixWorld(true); // nested groups (dorm decor) need their parents' world matrices
     h.scene.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || !m.geometry.index && !m.geometry.getAttribute("position")) return; if (/decal|water|text/.test(m.name) || !m.name) return; (m.material as THREE.Material).side = THREE.DoubleSide; (m.geometry as any).computeBoundsTree(); m.updateMatrixWorld(true); meshes.push(m); });
     const S = h.space as any, viol = new Map<string, Viol>(), seen = new Set<string>();
     const hit = (o: THREE.Vector3, d: THREE.Vector3, far: number) => { raycaster.set(o, d); raycaster.far = far; const r = raycaster.intersectObjects(meshes, false); return r.length ? r[0] : null; };

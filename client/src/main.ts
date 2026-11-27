@@ -182,6 +182,8 @@ async function boot() {
     insideFac: () => inside?.b.rec.fac ?? null,
     teleport: (x, z) => { if (inside) exitInterior(); player.pos.set(x, world.floorAt(x, z, 999), z); player.vel.set(0, 0, 0); net.teleport(player.pos.x, player.pos.y, player.pos.z); },
     setPromptOverride: (text, act) => { promptOverride = text ? { text, act } : null; },
+    // dorm rooms (SPECS §10): enter a building's room directly (your room, a friend's room); null = back outside
+    enterRoom: async (fac, room) => { if (inside) exitInterior(); const b = fac ? B.byFac.get(fac)?.[0] : null; if (b) await enterBuilding(b, room); },
     look, setLook: (l) => { Object.assign(look, l); avatar.setLook(look); net.send("look", look); try { localStorage.setItem("gt_look", JSON.stringify(look)); } catch { /* ignore */ } },
   });
   net.onCount = (n) => hud.setOnline(n);
@@ -190,11 +192,11 @@ async function boot() {
     .then(() => { track("world_joined"); hud.toast("You're on campus. Everyone you see is a real player."); })
     .catch(() => hud.toast("Multiplayer is offline right now — exploring solo."));
 
-  async function enterBuilding(b: Building) {
+  async function enterBuilding(b: Building, room?: string) {
     if (!interiors || inside) return;
     hud.setPrompt(null);
     try {
-      const h = await interiors.enter(b.rec, b.style, b.facts);
+      const h = await interiors.enter(b.rec, b.style, b.facts, room);
       inside = { h, b, outPos: player.pos.clone(), outRy: player.ry };
       net.holdAt = inside.outPos;
       activeScene = h.scene;
