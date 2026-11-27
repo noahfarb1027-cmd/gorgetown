@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Apply every migration to a throwaway local Postgres (with a minimal Supabase auth stub) and run the economy + RLS checks.
+# Usage: scripts/qa/db_test.sh   (needs /usr/lib/postgresql/16; run as root — uses the postgres OS user)
+set -uo pipefail
+cd "$(dirname "$0")/../.."
+B=/usr/lib/postgresql/16/bin; D=/var/tmp/gtpg; PORT=5499
+if ! psql -h /var/tmp -p $PORT -U postgres -c "select 1" >/dev/null 2>&1; then
+  rm -rf $D; mkdir -p $D; chown postgres $D
+  su postgres -c "$B/initdb -D $D/data -A trust >/dev/null && $B/pg_ctl -D $D/data -o '-p $PORT -k /var/tmp' -l $D/log start" >/dev/null; sleep 2
+fi
+P="psql -h /var/tmp -p $PORT -U postgres -q"
+$P -c "drop database if exists gt_test" -c "create database gt_test"
+$P -v ON_ERROR_STOP=1 -d gt_test -f scripts/qa/db/supabase_stub.sql
+# Supabase grants table privileges by default at creation time; mirror that before the migrations run
+$P -d gt_test -c "grant usage on schema public to anon, authenticated, service_role; alter default privileges in schema public grant all on tables to anon, authenticated, service_role; alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;"
+for f in supabase/migrations/*.sql; do echo "== apply $f"; out=$($P -v ON_ERROR_STOP=1 -d gt_test -f "$f" 2>&1) || { echo "$out"; exit 1; }; echo "$out" | grep -v NOTICE; done
+$P -v ON_ERROR_STOP=1 -d gt_test -f supabase/seed/collectibles.sql
+echo "== economy (expected errors: non-Cornell email, out of order, too far, not enough bux, permission denied ×2-3)"
+psql -h /var/tmp -p $PORT -U postgres -d gt_test -tA -f scripts/qa/db/economy.sql 2>&1 | grep -v "^$\|CONTEXT\|^DETAIL\|^LINE\|^ *\^"
+echo "== RLS (expected: own rows only; self-update of bux and ledger inserts refused)"
+psql -h /var/tmp -p $PORT -U postgres -d gt_test -tA -f scripts/qa/db/rls.sql 2>&1 | grep -v "^$\|CONTEXT\|^LINE\|^ *\^"

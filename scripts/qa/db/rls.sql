@@ -1,0 +1,11 @@
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000a',false), set_config('request.jwt.claim.role','authenticated',false);
+set role authenticated;
+select 'my ledger rows', count(*) from public.ledger;
+select 'others ledger rows', count(*) from public.ledger where user_id <> '00000000-0000-0000-0000-00000000000a';
+select 'profiles visible', count(*) from public.profiles;
+update public.profiles set bux = 999999 where id = '00000000-0000-0000-0000-00000000000a';
+select 'bux after self-update attempt', bux from public.profiles where id='00000000-0000-0000-0000-00000000000a';
+insert into public.ledger(user_id, delta, reason) values ('00000000-0000-0000-0000-00000000000a', 5000, 'cheat');
+update public.mission_progress set step = 5;
+select 'missions after cheat', step from public.mission_progress;
+reset role;
