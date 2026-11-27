@@ -6,6 +6,7 @@ import { evalPoly } from "./near";
 import { emitRoof } from "./roof";
 import { massFeatures } from "./features/mass";
 import { hash01 } from "./util";
+import { emitVoidLining } from "./features/void";
 
 export function buildFarGeometry(c: Ctx, roof: RoofMesh | null, own: boolean): THREE.BufferGeometry {
   const { mb } = c;
@@ -29,6 +30,8 @@ export function buildFarGeometry(c: Ctx, roof: RoofMesh | null, own: boolean): T
     const us = [0];
     for (const p of [F.top, F.grd]) for (let i = 0; i < p.length; i += 2) if (p[i] > 1e-3 && p[i] < F.len - 1e-3) us.push(p[i]);
     if (has) { if (uL > 0.05) us.push(uL); if (uR < F.len - 0.05) us.push(uR); }
+    const holes = F.doors.filter((D) => D.hole);
+    for (const D of holes) us.push(D.a, D.b);
     us.push(F.len);
     us.sort((a, b) => a - b);
     for (let i = 0; i < us.length - 1; i++) {
@@ -54,10 +57,19 @@ export function buildFarGeometry(c: Ctx, roof: RoofMesh | null, own: boolean): T
         continue;
       }
       if (gt >= Math.min(ya1, yb1) - 0.1) mb.color(G!.col, 0.95);
+      const hole = holes.find((D) => mid > D.a && mid < D.b)?.hole;
+      if (hole) {
+        // void mouth: wall below the floor and above the soffit only
+        if (hole.y0 > Math.max(ya0, yb0) + 0.05) { const j0 = vtx(a, ya0), j1 = vtx(b, yb0), j2 = vtx(b, hole.y0), j3 = vtx(a, hole.y0); mb.quadI(FW, j0, j1, j2, j3); }
+        if (Math.min(ya1, yb1) > hole.y1 + 0.05) { const k0 = vtx(a, hole.y1), k1 = vtx(b, hole.y1), k2 = vtx(b, yb1), k3 = vtx(a, ya1); mb.quadI(FW, k0, k1, k2, k3); }
+        mb.color(F.wallC, 0.95);
+        continue;
+      }
       const i0 = vtx(a, ya0), i1 = vtx(b, yb0), i2 = vtx(b, yb1), i3 = vtx(a, ya1);
       mb.quadI(FW, i0, i1, i2, i3);
       mb.color(F.wallC, 0.95);
     }
+    for (const D of holes) if (D.hole!.first) { emitVoidLining(c, F, D); mb.frame(F.ax, 0, F.az, F.tx, F.tz); }
   }
   mb.noAO();
   if (!own) emitRoof(c, roof);

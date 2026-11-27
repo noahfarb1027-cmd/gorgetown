@@ -7,6 +7,7 @@ import { column, pediment, steps } from "./features/parts";
 import { RoofField, type Barrel } from "./roof";
 import type { TowerPlan } from "./features/mass";
 import { emitPassage, setEmitPanelHook } from "./features/passage";
+import { emitVoidLining } from "./features/void";
 
 export interface DoorInfo { x: number; y: number; z: number; nx: number; nz: number; main: boolean; width: number }
 /**
@@ -29,7 +30,9 @@ export function colBox(c: Ctx, u0: number, u1: number, d0: number, d1: number, y
 }
 export interface DoorPlan { u: number; main: boolean; type: NonNullable<BuildingStyle["entrance"]>["type"]; w: number; h: number; thr: number; a: number; b: number; bays: number[]; covered: boolean;
   /** Through-passage mouth (features/passage.ts): tunnel length, whether this is the entry mouth, far mouth floor. */
-  pass?: { len: number; first: boolean; thrB: number } }
+  pass?: { len: number; first: boolean; thrB: number };
+  /** Void mouth (features/void.ts): no wall between y0..y1; `inner` doors stand in the wall below the void. */
+  hole?: { y0: number; y1: number; len: number; first: boolean; inner: DoorPlan[] } }
 
 export interface Facade {
   i: number;
@@ -51,6 +54,8 @@ export interface Facade {
   cvx0: boolean; cvx1: boolean;
   /** Interior facade extracted from vertical roof-mesh faces / courtyard wall. */
   interior: boolean; hole: boolean;
+  /** Mansard over this wall (features/mansard.ts): the measured top it slopes up to, its height and top inset. */
+  mans?: { top: number[]; h: number; inset: number };
 }
 
 export interface Ctx {
@@ -61,6 +66,8 @@ export interface Ctx {
   barrel?: Barrel | null;
   /** Tall plinth = a ground storey in a different material (stucco over brick, Cor-Ten over concrete). */
   gs?: { top: number; bk: string; col: RGB } | null;
+  /** The measured roof mesh (LiDAR shell), when there is one. */
+  roof?: RoofMesh | null;
   /** Non-vertical roof surface lookup (orients vertical roof-mesh faces). */
   roofField?: RoofField | null;
   f0: number; rowY: number[]; n: number; fh: number;
@@ -627,8 +634,27 @@ export function planDoors(c: Ctx, entrances?: { x: number; z: number; main?: boo
   }
 }
 
-function emitDoor(c: Ctx, F: Facade, D: DoorPlan) {
+/** A void mouth: the ordinary wall (with any doors) below the void floor, nothing in the void, storeys above it. */
+function emitHole(c: Ctx, F: Facade, D: DoorPlan, k0: number) {
+  const { mb } = c, H = D.hole!;
+  if (H.y0 > minPoly(F.grd, D.a, D.b) + 0.05) {
+    const Fb: Facade = { ...F, top: [0, H.y0, F.len, H.y0], minTop: H.y0, maxTop: H.y0 };
+    emitRange(c, Fb, D.a, D.b, H.inner, k0);
+    mb.frame(F.ax, 0, F.az, F.tx, F.tz); mb.uvU = F.u0;
+  }
+  const colTop = minPoly(F.top, D.a, D.b);
+  let k = 0;
+  while (k < c.n + 40 && rowBot(c, k) < H.y1 - 0.01) k++;
+  const yk = rowBot(c, k);
+  mb.color(F.wallC);
+  if (c.n >= 1 && k <= c.n && yk + 1.9 < colTop) { strip(mb, F.wallB, D.a, D.b, H.y1, yk); emitPanel(c, F, D.a, D.b, D.bays, k, yk); }
+  else strip(mb, F.wallB, D.a, D.b, H.y1, F.top);
+  if (H.first) emitVoidLining(c, F, D);
+}
+
+function emitDoor(c: Ctx, F: Facade, D: DoorPlan, k0 = 0) {
   if (D.pass) { emitPassage(c, F, D); return; }
+  if (D.hole) { emitHole(c, F, D, k0); return; }
   const { mb, style } = c, W = F.wallB;
   const colTop = minPoly(F.top, D.a, D.b);
   const y1 = c.n >= 1 ? Math.min(Math.max(rowBot(c, 1), D.thr + D.h + 0.2), colTop) : colTop;
@@ -754,6 +780,22 @@ function emitDoor(c: Ctx, F: Facade, D: DoorPlan) {
   else { mb.color(F.wallC); strip(mb, W, D.a, D.b, y1, F.top); }
 }
 
+/** Panels and doors of facade F over [u0, u1] (doors sorted by u, all inside the range). */
+function emitRange(c: Ctx, F: Facade, u0: number, u1: number, doors: DoorPlan[], k0: number) {
+  const { mb } = c;
+  let u = u0;
+  for (const D of doors.slice().sort((a, b) => a.u - b.u)) {
+    emitPanel(c, F, u, D.a, F.bays.filter((q) => q > u && q < D.a), k0);
+    mb.frame(F.ax, 0, F.az, F.tx, F.tz); mb.uvU = F.u0;
+    groundSkin(c, F, true);
+    emitDoor(c, F, D, k0);
+    groundSkin(c, F, false);
+    mb.frame(F.ax, 0, F.az, F.tx, F.tz); mb.uvU = F.u0;
+    u = D.b;
+  }
+  emitPanel(c, F, u, u1, F.bays.filter((q) => q > u && q < u1), k0);
+}
+
 /** All walls with openings and doors. */
 export function emitWalls(c: Ctx) {
   const { mb } = c;
@@ -766,17 +808,7 @@ export function emitWalls(c: Ctx) {
     while (k0 < 200 && rowBot(c, k0) < F.maxG - 0.25) k0++;
     if (!F.interior && F.len <= 3) k0 = Math.max(k0, 0);
     if (c.n === 0) k0 = 0;
-    const ds = F.doors.slice().sort((a, b) => a.u - b.u);
-    let u = 0;
-    for (const D of ds) {
-      emitPanel(c, F, u, D.a, F.bays.filter((q) => q > u && q < D.a), k0);
-      mb.frame(F.ax, 0, F.az, F.tx, F.tz); mb.uvU = F.u0;
-      groundSkin(c, F, true);
-      emitDoor(c, F, D);
-      groundSkin(c, F, false);
-      u = D.b;
-    }
-    emitPanel(c, F, u, F.len, F.bays.filter((q) => q > u && q < F.len), k0);
+    emitRange(c, F, 0, F.len, F.doors, k0);
   }
   mb.noAO();
 }

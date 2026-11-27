@@ -6,6 +6,7 @@ import { flatRuns, roofYAt } from "../roof";
 import { angDiff, lin, pointInRing, sideBearing, type RGB } from "../util";
 import { glazing, offset, outline, spandrels, type Outline } from "../windows";
 import { extrasOf } from "../extras";
+import { emitMansard } from "./mansard";
 import { column, pediment, steps, type Order } from "./parts";
 
 type F<T extends Feature["type"]> = Extract<Feature, { type: T }>;
@@ -162,6 +163,22 @@ function clockFace(c: Ctx, r: number, y: number, d: number) {
   bar(Math.PI * 2 * (2 / 12), -r * 0.1, r * 0.82, r * 0.025);
 }
 
+/**
+ * Height of a tower's top (pyramid / spire / dome / cupola) on a shaft of width w. Loose spec key `shaft` (m above the
+ * footprint base) fixes the shaft top; a pointed top then rises from it to `h` (McGraw Tower: 38 m shaft, 13.5 m spire).
+ */
+function capH(f: F<"tower">, w: number): number {
+  const sh = (f as { shaft?: number }).shaft;
+  if (sh !== undefined && (f.top === "pyramid" || f.top === "spire")) return Math.max(w * 0.5, f.h - sh);
+  return f.top === "pyramid" ? w * 0.95 : f.top === "spire" ? Math.min(w * 2.2, f.h * 0.42) : f.top === "dome" ? w * 0.5 : f.top === "cupola" ? w * 0.85 : 0;
+}
+/** Shaft top of a non-own tower snapped to a LiDAR spike (or the spec `shaft`). */
+function towerShaftTop(c: Ctx, f: F<"tower">, lidarTop: number, topH: number): number {
+  const sh = (f as { shaft?: number }).shaft;
+  if (sh !== undefined) return Math.max(c.eave + 1.5, c.rec.base + sh);
+  return Math.max(c.eave + 1.5, f.top === "crenellated" ? lidarTop - 1.3 : f.top === "flat" ? lidarTop : lidarTop - topH);
+}
+
 export interface TowerPlan { cx: number; cz: number; lidarTop: number; Fa: Facade | null; u: number; rim: { wu: number; wv: number; top: number } | null }
 
 /**
@@ -226,19 +243,23 @@ export function planTower(c: Ctx, f: F<"tower">, skip: Uint8Array | null, roof: 
     if (pts.length >= 3) {
       let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
       for (const [a, b] of pts) { u0 = Math.min(u0, a); u1 = Math.max(u1, a); v0 = Math.min(v0, b); v1 = Math.max(v1, b); }
+      // a sliver of rim (the footprint only grazes the tower, the rest of it rises from the roof mesh) is not the
+      // tower's own walls: keep the modelled tower at spec width, but still cut the sliver down to the shaft top
+      const narrow = Math.min(u1 - u0, v1 - v0) < f.w * 0.6;
       if (u1 - u0 > 2 && v1 - v0 > 2) {
         const mu = (u0 + u1) / 2, mv = (v0 + v1) / 2;
-        cx += mu * bb.ax - mv * bb.az; cz += mu * bb.az + mv * bb.ax;
-        const w = Math.min(u1 - u0, v1 - v0);
-        const topH = f.top === "pyramid" ? w * 0.95 : f.top === "spire" ? Math.min(w * 2.2, f.h * 0.42) : f.top === "dome" ? w * 0.5 : f.top === "cupola" ? w * 0.85 : 0;
-        const top = Math.max(c.eave + 1.5, f.top === "crenellated" ? lidarTop - 1.3 : f.top === "flat" ? lidarTop : lidarTop - topH);
-        rim = { wu: u1 - u0, wv: v1 - v0, top };
+        if (!narrow) { cx += mu * bb.ax - mv * bb.az; cz += mu * bb.az + mv * bb.ax; }
+        const w = narrow ? f.w : Math.min(u1 - u0, v1 - v0);
+        const topH = capH(f, w);
+        const top = towerShaftTop(c, f, lidarTop, topH);
+        const box = narrow ? { wu: Math.max(f.w, u1 - u0) + 2 * Math.abs(mu), wv: Math.max(f.w, v1 - v0) + 2 * Math.abs(mv), top } : { wu: u1 - u0, wv: v1 - v0, top };
+        if (!narrow) rim = box;
         for (const F of c.fac) {
           if (F.interior) continue;
           for (let k = 0; k < F.top.length; k += 2) {
             const x = F.ax + F.tx * F.top[k], z = F.az + F.tz * F.top[k];
             const du = (x - cx) * bb.ax + (z - cz) * bb.az, dv = -(x - cx) * bb.az + (z - cz) * bb.ax;
-            if (Math.abs(du) <= rim.wu / 2 + 0.3 && Math.abs(dv) <= rim.wv / 2 + 0.3 && F.top[k + 1] > top) F.top[k + 1] = top;
+            if (Math.abs(du) <= box.wu / 2 + 0.3 && Math.abs(dv) <= box.wv / 2 + 0.3 && F.top[k + 1] > top) F.top[k + 1] = top;
           }
           const ys = F.top.filter((_, k) => k & 1);
           F.minTop = Math.min(...ys); F.maxTop = Math.max(...ys);
@@ -264,12 +285,14 @@ function tower(c: Ctx, f: F<"tower">, own: boolean, shape?: "round" | "octagonal
   }
   const w = Math.min(wu, wv);
   const pointed = f.top === "pyramid" || f.top === "spire";
-  let topH = f.top === "pyramid" ? w * 0.95 : f.top === "spire" ? Math.min(w * 2.2, f.h * 0.42) : f.top === "dome" ? w * 0.5 : f.top === "cupola" ? w * 0.85 : 0;
+  let topH = capH(f, w);
+  const shaft = (f as { shaft?: number }).shaft;
   let shaftTop = rec.base + Math.max(f.h, 4) - topH;
-  if (own) { shaftTop = rec.eave; if (pointed) topH = Math.min(Math.max(rec.base + f.h - shaftTop, w * 0.7), w * 2.4); }
+  if (own) { shaftTop = shaft !== undefined ? rec.base + shaft : rec.eave; if (pointed) topH = Math.min(Math.max(rec.base + f.h - shaftTop, w * 0.7), w * 2.4); }
   else {
     const lt = plan?.lidarTop ?? NaN;
     if (plan?.rim) shaftTop = plan.rim.top;
+    else if (shaft !== undefined) shaftTop = rec.base + shaft;
     else if (Number.isFinite(lt)) shaftTop = f.top === "crenellated" ? lt - 1.3 : f.top === "flat" ? lt - 0.2 : lt - topH;
     if (shaftTop < c.eave + 1.5) shaftTop = c.eave + Math.max(2.5, f.w * 0.5);
   }
@@ -747,6 +770,7 @@ export function massFeatures(c: Ctx, roof: RoofMesh | null, own: boolean) {
   for (let fi = 0; fi < feats.length; fi++) {
     const f = feats[fi] as Feature | { type: "turret"; where?: FeatureSide | [number, number]; w?: number; h?: number; top?: string };
     try {
+      if ((f as { type: string }).type === "mansard") { if (!own) emitMansard(c); continue; }
       if (f.type === "turret") { const t = f as { where?: FeatureSide | [number, number]; w?: number; h?: number; top?: string }; tower(c, { type: "tower", where: t.where ?? "N", w: t.w ?? 3.5, h: t.h ?? c.eave - c.rec.base + 5, top: (t.top as F<"tower">["top"]) ?? "spire" }, false, "round"); continue; }
       switch (f.type) {
         case "portico": portico(c, f); break;

@@ -8,15 +8,15 @@ const a = process.argv.slice(2);
 const opt = (k, d) => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : d; };
 const out = a[0] && !a[0].startsWith("--") ? a[0] : "/tmp/claude-0/qa/sheet.png";
 const base = opt("base", "http://localhost:5173"), hour = opt("hour", "14");
-// fac, label, camera (bearing camera sits at, elevation, distance, target height)
+// fac, label, camera (bearing camera sits at, elevation, distance, target height[, fov — narrow for telephoto photos])
 const VIEWS = [
-  ["2010T", "McGraw Tower", 60, 10, 95, 25], ["2010", "Uris Library", 250, 12, 70, 10], ["2013", "Goldwin Smith", 250, 10, 75, 10],
+  ["2010T", "McGraw Tower", 180, 2, 190, 30, 28], ["2010", "Uris Library", 250, 12, 70, 10], ["2013", "Goldwin Smith", 250, 10, 75, 10],
   ["2003", "McGraw Hall", 100, 10, 70, 10], ["2002", "Morrill Hall", 100, 10, 60, 10], ["2004", "Sibley Hall", 180, 12, 90, 12],
-  ["2020", "Willard Straight", 100, 10, 80, 10], ["2005", "Sage Chapel", 160, 10, 60, 10], ["2009", "Barnes Hall", 90, 10, 55, 10],
-  ["3002", "Sage Hall", 270, 10, 75, 12], ["1001", "Barton Hall", 300, 12, 120, 14], ["2047", "Olin Library", 120, 10, 80, 12],
+  ["2020", "Willard Straight", 95, 7, 72, 8], ["2005", "Sage Chapel", 160, 10, 60, 10], ["2009", "Barnes Hall", 90, 10, 55, 10],
+  ["3002", "Sage Hall", 85, 4, 55, 10], ["1001", "Barton Hall", 300, 12, 120, 14], ["2047", "Olin Library", 120, 10, 80, 12],
   ["1027", "Mann Library", 200, 10, 80, 10], ["2033A", "Statler Hotel", 200, 10, 90, 15], ["2087", "Uris Hall", 200, 10, 70, 10],
-  ["3009", "Balch Hall", 225, 12, 90, 10], ["3004T", "Baker Tower", 90, 12, 80, 15], ["2000", "Duffield Hall", 180, 10, 80, 12],
-  ["2086", "Johnson Museum", 270, 10, 90, 15], ["3003", "Risley Hall", 180, 10, 75, 10],
+  ["3009", "Balch Hall", 225, 12, 90, 10], ["3004T", "Baker Tower", 45, 3, 50, 12], ["2000", "Duffield Hall", 180, 10, 80, 12],
+  ["2086", "Johnson Museum", 140, 4, 70, 14], ["3003", "Risley Hall", 180, 10, 75, 10],
 ];
 (async () => {
   const only = opt("only", null)?.split(",");
@@ -26,10 +26,10 @@ const VIEWS = [
   const p = await b.newPage({ viewport: { width: 640, height: 400 } });
   p.on("pageerror", (e) => console.log("[pageerror]", e.message.slice(0, 200)));
   const files = [];
-  for (const [fac, label, az, el, dist, ty] of views) {
+  for (const [fac, label, az, el, dist, ty, fov] of views) {
     const f = `/tmp/claude-0/qa/views/${fac}.png`;
     try {
-      await p.goto(`${base}/dev/world.html?fac=${fac}&az=${az}&el=${el}&dist=${dist}&ty=${ty}&hour=${hour}&q=low&wx=clear`, { timeout: 120000 });
+      await p.goto(`${base}/dev/world.html?fac=${fac}&az=${az}&el=${el}&dist=${dist}&ty=${ty}${fov ? `&fov=${fov}` : ""}&hour=${hour}&q=low&wx=clear`, { timeout: 120000 });
       await p.waitForFunction(() => window.__ready, null, { timeout: 120000 });
       await p.waitForTimeout(5000);
       await p.screenshot({ path: f });

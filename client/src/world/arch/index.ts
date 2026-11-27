@@ -14,6 +14,8 @@ import { emitEdges, emitRoof, planBarrel, RoofField } from "./roof";
 import { facadeFeatures } from "./features/facade";
 import { gableFeatures, gableFeaturesBeforeWalls } from "./features/gable";
 import { planPassages } from "./features/passage";
+import { planVoids } from "./features/void";
+import { planMansard } from "./features/mansard";
 import { isTowerBuilding, massFeatures, planTower } from "./features/mass";
 import { buildFarGeometry } from "./far";
 import { hashStr, lin, pointInRing, ringArea, shiftHex } from "./util";
@@ -86,7 +88,7 @@ export function makeCtx(rec: BuildingRecord, roof: RoofMesh | null, style: Build
     wallB: "w:" + style.wall.material, wallC, trimC, accentC, roofC: lin(style.roof.color, "#6b6e73"), roofB: "r:" + style.roof.material,
     seed, lite: low, low, far, cx, cz, eave, doors: [], colliders: [], passages: [], perim: 0, area: Math.abs(ringArea(rec.ring)),
   };
-  if (roof && roof.indices.length) c.roofField = new RoofField(roof);
+  if (roof && roof.indices.length) { c.roof = roof; c.roofField = new RoofField(roof); }
   if (c.roofField) { const lr = liftRim(rec, c.roofField); if (lr) { c.rec = lr; c.eave = Math.max(c.eave, lr.eave); } }
   c.fac = buildFacades(c.rec, style);
   for (const F of c.fac) c.perim += F.len;
@@ -101,6 +103,7 @@ export function makeCtx(rec: BuildingRecord, roof: RoofMesh | null, style: Build
     upperBlock(c, roof, c.roofSkip, blk);
     c.ifac = [...blk, ...interiorFacades(c, roof, c.roofSkip)];
   } else c.barrel = planBarrel(c, null, null);
+  planMansard(c);
   layout(c);
   for (const F of c.ifac) layoutFacade(c, F);
   let wins = 0;
@@ -130,7 +133,7 @@ export async function createArch(opts: { renderer: THREE.WebGLRenderer; quality:
       const own = isTowerBuilding(c);
       if (rec.kind === "bridge") { emitRoof(c, roof); }
       else {
-        if (!own) { planPassages(c); planDoors(c, entrances); gableFeaturesBeforeWalls(c); emitWalls(c); gableFeatures(c); }
+        if (!own) { planPassages(c); planDoors(c, entrances); planVoids(c); gableFeaturesBeforeWalls(c); emitWalls(c); gableFeatures(c); }
         massFeatures(c, roof, own);
         if (!own) { facadeFeatures(c); emitRoof(c, roof); emitEdges(c); }
       }
@@ -149,7 +152,9 @@ export async function createArch(opts: { renderer: THREE.WebGLRenderer; quality:
     buildFar(rec, roof, style) {
       const c = makeCtx(rec, roof, style, true, true);
       if (c.fac.length < 2) return new THREE.BufferGeometry();
-      return buildFarGeometry(c, roof, isTowerBuilding(c));
+      const own = isTowerBuilding(c);
+      if (!own && rec.kind !== "bridge") planVoids(c);
+      return buildFarGeometry(c, roof, own);
     },
     dispose(b) {
       b.group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); });

@@ -20,7 +20,7 @@ import { outline, spandrels } from "../windows";
 type PassageSpec = { type: "passage"; side?: FeatureSide; at?: [number, number]; w?: number; h?: number; arch?: "pointed" | "round" | "flat" };
 
 /** Where a ray from (x, z) along (dx, dz) first crosses a facade other than `skip`. */
-function cast(c: Ctx, x: number, z: number, dx: number, dz: number, skip: Facade): { F: Facade; u: number; t: number } | null {
+export function cast(c: Ctx, x: number, z: number, dx: number, dz: number, skip: Facade): { F: Facade; u: number; t: number } | null {
   let best: { F: Facade; u: number; t: number } | null = null;
   for (const F of c.fac) {
     if (F === skip) continue;
