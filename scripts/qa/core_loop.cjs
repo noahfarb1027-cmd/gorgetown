@@ -24,7 +24,8 @@ const out = "/tmp/claude-0/qa"; require("fs").mkdirSync(out, { recursive: true }
   // plaque prompt
   const pl = await p.evaluate(async () => (await fetch("/campus/collectibles.json").then((r) => r.json())).plaques[0]);
   await p.evaluate((q) => window.__gt.tp(q.x + 0.5, q.z), pl);
-  await p.waitForTimeout(4000);
+  // poll (the prompt label animates in): up to 10 s
+  await p.waitForFunction(() => /plaque/i.test(document.querySelector(".gt-prompt, [class*=prompt]")?.textContent ?? ""), null, { timeout: 10000 }).catch(() => {});
   const prompt = await p.evaluate(() => document.querySelector(".gt-prompt, [class*=prompt]")?.textContent ?? "");
   ok(`plaque prompt ("${prompt.trim().slice(0, 40)}")`, /plaque/i.test(prompt));
   await p.screenshot({ path: out + "/core_plaque.png" });
