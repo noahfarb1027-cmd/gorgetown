@@ -120,7 +120,7 @@ export async function runHarness(act: Activity) {
     }
     pipe.render(run.scene, run.camera, dt);
     frames++; acc += dt;
-    if (frames === 2) { (window as any).__ready = true; const r = document.createElement("i"); r.id = "ready"; document.body.appendChild(r); }
+    if (frames === 2) { (window as any).__ready = true; const r = document.createElement("div"); r.id = "ready"; r.style.cssText = "position:fixed;right:0;top:0;width:1px;height:1px"; document.body.appendChild(r); }
     if (frames % 20 === 0) {
       const r = renderer.info.render;
       info.textContent = `${act.key} seed ${seed} · ${(frames / acc).toFixed(0)} fps · tris ${(r.triangles / 1000).toFixed(0)}k · calls ${r.calls}${world ? " · world" : ""}`;

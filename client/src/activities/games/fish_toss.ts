@@ -13,7 +13,7 @@ const fishToss: Activity = {
   headline: "The Harvard Game. You Brought a Fish.",
   dek: "Lynah's student section has a famous pre-game tradition against Harvard. Throw on the chant's beat and land your (rubber) fish in the circles.",
   controls: [{ key: "Space / tap", does: "Throw on the beat" }, { key: "← → / drag", does: "Aim" }],
-  venue: { hotspot: "fishtoss", fac: "2613" },
+  venue: { hotspot: "fishtoss", fac: "2613", marker: { x: 488, z: 148, label: "Fish Toss" } },
   units: "points",
   higherIsBetter: true,
   minDurationMs: 25000,

@@ -8,7 +8,7 @@ import * as THREE from "three";
 import type { Activity, ActivityContext, ActivityInput, ActivityRun } from "../types";
 import { Avatar } from "../../avatar";
 import {
-  makeStage, getRoads, isSnowy, Ped, hudRoot, el, pop, horn, clamp, damp, wrapAngle, segDist, paint, merge, roundedBox, ribbon, fmtTime,
+  makeStage, getRoads, isSnowy, Ped, hudRoot, el, pop, holdable, horn, clamp, damp, wrapAngle, segDist, paint, merge, roundedBox, ribbon, fmtTime,
   type Stage, type Road,
 } from "./slope_sprint/common";
 
@@ -52,7 +52,7 @@ function busMesh() {
   const L = 12, W = 2.55, H = 3.05;
   const white = "#f3f4f2", blue = "#1f5fae", glass = "#1d2733", black = "#1a1a1c";
   const parts: THREE.BufferGeometry[] = [];
-  const body = roundedBox(W, H - 0.45, L, 0.18); body.translate(0, 0.45 + (H - 0.45) / 2, 0); parts.push(paint(body, white));
+  const body = roundedBox(W - 0.36, H - 0.45 - 0.36, L, 0.18); body.translate(0, 0.45 + (H - 0.45) / 2, 0); parts.push(paint(body, white));
   const skirt = new THREE.BoxGeometry(W + 0.02, 0.55, L - 0.3); skirt.translate(0, 0.72, 0); parts.push(paint(skirt, blue));
   const roof = new THREE.BoxGeometry(W - 0.5, 0.25, L * 0.55); roof.translate(0, H + 0.1, 0.6); parts.push(paint(roof, "#d9dcdf"));
   for (const sx of [-1, 1]) {
@@ -151,7 +151,7 @@ const activity: Activity = {
     const nearest = (x: number, z: number) => {
       let best = { over: 1e9, px: x, pz: z, lim: 0 };
       for (const s of segs) {
-        const r = segDist(x, z, s.ax, s.az, s.bx, s.bz), lim = s.hw + (s.foot ? 1.4 : 0.3);
+        const r = segDist(x, z, s.ax, s.az, s.bx, s.bz), lim = s.hw + (s.foot ? 2.0 : 0.3);
         if (r.d - lim < best.over) best = { over: r.d - lim, px: r.px, pz: r.pz, lim };
       }
       return best;
@@ -253,6 +253,9 @@ const activity: Activity = {
     const hint = el("div", "og-hint", ui, "Cross College Ave at a crosswalk — jaywalking costs 3 s");
     setTimeout(() => (hint.style.opacity = "0"), 5000);
     const banner = el("div", "og-banner", ui, ""); banner.style.transition = "opacity .4s";
+    const leftBtn = ctx.input.touch ? holdable(ctx.button("left", "◀")) : null;
+    const waitBtn = ctx.input.touch ? holdable(ctx.button("wait", "WAIT")) : null;
+    const rightBtn = ctx.input.touch ? holdable(ctx.button("right", "▶")) : null;
 
     let t = 0, penalty = 0, jayCount = 0, coffeeCount = 0, bumps = 0, endT = -1, lastTick = -1, arrivedSaid = false, doorsSaid = false;
     const camPos = new THREE.Vector3(pl.x, pl.y + 4, pl.z + 8), camLook = new THREE.Vector3(pl.x, pl.y + 1, pl.z - 8);
@@ -280,8 +283,8 @@ const activity: Activity = {
 
         // ── player ──
         if (!pl.done) {
-          const steer = clamp(inp.stick.x, -1, 1);
-          const stop = inp.stick.y < -0.4;
+          const steer = clamp(inp.stick.x + (rightBtn?.held ? 1 : 0) - (leftBtn?.held ? 1 : 0), -1, 1);
+          const stop = inp.stick.y < -0.4 || !!waitBtn?.held;
           pl.yaw += steer * 2.5 * dt;
           if (pl.stun > 0) pl.stun -= dt;
           if (pl.boost > 0) pl.boost -= dt;
@@ -387,6 +390,7 @@ const activity: Activity = {
         // coffee spin
         for (const c of coffees) if (!c.taken) { c.m.rotation.y += dt * 2; c.m.position.y = floor(c.x, c.z) + 0.55 + Math.sin(t * 3 + c.x) * 0.12; }
         (ring.material as THREE.MeshBasicMaterial).opacity = 0.45 + 0.3 * Math.sin(t * 5);
+        (beacon.material as THREE.MeshBasicMaterial).opacity = 0.18 * clamp((Math.hypot(pl.x - STOP.x, pl.z - STOP.z) - 8) / 25, 0, 1);
 
         // ── HUD ──
         const left = Math.max(0, T_LEAVE - te);
@@ -416,7 +420,7 @@ const activity: Activity = {
       dispose() { for (const q of peds) q.p.dispose(); stage.dispose(); },
       __bot(input) {
         const st = (run as any).__bs ?? ((run as any).__bs = { i: 0 });
-        const WP: [number, number][] = [[-106.5, 570], [-107.5, 540], [-108.2, 510], [-106, 488], [-103, 471], [-106.5, 432], [-109, 408], [-111, 397], [-122.5, 391.5], [-124.6, 377], [-120.5, 347], [-109.6, 318.5], [-103, 290], [-100.4, 251], [-99.2, 212], [-104, 203.6], [STOP.x, STOP.z]];
+        const WP: [number, number][] = [[-106.6, 570], [-107.6, 530], [-108, 510], [-109.8, 499.8], [-108.8, 488.5], [-105.6, 477.1], [-102.6, 470.8], [-102.8, 467.3], [-102, 455.9], [-102.7, 447.5], [-106.7, 420.6], [-108.8, 410.9], [-110.5, 396.1], [-123, 391.3], [-125.2, 384], [-125, 373.8], [-124, 366.7], [-120, 347.1], [-109.4, 318.7], [-105.8, 304.9], [-102.8, 290.1], [-101.1, 273.1], [-100, 251.5], [-98.8, 209.3], [-101.2, 204.5], [STOP.x, STOP.z]];
         let [wx, wz] = WP[Math.min(st.i, WP.length - 1)];
         if (Math.hypot(wx - pl.x, wz - pl.z) < 2.5 && st.i < WP.length - 1) st.i++;
         for (const q of peds) { const ax = q.x - pl.x, az = q.z - pl.z, fwd = ax * Math.cos(pl.yaw) + az * Math.sin(pl.yaw), lat = -ax * Math.sin(pl.yaw) + az * Math.cos(pl.yaw); if (fwd > 0 && fwd < 4 && Math.abs(lat) < 1) { wx += -Math.sin(pl.yaw) * (lat > 0 ? -1.5 : 1.5); wz += Math.cos(pl.yaw) * (lat > 0 ? -1.5 : 1.5); } }

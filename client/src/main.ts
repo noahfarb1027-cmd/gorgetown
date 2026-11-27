@@ -142,11 +142,14 @@ async function boot() {
   const wx = world.env.weather;
   if (wx) hud.setWeather(`${Math.round(wx.tempC * 9 / 5 + 32)}°F · ${wx.label}`);
   // ── activities ──
+  // today's real Morrison Dining menu via the /api/menu proxy (deploy-time Vercel function); activities fall back if absent
+  let todayMenu: string[] | null = null;
+  fetch("/api/menu?hall=morrison").then((r) => (r.ok ? r.json() : null)).then((j) => { const it = (j?.items ?? []).map((i: { item: string }) => i.item); if (it.length) todayMenu = it; }).catch(() => {});
   let lastOutcome: { payout: number; preview: boolean } | null = null;
   const actTitles = new Map<string, string>();
   const runner = createRunner({
     renderer, quality, look: () => world.look,
-    data: () => { const w = world.env.weather; return w ? { windMs: w.windMs, windDir: w.windDir, tempC: w.tempC, snowing: !!(w as { snowing?: boolean }).snowing } : {}; },
+    data: () => { const w = world.env.weather; const d = w ? { windMs: w.windMs, windDir: w.windDir, tempC: w.tempC, snowing: !!(w as { snowing?: boolean }).snowing } : {}; return todayMenu ? { ...d, menu: todayMenu } : d; },
     worldStage: { scene, terrainHeight: (x, z) => world.terrain.heightAt(x, z), floorAt: (x, z, y) => world.floorAt(x, z, y) },
     render: (s, c, dt) => pipe.render(s, c, dt),
     name: session.name, referral: session.profile?.referral_code ?? null,

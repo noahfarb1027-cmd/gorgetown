@@ -162,7 +162,7 @@ const activity: Activity = {
     // ── per-run course ──
     const gateMat = [new THREE.MeshStandardMaterial({ color: "#c8231f", roughness: 0.6, side: THREE.DoubleSide }), new THREE.MeshStandardMaterial({ color: "#2459b3", roughness: 0.6, side: THREE.DoubleSide })];
     const poleMat = new THREE.MeshStandardMaterial({ color: "#f2f0ea", roughness: 0.5 });
-    const rampMat = new THREE.MeshLambertMaterial({ color: "#f6f9fc" });
+    const rampMat = new THREE.MeshLambertMaterial({ color: "#d9e6f2" });
     let gates: Gate[] = [], ramps: Ramp[] = [];
     const course = new THREE.Group(); root.add(course);
     const buildCourse = (n: number) => {
@@ -172,7 +172,7 @@ const activity: Activity = {
       let side = R() < 0.5 ? -1 : 1;
       for (let i = 0; i < nG; i++) {
         const x = XTOP - 22 - i * ((XTOP - XFIN - 40) / (nG - 1)) + (R() - 0.5) * 4;
-        let z = ZC + side * (3.5 + R() * 4 + n) + (R() - 0.5) * 6; side = -side;
+        let z = ZC + side * (3 + R() * 3 + n * 0.8) + (R() - 0.5) * 4; side = -side;
         z = clamp(z, ZMIN + 6, ZMAX - 6);
         // keep gates clear of trees
         for (const tr of trees) if (Math.abs(tr.x - x) < 3 && Math.abs(tr.z - z) < 4.5) z += tr.z > z ? -5 : 5;
@@ -191,8 +191,9 @@ const activity: Activity = {
       const rx = [-176 - R() * 8, -228 - R() * 14];
       for (const x of rx) {
         // put the kicker between the neighbouring gates
-        const near = gates.reduce((a, g) => (Math.abs(g.x - x) < Math.abs(a.x - x) ? g : a), gates[0]);
-        let z = clamp(near.z + (R() - 0.5) * 4, ZMIN + 6, ZMAX - 6);
+        const up = [...gates].reverse().find((g) => g.x > x) ?? gates[0], dn = gates.find((g) => g.x < x) ?? gates[gates.length - 1];
+        const f = up === dn ? 0 : (up.x - x) / (up.x - dn.x);
+        let z = clamp(up.z + (dn.z - up.z) * f, ZMIN + 6, ZMAX - 6);
         for (const tr of trees) if (Math.abs(tr.x - x) < 6 && Math.abs(tr.z - z) < 4) z += tr.z > z ? -5 : 5;
         const r = { x, z, len: 3.6, w: 4.2, h: 1.05 };
         const mesh = rampMesh(r, floor, rampMat); course.add(mesh);
@@ -262,7 +263,7 @@ const activity: Activity = {
     // snow spray (1 draw call)
     const NS = 160, sprayPos = new Float32Array(NS * 3), sprayVel = new Float32Array(NS * 3), sprayLife = new Float32Array(NS);
     const sprayG = new THREE.BufferGeometry(); sprayG.setAttribute("position", new THREE.BufferAttribute(sprayPos, 3));
-    const spray = new THREE.Points(sprayG, new THREE.PointsMaterial({ color: "#ffffff", size: 0.22, map: softDot(), transparent: true, opacity: 0.9, depthWrite: false }));
+    const spray = new THREE.Points(sprayG, new THREE.PointsMaterial({ color: "#ffffff", size: 0.14, map: softDot(), transparent: true, opacity: 0.9, depthWrite: false }));
     spray.frustumCulled = false; root.add(spray);
     let sprayI = 0;
     const emit = (n: number, x: number, y: number, z: number, vx: number, vz: number) => {
@@ -300,7 +301,7 @@ const activity: Activity = {
             s.vx = damp(s.vx, 0, 2, dt); s.vz = damp(s.vz, 0, 2, dt);
             if (s.crash <= 0 && phase === "go") { const fx = Math.cos(s.yaw), fz = Math.sin(s.yaw); s.vx = fx * 3; s.vz = fz * 3; }
           } else if (!s.air) {
-            s.yaw += steer * (1.9 - Math.min(0.9, sp * 0.04)) * dt;
+            s.yaw += steer * (2.2 - Math.min(0.8, sp * 0.035)) * dt;
             const e = 0.8;
             const gx = (floor(s.x + e, s.z) - floor(s.x - e, s.z)) / (2 * e), gz = (floor(s.x, s.z + e) - floor(s.x, s.z - e)) / (2 * e);
             const k = G * 0.68 / Math.sqrt(1 + gx * gx + gz * gz);
@@ -428,7 +429,8 @@ const activity: Activity = {
         const next = gates.find((g) => !g.done && g.x < s.x - 1);
         let tz = next ? next.z : ZC, tx = next ? next.x : XFIN;
         const ramp = ramps.find((r) => r.x < s.x - 2 && r.x > s.x - 22);
-        if (ramp && (!next || ramp.x > next.x)) { tz = ramp.z; tx = ramp.x; }
+        if (ramp && (!next || ramp.x > next.x) && Math.abs(ramp.z - s.z) < 5) { tz = ramp.z; tx = ramp.x; }
+        else if (next) { const lead = clamp((s.x - next.x) / 25, 0, 1); tz = next.z + (next.z - s.z) * 0.15 * lead; }
         for (const tr of trees) { const ax = s.x - tr.x, az = tr.z - s.z; if (ax > 0 && ax < 10 && Math.abs(az) < 1.6) tz += az > 0 ? -3 : 3; }
         const want = Math.atan2(tz - s.z, tx - s.x);
         input.stick.x = clamp(wrapAngle(want - s.yaw) * 2.2, -1, 1);
