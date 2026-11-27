@@ -2,6 +2,11 @@ import * as THREE from "three";
 import type { BuildingRecord, BuildingStyle, BuildingsFile, PlaceFacts, RoofMesh, WorldLook } from "./types";
 import type { Terrain } from "./terrain";
 import { SHADOW_LAYER } from "./layers";
+import { isBespokeShell } from "./venues/bespoke"; // venues/: bespoke models replace these shells
+import { SolidMap } from "./solid";
+import { NearWorker, type NearResult } from "./nearworker";
+import type { NearData } from "./arch/core";
+export { SolidMap } from "./solid";
 
 // The architecture system is built by a separate workstream; load it if present.
 interface DoorInfo { x: number; y: number; z: number; nx: number; nz: number; main: boolean; width: number }
@@ -94,92 +99,6 @@ function obbOverlap(a: Surface, b: Surface): boolean {
   return true;
 }
 
-/**
- * What the player can't walk through, read off the near building's own rendered meshes: every steep triangle is
- * scanned into 0.2 m columns, each holding the centroid of the surface in it and a 0.1 m-slice bitmask of the
- * heights it covers (12.8 m above the building's lowest grade). Collision then matches what is drawn — bay windows,
- * apses, porches, cheek walls, balustrades, railings, terrace walls — without each feature declaring a collider.
- */
-export class SolidMap {
-  static readonly C = 0.2; static readonly SL = 0.1; static readonly W = 4;
-  private idx = new Map<number, number>();
-  sx: number[] = []; sz: number[] = []; sn: number[] = []; bits: number[] = [];
-  minX = Infinity; minZ = Infinity; maxX = -Infinity; maxZ = -Infinity;
-  constructor(public base: number) {}
-  static key(i: number, j: number) { return (i + 32768) * 65536 + (j + 32768); }
-  cellAt(i: number, j: number) { return this.idx.get(SolidMap.key(i, j)); }
-  get size() { return this.sn.length; }
-  mark(x: number, z: number, y0: number, y1: number) {
-    const i = Math.floor(x / SolidMap.C), j = Math.floor(z / SolidMap.C), k = SolidMap.key(i, j);
-    let c = this.idx.get(k);
-    if (c === undefined) { c = this.sn.length; this.idx.set(k, c); this.sx.push(0); this.sz.push(0); this.sn.push(0); this.bits.push(0, 0, 0, 0); }
-    this.sx[c] += x; this.sz[c] += z; this.sn[c]++;
-    const a = Math.max(0, Math.floor((y0 - this.base) / SolidMap.SL)), b = Math.min(127, Math.floor((y1 - this.base) / SolidMap.SL));
-    for (let s = a; s <= b; s++) this.bits[c * 4 + (s >> 5)] |= 1 << (s & 31);
-    if (x < this.minX) this.minX = x; if (x > this.maxX) this.maxX = x; if (z < this.minZ) this.minZ = z; if (z > this.maxZ) this.maxZ = z;
-  }
-  /** Does cell c have geometry anywhere in [ya, yb]? */
-  hits(c: number, ya: number, yb: number): boolean {
-    const a = Math.max(0, Math.floor((ya - this.base) / SolidMap.SL)), b = Math.min(127, Math.floor((yb - this.base) / SolidMap.SL));
-    if (a > b) return false;
-    for (let w = a >> 5; w <= b >> 5; w++) {
-      const lo = w === a >> 5 ? a & 31 : 0, hi = w === b >> 5 ? b & 31 : 31;
-      const m = hi === 31 ? (~0 << lo) : ((1 << (hi + 1)) - 1) & (~0 << lo);
-      if (this.bits[c * 4 + w] & m) return true;
-    }
-    return false;
-  }
-
-  static fromGroup(group: THREE.Object3D, base: number, yMax: number): SolidMap {
-    const it = SolidMap.build(group, base, yMax);
-    for (;;) { const r = it.next(); if (r.done) return r.value; }
-  }
-
-  /** fromGroup in slices: yields every few hundred triangles so the caller can stop at its frame budget. */
-  static *build(group: THREE.Object3D, base: number, yMax: number): Generator<void, SolidMap, void> {
-    const m = new SolidMap(base), top = Math.min(yMax, base + 12.8);
-    const A = new THREE.Vector3(), B = new THREE.Vector3(), Cv = new THREE.Vector3(), N = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
-    const P = [A, B, Cv];
-    group.updateMatrixWorld(true);
-    const meshes: THREE.Mesh[] = [];
-    group.traverse((o) => { const mesh = o as THREE.Mesh; if (mesh.isMesh && mesh.name !== "shadow" && mesh.name !== "shadow-far" && mesh.visible && mesh.geometry.attributes.position) meshes.push(mesh); });
-    const I4 = new THREE.Matrix4();
-    for (const mesh of meshes) {
-      const pos = mesh.geometry.attributes.position as THREE.BufferAttribute;
-      const ix = mesh.geometry.index, n = ix ? ix.count : pos.count, mw = mesh.matrixWorld, ident = mw.equals(I4);
-      for (let t = 0; t + 2 < n; t += 3) {
-        if (t % 600 === 597) yield;
-        for (let k = 0; k < 3; k++) { const v = ix ? ix.getX(t + k) : t + k; P[k].fromBufferAttribute(pos, v); if (!ident) P[k].applyMatrix4(mw); }
-        const ylo = Math.min(A.y, B.y, Cv.y), yhi = Math.max(A.y, B.y, Cv.y);
-        if (yhi < base || ylo > top || yhi - ylo < 0.02) continue;
-        e1.subVectors(B, A); e2.subVectors(Cv, A); N.crossVectors(e1, e2);
-        const L = N.length(); if (L < 1e-8) continue;
-        if (Math.abs(N.y) / L > 0.6) continue; // flat-ish: floors, treads, roofs, soffits
-        // horizontal tangent of the plane; parametrise the triangle by s along it and y
-        let hx = -N.z, hz = N.x; const hl = Math.hypot(hx, hz); hx /= hl; hz /= hl;
-        const s = P.map((p) => p.x * hx + p.z * hz);
-        const s0 = Math.min(s[0], s[1], s[2]), s1 = Math.max(s[0], s[1], s[2]);
-        const ns = Math.max(1, Math.ceil((s1 - s0) / 0.08));
-        for (let q = 0; q <= ns; q++) {
-          const sq = s0 + ((s1 - s0) * q) / ns;
-          // vertical extent of the triangle along s = sq (edges crossing it)
-          let lo = Infinity, hi = -Infinity, xs = 0, zs = 0, nh = 0;
-          for (let k = 0; k < 3; k++) {
-            const a = P[k], b = P[(k + 1) % 3], sa = s[k], sb = s[(k + 1) % 3];
-            if ((sq < Math.min(sa, sb) - 1e-6) || (sq > Math.max(sa, sb) + 1e-6)) continue;
-            const f = Math.abs(sb - sa) < 1e-6 ? 0.5 : (sq - sa) / (sb - sa);
-            const y = a.y + (b.y - a.y) * f; lo = Math.min(lo, y); hi = Math.max(hi, y);
-            xs += a.x + (b.x - a.x) * f; zs += a.z + (b.z - a.z) * f; nh++;
-            if (Math.abs(sb - sa) < 1e-6) { lo = Math.min(lo, a.y, b.y); hi = Math.max(hi, a.y, b.y); }
-          }
-          if (!nh || hi < base || lo > top) continue;
-          m.mark(xs / nh, zs / nh, lo, hi);
-        }
-      }
-    }
-    return m;
-  }
-}
 /** Inside one of the building's walkable through-passages (arch tunnels): its footprint walls are open there. */
 function inPassage(b: { near: NearBuilding | null }, x: number, z: number, y: number): boolean {
   for (const p of b.near?.passages ?? []) {
@@ -193,6 +112,7 @@ interface ArchSystem {
   resolveStyle(rec: BuildingRecord, authored?: Partial<BuildingStyle> | null): BuildingStyle;
   buildNear(rec: BuildingRecord, roof: RoofMesh | null, style: BuildingStyle, entrances?: { x: number; z: number; main?: boolean }[]): NearBuilding;
   buildFar(rec: BuildingRecord, roof: RoofMesh | null, style: BuildingStyle): THREE.BufferGeometry;
+  assemble?(d: NearData, spheres?: ArrayLike<number>): NearBuilding;
   farMaterial: THREE.Material;
   setLook(look: WorldLook): void;
   dispose(b: NearBuilding): void;
@@ -231,8 +151,12 @@ const TOUCH = 40;
 const PAD = 12;
 /** Build a near building's mesh-derived solid map once the player is this close to its footprint. */
 const SOLID_AT = 70;
-/** Per-frame budget for solid-map slices (ms). */
-const SOLID_MS = 4;
+/** Per-frame budget for solid-map slices (ms; only for maps the near-build worker didn't make). */
+const SOLID_MS = 3;
+/** Per-frame budget for assembling worker-built near buildings (ms). */
+const NEAR_MS = 3;
+/** Furthest the streaming looks ahead along the player's movement (m; < nearOut − nearIn). */
+const LEAD_MAX = 25;
 /** Near-detail streaming radii (metres beyond a footprint's bounding circle). */
 const NEAR = { high: [150, 200], low: [120, 150] } as const;
 const shadowOnlyMat = new THREE.MeshBasicMaterial({ colorWrite: false });
@@ -297,6 +221,7 @@ export class Buildings {
   byFac = new Map<string, Building[]>();
   arch: ArchSystem | null = null;
   private grid = new Map<string, number[]>();
+  private gridB = new Map<number, Building[]>();
   private readonly G = 24;
   private pos: Float32Array | null = null;
   private idx: Uint32Array | null = null;
@@ -364,6 +289,7 @@ export class Buildings {
         solid: rec.kind !== "bridge" && rec.kind !== "underground", walkTop: walk,
         near: null, farCell: null, farStart: 0, farCount: 0, farHidden: false, shadow: null, entrances: [], doors: [],
       };
+      if (isBespokeShell(rec.fac)) { b.style = null; b.solid = false; } // venues/: drawn + collided by the bespoke model
       this.list.push(b);
       if (rec.fac) { const a = this.byFac.get(rec.fac) ?? []; a.push(b); this.byFac.set(rec.fac, a); }
       let minX = Infinity, minZ = Infinity, maxX = -Infinity, maxZ = -Infinity;
@@ -410,7 +336,12 @@ export class Buildings {
   inPassage(b: Building, x: number, z: number, y: number) { return inPassage(b, x, z, y); }
 
   private near2d(x: number, z: number): Building[] {
-    return (this.grid.get(Math.floor(x / this.G) + "," + Math.floor(z / this.G)) ?? []).map((i) => this.list[i]);
+    // hot (every collision substep, floor probe and camera clip): cached per cell, numeric key, no allocation.
+    // Callers only read the array.
+    const gx = Math.floor(x / this.G), gz = Math.floor(z / this.G), k = (gx + 32768) * 65536 + (gz + 32768);
+    let a = this.gridB.get(k);
+    if (!a) { a = (this.grid.get(gx + "," + gz) ?? []).map((i) => this.list[i]); this.gridB.set(k, a); }
+    return a;
   }
 
   // ── far LOD: one merged mesh per cell ──
@@ -435,7 +366,7 @@ export class Buildings {
       const owners: Building[] = [];
       for (const b of bs) {
         done++;
-        if (b.rec.kind === "bridge") continue; // drawn by Bridges
+        if (b.rec.kind === "bridge" || isBespokeShell(b.rec.fac)) continue; // drawn by Bridges / venues/
         let g: THREE.BufferGeometry | null = null;
         try { g = this.arch && b.style ? this.arch.buildFar(b.rec, this.roofOf(b.rec), b.style) : this.fallbackGeo(b); }
         catch (e) { console.warn("buildFar", b.rec.id, e); g = this.fallbackGeo(b); }
@@ -587,6 +518,15 @@ export class Buildings {
   /** Stream near-detail buildings around the player. */
   update(px: number, pz: number, dt: number) {
     if (!this.arch) return;
+    // movement lead for prefetch: where the player will be in ~1.5 s (bounded so a prefetched building is never
+    // already past nearOut, which would drop and requeue it)
+    if (dt > 0 && dt < 0.5) {
+      const k = Math.min(1, dt * 4);
+      this.vel.x += ((px - this.lastPos.x) / dt - this.vel.x) * k; this.vel.z += ((pz - this.lastPos.z) / dt - this.vel.z) * k;
+    }
+    this.lastPos.x = px; this.lastPos.z = pz;
+    const vl = Math.hypot(this.vel.x, this.vel.z), lead = vl > 40 ? 0 : Math.min(LEAD_MAX, vl * 1.5) / (vl || 1);
+    const lx = px + this.vel.x * lead, lz = pz + this.vel.z * lead;
     if (Math.hypot(px - this.lastScan.x, pz - this.lastScan.z) > 15) this.scanT = 0; // moved fast / teleported: rescan now
     if ((this.scanT -= dt) <= 0) {
       this.lastScan.x = px; this.lastScan.z = pz;
@@ -594,7 +534,7 @@ export class Buildings {
       for (const b of this.list) {
         if (!b.style || b.rec.kind === "bridge") continue;
         const d = Math.hypot(b.cx - px, b.cz - pz) - b.radius;
-        if (!b.near && d < this.nearIn && !this.queue.includes(b)) this.queue.push(b);
+        if (!b.near && Math.min(d, Math.hypot(b.cx - lx, b.cz - lz) - b.radius) < this.nearIn && !this.queue.includes(b)) this.queue.push(b);
         else if (b.near && d > this.nearOut) this.dropNear(b);
       }
       this.queue.sort((a, c) => Math.hypot(a.cx - px, a.cz - pz) - a.radius - (Math.hypot(c.cx - px, c.cz - pz) - c.radius));
@@ -602,23 +542,31 @@ export class Buildings {
     // Collision must not depend on LOD: whatever the player could reach this second is built now, whatever the budget
     // (a teleport or a 16 m/s sprint must never meet a building without its feature colliders and walkable steps).
     if (this.queue.length) this.queue.sort((a, c) => Math.hypot(a.cx - px, a.cz - pz) - a.radius - (Math.hypot(c.cx - px, c.cz - pz) - c.radius));
-    const t0 = performance.now();
-    while (this.queue.length && (performance.now() - t0 < 10 || Math.hypot(this.queue[0].cx - px, this.queue[0].cz - pz) - this.queue[0].radius < TOUCH)) {
+    const t0 = performance.now(), nw = this.syncNear ? null : this.nearWorker();
+    const dist = (b: Building) => Math.hypot(b.cx - px, b.cz - pz) - b.radius;
+    if (nw) {
+      // the generator runs in the worker; here only the mesh assembly (≤ NEAR_MS a frame), except that anything
+      // within TOUCH is finished now (on this thread if its worker result is late)
+      while (this.queue.length && dist(this.queue[0]) < TOUCH) { const b = this.queue.shift()!; if (b.near) continue; const r = nw.take(b); if (!r) nw.cancel(b); this.makeNear(b, r); }
+      for (let i = 0; i < this.queue.length && performance.now() - t0 < NEAR_MS;) {
+        const b = this.queue[i];
+        if (b.near || dist(b) > this.nearOut) { this.queue.splice(i, 1); nw.cancel(b); continue; }
+        const r = nw.take(b);
+        if (r) { this.queue.splice(i, 1); this.makeNear(b, r); } else i++;
+      }
+      // keep the worker busy, the building nearest the lead point first
+      while (nw.inFlight < 2) {
+        let best: Building | null = null, bd = Infinity;
+        for (const b of this.queue) if (!nw.has(b)) { const d = Math.hypot(b.cx - lx, b.cz - lz) - b.radius; if (d < bd) { bd = d; best = b; } }
+        if (!best) break;
+        const g = best.rec.grade?.length ? Math.min(...best.rec.grade) : best.rec.base;
+        nw.request(best, best.rec, this.roofOf(best.rec), best.style!, best.entrances, best.solid ? { base: Math.min(g, best.rec.base) - 1, top: best.rec.top } : undefined);
+      }
+    } else while (this.queue.length && (performance.now() - t0 < 10 || dist(this.queue[0]) < TOUCH)) {
       const b = this.queue.shift()!;
       if (b.near) continue;
-      if (Math.hypot(b.cx - px, b.cz - pz) - b.radius > this.nearOut) continue;
-      try {
-        b.near = this.arch.buildNear(b.rec, this.roofOf(b.rec), b.style!, b.entrances);
-        b.near.surfaces = prepSurfaces(b.near.surfaces, (x, z) => this.terrain.heightAt(x, z),
-          (x, z) => this.near2d(x, z).some((q) => q !== b && q.solid && q.rec.top > b.rec.base + 2 && pointInRing(x, z, q.rec.ring)));
-        b.near.group.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-        b.doors = b.near.doors.map((d) => ({ ...d, b }));
-        this.makeShadow(b);
-        this.group.add(b.near.group);
-        this.setFarVisible(b, false);
-        this.nearList.push(b);
-        this.nearCount++;
-      } catch (e) { console.warn("buildNear failed", b.rec.id, b.rec.name, e); b.style = null; }
+      if (dist(b) > this.nearOut) continue;
+      this.makeNear(b);
     }
     // the mesh-derived solid map (~30 ms for a big hall): built in ≤ SOLID_MS slices per frame, nearest first, once
     // within reach (collide() finishes one at once if the player arrives before it is done)
@@ -630,6 +578,32 @@ export class Buildings {
       this.stepSolid(best, ts + SOLID_MS);
     }
     this.flushFar();
+  }
+
+  /** Make b near: from the worker's result when there is one, else built here and now. */
+  private makeNear(b: Building, r?: NearResult) {
+    try {
+      b.near = r ? this.arch!.assemble!(r.data, r.spheres) : this.arch!.buildNear(b.rec, this.roofOf(b.rec), b.style!, b.entrances);
+      if (r?.solid) b.near.solid = SolidMap.unpack(r.solid);
+      b.near.surfaces = prepSurfaces(b.near.surfaces, (x, z) => this.terrain.heightAt(x, z),
+        (x, z) => this.near2d(x, z).some((q) => q !== b && q.solid && q.rec.top > b.rec.base + 2 && pointInRing(x, z, q.rec.ring)));
+      b.near.group.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      b.doors = b.near.doors.map((d) => ({ ...d, b }));
+      this.makeShadow(b);
+      this.group.add(b.near.group);
+      this.setFarVisible(b, false);
+      this.nearList.push(b);
+      this.nearCount++;
+    } catch (e) { console.warn("buildNear failed", b.rec.id, b.rec.name, e); b.style = null; if (b.near) { try { this.arch?.dispose(b.near); } catch { /* ignore */ } b.near = null; } }
+  }
+  /** QA: build near buildings on this thread, at once (walkqa.ensureNear loops update() synchronously). */
+  syncNear = false;
+  private vel = { x: 0, z: 0 }; private lastPos = { x: 0, z: 0 };
+  private nw: NearWorker | null | undefined;
+  private nearWorker(): NearWorker | null {
+    if (this.nw === undefined) this.nw = this.arch?.assemble ? NearWorker.start(this.terrain, this.quality === "low") : null;
+    if (this.nw?.broken) this.nw = null;
+    return this.nw;
   }
 
   private dropNear(b: Building) {

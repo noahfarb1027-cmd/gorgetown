@@ -10,6 +10,7 @@ import { Obstacles } from "./obstacles";
 import { Collectibles } from "./collectibles";
 import { buildLandmarks, LANDMARK_BOXES, LANDMARK_SOLIDS } from "./landmarks";
 import { installWalkQA } from "./walkqa";
+import { buildVenues, type Venues } from "./venues"; // venues/: bespoke athletic venues
 import type { Space, WorldLook } from "./types";
 
 interface Vegetation {
@@ -34,6 +35,7 @@ export class World implements Space {
   veg: Vegetation | null = null;
   obstacles = new Obstacles();
   bridges!: Bridges;
+  venues: Venues | null = null; // venues/
   /** Where the last collide() left the player (swept collision; see collide). */
   private lastPos = new THREE.Vector3(NaN, 0, 0);
   private sub = new THREE.Vector3();
@@ -58,6 +60,7 @@ export class World implements Space {
     await this.buildings.load(base, (l, f) => P(0.25 + 0.43 * (f ?? 0), l));
     const bridges = new Bridges(this.terrain); bridges.build(this.buildings.list.map((b) => b.rec)); this.scene.add(bridges.group); this.bridges = bridges;
     this.scene.add(buildLandmarks(this.terrain));
+    try { this.venues = buildVenues(this.terrain, () => this.env.look.night, this.quality); this.scene.add(this.venues.group); } catch (e) { console.warn("venues", e); } // venues/
     P(0.7, "Planting trees");
     this.props = new Props(this.terrain, this.quality);
     this.scene.add(this.props.group, this.water.group, this.backdrop.group);
@@ -146,6 +149,7 @@ export class World implements Space {
   floorAt(x: number, z: number, currentY: number): number {
     let y = Math.max(this.terrain.heightAt(x, z), this.buildings.deckAt(x, z, currentY), this.buildings.surfaceAt(x, z, currentY));
     if (COLLIDE.bridges && this.bridges) y = Math.max(y, this.bridges.deckAt(x, z, currentY));
+    if (this.venues) y = Math.max(y, this.venues.surfaceAt(x, z, currentY)); // venues/: stand treads, aisles, decks
     return y;
   }
 
@@ -171,6 +175,7 @@ export class World implements Space {
   private collideOnce(pos: THREE.Vector3, radius: number): void {
     this.buildings.collide(pos, radius);
     this.obstacles.collide(pos, radius);
+    this.venues?.collide(pos, radius); // venues/
     if (!COLLIDE.props) for (const o of LANDMARK_SOLIDS) { const dx = pos.x - o.x, dz = pos.z - o.z, d = Math.hypot(dx, dz), R = o.r + radius; if (d < R && d > 1e-4) { pos.x = o.x + dx / d * R; pos.z = o.z + dz / d * R; } }
     if (COLLIDE.bridges && this.bridges) for (const D of this.bridges.decks) {
       if (Math.hypot(pos.x - D.x, pos.z - D.z) > D.hx + D.hz + 1) continue;

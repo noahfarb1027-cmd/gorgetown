@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import type { Activity, ActivityContext, ActivityRun } from "../types";
+import { buildSchoellkopf } from "../../world/venues/schoellkopf";
+import { Frame, MAT } from "../../world/venues/kit";
 
 /**
  * SCHOELLKOPF FIELD GOAL — 10 kicks from 20 to 50+ yards at Schoellkopf Field, with Ithaca's LIVE wind
@@ -28,25 +30,14 @@ const fieldGoal: Activity = {
     scene.fog = new THREE.Fog(scene.background as THREE.Color, 120, 320);
     scene.add(new THREE.HemisphereLight("#eaf2ff", "#3d5a2f", 0.6 + 1.0 * day));
     const sun = new THREE.DirectionalLight("#fff3e0", 1.8 * day + 0.3); sun.position.set(-40, 80, 30); sun.castShadow = true; scene.add(sun);
-    // turf with 5-yard bands + yard lines
-    const turfC = document.createElement("canvas"); turfC.width = 64; turfC.height = 1024;
-    const g = turfC.getContext("2d")!;
-    for (let i = 0; i < 24; i++) { g.fillStyle = i % 2 ? "#2f7a3f" : "#348544"; g.fillRect(0, i * (1024 / 24), 64, 1024 / 24); }
-    g.fillStyle = "#f2f2ee"; for (let i = 0; i <= 24; i++) g.fillRect(0, i * (1024 / 24) - 1, 64, 3);
-    const turfT = new THREE.CanvasTexture(turfC); turfT.colorSpace = THREE.SRGBColorSpace; turfT.wrapS = THREE.RepeatWrapping; turfT.repeat.set(12, 1);
-    const field = new THREE.Mesh(new THREE.PlaneGeometry(53.3 * YD * 1.6, 120 * YD), new THREE.MeshStandardMaterial({ map: turfT, roughness: 0.95 }));
-    field.rotation.x = -Math.PI / 2; field.position.z = -50 * YD; field.receiveShadow = true; scene.add(field);
-    // goalposts at z = -100 yd line-ish (end line), crossbar 10 ft, uprights 18'6" apart
-    const post = new THREE.MeshStandardMaterial({ color: "#f2d23c", roughness: 0.4 });
+    // the real stadium (world/venues/schoellkopf.ts) in its own frame, flat ground; north end line at GZ
     const GZ = -110 * YD, half = 5.64 / 2, bar = 3.05;
-    const mk = (geo: THREE.BufferGeometry, x: number, y: number, z: number) => { const m = new THREE.Mesh(geo, post); m.position.set(x, y, z); m.castShadow = true; scene.add(m); return m; };
-    mk(new THREE.CylinderGeometry(0.09, 0.09, bar, 10), 0, bar / 2, GZ + 1.8);
-    mk(new THREE.BoxGeometry(0.12, 0.12, 1.8), 0, bar, GZ + 0.9);
-    mk(new THREE.CylinderGeometry(0.07, 0.07, half * 2, 10).rotateZ(Math.PI / 2), 0, bar, GZ);
-    for (const s of [-1, 1]) mk(new THREE.CylinderGeometry(0.06, 0.06, 9, 10), s * half, bar + 4.5, GZ);
-    // Schoellkopf Crescent: curved stand behind the far end, cream with arched openings suggestion
-    const stand = new THREE.Mesh(new THREE.CylinderGeometry(95, 95, 16, 48, 1, true, Math.PI * 0.82, Math.PI * 0.36), new THREE.MeshStandardMaterial({ color: "#d8cdb5", roughness: 0.9, side: THREE.DoubleSide }));
-    stand.position.set(0, 8, 0); scene.add(stand);
+    const venue = buildSchoellkopf(() => 0, 0, new Frame(0, 0, 0), false, "low");
+    const stadium = new THREE.Group(); stadium.add(venue.near, venue.field); stadium.position.z = GZ + 60 * YD; scene.add(stadium);
+    const apron = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: "#56704a", roughness: 1 }));
+    apron.rotation.x = -Math.PI / 2; apron.position.y = -0.02; apron.receiveShadow = true; scene.add(apron);
+    MAT.lamp.emissiveIntensity = ctx.look.night > 0.3 ? 2.6 : 0;
+    (venue.field.material as THREE.MeshStandardMaterial).emissiveIntensity = ctx.look.night > 0.3 ? 0.42 : 0;
     const ball = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 10), new THREE.MeshStandardMaterial({ color: "#7a3b1d", roughness: 0.6 }));
     ball.scale.set(1, 1, 1.55); ball.castShadow = true; scene.add(ball);
     const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 600);
@@ -122,7 +113,11 @@ const fieldGoal: Activity = {
           }
         }
       },
-      dispose() { unsub(); hud.innerHTML = ""; },
+      dispose() {
+        unsub(); hud.innerHTML = "";
+        for (const g of venue.owned.geos) g.dispose(); for (const m of venue.owned.mats) m.dispose(); for (const t of venue.owned.texs) t.dispose();
+        apron.geometry.dispose(); (apron.material as THREE.Material).dispose();
+      },
     };
   },
 };
