@@ -14,6 +14,10 @@ export interface Surface { x: number; z: number; hx: number; hz: number; rot: nu
   climb?: number }
 
 let sink: Surface[] | null = null;
+/** Real terrain height (world x,z → y) when the host gave one (createArch opts.ground); null in standalone previews. */
+let groundFn: ((x: number, z: number) => number) | null = null;
+export function setGround(f: ((x: number, z: number) => number) | null) { groundFn = f; }
+export function realGround(): ((x: number, z: number) => number) | null { return groundFn; }
 let flightN = 0;
 export function setSurfaceSink(s: Surface[] | null) { sink = s; flightN = 0; }
 export function nextFlight(): number { return flightN++; }

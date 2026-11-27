@@ -509,6 +509,17 @@ function makeBark(): THREE.DataTexture {
 }
 
 export function makeVegTextures(tilePx: number, maxAniso: number, spring = false): VegTextures {
+  const it = vegTextureSteps(tilePx, maxAniso, spring);
+  for (;;) { const r = it.next(); if (r.done) return r.value; }
+}
+
+/** As makeVegTextures, but painting one tile per event-loop turn (≈ 40 ms each) so loading never freezes. */
+export async function makeVegTexturesAsync(tilePx: number, maxAniso: number, spring = false, pause: () => Promise<void> = () => new Promise((r) => setTimeout(r, 0))): Promise<VegTextures> {
+  const it = vegTextureSteps(tilePx, maxAniso, spring);
+  for (;;) { const r = it.next(); if (r.done) return r.value; await pause(); }
+}
+
+function* vegTextureSteps(tilePx: number, maxAniso: number, spring: boolean): Generator<void, VegTextures, void> {
   const S = tilePx;
   const W = S * ATLAS_COLS, H = S * ATLAS_ROWS;
   const data = new Uint8Array(W * H * 4);
@@ -526,16 +537,16 @@ export function makeVegTextures(tilePx: number, maxAniso: number, spring = false
     drawConifer(P, kind, new Rng(seed));
     P.commit(data, W, tile % ATLAS_COLS, Math.floor(tile / ATLAS_COLS));
   };
-  TILES.oak.forEach((t, i) => broad(t, "oak", 101 + i * 7));
-  TILES.maple.forEach((t, i) => broad(t, "maple", 201 + i * 7));
-  TILES.fine.forEach((t, i) => broad(t, "fine", 301 + i * 7));
-  TILES.orn.forEach((t, i) => broad(t, "orn", 401 + i * 7));
-  TILES.shrub.forEach((t, i) => broad(t, "shrub", 501 + i * 7));
-  TILES.locust.forEach((t, i) => broad(t, "locust", 601 + i * 7));
-  TILES.spruce.forEach((t, i) => conif(t, "spruce", 701 + i * 7));
-  TILES.hemlock.forEach((t, i) => conif(t, "hemlock", 751 + i * 7));
-  TILES.pine.forEach((t, i) => conif(t, "pine", 801 + i * 7));
-  TILES.scale.forEach((t, i) => conif(t, "scale", 901 + i * 7));
+  for (const [i, t] of TILES.oak.entries()) { broad(t, "oak", 101 + i * 7); yield; }
+  for (const [i, t] of TILES.maple.entries()) { broad(t, "maple", 201 + i * 7); yield; }
+  for (const [i, t] of TILES.fine.entries()) { broad(t, "fine", 301 + i * 7); yield; }
+  for (const [i, t] of TILES.orn.entries()) { broad(t, "orn", 401 + i * 7); yield; }
+  for (const [i, t] of TILES.shrub.entries()) { broad(t, "shrub", 501 + i * 7); yield; }
+  for (const [i, t] of TILES.locust.entries()) { broad(t, "locust", 601 + i * 7); yield; }
+  for (const [i, t] of TILES.spruce.entries()) { conif(t, "spruce", 701 + i * 7); yield; }
+  for (const [i, t] of TILES.hemlock.entries()) { conif(t, "hemlock", 751 + i * 7); yield; }
+  for (const [i, t] of TILES.pine.entries()) { conif(t, "pine", 801 + i * 7); yield; }
+  for (const [i, t] of TILES.scale.entries()) { conif(t, "scale", 901 + i * 7); yield; }
   P.dispose();
 
   const atlas = new THREE.DataTexture(data, W, H, THREE.RGBAFormat, THREE.UnsignedByteType);
@@ -546,6 +557,7 @@ export function makeVegTextures(tilePx: number, maxAniso: number, spring = false
   atlas.anisotropy = Math.max(1, Math.min(4, maxAniso));
   atlas.colorSpace = THREE.NoColorSpace;
   atlas.needsUpdate = true;
+  yield;
   const bark = makeBark();
   bark.anisotropy = Math.max(1, Math.min(4, maxAniso));
   return {

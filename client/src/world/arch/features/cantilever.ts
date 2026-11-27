@@ -126,6 +126,13 @@ export function emitCantilevers(c: Ctx) {
     const F = K.F, W = mb.bucket(F.wallB), d = K.d, y1 = K.y1;
     mb.frame(F.ax, 0, F.az, F.tx, F.tz); mb.uvU = F.u0; mb.noAO();
     const g = minPoly(F.grd, 0, F.len) - 0.4;
+    // collision: the footprint (the upper storeys' line) is open below the soffit; the glazed back wall drawn at -d
+    // (mesh solid map) is what stops the player, so they can walk in under the overhang to the doors
+    if (!F.interior) {
+      // (past a cut neighbouring wall the corner is open too: reach 0.6 m beyond that end)
+      const dIn = -d + 0.15, dOut = 0.6, ua = K.cutPrev ? -0.6 : 0, ub = F.len + (K.cutNext ? 0.6 : 0), um = (ua + ub) / 2, dm = (dIn + dOut) / 2;
+      c.passages.push({ x: F.ax + F.tx * um + F.nx * dm, z: F.az + F.tz * um + F.nz * dm, hx: (ub - ua) / 2, hz: (dOut - dIn) / 2, rot: Math.atan2(F.tz, F.tx), y0: g - 1, y1: y1 - 0.05 });
+    }
     // back wall ends: a neighbouring cantilever's recess owns the corner square
     const isC = (G: Facade | null) => !!G && cants.some((k) => k.F === G);
     const u0 = isC(K.prev) ? cants.find((k) => k.F === K.prev)!.d : 0, u1 = F.len - (isC(K.next) ? cants.find((k) => k.F === K.next)!.d : 0);

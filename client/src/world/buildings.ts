@@ -1,5 +1,4 @@
 import * as THREE from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { BuildingRecord, BuildingStyle, BuildingsFile, PlaceFacts, RoofMesh, WorldLook } from "./types";
 import type { Terrain } from "./terrain";
 import { SHADOW_LAYER } from "./layers";
@@ -50,10 +49,17 @@ export function pushOutBox(pos: { x: number; z: number }, radius: number, c: { x
  * A flight is climbable however tall the architecture drew its risers (Goldwin Smith's portico: six 0.65 m steps):
  * each tread / landing of a flight takes the flight's largest riser (+ margin) as its step-up height.
  */
-function prepSurfaces(ss: Surface[] | undefined, ground: (x: number, z: number) => number) {
-  if (!ss) return;
+function prepSurfaces(ss: Surface[] | undefined, ground: (x: number, z: number) => number, buried?: (x: number, z: number) => boolean): Surface[] | undefined {
+  if (!ss) return ss;
   const fl = new Map<number, Surface[]>();
   for (const s of ss) if (s.flight !== undefined) { let a = fl.get(s.flight); if (!a) fl.set(s.flight, (a = [])); a.push(s); }
+  // a door on a party wall: its flight runs into the neighbouring building's footprint (drawn inside its walls,
+  // unreachable) — drop it from collision so it can't make ledges inside the neighbour
+  if (buried) {
+    const drop = new Set<number>();
+    for (const [f, a] of fl) { const lo = a.reduce((m, q) => (q.y < m.y ? q : m)), ox = -Math.sin(lo.rot), oz = Math.cos(lo.rot); if (buried(lo.x + ox * (lo.hz + 0.6), lo.z + oz * (lo.hz + 0.6))) drop.add(f); }
+    if (drop.size) { ss = ss.filter((q) => q.flight === undefined || !drop.has(q.flight)); for (const f of drop) fl.delete(f); }
+  }
   for (const a of fl.values()) {
     if (a.length < 2) continue;
     a.sort((p, q) => p.y - q.y);
@@ -64,6 +70,28 @@ function prepSurfaces(ss: Surface[] | undefined, ground: (x: number, z: number) 
     const climb = Math.max(STEP, Math.min(1.25, rise + 0.1));
     for (const s of a) s.climb = Math.max(s.climb ?? STEP, climb);
   }
+  // Flights of neighbouring doors (a corner, a pair of side doors) that run down to the terrain may cross: where two
+  // flights' treads overlap, either may be stepped onto from the other (one merged stair, not a wall mid-flight).
+  const fls = [...fl.values()];
+  for (let i = 0; i < fls.length; i++) for (let j = i + 1; j < fls.length; j++)
+    for (const p of fls[i]) for (const q of fls[j]) {
+      if (Math.abs(p.y - q.y) > 1.15 || !obbOverlap(p, q)) continue;
+      const c = Math.max(STEP, Math.min(1.25, Math.abs(p.y - q.y) + 0.1));
+      p.climb = Math.max(p.climb ?? STEP, c); q.climb = Math.max(q.climb ?? STEP, c);
+    }
+  return ss;
+}
+/** Do two oriented boxes (surfaces) overlap in plan? (separating axes) */
+function obbOverlap(a: Surface, b: Surface): boolean {
+  if (Math.hypot(a.x - b.x, a.z - b.z) > Math.hypot(a.hx, a.hz) + Math.hypot(b.hx, b.hz)) return false;
+  const ax = [[Math.cos(a.rot), Math.sin(a.rot)], [-Math.sin(a.rot), Math.cos(a.rot)]], bx = [[Math.cos(b.rot), Math.sin(b.rot)], [-Math.sin(b.rot), Math.cos(b.rot)]];
+  const dx = b.x - a.x, dz = b.z - a.z;
+  for (const [ux, uz] of [...ax, ...bx]) {
+    const ra = a.hx * Math.abs(ax[0][0] * ux + ax[0][1] * uz) + a.hz * Math.abs(ax[1][0] * ux + ax[1][1] * uz);
+    const rb = b.hx * Math.abs(bx[0][0] * ux + bx[0][1] * uz) + b.hz * Math.abs(bx[1][0] * ux + bx[1][1] * uz);
+    if (Math.abs(dx * ux + dz * uz) > ra + rb - 0.02) return false;
+  }
+  return true;
 }
 
 /**
@@ -103,16 +131,24 @@ export class SolidMap {
   }
 
   static fromGroup(group: THREE.Object3D, base: number, yMax: number): SolidMap {
+    const it = SolidMap.build(group, base, yMax);
+    for (;;) { const r = it.next(); if (r.done) return r.value; }
+  }
+
+  /** fromGroup in slices: yields every few hundred triangles so the caller can stop at its frame budget. */
+  static *build(group: THREE.Object3D, base: number, yMax: number): Generator<void, SolidMap, void> {
     const m = new SolidMap(base), top = Math.min(yMax, base + 12.8);
     const A = new THREE.Vector3(), B = new THREE.Vector3(), Cv = new THREE.Vector3(), N = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
     const P = [A, B, Cv];
     group.updateMatrixWorld(true);
-    group.traverse((o) => {
-      const mesh = o as THREE.Mesh;
-      if (!mesh.isMesh || mesh.name === "shadow" || mesh.name === "shadow-far" || !mesh.visible) return;
-      const pos = mesh.geometry.attributes.position as THREE.BufferAttribute; if (!pos) return;
-      const ix = mesh.geometry.index, n = ix ? ix.count : pos.count, mw = mesh.matrixWorld, ident = mw.equals(new THREE.Matrix4());
+    const meshes: THREE.Mesh[] = [];
+    group.traverse((o) => { const mesh = o as THREE.Mesh; if (mesh.isMesh && mesh.name !== "shadow" && mesh.name !== "shadow-far" && mesh.visible && mesh.geometry.attributes.position) meshes.push(mesh); });
+    const I4 = new THREE.Matrix4();
+    for (const mesh of meshes) {
+      const pos = mesh.geometry.attributes.position as THREE.BufferAttribute;
+      const ix = mesh.geometry.index, n = ix ? ix.count : pos.count, mw = mesh.matrixWorld, ident = mw.equals(I4);
       for (let t = 0; t + 2 < n; t += 3) {
+        if (t % 600 === 597) yield;
         for (let k = 0; k < 3; k++) { const v = ix ? ix.getX(t + k) : t + k; P[k].fromBufferAttribute(pos, v); if (!ident) P[k].applyMatrix4(mw); }
         const ylo = Math.min(A.y, B.y, Cv.y), yhi = Math.max(A.y, B.y, Cv.y);
         if (yhi < base || ylo > top || yhi - ylo < 0.02) continue;
@@ -140,7 +176,7 @@ export class SolidMap {
           m.mark(xs / nh, zs / nh, lo, hi);
         }
       }
-    });
+    }
     return m;
   }
 }
@@ -195,10 +231,43 @@ const TOUCH = 40;
 const PAD = 12;
 /** Build a near building's mesh-derived solid map once the player is this close to its footprint. */
 const SOLID_AT = 70;
+/** Per-frame budget for solid-map slices (ms). */
+const SOLID_MS = 4;
 /** Near-detail streaming radii (metres beyond a footprint's bounding circle). */
 const NEAR = { high: [150, 200], low: [120, 150] } as const;
 const shadowOnlyMat = new THREE.MeshBasicMaterial({ colorWrite: false });
 const _frustum = new THREE.Frustum(), _pv = new THREE.Matrix4(), _sph = new THREE.Sphere();
+
+/** Longest stretch of main-thread work between yields while loading. */
+const SLICE_MS = 12;
+/** Give the event loop a turn (input, the loading card's timers, a frame) without setTimeout's 4 ms clamp. */
+export function yieldTask(): Promise<void> {
+  const sch = (globalThis as { scheduler?: { yield?: () => Promise<void> } }).scheduler;
+  if (sch?.yield) return sch.yield();
+  return new Promise<void>((r) => { const ch = new MessageChannel(); ch.port1.onmessage = () => r(); ch.port2.postMessage(0); });
+}
+
+/**
+ * Concatenate far-LOD geometries (identical layouts but for missing attributes, zero-filled) into one indexed
+ * geometry; a lean replacement for mergeGeometries on the load path.
+ */
+function mergeFar(geos: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const sizes = new Map<string, number>();
+  let nv = 0, ni = 0;
+  for (const g of geos) { nv += g.attributes.position.count; ni += g.index!.count; for (const [n, a] of Object.entries(g.attributes)) sizes.set(n, a.itemSize); }
+  const out = new THREE.BufferGeometry();
+  for (const [n, k] of sizes) {
+    const arr = new Float32Array(nv * k);
+    let vo = 0;
+    for (const g of geos) { const a = g.attributes[n] as THREE.BufferAttribute | undefined, c = g.attributes.position.count; if (a) arr.set((a.array as Float32Array).subarray(0, c * k), vo * k); vo += c; }
+    out.setAttribute(n, new THREE.BufferAttribute(arr, k));
+  }
+  const idx = new Uint32Array(ni);
+  let vo = 0, io = 0;
+  for (const g of geos) { const a = g.index!.array, c = g.index!.count; for (let i = 0; i < c; i++) idx[io + i] = a[i] + vo; io += c; vo += g.attributes.position.count; }
+  out.setIndex(new THREE.BufferAttribute(idx, 1));
+  return out;
+}
 
 /** Nearest point of a ring to (x,z): distance, unit direction from the ring toward (x,z), and whether inside. */
 function ringNearest(r: [number, number][], x: number, z: number) {
@@ -244,7 +313,7 @@ export class Buildings {
     [this.nearIn, this.nearOut] = NEAR[quality];
   }
 
-  async load(base = "/campus", onProgress?: (label: string) => void) {
+  async load(base = "/campus", onProgress?: (label: string, frac?: number) => void) {
     onProgress?.("Surveying buildings");
     const j = async <T>(u: string): Promise<T | null> => { try { const r = await fetch(u); return r.ok && (r.headers.get("content-type") ?? "").includes("json") ? ((await r.json()) as T) : null; } catch { return null; } };
     const bin = async (u: string) => { try { const r = await fetch(u); return r.ok && !(r.headers.get("content-type") ?? "").includes("html") ? await r.arrayBuffer() : null; } catch { return null; } };
@@ -277,8 +346,8 @@ export class Buildings {
     if (mod) {
       try {
         onProgress?.("Raising the stonework");
-        const m = (await mod()) as { createArch: (o: { renderer: THREE.WebGLRenderer; quality: "high" | "low" }) => Promise<ArchSystem> };
-        this.arch = await m.createArch({ renderer: this.renderer, quality: this.quality });
+        const m = (await mod()) as { createArch: (o: { renderer: THREE.WebGLRenderer; quality: "high" | "low"; ground?: (x: number, z: number) => number }) => Promise<ArchSystem> };
+        this.arch = await m.createArch({ renderer: this.renderer, quality: this.quality, ground: (x, z) => this.terrain.heightAt(x, z) });
       } catch (e) { console.warn("arch system failed to start; using fallback boxes", e); }
     }
     for (const rec of recs) {
@@ -311,8 +380,8 @@ export class Buildings {
       for (const b of cands ?? this.near2d(e.x, e.z)) { const d = Math.hypot(b.cx - e.x, b.cz - e.z) - b.radius; if (d < bd) { bd = d; best = b; } }
       best?.entrances.push({ x: e.x, z: e.z, main: e.main });
     }
-    onProgress?.("Roofing");
-    this.buildFar();
+    onProgress?.("Roofing", 0);
+    await this.buildFar((f) => onProgress?.("Roofing", f));
   }
 
   private adaptV1(b: any): BuildingRecord {
@@ -345,33 +414,39 @@ export class Buildings {
   }
 
   // ── far LOD: one merged mesh per cell ──
-  private buildFar() {
+  /**
+   * Built in ~12 ms slices that yield to the event loop (the loading card keeps animating and typing stays live),
+   * cells nearest the spawn / attract view first, reporting the fraction of buildings done.
+   */
+  private async buildFar(onProgress?: (frac: number) => void) {
     const cells = new Map<string, Building[]>();
     for (const b of this.list) {
       const k = Math.floor(b.cx / CELL) + "," + Math.floor(b.cz / CELL);
       let a = cells.get(k); if (!a) cells.set(k, (a = [])); a.push(b);
     }
-    for (const bs of cells.values()) {
+    const fx = this.byFac.get("2010T")?.[0] ?? this.byFac.get("2013")?.[0], ox = fx?.cx ?? 0, oz = fx?.cz ?? 0;
+    const dist = (bs: Building[]) => Math.min(...bs.map((b) => Math.hypot(b.cx - ox, b.cz - oz)));
+    const order = [...cells.values()].sort((a, c) => dist(a) - dist(c));
+    const total = this.list.length || 1;
+    let done = 0, t0 = performance.now();
+    const slice = async () => { if (performance.now() - t0 > SLICE_MS) { onProgress?.(done / total); await yieldTask(); t0 = performance.now(); } };
+    for (const bs of order) {
       const geos: THREE.BufferGeometry[] = [];
       const owners: Building[] = [];
       for (const b of bs) {
+        done++;
         if (b.rec.kind === "bridge") continue; // drawn by Bridges
         let g: THREE.BufferGeometry | null = null;
         try { g = this.arch && b.style ? this.arch.buildFar(b.rec, this.roofOf(b.rec), b.style) : this.fallbackGeo(b); }
         catch (e) { console.warn("buildFar", b.rec.id, e); g = this.fallbackGeo(b); }
-        if (!g || !g.attributes.position?.count) continue;
-        if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]);
-        geos.push(g); owners.push(b);
+        if (g && g.attributes.position?.count) {
+          if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]);
+          geos.push(g); owners.push(b);
+        }
+        await slice();
       }
       if (!geos.length) continue;
-      // make attribute sets identical (mergeGeometries requires it)
-      const names = new Set<string>(); for (const g of geos) for (const n of Object.keys(g.attributes)) names.add(n);
-      for (const g of geos) for (const n of names) if (!g.attributes[n]) {
-        const ref = geos.find((q) => q.attributes[n])!.attributes[n] as THREE.BufferAttribute;
-        g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * ref.itemSize), ref.itemSize));
-      }
-      const merged = mergeGeometries(geos, false);
-      if (!merged) continue;
+      const merged = mergeFar(geos);
       const mesh = new THREE.Mesh(merged, this.arch ? this.arch.farMaterial : this.fallbackMat);
       // On low the shadow box (±80 m) lies inside the near radius: far shells there are replaced by near buildings,
       // which cast their own shadows. High (±150 m box) keeps far shells casting for the box corners.
@@ -380,9 +455,13 @@ export class Buildings {
       const cell: FarCell = { mesh, indexFull: (merged.index!.array as Uint32Array).slice(), owners, dirty: false, fullAttr: null };
       let off = 0;
       geos.forEach((g, i) => { const b = owners[i]; b.farCell = cell; b.farStart = off; b.farCount = g.index!.count; off += g.index!.count; g.dispose(); });
+      // a near build may already have claimed one of these buildings while the far LOD was still arriving
+      for (const b of owners) if (b.near) { b.farHidden = true; cell.dirty = true; }
       this.cells.push(cell);
       this.group.add(mesh);
+      await slice();
     }
+    onProgress?.(1);
   }
 
   private setFarVisible(b: Building, vis: boolean) {
@@ -530,7 +609,8 @@ export class Buildings {
       if (Math.hypot(b.cx - px, b.cz - pz) - b.radius > this.nearOut) continue;
       try {
         b.near = this.arch.buildNear(b.rec, this.roofOf(b.rec), b.style!, b.entrances);
-        prepSurfaces(b.near.surfaces, (x, z) => this.terrain.heightAt(x, z));
+        b.near.surfaces = prepSurfaces(b.near.surfaces, (x, z) => this.terrain.heightAt(x, z),
+          (x, z) => this.near2d(x, z).some((q) => q !== b && q.solid && q.rec.top > b.rec.base + 2 && pointInRing(x, z, q.rec.ring)));
         b.near.group.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
         b.doors = b.near.doors.map((d) => ({ ...d, b }));
         this.makeShadow(b);
@@ -540,10 +620,15 @@ export class Buildings {
         this.nearCount++;
       } catch (e) { console.warn("buildNear failed", b.rec.id, b.rec.name, e); b.style = null; }
     }
-    // the mesh-derived solid map (~30 ms for a big hall): one per frame, nearest first, once within reach
-    let best: Building | null = null, bd = SOLID_AT;
-    for (const b of this.nearList) if (b.near && b.near.solid === undefined) { const d = Math.hypot(b.cx - px, b.cz - pz) - b.radius; if (d < bd) { bd = d; best = b; } }
-    if (best) best.near!.solid = this.solidOf(best);
+    // the mesh-derived solid map (~30 ms for a big hall): built in ≤ SOLID_MS slices per frame, nearest first, once
+    // within reach (collide() finishes one at once if the player arrives before it is done)
+    const ts = performance.now();
+    while (performance.now() - ts < SOLID_MS) {
+      let best: Building | null = null, bd = SOLID_AT;
+      for (const b of this.nearList) if (b.near && b.near.solid === undefined) { const d = Math.hypot(b.cx - px, b.cz - pz) - b.radius; if (d < bd) { bd = d; best = b; } }
+      if (!best) break;
+      this.stepSolid(best, ts + SOLID_MS);
+    }
     this.flushFar();
   }
 
@@ -559,13 +644,27 @@ export class Buildings {
     this.nearCount--;
   }
 
-  /** Mesh-derived solid columns for a freshly built near building (see SolidMap). */
-  private solidOf(b: Building): SolidMap | null {
-    if (!b.solid || !b.near) return null;
+  /** Advance b's solid-map build until `until` (performance.now() ms; Infinity = finish now). Sets near.solid when done. */
+  private stepSolid(b: Building, until: number) {
+    const n = b.near; if (!n || n.solid !== undefined) return;
+    if (!b.solid) { n.solid = null; return; }
+    let job = this.solidJobs.get(n);
     try {
-      const g = b.rec.grade?.length ? Math.min(...b.rec.grade) : b.rec.base;
-      return SolidMap.fromGroup(b.near.group, Math.min(g, b.rec.base) - 1, b.rec.top);
-    } catch (e) { console.warn("solid map", b.rec.id, e); return null; }
+      if (!job) {
+        const g = b.rec.grade?.length ? Math.min(...b.rec.grade) : b.rec.base;
+        this.solidJobs.set(n, (job = SolidMap.build(n.group, Math.min(g, b.rec.base) - 1, b.rec.top)));
+      }
+      for (;;) {
+        const r = job.next();
+        if (r.done) { n.solid = r.value; this.solidJobs.delete(n); return; }
+        if (performance.now() > until) return;
+      }
+    } catch (e) { console.warn("solid map", b.rec.id, e); n.solid = null; this.solidJobs.delete(n); }
+  }
+  private solidJobs = new WeakMap<NearBuilding, Generator<void, SolidMap, void>>();
+  /** Finish every pending solid map within R of (x,z) now (QA bots, teleports). */
+  finishSolids(x: number, z: number, R = SOLID_AT) {
+    for (const b of this.nearList) if (b.near && b.near.solid === undefined && Math.hypot(b.cx - x, b.cz - z) - b.radius < R) this.stepSolid(b, Infinity);
   }
 
   /** Highest stair tread / landing / platform top under (x,z) the feet at currentY can step onto, or -Infinity. */
@@ -616,7 +715,7 @@ export class Buildings {
         // landing's cheek, a platform — meet the whole body
         pushOutBox(pos, top <= pos.y + 2 * cl + 1e-3 ? FOOT : radius, s, true);
       }
-      if (n.solid === undefined && Math.hypot(pos.x - b.cx, pos.z - b.cz) < b.radius + 8) n.solid = this.solidOf(b); // teleported next to it
+      if (n.solid === undefined && Math.hypot(pos.x - b.cx, pos.z - b.cz) < b.radius + 8) this.stepSolid(b, Infinity); // arrived before its slices finished
       if (n.solid && COLLIDE.solid) this.collideSolid(b, n, pos, radius);
     }
     for (let iter = 0; iter < 2; iter++) for (const b of this.near2d(pos.x, pos.z)) {

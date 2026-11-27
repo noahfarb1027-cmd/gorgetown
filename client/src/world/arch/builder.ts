@@ -8,12 +8,13 @@ import type { RGB } from "./util";
  *   glass           aX = (window seed 0..1, glass kind, pane u, pane v)
  */
 export class Bucket {
-  pos = new Float32Array(3 * 1024);
-  nor = new Float32Array(3 * 1024);
-  uv = new Float32Array(2 * 1024);
-  col = new Float32Array(3 * 1024);
-  ax = new Float32Array(4 * 1024);
-  idx = new Uint32Array(6 * 1024);
+  // start small and double (far builds make thousands of short-lived buckets; 1024-vertex starts cost ~1 s of zeroing)
+  pos = new Float32Array(3 * 64);
+  nor = new Float32Array(3 * 64);
+  uv = new Float32Array(2 * 64);
+  col = new Float32Array(3 * 64);
+  ax = new Float32Array(4 * 64);
+  idx = new Uint32Array(6 * 64);
   nv = 0;
   ni = 0;
   constructor(public name: string) {}

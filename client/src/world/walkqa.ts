@@ -42,7 +42,7 @@ export class WalkQA {
   async ensureNear(x: number, z: number) {
     const B = this.w.buildings;
     for (let i = 0; i < 400; i++) { B.update(x, z, 1); if (!B.pendingNear && i > 1) break; }
-    for (let i = 0; i < 60; i++) B.update(x, z, 0); // solid maps, one per update
+    B.update(x, z, 0); B.finishSolids(x, z); // solid maps (time-sliced in play)
   }
 
   /** Solid buildings with a near build, centre within R of (x,z). */
@@ -182,7 +182,11 @@ export class WalkQA {
     // the stairs themselves: street furniture that happens to stand on a flight (a bike rack) is the prop test's business
     const obst = COLLIDE.obstacles; COLLIDE.obstacles = false;
     try {
-    for (const [f, ss] of fl) {
+    for (const [f, ss0] of fl) {
+      // a yield (tick) lets the live game stream buildings: make sure b is still near and use its current surfaces
+      if (!b.near) await this.ensureNear(b.cx, b.cz);
+      const ss = (b.near?.surfaces ?? []).filter((s) => s.flight === f);
+      if (!ss.length) { void ss0; continue; }
       const top = ss.reduce((m, s) => (s.y > m.y ? s : m)), low = ss.reduce((m, s) => (s.y < m.y ? s : m));
       const ox = -Math.sin(low.rot), oz = Math.cos(low.rot); // outward (+hz) = down the flight
       const sx = low.x + ox * (low.hz + 2.5), sz = low.z + oz * (low.hz + 2.5);

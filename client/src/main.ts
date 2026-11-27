@@ -25,7 +25,7 @@ interface InteriorHandle {
   hotspots: { id: string; pos: THREE.Vector3; radius: number; label: string }[];
   update(dt: number, look: unknown): void; dispose(): void;
 }
-interface Interiors { enter(rec: unknown, style: unknown, facts: unknown, room?: string, at?: { x: number; z: number }): Promise<InteriorHandle>; prewarm?(rec: unknown, style: unknown, facts: unknown): Promise<InteriorHandle | null> }
+interface Interiors { enter(rec: unknown, style: unknown, facts: unknown, room?: string, at?: { x: number; z: number }): Promise<InteriorHandle>; prewarm?(rec: unknown, style: unknown, facts: unknown, at?: { x: number; z: number }): Promise<InteriorHandle | null> }
 const interiorMods = import.meta.glob("./interiors/index.ts");
 
 initAnalytics();
@@ -372,24 +372,25 @@ async function boot() {
   };
 
   /** Within ~30 m of a door: bake its building's entrance room in idle time, so walking in needs no veil wait. */
-  let warmFor: Building | null = null, warmBusy = false;
+  let warmFor: Door | null = null, warmBusy = false;
   function prewarmNear() {
-    if (inside || transit || warmBusy || !interiors?.prewarm || runner.busy) return;
+    // not while sprinting / riding: the bake is one CPU task, best spent while the player slows toward a door
+    if (inside || transit || warmBusy || !interiors?.prewarm || runner.busy || player.speed > 4.5) return;
     const P = player.pos;
     let best: Door | null = null, bd = 30;
     const seen = new Set<Building>();
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const b of B.around(P.x + i * 24, P.z + j * 24)) if (!seen.has(b)) { seen.add(b); for (const d of b.doors) { const dd = Math.hypot(d.x - P.x, d.z - P.z); if (dd < bd && d.b.rec.kind !== "bridge") { bd = dd; best = d; } } }
-    if (!best || best.b === warmFor) return;
-    const b = best.b, ri = (window as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
-    warmBusy = true; warmFor = b;
+    if (!best || best === warmFor) return;
+    const b = best.b, at = { x: best.x, z: best.z }, ri = (window as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+    warmBusy = true; warmFor = best;
     const go = () => {
       if (inside || transit) { warmBusy = false; warmFor = null; return; }
-      interiors!.prewarm!(b.rec, b.style, b.facts)
+      interiors!.prewarm!(b.rec, b.style, b.facts, at)
         .then((h) => (h ? renderer.compileAsync(h.scene, camera).catch(() => {}) : undefined))
         .catch(() => { warmFor = null; })
-        .finally(() => { warmBusy = false; });
+        .finally(() => { warmBusy = false; performance.mark("gt:prewarmed"); });
     };
-    if (ri) ri(go, { timeout: 1500 }); else setTimeout(go, 200);
+    if (ri) ri(go, { timeout: 2000 }); else setTimeout(go, 200);
   }
 
   function updateContext() {
@@ -427,7 +428,7 @@ async function boot() {
     else hud.setPrompt(null);
   }
   loop();
-  (window as any).__gt = { world, player, net, hud, hasInteriors: () => !!interiors, tp: (x: number, z: number) => { player.pos.set(x, world.floorAt(x, z, 999), z); player.vel.set(0, 0, 0); net.teleport(player.pos.x, player.pos.y, player.pos.z); }, enter: (fac: string) => { const b = B.byFac.get(fac)?.[0]; if (b) return enterBuilding(b); }, exit: () => walkOut(), doors: () => ({ transit, doorArmed, exitArmed }), runner, hotspots: () => inside?.h.hotspots ?? [], exits: () => inside?.h.exits ?? [], inside: () => (inside ? { fac: inside.b.rec.fac, id: inside.h.id, title: inside.h.title } : null), play: (key: string) => loadActivity(key).then(playActivity), extras };
+  (window as any).__gt = { world, player, net, hud, hasInteriors: () => !!interiors, tp: (x: number, z: number) => { player.pos.set(x, world.floorAt(x, z, 999), z); player.vel.set(0, 0, 0); net.teleport(player.pos.x, player.pos.y, player.pos.z); }, enter: (fac: string) => { const b = B.byFac.get(fac)?.[0]; if (b) return enterBuilding(b); }, warmed: () => warmFor?.b.rec.id ?? null, enterDoor: (fac: string) => { const b = B.byFac.get(fac)?.[0], d = b?.doors.find((q) => q.main) ?? b?.doors[0]; if (b) return enterBuilding(b, undefined, d ?? null); }, exit: () => walkOut(), doors: () => ({ transit, doorArmed, exitArmed }), runner, hotspots: () => inside?.h.hotspots ?? [], exits: () => inside?.h.exits ?? [], inside: () => (inside ? { fac: inside.b.rec.fac, id: inside.h.id, title: inside.h.title } : null), play: (key: string) => loadActivity(key).then(playActivity), extras };
 }
 
 function kindOf(b: Building): string {

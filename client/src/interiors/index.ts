@@ -42,7 +42,7 @@ export interface Interiors {
   /** `at` = world (x, z) of the door used: picks the matching real entrance (rooms/links.ts ENTRANCES). */
   enter(rec: BuildingRecord, style: BuildingStyle | null, facts: PlaceFacts | null, room?: string, at?: { x: number; z: number }): Promise<InteriorHandle>;
   /** Bake rec's entrance room now (host calls it in idle time near a door); the next enter() of it returns it at once. */
-  prewarm(rec: BuildingRecord, style: BuildingStyle | null, facts: PlaceFacts | null): Promise<InteriorHandle | null>;
+  prewarm(rec: BuildingRecord, style: BuildingStyle | null, facts: PlaceFacts | null, at?: { x: number; z: number }): Promise<InteriorHandle | null>;
 }
 
 /** Bespoke building: its rooms by id, the default room, and a display title. */
@@ -57,6 +57,7 @@ export function createInteriors(opts: { renderer: THREE.WebGLRenderer; quality: 
   setDormCanvas(opts.renderer.domElement);
   // prewarm cache: at most one baked entrance room, used once, dropped after 2 minutes (dorm state may have moved on)
   let warm: { id: string; at: number; h: Promise<InteriorHandle> } | null = null;
+  const roomAt = (rec: BuildingRecord, at?: { x: number; z: number }) => { const e = entranceAt(fac(rec), at); return e?.room ? (e.variant ? `${e.room}:${e.variant}` : e.room) : undefined; };
   const dropWarm = () => { const w = warm; warm = null; w?.h.then((h) => h.dispose(), () => {}); };
   const api: Interiors = {
     describe(rec, style, facts) {
@@ -66,19 +67,20 @@ export function createInteriors(opts: { renderer: THREE.WebGLRenderer; quality: 
       const c = ctx(rec, style, facts), k = pickKind(c);
       return { kind: k, bespoke: false, title: `${c.name} · ${genericTitle(c)}` };
     },
-    prewarm(rec, style, facts) {
-      if (warm?.id === rec.id && performance.now() - warm.at < 120000) return warm.h;
+    prewarm(rec, style, facts, at) {
+      const room = roomAt(rec, at), id = rec.id + "|" + (room ?? "");
+      if (warm?.id === id && performance.now() - warm.at < 120000) return warm.h;
       dropWarm();
-      const h = bake(rec, style, facts);
-      warm = { id: rec.id, at: performance.now(), h };
+      const h = bake(rec, style, facts, room);
+      warm = { id, at: performance.now(), h };
       return h.catch(() => { if (warm?.h === h) warm = null; return null; });
     },
     async enter(rec, style, facts, room, at) {
       // walking in through a real door: the entrance it leads to (rooms/links.ts)
       const ent = entranceAt(fac(rec), at);
       if (!room && ent?.room) room = ent.variant ? `${ent.room}:${ent.variant}` : ent.room;
-      if (!room && warm?.id === rec.id && performance.now() - warm.at < 120000) { const h = warm.h; warm = null; return h; }
-      if (!room) dropWarm();
+      if (warm?.id === rec.id + "|" + (room ?? "") && performance.now() - warm.at < 120000) { const h = warm.h; warm = null; performance.mark("gt:warm-hit"); return h; }
+      dropWarm();
       return bake(rec, style, facts, room);
     },
   };

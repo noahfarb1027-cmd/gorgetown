@@ -20,7 +20,7 @@ import { planMansard } from "./features/mansard";
 import { isTowerBuilding, massFeatures, planDomes, planTower } from "./features/mass";
 import { buildFarGeometry } from "./far";
 import { hashStr, lin, pointInRing, ringArea, shiftHex } from "./util";
-import { setSurfaceSink, type Surface } from "./surfaces";
+import { setGround, setSurfaceSink, type Surface } from "./surfaces";
 
 export type { DoorInfo, Collider } from "./near";
 export type { Surface } from "./surfaces";
@@ -119,8 +119,10 @@ export function makeCtx(rec: BuildingRecord, roof: RoofMesh | null, style: Build
   return c;
 }
 
-export async function createArch(opts: { renderer: THREE.WebGLRenderer; quality: "high" | "low" }): Promise<ArchSystem> {
+export async function createArch(opts: { renderer: THREE.WebGLRenderer; quality: "high" | "low"; ground?: (x: number, z: number) => number }): Promise<ArchSystem> {
   const low = opts.quality === "low";
+  // step flights run down to the real terrain (features/parts.ts steps) when the host gives its height field
+  if (opts.ground) setGround(opts.ground);
   const mats = new Materials(opts.renderer, low);
   // warm the most common textures up front (the rest are generated on first use)
   const warm = ["w:llenroc", "w:limestone", "w:brick_red", "w:brick_buff", "w:bluestone_ashlar", "w:concrete", "w:clapboard", "r:slate", "r:membrane_light", "r:membrane_dark", "r:asphalt_shingle", "trim", "plain", "glass"];

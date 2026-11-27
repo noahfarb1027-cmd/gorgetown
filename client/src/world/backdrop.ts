@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { loadTextureOffThread } from "./texload";
 import type { Terrain, TerrainMeta } from "./terrain";
 
 /** Coarse real terrain + aerial imagery out to the horizon (West Hill, the valley, Cayuga Lake). */
@@ -51,7 +52,7 @@ export class Backdrop {
     g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); g.setIndex(new THREE.BufferAttribute(idx.slice(0, q), 1));
     g.computeVertexNormals();
     const mat = new THREE.MeshStandardMaterial({ color: ob ? "#ffffff" : "#5f6f4a", roughness: 1 });
-    if (ob) { try { const t = await new THREE.TextureLoader().loadAsync(`${base}/backdrop/ortho.jpg`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; mat.map = t; } catch { /* plain */ } }
+    if (ob) { try { const t = await loadTextureOffThread(`${base}/backdrop/ortho.jpg`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; mat.map = t; } catch { /* plain */ } }
     const v = new THREE.Vector3(), I = g.index!.array as Uint32Array;
     for (const [start, count] of ranges) {
       const cg = new THREE.BufferGeometry();

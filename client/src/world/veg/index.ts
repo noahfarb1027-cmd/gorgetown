@@ -19,7 +19,7 @@ import { TREE_STRIDE, type WorldLook } from "../types";
 import { ImpostorAtlas } from "./impostor";
 import { makeDepthMaterial, makeImpostorMaterial, makeTreeMaterial, makeUniforms, type VegUniforms } from "./material";
 import { classify, seasonLeafGrow, seasonLook, seasonMaxDensity, type Classified, type Profile, type SeasonLook } from "./species";
-import { makeVegTextures, type VegTextures } from "./textures";
+import { makeVegTextures, makeVegTexturesAsync, type VegTextures } from "./textures";
 import { generateVariant, type GeoData, type VariantGeo } from "./treegen";
 import { VARIANTS, type VariantDef } from "./variants";
 
@@ -112,7 +112,11 @@ export async function createVegetation(opts: { renderer: THREE.WebGLRenderer; qu
   const maxAniso = renderer.capabilities.getMaxAnisotropy();
   const ctxAA = !!renderer.getContext().getContextAttributes()?.antialias;
 
-  let tex: VegTextures = makeVegTextures(Q.tilePx, maxAniso, false);
+  // painted a tile per event-loop turn, then uploaded one texture per turn (no multi-second load freeze)
+  const pause = () => new Promise<void>((r) => setTimeout(r, 0));
+  let tex: VegTextures = await makeVegTexturesAsync(Q.tilePx, maxAniso, false, pause);
+  renderer.initTexture(tex.atlas); await pause();
+  renderer.initTexture(tex.bark); await pause();
   let texSpring = false;
   U.uAtlas.value = tex.atlas;
   U.uBark.value = tex.bark;

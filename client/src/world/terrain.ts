@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { loadTextureOffThread } from "./texload";
 import type { WorldLook } from "./types";
 
 export interface TerrainMeta { cols: number; rows: number; cellSize: number; minX: number; minZ: number }
@@ -234,7 +235,7 @@ export class Ground {
     if (this.tiles.manifest) u.uSdfRange.value = this.tiles.manifest.range;
     // Far class-colour map (whole extent). Optional.
     try {
-      const tex = await new THREE.TextureLoader().loadAsync(`${base}/ground/preview_full.png`);
+      const tex = await loadTextureOffThread(`${base}/ground/preview_full.png`);
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
       const t = this.terrain;
       u.uFar.value = tex; u.uFarRect.value.set(t.meta.minX, t.meta.minZ, t.maxX - t.meta.minX, t.maxZ - t.meta.minZ); u.uHasFar.value = 1;

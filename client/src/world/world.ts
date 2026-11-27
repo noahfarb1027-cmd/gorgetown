@@ -55,7 +55,7 @@ export class World implements Space {
     await this.ground.init(base);
     this.buildings = new Buildings(this.terrain, this.renderer, this.quality);
     this.scene.add(this.buildings.group);
-    await this.buildings.load(base, (l) => P(0.4, l));
+    await this.buildings.load(base, (l, f) => P(0.25 + 0.43 * (f ?? 0), l));
     const bridges = new Bridges(this.terrain); bridges.build(this.buildings.list.map((b) => b.rec)); this.scene.add(bridges.group); this.bridges = bridges;
     this.scene.add(buildLandmarks(this.terrain));
     P(0.7, "Planting trees");
@@ -64,7 +64,9 @@ export class World implements Space {
     // The far horizon (terrain + 4 MB aerial) streams in after the player can already see campus.
     this.backdrop.load(base, this.terrain).then(() => this.water.load(base, this.backdrop.lake)).catch((e) => console.warn("backdrop", e));
     // Trees stream in right after the first frame (−1 MB on the critical path); props are small and needed for collisions.
-    this.loadVeg(base).catch((e) => console.warn("vegetation", e));
+    // With deferVeg the trunks (collision) still arrive now; the trees' textures, GPU upload and shaders wait for
+    // startDeferred() (main.ts: after "Campus ready").
+    this.vegP = this.loadVeg(base).catch((e) => { console.warn("vegetation", e); });
     await this.props.load(base);
     this.props.addObstacles(this.obstacles);
     this.collectibles = new Collectibles(this.terrain); this.scene.add(this.collectibles.group); await this.collectibles.load(base);
@@ -72,6 +74,17 @@ export class World implements Space {
     installWalkQA(this);
     P(1, "Ready");
     this.pushLook(true);
+  }
+
+  /** Hold the trees' build (textures, upload, shader compile) until startDeferred(). */
+  deferVeg = false;
+  private vegP: Promise<void> | null = null;
+  private vegGo: ((camera: THREE.Camera | null) => void) | null = null;
+  private vegGate = new Promise<THREE.Camera | null>((r) => (this.vegGo = r));
+  /** Start the deferred loads (trees). Resolves once they are in the scene. */
+  startDeferred(camera: THREE.Camera | null = null): Promise<void> {
+    this.vegGo?.(camera); this.vegGo = null;
+    return this.vegP ?? Promise.resolve();
   }
 
   private async loadVeg(base: string) {
@@ -89,8 +102,14 @@ export class World implements Space {
       }
       let species: string[] | undefined;
       try { const j = await fetch(`${base}/trees.json`); if (j.ok) species = (await j.json()).species; } catch { /* optional */ }
+      const camera = this.deferVeg ? await this.vegGate : null;
       const veg = await m.createVegetation({ renderer: this.renderer, quality: this.quality });
       veg.setTrees(data, species);
+      if (camera) {
+        // compile the tree shaders off the visible frame (parallel compile where supported)
+        await new Promise<void>((r) => setTimeout(r, 0));
+        try { await this.renderer.compileAsync(veg.group, camera, this.scene); } catch { /* compiled on first draw instead */ }
+      }
       this.scene.add(veg.group);
       this.veg = veg;
     } catch (e) { console.warn("vegetation unavailable", e); }

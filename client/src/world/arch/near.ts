@@ -8,7 +8,7 @@ import { RoofField, type Barrel } from "./roof";
 import type { TowerPlan } from "./features/mass";
 import { emitPassage, setEmitPanelHook } from "./features/passage";
 import { emitVoidLining } from "./features/void";
-import { surfBox } from "./surfaces";
+import { realGround, surfBox } from "./surfaces";
 
 export interface DoorInfo { x: number; y: number; z: number; nx: number; nz: number; main: boolean; width: number }
 /**
@@ -119,6 +119,22 @@ export function strip(mb: MeshBuilder, bk: string, u0: number, u1: number, lo: n
 
 interface Node { x: number; z: number; yIn: number; yOut: number; g: number }
 
+/**
+ * Bottom of a footprint wall (u, y polyline): 0.7 m below the measured grade at the ring's vertices, and — where the
+ * real terrain (surfaces.realGround) dips lower between them (a facade along a slope or the gorge floor) — down into
+ * it every ~2 m, so a wall never stands on air.
+ */
+function wallFoot(ax: number, az: number, tx: number, tz: number, len: number, grd: number[]): number[] {
+  const G = realGround();
+  if (!G || len < 3) return grd.map((v, k) => (k & 1 ? v - 0.7 : v));
+  const out: number[] = [], n = Math.max(1, Math.ceil(len / 2));
+  for (let i = 0; i <= n; i++) {
+    const u = (len * i) / n;
+    out.push(u, Math.min(evalPoly(grd, u) - 0.7, G(ax + tx * u, az + tz * u) - 0.4));
+  }
+  return out;
+}
+
 function ringFacades(rec: BuildingRecord, style: BuildingStyle, rimIn: number[][], ring: number[][] | null, grade: number[] | null, hole: boolean, out: Facade[], perim0: number): number {
   // collapse vertical steps (same x,z, different y) into nodes
   let nodes: Node[] = [];
@@ -176,7 +192,7 @@ function ringFacades(rec: BuildingRecord, style: BuildingStyle, rimIn: number[][
       const wall = ov?.wall ?? style.wall;
       const ys = top.filter((_, k) => k & 1), gs = grd.filter((_, k) => k & 1);
       out.push({
-        i: out.length, ax: a.x, az: a.z, tx, tz, nx, nz, len, top, grd, lo: grd.map((v, k) => (k & 1 ? v - 0.7 : v)),
+        i: out.length, ax: a.x, az: a.z, tx, tz, nx, nz, len, top, grd, lo: wallFoot(a.x, a.z, tx, tz, len, grd),
         minTop: Math.min(...ys), maxTop: Math.max(...ys), maxG: Math.max(...gs), minG: Math.min(...gs), bearing, side, u0: perim,
         s: 0, bays: [], blank: !!ov?.blank, wallB: "w:" + wall.material, wallC: ov?.wall ? lin(wall.color) : wallC, wallMat: wall.material,
         win: { ...style.windows, ...(ov?.windows ?? {}) }, doors: [], keep: [], cvx0: true, cvx1: true, interior: false, hole,
@@ -769,6 +785,7 @@ function emitDoor(c: Ctx, F: Facade, D: DoorPlan, k0 = 0) {
       mb.color(c.trimC, 0.8);
       mb.box(P, cu - pw / 2, cu + pw / 2, lowG - 0.4, 0, 0, pd, 29); // deck
       surfBox(mb, cu - pw / 2, cu + pw / 2, 0, pd, 0, lowG - 0.4, undefined, 1.0); // walkable deck (surfaces.ts)
+      porchPassage(c, cu - pw / 2, cu + pw / 2, pd, D.thr + lowG - 1, D.thr + ph);
       mb.color(c.trimC);
       const np = pw > 4.2 ? 3 : 2;
       for (let i = 0; i < np; i++) { const u = cu - pw / 2 + 0.1 + ((pw - 0.2) * i) / (np - 1); mb.box(P, u - 0.07, u + 0.07, 0, ph, pd - 0.2, pd - 0.06, 15); colBox(c, u - 0.1, u + 0.1, pd - 0.23, pd - 0.03, D.thr, D.thr + ph); }
@@ -788,6 +805,7 @@ function emitDoor(c: Ctx, F: Facade, D: DoorPlan, k0 = 0) {
       const pw = D.w + 1.5, pd = 1.7, ph = D.h + 0.45, r = 0.15;
       mb.color(c.trimC);
       steps(mb, sb, -pw / 2 - 0.2, pw / 2 + 0.2, 0, lowG, 0, pd + 0.25);
+      porchPassage(c, -pw / 2 - 0.2, pw / 2 + 0.2, pd + 0.25, D.thr + lowG - 1, D.thr + ph);
       for (const sg of [-1, 1]) { column(mb, "trim", sg * (pw / 2 - r * 1.4), pd - r * 1.4, 0, ph, r, "tuscan", c.lite ? 8 : 10); colCircle(c, sg * (pw / 2 - r * 1.4), pd - r * 1.4, r * 1.2, D.thr, D.thr + ph); mb.box(T, sg * (pw / 2 - r * 1.4) - r, sg * (pw / 2 - r * 1.4) + r, 0, ph, 0, 0.06, 13); }
       mb.box(T, -pw / 2, pw / 2, ph, ph + 0.4, 0, pd, 61);
       mb.box(T, -pw / 2 - 0.1, pw / 2 + 0.1, ph + 0.4, ph + 0.5, 0, pd + 0.1, 61);
@@ -816,6 +834,16 @@ function emitDoor(c: Ctx, F: Facade, D: DoorPlan, k0 = 0) {
   // glassy doors: glass was drawn at the wall plane inside glazing(rv=0); nothing more to do
   if (c.n >= 1 && y1 < colTop - 0.05 && Math.abs(y1 - rowBot(c, 1)) < 0.01) emitPanel(c, F, D.a, D.b, D.bays, 1, y1);
   else { mb.color(F.wallC); strip(mb, W, D.a, D.b, y1, F.top); }
+}
+
+/**
+ * A porch or portico stands in front of its wall, but the measured footprint (a roof outline) often takes in the porch
+ * roof: open the footprint walls over the deck (Ctx.passages, current builder frame u0..u1 × wall..depth) so the
+ * player can walk onto it; the drawn wall, door and posts (mesh solid map, colliders) are what stop them.
+ */
+function porchPassage(c: Ctx, u0: number, u1: number, depth: number, y0: number, y1: number) {
+  const { mb } = c, um = (u0 + u1) / 2, d0 = -0.1, d1 = depth + 0.6, dm = (d0 + d1) / 2;
+  c.passages.push({ x: mb.wx(um, dm), z: mb.wz(um, dm), hx: (u1 - u0) / 2, hz: (d1 - d0) / 2, rot: Math.atan2(mb.tz, mb.tx), y0, y1 });
 }
 
 /** Panels and doors of facade F over [u0, u1] (doors sorted by u, all inside the range). */
