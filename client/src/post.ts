@@ -1,8 +1,20 @@
 import * as THREE from "three";
-import { EffectComposer, RenderPass, EffectPass, BloomEffect, SMAAEffect, SMAAPreset, ToneMappingEffect, ToneMappingMode, VignetteEffect } from "postprocessing";
+import { Effect, EffectComposer, RenderPass, EffectPass, BloomEffect, SMAAEffect, SMAAPreset, ToneMappingEffect, ToneMappingMode, VignetteEffect, KernelSize } from "postprocessing";
 import { N8AOPostPass } from "n8ao";
 
 export type Quality = "high" | "low";
+
+/** Replaces NaN/Inf pixels and clamps extremes so one bad fragment can't be smeared across the screen by bloom. */
+class SanitizeEffect extends Effect {
+  constructor() {
+    super("Sanitize", `void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
+      vec3 c = inputColor.rgb;
+      uvec3 b = floatBitsToUint(c) & uvec3(0x7f800000u);   // exponent all-ones = NaN or Inf (immune to fast-math)
+      if (any(equal(b, uvec3(0x7f800000u)))) c = vec3(0.0);
+      outputColor = vec4(clamp(c, 0.0, 48.0), 1.0);
+    }`);
+  }
+}
 
 export function pickQuality(): Quality {
   const q = new URLSearchParams(location.search).get("q");
@@ -33,21 +45,24 @@ export class Pipeline {
 
   constructor(private renderer: THREE.WebGLRenderer, private quality: Quality, scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
     if (quality !== "high") return;
+    const qp = new URLSearchParams(location.search);
     const composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: 0 });
     this.render1 = new RenderPass(scene, camera);
     composer.addPass(this.render1);
-    try {
+    if (!qp.has("noao")) try {
       this.ao = new N8AOPostPass(scene, camera, innerWidth, innerHeight);
       const c = this.ao.configuration;
       c.aoRadius = 2.2; c.distanceFalloff = 1.0; c.intensity = 2.4; c.aoSamples = 12; c.denoiseSamples = 6; c.denoiseRadius = 10; c.halfRes = true; c.depthAwareUpsampling = true; c.screenSpaceRadius = false;
       c.color = new THREE.Color(0.02, 0.025, 0.04);
       composer.addPass(this.ao);
     } catch (e) { console.warn("AO unavailable", e); this.ao = null; }
-    this.bloom = new BloomEffect({ luminanceThreshold: 2.2, luminanceSmoothing: 0.4, intensity: 0.5, mipmapBlur: true, radius: 0.7 });
+    this.bloom = new BloomEffect({ luminanceThreshold: 2.2, luminanceSmoothing: 0.4, intensity: 0.5, mipmapBlur: false, kernelSize: KernelSize.MEDIUM });
     this.tone = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
     const vig = new VignetteEffect({ darkness: 0.32, offset: 0.36 });
     const smaa = new SMAAEffect({ preset: SMAAPreset.HIGH });
-    composer.addPass(new EffectPass(camera, this.bloom, this.tone, vig));
+    composer.addPass(new EffectPass(camera, new SanitizeEffect()));
+    // Bloom is opt-in (?bloom=1): its blur produced black blocks under software GL and it is unverified on real GPUs.
+    composer.addPass(qp.has("bloom") ? new EffectPass(camera, this.bloom, this.tone, vig) : new EffectPass(camera, this.tone, vig));
     composer.addPass(new EffectPass(camera, smaa));
     this.composer = composer;
   }

@@ -1,4 +1,5 @@
 /** Big rooms: Barton Hall (1001), Lynah Rink (2613), Helen Newman pool (2616), Morrison Dining (3221). */
+import * as THREE from "three";
 import type { InteriorHandle } from "../index";
 import type { Ctx } from "../ctx";
 import { Room } from "../kit/room";
@@ -67,7 +68,7 @@ export function barton(c: Ctx): InteriorHandle {
 }
 
 export function lynah(c: Ctx): InteriorHandle {
-  const R = new Room({ id: "2613:rink", title: "Lynah Rink", crumbs: ["CENTRAL CAMPUS", "LYNAH RINK"], quality: c.quality, bg: "#0f0f10", ambDay: [0.4, 0.41, 0.43], ambNight: [0.07, 0.07, 0.085], tess: 2.2, aoDist: 2.4, ao: 0.6, cell: 0.45 });
+  const R = new Room({ id: "2613:rink", title: "Lynah Rink", crumbs: ["ATHLETICS", "LYNAH RINK"], quality: c.quality, bg: "#0f0f10", ambDay: [0.4, 0.41, 0.43], ambNight: [0.07, 0.07, 0.085], tess: 2.2, aoDist: 2.4, ao: 0.6, cell: 0.45 });
   const b = R.b, f = R.flat, X = 24, Z = -78, EH = 5.5, RISE = 8.5, S = { x0: -X, z0: Z, x1: X, z1: 0 }, wall: Surf = { mat: "cmu", color: "#dedbd0" };
   rect(R, { ...S, h: EH, wall, dado: { h: 1.4, mat: "cmu", color: "#9c2f2a" }, floor: { mat: "concrete", color: "#8d8e8a" }, ceil: null, s: [{ u: 0, w: 2.4, y1: 2.5 }] });
   put(R, S, "s", 0, () => door(R, 2.4, 2.5, { exit: true, color: "#7a2a24", frame: "#3a3d40" })); R.exit([0, 0, -0.9], "Exit to campus");
@@ -127,7 +128,7 @@ export function newmanPool(c: Ctx): InteriorHandle {
   b.at(11.6, 0, -6, -Math.PI / 2, () => stands(R, 20, 4, "#b9b6ac", "#5d9aa6", 0.45));
   for (const z of [pz0 + 5, pz1 - 5]) { b.occ = false; b.color("#3a3d40"); b.box(f, -px - 1, 2.6, z - 0.01, px + 1, 2.62, z + 0.01); for (let k = 0; k < 28; k++) { b.color(["#c2332d", "#f1f1ee", "#2c56a8"][k % 3]); const x = -px + 0.25 + k * 0.5; b.tri(R.mat("flatDS"), [x - 0.18, 2.6, z], [x + 0.18, 2.6, z], [x, 2.25, z]); } b.occ = true;
     for (const sx of [-1, 1]) { b.color("#9a9da0"); b.cbox(f, sx * (px + 1), 1.3, z, 0.06, 2.6, 0.06, "xXzZ"); } }
-  const mk = (t: string, x: number, z: number) => { const lb = R.label(t, { font: "sans", bold: true, px: 44, ink: "#1d1f21", bg: "#f1ede2", pad: 12 }); b.at(x, 0.012, z, 0, () => { b.push(new (b as any).m.constructor().makeRotationX(-Math.PI / 2)); R.sign(lb, 0, 0, 0, 0.26); b.pop(); }); };
+  const mk = (t: string, x: number, z: number) => { const lb = R.label(t, { font: "sans", bold: true, px: 44, ink: "#1d1f21", bg: "#f1ede2", pad: 12 }); b.at(x, 0.012, z, 0, () => { b.push(new THREE.Matrix4().makeRotationX(-Math.PI / 2)); R.sign(lb, 0, 0, 0, 0.26); b.pop(); }); };
   mk("DEEP END · NO DIVING FROM THE SIDE", 0, pz0 - 1.6); mk("SHALLOW END", 0, pz1 + 0.7);
   put(R, S, "n", 0, () => { b.color("#1c1f22"); b.box(f, -1.6, 3.6, 0, 1.6, 4.8, 0.12, "xXyYZ"); plaque(R, [["LANE  TIME", 0.6], ["—  0:00.00", 1.2]], 0, 4.2, 1.0, { font: "sans", bold: true, px: 50, ink: "#ffb43a", bg: "#131517" }, null); });
   put(R, S, "e", -2.6, () => plaque(R, [["SWIM TEST", 1.3], "Three lengths of the pool — 75 yards", "Any stroke · no stopping"], 0, 2.0, 0.85, { font: "sans", px: 42, ink: "#ffffff", bg: "#2c56a8", gap: 0.45 }, null));
@@ -152,7 +153,7 @@ export function morrisonDining(c: Ctx): InteriorHandle {
   for (const [name, sub, z] of st) b.at(11.2, 0, z, -Math.PI / 2, () => {
     counter(R, 5, 1.0, 0.95, name === "WOK" ? "#b5332e" : "#e6e3da", "#3a3d40");
     b.color("#9a9da0"); b.box(f, -2.5, 0.84, 0.53, 2.5, 0.87, 0.85, "yYZ"); b.occ = false; b.color("#cfe3ea"); b.quad(R.mat("glass"), [-2.4, 0.95, 0.45], [2.4, 0.95, 0.45], [2.4, 1.5, 0.3], [-2.4, 1.5, 0.3], undefined, 99); b.occ = true;
-    b.color(dark); b.box(f, -2.6, 2.7, -3.2, 2.6, 3.3, 0.2, "xXyZ"); plaque(R, [[name, 1.4], [sub, 0.6]], 0, 3.0, 0.5, { font: "sans", bold: true, px: 48, ink: "#ffffff", bg: "#2f3336" }, null);
+    b.color(dark); b.box(f, -2.6, 2.7, -3.2, 2.6, 3.3, 0.2, "xXyZ"); b.at(0, 0, 0.2, 0, () => plaque(R, [[name, 1.4], [sub, 0.6]], 0, 3.0, 0.5, { font: "sans", bold: true, px: 48, ink: "#ffffff", bg: "#2f3336" }, null));
     b.color("#d9dcdc"); b.box(f, -2.5, 0, -3.3, 2.5, 0.9, -2.5, "xXYZ"); b.color("#b9bcc0"); b.box(f, -2.5, 0.9, -3.3, 2.5, 2.7, -3.25, "Z"); boxL(R, 0, -2.9, 5, 0.8, 0, 2);
     if (name === "WOK") for (const x of [-1.5, -0.5, 0.5, 1.5]) { b.color("#1c1f22"); b.at(x, 0.9, -2.9, 0, () => b.lathe(f, [[0.02, 0.02], [0.2, 0.06], [0.3, 0.16]], 12, true)); b.glow([2.2, 0.9, 0.2], [2.6, 1.0, 0.25]); b.cbox(f, x, 0.91, -2.9, 0.22, 0.02, 0.22, "Y"); b.glow(null); }
     else { const food = ["#c8782a", "#6a9a3a", "#d9c070", "#a8402a", "#e6dcc0"]; for (let i = 0; i < 5; i++) { b.color(food[(i + name.length) % 5]); b.box(f, -2.2 + i * 0.9, 0.95, -0.3, -1.5 + i * 0.9, 0.99, 0.25, "Y"); } }

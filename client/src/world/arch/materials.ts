@@ -126,14 +126,14 @@ export class Materials {
         .replace("#include <color_fragment>", `
           vec3 gt = vColor.rgb;
           vec3 wV = normalize(cameraPosition - vWP);
-          vec3 wN = normalize(vWN);
+          vec3 wN = dot(vWN, vWN) > 1e-10 ? normalize(vWN) : vec3(0.0, 1.0, 0.0);
           vec3 R = reflect(-wV, wN);
           float fres = pow(1.0 - clamp(dot(wN, wV), 0.0, 1.0), 4.0);
           float day = 1.0 - uLook.x;
           vec3 sky = mix(vec3(0.74, 0.80, 0.86), vec3(0.36, 0.52, 0.76), smoothstep(0.0, 0.8, R.y));
           sky = mix(vec3(0.20, 0.21, 0.19), sky, smoothstep(-0.25, 0.05, R.y));
           sky = mix(sky * vec3(0.06, 0.08, 0.14), sky, day);
-          float refl = mix(0.20, 0.95, fres) * (0.55 + vX.y);
+          float refl = mix(0.20, 0.95, fres) * clamp(0.55 + vX.y, 0.0, 2.0);
           // faint interior: darker toward the top (ceiling), blinds on some windows
           float blind = step(0.72, ahash(vX.x * 7.31 + 2.0)) * step(0.55, vX.w);
           vec3 inside = gt * (0.55 + 0.35 * (1.0 - vX.w)) + vec3(0.5, 0.48, 0.44) * blind * 0.5;
