@@ -5,6 +5,7 @@ import { verify, ALLOW_GUESTS, type Identity, recordPositions } from "./auth.js"
 import { SnowballSim } from "./snowball.js";
 import { TriviaSim } from "./trivia.js";
 import { DragonBoard } from "./dragon.js";
+import { market } from "./market.js";
 
 export const Player = schema(
   {
@@ -43,6 +44,7 @@ export class CampusRoom extends Room {
     this.snow = new SnowballSim(this, () => this.state.players as unknown as Map<string, PlayerT>);
     this.trivia = new TriviaSim(this, () => this.state.players as unknown as Map<string, PlayerT>);
     this.dragon = new DragonBoard(this);
+    market.attach(this); // Eco-Market (SPECS §14): one global book shared by every room instance
     // Every 5 s, store signed-in players' positions (server-trusted) so collect() can validate proximity.
     this.clock.setInterval(() => {
       const rows: { user_id: string; x: number; z: number }[] = [];
@@ -135,5 +137,6 @@ export class CampusRoom extends Room {
     this.snow.leave(client.sessionId);
     this.trivia.leave(client.sessionId);
     this.dragon.leave(client.sessionId);
+    market.leave(client.sessionId);
   }
 }

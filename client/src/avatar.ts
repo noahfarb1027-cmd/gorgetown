@@ -1,9 +1,11 @@
 import * as THREE from "three";
 import { DEFAULT_LOOK, type Look } from "../../shared/config";
+import { buildAccessories } from "./avatar_items";
+import { cosmetic } from "../../shared/cosmetics";
 
 const toon = (color: string) => new THREE.MeshStandardMaterial({ color, roughness: 0.7 });
 
-function roundedBox(w: number, h: number, d: number, r = 0.08) {
+export function roundedBox(w: number, h: number, d: number, r = 0.08) {
   const s = new THREE.Shape();
   const x = -w / 2, y = -h / 2;
   s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r);
@@ -74,8 +76,11 @@ export class Avatar {
     this.bubbleT = 3;
   }
 
+  private acc: THREE.Mesh | null = null;
+
   setLook(look: Look) {
     this.look = look;
+    this.acc?.geometry.dispose(); this.acc = null;
     for (const g of [this.body, this.legL, this.legR, this.armL, this.armR, this.head]) g.clear();
     this.root.remove(this.body);
     this.build();
@@ -95,10 +100,15 @@ export class Avatar {
       const patch = new THREE.Mesh(new THREE.CircleGeometry(0.06, 16), toon("#c9b04a"));
       patch.position.set(-0.22, 0.42, -0.27); patch.rotation.y = Math.PI; this.body.add(patch);
     }
-    // Backpack
-    const pack = new THREE.Mesh(roundedBox(0.52, 0.56, 0.22, 0.08), toon("#30343c"));
-    pack.position.set(0, 0.25, 0.32);
-    this.body.add(pack);
+    // Shop cosmetics (hat item, glasses, scarf, backpack, charm): one merged vertex-coloured mesh in body space.
+    const acc = buildAccessories(L, roundedBox);
+    if (acc.mesh) { this.acc = acc.mesh; this.body.add(acc.mesh); }
+    // Default backpack (replaced by a shop pack)
+    if (!acc.replacesPack) {
+      const pack = new THREE.Mesh(roundedBox(0.52, 0.56, 0.22, 0.08), toon("#30343c"));
+      pack.position.set(0, 0.25, 0.32);
+      this.body.add(pack);
+    }
     if (L.jersey > 0) {
       const c = document.createElement("canvas"); c.width = c.height = 64;
       const g = c.getContext("2d")!; g.fillStyle = "#fff"; g.font = "900 44px Inter, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(String(L.jersey), 32, 34);
@@ -116,7 +126,8 @@ export class Avatar {
       const e = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), eye);
       e.position.set(sx, 0.03, -0.265); e.scale.z = 0.5; this.head.add(e);
     }
-    if (L.hat === 1) {
+    if (cosmetic(L.hatItem)?.slot === "hat") { /* shop hat drawn in the accessory mesh */ }
+    else if (L.hat === 1) {
       const b = new THREE.Mesh(new THREE.SphereGeometry(0.31, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), hoodie);
       b.position.y = 0.12; b.scale.y = 0.9; this.head.add(b);
       const pom = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), toon("#ffffff"));

@@ -78,5 +78,26 @@ until reveal. Presence = client in interior 2020 sends `trivia_join` and the ser
 60/40/25 top 3, 10 for ≥ 1 correct; once per user per NY night (trivia_award RPC). Debug: `?trivia=now` (server needs TRIVIA_DEBUG=1
 or NODE_ENV≠production).
 
-## 14. Eco-Market Sim ☐ (needs Supabase economy)
+## 14. Eco-Market Sim ☑ (server/src/market.ts + CampusRoom, shared/market.ts, client/src/ui/market.ts (Phone → Market), net.ts marketHello/marketSub/marketPlace/marketCancel/onMarket, client/src/progress/inventory.ts, server/src/auth.ts loadEconomy/marketSettle, supabase/migrations/0006_cosmetics.sql market_settle; QA: scripts/qa/market.cjs)
 Players list cosmetic items they own; market with limit orders (server-matched), price chart, daily volume; no real money, no cash-out.
+Built: one global in-memory exchange (module singleton shared by every CampusRoom instance), a book per item: limit buy/sell,
+price-time priority, fills at the resting order's price, partial fills, cancel. Escrow: a sell order locks its units, a buy order
+locks price × remaining Bux; every fill re-checks both sides. Seller pays a 2 % fee (≥ 1 Bux), destroyed as a Bux sink. Limits:
+10 open orders, qty ≤ 10, 10-action burst refilling 2/s, integer prices 1–100 000. History: last 500 trades + hourly OHLC candles
+(7 days) per item, 24 h volume/change. Signed-in players ("live" realm) load balance + inventory from Supabase and every fill is
+settled by the service-role `market_settle()` RPC (atomic item + Bux transfer, re-checks ownership/funds, logs `market_trades`);
+fill messages go out only after it succeeds, otherwise the fill is rolled back and the failing side's order pulled. Guests ("guest"
+realm) only trade with other guests: they claim their local preview balance/inventory and apply fills to localStorage (trust
+caveat: guest trades are cosmetic-only on local state). Phone → Market: item list (last, 24 h change, volume, bid/ask), item page
+with an SVG price chart, depth, limit buy/sell form with fee preview, your open orders with cancel.
+Follow-ups: persist open orders + candles (rebuild history from `market_history`), multi-instance servers need a shared book (Redis).
+
+## 15. Cosmetics shop ☑ (shared/cosmetics.ts, client/src/ui/store.ts (Phone → Store), client/src/progress/inventory.ts, client/src/avatar_items.ts + avatar.ts, ui/creator.ts, progress/bux.ts debitPreview, supabase/migrations/0006_cosmetics.sql items/inventory/buy_item)
+24 original items (no university marks, no brands), 40–600 Bux: 6 hoodie colours, 6 hats (bucket, earmuffs, pom beanie), 4 scarves,
+4 backpacks, 2 goose-plush backpack charms, 2 glasses; 4 numbered limited editions (supply 25–120) for the market. Offline/guest:
+preview Bux (debitPreview refuses overdraft and Bux held by market bids) + localStorage `gt_inv_v1`; signed in: `buy_item()` RPC
+(atomic ledger debit, numbered-supply serials, one shop copy per item while owned). Avatar: all worn items merge into ONE
+vertex-coloured mesh in body space (one extra draw call, shared material); shop packs replace the default pack. Creator shows owned
+items; unowned ones are locked with their price. Items sold on the market are taken off automatically.
+Follow-up: an in-world shop counter inside the Cornell Store building opening the same view; server-side check that a broadcast
+look only uses owned items.

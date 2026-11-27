@@ -32,6 +32,13 @@ export interface Look {
   hat: number; // 0 none, 1 beanie, 2 cap
   goose: boolean; // Canada Goose-style puffer
   jersey: number; // 0 = none, else number on back
+  /** Cosmetic shop items (shared/cosmetics.ts ids; SPECS §15). Absent = none / the default grey backpack.
+   *  hatItem overrides `hat` when set. Shop hoodies are plain colours in `hoodie`. */
+  hatItem?: string;
+  scarf?: string;
+  pack?: string;
+  charm?: string;
+  glasses?: string;
 }
 
 export const DEFAULT_LOOK: Look = {

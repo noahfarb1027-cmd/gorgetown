@@ -16,6 +16,10 @@ import { Progress, MISSIONS } from "./progress/progress";
 import { creditPreview, previewBalance, previewLedger } from "./progress/bux";
 import { createPhone } from "./ui/phone";
 import { openCreator } from "./ui/creator";
+import { createStore } from "./ui/store";
+import { createMarket } from "./ui/market";
+import { Inventory } from "./progress/inventory";
+import { COSMETICS } from "../../shared/cosmetics";
 import { AmbientAudio } from "./audio/ambient";
 import { DEFAULT_LOOK, type Look } from "../../shared/config";
 import { track } from "./analytics";
@@ -73,6 +77,29 @@ export function setupExtras(h: ExtrasHost) {
   // ── Dragon Day parade (SPECS §12) — calendar-gated NPC dragon across the Arts Quad ──
   const dragon = new DragonParade({ scene: h.scene, world: h.world, player: h.player, net: h.net, toast: (t, ms) => h.hud.toast(t, ms) });
 
+  // ── cosmetics shop (SPECS §15) + Eco-Market (SPECS §14), both Phone tabs ──
+  const inv = new Inventory(() => h.online());
+  const owns = (id: string) => inv.owns(id);
+  /** Take off anything we no longer own (sold on the market). */
+  const enforceOwned = () => {
+    const L = { ...h.look }; let changed = false;
+    for (const k of ["hatItem", "scarf", "pack", "charm", "glasses"] as const) if (L[k] && !owns(L[k]!)) { L[k] = undefined; changed = true; }
+    const hoodieItem = COSMETICS.find((c) => c.slot === "hoodie" && c.color === L.hoodie);
+    if (hoodieItem && !owns(hoodieItem.id)) { L.hoodie = DEFAULT_LOOK.hoodie; changed = true; }
+    if (changed) h.setLook(L);
+  };
+  // offline the local inventory is ready now; online, wait for Supabase before judging what's owned
+  if (!h.online()) enforceOwned(); else void inv.refresh();
+  const store = createStore({
+    inv, look: () => h.look, equip: (l) => h.setLook(l), toast: (t, ms) => h.hud.toast(t, ms),
+    onBalance: (n) => h.hud.setBux(n), preview: () => !h.online(),
+  });
+  const market = createMarket({
+    net: h.net, inv, toast: (t, ms) => h.hud.toast(t, ms), onBalance: (n) => h.hud.setBux(n), preview: () => !h.online(),
+    onInventory: () => enforceOwned(),
+  });
+  inv.onChange(() => { if (phone.isOpen) market.refresh(); });
+
   // ── phone ──
   const badges = () => { const c = C?.counts(); const b: string[] = []; if (c && c.ids >= 25) b.push("Lost & Found"); if (c && c.plaquesTotal && c.plaques >= c.plaquesTotal) b.push("Campus Historian"); return b; };
   const phone = createPhone({
@@ -84,11 +111,15 @@ export function setupExtras(h: ExtrasHost) {
     rank: () => progress.rank,
     player: () => ({ x: h.player.pos.x, z: h.player.pos.z }),
     goTo: (x, z, label) => { h.teleport(x, z); h.hud.toast(`Travelled to ${label}`); },
+    tabs: [
+      { name: "Store", render: (el) => store.render(el) },
+      { name: "Market", render: (el) => market.render(el), leave: () => market.leave() },
+    ],
     settings: {
       quality: h.quality, muted: audio.muted,
       setQuality: (q) => { const u = new URL(location.href); u.searchParams.set("q", q); location.href = u.toString(); },
       setMuted: (m) => { audio.setMuted(m); try { localStorage.setItem("gt_muted", m ? "1" : "0"); } catch { /* ignore */ } },
-      editAvatar: () => openCreator(h.look, "You").then((l) => l && h.setLook(l)),
+      editAvatar: () => openCreator(h.look, "You", { owns }).then((l) => l && h.setLook(l)),
     },
   });
   function venueXZ(a: Activity) {
@@ -106,7 +137,7 @@ export function setupExtras(h: ExtrasHost) {
   let firstMsgShown = false;
   try {
     if (!localStorage.getItem("gt_look_set")) {
-      openCreator(h.look, "You").then((l) => { try { localStorage.setItem("gt_look_set", "1"); } catch { /* ignore */ } if (l) h.setLook(l); });
+      openCreator(h.look, "You", { owns }).then((l) => { try { localStorage.setItem("gt_look_set", "1"); } catch { /* ignore */ } if (l) h.setLook(l); });
     }
   } catch { /* ignore */ }
 
@@ -118,7 +149,7 @@ export function setupExtras(h: ExtrasHost) {
 
   let t = 0, nearT = 0, missionT = 0, lastFac: string | null = null;
   return {
-    phone, progress, audio,
+    phone, progress, audio, inventory: inv,
     /** Activity finished (from the runner). */
     onActivity(a: Activity, r: ActivityResult, payout: number) {
       const rep = progress.report({ activity: { key: a.key, passed: r.passed, score: r.score }, bux: payout });

@@ -1,0 +1,10 @@
+// Frozen QA build: the game plus dev preview pages, served separately so live edits don't disturb bots.
+import { defineConfig } from "vite";
+import { resolve } from "node:path";
+export default defineConfig({
+  build: {
+    outDir: "dist-qa", emptyOutDir: true, target: "es2022", chunkSizeWarningLimit: 4000,
+    rollupOptions: { input: { main: resolve(__dirname, "index.html"), world: resolve(__dirname, "dev/world.html") } },
+  },
+  preview: { port: 4174, strictPort: true },
+});

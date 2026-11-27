@@ -1,0 +1,108 @@
+/**
+ * Phone → Store (docs/SPECS.md §15): the cosmetics catalogue (shared/cosmetics.ts), bought with Bux.
+ * Offline / guest: preview Bux + localStorage inventory; signed in: buy_item() RPC (0006_cosmetics.sql).
+ * Follow-up: an in-world counter inside the Cornell Store building that opens this same view.
+ */
+import { GAME, type Look } from "../../../shared/config";
+import { COSMETICS, SLOTS, isNumbered, type Cosmetic, type Slot } from "../../../shared/cosmetics";
+import type { Inventory } from "../progress/inventory";
+
+export interface StoreHost {
+  inv: Inventory;
+  look(): Look;
+  equip(l: Look): void;
+  toast(t: string, ms?: number): void;
+  /** New spendable balance after a purchase (HUD). */
+  onBalance(n: number): void;
+  preview(): boolean;
+}
+
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+
+/** Small flat pictogram for an item (no libraries, no textures). */
+export function itemIcon(c: Cosmetic, size = 44): string {
+  const a = c.color, b = c.color2 ?? "#f3efe7";
+  const paths: Record<Slot, string> = {
+    hoodie: `<path d="M14 10l6-3h8l6 3 7 9-5 4-3-3v19H15V20l-3 3-5-4z" fill="${a}"/><path d="M20 7q4 6 8 0" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1.6"/>`,
+    hat: c.style === "earmuffs"
+      ? `<path d="M12 26a12 12 0 0 1 24 0" fill="none" stroke="${b}" stroke-width="3"/><circle cx="12" cy="28" r="6" fill="${a}"/><circle cx="36" cy="28" r="6" fill="${a}"/>`
+      : c.style === "bucket"
+        ? `<path d="M15 26l3-12h12l3 12z" fill="${a}"/><ellipse cx="24" cy="27" rx="16" ry="4" fill="${a}" stroke="rgba(0,0,0,.25)"/>`
+        : `<path d="M11 30a13 13 0 0 1 26 0z" fill="${a}"/><rect x="10" y="28" width="28" height="6" rx="2" fill="${b}"/><circle cx="24" cy="13" r="4" fill="${b}"/>`,
+    scarf: `<path d="M12 16q12 8 24 0v6q-12 8-24 0z" fill="${a}"/><path d="M16 22l-2 18h7l1-16z" fill="${c.style === "stripe" ? b : a}"/>${c.style === "long" ? `<rect x="14" y="36" width="7" height="3" fill="${b}"/>` : ""}`,
+    pack: `<rect x="13" y="12" width="22" height="26" rx="6" fill="${a}"/><rect x="17" y="26" width="14" height="8" rx="2" fill="rgba(0,0,0,.18)"/>${c.style === "rolltop" ? `<rect x="12" y="9" width="24" height="6" rx="3" fill="${b}"/>` : `<path d="M19 12q5-6 10 0" fill="none" stroke="${a}" stroke-width="2.5"/>`}`,
+    charm: `<ellipse cx="22" cy="30" rx="11" ry="7" fill="${a}"/><path d="M29 28q2-10 4-14" stroke="${c.style === "goose_gold" ? "#9c7d22" : "#1b1b1f"}" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="33" cy="13" r="3.6" fill="${c.style === "goose_gold" ? "#9c7d22" : "#1b1b1f"}"/><circle cx="34" cy="14.5" r="1.4" fill="#f3efe7"/><path d="M36 13l4 1-4 1z" fill="#1b1b1f"/>`,
+    glasses: c.style === "shades"
+      ? `<rect x="8" y="20" width="14" height="9" rx="3" fill="${b}" stroke="${a}" stroke-width="2"/><rect x="26" y="20" width="14" height="9" rx="3" fill="${b}" stroke="${a}" stroke-width="2"/><path d="M22 22h4" stroke="${a}" stroke-width="2"/>`
+      : `<circle cx="16" cy="24" r="6" fill="none" stroke="${a}" stroke-width="2.4"/><circle cx="32" cy="24" r="6" fill="none" stroke="${a}" stroke-width="2.4"/><path d="M22 23q2-2 4 0" fill="none" stroke="${a}" stroke-width="2"/>`,
+  };
+  return `<svg class="st-ico" viewBox="0 0 48 48" width="${size}" height="${size}" aria-hidden="true">${paths[c.slot]}</svg>`;
+}
+
+/** Look with `c` worn (or taken off when already worn). */
+export function toggleWorn(look: Look, c: Cosmetic): Look {
+  const L = { ...look };
+  const on = isWorn(look, c);
+  if (c.slot === "hoodie") L.hoodie = on ? "#b31b1b" : c.color;
+  if (c.slot === "hat") L.hatItem = on ? undefined : c.id;
+  if (c.slot === "scarf") L.scarf = on ? undefined : c.id;
+  if (c.slot === "pack") L.pack = on ? undefined : c.id;
+  if (c.slot === "charm") L.charm = on ? undefined : c.id;
+  if (c.slot === "glasses") L.glasses = on ? undefined : c.id;
+  return L;
+}
+export function isWorn(look: Look, c: Cosmetic) {
+  if (c.slot === "hoodie") return look.hoodie.toLowerCase() === c.color.toLowerCase();
+  const k = c.slot === "hat" ? "hatItem" : c.slot;
+  return (look as unknown as Record<string, unknown>)[k] === c.id;
+}
+
+export function createStore(host: StoreHost) {
+  let filter: Slot | "all" = "all";
+  let busy = "";
+
+  function row(c: Cosmetic) {
+    const own = host.inv.count(c.id), worn = isWorn(host.look(), c);
+    const left = host.inv.remaining.get(c.id);
+    const serials = host.inv.serials(c.id);
+    const numbered = isNumbered(c)
+      ? `<span class="st-num">${serials.length ? `No. ${serials.map((s) => `${s}`).join(", ")} of ${c.supply}` : left !== undefined ? `${left} of ${c.supply} left` : `Numbered · ${c.supply} made`}</span>` : "";
+    const btn = own
+      ? `<button class="ph-go ${worn ? "st-worn" : ""}" data-wear="${c.id}">${worn ? "Wearing" : "Wear"}</button>`
+      : left === 0 ? `<button class="ph-go" disabled>Sold out</button>`
+        : `<button class="ph-go st-buy" data-buy="${c.id}" ${busy === c.id ? "disabled" : ""}>${busy === c.id ? "…" : `${c.price} ${GAME.currencyShort}`}</button>`;
+    return `<div class="ph-row st-row">${itemIcon(c)}<div class="ph-main"><div class="ph-k">${esc(SLOTS.find((s) => s.slot === c.slot)!.label.toUpperCase())}${own > 1 ? ` · ×${own}` : ""}</div>
+      <div class="st-t">${esc(c.name)}</div><div class="ph-s">${esc(c.blurb)} ${numbered}</div></div>${btn}</div>`;
+  }
+
+  function render(el: HTMLElement) {
+    const items = COSMETICS.filter((c) => filter === "all" || c.slot === filter);
+    const lockedNote = host.inv.locked.bux ? ` · ${host.inv.locked.bux} held by market bids` : "";
+    el.innerHTML = `
+      <div class="st-bal"><span>Available</span><b>${host.inv.available().toLocaleString()}</b> <i>${GAME.currencyShort}${lockedNote}</i></div>
+      ${host.preview() ? `<p class="ph-s">Preview ${GAME.currencyShort} and items stay on this device. Sign in with your Cornell email to keep them.</p>` : ""}
+      <div class="st-chips"><button data-f="all" class="${filter === "all" ? "on" : ""}">All</button>${SLOTS.map((s) => `<button data-f="${s.slot}" class="${filter === s.slot ? "on" : ""}">${s.label}</button>`).join("")}</div>
+      ${items.map(row).join("")}
+      <p class="ph-s st-foot">Original designs, in-game only. ${GAME.currency} can't be bought with or exchanged for real money.</p>`;
+    el.querySelectorAll<HTMLButtonElement>("[data-f]").forEach((b) => (b.onclick = () => { filter = b.dataset.f as Slot | "all"; render(el); }));
+    el.querySelectorAll<HTMLButtonElement>("[data-wear]").forEach((b) => (b.onclick = () => {
+      const c = COSMETICS.find((x) => x.id === b.dataset.wear)!;
+      host.equip(toggleWorn(host.look(), c)); render(el);
+    }));
+    el.querySelectorAll<HTMLButtonElement>("[data-buy]").forEach((b) => (b.onclick = async () => {
+      const c = COSMETICS.find((x) => x.id === b.dataset.buy)!;
+      if (busy) return;
+      if (host.inv.available() < c.price) { host.toast(`Not enough ${GAME.currencyShort}: ${c.name} costs ${c.price}.`); return; }
+      busy = c.id; render(el);
+      const r = await host.inv.buy(c);
+      busy = "";
+      if (r.ok) {
+        host.onBalance(r.balance);
+        host.toast(`Bought ${c.name}${r.serial ? ` · No. ${r.serial} of ${c.supply}` : ""}. Wearing it now.`, 4000);
+        if (!isWorn(host.look(), c)) host.equip(toggleWorn(host.look(), c));
+      } else host.toast(r.reason);
+      if (el.isConnected) render(el);
+    }));
+  }
+  return { render };
+}

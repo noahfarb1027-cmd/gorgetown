@@ -5,6 +5,7 @@ import { Avatar } from "./avatar";
 import type { Player } from "./player";
 import type { SnowMsg } from "../../shared/snowball";
 import type { TriviaMsg, TriviaDebugMsg } from "../../shared/trivia";
+import type { MarketMsg, MktHelloMsg, MktPlaceMsg } from "../../shared/market";
 
 interface Remote {
   avatar: Avatar;
@@ -33,6 +34,8 @@ export class Net {
   private last = { x: NaN, z: NaN, ry: NaN, a: -1, y: NaN };
   private snowCbs = new Set<(m: SnowMsg) => void>();
   private triviaCbs = new Set<(m: TriviaMsg) => void>();
+  private marketCbs = new Set<(m: MarketMsg) => void>();
+  private roomCbs = new Set<() => void>();
 
   constructor(private scene: THREE.Scene, private me: Player) {}
 
@@ -51,8 +54,23 @@ export class Net {
     });
     this.room.onMessage("snow", (m: SnowMsg) => { for (const cb of this.snowCbs) cb(m); });
     this.room.onMessage("trivia", (m: TriviaMsg) => { for (const cb of this.triviaCbs) cb(m); });
+    this.room.onMessage("market", (m: MarketMsg) => { for (const cb of this.marketCbs) cb(m); });
     this.room.onLeave(() => { for (const id of [...this.remotes.keys()]) this.drop(id); this.room = null; });
+    for (const cb of this.roomCbs) cb();
   }
+
+  /** Run cb whenever we (re)join the server — immediately if already connected. Returns an unsubscribe function. */
+  onRoom(cb: () => void) { this.roomCbs.add(cb); if (this.room) cb(); return () => { this.roomCbs.delete(cb); }; }
+
+  /** Eco-Market (SPECS §14). hello: join the market (guests also claim their local preview balance + inventory). */
+  marketHello(claims: MktHelloMsg) { this.room?.send("mkt_hello", claims); }
+  /** Follow one item's book (depth, trades, candles) — or null for just the summary list. */
+  marketSub(item: string | null) { this.room?.send("mkt_sub", { item }); }
+  /** Place a limit order; the server matches it (price-time priority) and replies on the "market" channel. */
+  marketPlace(o: MktPlaceMsg) { this.room?.send("mkt_place", o); }
+  marketCancel(id: number, cid?: string) { this.room?.send("mkt_cancel", { id, cid }); }
+  /** Subscribe to server market events; returns an unsubscribe function. Survives reconnects. */
+  onMarket(cb: (m: MarketMsg) => void) { this.marketCbs.add(cb); return () => { this.marketCbs.delete(cb); }; }
 
   send(type: string, payload: unknown) { this.room?.send(type, payload); }
 

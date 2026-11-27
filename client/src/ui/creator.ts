@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { Avatar } from "../avatar";
-import { DEFAULT_LOOK, type Look } from "../../../shared/config";
+import { DEFAULT_LOOK, GAME, type Look } from "../../../shared/config";
+import { COSMETICS, cosmetic, type Slot } from "../../../shared/cosmetics";
+import { itemIcon } from "./store";
 
 /**
  * Avatar creator (docs/SPECS.md §6): editorial sheet with a live turntable preview.
@@ -10,10 +12,23 @@ const HOODIES = ["#b31b1b", "#1f2a44", "#2f5d3a", "#d9d2c3", "#3a3a3a", "#6b4fa0
 const PANTS = ["#2b2f3a", "#4a3c2c", "#6d6a63", "#1d2733", "#8c7a5b"];
 const SKINS = ["#f1c9a5", "#e0ac69", "#c68c5e", "#a56b43", "#7a4b2a", "#4f301b"];
 const HATS: [number, string][] = [[0, "None"], [1, "Beanie"], [2, "Cap"]];
+const ITEM_ROWS: [Exclude<Slot, "hoodie" | "hat">, string, keyof Look][] = [["scarf", "Scarf", "scarf"], ["pack", "Backpack", "pack"], ["charm", "Backpack charm", "charm"], ["glasses", "Glasses", "glasses"]];
 
-export function openCreator(initial: Look = DEFAULT_LOOK, name = "You"): Promise<Look | null> {
+export interface CreatorOpts {
+  /** Cosmetic shop ownership (SPECS §15). Unowned items show locked with their price. */
+  owns?(id: string): boolean;
+}
+
+export function openCreator(initial: Look = DEFAULT_LOOK, name = "You", opts: CreatorOpts = {}): Promise<Look | null> {
   return new Promise((resolve) => {
+    const owns = (id: string) => !!opts.owns?.(id);
     let look: Look = { ...DEFAULT_LOOK, ...initial };
+    // never keep an item the player doesn't own (e.g. sold on the market)
+    for (const k of ["hatItem", "scarf", "pack", "charm", "glasses"] as const) if (look[k] && !owns(look[k]!)) look[k] = undefined;
+    const shopHoodie = COSMETICS.filter((c) => c.slot === "hoodie");
+    if (shopHoodie.some((c) => c.color === look.hoodie && !owns(c.id))) look.hoodie = DEFAULT_LOOK.hoodie;
+    const lock = (id: string) => { const c = cosmetic(id)!; return owns(id) ? "" : `<em class="cr-lock">${c.price}</em>`; };
+    const chip = (id: string, label: string) => `<button class="cr-chip ${owns(id) ? "" : "locked"}" data-id="${id}" title="${label}${owns(id) ? "" : ` · ${cosmetic(id)!.price} ${GAME.currencyShort} in the Store`}">${itemIcon(cosmetic(id)!, 26)}<span>${label}</span>${lock(id)}</button>`;
     const root = document.createElement("div");
     root.className = "gt-creator";
     root.innerHTML = `
@@ -22,10 +37,12 @@ export function openCreator(initial: Look = DEFAULT_LOOK, name = "You"): Promise
         <div class="gt-creator-body">
           <canvas class="gt-creator-stage" width="520" height="620"></canvas>
           <div class="gt-creator-opts">
-            <label>Hoodie</label><div class="sw" data-k="hoodie">${HOODIES.map((c) => `<button style="--c:${c}" data-v="${c}" aria-label="${c}"></button>`).join("")}</div>
+            <label>Hoodie</label><div class="sw" data-k="hoodie">${HOODIES.map((c) => `<button style="--c:${c}" data-v="${c}" aria-label="${c}"></button>`).join("")}${shopHoodie.map((c) => `<button style="--c:${c.color}" data-v="${c.color}" data-item="${c.id}" class="${owns(c.id) ? "" : "locked"}" aria-label="${c.name}" title="${c.name}${owns(c.id) ? "" : ` · ${c.price} ${GAME.currencyShort} in the Store`}">${owns(c.id) ? "" : `<em class="cr-lock">${c.price}</em>`}</button>`).join("")}</div>
             <label>Pants</label><div class="sw" data-k="pants">${PANTS.map((c) => `<button style="--c:${c}" data-v="${c}"></button>`).join("")}</div>
             <label>Skin</label><div class="sw" data-k="skin">${SKINS.map((c) => `<button style="--c:${c}" data-v="${c}"></button>`).join("")}</div>
-            <label>Hat</label><div class="seg" data-k="hat">${HATS.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join("")}</div>
+            <label>Hat</label><div class="cr-items" data-slot="hat">${HATS.map(([v, l]) => `<button class="cr-chip" data-hat="${v}"><span>${l}</span></button>`).join("")}${COSMETICS.filter((c) => c.slot === "hat").map((c) => chip(c.id, c.name)).join("")}</div>
+            ${ITEM_ROWS.map(([slot, label]) => `<label>${label}</label><div class="cr-items" data-slot="${slot}"><button class="cr-chip" data-id=""><span>${slot === "pack" ? "Standard" : "None"}</span></button>${COSMETICS.filter((c) => c.slot === slot).map((c) => chip(c.id, c.name)).join("")}</div>`).join("")}
+            <p class="cr-hint" aria-live="polite">Locked items are in Phone → Store.</p>
             <label>Puffer jacket</label><div class="seg" data-k="goose"><button data-v="0">No</button><button data-v="1">Yes</button></div>
             <label>Hockey jersey number</label><input class="num" type="number" min="0" max="99" placeholder="none" value="${look.jersey || ""}" />
           </div>
@@ -55,10 +72,30 @@ export function openCreator(initial: Look = DEFAULT_LOOK, name = "You"): Promise
           b.classList.toggle("on", v === cur);
         });
       });
+      root.querySelectorAll<HTMLElement>("[data-slot]").forEach((grp) => {
+        const slot = grp.dataset.slot as Slot;
+        const cur = slot === "hat" ? look.hatItem : (look as unknown as Record<string, string | undefined>)[slot];
+        grp.querySelectorAll<HTMLButtonElement>("button").forEach((b) => {
+          const on = b.dataset.hat !== undefined ? !look.hatItem && String(look.hat) === b.dataset.hat : (b.dataset.id || undefined) === cur;
+          b.classList.toggle("on", on);
+        });
+      });
     };
+    const hint = root.querySelector<HTMLElement>(".cr-hint")!;
+    const locked = (id: string) => { const c = cosmetic(id)!; hint.textContent = `${c.name}: ${c.price} ${GAME.currencyShort} in Phone → Store.`; hint.classList.add("on"); };
+    root.querySelectorAll<HTMLElement>("[data-slot]").forEach((grp) => grp.addEventListener("click", (e) => {
+      const b = (e.target as HTMLElement).closest("button"); if (!b) return;
+      const slot = grp.dataset.slot as Slot;
+      if (b.dataset.hat !== undefined) { look = { ...look, hat: Number(b.dataset.hat), hatItem: undefined }; rebuild(); return; }
+      const id = b.dataset.id || undefined;
+      if (id && !owns(id)) { locked(id); return; }
+      look = { ...look, [slot === "hat" ? "hatItem" : slot]: id } as Look;
+      rebuild();
+    }));
     root.querySelectorAll<HTMLElement>("[data-k]").forEach((grp) => grp.addEventListener("click", (e) => {
       const b = (e.target as HTMLElement).closest("button"); if (!b) return;
       const k = grp.dataset.k!, v = b.dataset.v!;
+      if (b.dataset.item && !owns(b.dataset.item)) { locked(b.dataset.item); return; }
       look = { ...look, [k]: k === "hat" ? Number(v) : k === "goose" ? v === "1" : v } as Look;
       rebuild();
     }));

@@ -1,5 +1,6 @@
 /**
- * The Phone (docs/SPECS.md §3): Activities · Missions · Collection · Friends · Wallet · Settings.
+ * The Phone (docs/SPECS.md §3): Activities · Missions · Collection · Friends · Wallet · Store · Market · Settings.
+ * Store (§15) and Market (§14) are host-provided tabs that render into their own container.
  * Editorial paper sheet (right drawer on desktop, bottom sheet on phones). Opens with Tab or the phone button.
  */
 import { GAME } from "../../../shared/config";
@@ -13,11 +14,13 @@ export interface PhoneHost {
   rank(): { rank: string; next: string | null; progress: number };
   player(): { x: number; z: number };
   goTo(x: number, z: number, label: string): void;
+  /** Extra tabs inserted before Settings (Store, Market). render() fills the tab's container; leave() when switching away. */
+  tabs?: { name: string; render(el: HTMLElement): void; leave?(): void }[];
   settings: { quality: "high" | "low"; muted: boolean; setQuality(q: "high" | "low"): void; setMuted(m: boolean): void; editAvatar(): void };
 }
 
-const TABS = ["Activities", "Missions", "Collection", "Friends", "Wallet", "Settings"] as const;
-type Tab = (typeof TABS)[number];
+const BASE_TABS = ["Activities", "Missions", "Collection", "Friends", "Wallet", "Settings"] as const;
+type Tab = string;
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const mins = (m: number) => (m < 1 ? "<1 min" : `${Math.round(m)} min`);
 
@@ -26,6 +29,9 @@ export function createPhone(host: PhoneHost) {
   el.className = "gt-phone"; el.hidden = true;
   document.getElementById("ui")!.appendChild(el);
   let tab: Tab = "Activities";
+  const extra = host.tabs ?? [];
+  const TABS: Tab[] = [...BASE_TABS.slice(0, 5), ...extra.map((t) => t.name), "Settings"];
+  const custom = (t: Tab) => extra.find((x) => x.name === t);
 
   const btn = document.createElement("button");
   btn.className = "gt-phone-btn"; btn.title = "Phone (Tab)"; btn.setAttribute("aria-label", "Open phone");
@@ -43,6 +49,7 @@ export function createPhone(host: PhoneHost) {
   function dist(x?: number, z?: number) { if (x === undefined || z === undefined) return ""; const p = host.player(); return mins(Math.hypot(x - p.x, z - p.z) / 80) + " walk"; }
 
   function body(): string {
+    if (custom(tab)) return `<div class="ph-custom"></div>`;
     if (tab === "Activities") return host.activities().map((a) => `
       <div class="ph-row"><div class="ph-main"><div class="ph-k">${esc(a.kicker)}</div><div class="ph-t">${esc(a.title)}</div>
       <div class="ph-s">${a.unavailable ? esc(a.unavailable) : a.best !== null ? `Your best: ${a.best} ${esc(a.units)}` : "Not played yet"} · ${esc(a.where)} ${dist(a.x, a.z) ? "· " + dist(a.x, a.z) : ""}</div></div>
@@ -63,7 +70,7 @@ export function createPhone(host: PhoneHost) {
       <div class="ph-bal"><b>${w.balance.toLocaleString()}</b> <span>${GAME.currencyShort}</span></div>
       ${w.preview ? `<p class="ph-s">Preview ${GAME.currency}: sign in with your Cornell email to keep them.</p>` : ""}
       <p class="ph-s">${GAME.currency} are in-game only. They can't be exchanged for money, food, or anything outside ${GAME.displayName}.</p>
-      ${w.ledger.slice(0, 20).map((l) => `<div class="ph-led"><span>${esc(l.r.replace(/[_:]/g, " "))}</span><b>+${l.d}</b></div>`).join("")}`; }
+      ${w.ledger.slice(0, 20).map((l) => `<div class="ph-led"><span>${esc(l.r.replace(/[_:]/g, " "))}</span><b>${l.d < 0 ? "−" + -l.d : "+" + l.d}</b></div>`).join("")}`; }
     const s = host.settings; return `
       <div class="ph-stat"><span>Graphics</span><span class="ph-seg"><button data-q="high" class="${s.quality === "high" ? "on" : ""}">High</button><button data-q="low" class="${s.quality === "low" ? "on" : ""}">Battery saver</button></span></div>
       <div class="ph-stat"><span>Sound</span><span class="ph-seg"><button data-m="0" class="${!s.muted ? "on" : ""}">On</button><button data-m="1" class="${s.muted ? "on" : ""}">Off</button></span></div>
@@ -77,13 +84,15 @@ export function createPhone(host: PhoneHost) {
       <nav class="ph-tabs">${TABS.map((t) => `<button class="${t === tab ? "on" : ""}" data-tab="${t}">${t}</button>`).join("")}</nav>
       <div class="ph-body">${body()}</div>`;
     el.querySelector(".ph-x")!.addEventListener("click", close);
-    el.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach((b) => (b.onclick = () => { tab = b.dataset.tab as Tab; render(); }));
+    el.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach((b) => (b.onclick = () => { if (b.dataset.tab !== tab) custom(tab)?.leave?.(); tab = b.dataset.tab as Tab; render(); }));
+    const ct = custom(tab), box = el.querySelector<HTMLElement>(".ph-custom");
+    if (ct && box) ct.render(box);
     el.querySelectorAll<HTMLButtonElement>("[data-go]").forEach((b) => (b.onclick = () => { const [x, z, ...l] = b.dataset.go!.split(","); host.goTo(+x, +z, l.join(",")); close(); }));
     el.querySelectorAll<HTMLButtonElement>("[data-q]").forEach((b) => (b.onclick = () => host.settings.setQuality(b.dataset.q as "high" | "low")));
     el.querySelectorAll<HTMLButtonElement>("[data-m]").forEach((b) => (b.onclick = () => { host.settings.setMuted(b.dataset.m === "1"); render(); }));
     el.querySelector<HTMLButtonElement>("[data-avatar]")?.addEventListener("click", () => { close(); host.settings.editAvatar(); });
   }
-  function open(t?: Tab) { if (t) tab = t; render(); el.hidden = false; btn.classList.add("on"); }
-  function close() { el.hidden = true; btn.classList.remove("on"); }
+  function open(t?: Tab) { if (t && t !== tab) custom(tab)?.leave?.(); if (t) tab = t; render(); el.hidden = false; btn.classList.add("on"); }
+  function close() { el.hidden = true; btn.classList.remove("on"); custom(tab)?.leave?.(); }
   return { open, close, refresh: () => { if (!el.hidden) render(); }, get isOpen() { return !el.hidden; } };
 }

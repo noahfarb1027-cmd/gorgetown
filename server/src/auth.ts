@@ -80,3 +80,43 @@ export async function awardTrivia(userId: string, bux: number, night: string): P
   const v = (await r.json()) as number | null;
   return typeof v === "number" ? v : null;
 }
+
+const svcHeaders = () => ({ apikey: SERVICE_KEY!, Authorization: `Bearer ${SERVICE_KEY}`, "content-type": "application/json" });
+
+/**
+ * Eco-Market (docs/SPECS.md §14): a signed-in player's Bux balance and cosmetics inventory (item id → units), read
+ * with the service role. Null when Supabase isn't configured or the read fails.
+ */
+export async function loadEconomy(userId: string): Promise<{ bux: number; inv: Record<string, number> } | null> {
+  if (!SUPABASE_URL || !SERVICE_KEY || !userId) return null;
+  try {
+    const u = encodeURIComponent(userId);
+    const [p, i] = await Promise.all([
+      fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${u}&select=bux`, { headers: svcHeaders() }),
+      fetch(`${SUPABASE_URL}/rest/v1/inventory?user_id=eq.${u}&select=item_id`, { headers: svcHeaders() }),
+    ]);
+    if (!p.ok || !i.ok) return null;
+    const prof = (await p.json()) as { bux: number }[];
+    const rows = (await i.json()) as { item_id: string }[];
+    const inv: Record<string, number> = {};
+    for (const r of rows) inv[r.item_id] = (inv[r.item_id] ?? 0) + 1;
+    return { bux: prof[0]?.bux ?? 0, inv };
+  } catch { return null; }
+}
+
+/**
+ * Settle one Eco-Market fill atomically via the service-role-only `market_settle` RPC (0006_cosmetics.sql): moves
+ * `qty` units of `item` seller → buyer, debits the buyer price·qty and credits the seller that minus the 2 % fee.
+ * The RPC re-checks ownership and funds; on failure the error text names the side ("seller…" / "buyer…").
+ */
+export async function marketSettle(p: { buyer: string; seller: string; item: string; qty: number; price: number }):
+  Promise<{ ok: true; buyer_bux: number; seller_bux: number } | { ok: false; error: string }> {
+  if (!SUPABASE_URL || !SERVICE_KEY) return { ok: false, error: "economy not configured" };
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/market_settle`, {
+    method: "POST", headers: svcHeaders(),
+    body: JSON.stringify({ p_buyer: p.buyer, p_seller: p.seller, p_item: p.item, p_qty: p.qty, p_price: p.price }),
+  });
+  const body = (await r.json().catch(() => null)) as { buyer_bux?: number; seller_bux?: number; message?: string } | null;
+  if (!r.ok || !body || typeof body.buyer_bux !== "number" || typeof body.seller_bux !== "number") return { ok: false, error: body?.message ?? `http ${r.status}` };
+  return { ok: true, buyer_bux: body.buyer_bux, seller_bux: body.seller_bux };
+}
