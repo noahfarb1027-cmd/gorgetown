@@ -143,7 +143,7 @@ async function walkTest(spec: string, find: (fac: string | null, nm?: string) =>
       if (BESPOKE[f]) { for (const room of Object.keys(BESPOKE[f].rooms)) add(f, room); const cv = covered(f, BESPOKE[f], sp); for (let i = 0; i < n; i++) if (!cv.has(i)) add(f, `s${i}`); }
       else { if (!isDirect(sp)) add(f, "entry"); for (let i = 0; i < n; i++) add(f, `r${i}`); }
     }
-  } else for (const s of spec.split(",")) { const [a, b] = s.split(":"); if (a === "dorm") jobs.push({ label: s, rec: find(DORM_FAC[b] ?? "3009"), room: `dorm:${b}:demo` }); else if (a === "kind" || a === "tpl") { const [k, f] = b.split("@"); jobs.push({ label: s, rec: f ? find(f) : find(null, "zzz-none"), room: k }); } else add(a, b); }
+  } else for (const s of spec.split(",")) { const [a, ...bs] = s.split(":"), b = bs.join(":"); if (a === "dorm") jobs.push({ label: s, rec: find(DORM_FAC[b] ?? "3009"), room: `dorm:${b}:demo` }); else if (a === "kind" || a === "tpl") { const [k, f] = b.split("@"); jobs.push({ label: s, rec: f ? find(f) : find(null, "zzz-none"), room: k }); } else add(a, b); }
   if (p.has("parts")) { const n = num("parts", 1), k = num("part", 0), per = Math.ceil(jobs.length / n); jobs.splice(0, jobs.length, ...jobs.slice(k * per, (k + 1) * per)); }
   const out: any[] = []; (window as any).__walk = out;
   const raycaster = new THREE.Raycaster(); (raycaster as any).firstHitOnly = true;
@@ -178,10 +178,14 @@ async function walkTest(spec: string, find: (fac: string | null, nm?: string) =>
         if (rnd() < 0.02) a += (rnd() - 0.5) * 2.5;
       }
     }
+    // flood fill (0.3 m grid) from the spawn with the walker's own collision: which exits can actually be reached
+    const reachSet = new Set<string>(), qq: THREE.Vector3[] = [h.spawn.pos.clone()], G = 0.3, key = (v: THREE.Vector3) => `${Math.round(v.x / G)},${Math.round(v.z / G)},${Math.round(v.y)}`;
+    reachSet.add(key(qq[0]));
+    while (qq.length && reachSet.size < 60000) { const c = qq.pop()!; for (const [dx, dz] of [[G, 0], [-G, 0], [0, G], [0, -G]]) { const n = c.clone(); n.x += dx; n.z += dz; h.space.collide(n, RADIUS); n.y = h.space.floorAt(n.x, n.z, c.y); if (Math.hypot(n.x - c.x, n.z - c.z) < G * 0.6 || (S.has && !S.has(n.x, n.z))) continue; const k = key(n); if (!reachSet.has(k)) { reachSet.add(k); qq.push(n); } } }
     const vs = [...viol.values()], st = h.scene.userData.stats ?? {}, levels: Record<string, number> = {};
     for (const c of seen) { const y = c.split(",")[2]; levels[y] = (levels[y] ?? 0) + 1; }
     renderer.render(h.scene, camera); const draws = renderer.info.render.calls;
-    out.push({ room: job.label, id: h.id, title: h.title, tris: st.tris, draws, bake: st.bakeMs, steps, cells: seen.size, levels, inside: vs.filter((v) => v.kind === "inside").length, under: vs.filter((v) => v.kind === "under").length, outside: vs.filter((v) => v.kind === "outside").length, void: vs.filter((v) => v.kind === "void").length, sample: [...vs.filter((v) => v.kind === "inside").slice(0, 8), ...vs.filter((v) => v.kind !== "inside").slice(0, 4)], ms: Math.round(performance.now() - t0) });
+    out.push({ room: job.label, id: h.id, title: h.title, tris: st.tris, draws, bake: st.bakeMs, steps, cells: seen.size, levels, inside: vs.filter((v) => v.kind === "inside").length, under: vs.filter((v) => v.kind === "under").length, outside: vs.filter((v) => v.kind === "outside").length, void: vs.filter((v) => v.kind === "void").length, exits: h.exits.map((e) => ({ to: e.to, at: [e.pos.x, e.pos.y, e.pos.z].map((v) => Math.round(v * 10) / 10), reach: [...reachSet].some((k) => { const [x, z, y] = k.split(",").map(Number); return Math.hypot(x * G - e.pos.x, z * G - e.pos.z) < 0.9 && Math.abs(y - e.pos.y) < 1.5; }), out: e.out })), spawn: [h.spawn.pos.x, h.spawn.pos.y, h.spawn.pos.z].map((v) => Math.round(v * 10) / 10), mood: h.scene.userData.mood ? { b: h.scene.userData.mood.bright, f: h.scene.userData.mood.feel, sc: h.scene.userData.mood.scale } : null, sample: [...vs.filter((v) => v.kind === "inside").slice(0, 8), ...vs.filter((v) => v.kind !== "inside").slice(0, 4)], ms: Math.round(performance.now() - t0) });
     info.textContent = out.map((o) => `${o.room.padEnd(16)} ${o.error ?? `in ${o.inside} under ${o.under} out ${o.outside} void ${o.void}  cells ${o.cells}  tris ${o.tris} draws ${o.draws}`}`).join("\n");
     for (const m of meshes) (m.geometry as any).disposeBoundsTree();
     h.dispose();

@@ -3,6 +3,7 @@ import { World } from "./world/world";
 import { gameNow } from "./world/sky";
 import type { Building, Door } from "./world/buildings";
 import { makeRenderer, Pipeline, pickQuality } from "./post";
+import { warmGpu } from "./gpuwarm";
 import { Avatar } from "./avatar";
 import { Input, Player, SPEED, type WalkSpace } from "./player";
 import { Fade, RoomBackdrop, RoomCamera } from "./doorway";
@@ -20,11 +21,11 @@ import type { Activity } from "./activities/types";
 interface InteriorHandle {
   id: string; title: string; crumbs: string[]; scene: THREE.Scene; space: WalkSpace;
   spawn: { pos: THREE.Vector3; ry: number };
-  exits: { pos: THREE.Vector3; radius: number; label: string; to: string }[];
+  exits: { pos: THREE.Vector3; radius: number; label: string; to: string; out?: { x: number; z: number } }[];
   hotspots: { id: string; pos: THREE.Vector3; radius: number; label: string }[];
   update(dt: number, look: unknown): void; dispose(): void;
 }
-interface Interiors { enter(rec: unknown, style: unknown, facts: unknown, room?: string): Promise<InteriorHandle> }
+interface Interiors { enter(rec: unknown, style: unknown, facts: unknown, room?: string, at?: { x: number; z: number }): Promise<InteriorHandle>; prewarm?(rec: unknown, style: unknown, facts: unknown): Promise<InteriorHandle | null> }
 const interiorMods = import.meta.glob("./interiors/index.ts");
 
 initAnalytics();
@@ -57,6 +58,7 @@ async function boot() {
   let pct = 1, label = "Reading the land";
   const sessionP = runLanding({ progress: () => ({ pct, label }) });
   performance.mark("gt:load-start");
+  world.deferVeg = true; // trees build after "Campus ready" (startDeferred below)
   await world.load("/campus", (p, l) => { pct = Math.max(pct, p * 88); label = p >= 1 ? "Warming up the view" : l; });
   performance.mark("gt:world-loaded");
 
@@ -94,7 +96,8 @@ async function boot() {
   const frame = () => new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r, 0)));
   attractPose(); world.update(1 / 60, focus, camera); pipe.setNight(world.look.night);
   pct = 90; await frame();
-  try { await renderer.compileAsync(scene, camera); } catch (e) { console.warn("compileAsync", e); }
+  // compile programs and upload buffers a few meshes per task (one first frame would stall the GPU for seconds)
+  try { await warmGpu(renderer, scene, camera, (f) => { pct = 90 + 5 * f; }); } catch (e) { console.warn("warmGpu", e); }
   performance.mark("gt:shaders");
   pct = 95; await frame();
   pipe.render(scene, camera, 1 / 60);
@@ -103,6 +106,8 @@ async function boot() {
   document.body.classList.remove("gt-booting");
   pct = 100; label = "Ready";
   t0 = performance.now(); attractLoop();
+  // trees stream in behind the card now that campus is visible (textures, upload and shaders in small tasks)
+  world.startDeferred(camera).then(() => performance.mark("gt:trees"));
 
   const session: Session = await sessionP;
   attract = false;
@@ -238,7 +243,7 @@ async function boot() {
       await fade.to(1, door ? 170 : 220, name);
       // the veil is down: hold still while the room bakes (the first entry also fetches material photos)
       player.auto = null; player.frozen = true; player.vel.set(0, 0, 0);
-      const h = await interiors.enter(b.rec, b.style, b.facts, room);
+      const h = await interiors.enter(b.rec, b.style, b.facts, room, door ? { x: door.x, z: door.z } : { x: outPos.x, z: outPos.z }); // the door used picks the real entrance
       player.frozen = false;
       const cam = new RoomCamera(h.scene, h.space as WalkSpace & { has?(x: number, z: number): boolean }, h.spawn.pos);
       const back = new RoomBackdrop(h.scene);
@@ -267,7 +272,13 @@ async function boot() {
     player.frozen = true;
     try {
       const old = inside.h;
-      const h = await interiors.enter(inside.b.rec, inside.b.style, inside.b.facts, to);
+      // "@<fac>:<room>": through a door into a connected building (interiors/rooms/links.ts)
+      const nb = to.startsWith("@") ? B.byFac.get(to.slice(1, to.indexOf(":")))?.[0] ?? null : null;
+      const h = nb ? await interiors.enter(nb.rec, nb.style, nb.facts, to.slice(to.indexOf(":") + 1)) : await interiors.enter(inside.b.rec, inside.b.style, inside.b.facts, to);
+      if (nb) { // now inside the other building: its own door is the way out
+        const e = nb.entrances.find((q) => q.main) ?? nb.entrances[0];
+        inside.b = nb; inside.door = null; inside.outPos.set(e?.x ?? nb.cx, inside.outPos.y, e?.z ?? nb.cz);
+      }
       old.scene.remove(avatar.root); h.scene.add(avatar.root); inside.cam.dispose(); inside.back.dispose(); old.dispose();
       const cam = new RoomCamera(h.scene, h.space as WalkSpace & { has?(x: number, z: number): boolean }, h.spawn.pos);
       inside.h = h; inside.cam = cam; inside.back = new RoomBackdrop(h.scene);
@@ -282,10 +293,11 @@ async function boot() {
     transit = false;
   }
   /** Back outside at once (map travel, teleports): on the doorstep you came in by, facing out. */
-  function exitInterior(carry = 0, rel = 0) {
+  function exitInterior(carry = 0, rel = 0, out?: { x: number; z: number }) {
     if (!inside) return;
     const { h, outPos, outRy, cam, back } = inside;
-    const d = inside.door ?? B.doorNear(outPos.x, outPos.z, 6);
+    if (out) outPos.set(out.x, outPos.y, out.z); // an exit to a particular real door
+    const d = (out ? null : inside.door) ?? B.doorNear(outPos.x, outPos.z, 6);
     h.scene.remove(avatar.root); scene.add(avatar.root); cam.dispose(); back.dispose(); h.dispose();
     activeScene = scene; player.space = world; player.indoor = false; player.camClip = null; player.auto = null;
     camera.near = CAM_NEAR; camera.far = CAM_FAR; camera.updateProjectionMatrix();
@@ -302,14 +314,14 @@ async function boot() {
     net.teleport(player.pos.x, player.pos.y, player.pos.z);
   }
   /** Walk out through an exit: keep walking, fade, appear on the doorstep still walking. */
-  async function walkOut(e?: { pos: THREE.Vector3 }) {
+  async function walkOut(e?: { pos: THREE.Vector3; out?: { x: number; z: number } }, out = e?.out) {
     if (!inside || transit) return;
     transit = true;
     hud.setPrompt(null);
     const rel = wrapA(input.yaw - player.ry), carry = Math.max(3, Math.min(player.speed, SPEED.JOG));
     if (e) { const v = new THREE.Vector3(e.pos.x - player.pos.x, 0, e.pos.z - player.pos.z); if (v.lengthSq() > 0.04) player.auto = v.setLength(Math.max(3, Math.min(player.speed, 5))); }
     await fade.to(1, e ? 170 : 220);
-    exitInterior(e ? carry : 0, e ? rel : 0);
+    exitInterior(e ? carry : 0, e ? rel : 0, out);
     await fade.to(0, 240);
     transit = false;
   }
@@ -327,7 +339,7 @@ async function boot() {
       if (doorArmed && into > 1.5 && d.b.rec.kind !== "bridge") enterBuilding(d.b, undefined, d);
       return;
     }
-    let hit: { pos: THREE.Vector3; radius: number } | null = null, clear = true;
+    let hit: { pos: THREE.Vector3; radius: number; out?: { x: number; z: number } } | null = null, clear = true;
     for (const e of inside.h.exits) {
       if (e.to !== "outside") continue;
       const dist = Math.hypot(e.pos.x - P.x, e.pos.z - P.z);
@@ -359,12 +371,34 @@ async function boot() {
     requestAnimationFrame(loop);
   };
 
+  /** Within ~30 m of a door: bake its building's entrance room in idle time, so walking in needs no veil wait. */
+  let warmFor: Building | null = null, warmBusy = false;
+  function prewarmNear() {
+    if (inside || transit || warmBusy || !interiors?.prewarm || runner.busy) return;
+    const P = player.pos;
+    let best: Door | null = null, bd = 30;
+    const seen = new Set<Building>();
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const b of B.around(P.x + i * 24, P.z + j * 24)) if (!seen.has(b)) { seen.add(b); for (const d of b.doors) { const dd = Math.hypot(d.x - P.x, d.z - P.z); if (dd < bd && d.b.rec.kind !== "bridge") { bd = dd; best = d; } } }
+    if (!best || best.b === warmFor) return;
+    const b = best.b, ri = (window as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+    warmBusy = true; warmFor = b;
+    const go = () => {
+      if (inside || transit) { warmBusy = false; warmFor = null; return; }
+      interiors!.prewarm!(b.rec, b.style, b.facts)
+        .then((h) => (h ? renderer.compileAsync(h.scene, camera).catch(() => {}) : undefined))
+        .catch(() => { warmFor = null; })
+        .finally(() => { warmBusy = false; });
+    };
+    if (ri) ri(go, { timeout: 1500 }); else setTimeout(go, 200);
+  }
+
   function updateContext() {
+    if (!inside) prewarmNear(); else warmFor = null; // the warmed room was used: warm again after walking out
     const x = player.pos.x, z = player.pos.z;
     if (inside) {
       const h = inside.h;
       const ex = h.exits.find((e) => player.pos.distanceTo(e.pos) < e.radius);
-      if (ex) return hud.setPrompt(ex.label, () => (ex.to === "outside" ? walkOut() : goRoom(ex.to)));
+      if (ex) return hud.setPrompt(ex.label, () => (ex.to === "outside" ? walkOut(undefined, ex.out) : goRoom(ex.to)));
       const hs = h.hotspots.find((s) => player.pos.distanceTo(s.pos) < s.radius);
       if (hs) {
         const key = activityForHotspot(hs.id);
@@ -393,7 +427,7 @@ async function boot() {
     else hud.setPrompt(null);
   }
   loop();
-  (window as any).__gt = { world, player, net, hud, hasInteriors: () => !!interiors, tp: (x: number, z: number) => { player.pos.set(x, world.floorAt(x, z, 999), z); player.vel.set(0, 0, 0); net.teleport(player.pos.x, player.pos.y, player.pos.z); }, enter: (fac: string) => { const b = B.byFac.get(fac)?.[0]; if (b) return enterBuilding(b); }, exit: () => walkOut(), doors: () => ({ transit, doorArmed, exitArmed }), runner, hotspots: () => inside?.h.hotspots ?? [], play: (key: string) => loadActivity(key).then(playActivity), extras };
+  (window as any).__gt = { world, player, net, hud, hasInteriors: () => !!interiors, tp: (x: number, z: number) => { player.pos.set(x, world.floorAt(x, z, 999), z); player.vel.set(0, 0, 0); net.teleport(player.pos.x, player.pos.y, player.pos.z); }, enter: (fac: string) => { const b = B.byFac.get(fac)?.[0]; if (b) return enterBuilding(b); }, exit: () => walkOut(), doors: () => ({ transit, doorArmed, exitArmed }), runner, hotspots: () => inside?.h.hotspots ?? [], exits: () => inside?.h.exits ?? [], inside: () => (inside ? { fac: inside.b.rec.fac, id: inside.h.id, title: inside.h.title } : null), play: (key: string) => loadActivity(key).then(playActivity), extras };
 }
 
 function kindOf(b: Building): string {

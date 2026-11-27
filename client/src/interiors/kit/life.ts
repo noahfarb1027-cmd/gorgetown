@@ -139,17 +139,17 @@ export function addClutter(R: Room, budget: number, seed: number): number {
 }
 
 /** Seat a share of the room's seats and stand a few pairs in open floor. Adds colliders; returns the meshes. */
-export function addPeople(R: Room, spawn: { pos: [number, number, number]; ry: number }, seed: number, budgetTris: number): { meshes: THREE.InstancedMesh[]; tris: number; mat: THREE.ShaderMaterial | null } {
+export function addPeople(R: Room, spawn: { pos: [number, number, number]; ry: number }, seed: number, budgetTris: number, k = 1): { meshes: THREE.InstancedMesh[]; tris: number; mat: THREE.ShaderMaterial | null } {
   const q = new URLSearchParams(location.search);
   if (q.has("nopeople") || R.o.people === false) return { meshes: [], tris: 0, mat: null };
   const r = rng(seed ^ 0x9e37), S = R.space, avoid = [spawn.pos, ...R.exits.map((e) => [e.pos.x, e.pos.y, e.pos.z]), ...R.hotspots.map((h) => [h.pos.x, h.pos.y, h.pos.z])];
   const far = (x: number, y: number, z: number, d: number) => avoid.every((a) => Math.hypot(a[0] - x, a[2] - z) > d || Math.abs(a[1] - y) > 2);
   const sitGeo = body(true), standGeo = body(false), per = sitGeo.index ? sitGeo.index.count / 3 : sitGeo.getAttribute("position").count / 3;
-  const maxN = Math.max(0, Math.min(16, Math.floor(budgetTris / per)));
+  const maxN = Math.max(0, Math.min(Math.round(16 * Math.min(1.5, k)), Math.floor(budgetTris / per)));
   const sit: { m: THREE.Matrix4; r: () => number }[] = [], stand: { m: THREE.Matrix4; r: () => number }[] = [];
   // seated: ~1 in 4 seats, spread through the room
   const seats = R.seats.filter((s) => far(s.x, s.y, s.z, 1.6)).sort(() => r() - 0.5);
-  const seatedOnly = R.o.crowd === "seated", nSit = seatedOnly ? Math.min(maxN, seats.length) : Math.min(Math.ceil(maxN * 0.75), Math.round(seats.length * (0.18 + r() * 0.12)));
+  const seatedOnly = R.o.crowd === "seated", nSit = seatedOnly ? Math.min(maxN, seats.length) : Math.min(Math.ceil(maxN * 0.75), Math.round(seats.length * (0.18 + r() * 0.12) * k));
   for (const s of seats.slice(0, nSit)) {
     const sc = 0.94 + r() * 0.1, dz = s.kind === "sofa" ? -0.06 : s.kind === "pew" ? -0.04 : 0;
     const m = new THREE.Matrix4().makeRotationY(s.ry).setPosition(s.x, s.y - 0.47 * sc, s.z).multiply(new THREE.Matrix4().makeTranslation(0, 0, dz)).multiply(new THREE.Matrix4().makeScale(sc, sc, sc));
@@ -160,7 +160,7 @@ export function addPeople(R: Room, spawn: { pos: [number, number, number]; ry: n
   }
   // standing pairs in open floor, away from doors and the spawn point
   const E = S.extent(), y0 = spawn.pos[1], area = (E.x1 - E.x0) * (E.z1 - E.z0);
-  const pairs = seatedOnly ? 0 : Math.min(Math.floor((maxN - sit.length) / 2), R.o.pairs ?? (area > 400 ? 3 : area > 150 ? 2 : area > 90 ? 1 : 0));
+  const pairs = seatedOnly ? 0 : Math.min(Math.floor((maxN - sit.length) / 2), Math.round((R.o.pairs ?? (area > 400 ? 3 : area > 150 ? 2 : area > 90 ? 1 : 0)) * k));
   const p = new THREE.Vector3(), clear = (x: number, z: number, rad: number) => { if (!S.has(x, z)) return false; const y = S.floorAt(x, z, y0); if (Math.abs(y - y0) > 0.6) return false; p.set(x, y, z); S.collide(p, rad); return Math.hypot(p.x - x, p.z - z) < 1e-3; };
   for (let k = 0, tries = 0; k < pairs && tries < 80; tries++) {
     const x = E.x0 + 1 + r() * (E.x1 - E.x0 - 2), z = E.z0 + 1 + r() * (E.z1 - E.z0 - 2), a = r() * Math.PI, dx = Math.cos(a) * 0.45, dz = Math.sin(a) * 0.45;

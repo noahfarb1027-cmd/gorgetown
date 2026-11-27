@@ -1,4 +1,5 @@
 /** Big rooms: Barton Hall (1001), Lynah Rink (2613), Helen Newman pool (2616), Morrison Dining (3221). */
+import { LINKS, linkId } from "./links";
 import * as THREE from "three";
 import type { InteriorHandle } from "../index";
 import type { Ctx } from "../ctx";
@@ -44,6 +45,9 @@ export function barton(c: Ctx): InteriorHandle {
   const end: Opening[] = [-18, -9, 0, 9, 18].map((u) => ({ u, w: 5.5, y0: u ? 3.4 : 3.4, y1: 9 }));
   rect(R, { ...S, h: EH, wall, dado: { h: 2.6, mat: "brick", color: "#a8946f" }, floor: { mat: "flat", color: "#4f7a6c" }, ceil: null, w: hi, e: hi, n: end, s: [{ u: 0, w: 2.6, y1: 2.6 }, ...end.filter((o) => o.u)], reveal: 0.6 });
   put(R, S, "s", 0, () => door(R, 2.6, 2.6, { exit: true, color: "#4a3323", frame: "#cfc4aa", depth: 0.6 })); R.exit([0, 0, -0.9], "Exit to Garden Avenue");
+  // the tunnel to Teagle Hall (connections.json: Teagle W ↔ Barton E, below grade)
+  put(R, S, "s", -26, () => { door(R, 1.8, 2.4, { color: "#59646b", frame: "#3a3d40", label: "Tunnel · Teagle Hall" }); });
+  { const l = LINKS["1001:hall"][0]; R.exit([-26, 0, -0.9], l.label, linkId(l, "1001"), 1.2); }
   for (const s of "we") for (const o of hi) put(R, S, s, o.u, () => win(R, 5, 3.4, 4.2, { depth: 0.6, frame: "#59646b", nx: 6, ny: 3, k: 0.9 }));
   for (const s of "ns") for (const o of end) { if (s === "s" && !o.u) continue; put(R, S, s, o.u, () => win(R, 5.5, 5.6, 3.4, { depth: 0.6, frame: "#59646b", nx: 6, ny: 5, k: 0.9 })); }
   // end gables + arched roof with steel trusses
@@ -74,6 +78,9 @@ export function lynah(c: Ctx): InteriorHandle {
   const b = R.b, f = R.flat, X = 24, Z = -78, EH = 5.5, RISE = 8.5, S = { x0: -X, z0: Z, x1: X, z1: 0 }, wall: Surf = { mat: "cmu", color: "#dedbd0" };
   rect(R, { ...S, h: EH, wall, dado: { h: 1.4, mat: "cmu", color: "#9c2f2a" }, floor: { mat: "concrete", color: "#8d8e8a" }, ceil: null, s: [{ u: 0, w: 2.4, y1: 2.5 }] });
   put(R, S, "s", 0, () => door(R, 2.4, 2.5, { exit: true, color: "#7a2a24", frame: "#3a3d40" })); R.exit([0, 0, -0.9], "Exit to campus");
+  // the corridor east to Bartels Hall
+  put(R, S, "s", 17, () => { door(R, 1.8, 2.4, { color: "#7a2a24", frame: "#3a3d40", label: "Bartels Hall" }); });
+  { const l = LINKS["2613:rink"][0]; R.exit([17, 0, -0.9], l.label, linkId(l, "2613"), 1.2); }
   for (const s of "ns") put(R, S, s, 0, () => { b.color(wall.color); const m = R.mat(wall.mat), n = 16; for (let i = 0; i < n; i++) { const a = i / n, d = (i + 1) / n; b.quad(m, [-X + 2 * X * a, EH, 0], [-X + 2 * X * d, EH, 0], [-X + 2 * X * d, EH + Math.sin(Math.PI * d) * RISE, 0], [-X + 2 * X * a, EH + Math.sin(Math.PI * a) * RISE, 0]); } });
   barrel(R, -X, X, Z, 0, EH, RISE, { mat: "planks", color: "#b08d62" }, 24);
   for (let z = -6; z > Z; z -= 8) rib(R, -X, X, z, EH, RISE, "#6a4a30", 0.7, 14);

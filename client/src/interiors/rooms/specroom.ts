@@ -340,9 +340,10 @@ export function roomsOf(c: Ctx, spec: Spec): SpecRoom[] {
   for (const u of P.uses) { const k = USE_KIND[u]; if (k && !out.some((r) => r.kind === k)) out.push({ name: USE_NAME[u as keyof typeof USE_NAME] ?? k, kind: k }); if (out.length >= 3) break; }
   return out;
 }
-export function buildSpec(c: Ctx, fac: string, spec: Spec, room?: string, o: { skip?: Set<number>; back?: { to: string; label: string }; prefix?: string } = {}): InteriorHandle {
+export function buildSpec(c: Ctx, fac: string, spec: Spec, room?: string, o: { skip?: Set<number>; back?: { to: string; label: string }; prefix?: string; links?: { id: string; name: string }[] } = {}): InteriorHandle {
   const rooms = roomsOf(c, spec), pre = o.prefix ?? "r", direct = isDirect(spec) && !o.back;
-  const list = rooms.map((r, i) => ({ id: `${pre}${i}`, name: r.name, i })).filter((r) => !o.skip?.has(r.i)).slice(0, 7);
+  // doors to connected buildings come first (they must get a wall slot), then the building's own rooms
+  const list = [...(o.links ?? []).map((l) => ({ ...l, i: -1 })), ...rooms.map((r, i) => ({ id: `${pre}${i}`, name: r.name, i })).filter((r) => !o.skip?.has(r.i))].slice(0, 7);
   let id = room && (room === "entry" || new RegExp(`^${pre}\\d+$`).test(room)) ? room : direct ? `${pre}0` : "entry";
   const name = spec.name ?? c.name;
   if (id === "entry" && direct) id = `${pre}0`;

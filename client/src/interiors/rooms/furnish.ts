@@ -253,7 +253,7 @@ export const FURNISH: Record<string, (x: Fx) => void> = {
   cafe(x) {
     const { F, R, P, r } = x, t = P.theme, cw = Math.min(5, F.w * 0.5);
     F.put(F.w / 2 - cw / 2 - 0.6, -F.d + 1.9, cw, 2.0, 0, () => cafeCounter(R, cw, P.cafe ?? "Café", ["Espresso  ·  Drip coffee  ·  Tea", "Pastries  ·  Sandwiches  ·  Soup"], { body: t.wood as string }), 0.4);
-    for (let z = -F.d + 4.2; z < -1.6; z += 1.9) for (let xx = -F.w / 2 + 1.3; xx < F.w / 2 - 1.1; xx += 2.0) F.put(xx, z, 1.75, 1.75, 0, () => cafeTable(R, "#e9e4d8", t.seat, 2 + ((r() * 2) | 0), x.seed + xx), 0.0);
+    for (let z = -F.d + 4.2; z < -1.6; z += 2.5) for (let xx = -F.w / 2 + 1.3; xx < F.w / 2 - 1.1; xx += 2.6) if (Math.abs(xx) > 1.1) F.put(xx, z, 1.75, 1.75, 0, () => cafeTable(R, "#e9e4d8", t.seat, 2 + ((r() * 2) | 0), x.seed + xx), 0.0);
     plants(x, 2); pictures(x, 2);
   },
   gallery(x) {

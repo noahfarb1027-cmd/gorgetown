@@ -74,6 +74,8 @@ export function rng(seed: number) {
 export class Builder {
   /** Max edge length for subdividing large faces (vertex lighting resolution). */
   tess = 0.6;
+  /** Multiplier on `tess` (a room over its triangle budget is rebuilt coarser). */
+  tessK = 1;
   /** Albedo tint multiplied into baked light (linear RGB). */
   tint: RGB = [1, 1, 1];
   /** When set, vertices are self-lit with these colours instead of being baked. */
@@ -146,7 +148,7 @@ export class Builder {
   }
 
   /** Flat quad a→b→c→d, counter-clockwise seen from the front. Subdivided to `tess`. `uvr` = [u0,v0,u1,v1] explicit UVs. */
-  quad(mat: MatDef, a: V3, b: V3, c: V3, d: V3, uvr?: number[], tess = this.tess) {
+  quad(mat: MatDef, a: V3, b: V3, c: V3, d: V3, uvr?: number[], tess = this.tess * this.tessK) {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
     const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
@@ -202,7 +204,7 @@ export class Builder {
   /** Vertical (optionally tapered) cylinder/prism standing at (x,y,z). */
   cyl(mat: MatDef, x: number, y: number, z: number, r: number, h: number, seg = 12, o: { r1?: number; top?: boolean; bot?: boolean; smooth?: boolean; a0?: number; inside?: boolean } = {}) {
     const r1 = o.r1 ?? r, a0 = o.a0 ?? 0, smooth = o.smooth ?? seg >= 10;
-    const nv = Math.max(1, Math.min(40, Math.ceil(h / Math.max(this.tess, 0.8))));
+    const nv = Math.max(1, Math.min(40, Math.ceil(h / Math.max(this.tess * this.tessK, 0.8))));
     const sl = (r - r1) / (h || 1), il = 1 / Math.hypot(1, sl), s = o.inside ? -1 : 1;
     if (smooth) {
       this.grid(mat, seg, nv, (u, v) => { const a = a0 + u * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a), rr = r + (r1 - r) * v; return [x + c * rr, y + h * v, z - sn * rr, s * c * il, s * sl * il, -s * sn * il]; }, o.inside);
@@ -272,6 +274,8 @@ export class Builder {
   light(l: BakeLight) { const p = this.world(l.p[0], l.p[1], l.p[2]); this.lights.push({ ...l, p }); }
 
   // ───────────────────────── bake ─────────────────────────
+  /** Mean / median irradiance (linear luminance, before albedo) of the last bake, day and night. */
+  irr = { day: 0, night: 0, medDay: 0, medNight: 0 };
   bake(o: BakeOpts) {
     // bounds of occluders
     let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
@@ -404,13 +408,16 @@ export class Builder {
       }
     }
     const bD = cnt ? mul(sumD as RGB, o.bounce / cnt) : [0, 0, 0], bN = cnt ? mul(sumN as RGB, (o.bounce * 0.8) / cnt) : [0, 0, 0]; // night: a little less uniform fill, so fixtures read as pools
-    let bi = 0;
+    let bi = 0, sI = 0, sJ = 0, nI = 0;
+    const smp: number[] = [], smpN: number[] = [], lw = [0.2126, 0.7152, 0.0722];
     for (const b of this.buckets.values()) {
       const ao = aoArr[bi++], D = (b as any)._d as Float32Array | undefined, N = b.nor, CD = b.cd, CN = b.cn;
       if (!D) continue;
       for (let i = 0; i < ao.length; i++) {
         const a = ao[i]; if (a < 0) continue;
         const up = 0.86 + 0.14 * N[i * 3 + 1];
+        if (!(b.fl[i] & F_NOOCC)) { let ld = 0, ln = 0; for (let c = 0; c < 3; c++) { ld += lw[c] * ((o.ambDay[c] * up + bD[c]) * a + D[i * 6 + c]); ln += lw[c] * ((o.ambNight[c] * up + bN[c]) * a + D[i * 6 + 3 + c]); }
+          sI += Math.min(ld, 6); sJ += Math.min(ln, 6); nI++; if ((nI & 3) === 0) { smp.push(ld); smpN.push(ln); } }
         for (let c = 0; c < 3; c++) {
           CD[i * 3 + c] *= (o.ambDay[c] * up + bD[c]) * a + D[i * 6 + c];
           CN[i * 3 + c] *= (o.ambNight[c] * up + bN[c]) * a + D[i * 6 + 3 + c];
@@ -418,6 +425,20 @@ export class Builder {
       }
       delete (b as any)._d;
     }
+    smp.sort((p, q) => p - q); smpN.sort((p, q) => p - q);
+    this.irr = { day: nI ? sI / nI : 0, night: nI ? sJ / nI : 0, medDay: smp[smp.length >> 1] ?? 0, medNight: smpN[smpN.length >> 1] ?? 0 };
+  }
+
+  /** Scale every baked (non-emissive) vertex colour: day by `d`, night by `n`. */
+  scaleLit(d: number, n: number) {
+    for (const b of this.buckets.values()) for (let i = 0; i < b.fl.length; i++) {
+      if (b.fl[i] & F_EMIT) continue;
+      for (let c = 0; c < 3; c++) { b.cd[i * 3 + c] *= d; b.cn[i * 3 + c] *= n; }
+    }
+  }
+  /** Visit every vertex tint before the bake: fn(day rgb, night rgb, index, emissive) mutating the arrays in place. */
+  eachTint(fn: (cd: number[], cn: number[], i: number, emit: boolean) => void) {
+    for (const b of this.buckets.values()) for (let i = 0; i < b.fl.length; i++) fn(b.cd, b.cn, i * 3, !!(b.fl[i] & F_EMIT));
   }
 
   /** Build one mesh per bucket. */

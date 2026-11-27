@@ -16,6 +16,19 @@ import { TPL } from "./generic";
 import { build as vbuild, chandelier, type VX } from "./vocab";
 import { pal } from "./specdata";
 import { trussRoof } from "../kit/furniture";
+import { LINKS, linkId } from "./links";
+
+/** Exit through a door into a connected building (rooms/links.ts): `n` = which link of this room. */
+const linkExit = (R: Room, key: string, n: number, p: [number, number, number], r = 1.2) => { const l = LINKS[key]?.[n]; if (l) R.exit(p, l.label, linkId(l, key.split(":")[0]), r); };
+/** An exterior door in a cell's side wall (a second real entrance), drawn after render; `out` = its world door. */
+function sideEntrance(s: Setup, c: Cell, side: "w" | "e" | "n", u: number, label: string, out: [number, number], w = 1.8, h = 2.5) {
+  c.ops[side].push({ u, w, y0: 0, y1: h, r: 0.35 }); c.clear.push({ x0: side === "w" ? c.x0 : side === "e" ? c.x1 - 2.2 : u - w / 2 - 0.4, x1: side === "w" ? c.x0 + 2.2 : side === "e" ? c.x1 : u + w / 2 + 0.4, z0: side === "n" ? c.z0 : u - w / 2 - 0.4, z1: side === "n" ? c.z0 + 2.2 : u + w / 2 + 0.4 });
+  return () => {
+    const t = s.P.theme; put(s.R, c, side, u, () => door(s.R, w, h, { exit: true, color: t.wood, frame: t.trim, glass: true, double: w > 1.5 }));
+    const p: [number, number, number] = side === "w" ? [c.x0 + 0.8, 0, u] : side === "e" ? [c.x1 - 0.8, 0, u] : [u, 0, c.z0 + 0.8];
+    s.R.exit(p, label, "outside"); s.R.exits[s.R.exits.length - 1].out = { x: out[0], z: out[1] };
+  };
+}
 
 interface Setup { P: Profile; R: Room; pl: Plan }
 function setup(c: Ctx, id: string, title: string, era: Era, kind: string, o: { storeyH?: number; win?: Partial<Profile["win"]>; cafe?: string; amb?: [number, number, number]; floors?: number; tess?: number } = {}): Setup {
@@ -36,7 +49,11 @@ export function goldwinHall(c: Ctx): InteriorHandle {
   pl.entry(E, 0, 2.2, 3.0); pl.link(E, C, 0, 3.0, 3.4, "open"); pl.link(C, Z, -14.5, 2.4, 2.7, "open");
   for (const [u, l] of [[-18, "120"], [-3, "124"], [16, "132"], [21, "134"]] as [number, string][]) pl.closed(C, "s", u, l);
   for (const [u, l] of [[2.5, "141"], [17, "147"]] as [number, string][]) pl.closed(C, "n", u, l);
-  pl.render();
+  // the rear (east) corridor door into Klarman Hall's atrium, and the real north / south end doors (connections.json)
+  pl.closed(C, "n", -4, "Klarman Hall");
+  const ends = [sideEntrance(s, C, "w", -10.85, "Exit by the north doors", [47, -288.7]), sideEntrance(s, C, "e", -10.85, "Exit by the south doors", [45, -171])];
+  pl.render(); for (const f of ends) f();
+  linkExit(R, "2013:hall", 0, [-4, 0, -11.65]);
   // Kaufmann Auditorium doors
   put(R, C, "n", 9, () => { door(R, 2.0, 2.6, { color: t.wood, frame: t.trim, double: true }); plaque(R, "Kaufmann Auditorium", 0, 3.05, 0.22, { font: "serif", px: 40, ink: "#2a2118", bg: "#e6dcc0" }, "#8a6a3a"); });
   R.exit([9, 0, -11.6], "Enter Kaufmann Auditorium", "kaufmann", 1.4);
@@ -53,7 +70,8 @@ export function goldwinHall(c: Ctx): InteriorHandle {
   F.seal(); pl.lights(Z, "globe", 2.0, 4.2);
   R.fact("Goldwin Smith Hall", GS_FACT);
   R.fact("Temple of Zeus", "The café in Goldwin Smith Hall, named for the plaster casts of classical sculpture that surround it.");
-  return fin(s, [0, 0, -2.4]);
+  // which door you came in by: Arts Quad portico (default), north or south end of the corridor
+  return c.variant === "n" ? fin(s, [-21.6, 0, -10.85], -Math.PI / 2) : c.variant === "s" ? fin(s, [21.6, 0, -10.85], Math.PI / 2) : fin(s, [0, 0, -2.4]);
 }
 /** Kaufmann Auditorium: the rear-rounded hall — fan of curved rows stepping down to the stage. */
 export function kaufmann(c: Ctx): InteriorHandle {
@@ -126,7 +144,12 @@ const OLIN_FACT = "Built 1960–61 by Warner, Burns, Toan & Lunde on the site of
 export function olinLobby(c: Ctx): InteriorHandle {
   const s = setup(c, "2047:lobby", "First Floor", "midcentury", "library", { storeyH: 3.9, cafe: "Libe Café" }), { P, R, pl } = s, t = P.theme;
   const L = pl.cell({ x0: -15, z0: -20, x1: 15, z1: 0 }, "lobby", "lobby", 3.6, { name: "First Floor", ext: "swe", ceilFeature: "acoustic", ceil: { mat: "acoustic", color: "#ecebe4" } });
-  pl.entry(L, 0, 2.4, 2.6); pl.closed(L, "n", 9, "Stacks · Stairs"); pl.closed(L, "n", 4, "Reference"); pl.render();
+  pl.entry(L, 0, 2.4, 2.6); pl.closed(L, "n", 9, "Stacks · Stairs"); pl.closed(L, "n", 4, "Reference");
+  // east end: the stair down into Kroch Library (underground) and Olin's east door (2047A-1, facing Stimson)
+  pl.closed(L, "e", -13, "Kroch Library ↓");
+  const east = sideEntrance(s, L, "e", -10, "Exit by the east door", [22.98, -103.24]);
+  pl.render(); east();
+  linkExit(R, "2047:lobby", 0, [14.2, 0, -13]);
   R.exit([9, 0, -18.9], "Stairs to the stacks", "stacks", 1.4);
   // limestone wall with carved stone from Boardman Hall
   put(R, L, "n", -7, () => { R.b.color("#d8c896"); R.b.box(R.mat("limestone"), -5.5, 0, 0, 5.5, 3.6, 0.08, "xXYZ"); R.b.at(0, 0, 0.08, 0, () => { painting(R, 0, 2.2, 1.1, 11, { kind: "relief", aspect: 3.2, frame: "#cdbb8a" }); plaque(R, ["Stone and sculpture from Boardman Hall,", "which stood on this site, set into the first floor"], 0, 1.05, 0.3, { font: "serif", px: 32, ink: "#2a2118", bg: "#e6dcc0" }, null); }); });
@@ -138,10 +161,10 @@ export function olinLobby(c: Ctx): InteriorHandle {
   F.wall("back", 8.5, () => plaque(R, "Circulation", 0, 2.6, 0.26, { font: "sans", px: 40, ink: "#f2efe6", bg: "#33383c" }, null));
   F.put(-10.5, -16.6, 5, 2.2, 0, () => cafeCounter(R, 4.6, "Libe Café", ["Coffee  ·  Espresso  ·  Tea", "Pastries  ·  Sandwiches"], { body: "#4a3a2c" }), 0.6);
   for (let z = -12.5; z < -2; z += 2.1) for (let x = -13.5; x < -3.5; x += 2.2) F.put(x, z, 1.75, 1.75, 0, () => cafeTable(R, "#e9e4d8", t.seat, 2 + ((x * z) % 2 === 0 ? 1 : 0), x + z), 0);
-  for (const [x, z] of [[4, -16], [13.5, -16]] as [number, number][]) F.put(x, z, 2.4, 0.9, 0, () => sofa(R, 2.2, t.seat), 0.4);
+  for (const [x, z] of [[4, -16], [11, -17.6]] as [number, number][]) F.put(x, z, 2.4, 0.9, 0, () => sofa(R, 2.2, t.seat), 0.4);
   F.seal(); pl.lights(L, "bar", 2.2, 4.6);
   R.fact("Olin Library", OLIN_FACT);
-  return fin(s, [0, 0, -2.4]);
+  return c.variant === "e" ? fin(s, [12.6, 0, -10], Math.PI / 2) : fin(s, [0, 0, -2.4]);
 }
 export function olinStacks(c: Ctx): InteriorHandle {
   const s = setup(c, "2047:stacks", "The Stacks", "midcentury", "library", { storeyH: 3.0, win: { w: 1.4, h: 1.5, sill: 0.95, spacing: 1.7 } }), { P, R, pl } = s, t = P.theme;
@@ -225,8 +248,11 @@ export function sageNave(c: Ctx): InteriorHandle {
 export function duffieldAtrium(c: Ctx): InteriorHandle {
   const s = setup(c, "2000:atrium", "Duffield Atrium", "contemporary", "lab", { storeyH: 4.4, cafe: "Mattin's Café", floors: 3 }), { P, R, pl } = s;
   P.W = 38; P.D = 30; P.uses = ["lab", "office", "seminar", "computer"]; P.depts = ["Cornell NanoScale Facility", "Atrium study space", "Mattin's Café"];
-  const o = TPL.atrium(pl); pl.exterior(P.W, P.D); pl.render(); o.after();
-  const A = pl.cells[0];
+  const o = TPL.atrium(pl), A = pl.cells[0], D = A.z1 - A.z0;
+  // the indoor street: Upson Hall (south) and Phillips Hall (east) open off the atrium
+  pl.closed(A, "w", A.z1 - D * 0.62, "Upson Hall"); pl.closed(A, "n", A.x1 - 3.5, "Phillips Hall");
+  pl.exterior(P.W, P.D); pl.render(); o.after();
+  linkExit(R, "2000:atrium", 0, [A.x0 + 0.75, 0, A.z1 - D * 0.62]); linkExit(R, "2000:atrium", 1, [A.x1 - 3.5, 0, A.z0 + 0.75]);
   put(R, A, "n", -A.x1 + 3.4, () => plaque(R, [["Cornell NanoScale Facility", 1], ["Cleanroom labs", 0.7]], 0, 2.2, 0.34, { font: "sans", px: 40, ink: "#ffffff", bg: "#2b2e31" }, null));
   R.fact("Duffield Hall", "Opened 2004 as the home of Cornell's nanoscale science and engineering labs, including the Cornell NanoScale Facility; its glass atrium doubles as study space and Mattin's Café.");
   const h = fin(s, o.spawn); h.title = "Duffield Atrium"; return h;
@@ -243,12 +269,15 @@ export function klarmanAtrium(c: Ctx): InteriorHandle {
   b.color("#c6b79c"); b.box(R.mat("limestone"), -11, 0, -28, -10.6, 13, 0, "X");
   b.color("#8d8172"); for (let y = 0.6; y < 5.4; y += 0.6) b.box(R.flat, -10.62, y - 0.035, -28, -10.58, y + 0.035, 0, "XyY");
   b.color("#d9cfbd"); b.box(R.mat("limestone"), -10.6, 10.6, -28, -10.25, 11.1, 0, "XyY"); b.box(R.mat("limestone"), -10.6, 5.3, -28, -10.4, 5.55, 0, "XyY");
-  for (let z = -26; z < -1; z += 3.8) { if (Math.abs(z - bz) < br + 0.9) continue; for (const y of [1.4, 6.4]) { b.color("#2f3336"); b.box(R.flat, -10.62, y, z - 0.65, -10.6, y + 2.6, z + 0.65, "X"); b.color("#d9cfbd"); b.box(R.mat("limestone"), -10.6, y - 0.18, z - 0.85, -10.42, y, z + 0.85, "XyY"); b.box(R.mat("limestone"), -10.6, y + 2.6, z - 0.85, -10.45, y + 2.85, z + 0.85, "XyY"); } }
+  for (let z = -26; z < -1; z += 3.8) { if (Math.abs(z - bz) < br + 0.9) continue; for (const y of [1.4, 6.4]) { if (y < 2 && Math.abs(z + 5.1) < 2.2) continue; b.color("#2f3336"); b.box(R.flat, -10.62, y, z - 0.65, -10.6, y + 2.6, z + 0.65, "X"); b.color("#d9cfbd"); b.box(R.mat("limestone"), -10.6, y - 0.18, z - 0.85, -10.42, y, z + 0.85, "XyY"); b.box(R.mat("limestone"), -10.6, y + 2.6, z - 0.85, -10.45, y + 2.85, z + 0.85, "XyY"); } }
   b.color("#c6b79c"); b.cyl(R.mat("limestone"), -10.6, 0, bz, br, 11.1, 20, { a0: -Math.PI / 2, top: false });
   b.color("#8d8172"); for (let y = 0.6; y < 5.4; y += 0.6) b.cyl(R.flat, -10.6, y - 0.035, bz, br + 0.02, 0.07, 20, { a0: -Math.PI / 2, top: false });
   b.color("#d9cfbd"); b.cyl(R.mat("limestone"), -10.6, 10.6, bz, br + 0.3, 0.5, 20, { a0: -Math.PI / 2, top: true });
   b.color("#2f3336"); for (const a of [-0.6, 0, 0.6]) for (const y of [1.4, 6.4]) { const px = -10.6 + Math.cos(a) * (br + 0.01), pz = bz - Math.sin(a) * (br + 0.01); R.b.at(px, 0, pz, a, () => R.b.box(R.flat, 0, y, -0.55, 0.01, y + 2.6, 0.55, "X")); }
   R.space.box(-12, -29, -10.6, 1); R.space.circle(-10.6, bz, br + 0.05);
+  // passage cut through Goldwin Smith's old rear wall (connections.json: Goldwin Smith E = Klarman W)
+  b.at(-10.58, 0, -5.1, Math.PI / 2, () => { door(R, 1.6, 2.6, { color: "#6e4b2e", frame: "#d9cfbd", glass: true, depth: 0.04 }); plaque(R, "Goldwin Smith Hall", 0, 3.0, 0.2, { font: "serif", px: 40, ink: "#2a2118", bg: "#e6dcc0" }, "#8a6a3a"); });
+  linkExit(R, "2013A:atrium", 0, [-9.75, 0, -5.1]);
   // galleries on the east side at two levels, stair up from the floor
   const sh = 4.2, gx = 11 - 2.6;
   const zTop = -7 - sh * 1.62;
@@ -265,7 +294,7 @@ export function klarmanAtrium(c: Ctx): InteriorHandle {
   const F = frameFor(R, A);
   for (let z = -5; z > -24; z -= 2.6) F.put(-4.5, z, 3.4, 2.0, 0, () => { table(R, 3.0, 1.0, 0.75, "#c9a271"); for (const q of [-1, 0, 1]) { b.at(q, 0, -0.8, 0, () => chair(R, "#c9a271", t.seat)); b.at(q, 0, 0.8, Math.PI, () => chair(R, "#c9a271", t.seat)); } }, 0.4);
   for (const z of [-8, -16, -24]) F.put(2.6, z, 2.4, 0.9, Math.PI / 2, () => sofa(R, 2.2, "#39566b"), 0.5);
-  for (const z of [-4, -24]) F.put(-8.8, z, 0.9, 0.9, 0, () => plant(R, 2.0, z | 0), 0.3);
+  for (const z of [-1.6, -24]) F.put(-8.8, z, 0.9, 0.9, 0, () => plant(R, 2.0, z | 0), 0.3);
   F.seal(); pl.lights(A, "disc", 2.0, 6);
   R.fact("Klarman Hall", "Opened in 2016 for Arts & Sciences humanities offices, with the glass-roofed Groos Family Atrium and the Rhodes-Rawlings Auditorium.");
   return fin(s, [3, 0, -2.4]);
@@ -289,7 +318,9 @@ export function statlerLobby(c: Ctx): InteriorHandle {
   // clerestory: the Tsai atrium's upper storey glazed on the entrance side
   for (const u of [-6, -2.2, 2.2, 6]) A.ops.s.push({ u, w: 2.8, y0: SH + 0.5, y1: SH * 2 - 0.5 });
   pl.closed(K, "n", -6, "Alice Statler Auditorium"); pl.closed(K, "n", 6, "Statler Auditorium Lobby"); pl.closed(A, "e", -2, "Nolan School Offices");
+  pl.closed(K, "e", -16, "The Statler Hotel");
   pl.render();
+  linkExit(R, "2033:lobby", 0, [K.x1 - 0.75, 0, -16]);
   for (const u of [-6, -2.2, 2.2, 6]) put(R, A, "s", u, () => win(R, 2.8, SH - 1.0, SH + 0.5, { frame: "#9aa0a4", nx: 3, ny: 2, k: 0.7 }));
   b.color("#d9d2c3"); b.box(R.mat("tileBig"), -8.8, SH - 0.02, A.z0 - T, -6.8, SH, A.z0, "Y"); R.space.floor(-8.8, A.z0 - T - 0.02, -6.8, A.z0 + 0.02, SH);
   // Tsai: stair up the west side to the gallery

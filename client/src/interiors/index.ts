@@ -13,13 +13,19 @@ import { buildGeneric, pickKind, genericTitle } from "./rooms/generic";
 import { BESPOKE } from "./rooms/bespoke";
 import { buildDorm, setDormCanvas } from "./rooms/dorm";
 import { hall as dormHall } from "../dorm/halls";
-import { loadSpecs, specFor, type Spec } from "./rooms/specdata";
+import { loadSpecs, specFor, type Spec, type SpecRoom } from "./rooms/specdata";
 import { buildSpec, specTitle, specRoomList } from "./rooms/specroom";
 import { dormState } from "../dorm/state";
 import { loadPhotoTextures } from "./kit/tex";
+import { setTessK } from "./kit/room";
+import { setMood, completeMood, deriveMood, type Mood, type RawMood } from "./kit/mood";
+import { makeProfile } from "./rooms/profile";
+import { LINKS, MAIN, ENTRANCES, linkId, type Entrance } from "./rooms/links";
 
 export interface Hotspot { id: string; pos: THREE.Vector3; radius: number; label: string }
-export interface Exit { pos: THREE.Vector3; radius: number; label: string; to: "outside" | string }
+/** `to`: "outside", a room id of this building, or "@<fac>:<room>|from=<fac>" (a room of a connected building).
+ *  `out`: world (x, z) of the real door an "outside" exit leads to (else the door the player came in by). */
+export interface Exit { pos: THREE.Vector3; radius: number; label: string; to: "outside" | string; out?: { x: number; z: number } }
 export interface InteriorHandle {
   id: string; title: string; crumbs: string[];
   scene: THREE.Scene;
@@ -33,7 +39,10 @@ export interface InteriorHandle {
 export interface Interiors {
   /** Every building is enterable: bespoke room if we have one, otherwise a generic interior chosen by building type. */
   describe(rec: BuildingRecord, style: BuildingStyle | null, facts: PlaceFacts | null): { kind: string; bespoke: boolean; title: string };
-  enter(rec: BuildingRecord, style: BuildingStyle | null, facts: PlaceFacts | null, room?: string): Promise<InteriorHandle>;
+  /** `at` = world (x, z) of the door used: picks the matching real entrance (rooms/links.ts ENTRANCES). */
+  enter(rec: BuildingRecord, style: BuildingStyle | null, facts: PlaceFacts | null, room?: string, at?: { x: number; z: number }): Promise<InteriorHandle>;
+  /** Bake rec's entrance room now (host calls it in idle time near a door); the next enter() of it returns it at once. */
+  prewarm(rec: BuildingRecord, style: BuildingStyle | null, facts: PlaceFacts | null): Promise<InteriorHandle | null>;
 }
 
 /** Bespoke building: its rooms by id, the default room, and a display title. */
@@ -46,7 +55,10 @@ export function createInteriors(opts: { renderer: THREE.WebGLRenderer; quality: 
   };
   const fac = (rec: BuildingRecord) => rec.fac ?? (rec as any).code ?? "";
   setDormCanvas(opts.renderer.domElement);
-  return {
+  // prewarm cache: at most one baked entrance room, used once, dropped after 2 minutes (dorm state may have moved on)
+  let warm: { id: string; at: number; h: Promise<InteriorHandle> } | null = null;
+  const dropWarm = () => { const w = warm; warm = null; w?.h.then((h) => h.dispose(), () => {}); };
+  const api: Interiors = {
     describe(rec, style, facts) {
       const b = BESPOKE[fac(rec)], sp = specFor(fac(rec));
       if (b) return { kind: b.kind, bespoke: true, title: b.title };
@@ -54,20 +66,50 @@ export function createInteriors(opts: { renderer: THREE.WebGLRenderer; quality: 
       const c = ctx(rec, style, facts), k = pickKind(c);
       return { kind: k, bespoke: false, title: `${c.name} · ${genericTitle(c)}` };
     },
-    async enter(rec, style, facts, room) {
+    prewarm(rec, style, facts) {
+      if (warm?.id === rec.id && performance.now() - warm.at < 120000) return warm.h;
+      dropWarm();
+      const h = bake(rec, style, facts);
+      warm = { id: rec.id, at: performance.now(), h };
+      return h.catch(() => { if (warm?.h === h) warm = null; return null; });
+    },
+    async enter(rec, style, facts, room, at) {
+      // walking in through a real door: the entrance it leads to (rooms/links.ts)
+      const ent = entranceAt(fac(rec), at);
+      if (!room && ent?.room) room = ent.variant ? `${ent.room}:${ent.variant}` : ent.room;
+      if (!room && warm?.id === rec.id && performance.now() - warm.at < 120000) { const h = warm.h; warm = null; return h; }
+      if (!room) dropWarm();
+      return bake(rec, style, facts, room);
+    },
+  };
+  return api;
+  async function bake(rec: BuildingRecord, style: BuildingStyle | null, facts: PlaceFacts | null, room0?: string): Promise<InteriorHandle> {
+    {
       await new Promise((r) => setTimeout(r, 0)); // let the host paint a transition before the bake
       await loadPhotoTextures(); // CC0 material photos: fetched on the first entry only (never on the world's critical path)
       const c = ctx(rec, style, facts), f = fac(rec), b = BESPOKE[f];
+      // "<room>|from=<fac>": arriving through the door from a connected building
+      let [room, from] = (room0 ?? "").split("|from=") as [string | undefined, string | undefined]; // eslint-disable-line prefer-const
+      if (!room) room = undefined;
       // personal dorm room (SPECS §10): "dorm", "dorm:movein", "dorm:visit", "dorm:<template>[:demo]"
       if (room && /^dorm(:|$)/.test(room)) return buildDorm(c, room, b ? b.first : "lobby");
       // real-life interior specs: lazy-loaded on the first entry (cached afterwards)
       const sp = f ? specFor(f) ?? (await loadSpecs())[f] ?? null : null;
-      let h: InteriorHandle;
+      let h!: InteriorHandle;
+      const mood = typeof location !== "undefined" && new URLSearchParams(location.search).get("nomood") === "all" ? null : moodOf(c, sp, b, room);
+      // per-room budget (≤ 40k triangles): a room that comes out over it is rebuilt once with coarser vertex lighting
+      for (let pass = 0; pass < 2; pass++) {
+      setMood(mood); setTessK(pass ? 1.7 : 1);
+      try {
       if (b && sp && room && /^s\d+$/.test(room)) h = buildSpec(c, f, sp, room, { prefix: "s", skip: covered(f, b, sp), back: { to: b.first, label: `Back to ${b.title}` } });
       else if (b) { const [rid, variant] = (room ?? b.first).split(":"); c.variant = variant; h = (b.rooms[rid] ?? b.rooms[b.first])(c);
         if (sp && (!room || room === b.first)) specMarkers(h, specRoomList(sp).map((r, i) => ({ id: `s${i}`, name: r.name, i })).filter((r) => !covered(f, b, sp).has(r.i)).slice(0, 4)); }
-      else if (sp && (!room || room === "lobby" || room === "entry" || /^r\d+$/.test(room))) h = buildSpec(c, f, sp, room === "lobby" ? undefined : room);
+      else if (sp && (!room || room === "lobby" || room === "entry" || /^r\d+$/.test(room))) h = buildSpec(c, f, sp, room === "lobby" ? undefined : room, { links: (LINKS[`${f}:entry`] ?? []).map((l) => ({ id: linkId(l, f), name: l.door })) });
       else h = buildGeneric(c, room);
+      } finally { setMood(null); setTessK(1); }
+      if ((h.scene.userData.stats?.tris ?? 0) <= 40000 || pass) break;
+      h.dispose();
+      }
       // entrance room of a residence hall: the way to your room (or to move in)
       const hl = dormHall(fac(rec)), entrance = !room || room === b?.first || room === "lobby";
       if (hl && entrance && !(room ?? "").startsWith("dorm")) {
@@ -75,10 +117,11 @@ export function createInteriors(opts: { renderer: THREE.WebGLRenderer; quality: 
         if (home?.fac === hl.fac) roomDoor(h, "Go to your room", "dorm");
         else if (!home) roomDoor(h, `Move in: make ${hl.name} your home dorm`, "dorm:movein");
       }
+      linkUp(h, f, b, sp, room, from);
       orientSun(h, rec);
       return h;
-    },
-  };
+    }
+  }
 }
 
 /**
@@ -100,6 +143,63 @@ function orientSun(h: InteriorHandle, rec: BuildingRecord) {
   };
 }
 
+/**
+ * Connected buildings: make sure every documented link has a door (spec rooms and bespoke builders place real ones;
+ * otherwise a labelled door beside the arrival point), spawn at the door from the building you came from, and send
+ * "outside" exits to the real door: the entrance you used, or this building's main door after arriving via a link.
+ */
+function linkUp(h: InteriorHandle, f: string, b: Bespoke | undefined, sp: Spec | null, room: string | undefined, from: string | undefined) {
+  const rid = (room ?? (b ? b.first : sp && isDirectSpec(sp) ? "r0" : "entry")).split(":")[0];
+  const missing = (LINKS[`${f}:${rid}`] ?? []).filter((l) => !h.exits.some((e) => e.to.startsWith(`@${l.to}:`)));
+  if (missing.length) specMarkers(h, missing.map((l) => ({ id: linkId(l, f), name: l.door })));
+  if (from) {
+    const e = h.exits.find((x) => x.to.startsWith(`@${from}:`));
+    if (e) {
+      const d = new THREE.Vector3(h.spawn.pos.x - e.pos.x, 0, h.spawn.pos.z - e.pos.z);
+      if (d.lengthSq() < 1e-4) d.set(0, 0, -1);
+      d.normalize();
+      // step in from the door until the spot is open floor that walks back to the room's own arrival point
+      for (const k of [1.7, 1.3, 2.2, 2.8, 1.0]) {
+        const p = e.pos.clone().addScaledVector(d, k); p.y = h.space.floorAt(p.x, p.z, e.pos.y + 0.5);
+        if (canWalk(h.space, p, e.pos) && (canWalk(h.space, p, h.spawn.pos) || k >= 1.7)) { h.spawn.pos.copy(p); h.spawn.ry = Math.atan2(-d.x, -d.z); break; }
+      }
+    }
+    const m = MAIN[f];
+    if (m) for (const x of h.exits) if (x.to === "outside" && !x.out) x.out = { x: m[0], z: m[1] };
+  }
+}
+/** Can a walker (r 0.3 m) get from a to within 0.7 m of b in this room's space? (straight-line steering with sliding) */
+export function canWalk(S: Space, a: THREE.Vector3, b: THREE.Vector3): boolean {
+  const sp = S as unknown as { has?(x: number, z: number): boolean };
+  if (sp.has && !sp.has(a.x, a.z)) return false;
+  const p = a.clone(), q = new THREE.Vector3();
+  for (let i = 0; i < 600; i++) {
+    q.set(b.x - p.x, 0, b.z - p.z); const l = q.length(); if (l < 0.7) return true;
+    const px = p.x, pz = p.z; p.addScaledVector(q, Math.min(0.1, l) / l); S.collide(p, 0.3); p.y = S.floorAt(p.x, p.z, p.y + 0.4);
+    if (Math.hypot(p.x - px, p.z - pz) < 0.01) return false;
+  }
+  return false;
+}
+function entranceAt(f: string, at?: { x: number; z: number }): Entrance | null {
+  let ent: Entrance | null = null, bd = 14;
+  if (at && ENTRANCES[f]) for (const e of ENTRANCES[f]) { const d = Math.hypot(e.x - at.x, e.z - at.z); if (d < bd) { bd = d; ent = e; } }
+  return ent;
+}
+
+/** The mood a room is built with: the spec room's photographed mood, else the building's, else one derived from era / use. */
+function moodOf(c: Ctx, sp: Spec | null, b: Bespoke | undefined, room?: string): Mood {
+  const bm = (sp as unknown as { mood?: RawMood } | null)?.mood, rooms = sp ? specRoomList(sp) as (SpecRoom & { mood?: RawMood })[] : [];
+  let rm: RawMood | undefined;
+  const id = (room ?? b?.first ?? "").split(":")[0];
+  if (/^[rs]\d+$/.test(id)) rm = rooms[+id.slice(1)]?.mood;
+  else if (sp && !b && !room && isDirectSpec(sp)) rm = rooms[0]?.mood;
+  else if (b && COVERS[id]) rm = rooms.find((r) => COVERS[id].test(`${r.name} ${r.kind}`.toLowerCase()))?.mood;
+  if (rm || bm) return completeMood(rm, bm, true);
+  const k = pickKind(c), P = makeProfile(c, k);
+  return deriveMood({ era: P.era, kind: b?.kind ?? k, use: c.facts?.use, name: c.name, year: c.year });
+}
+const isDirectSpec = (sp: Spec) => /direct|straight into|into the/.test((sp.entry?.type ?? "").toLowerCase()) && !!sp.rooms?.length;
+
 /** Spec rooms a bespoke room already models (by room id ↔ spec room name/kind). */
 const COVERS: Record<string, RegExp> = { nave: /nave|chapel/, adwhite: /a\.? ?d\.? white library/, memorial: /memorial room/, kaufmann: /kaufmann/, atrium: /atrium/, lobby: /first floor|lobby/, stacks: /stacks|kroch/, hall: /drill|great hall|main hall|^hall/, kaufmannA: /^$/, rink: /rink|arena/, pool: /pool|natator/, dining: /dining/, galleries: /galler/, view: /view/, reading: /reading room \(main|^reading room/, auditorium: /auditorium/, lounge: /lounge/, room: /student room|guest room/, stair: /stair/, playing: /playing|chime/, belfry: /belfry/ };
 export function covered(f: string, b: Bespoke, sp: Spec): Set<number> {
@@ -109,10 +209,12 @@ export function covered(f: string, b: Bespoke, sp: Spec): Set<number> {
 }
 /** Doors into the spec rooms a bespoke entrance does not model: labelled markers beside the spawn point. */
 function specMarkers(h: InteriorHandle, list: { id: string; name: string }[]) {
-  list.forEach((r, k) => {
+  const k0 = h.exits.filter((e) => /^s\d+$|^@/.test(e.to) && e.pos.distanceTo(h.spawn.pos) < 4.5).length;
+  list.forEach((r, k1) => { const k = k1 + k0;
     const ry = h.spawn.ry, side = k % 2 ? -1 : 1, d = 1.4 + Math.floor(k / 2) * 1.2;
     const p = h.spawn.pos.clone().add(new THREE.Vector3(Math.cos(ry) * d * side, 0, -Math.sin(ry) * d * side));
     h.exits.push({ pos: p, radius: 0.8, label: `Go to ${r.name.replace(/\s*\(.*\)\s*$/, "")}`, to: r.id });
+    if (!p.y && h.spawn.pos.y) p.y = h.spawn.pos.y;
     const c = document.createElement("canvas"); c.width = 320; c.height = 80; const g = c.getContext("2d")!;
     g.fillStyle = "rgba(30,31,27,.82)"; g.beginPath(); g.roundRect(4, 4, 312, 72, 12); g.fill();
     g.fillStyle = "#f3efe7"; g.font = "500 26px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";

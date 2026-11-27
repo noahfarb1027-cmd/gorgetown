@@ -2,6 +2,7 @@
  * Building profile: everything the generic interior generator derives from the real building record —
  * footprint size and shape, storeys, era/archetype, real wall + trim colours, and the use programme from places.json.
  */
+import { curMood } from "../kit/mood";
 import type { Ctx } from "../ctx";
 import { rng } from "../kit/builder";
 import type { Col, Surf } from "../kit/parts";
@@ -196,6 +197,9 @@ export function makeProfile(c: Ctx, kind: string): Profile {
   const W = small ? clamp(ob.l * 0.8, 9, 14) : clamp(ob.l * 0.82, 16, 42), D = small ? clamp(ob.s * 0.8, 8, 12) : clamp(ob.s * 0.82, 12, 30);
   const wspec = c.style?.windows as any;
   const win = { w: clamp(wspec?.w ?? 1.4, 0.8, 3.2), h: clamp(wspec?.h ?? 2.2, 1.2, 4.2), sill: clamp(wspec?.sill ?? 0.9, 0.3, 1.4), spacing: clamp(wspec?.spacing ?? 3.6, 2.2, 7) };
+  // the room's real window-to-wall share (kit/mood.ts) widens / tightens windows within the facade rhythm
+  const md = curMood();
+  if (md?.real) { const k = md.win; win.spacing = clamp(win.spacing * (1.6 - 0.9 * k), 1.9, 8); win.w = clamp(win.w * (0.8 + 0.6 * k), 0.8, 3.4); win.h = clamp(win.h * (0.85 + 0.35 * k), 1.2, 4.4); if (k > 0.7) win.sill = Math.min(win.sill, 0.55); }
   const primary = uses[0];
   const tpl = pickTemplate(era, primary, uses, ob.l / Math.max(1, ob.s), fill, area, floors, small, r);
   const nm = c.name, short = c.facts?.short ?? nm.replace(/\s+(Hall|Building|Laboratory|Center|Library)$/i, "");

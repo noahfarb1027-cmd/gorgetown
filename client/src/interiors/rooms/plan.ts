@@ -3,6 +3,7 @@
  * linked by openings, with exterior windows in the building's real window rhythm, mouldings, radiators, lights,
  * galleries and signage. A template (see generic.ts) lays out cells; `render` turns them into geometry + colliders.
  */
+import { moodLamp } from "../kit/mood";
 import type { Room } from "../kit/room";
 import { rect, onWall, put, door, win, sill, railing, column, stair, archHead, plaque, board, pendant, beams, type Opening, type Surf, type Col } from "../kit/parts";
 import { coffers, trussRoof, radiator, floorL, painting, elevator, pilaster } from "../kit/furniture";
@@ -226,7 +227,11 @@ export class Plan {
   /** Grid of ceiling fixtures for a cell. */
   lights(c: Cell, kind?: string, k = 2.6, spacing = 4.2) {
     const { R, P } = this, t = P.theme, isHall = c.role !== "room" && c.role !== "corridor";
-    const kd = kind ?? (c.role === "corridor" ? t.lamp[2] : isHall ? t.lamp[0] : t.lamp[1]);
+    // the photographed fixture type wins over the era default (troffer grid, pendants, downlights, chandeliers, track)
+    const ml = moodLamp(R.mood, c.y < -0.4), k0 = kind ?? (c.role === "corridor" ? t.lamp[2] : isHall ? t.lamp[0] : t.lamp[1]);
+    const kd = ml && /^(globe|lantern|shade|disc|bar)$/.test(k0) ? (ml === "lantern" && c.h < 4 ? "globe" : ml) : k0;
+    if (ml === "disc" && R.mood?.ceil === "track") spacing *= 0.75;
+    if (R.mood?.ceil === "skylight" && R.mood.real && isHall && c.h >= 3.4 && c.y > -0.4 && !R.b.lights.some((l) => l.lambert && l.dir && l.dir[1] < -0.8)) skylight(R, c);
     const W = c.x1 - c.x0, D = c.z1 - c.z0, nx = Math.max(1, Math.round(W / spacing)), nz = Math.max(1, Math.round(D / spacing)), y = c.y + c.h;
     const drop = kd === "bar" ? Math.min(1.6, Math.max(0.9, Math.min(W, D) * 0.25)) : kd === "disc" ? 0 : Math.max(0.3, Math.min(c.h - 0.6, c.h - Math.max(2.8, Math.min(c.h * 0.55, 4.5))));
     const ceil = c.ceil !== undefined ? c.ceil : isHall ? t.ceil : t.roomCeil, grid = ceil?.mat === "acoustic" && (kd === "bar" || kd === "disc") && c.h + Math.min(0, c.y) < 6;
@@ -343,6 +348,9 @@ export function stairUp(plan: Plan, c: Cell, x: number, zStart: number, w: numbe
   const { R, P } = plan, run = rise * 1.62;
   R.b.at(x, c.y, zStart, 0, () => stair(R, w, rise, run, { color: P.theme.stair.color, mat: P.theme.stair.mat, rail: P.theme.metal, sides: "lr" }));
   c.clear.push({ x0: x - w / 2 - 0.4, x1: x + w / 2 + 0.4, z0: zStart - run - 0.3, z1: zStart + 1.6 });
+  // the side panels / rails end at the landing: keep upper-level walkers off their top ends
+  const S = R.space, zt = zStart - run, yt = c.y + rise;
+  for (const sx of [-1, 1]) { const ex = x + sx * w / 2; S.box(ex - 0.12, zt - 0.3, ex + 0.12, zt + 0.25, yt - 0.3, yt + 1.4); }
   return run;
 }
 export { floorL };
@@ -374,4 +382,14 @@ export function troffer(R: Room, x: number, y: number, z: number, k: number, col
   b.color("#d6d5cf"); for (const u of [-0.09, 0.09]) b.box(f, x + u - 0.008, y - 0.03, z - 0.57, x + u + 0.008, y - 0.006, z + 0.57, "xXy"); for (let i = -3; i <= 3; i++) b.box(f, x - 0.27, y - 0.03, z + i * 0.16 - 0.006, x + 0.27, y - 0.006, z + i * 0.16 + 0.006, "yzZ");
   b.occ = true;
   R.lamp([x, y - 0.4, z], color, k * 1.2, 9, { size: 0.6, down: 0.6 });
+}
+
+/** A daylit ceiling light well (mood ceil = skylight): glazed panel just under the ceiling + downward daylight. */
+function skylight(R: Room, c: Cell) {
+  const W = c.x1 - c.x0, D = c.z1 - c.z0, w = Math.min(W * 0.5, 10), d = Math.min(D * 0.5, 14), cx = (c.x0 + c.x1) / 2, cz = (c.z0 + c.z1) / 2, y = c.y + c.h - 0.03, b = R.b;
+  b.occ = false; b.glow([1.45, 1.6, 1.85], [0.03, 0.045, 0.09]); b.box(R.flat, cx - w / 2, y - 0.01, cz - d / 2, cx + w / 2, y, cz + d / 2, "y"); b.glow(null);
+  b.color("#d9d9d4"); for (let x = cx - w / 2; x <= cx + w / 2 + 0.01; x += w / Math.max(1, Math.round(w / 1.8))) b.box(R.flat, x - 0.04, y - 0.12, cz - d / 2, x + 0.04, y - 0.005, cz + d / 2, "yxX");
+  b.box(R.flat, cx - w / 2 - 0.15, y - 0.2, cz - d / 2 - 0.15, cx + w / 2 + 0.15, y - 0.005, cz - d / 2, "yzZ"); b.box(R.flat, cx - w / 2 - 0.15, y - 0.2, cz + d / 2, cx + w / 2 + 0.15, y - 0.005, cz + d / 2 + 0.15, "yzZ");
+  b.occ = true;
+  R.daylight([cx, y - 0.1, cz], [0, -1, 0], w, d, 0.55, false);
 }

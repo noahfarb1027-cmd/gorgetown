@@ -6,6 +6,7 @@ import { RoomSpace } from "./space";
 import { makeTexture, photoTile } from "./tex";
 import type { Exit, Hotspot, InteriorHandle } from "../index";
 import { addClutter, addPeople, type Seat, type Surface } from "./life";
+import { curMood, feelLife, kelvinRGB, targetIrr, type Mood } from "./mood";
 
 interface MatSpec { tex?: string; uv?: number; occ?: boolean; sheen?: number; p?: THREE.MeshBasicMaterialParameters }
 const DS = THREE.DoubleSide;
@@ -115,6 +116,10 @@ export interface RoomOpts {
   floorY?: number;
 }
 
+/** Global vertex-lighting coarseness (interiors/index.ts raises it to rebuild a room that went over budget). */
+let TESS_K = 1;
+export function setTessK(k: number) { TESS_K = k; }
+
 interface SunWin { c: V3; n: V3; w: number; h: number; ax: V3 }
 
 export class Room {
@@ -143,8 +148,11 @@ export class Room {
   /** Volume-AO uniforms shared by every material of this room (texture set by finish()). */
   aoU: AOU = { uOcc: { value: null }, uOccMin: { value: new THREE.Vector3() }, uOccInv: { value: new THREE.Vector3() }, uOccCell: { value: 0.25 }, uAOk: { value: 1.5 } };
 
+  /** Photo-grounded mood of this room (kit/mood.ts), captured when the room is created. */
+  mood: Mood | null = curMood();
   constructor(public o: RoomOpts) {
     if (o.quality === "low") this.b.tess = (o.tess ?? 0.6) * 1.6; else this.b.tess = o.tess ?? 0.6;
+    this.b.tessK = TESS_K;
   }
 
   texture(name: string): THREE.Texture {
@@ -294,14 +302,63 @@ export class Room {
   hotspot(id: string, pos: V3, label: string, radius = 1.6) { this.hotspots.push({ id, pos: new THREE.Vector3(...pos), radius, label }); }
   fact(heading: string, body: string) { this.facts.push({ heading, body }); }
 
+  /**
+   * Mood → bake inputs: fixture colour from the real colour temperature, window strength from the daylight share,
+   * ambient / bounce from the contrast, surface tints pulled toward the photographed palette, worn + flat for grim.
+   */
+  private applyMood(m: Mood, ambDay: RGB, ambNight: RGB, bounce: number) {
+    const b = this.b, k0 = kelvinRGB(m.k), kc = k0.map((v) => 1 + (v - 1) * 0.55) as RGB, lum = (c: RGB) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    const recol = (c: RGB, t: number): RGB => { const l = lum(c); return [c[0] + (kc[0] * l - c[0]) * t, c[1] + (kc[1] * l - c[1]) * t, c[2] + (kc[2] * l - c[2]) * t]; };
+    const dayK = 0.5 + 1.15 * m.day;
+    for (const l of b.lights) {
+      if (l.lambert) { l.day = [l.day[0] * dayK, l.day[1] * dayK, l.day[2] * dayK]; continue; }
+      l.day = recol(l.day, 0.8); l.night = recol(l.night, 0.85);
+    }
+    const ck = m.contrast === "low" ? 1.45 : m.contrast === "high" ? 0.55 : 1, bk = m.contrast === "low" ? 1.35 : m.contrast === "high" ? 0.7 : 1;
+    // daytime fill: the sky's colour in daylit rooms, the fixtures' colour in windowless ones
+    const sky: RGB = [0.92, 0.98, 1.1], fill = (a: RGB, t: number): RGB => { const r = recol(a, 1), w = Math.min(1, m.day * 1.3) * t; return [(r[0] + (sky[0] * lum(a) - r[0]) * w) * ck, (r[1] + (sky[1] * lum(a) - r[1]) * w) * ck, (r[2] + (sky[2] * lum(a) - r[2]) * w) * ck]; };
+    // palette: pull each surface tint toward its nearest photographed colour
+    const pal = m.pal.map((h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b] as RGB; }), pull = m.real ? 0.3 : 0.18;
+    const lightest = pal.filter((p) => lum(p) > 0.45).sort((p, q) => lum(q) - lum(p))[0] ?? null;
+    const sat = m.feel === "grim" ? 0.62 : m.feel === "austere" ? 0.8 : m.feel === "cheerful" || m.feel === "lively" ? 1.12 : 1, dim = m.feel === "grim" ? 0.9 : 1;
+    b.eachTint((cd, cn, i, emit) => {
+      const c: RGB = [cd[i], cd[i + 1], cd[i + 2]];
+      if (emit) { // warm lamp glows take the real colour temperature (windows / screens stay as they are)
+        if (c[0] > c[2] * 1.15) for (const arr of [cd, cn]) { const q: RGB = [arr[i], arr[i + 1], arr[i + 2]], r = recol(q, 0.75); arr[i] = r[0]; arr[i + 1] = r[1]; arr[i + 2] = r[2]; }
+        return;
+      }
+      let o: RGB = c;
+      if (pal.length) {
+        let best = pal[0], bd = 1e9;
+        for (const p of pal) { const d = (p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2 + (p[2] - c[2]) ** 2; if (d < bd) { bd = d; best = p; } }
+        let t = bd < 0.02 ? pull : bd < 0.06 ? pull * 0.5 : 0;
+        if (!t && lum(c) > 0.3 && lightest) { best = lightest; t = pull * 0.6; } // pale walls / ceilings take the real wall colour
+        o = [c[0] + (best[0] - c[0]) * t, c[1] + (best[1] - c[1]) * t, c[2] + (best[2] - c[2]) * t];
+      }
+      if (sat !== 1 || dim !== 1) { const l = lum(o); o = [(l + (o[0] - l) * sat) * dim, (l + (o[1] - l) * sat) * dim, (l + (o[2] - l) * sat) * dim]; }
+      cd[i] = cn[i] = Math.max(0, o[0]); cd[i + 1] = cn[i + 1] = Math.max(0, o[1]); cd[i + 2] = cn[i + 2] = Math.max(0, o[2]);
+    });
+    return { ambDay: fill(ambDay, 1), ambNight: recol(ambNight, 0.6).map((v) => v * ck) as RGB, bounce: bounce * bk };
+  }
+
   finish(spawn: { pos: V3; ry: number }): InteriorHandle {
     const o = this.o, b = this.b, scene = this.scene;
-    const ambDay = o.ambDay ?? [0.34, 0.33, 0.32], ambNight = o.ambNight ?? [0.035, 0.04, 0.06];
+    let ambDay = o.ambDay ?? [0.34, 0.33, 0.32], ambNight = o.ambNight ?? [0.035, 0.04, 0.06], bounce = o.bounce ?? 0.35;
+    const mood = this.mood, life = feelLife(mood);
     // lived-in clutter on the room's tables, baked with everything else (keeps the room ≤ 40k triangles)
     const seed = Math.abs([...o.id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 7));
-    addClutter(this, Math.min(3000, 38500 - b.tris), seed);
+    addClutter(this, Math.min(3000, 38500 - b.tris) * Math.min(1, life.clutter), seed);
+    if (mood) ({ ambDay, ambNight, bounce } = this.applyMood(mood, ambDay, ambNight, bounce));
     const t0 = performance.now();
-    b.bake({ ambDay, ambNight, aoDist: o.aoDist ?? 1.8, ao: o.ao ?? 0.55, bounce: o.bounce ?? 0.35, cell: o.cell, quality: o.quality });
+    b.bake({ ambDay, ambNight, aoDist: o.aoDist ?? 1.8, ao: o.ao ?? 0.55, bounce, cell: o.cell, quality: o.quality });
+    const raw = { ...b.irr };
+    let lit = { day: 1, night: 1 };
+    if (mood && !new URLSearchParams(location.search).has("nomood")) {
+      // normalise the baked light to the room's real brightness: grim rooms are dim on purpose, skylit atria glow
+      const T = targetIrr(mood), ref = (a: number, m: number) => Math.max(1e-3, a * 0.6 + m * 0.4);
+      lit = { day: THREE.MathUtils.clamp(T.day / ref(raw.day, raw.medDay), 0.3, 4), night: THREE.MathUtils.clamp(T.night / ref(raw.night, raw.medNight), 0.3, 4) };
+      b.scaleLit(lit.day, lit.night);
+    }
     const bakeMs = performance.now() - t0, tris = b.tris;
     if (b.vol && !new URLSearchParams(location.search).has("novao")) {
       const v = b.vol, t = new THREE.Data3DTexture(v.data, v.nx, v.ny, v.nz);
@@ -313,9 +370,9 @@ export class Room {
     const meshes = b.meshes(this.uNight);
     for (const m of meshes) scene.add(m);
     // generic students (instanced; colliders added to the room space)
-    const life = addPeople(this, spawn, seed, Math.max(0, 39500 - tris));
-    for (const m of life.meshes) { scene.add(m); this.trash.push(m.geometry); }
-    if (life.mat) this.trash.push(life.mat);
+    const ppl = addPeople(this, spawn, seed, Math.max(0, 39500 - tris), life.people);
+    for (const m of ppl.meshes) { scene.add(m); this.trash.push(m.geometry); }
+    if (ppl.mat) this.trash.push(ppl.mat);
     // halos: soft additive glow around light fixtures, strongest at night (one draw call)
     let haloMat: THREE.ShaderMaterial | null = null;
     if (this.halos.length) {
@@ -365,14 +422,18 @@ export class Room {
         if (ok) any++;
       }
       P.needsUpdate = true;
-      (sunMesh.material as THREE.MeshBasicMaterial).opacity = 0.7 * (1 - night) * Math.min(1, s.y * 4);
+      (sunMesh.material as THREE.MeshBasicMaterial).opacity = 0.7 * (1 - night) * Math.min(1, s.y * 4) * (mood ? 0.35 + 0.8 * mood.day : 1);
       sunMesh.visible = any > 0 && night < 0.95;
     };
     const mean = (a: RGB) => (a[0] + a[1] + a[2]) / 3;
-    const eDay = mean(ambDay) * 2.2 + 0.25, eNight = mean(ambNight) * 2 + 0.3;
+    // avatar / people light follows the room's real brightness
+    const mb = mood ? 0.55 + 0.75 * mood.bright : 1;
+    const eDay = (mood ? 0.62 : mean(ambDay) * 2.2 + 0.25) * mb, eNight = (mood ? 0.42 : mean(ambNight) * 2 + 0.3) * mb;
+    const kc = mood ? kelvinRGB(mood.k).map((v) => 1 + (v - 1) * 0.55) : null;
     const self = this;
     scene.userData.exposure = o.exposure ?? 1;
-    scene.userData.stats = { tris: tris + life.tris, bakeMs: Math.round(bakeMs), meshes: meshes.length + life.meshes.length + (haloMat ? 1 : 0) + (sunMesh ? 1 : 0), people: life.meshes.reduce((a, m) => a + m.count, 0) };
+    scene.userData.mood = mood ? { ...mood, irr: { day: +raw.day.toFixed(3), med: +raw.medDay.toFixed(3), night: +raw.night.toFixed(3) }, scale: { day: +lit.day.toFixed(2), night: +lit.night.toFixed(2) } } : null;
+    scene.userData.stats = { tris: tris + ppl.tris, bakeMs: Math.round(bakeMs), meshes: meshes.length + ppl.meshes.length + (haloMat ? 1 : 0) + (sunMesh ? 1 : 0), people: ppl.meshes.reduce((a, m) => a + m.count, 0) };
     const handle: InteriorHandle = {
       id: o.id, title: o.title, crumbs: o.crumbs, scene, space: this.space,
       spawn: { pos: new THREE.Vector3(...spawn.pos), ry: spawn.ry },
@@ -384,7 +445,8 @@ export class Room {
         const e = eDay + (eNight - eDay) * n;
         hemi.intensity = Math.PI * e * 0.75; key.intensity = Math.PI * e * 0.55;
         hemi.color.set(n > 0.5 ? "#ffe6c4" : "#fff4e6");
-        if (life.mat) { const u = life.mat.uniforms; (u.uAmb.value as THREE.Color).setRGB(0.5 - 0.3 * n, 0.49 - 0.3 * n, 0.48 - 0.27 * n); (u.uLight.value as THREE.Color).setRGB(1.0 - 0.55 * n, 0.95 - 0.58 * n, 0.88 - 0.6 * n); }
+        if (kc) { const c = new THREE.Color(kc[0], kc[1], kc[2]); c.multiplyScalar(1 / Math.max(c.r, c.g, c.b)); hemi.color.lerp(c, 0.6); key.color.copy(hemi.color); }
+        if (ppl.mat) { const u = ppl.mat.uniforms; (u.uAmb.value as THREE.Color).setRGB((0.5 - 0.3 * n) * mb, (0.49 - 0.3 * n) * mb, (0.48 - 0.27 * n) * mb); (u.uLight.value as THREE.Color).setRGB((1.0 - 0.55 * n) * mb, (0.95 - 0.58 * n) * mb, (0.88 - 0.6 * n) * mb); }
         if (haloMat) haloMat.uniforms.uK.value = 0.1 + 0.32 * n;
         setSun(look, n);
         for (const f of self.tick) f(dt, look, n);
