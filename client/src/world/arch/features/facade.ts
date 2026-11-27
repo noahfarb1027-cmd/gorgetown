@@ -1,8 +1,24 @@
-/** Features applied along facades: plinth, belt courses, quoins, pilasters, buttresses, fins. */
+/**
+ * Features applied along facades: plinth, belt courses, quoins, pilasters, buttresses, fins, giant order.
+ *
+ * Giant order (loose `features` entry): { type: "giant_order", side?: FeatureSide, storeys?: 2, pier?: m, spandrel?: "#hex" }
+ *   the lower `storeys` storeys read as one tall order: proud limestone piers between the window bays from the plinth
+ *   to a heavy entablature, with dark spandrel panels linking each bay's windows from storey to storey (Baker Lab).
+ *   Without `side` it runs on every facade long enough to carry it.
+ *
+ * Scale skin (loose): { type: "scales", from?: storey, color?: "#hex", angle?: deg, offset?: m, width?: m }
+ *   a veil of angled perforated-metal panels standing off the glass on the upper storeys, each turned a little
+ *   differently so the skin ripples (Gates Hall). Near LOD only.
+ * Wedges (loose): { type: "wedges", side: FeatureSide, at?: [x, z], count?: 7, length?: m, h?: m, color?: "#hex" }
+ *   a field of tilted concrete wedge-plinths on the ground before an entrance, rising toward the building (Gates Hall).
+ */
 import type { Ctx, Facade } from "../near";
-import { evalPoly, minPoly, openingsFor, rowBot, rowSpec, strip } from "../near";
+import { colBox, evalPoly, minPoly, openingsFor, rowBot, rowSpec, strip } from "../near";
 import { extrasOf } from "../extras";
-import { lin } from "../util";
+import { angDiff, lin, sideBearing } from "../util";
+import type { FeatureSide } from "../../types";
+import { hashStr } from "../util";
+import { pickFacade, pinnedFacade } from "./mass";
 
 /** Sub-ranges of [a, b] that avoid the facade's keep-clear zones. */
 export function clearRanges(F: Facade, a: number, b: number): [number, number][] {
@@ -50,6 +66,7 @@ export function facadeFeatures(c: Ctx) {
   const belt = has("belt_courses") as { every?: number } | undefined;
   const quoins = has("quoins"), pil = has("pilasters") as { spacing?: number } | undefined, butt = has("buttresses") as { spacing?: number } | undefined;
   const fins = has("fins") as { spacing?: number; color?: string } | undefined;
+  const giant = (feats as { type: string }[]).find((f) => f.type === "giant_order") as { side?: FeatureSide; storeys?: number; pier?: number; spandrel?: string } | undefined;
   const band = extrasOf(style).banding;
   for (const F of c.fac) {
     if (F.len < 0.8) continue;
@@ -147,6 +164,51 @@ export function facadeFeatures(c: Ctx) {
         }
       }
     }
+    if (giant && F.len > 6 && !F.blank && !F.interior && (giant.side === undefined || angDiff(F.bearing, sideBearing(giant.side)) <= 50)) {
+      const ns = Math.max(1, Math.min(c.n, giant.storeys ?? 2));
+      const y0 = Math.max(c.f0, F.maxG + (plinth?.height ?? 0) * 0.5), y1 = rowBot(c, ns);
+      if (y1 < F.maxTop - 1.3 && y1 - y0 > 4) {
+        const T2 = mb.bucket("trim");
+        const g = Math.max(1, F.win.group ?? 1), gw = F.bays.length ? Math.min(F.s - 0.5, g * Math.min(F.win.w, F.s - 0.3) + (g - 1) * Math.max(0.2, 0.2 * F.win.w)) : 0;
+        const pw = giant.pier ?? Math.max(0.6, Math.min(1.3, (F.s - gw) * 0.8));
+        // the order only stands where the measured wall rises above its entablature (not in notches / low wings)
+        const tall = (a: number, b: number) => minPoly(F.top, Math.max(0, a), Math.min(F.len, b)) > y1 + 1.3;
+        mb.color(c.trimC);
+        const piers = pierUs(F).filter((u) => isClear(F, u, pw / 2) && tall(u - pw / 2, u + pw / 2));
+        for (const u of piers) {
+          mb.box(T2, u - pw / 2, u + pw / 2, y0, y1, 0, 0.32, 13);
+          mb.box(T2, u - pw / 2 - 0.08, u + pw / 2 + 0.08, y0 - 0.1, y0 + 0.7, 0, 0.42, 29);
+        }
+        // spandrels: the bay's windows read as one tall opening
+        if (gw > 0) {
+          mb.color(lin(giant.spandrel, "#3b3a36"));
+          const P = mb.bucket("plain");
+          for (let k = 1; k < ns; k++) {
+            const sa = rowSpec(c, F, k - 1), sb = rowSpec(c, F, k);
+            const ya = Math.min(rowBot(c, k) - 0.15, rowBot(c, k - 1) + (sa.sill ?? 0.9) + sa.h), yb = rowBot(c, k) + Math.max(0.2, sb.sill ?? 0.9);
+            if (yb - ya < 0.2) continue;
+            for (const u of F.bays) if (isClear(F, u, gw / 2) && tall(u - gw / 2, u + gw / 2)) mb.box(P, u - gw / 2, u + gw / 2, ya, yb, 0, 0.04, 1);
+          }
+        }
+        // entablature + cornice over the order, in runs where the wall is tall enough
+        mb.color(c.trimC);
+        const e0 = F.cvx0 ? -0.3 : 0, e1 = F.len + (F.cvx1 ? 0.3 : 0);
+        for (const [a0, b0] of clearRanges(F, e0, e1)) {
+          const st = 1.5, runs: [number, number][] = [];
+          for (let a = a0; a < b0 - 1e-3; a += st) {
+            const b = Math.min(b0, a + st);
+            if (!tall(a, b)) continue;
+            const r = runs[runs.length - 1];
+            if (r && Math.abs(r[1] - a) < 1e-3) r[1] = b; else runs.push([a, b]);
+          }
+          for (const [a, b] of runs) {
+            if (b - a < 1) continue;
+            mb.box(T2, a, b, y1, y1 + 0.95, 0, 0.36, 61);
+            mb.box(T2, a, b, y1 + 0.95, y1 + 1.25, 0, 0.55, 61);
+          }
+        }
+      }
+    }
     if (fins && F.len > 4 && H > 4 && !F.blank) {
       const P = mb.bucket("plain");
       mb.color(lin(fins.color, style.trim?.color ?? "#b8bbbd"));
@@ -160,4 +222,77 @@ export function facadeFeatures(c: Ctx) {
     }
   }
   mb.noAO();
+  const scales = (feats as { type: string }[]).find((f) => f.type === "scales") as { from?: number; color?: string; angle?: number; offset?: number; width?: number } | undefined;
+  if (scales && !c.far && c.n >= 2) scaleSkin(c, scales);
+  for (const w of (feats as { type: string }[]).filter((f) => f.type === "wedges")) if (!c.far) wedges(c, w as WedgeSpec);
+  mb.noAO();
+}
+
+function scaleSkin(c: Ctx, S: { from?: number; color?: string; angle?: number; offset?: number; width?: number }) {
+  const { mb } = c, P = mb.bucket("plain");
+  const col = lin(S.color, "#a9b0b5"), pw = S.width ?? 1.3, off = S.offset ?? 0.75, amax = S.angle ?? 38;
+  const k0 = Math.max(1, Math.min(c.n - 1, S.from ?? 1));
+  let seed = hashStr(c.rec.id);
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
+  for (const F of [...c.fac, ...c.ifac]) {
+    if (F.len < 6 || F.hole || F.blank) continue;
+    mb.frame(F.ax, 0, F.az, F.tx, F.tz); mb.noAO();
+    const n = Math.floor((F.len - 0.6) / (pw * 1.04));
+    if (n < 2) continue;
+    const st = (F.len - 0.6) / n;
+    for (let k = k0; k < c.n; k++) {
+      const yb = rowBot(c, k) + 0.12, yt = Math.min(rowBot(c, k + 1) - 0.12, F.minTop - 0.4);
+      if (yt - yb < 1.6) continue;
+      // a slow wave of panel angles along the wall + jitter: the skin ripples like scales
+      for (let i = 0; i < n; i++) {
+        const u = 0.3 + st * (i + 0.5);
+        if (k === 0 && !isClear(F, u, pw / 2)) continue;
+        const wave = Math.sin(u * 0.21 + k * 1.3) * 0.65 + (rnd() - 0.5) * 0.7;
+        const a = (wave * amax * Math.PI) / 180, hw = pw / 2, cs = Math.cos(a) * hw, sn = Math.sin(a) * hw;
+        // two tiers per storey, the upper one turned the other way: overlapping scales rather than louvres
+        for (let t = 0; t < 2; t++) {
+          const ya = yb + ((yt - yb) * t) / 2, yz = yb + ((yt - yb) * (t + 1)) / 2;
+          const y0 = ya + rnd() * 0.1, y1 = yz - rnd() * 0.1, tilt = (rnd() - 0.3) * 0.3, sg = t ? -0.7 : 1;
+          const c2 = cs, s2 = sn * sg, o2 = off + t * 0.12;
+          mb.color(col, 0.8 + rnd() * 0.3);
+          // front and back faces (the panels are thin plates seen from both sides)
+          mb.q(P, u - c2, y0, o2 - s2, u + c2, y0, o2 + s2, u + c2, y1, o2 + s2 + tilt, u - c2, y1, o2 - s2 + tilt);
+          mb.q(P, u + c2, y0, o2 + s2, u - c2, y0, o2 - s2, u - c2, y1, o2 - s2 + tilt, u + c2, y1, o2 + s2 + tilt);
+        }
+      }
+      // slim rails carrying the panels at each floor line
+      mb.color(col, 0.7);
+      mb.box(P, 0.2, F.len - 0.2, yb - 0.1, yb, 0, off + 0.35, 1 | 16 | 32);
+    }
+  }
+}
+
+type WedgeSpec = { type: "wedges"; side: FeatureSide; at?: [number, number]; count?: number; length?: number; h?: number; color?: string };
+function wedges(c: Ctx, f: WedgeSpec) {
+  const { mb } = c, P = mb.bucket("plain");
+  let F: Facade | null, uc: number;
+  if (f.at) { const r = pinnedFacade(c, f.side, f.at, 3); if (!r) return; [F, uc] = r; }
+  else { F = pickFacade(c, f.side, 6); if (!F) return; uc = F.len / 2; }
+  const n = Math.max(1, Math.min(14, f.count ?? 7)), L = f.length ?? 7, H = f.h ?? 3.2;
+  const span = Math.min(Math.max(F.len * 0.7, n * 1.6), n * 2.6), st = span / n;
+  let seed = hashStr(c.rec.id + "w");
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
+  mb.color(lin(f.color, "#dcdad3"));
+  for (let i = 0; i < n; i++) {
+    const u = uc - span / 2 + st * (i + 0.5) + (rnd() - 0.5) * st * 0.3;
+    const g = evalPoly(F.grd, Math.max(0, Math.min(F.len, u))) - 0.25;
+    const l = L * (0.65 + rnd() * 0.5), h = H * (0.6 + rnd() * 0.55), t = 0.32 + rnd() * 0.2;
+    mb.frame(F.ax + F.tx * u, 0, F.az + F.tz * u, F.tx, F.tz);
+    mb.rotate((rnd() - 0.5) * 34);
+    mb.noAO();
+    const d0 = 0.8 + rnd() * 1.5, d1 = d0 + l, dA = d0 + 0.5;
+    // triangular fin: long sloped back from the ground out front up to a blunt top near the building
+    for (const sg of [-1, 1]) {
+      const x = sg * t;
+      if (sg > 0) mb.t3(P, x, g, d1, x, g + h, dA, x, g, d0); else mb.t3(P, x, g, d0, x, g + h, dA, x, g, d1);
+    }
+    mb.q(P, -t, g, d1, t, g, d1, t, g + h, dA, -t, g + h, dA);
+    mb.q(P, t, g, d0, -t, g, d0, -t, g + h, dA, t, g + h, dA);
+    colBox(c, -t, t, d0, d1, g, g + h * 0.6);
+  }
 }

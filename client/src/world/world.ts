@@ -1,14 +1,15 @@
 import * as THREE from "three";
 import { Terrain, Ground } from "./terrain";
 import { Environment, gameNow } from "./sky";
-import { Buildings } from "./buildings";
+import { Buildings, COLLIDE, pushOutBox } from "./buildings";
 import { Props } from "./props";
 import { Water } from "./water";
 import { Backdrop } from "./backdrop";
 import { Bridges } from "./bridges";
 import { Obstacles } from "./obstacles";
 import { Collectibles } from "./collectibles";
-import { buildLandmarks, LANDMARK_SOLIDS } from "./landmarks";
+import { buildLandmarks, LANDMARK_BOXES, LANDMARK_SOLIDS } from "./landmarks";
+import { installWalkQA } from "./walkqa";
 import type { Space, WorldLook } from "./types";
 
 interface Vegetation {
@@ -32,6 +33,10 @@ export class World implements Space {
   backdrop = new Backdrop();
   veg: Vegetation | null = null;
   obstacles = new Obstacles();
+  bridges!: Bridges;
+  /** Where the last collide() left the player (swept collision; see collide). */
+  private lastPos = new THREE.Vector3(NaN, 0, 0);
+  private sub = new THREE.Vector3();
   collectibles!: Collectibles;
   private envT = 0;
   private lookKey = "";
@@ -51,7 +56,7 @@ export class World implements Space {
     this.buildings = new Buildings(this.terrain, this.renderer, this.quality);
     this.scene.add(this.buildings.group);
     await this.buildings.load(base, (l) => P(0.4, l));
-    const bridges = new Bridges(this.terrain); bridges.build(this.buildings.list.map((b) => b.rec)); this.scene.add(bridges.group);
+    const bridges = new Bridges(this.terrain); bridges.build(this.buildings.list.map((b) => b.rec)); this.scene.add(bridges.group); this.bridges = bridges;
     this.scene.add(buildLandmarks(this.terrain));
     P(0.7, "Planting trees");
     this.props = new Props(this.terrain, this.quality);
@@ -63,6 +68,8 @@ export class World implements Space {
     await this.props.load(base);
     this.props.addObstacles(this.obstacles);
     this.collectibles = new Collectibles(this.terrain); this.scene.add(this.collectibles.group); await this.collectibles.load(base);
+    for (const o of LANDMARK_BOXES) this.obstacles.addBox(o.x, o.z, o.hx, o.hz, o.rot, o.kind);
+    installWalkQA(this);
     P(1, "Ready");
     this.pushLook(true);
   }
@@ -78,7 +85,7 @@ export class World implements Space {
       // tree trunks are solid (shrubs aren't): radius grows with tree height
       for (let i = 0; i + 7 < data.length; i += 8) {
         if (data[i + 5] === 4) continue;
-        this.obstacles.add(data[i], data[i + 1], Math.min(0.55, Math.max(0.16, data[i + 3] * 0.016)));
+        this.obstacles.add(data[i], data[i + 1], Math.min(0.55, Math.max(0.16, data[i + 3] * 0.016)), "tree");
       }
       let species: string[] | undefined;
       try { const j = await fetch(`${base}/trees.json`); if (j.ok) species = (await j.json()).species; } catch { /* optional */ }
@@ -113,14 +120,43 @@ export class World implements Space {
   }
 
   // ── Space ──
+  /**
+   * Ground under the feet: terrain, bridge decks and underground roofs, and the near buildings' stair treads,
+   * landings and platform tops (any whose top is within a step of currentY — see buildings.surfaceAt).
+   */
   floorAt(x: number, z: number, currentY: number): number {
-    return Math.max(this.terrain.heightAt(x, z), this.buildings.deckAt(x, z, currentY));
+    let y = Math.max(this.terrain.heightAt(x, z), this.buildings.deckAt(x, z, currentY), this.buildings.surfaceAt(x, z, currentY));
+    if (COLLIDE.bridges && this.bridges) y = Math.max(y, this.bridges.deckAt(x, z, currentY));
+    return y;
   }
 
+  /**
+   * Resolve the player circle against everything solid. Swept: a move longer than SWEEP since the last call is
+   * replayed in SWEEP-long sub-moves, each resolved, so 16 m/s sprints at a low frame rate can't tunnel through
+   * columns, posts, railings or thin walls whatever the caller's own substepping. Jumps over TELEPORT are teleports.
+   */
   collide(pos: THREE.Vector3, radius: number): void {
+    const SWEEP = 0.12, TELEPORT = 6, L = this.lastPos;
+    const d = Number.isNaN(L.x) ? Infinity : Math.hypot(pos.x - L.x, pos.z - L.z);
+    if (COLLIDE.sweep && d > SWEEP && d < TELEPORT) {
+      const n = Math.ceil(d / SWEEP), s = this.sub.copy(L), dx = (pos.x - L.x) / n, dy = (pos.y - L.y) / n, dz = (pos.z - L.z) / n;
+      for (let i = 0; i < n; i++) { s.x += dx; s.y += dy; s.z += dz; this.collideOnce(s, radius); }
+      pos.x = s.x; pos.z = s.z;
+    } else this.collideOnce(pos, radius);
+    L.copy(pos);
+  }
+
+  /** Forget the swept-collision anchor (after a teleport the caller knows about; QA bots). */
+  resetSweep() { this.lastPos.x = NaN; }
+
+  private collideOnce(pos: THREE.Vector3, radius: number): void {
     this.buildings.collide(pos, radius);
     this.obstacles.collide(pos, radius);
-    for (const o of LANDMARK_SOLIDS) { const dx = pos.x - o.x, dz = pos.z - o.z, d = Math.hypot(dx, dz), R = o.r + radius; if (d < R && d > 1e-4) { pos.x = o.x + dx / d * R; pos.z = o.z + dz / d * R; } }
+    if (!COLLIDE.props) for (const o of LANDMARK_SOLIDS) { const dx = pos.x - o.x, dz = pos.z - o.z, d = Math.hypot(dx, dz), R = o.r + radius; if (d < R && d > 1e-4) { pos.x = o.x + dx / d * R; pos.z = o.z + dz / d * R; } }
+    if (COLLIDE.bridges && this.bridges) for (const D of this.bridges.decks) {
+      if (Math.hypot(pos.x - D.x, pos.z - D.z) > D.hx + D.hz + 1) continue;
+      for (const r of D.rails) if (pos.y < r.y1 - 0.2 && pos.y + 1.7 > r.y0) pushOutBox(pos, radius, r);
+    }
     const m = this.terrain.meta, pad = 12;
     pos.x = Math.min(Math.max(pos.x, m.minX + pad), this.terrain.maxX - pad);
     pos.z = Math.min(Math.max(pos.z, m.minZ + pad), this.terrain.maxZ - pad);

@@ -174,6 +174,13 @@ export function surround(k: KitCtx, o: Outline, spec: WindowSpec, sill = true) {
     mb.extrude(T, outer, false, 0, 0.08, false);
     mb.extrude(T, hm, false, 0, 0.08, true);
     for (const sg of [-1, 1]) mb.box(T, sg * (hw + 0.185) - 0.07, sg * (hw + 0.185) + 0.07, o.spring - 0.16, o.spring, 0, 0.1, 61);
+  } else if ((s as string) === "box") {
+    // crisp projecting box frame (Upson's white window surrounds): four slabs standing proud of the wall
+    const t = 0.2, pr = 0.32;
+    mb.box(T, -hw - t, hw + t, o.h, o.h + t, 0, pr, 61);
+    mb.box(T, -hw - t, hw + t, -t, 0, 0, pr, 61);
+    for (const sg of [-1, 1]) mb.box(T, sg > 0 ? hw : -hw - t, sg > 0 ? hw + t : -hw, 0, o.h, 0, pr, sg > 0 ? 1 | 4 | 8 : 1 | 4 | 8);
+    return;
   } else if (s === "lintel_sill") {
     if (o.kind === "rect") mb.box(T, -hw - 0.14, hw + 0.14, o.h, o.h + 0.22, 0, 0.03, 61);
     else ring(head, 0.2, 0.03);

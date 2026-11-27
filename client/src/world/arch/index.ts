@@ -17,17 +17,21 @@ import { planPassages } from "./features/passage";
 import { planVoids } from "./features/void";
 import { emitCantilevers, planCantilevers } from "./features/cantilever";
 import { planMansard } from "./features/mansard";
-import { isTowerBuilding, massFeatures, planTower } from "./features/mass";
+import { isTowerBuilding, massFeatures, planDomes, planTower } from "./features/mass";
 import { buildFarGeometry } from "./far";
 import { hashStr, lin, pointInRing, ringArea, shiftHex } from "./util";
+import { setSurfaceSink, type Surface } from "./surfaces";
 
 export type { DoorInfo, Collider } from "./near";
+export type { Surface } from "./surfaces";
 export interface NearBuilding {
   group: THREE.Group; doors: DoorInfo[]; triangles: number;
   /** Solid features (columns, posts, piers, towers, bays…) for collision; mostly outside the footprint ring. */
   colliders?: Collider[];
   /** Walkable through-passages (world OBBs, Collider box form): the footprint walls are open inside these. */
   passages?: Collider[];
+  /** Walkable step treads, landings and platform tops (surfaces.ts): the ground under the player there. */
+  surfaces?: Surface[];
 }
 export interface ArchSystem {
   /** Fill gaps from archetype defaults; when `authored` is null, INFER a sensible style from the record. */
@@ -99,6 +103,7 @@ export function makeCtx(rec: BuildingRecord, roof: RoofMesh | null, style: Build
     if (!isTowerBuilding(c)) {
       c.towerPlans = new Map();
       (style.features ?? []).forEach((f, i) => { if (f.type === "tower") c.towerPlans!.set(i, planTower(c, f, c.roofSkip, roof)); });
+      c.domePlans = planDomes(c, roof, c.roofSkip);
     }
     const blk: Facade[] = [];
     upperBlock(c, roof, c.roofSkip, blk);
@@ -127,6 +132,8 @@ export async function createArch(opts: { renderer: THREE.WebGLRenderer; quality:
     resolveStyle,
     setLook: (l) => mats.setLook(l),
     buildNear(rec, roof, style, entrances) {
+      const surfaces: Surface[] = [];
+      setSurfaceSink(surfaces); // steps / platforms emit their walkable tops here (surfaces.ts)
       const c = makeCtx(rec, roof, style, low, false);
       const group = new THREE.Group();
       group.name = "arch:" + (rec.fac ?? rec.id);
@@ -148,7 +155,8 @@ export async function createArch(opts: { renderer: THREE.WebGLRenderer; quality:
         group.add(m);
         triangles += b.ni / 3;
       }
-      return { group, doors: c.doors, triangles, colliders: c.colliders, passages: c.passages };
+      setSurfaceSink(null);
+      return { group, doors: c.doors, triangles, colliders: c.colliders, passages: c.passages, surfaces };
     },
     buildFar(rec, roof, style) {
       const c = makeCtx(rec, roof, style, true, true);

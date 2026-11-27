@@ -1,6 +1,7 @@
 /** Reusable architectural parts: classical columns, steps, pediments. All emit in the MeshBuilder's current frame. */
 import type { MeshBuilder } from "../builder";
 import type { RGB } from "../util";
+import { nextFlight, surfBox } from "../surfaces";
 
 export type Order = "doric" | "ionic" | "corinthian" | "tuscan";
 
@@ -36,9 +37,11 @@ export function steps(mb: MeshBuilder, bk: string, u0: number, u1: number, top: 
   const n = Math.max(0, Math.min(maxSteps, Math.round(drop / 0.165)));
   const bottom = ground - 0.5;
   mb.box(b, u0, u1, bottom, top, d0, d0 + landing, 29);
+  const fl = nextFlight(); // collision export (surfaces.ts): landing + treads are walkable
+  surfBox(mb, u0, u1, d0, d0 + landing, top, bottom, fl);
   if (n <= 1) return landing;
   const rise = drop / n, run = 0.31;
-  for (let j = 1; j < n; j++) mb.box(b, u0, u1, bottom, top - j * rise, d0 + landing + (j - 1) * run, d0 + landing + j * run, 29);
+  for (let j = 1; j < n; j++) { mb.box(b, u0, u1, bottom, top - j * rise, d0 + landing + (j - 1) * run, d0 + landing + j * run, 29); surfBox(mb, u0, u1, d0 + landing + (j - 1) * run, d0 + landing + j * run, top - j * rise, bottom, fl); }
   return landing + (n - 1) * run;
 }
 

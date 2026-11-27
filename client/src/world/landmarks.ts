@@ -72,7 +72,12 @@ export function buildLandmarks(t: Terrain): THREE.Group {
   return g;
 }
 
-/** Solid footprints so the player walks around the pedestals. */
+/** Solid footprints so the player walks around the pedestals (legacy circles; LANDMARK_BOXES are the real plinths). */
 export const LANDMARK_SOLIDS: { x: number; z: number; r: number }[] = [
   { x: -102.2, z: -227.4, r: 1.5 }, { x: 12.6, z: -230.6, r: 1.5 },
 ];
+/** The 2.6 m square granite plinths as drawn (statue(): yaw −facing + π; box local x → (cos yaw, −sin yaw)). */
+export const LANDMARK_BOXES = [{ x: -102.2, z: -227.4, f: 90 }, { x: 12.6, z: -230.6, f: 270 }].map(({ x, z, f }) => {
+  const yaw = -THREE.MathUtils.degToRad(f) + Math.PI;
+  return { x, z, hx: 1.3, hz: 1.3, rot: -yaw, kind: "statue" };
+});

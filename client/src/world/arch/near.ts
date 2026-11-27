@@ -8,6 +8,7 @@ import { RoofField, type Barrel } from "./roof";
 import type { TowerPlan } from "./features/mass";
 import { emitPassage, setEmitPanelHook } from "./features/passage";
 import { emitVoidLining } from "./features/void";
+import { surfBox } from "./surfaces";
 
 export interface DoorInfo { x: number; y: number; z: number; nx: number; nz: number; main: boolean; width: number }
 /**
@@ -62,6 +63,8 @@ export interface Ctx {
   mb: MeshBuilder; rec: BuildingRecord; style: BuildingStyle; fac: Facade[]; ifac: Facade[]; roofSkip: Uint8Array | null; kit: KitCtx;
   /** Tower feature index → placement snapped to the LiDAR spike. */
   towerPlans?: Map<number, TowerPlan>;
+  /** Dome feature index → LiDAR-fitted dome (features/mass.ts planDomes). */
+  domePlans?: Map<number, import("./features/mass").DomePlan>;
   /** Barrel-vault roof plan (extras). */
   barrel?: Barrel | null;
   /** Tall plinth = a ground storey in a different material (stucco over brick, Cor-Ten over concrete). */
@@ -449,7 +452,10 @@ export function layoutFacade(c: Ctx, F: Facade) {
     const w = F.win;
     if (F.blank || w.type === "none" || n === 0) return;
     const g = Math.max(1, w.group ?? 1);
-    const gw = w.type === "mullioned_group" ? g * w.w + (g - 1) * 0.13 : g * w.w + (g - 1) * 0.22;
+    let gw = w.type === "mullioned_group" ? g * w.w + (g - 1) * 0.13 : g * w.w + (g - 1) * 0.22;
+    // a ribbon / curtain wall runs on along a wall broken into short segments (LiDAR jogs): it is not one opening of
+    // width w, so a segment shorter than w still gets its strip
+    if (w.type === "ribbon" || w.type === "curtain_wall") gw = Math.min(gw, Math.max(0.8, F.len - 1.2));
     const s = Math.max(w.spacing, gw + 0.4, 0.8);
     const margin = w.type === "curtain_wall" ? 0.25 : w.type === "ribbon" ? 0.5 : Math.min(0.9, Math.max(0.45, (s - gw) * 0.5));
     const avail = F.len - 2 * margin + (s - gw);
@@ -506,7 +512,14 @@ export function openingsFor(c: Ctx, F: Facade, spec: WindowSpec, bays: number[],
   while (g > 1 && g * w + (g - 1) * gap > F.s - 0.3) g--;
   if (w < 0.25) return [];
   const o = outline(kind, w, h, segs);
-  for (const uc of bays) for (let i = 0; i < g; i++) out.push({ uc: uc + (i - (g - 1) / 2) * (w + gap), ys: yb + sill, o, spec });
+  // loose `stagger` (fraction of a bay): windows shift left / right on alternate storeys (Upson's checker rhythm)
+  const stg = (spec as WindowSpec & { stagger?: number }).stagger;
+  const sh = stg && yb > c.f0 + 0.5 ? (Math.round((yb - c.f0) / (c.fh || 3.5)) % 2 ? 1 : -1) * stg * F.s : 0;
+  const half = (g * w + (g - 1) * gap) / 2 + 0.25;
+  for (const uc0 of bays) {
+    const uc = sh ? Math.max(uA + half, Math.min(uB - half, uc0 + sh)) : uc0;
+    for (let i = 0; i < g; i++) out.push({ uc: uc + (i - (g - 1) / 2) * (w + gap), ys: yb + sill, o, spec });
+  }
   return out;
 }
 
@@ -755,6 +768,7 @@ function emitDoor(c: Ctx, F: Facade, D: DoorPlan, k0 = 0) {
       const cu = clamp(0, -D.u + pw / 2 + 0.15, F.len - D.u - pw / 2 - 0.15);
       mb.color(c.trimC, 0.8);
       mb.box(P, cu - pw / 2, cu + pw / 2, lowG - 0.4, 0, 0, pd, 29); // deck
+      surfBox(mb, cu - pw / 2, cu + pw / 2, 0, pd, 0, lowG - 0.4, undefined, 1.0); // walkable deck (surfaces.ts)
       mb.color(c.trimC);
       const np = pw > 4.2 ? 3 : 2;
       for (let i = 0; i < np; i++) { const u = cu - pw / 2 + 0.1 + ((pw - 0.2) * i) / (np - 1); mb.box(P, u - 0.07, u + 0.07, 0, ph, pd - 0.2, pd - 0.06, 15); colBox(c, u - 0.1, u + 0.1, pd - 0.23, pd - 0.03, D.thr, D.thr + ph); }
@@ -797,7 +811,7 @@ function emitDoor(c: Ctx, F: Facade, D: DoorPlan, k0 = 0) {
     }
     mb.color(c.trimC, 0.9);
     if (D.thr - g > 0.1) steps(mb, sb, -sw / 2, sw / 2, 0, lowG, 0, D.main ? 1.3 : 0.9);
-    else mb.box(T, -sw / 2, sw / 2, lowG - 0.3, 0, 0, 0.5, 29);
+    else { mb.box(T, -sw / 2, sw / 2, lowG - 0.3, 0, 0, 0.5, 29); surfBox(mb, -sw / 2, sw / 2, 0, 0.5, 0, lowG - 0.3); }
   });
   // glassy doors: glass was drawn at the wall plane inside glazing(rv=0); nothing more to do
   if (c.n >= 1 && y1 < colTop - 0.05 && Math.abs(y1 - rowBot(c, 1)) < 0.01) emitPanel(c, F, D.a, D.b, D.bays, 1, y1);

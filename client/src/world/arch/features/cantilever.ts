@@ -7,6 +7,8 @@
  *   `side` keeps its upper storeys and its ground storey (or `storeys` storeys) is set back `depth` m (capped by the
  *   building's size) under a soffit, behind a glazed back wall. The two neighbouring walls stop `depth` short of the
  *   corner below the soffit, so the overhang reads as floating. Near LOD only.
+ *   `deep: true` lifts the safety caps (6 m on roof-mesh walls, 40 % of the building across) to the spec's depth
+ *   (≤ 14 m, ≤ 60 % across) for a genuinely deep overhang (Gates Hall).
  *
  * Built on the void machinery: every cut is a hole DoorPlan (near.ts emitHole) so the storeys above are laid out as
  * usual; the lining (soffit, back wall, glazing) is drawn here.
@@ -18,8 +20,8 @@ import { angDiff, lin, mulRGB, sideBearing } from "../util";
 import { glassPoly } from "../windows";
 import { obb, pickFacade } from "./mass";
 
-type CantSpec = { type: "cantilever"; side: FeatureSide; depth?: number; soffit?: string; storeys?: number };
-interface Cant { F: Facade; d: number; y1: number; soffit: string | undefined; prev: Facade | null; next: Facade | null; cutPrev: boolean; cutNext: boolean }
+type CantSpec = { type: "cantilever"; side: FeatureSide; depth?: number; soffit?: string; storeys?: number; deep?: boolean };
+interface Cant { F: Facade; d: number; y1: number; deep?: boolean; soffit: string | undefined; prev: Facade | null; next: Facade | null; cutPrev: boolean; cutNext: boolean }
 
 const neighbours = (c: Ctx, F: Facade): [Facade | null, Facade | null] => {
   const ring = c.fac.filter((G) => G.hole === F.hole);
@@ -58,15 +60,15 @@ export function planCantilevers(c: Ctx) {
       const y1 = Math.max(rowBot(c, ns), F.minG + (F.interior ? 3.4 : 0));
       // never deeper than ~40 % of the building across this side, nor than the neighbouring walls allow
       const across = Math.abs(F.tx * bb.ax + F.tz * bb.az) > 0.7 ? bb.wv : bb.wu;
-      let d = Math.min(f.depth ?? 3, 12, across * 0.4);
+      let d = Math.min(f.depth ?? 3, f.deep ? 14 : 12, across * (f.deep ? 0.6 : 0.4));
       const [prev, next] = F.interior ? [null, null] : neighbours(c, F);
       const ok = (G: Facade | null) => !!G && G.tx * F.nx + G.tz * F.nz < -0.85 && minPoly(G.top, 0, G.len) > y1 + 1;
       const cutPrev = ok(prev) && F.cvx0, cutNext = ok(next) && F.cvx1;
       if (cutPrev) d = Math.min(d, prev!.len - 1.5);
       if (cutNext) d = Math.min(d, next!.len - 1.5);
-      if (F.interior) d = Math.min(d, 6);
+      if (F.interior && !f.deep) d = Math.min(d, 6);
       if (d < 1) continue;
-      cants.push({ F, d, y1, soffit: f.soffit, prev, next, cutPrev, cutNext });
+      cants.push({ F, d, y1, deep: f.deep, soffit: f.soffit, prev, next, cutPrev, cutNext });
     }
   }
   if (!cants.length) return;
@@ -77,6 +79,26 @@ export function planCantilevers(c: Ctx) {
     add(K.F, 0, K.F.len, K.y1);
     if (K.cutPrev) add(K.prev!, K.prev!.len - K.d, K.prev!.len, K.y1);
     if (K.cutNext) add(K.next!, 0, K.d, K.y1);
+  }
+  // deep overhangs: every wall running back under the overhang (the flanks of the lifted block, often roof-mesh walls
+  // that are not ring neighbours) is cut below the soffit too, so the corners float
+  for (const K of cants) {
+    if (!K.deep) continue;
+    const F = K.F;
+    for (const G of [...c.fac, ...c.ifac]) {
+      if (G === F || G.hole || G === K.prev || G === K.next || Math.abs(G.tx * F.nx + G.tz * F.nz) < 0.85) continue;
+      // depth behind F's plane and lateral position along F of a point on G
+      const dep = (u: number) => -((G.ax + G.tx * u - F.ax) * F.nx + (G.az + G.tz * u - F.az) * F.nz);
+      const lat = (G.ax + G.tx * G.len / 2 - F.ax) * F.tx + (G.az + G.tz * G.len / 2 - F.az) * F.tz;
+      if (lat < -2.5 || lat > F.len + 2.5) continue;
+      const d0 = dep(0), d1 = dep(G.len), k = (d1 - d0) / G.len;
+      if (Math.abs(k) < 1e-6) continue;
+      let ua = (-0.6 - d0) / k, ub = (K.d - d0) / k;
+      if (ua > ub) [ua, ub] = [ub, ua];
+      ua = Math.max(0, ua); ub = Math.min(G.len, ub);
+      if (ub - ua < 1 || minPoly(G.top, ua, ub) < K.y1 + 1) continue;
+      add(G, ua, ub, K.y1);
+    }
   }
   for (const [G, l] of cuts) {
     l.sort((p, q) => p[0] - q[0]);

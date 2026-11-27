@@ -8,6 +8,7 @@ import { glazing, offset, outline, spandrels, type Outline } from "../windows";
 import { extrasOf } from "../extras";
 import { emitMansard } from "./mansard";
 import { column, pediment, steps, type Order } from "./parts";
+import { surfBox } from "../surfaces";
 
 type F<T extends Feature["type"]> = Extract<Feature, { type: T }>;
 
@@ -40,41 +41,95 @@ export function isTowerBuilding(c: Ctx): boolean {
   return c.area < 320 && h > 2.3 * Math.sqrt(c.area) && !!c.style.features?.some((f) => f.type === "tower");
 }
 
-function portico(c: Ctx, f: F<"portico">) {
-  const Fa = pickFacade(c, f.side, 5);
+/**
+ * Portico. Loose keys beyond the schema:
+ *   at: [x, z]   pin it to the facade nearest that campus point (facing `side` when given) and to that spot along it;
+ *                its width is then the spec's own, not clipped to that one wall segment
+ *   antis: true  columns recessed between solid end walls (antae) carrying the entablature — Baker Lab, Bailey Hall
+ *   bow: m       the column line, entablature and roof bow outward in a shallow curve by this much at the centre
+ */
+type PorticoSpec = F<"portico"> & { at?: [number, number]; antis?: boolean; bow?: number };
+export function pinnedFacade(c: Ctx, side: FeatureSide | undefined, at: [number, number], minLen: number): [Facade, number] | null {
+  const want = side === undefined ? null : sideBearing(side);
+  let best: Facade | null = null, bu = 0, bd = Infinity;
+  for (const F of c.fac) {
+    if (F.len < minLen || F.hole) continue;
+    if (want !== null && angDiff(F.bearing, want) > 62) continue;
+    const u = Math.max(0, Math.min(F.len, (at[0] - F.ax) * F.tx + (at[1] - F.az) * F.tz));
+    const d = Math.hypot(F.ax + F.tx * u - at[0], F.az + F.tz * u - at[1]);
+    if (d < bd) { bd = d; best = F; bu = u; }
+  }
+  return best ? [best, bu] : null;
+}
+
+function portico(c: Ctx, f0: F<"portico">) {
+  const f = f0 as PorticoSpec;
+  let Fa: Facade | null, uPin: number | null = null;
+  if (f.at) { const r = pinnedFacade(c, f.side, f.at, 2.5); Fa = r?.[0] ?? null; uPin = r?.[1] ?? null; }
+  else Fa = pickFacade(c, f.side, 5);
   if (!Fa) return;
   const { mb } = c;
-  const door = Fa.doors.find((d) => d.main) ?? Fa.doors[0];
+  const door = uPin === null ? Fa.doors.find((d) => d.main) ?? Fa.doors[0] : Fa.doors.find((d) => Math.abs(d.u - uPin!) < (f.width ?? 8) / 2);
   const N = Math.max(2, f.columns || 4), order: Order = f.order ?? "ionic";
-  const floorY = door ? door.thr : c.f0;
+  const floorY = door ? door.thr : uPin !== null ? Math.max(evalPoly(Fa.grd, uPin) + 0.3, Math.min(c.f0, evalPoly(Fa.grd, uPin) + 1.2)) : c.f0;
   const Htot = Math.max(3.2, f.height ?? Math.min(c.eave, Fa.minTop) - floorY - 0.1);
-  const ent = Htot * 0.17, colH = Htot - ent;
+  const ent = Htot * (f.antis ? 0.2 : 0.17), colH = Htot - ent;
   const r = colH / (order === "doric" || order === "tuscan" ? 15 : 18);
-  const W = Math.min(Fa.len - 0.6, f.width ?? (N - 1) * Math.max(2.2, colH * 0.34) + 4 * r);
-  const uc = Math.min(Fa.len - W / 2 - 0.3, Math.max(W / 2 + 0.3, door ? door.u : Fa.len / 2));
+  const W = uPin !== null ? f.width ?? (N - 1) * Math.max(2.2, colH * 0.34) + 4 * r : Math.min(Fa.len - 0.6, f.width ?? (N - 1) * Math.max(2.2, colH * 0.34) + 4 * r);
+  const uc = uPin !== null ? uPin : Math.min(Fa.len - W / 2 - 0.3, Math.max(W / 2 + 0.3, door ? door.u : Fa.len / 2));
   const depth = f.depth ?? Math.max(2.2, Math.min(4.5, W * 0.2));
-  const g = evalPoly(Fa.grd, uc);
+  const bow = Math.max(0, f.bow ?? 0);
+  const g = evalPoly(Fa.grd, Math.max(0, Math.min(Fa.len, uc)));
   mb.frame(Fa.ax + Fa.tx * uc, 0, Fa.az + Fa.tz * uc, Fa.tx, Fa.tz);
   mb.noAO(); mb.extra(3, 20);
   const T = mb.bucket("trim"), segs = c.far ? 6 : c.lite ? 10 : 14;
+  // bulge of the front line at u (0 at the ends, `bow` at the centre)
+  const bulge = (u: number) => bow * Math.max(0, 1 - (2 * u / W) ** 2);
   mb.color(c.trimC, 0.93);
-  steps(mb, "trim", -W / 2 - 0.35, W / 2 + 0.35, floorY, g, 0, depth + 0.35, f.steps ?? 16);
+  steps(mb, "trim", -W / 2 - 0.35, W / 2 + 0.35, floorY, g, 0, depth + bow + 0.35, f.steps ?? 16);
   mb.color(c.trimC);
-  for (let i = 0; i < N; i++) {
-    const u = -W / 2 + 1.5 * r + ((W - 3 * r) * i) / (N - 1);
-    column(mb, "trim", u, depth - 1.5 * r, floorY, colH, r, order, segs);
-    colCircle(c, u, depth - 1.5 * r, r * 1.15, floorY, floorY + colH);
-    if (!c.far && (i === 0 || i === N - 1)) mb.box(T, u - r, u + r, floorY, floorY + colH, 0, 0.1, 13);
-  }
+  // antae: solid end walls the full height of the order, the columns standing between them
+  const tw = f.antis ? Math.max(1.2, Math.min(3, W * 0.09)) : 0;
+  const c0 = -W / 2 + tw, c1 = W / 2 - tw;
   const y = floorY + colH;
-  mb.box(T, -W / 2, W / 2, y, y + ent * 0.68, 0, depth, 61);
-  mb.color(c.trimC, 0.97);
-  if (!c.far && !c.lite) mb.box(T, -W / 2 - 0.02, W / 2 + 0.02, y + ent * 0.3, y + ent * 0.36, 0, depth + 0.03, 61);
-  mb.color(c.trimC);
-  mb.box(T, -W / 2 - 0.28, W / 2 + 0.28, y + ent * 0.68, y + ent, 0, depth + 0.28, 61);
-  if (!c.far && !c.lite) { const n = Math.round(W / 0.36); for (let i = 0; i < n; i++) { const u = -W / 2 + ((i + 0.5) * W) / n; mb.box(T, u - 0.08, u + 0.08, y + ent * 0.54, y + ent * 0.68, depth, depth + 0.14, 45); } }
-  if (f.pediment !== false) pediment(mb, "trim", -W / 2 - 0.28, W / 2 + 0.28, y + ent, W * 0.21, 0, depth + 0.12, c.roofB, c.roofC);
-  else { mb.color(c.roofC); mb.q(mb.bucket(c.roofB), -W / 2, y + ent + 0.01, depth, W / 2, y + ent + 0.01, depth, W / 2, y + ent + 0.01, 0, -W / 2, y + ent + 0.01, 0); }
+  if (f.antis) {
+    for (const sg of [-1, 1]) {
+      const a = sg < 0 ? -W / 2 : c1, b = sg < 0 ? c0 : W / 2;
+      mb.box(T, a, b, floorY, y, 0, depth, 61);
+      colBox(c, a, b, 0, depth, floorY, y);
+    }
+    // the shadowed recess behind the columns: tall dark openings between them
+    if (!c.far) {
+      const P = mb.bucket("plain");
+      mb.color(lin("#2c2b29"));
+      const nG = N + 1, gw = (c1 - c0) / nG;
+      for (let i = 0; i < nG; i++) { const u = c0 + gw * (i + 0.5), w = Math.min(gw * 0.55, 2.4); mb.box(P, u - w / 2, u + w / 2, floorY + 0.2, floorY + colH * 0.78, 0, 0.06, 1); }
+      mb.color(c.trimC);
+    }
+  }
+  for (let i = 0; i < N; i++) {
+    const u = f.antis ? c0 + ((c1 - c0) * (i + 0.5)) / N : -W / 2 + 1.5 * r + ((W - 3 * r) * i) / (N - 1);
+    const d = depth - 1.5 * r + bulge(u);
+    column(mb, "trim", u, d, floorY, colH, r, order, segs);
+    colCircle(c, u, d, r * 1.15, floorY, floorY + colH);
+    if (!c.far && !f.antis && !bow && (i === 0 || i === N - 1)) mb.box(T, u - r, u + r, floorY, floorY + colH, 0, 0.1, 13);
+  }
+  // entablature, cornice and roof: straight, or in `nb` facets along the bow
+  const nb = bow > 0.05 ? (c.far ? 4 : 10) : 1;
+  for (let k = 0; k < nb; k++) {
+    const a = -W / 2 + (W * k) / nb, b = -W / 2 + (W * (k + 1)) / nb, dm = depth + bulge((a + b) / 2);
+    mb.box(T, a, b, y, y + ent * 0.68, 0, dm, 61);
+    mb.color(c.trimC, 0.97);
+    if (!c.far && !c.lite) mb.box(T, a - 0.02, b + 0.02, y + ent * 0.3, y + ent * 0.36, 0, dm + 0.03, 61);
+    mb.color(c.trimC);
+    const ext = k === 0 ? -0.28 : 0, ext1 = k === nb - 1 ? 0.28 : 0;
+    mb.box(T, a + ext, b + ext1, y + ent * 0.68, y + ent, 0, dm + 0.28, 61);
+    if (!c.far && !c.lite) { const n = Math.round((b - a) / 0.36); for (let i = 0; i < n; i++) { const u = a + ((i + 0.5) * (b - a)) / n; mb.box(T, u - 0.08, u + 0.08, y + ent * 0.54, y + ent * 0.68, dm, dm + 0.14, 45); } }
+    if (f.pediment === false || nb > 1) { mb.color(c.roofC); mb.q(mb.bucket(c.roofB), a, y + ent + 0.01, dm, b, y + ent + 0.01, dm, b, y + ent + 0.01, 0, a, y + ent + 0.01, 0); mb.color(c.trimC); }
+  }
+  if (f.pediment !== false && nb === 1) pediment(mb, "trim", -W / 2 - 0.28, W / 2 + 0.28, y + ent, W * 0.21, 0, depth + 0.12, c.roofB, c.roofC);
+  // antae attic: a plain parapet block over the whole frontispiece
+  if (f.antis) mb.box(T, -W / 2 - 0.1, W / 2 + 0.1, y + ent, y + ent + Math.min(1.6, ent * 0.7), 0, depth + 0.1, 61);
   Fa.keep.push([uc - W / 2 - 0.5, uc + W / 2 + 0.5]);
 }
 
@@ -89,6 +144,7 @@ function colonnade(c: Ctx, f: F<"colonnade">) {
   mb.noAO(); mb.extra(3, 20);
   mb.color(c.trimC, 0.92);
   mb.box(T, 0.2, Fa.len - 0.2, Fa.minG - 0.5, floorY, 0, depth + 0.3, 29);
+  surfBox(mb, 0.2, Fa.len - 0.2, 0, depth + 0.3, floorY, Fa.minG - 0.5, undefined, 1.2); // walkable, stepless (surfaces.ts)
   mb.color(c.trimC);
   for (let i = 0; i < N; i++) { const u = 0.2 + 1.5 * r + ((Fa.len - 0.4 - 3 * r) * i) / (N - 1); column(mb, "trim", u, depth - 1.5 * r, floorY, colH, r, order, c.far ? 6 : c.lite ? 8 : 12); colCircle(c, u, depth - 1.5 * r, r * 1.15, floorY, floorY + colH); }
   mb.box(T, 0.2, Fa.len - 0.2, floorY + colH, floorY + H, 0, depth, 61);
@@ -140,6 +196,7 @@ function arcade(c: Ctx, f: F<"arcade">) {
   mb.box(mb.bucket("trim"), u0 - 0.06, u0 + span + 0.06, floorY + H, floorY + H + 0.16, 0, depth + 0.06, 61);
   mb.color(c.trimC, 0.9);
   mb.box(mb.bucket("trim"), u0, u0 + span, Fa.minG - 0.5, floorY, 0, depth - 0.55, 16);
+  surfBox(mb, u0, u0 + span, 0, depth - 0.55, floorY, Fa.minG - 0.5, undefined, 1.2); // arcade floor (surfaces.ts)
   Fa.keep.push([u0 - 0.3, u0 + span + 0.3]);
 }
 
@@ -215,7 +272,9 @@ export function planTower(c: Ctx, f: F<"tower">, skip: Uint8Array | null, roof: 
       const lim = best - Math.max(2.5, f.w * 0.5);
       let sx = 0, sz = 0, n = 0;
       for (const [x, z, h] of pts) if (h > lim && Math.hypot(x - bx, z - bz) < f.w * 1.2) { sx += x; sz += z; n++; }
-      if (n) { cx = sx / n; cz = sz / n; }
+      // (loose `snap: false` keeps the spec position: a tower whose front is the facade itself, so the spike's centre
+      // sits behind it — Teagle)
+      if (n && (f as { snap?: boolean }).snap !== false) { cx = sx / n; cz = sz / n; }
       lidarTop = best;
       if (Fa) u = Math.max(0, Math.min(Fa.len, (cx - Fa.ax) * Fa.tx + (cz - Fa.az) * Fa.tz));
       if (skip && roof) {
@@ -325,7 +384,8 @@ function tower(c: Ctx, f: F<"tower">, own: boolean, shape?: "round" | "octagonal
     const hw = fw / 2;
     let yTop = shaftTop;
     // belfry band
-    let by0 = shaftTop, cy = shaftTop - fw * 0.45;
+    const dial = (f as { dial?: number }).dial;
+    let by0 = shaftTop, cy = dial ? shaftTop - dial * 2.3 : shaftTop - fw * 0.45;
     if (f.belfry && visH > 6) {
       const hb = Math.min(fw * 1.05, visH * 0.3), n = fw > 5.5 ? 3 : 2;
       const ow = (fw * 0.74) / n - 0.25, gap = (fw * 0.74) / n;
@@ -358,7 +418,8 @@ function tower(c: Ctx, f: F<"tower">, own: boolean, shape?: "round" | "octagonal
     }
     mb.color(c.wallC);
     // body with a few slit windows (real openings) below the clock
-    const clockR = Math.min(fw * 0.3, 3.2);
+    // loose `dial` (m radius) for a small dial high on a broad tower (Teagle); otherwise sized to the face
+    const clockR = (f as { dial?: number }).dial ?? Math.min(fw * 0.3, 3.2);
     const bodyTop = yTop;
     let y = baseY;
     if (!c.far && !applied && visH > 12) {
@@ -609,7 +670,79 @@ function domeShell(c: Ctx, r: number, y0: number, col: RGB, bk: string, finial: 
   if (finial && !c.far) { mb.color(lin("#3b4a44")); mb.lathe(mb.bucket("plain"), 0, 0, [r * 0.06, y0 + r * 0.95, r * 0.04, y0 + r * 1.2, r * 0.09, y0 + r * 1.24, 0, y0 + r * 1.36], 6); }
 }
 
-function dome(c: Ctx, f: F<"dome">, roof: RoofMesh | null) {
+/**
+ * Dome fitted to the LiDAR roof (loose keys on a `dome` feature): { fit: "lidar", saucer?: true, cresting?: "#hex" }.
+ * The measured roof inside the circle is dropped (planned in makeCtx so the far LOD drops it too); the dome springs
+ * from the measured height at its rim and rises to the measured crown. `saucer` = a low elliptical cap (Bailey Hall),
+ * otherwise a hemisphere scaled to the crown height.
+ */
+type DomeSpec = F<"dome"> & { fit?: "lidar"; saucer?: boolean; cresting?: string };
+export interface DomePlan { x: number; z: number; r: number; y0: number; yt: number }
+export function planDomes(c: Ctx, roof: RoofMesh, skip: Uint8Array): Map<number, DomePlan> {
+  const out = new Map<number, DomePlan>();
+  (c.style.features ?? []).forEach((f0, fi) => {
+    const f = f0 as DomeSpec;
+    if (f.type !== "dome" || f.fit !== "lidar") return;
+    const x = Array.isArray(f.where) ? f.where[0] : c.cx, z = Array.isArray(f.where) ? f.where[1] : c.cz, R = Math.max(2, f.radius);
+    const ys: number[] = [];
+    for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2, y = roofYAt(roof, x + Math.sin(a) * R * 0.94, z + Math.cos(a) * R * 0.94); if (Number.isFinite(y)) ys.push(y); }
+    let yt = -Infinity;
+    const P = roof.positions, I = roof.indices;
+    for (let v = 0; v < P.length; v += 3) if (Math.hypot(P[v] - x, P[v + 2] - z) < R * 0.7) yt = Math.max(yt, P[v + 1]);
+    if (ys.length < 6 || !Number.isFinite(yt)) return;
+    ys.sort((p, q) => p - q);
+    const y0 = ys[Math.floor(ys.length * 0.35)];
+    if (yt - y0 < 1) return;
+    for (let t = 0; t < I.length; t += 3) {
+      const a = I[t] * 3, b = I[t + 1] * 3, d = I[t + 2] * 3;
+      if (Math.hypot((P[a] + P[b] + P[d]) / 3 - x, (P[a + 2] + P[b + 2] + P[d + 2]) / 3 - z) < R * 0.99) skip[t / 3] = 1;
+    }
+    out.set(fi, { x, z, r: R, y0, yt });
+  });
+  return out;
+}
+
+function fittedDome(c: Ctx, f: DomeSpec, D: DomePlan) {
+  const { mb } = c;
+  mb.identity(D.x, 0, D.z); mb.noAO();
+  const R = D.r, H = D.yt - D.y0, segs = c.far ? 14 : c.lite ? 24 : 36, rings = c.far ? 4 : 9;
+  // eave ring: cornice the dome springs from
+  mb.color(c.trimC);
+  mb.lathe(mb.bucket("trim"), 0, 0, [R + 0.05, D.y0 - 0.9, R + 0.45, D.y0 - 0.25, R + 0.45, D.y0, R * 0.995, D.y0 + 0.08], segs);
+  const prof: number[] = [];
+  for (let i = 0; i <= rings; i++) {
+    const a = (i / rings) * Math.PI * 0.5;
+    // saucer: elliptical section, steep at the rim, flat at the crown
+    prof.push(R * Math.cos(a), D.y0 + H * (f.saucer === false ? Math.sin(a) : Math.sin(a) ** 0.85));
+  }
+  prof[prof.length - 2] = 0;
+  mb.color(f.color ? lin(f.color) : c.roofC);
+  mb.lathe(mb.bucket(c.roofB), 0, 0, prof, segs);
+  if (!c.far) {
+    // ribs: standing seams radiating from the crown
+    if (!c.lite) {
+      mb.color(f.color ? lin(f.color) : c.roofC, 0.82);
+      for (let k = 0; k < 24; k++) {
+        const ang = (k / 24) * Math.PI * 2, sv = mb.saveFrame();
+        mb.rotate((ang * 180) / Math.PI);
+        for (let i = 0; i < rings; i++) {
+          const a0 = (i / rings) * Math.PI * 0.5, a1 = ((i + 1) / rings) * Math.PI * 0.5;
+          const r0 = R * Math.cos(a0), r1 = R * Math.cos(a1), y0 = D.y0 + H * Math.sin(a0) ** 0.85 + 0.02, y1 = D.y0 + H * Math.sin(a1) ** 0.85 + 0.02;
+          mb.q(mb.bucket(c.roofB), -0.07, y0, r0, 0.07, y0, r0, 0.07, y1 + 0.08, r1, -0.07, y1 + 0.08, r1);
+        }
+        mb.restoreFrame(sv);
+      }
+    }
+    // pale cresting ring near the crown + a small lantern disc
+    const rc = R * 0.32, yc = D.y0 + H * Math.sin(Math.acos(0.32)) ** 0.85;
+    mb.color(lin(f.cresting, "#e6dfcc"));
+    mb.lathe(mb.bucket("trim"), 0, 0, [rc + 0.1, yc - 0.1, rc + 0.1, yc + 0.75, rc - 0.15, yc + 0.75, rc - 0.15, yc + 0.5], segs);
+    mb.lathe(mb.bucket("trim"), 0, 0, [R * 0.09, D.yt - 0.05, R * 0.09, D.yt + 0.7, R * 0.11, D.yt + 0.8, 0, D.yt + 0.95], 10);
+  }
+}
+
+function dome(c: Ctx, f: F<"dome">, roof: RoofMesh | null, plan?: DomePlan) {
+  if (plan) { fittedDome(c, f as DomeSpec, plan); return; }
   const { mb } = c;
   const p = Array.isArray(f.where) ? f.where : [c.cx, c.cz];
   const r = Math.max(1, f.radius);
@@ -778,7 +911,7 @@ export function massFeatures(c: Ctx, roof: RoofMesh | null, own: boolean) {
         case "arcade": if (!c.far) arcade(c, f); break;
         case "tower": tower(c, f, own, X.round.get(fi), c.towerPlans?.get(fi)); own = false; break;
         case "stair_tower": tower(c, { type: "tower", where: f.where, w: 4.6, h: c.eave - c.rec.base + 2.6, top: "flat" }, false); break;
-        case "dome": dome(c, f, roof); break;
+        case "dome": dome(c, f, roof, c.domePlans?.get(fi)); break;
         case "chimneys": if (!c.far && !X.stacks) chimneys(c, f, roof); break;
         case "dormers": dormers(c, f, roof); break;
         case "bay_windows": bayWindows(c, f); break;

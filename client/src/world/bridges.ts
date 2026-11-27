@@ -36,8 +36,24 @@ function rod(a: THREE.Vector3, b: THREE.Vector3, r: number, seg = 6) {
   return g.toNonIndexed();
 }
 
+/** A bridge as drawn: deck slab box (walkable top y) and its two railings / parapets along the long edges. */
+export interface BridgeDeck { x: number; z: number; hx: number; hz: number; rot: number; y: number; fac: string;
+  rails: { x: number; z: number; hx: number; hz: number; rot: number; y0: number; y1: number }[] }
+
 export class Bridges {
   group = new THREE.Group();
+  decks: BridgeDeck[] = [];
+
+  /** Deck top under (x,z) reachable from currentY (within `reach` above the feet), or -Infinity. */
+  deckAt(x: number, z: number, currentY: number, reach = 1.3): number {
+    let y = -Infinity;
+    for (const d of this.decks) {
+      if (d.y > currentY + reach || d.y <= y) continue;
+      const co = Math.cos(d.rot), si = Math.sin(d.rot), rx = x - d.x, rz = z - d.z;
+      if (Math.abs(rx * co + rz * si) <= d.hx && Math.abs(-rx * si + rz * co) <= d.hz) y = d.y;
+    }
+    return y;
+  }
   private steel = new THREE.MeshStandardMaterial({ color: "#3b4146", roughness: 0.5, metalness: 0.65 });
   private deckMat = new THREE.MeshStandardMaterial({ color: "#8d8a83", roughness: 0.85 });
   private wood = new THREE.MeshStandardMaterial({ color: "#7b6550", roughness: 0.8 });
@@ -55,9 +71,12 @@ export class Bridges {
       // deck slab + fascia
       (susp ? wood : deck).push(box(A.len, 0.35, A.wid, A.cx, y - 0.175, A.cz, rot));
       deck.push(box(A.len, 0.6, A.wid + 0.3, A.cx, y - 0.65, A.cz, rot));
+      const D: BridgeDeck = { x: A.cx, z: A.cz, hx: A.len / 2, hz: A.wid / 2, rot: Math.atan2(A.uz, A.ux), y, fac, rails: [] };
+      this.decks.push(D);
       // railings / parapets on both long edges
       for (const side of [-1, 1]) {
         const ox = A.vx * side * (A.wid / 2 - 0.1), oz = A.vz * side * (A.wid / 2 - 0.1);
+        D.rails.push({ x: A.cx + ox, z: A.cz + oz, hx: A.len / 2, hz: masonry ? 0.225 : 0.05, rot: D.rot, y0: y - 0.2, y1: y + (masonry ? 1.05 : 1.1) });
         if (masonry) { stone.push(box(A.len, 1.05, 0.45, A.cx + ox, y + 0.52, A.cz + oz, rot)); continue; }
         steel.push(box(A.len, 0.06, 0.06, A.cx + ox, y + 1.07, A.cz + oz, rot));
         steel.push(box(A.len, 0.04, 0.04, A.cx + ox, y + 0.55, A.cz + oz, rot));

@@ -7,7 +7,143 @@ import { SHADOW_LAYER } from "./layers";
 // The architecture system is built by a separate workstream; load it if present.
 interface DoorInfo { x: number; y: number; z: number; nx: number; nz: number; main: boolean; width: number }
 interface Collider { x: number; z: number; r?: number; hx?: number; hz?: number; rot?: number; y0: number; y1: number }
-interface NearBuilding { group: THREE.Group; doors: DoorInfo[]; triangles: number; colliders?: Collider[]; passages?: Collider[] }
+/** Walkable box (arch/surfaces.ts): stair tread, landing, platform top. Ramp when y2 is set (top y at local -hz → y2 at +hz). */
+export interface Surface { x: number; z: number; hx: number; hz: number; rot: number; y: number; y2?: number; y0: number; flight?: number; climb?: number }
+export interface NearBuilding { group: THREE.Group; doors: DoorInfo[]; triangles: number; colliders?: Collider[]; passages?: Collider[]; surfaces?: Surface[]; solid?: SolidMap | null }
+
+/** QA switches (scripts/qa/outdoor_walk.cjs measures the old behaviour with these off). */
+export const COLLIDE = { surfaces: true, solid: true, sweep: true, props: true, bridges: true, obstacles: true };
+
+/** How high the player steps up without jumping (a stair riser or two, a kerb). Higher tops are walls. */
+export const STEP = 0.5;
+/** Body band that must be clear: from STEP above the feet to head height. */
+const BODY = 1.7;
+/** Radius of the feet against stair blocks and platform sides. */
+const FOOT = 0.14;
+
+/** Top of surface s at local (lx, lz), honouring ramps. */
+function surfTop(s: Surface, lz: number) { return s.y2 === undefined ? s.y : s.y + (s.y2 - s.y) * Math.max(0, Math.min(1, (lz + s.hz) / (2 * s.hz))); }
+function local(s: { x: number; z: number; rot?: number }, x: number, z: number): [number, number] {
+  const co = Math.cos(s.rot ?? 0), si = Math.sin(s.rot ?? 0), rx = x - s.x, rz = z - s.z;
+  return [rx * co + rz * si, -rx * si + rz * co];
+}
+/** Push a circle (pos, radius) out of an oriented box; returns true when it moved. */
+export function pushOutBox(pos: { x: number; z: number }, radius: number, c: { x: number; z: number; hx: number; hz: number; rot?: number }, noBack = false): boolean {
+  const co = Math.cos(c.rot ?? 0), si = Math.sin(c.rot ?? 0), rx = pos.x - c.x, rz = pos.z - c.z;
+  const lx = rx * co + rz * si, lz = -rx * si + rz * co;
+  if (Math.abs(lx) > c.hx + radius || Math.abs(lz) > c.hz + radius) return false;
+  // noBack: the box stands against a wall at its local -hz face (steps, landings, decks) — never push that way
+  if (noBack && lz < -c.hz) return false;
+  const qx = Math.max(-c.hx, Math.min(c.hx, lx)), qz = Math.max(-c.hz, Math.min(c.hz, lz));
+  const dx = lx - qx, dz = lz - qz, d = Math.hypot(dx, dz);
+  let nx = lx, nz = lz;
+  if (d > 1e-6) { if (d >= radius) return false; nx = qx + (dx / d) * radius; nz = qz + (dz / d) * radius; }
+  else {
+    const mx = c.hx - Math.abs(lx), mz = noBack ? c.hz - lz : c.hz - Math.abs(lz);
+    if (mx <= mz) nx = Math.sign(lx || 1) * (c.hx + radius); else nz = noBack ? c.hz + radius : Math.sign(lz || 1) * (c.hz + radius);
+  }
+  pos.x = c.x + nx * co - nz * si; pos.z = c.z + nx * si + nz * co;
+  return true;
+}
+
+/**
+ * A flight is climbable however tall the architecture drew its risers (Goldwin Smith's portico: six 0.65 m steps):
+ * each tread / landing of a flight takes the flight's largest riser (+ margin) as its step-up height.
+ */
+function prepSurfaces(ss: Surface[] | undefined, ground: (x: number, z: number) => number) {
+  if (!ss) return;
+  const fl = new Map<number, Surface[]>();
+  for (const s of ss) if (s.flight !== undefined) { let a = fl.get(s.flight); if (!a) fl.set(s.flight, (a = [])); a.push(s); }
+  for (const a of fl.values()) {
+    if (a.length < 2) continue;
+    a.sort((p, q) => p.y - q.y);
+    let rise = 0; for (let i = 1; i < a.length; i++) rise = Math.max(rise, a[i].y - a[i - 1].y);
+    // the first riser stands on the real terrain in front of the flight (the drawn flight assumes the door's grade)
+    const lo = a[0], ox = -Math.sin(lo.rot), oz = Math.cos(lo.rot);
+    rise = Math.max(rise, lo.y - ground(lo.x + ox * (lo.hz + 0.25), lo.z + oz * (lo.hz + 0.25)));
+    const climb = Math.max(STEP, Math.min(1.25, rise + 0.1));
+    for (const s of a) s.climb = Math.max(s.climb ?? STEP, climb);
+  }
+}
+
+/**
+ * What the player can't walk through, read off the near building's own rendered meshes: every steep triangle is
+ * scanned into 0.2 m columns, each holding the centroid of the surface in it and a 0.1 m-slice bitmask of the
+ * heights it covers (12.8 m above the building's lowest grade). Collision then matches what is drawn — bay windows,
+ * apses, porches, cheek walls, balustrades, railings, terrace walls — without each feature declaring a collider.
+ */
+export class SolidMap {
+  static readonly C = 0.2; static readonly SL = 0.1; static readonly W = 4;
+  private idx = new Map<number, number>();
+  sx: number[] = []; sz: number[] = []; sn: number[] = []; bits: number[] = [];
+  minX = Infinity; minZ = Infinity; maxX = -Infinity; maxZ = -Infinity;
+  constructor(public base: number) {}
+  static key(i: number, j: number) { return (i + 32768) * 65536 + (j + 32768); }
+  cellAt(i: number, j: number) { return this.idx.get(SolidMap.key(i, j)); }
+  get size() { return this.sn.length; }
+  mark(x: number, z: number, y0: number, y1: number) {
+    const i = Math.floor(x / SolidMap.C), j = Math.floor(z / SolidMap.C), k = SolidMap.key(i, j);
+    let c = this.idx.get(k);
+    if (c === undefined) { c = this.sn.length; this.idx.set(k, c); this.sx.push(0); this.sz.push(0); this.sn.push(0); this.bits.push(0, 0, 0, 0); }
+    this.sx[c] += x; this.sz[c] += z; this.sn[c]++;
+    const a = Math.max(0, Math.floor((y0 - this.base) / SolidMap.SL)), b = Math.min(127, Math.floor((y1 - this.base) / SolidMap.SL));
+    for (let s = a; s <= b; s++) this.bits[c * 4 + (s >> 5)] |= 1 << (s & 31);
+    if (x < this.minX) this.minX = x; if (x > this.maxX) this.maxX = x; if (z < this.minZ) this.minZ = z; if (z > this.maxZ) this.maxZ = z;
+  }
+  /** Does cell c have geometry anywhere in [ya, yb]? */
+  hits(c: number, ya: number, yb: number): boolean {
+    const a = Math.max(0, Math.floor((ya - this.base) / SolidMap.SL)), b = Math.min(127, Math.floor((yb - this.base) / SolidMap.SL));
+    if (a > b) return false;
+    for (let w = a >> 5; w <= b >> 5; w++) {
+      const lo = w === a >> 5 ? a & 31 : 0, hi = w === b >> 5 ? b & 31 : 31;
+      const m = hi === 31 ? (~0 << lo) : ((1 << (hi + 1)) - 1) & (~0 << lo);
+      if (this.bits[c * 4 + w] & m) return true;
+    }
+    return false;
+  }
+
+  static fromGroup(group: THREE.Object3D, base: number, yMax: number): SolidMap {
+    const m = new SolidMap(base), top = Math.min(yMax, base + 12.8);
+    const A = new THREE.Vector3(), B = new THREE.Vector3(), Cv = new THREE.Vector3(), N = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
+    const P = [A, B, Cv];
+    group.updateMatrixWorld(true);
+    group.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh || mesh.name === "shadow" || mesh.name === "shadow-far" || !mesh.visible) return;
+      const pos = mesh.geometry.attributes.position as THREE.BufferAttribute; if (!pos) return;
+      const ix = mesh.geometry.index, n = ix ? ix.count : pos.count, mw = mesh.matrixWorld, ident = mw.equals(new THREE.Matrix4());
+      for (let t = 0; t + 2 < n; t += 3) {
+        for (let k = 0; k < 3; k++) { const v = ix ? ix.getX(t + k) : t + k; P[k].fromBufferAttribute(pos, v); if (!ident) P[k].applyMatrix4(mw); }
+        const ylo = Math.min(A.y, B.y, Cv.y), yhi = Math.max(A.y, B.y, Cv.y);
+        if (yhi < base || ylo > top || yhi - ylo < 0.02) continue;
+        e1.subVectors(B, A); e2.subVectors(Cv, A); N.crossVectors(e1, e2);
+        const L = N.length(); if (L < 1e-8) continue;
+        if (Math.abs(N.y) / L > 0.6) continue; // flat-ish: floors, treads, roofs, soffits
+        // horizontal tangent of the plane; parametrise the triangle by s along it and y
+        let hx = -N.z, hz = N.x; const hl = Math.hypot(hx, hz); hx /= hl; hz /= hl;
+        const s = P.map((p) => p.x * hx + p.z * hz);
+        const s0 = Math.min(s[0], s[1], s[2]), s1 = Math.max(s[0], s[1], s[2]);
+        const ns = Math.max(1, Math.ceil((s1 - s0) / 0.08));
+        for (let q = 0; q <= ns; q++) {
+          const sq = s0 + ((s1 - s0) * q) / ns;
+          // vertical extent of the triangle along s = sq (edges crossing it)
+          let lo = Infinity, hi = -Infinity, xs = 0, zs = 0, nh = 0;
+          for (let k = 0; k < 3; k++) {
+            const a = P[k], b = P[(k + 1) % 3], sa = s[k], sb = s[(k + 1) % 3];
+            if ((sq < Math.min(sa, sb) - 1e-6) || (sq > Math.max(sa, sb) + 1e-6)) continue;
+            const f = Math.abs(sb - sa) < 1e-6 ? 0.5 : (sq - sa) / (sb - sa);
+            const y = a.y + (b.y - a.y) * f; lo = Math.min(lo, y); hi = Math.max(hi, y);
+            xs += a.x + (b.x - a.x) * f; zs += a.z + (b.z - a.z) * f; nh++;
+            if (Math.abs(sb - sa) < 1e-6) { lo = Math.min(lo, a.y, b.y); hi = Math.max(hi, a.y, b.y); }
+          }
+          if (!nh || hi < base || lo > top) continue;
+          m.mark(xs / nh, zs / nh, lo, hi);
+        }
+      }
+    });
+    return m;
+  }
+}
 /** Inside one of the building's walkable through-passages (arch tunnels): its footprint walls are open there. */
 function inPassage(b: { near: NearBuilding | null }, x: number, z: number, y: number): boolean {
   for (const p of b.near?.passages ?? []) {
@@ -53,12 +189,31 @@ interface FarCell {
 }
 
 const CELL = 320;
+/** Buildings within this many metres of the player's footprint distance are built (with colliders) immediately. */
+const TOUCH = 40;
+/** Grid registration margin around a footprint's bounds (features proud of the walls must be found from outside). */
+const PAD = 12;
+/** Build a near building's mesh-derived solid map once the player is this close to its footprint. */
+const SOLID_AT = 70;
 /** Near-detail streaming radii (metres beyond a footprint's bounding circle). */
 const NEAR = { high: [150, 200], low: [120, 150] } as const;
 const shadowOnlyMat = new THREE.MeshBasicMaterial({ colorWrite: false });
 const _frustum = new THREE.Frustum(), _pv = new THREE.Matrix4(), _sph = new THREE.Sphere();
 
-function pointInRing(x: number, z: number, r: [number, number][]) {
+/** Nearest point of a ring to (x,z): distance, unit direction from the ring toward (x,z), and whether inside. */
+function ringNearest(r: [number, number][], x: number, z: number) {
+  let best = Infinity, bx = 0, bz = 0;
+  for (let k = 0, j = r.length - 1; k < r.length; j = k++) {
+    const ax = r[j][0], az = r[j][1], dx = r[k][0] - ax, dz = r[k][1] - az;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+    const cx = ax + t * dx, cz = az + t * dz, d = (cx - x) ** 2 + (cz - z) ** 2;
+    if (d < best) { best = d; bx = cx; bz = cz; }
+  }
+  const d = Math.sqrt(best);
+  return { d, nx: d > 1e-6 ? (x - bx) / d : 0, nz: d > 1e-6 ? (z - bz) / d : 0, inside: pointInRing(x, z, r) };
+}
+
+export function pointInRing(x: number, z: number, r: [number, number][]) {
   let inside = false;
   for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
     const xi = r[i][0], zi = r[i][1], xj = r[j][0], zj = r[j][1];
@@ -83,6 +238,7 @@ export class Buildings {
   private nearList: Building[] = [];
   private nearIn: number; private nearOut: number;
   nearCount = 0;
+  private lastScan = { x: 1e9, z: 1e9 };
 
   constructor(private terrain: Terrain, private renderer: THREE.WebGLRenderer, private quality: "high" | "low") {
     [this.nearIn, this.nearOut] = NEAR[quality];
@@ -143,8 +299,9 @@ export class Buildings {
       if (rec.fac) { const a = this.byFac.get(rec.fac) ?? []; a.push(b); this.byFac.set(rec.fac, a); }
       let minX = Infinity, minZ = Infinity, maxX = -Infinity, maxZ = -Infinity;
       for (const [x, z] of rec.ring) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z); }
-      for (let gx = Math.floor((minX - 1) / this.G); gx <= Math.floor((maxX + 1) / this.G); gx++)
-        for (let gz = Math.floor((minZ - 1) / this.G); gz <= Math.floor((maxZ + 1) / this.G); gz++) {
+      // padded: porticos, steps and their colliders stand up to ~12 m proud of the footprint
+      for (let gx = Math.floor((minX - PAD) / this.G); gx <= Math.floor((maxX + PAD) / this.G); gx++)
+        for (let gz = Math.floor((minZ - PAD) / this.G); gz <= Math.floor((maxZ + PAD) / this.G); gz++) {
           const k = gx + "," + gz; let c = this.grid.get(k); if (!c) this.grid.set(k, (c = [])); c.push(this.list.length - 1);
         }
     }
@@ -176,6 +333,12 @@ export class Buildings {
     if (!this.pos || !this.idx || !r || !r.vn || !r.in) return null;
     return { positions: this.pos.subarray(r.v0 * 3, (r.v0 + r.vn) * 3), indices: this.idx.subarray(r.i0, r.i0 + r.in) };
   }
+
+  /** Near builds still queued (QA: wait until everything around a spot is built). */
+  get pendingNear() { return this.queue.length; }
+  /** Buildings registered in the grid cell of (x,z) (QA). */
+  around(x: number, z: number): Building[] { return this.near2d(x, z); }
+  inPassage(b: Building, x: number, z: number, y: number) { return inPassage(b, x, z, y); }
 
   private near2d(x: number, z: number): Building[] {
     return (this.grid.get(Math.floor(x / this.G) + "," + Math.floor(z / this.G)) ?? []).map((i) => this.list[i]);
@@ -345,7 +508,9 @@ export class Buildings {
   /** Stream near-detail buildings around the player. */
   update(px: number, pz: number, dt: number) {
     if (!this.arch) return;
+    if (Math.hypot(px - this.lastScan.x, pz - this.lastScan.z) > 15) this.scanT = 0; // moved fast / teleported: rescan now
     if ((this.scanT -= dt) <= 0) {
+      this.lastScan.x = px; this.lastScan.z = pz;
       this.scanT = 0.4;
       for (const b of this.list) {
         if (!b.style || b.rec.kind === "bridge") continue;
@@ -355,13 +520,17 @@ export class Buildings {
       }
       this.queue.sort((a, c) => Math.hypot(a.cx - px, a.cz - pz) - a.radius - (Math.hypot(c.cx - px, c.cz - pz) - c.radius));
     }
+    // Collision must not depend on LOD: whatever the player could reach this second is built now, whatever the budget
+    // (a teleport or a 16 m/s sprint must never meet a building without its feature colliders and walkable steps).
+    if (this.queue.length) this.queue.sort((a, c) => Math.hypot(a.cx - px, a.cz - pz) - a.radius - (Math.hypot(c.cx - px, c.cz - pz) - c.radius));
     const t0 = performance.now();
-    while (this.queue.length && performance.now() - t0 < 10) {
+    while (this.queue.length && (performance.now() - t0 < 10 || Math.hypot(this.queue[0].cx - px, this.queue[0].cz - pz) - this.queue[0].radius < TOUCH)) {
       const b = this.queue.shift()!;
       if (b.near) continue;
       if (Math.hypot(b.cx - px, b.cz - pz) - b.radius > this.nearOut) continue;
       try {
         b.near = this.arch.buildNear(b.rec, this.roofOf(b.rec), b.style!, b.entrances);
+        prepSurfaces(b.near.surfaces, (x, z) => this.terrain.heightAt(x, z));
         b.near.group.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
         b.doors = b.near.doors.map((d) => ({ ...d, b }));
         this.makeShadow(b);
@@ -371,6 +540,10 @@ export class Buildings {
         this.nearCount++;
       } catch (e) { console.warn("buildNear failed", b.rec.id, b.rec.name, e); b.style = null; }
     }
+    // the mesh-derived solid map (~30 ms for a big hall): one per frame, nearest first, once within reach
+    let best: Building | null = null, bd = SOLID_AT;
+    for (const b of this.nearList) if (b.near && b.near.solid === undefined) { const d = Math.hypot(b.cx - px, b.cz - pz) - b.radius; if (d < bd) { bd = d; best = b; } }
+    if (best) best.near!.solid = this.solidOf(best);
     this.flushFar();
   }
 
@@ -386,38 +559,68 @@ export class Buildings {
     this.nearCount--;
   }
 
+  /** Mesh-derived solid columns for a freshly built near building (see SolidMap). */
+  private solidOf(b: Building): SolidMap | null {
+    if (!b.solid || !b.near) return null;
+    try {
+      const g = b.rec.grade?.length ? Math.min(...b.rec.grade) : b.rec.base;
+      return SolidMap.fromGroup(b.near.group, Math.min(g, b.rec.base) - 1, b.rec.top);
+    } catch (e) { console.warn("solid map", b.rec.id, e); return null; }
+  }
+
+  /** Highest stair tread / landing / platform top under (x,z) the feet at currentY can step onto, or -Infinity. */
+  surfaceAt(x: number, z: number, currentY: number): number {
+    let y = -Infinity;
+    if (!COLLIDE.surfaces) return y;
+    for (const b of this.near2d(x, z)) for (const s of b.near?.surfaces ?? []) {
+      const [lx, lz] = local(s, x, z);
+      if (Math.abs(lx) > s.hx || Math.abs(lz) > s.hz) continue;
+      const t = surfTop(s, lz);
+      if (t > y && t <= currentY + (s.climb ?? STEP) + 1e-3) y = t;
+    }
+    return y;
+  }
+
   // ── queries ──
   /** Highest walkable deck (bridge / underground roof) under (x,z) reachable from currentY, or -Infinity. */
   deckAt(x: number, z: number, currentY: number): number {
     let y = -Infinity;
     for (const b of this.near2d(x, z)) {
-      if (b.walkTop === null) continue;
-      if (b.walkTop > y && b.walkTop < currentY + 1.3 && pointInRing(x, z, b.rec.ring)) y = b.walkTop;
+      // half-buried blocks (garages, substations, plazas over basements) whose roof is a step above the feet: walk on it
+      const top = b.walkTop ?? (b.solid && b.rec.top <= currentY + STEP ? b.rec.top : null);
+      if (top === null) continue;
+      if (top > y && top < currentY + (b.walkTop !== null ? 1.3 : STEP + 1e-3) && pointInRing(x, z, b.rec.ring)) y = top;
     }
     return y;
   }
 
   collide(pos: THREE.Vector3, radius: number) {
-    // features the architecture places outside footprints (columns, steps, towers) — only near buildings have them
+    // features the architecture places outside footprints (columns, steps, towers) — only near buildings have them,
+    // and every building the player can touch is near (see TOUCH)
     for (const b of this.near2d(pos.x, pos.z)) {
-      for (const c of b.near?.colliders ?? []) {
-        if (pos.y + 1.7 < c.y0 || pos.y > c.y1 - 0.25) continue;
+      const n = b.near; if (!n) continue;
+      for (const c of n.colliders ?? []) {
+        if (pos.y + BODY < c.y0 || pos.y > c.y1 - 0.25) continue;
         if (c.r !== undefined) {
           const dx = pos.x - c.x, dz = pos.z - c.z, d = Math.hypot(dx, dz), R = c.r + radius;
           if (d < R && d > 1e-5) { pos.x = c.x + (dx / d) * R; pos.z = c.z + (dz / d) * R; }
-        } else if (c.hx !== undefined && c.hz !== undefined) {
-          const co = Math.cos(c.rot ?? 0), si = Math.sin(c.rot ?? 0), rx = pos.x - c.x, rz = pos.z - c.z;
-          const lx = rx * co + rz * si, lz = -rx * si + rz * co;
-          const qx = Math.max(-c.hx, Math.min(c.hx, lx)), qz = Math.max(-c.hz, Math.min(c.hz, lz));
-          let dx = lx - qx, dz = lz - qz, d = Math.hypot(dx, dz), nx = lx, nz = lz;
-          if (d > 1e-6) { if (d >= radius) continue; nx = qx + (dx / d) * radius; nz = qz + (dz / d) * radius; }
-          else { const m = Math.min(c.hx - Math.abs(lx), c.hz - Math.abs(lz)); if (m === c.hx - Math.abs(lx)) nx = Math.sign(lx || 1) * (c.hx + radius); else nz = Math.sign(lz || 1) * (c.hz + radius); }
-          pos.x = c.x + nx * co - nz * si; pos.z = c.z + nx * si + nz * co;
-        }
+        } else if (c.hx !== undefined && c.hz !== undefined) pushOutBox(pos, radius, c as Required<Collider>);
       }
+      // stair blocks, landings, platforms: walls where their top is more than a step above the feet
+      if (COLLIDE.surfaces) for (const s of n.surfaces ?? []) {
+        if (s.y0 > pos.y + BODY) continue;
+        const [, lz] = local(s, pos.x, pos.z);
+        const top = surfTop(s, Math.max(-s.hz, Math.min(s.hz, lz))), cl = s.climb ?? STEP;
+        if (top <= pos.y + cl + 1e-3) continue;
+        // the next tread or two only meet the feet (a 0.31 m tread holds a 0.32 m-radius body); taller blocks — a
+        // landing's cheek, a platform — meet the whole body
+        pushOutBox(pos, top <= pos.y + 2 * cl + 1e-3 ? FOOT : radius, s, true);
+      }
+      if (n.solid === undefined && Math.hypot(pos.x - b.cx, pos.z - b.cz) < b.radius + 8) n.solid = this.solidOf(b); // teleported next to it
+      if (n.solid && COLLIDE.solid) this.collideSolid(b, n, pos, radius);
     }
     for (let iter = 0; iter < 2; iter++) for (const b of this.near2d(pos.x, pos.z)) {
-      if (!b.solid || pos.y > b.rec.top - 0.3) continue;
+      if (!b.solid || pos.y > b.rec.top - 0.3 || Math.hypot(pos.x - b.cx, pos.z - b.cz) > b.radius + radius + 0.5) continue;
       if (inPassage(b, pos.x, pos.z, pos.y + 0.5)) continue; // walking through an arch passage (side walls are colliders)
       const r = b.rec.ring;
       let best = Infinity, bx = 0, bz = 0;
@@ -430,6 +633,46 @@ export class Buildings {
       const d = Math.sqrt(best), inside = pointInRing(pos.x, pos.z, r);
       if (inside) { const nx = (bx - pos.x) / (d || 1), nz = (bz - pos.z) / (d || 1); pos.x = bx + nx * radius; pos.z = bz + nz * radius; }
       else if (d < radius) { const nx = (pos.x - bx) / (d || 1), nz = (pos.z - bz) / (d || 1); pos.x = bx + nx * radius; pos.z = bz + nz * radius; }
+    }
+  }
+
+  /** Push out of the rendered geometry's solid columns that overlap the body band [feet + STEP, head]. */
+  private collideSolid(b: Building, n: NearBuilding, pos: THREE.Vector3, radius: number) {
+    const m = n.solid!, C = SolidMap.C, R = radius;
+    if (pos.x < m.minX - R - C || pos.x > m.maxX + R + C || pos.z < m.minZ - R - C || pos.z > m.maxZ + R + C) return;
+    // stair blocks / platforms around the body: their own faces (below their tops) are walls of the surface system
+    const near: Surface[] = [];
+    for (const s of n.surfaces ?? []) {
+      const [lx, lz] = local(s, pos.x, pos.z);
+      if (Math.abs(lx) < s.hx + R + 0.4 && Math.abs(lz) < s.hz + R + 0.4) near.push(s);
+    }
+    const ya = pos.y + STEP, yb = pos.y + BODY;
+    for (let pass = 0; pass < 2; pass++) {
+      const i0 = Math.floor((pos.x - R) / C), i1 = Math.floor((pos.x + R) / C), j0 = Math.floor((pos.z - R) / C), j1 = Math.floor((pos.z + R) / C);
+      let moved = false;
+      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+        const c = m.cellAt(i, j); if (c === undefined) continue;
+        const cx = m.sx[c] / m.sn[c], cz = m.sz[c] / m.sn[c];
+        let lo = ya;
+        for (const s of near) { const [lx, lz] = local(s, cx, cz); if (Math.abs(lx) <= s.hx + 0.12 && Math.abs(lz) <= s.hz + 0.12) lo = Math.max(lo, Math.max(s.y, s.y2 ?? s.y) + 0.12); }
+        if (!m.hits(c, lo, yb)) continue;
+        const dx = pos.x - cx, dz = pos.z - cz, d = Math.hypot(dx, dz);
+        if (d >= R) continue;
+        let ux = d < 1e-5 ? 1 : dx / d, uz = d < 1e-5 ? 0 : dz / d;
+        // Geometry proud of the footprint wall (an overhang, a bay's underside, a sill) with less than a body's room
+        // under it: pushing away from it would shove the body into the wall, which the footprint pushes straight
+        // back. Leave along the wall's outward normal instead, until clear of this cell.
+        if (b.solid) {
+          const w = ringNearest(b.rec.ring, pos.x + ux * (R - d), pos.z + uz * (R - d));
+          if (w.inside || w.d < R) {
+            const o = ringNearest(b.rec.ring, pos.x, pos.z), nx = o.inside ? -o.nx : o.nx, nz = o.inside ? -o.nz : o.nz;
+            const bb = dx * nx + dz * nz, cc = d * d - R * R, t = -bb + Math.sqrt(Math.max(0, bb * bb - cc));
+            pos.x += nx * t; pos.z += nz * t; moved = true; continue;
+          }
+        }
+        pos.x = cx + ux * R; pos.z = cz + uz * R; moved = true;
+      }
+      if (!moved) break;
     }
   }
 

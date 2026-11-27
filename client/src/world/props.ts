@@ -103,9 +103,19 @@ export class Props {
   private night = 0;
   private lightT = 0;
   busStops: { x: number; z: number; name: string }[] = [];
-  private solids: [number, number, number][] = [];
+  private solids: [number, number, number, string, boolean?][] = [];
   /** Lamp posts, benches, racks and bus-stop poles are solid. */
-  addObstacles(o: { add(x: number, z: number, r: number): void }) { for (const [x, z, r] of this.solids) o.add(x, z, r); }
+  /** Solid street furniture, shaped like what is drawn: benches and racks are boxes (their rotation as rendered). */
+  addObstacles(o: { add(x: number, z: number, r: number, kind?: string, legacy?: boolean): void; addBox(x: number, z: number, hx: number, hz: number, rot: number, kind?: string): void }) {
+    for (const [x, z, r, kind, legacy] of this.solids) o.add(x, z, r, kind, legacy);
+    for (const b of this.benchList) {
+      const th = -THREE.MathUtils.degToRad(b[2] ?? 0); // the instance's yaw; local +x (the seat's length) → (cos th, -sin th)
+      o.addBox(b[0] + Math.sin(th) * 0.05, b[1] + Math.cos(th) * 0.05, 0.9, 0.29, -th, "bench");
+    }
+    for (const b of this.rackList) { const th = (b[0] * 7.13) % 3.14; o.addBox(b[0], b[1], 0.47, 0.06, -th, "rack"); }
+  }
+  private benchList: [number, number, number][] = [];
+  private rackList: [number, number][] = [];
 
   constructor(private terrain: Terrain, private quality: "high" | "low") {
     const c = document.createElement("canvas"); c.width = c.height = 128;
@@ -133,10 +143,11 @@ export class Props {
     try { const r = await fetch(`${base}/props.json`); if (r.ok) f = await r.json(); } catch { /* none yet */ }
     if (!f) return;
     this.busStops = f.busStops ?? [];
-    for (const l of f.lamps ?? []) if (l[2] !== 2) this.solids.push([l[0], l[1], 0.2]);
-    for (const b of f.benches ?? []) this.solids.push([b[0], b[1], 0.55]);
-    for (const b of f.bikeRacks ?? []) this.solids.push([b[0], b[1], 0.35]);
-    for (const b of this.busStops) this.solids.push([b.x, b.z, 0.12]);
+    for (const l of f.lamps ?? []) if (l[2] !== 2) this.solids.push([l[0], l[1], l[2] === 1 ? 0.16 : 0.2, "lamp"]);
+    for (const b of f.benches ?? []) this.solids.push([b[0], b[1], 0.55, "bench", true]);
+    for (const b of f.bikeRacks ?? []) this.solids.push([b[0], b[1], 0.35, "rack", true]);
+    for (const b of this.busStops) this.solids.push([b.x, b.z, 0.12, "busstop"]);
+    this.benchList = f.benches ?? []; this.rackList = f.bikeRacks ?? [];
     const T = this.terrain;
     const bucket = <P,>(items: P[], xy: (p: P) => [number, number]) => {
       const m = new Map<string, P[]>();
