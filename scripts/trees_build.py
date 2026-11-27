@@ -48,7 +48,8 @@ def load_ortho(G, tag):
 
 
 def building_mask(G, buf=2.0):
-    b = json.load(open(os.path.join(L.OUT, "buildings.json")))["buildings"]
+    p2 = os.path.join(L.OUT, "buildings2.json")   # v2 includes ~4k non-Cornell (OSM) footprints
+    b = json.load(open(p2 if os.path.exists(p2) else os.path.join(L.OUT, "buildings.json")))["buildings"]
     polys = []
     for x in b:
         for ring_key in ("ring",):
