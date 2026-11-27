@@ -550,11 +550,34 @@ export function groundSkin(c: Ctx, F: Facade, on: boolean) {
   F.wallB = on ? G.bk : f._wb; F.wallC = on ? G.col : f._wc!;
 }
 
-function emitPanel(c: Ctx, F: Facade, uA: number, uB: number, bays: number[], k0: number, yStart?: number) {
+function emitPanel(c: Ctx, F: Facade, uA: number, uB: number, bays: number[], k0: number, yStart?: number, split = true) {
   const { mb } = c;
   if (uB - uA < 1e-3) return;
-  const colTop = minPoly(F.top, uA, uB);
+  // (a step in the wall top exactly at the panel's edge belongs to the neighbour)
+  const colTop = uB - uA > 0.01 ? minPoly(F.top, uA + 1e-3, uB - 1e-3) : minPoly(F.top, uA, uB);
   let y = yStart ?? rowBot(c, k0);
+  // A notch in the measured wall top (a recessed entrance bay, a terrace step in the LiDAR rim) must not blank the
+  // whole panel: split off the runs too low for a storey and lay the high runs out on their own.
+  if (split && yStart === undefined && c.n > 0 && y + 1.9 > colTop && maxPoly(F.top, uA, uB) > y + 1.9 + 1) {
+    const thr = y + 1.9, us = [uA];
+    for (let i = 0; i < F.top.length; i += 2) if (F.top[i] > uA + 1e-3 && F.top[i] < uB - 1e-3 && F.top[i] !== us[us.length - 1]) us.push(F.top[i]);
+    us.push(uB);
+    const runs: [number, number, boolean][] = [];
+    for (let i = 0; i < us.length - 1; i++) {
+      const a = us[i], b = us[i + 1];
+      if (b - a < 1e-3) continue;
+      const lo = Math.min(evalPoly(F.top, a + 1e-4), evalPoly(F.top, b - 1e-4)) < thr;
+      const r = runs[runs.length - 1];
+      if (r && r[2] === lo) r[1] = b; else runs.push([a, b, lo]);
+    }
+    if (runs.some((r) => !r[2] && r[1] - r[0] > 2.5)) {
+      for (const [a, b, lo] of runs) {
+        if (lo || b - a <= 2.5) { mb.color(F.wallC); strip(mb, F.wallB, a, b, F.lo, F.top); continue; }
+        emitPanel(c, F, a, b, bays.filter((q) => q > a + 0.8 && q < b - 0.8), k0, undefined, false);
+      }
+      return;
+    }
+  }
   const gsTop = c.gs && !F.interior ? c.gs.top : -1e9;
   groundSkin(c, F, y <= gsTop + 0.6);
   mb.color(F.wallC);

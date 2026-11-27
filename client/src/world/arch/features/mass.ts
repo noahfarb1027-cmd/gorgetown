@@ -783,7 +783,7 @@ export function massFeatures(c: Ctx, roof: RoofMesh | null, own: boolean) {
         case "dormers": dormers(c, f, roof); break;
         case "bay_windows": bayWindows(c, f); break;
         case "canopy": if (!c.far) canopy(c, f); break;
-        default: break; // facade features are handled in facade.ts; cantilever/sign are not modelled yet
+        default: break; // facade features are handled in facade.ts; cantilever in features/cantilever.ts; sign is not modelled yet
       }
     } catch (e) { console.warn("arch feature", f.type, c.rec.id, e); }
   }

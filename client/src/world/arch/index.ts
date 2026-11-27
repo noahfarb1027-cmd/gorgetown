@@ -15,6 +15,7 @@ import { facadeFeatures } from "./features/facade";
 import { gableFeatures, gableFeaturesBeforeWalls } from "./features/gable";
 import { planPassages } from "./features/passage";
 import { planVoids } from "./features/void";
+import { emitCantilevers, planCantilevers } from "./features/cantilever";
 import { planMansard } from "./features/mansard";
 import { isTowerBuilding, massFeatures, planTower } from "./features/mass";
 import { buildFarGeometry } from "./far";
@@ -133,7 +134,7 @@ export async function createArch(opts: { renderer: THREE.WebGLRenderer; quality:
       const own = isTowerBuilding(c);
       if (rec.kind === "bridge") { emitRoof(c, roof); }
       else {
-        if (!own) { planPassages(c); planDoors(c, entrances); planVoids(c); gableFeaturesBeforeWalls(c); emitWalls(c); gableFeatures(c); }
+        if (!own) { planPassages(c); planDoors(c, entrances); planVoids(c); planCantilevers(c); gableFeaturesBeforeWalls(c); emitWalls(c); emitCantilevers(c); gableFeatures(c); }
         massFeatures(c, roof, own);
         if (!own) { facadeFeatures(c); emitRoof(c, roof); emitEdges(c); }
       }
