@@ -76,7 +76,7 @@ export class Materials {
     this.far = this.makeFar();
   }
 
-  private surface(key: string, set: { map: THREE.Texture; normal: THREE.Texture } | null, mortar: number, rough: number, normalScale: number, metal = 0): THREE.Material {
+  private surface(key: string, set: { map: THREE.Texture; normal: THREE.Texture } | null, mortar: number, rough: number, normalScale: number, metal = 0, albedo = 1): THREE.Material {
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough, metalness: metal });
     if (set) { m.map = set.map; m.normalMap = set.normal; m.normalScale.set(normalScale, normalScale); }
     const um = { value: new THREE.Color(mortar) };
@@ -84,13 +84,13 @@ export class Materials {
       s.uniforms.uMortar = um;
       s.fragmentShader = s.fragmentShader
         .replace("#include <map_fragment>", "")
-        .replace("#include <color_fragment>", SURF_COLOR)
+        .replace("#include <color_fragment>", SURF_COLOR + (albedo !== 1 ? `diffuseColor.rgb *= ${albedo.toFixed(3)};` : ""))
         .replace("#include <roughnessmap_fragment>", `float roughnessFactor = roughness;
           #ifdef USE_NORMALMAP
             roughnessFactor = mix(roughnessFactor, texture2D(normalMap, vNormalMapUv).a, 0.8);
           #endif
           roughnessFactor = mix(roughnessFactor, 0.3, uLook.z * 0.6);`);
-    }, "arch-surf-" + (set ? "t" : "p"));
+    }, "arch-surf-" + (set ? "t" : "p") + (albedo !== 1 ? albedo : ""));
     m.name = key;
     return m;
   }
@@ -107,7 +107,7 @@ export class Materials {
     } else if (name.startsWith("r:")) {
       const k = name.slice(2) as RoofMaterial;
       const metal = k === "metal_standing_seam" ? 0.5 : k === "copper_green" ? 0.15 : 0;
-      m = this.surface(name, this.tex.roof(k), 0x555555, 0.8, 1, metal);
+      m = this.surface(name, this.tex.roof(k), 0x555555, 0.86, 1, metal, /slate|shingle|tile/.test(k) ? 0.8 : 1);
     } else if (name === "trim") {
       m = this.surface(name, this.tex.wall("limestone"), 0x9c978c, 0.85, 0.45);
     } else if (name === "glass") {
@@ -120,7 +120,7 @@ export class Materials {
   }
 
   private makeGlass(): THREE.Material {
-    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.12, metalness: 0.0 });
+    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.0 });
     patch(m, this.look, (s) => {
       s.fragmentShader = s.fragmentShader
         .replace("#include <color_fragment>", `
@@ -133,7 +133,11 @@ export class Materials {
           vec3 sky = mix(vec3(0.74, 0.80, 0.86), vec3(0.36, 0.52, 0.76), smoothstep(0.0, 0.8, R.y));
           sky = mix(vec3(0.20, 0.21, 0.19), sky, smoothstep(-0.25, 0.05, R.y));
           sky = mix(sky * vec3(0.06, 0.08, 0.14), sky, day);
-          float refl = mix(0.20, 0.95, fres) * clamp(0.55 + vX.y, 0.0, 2.0);
+          // per-window variation (stable): reflections of sky vs trees/buildings opposite, curtains, open panes
+          float wv = ahash(vX.x * 53.1 + 1.7);
+          float refl = mix(0.30, 0.95, fres) * clamp(0.55 + vX.y, 0.0, 2.0) * mix(0.65, 1.35, wv);
+          // soft horizon band: the lower part of a pane reflects darker ground / buildings
+          sky *= mix(0.72, 1.08, smoothstep(0.0, 0.85, vX.w));
           // faint interior: darker toward the top (ceiling), blinds on some windows
           float blind = step(0.72, ahash(vX.x * 7.31 + 2.0)) * step(0.55, vX.w);
           vec3 inside = gt * (0.55 + 0.35 * (1.0 - vX.w)) + vec3(0.5, 0.48, 0.44) * blind * 0.5;
@@ -143,7 +147,11 @@ export class Materials {
           float fall = 0.55 + 0.45 * smoothstep(1.0, 0.0, vX.w) + 0.25 * blind;
           vec3 glassGlow = sky * refl * 0.55 + warm * lit * fall * 1.5;
         `)
-        .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += glassGlow;");
+        .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += glassGlow;")
+        // glass is lit by its own reflection term: direct sun on thin recessed panes only adds shadow-edge speckle
+        // and specular streaks, and the env specular doubles the sky.
+        .replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
+          reflectedLight.directSpecular *= 0.06; reflectedLight.directDiffuse *= 0.35; reflectedLight.indirectSpecular *= 0.3;`);
     }, "arch-glass");
     m.name = "glass";
     return m;

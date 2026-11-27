@@ -26,6 +26,8 @@ export class Net {
   onCount?: (n: number) => void;
   onSay?: (name: string, text: string) => void;
   private acc = 0;
+  /** While inside a building: broadcast this (the doorway) instead of interior-local coordinates, and ignore server corrections. */
+  holdAt: THREE.Vector3 | null = null;
   private last = { x: NaN, z: NaN, ry: NaN, a: -1, y: NaN };
 
   constructor(private scene: THREE.Scene, private me: Player) {}
@@ -37,7 +39,7 @@ export class Net {
     this.room = await client.joinOrCreate(NET.roomName, {
       token: opts.token, guestName: opts.guestName, look: opts.look, x: this.me.pos.x, z: this.me.pos.z,
     });
-    this.room.onMessage("correct", (p: { x: number; y: number; z: number }) => { this.me.pos.set(p.x, p.y, p.z); });
+    this.room.onMessage("correct", (p: { x: number; y: number; z: number }) => { if (!this.holdAt) this.me.pos.set(p.x, p.y, p.z); });
     this.room.onMessage("say", (m: { id: string; text: string }) => {
       const r = this.remotes.get(m.id);
       if (r) { r.avatar.say(m.text); this.onSay?.(r.name, m.text); }
@@ -61,7 +63,7 @@ export class Net {
     this.acc += dt;
     if (this.acc >= NET.patchRateMs / 1000) {
       this.acc = 0;
-      const p = this.me.pos, a = this.me.avatar.anim, ry = this.me.ry;
+      const p = this.holdAt ?? this.me.pos, a = this.holdAt ? 0 : this.me.avatar.anim, ry = this.me.ry;
       const L = this.last;
       if (Math.abs(p.x - L.x) > 0.02 || Math.abs(p.z - L.z) > 0.02 || Math.abs(p.y - L.y) > 0.02 || Math.abs(ry - L.ry) > 0.02 || a !== L.a) {
         room.send("move", { x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), ry: +ry.toFixed(3), a });

@@ -136,14 +136,15 @@ async function boot() {
     try {
       const h = await interiors.enter(b.rec, b.style, b.facts);
       inside = { h, b, outPos: player.pos.clone(), outRy: player.ry };
+      net.holdAt = inside.outPos;
       activeScene = h.scene;
       scene.remove(avatar.root); h.scene.add(avatar.root);
       player.space = h.space;
-      player.pos.copy(h.spawn.pos); player.vel.set(0, 0, 0); player.ry = h.spawn.ry; input.yaw = h.spawn.ry + Math.PI;
+      player.pos.copy(h.spawn.pos); player.vel.set(0, 0, 0); player.ry = h.spawn.ry; input.yaw = h.spawn.ry;
       input.dist = Math.min(input.dist, 4.5);
       hud.setPlace(h.crumbs, h.title);
       track("interior_enter", { place: h.title });
-    } catch (e) { console.warn(e); hud.toast("That door's locked for now."); }
+    } catch (e) { console.error("enter failed", e); hud.toast("That door's locked for now."); }
   }
   async function goRoom(to: string) {
     if (!inside || !interiors) return;
@@ -151,7 +152,7 @@ async function boot() {
     const h = await interiors.enter(inside.b.rec, inside.b.style, inside.b.facts, to);
     old.scene.remove(avatar.root); h.scene.add(avatar.root); old.dispose();
     inside.h = h; activeScene = h.scene; player.space = h.space;
-    player.pos.copy(h.spawn.pos); player.vel.set(0, 0, 0); player.ry = h.spawn.ry; input.yaw = h.spawn.ry + Math.PI;
+    player.pos.copy(h.spawn.pos); player.vel.set(0, 0, 0); player.ry = h.spawn.ry; input.yaw = h.spawn.ry;
     hud.setPlace(h.crumbs, h.title);
   }
   function exitInterior() {
@@ -159,8 +160,9 @@ async function boot() {
     const { h, outPos, outRy } = inside;
     h.scene.remove(avatar.root); scene.add(avatar.root); h.dispose();
     activeScene = scene; player.space = world;
-    player.pos.copy(outPos); player.vel.set(0, 0, 0); player.ry = outRy + Math.PI; input.yaw = outRy;
+    player.pos.copy(outPos); player.vel.set(0, 0, 0); player.ry = outRy + Math.PI; input.yaw = outRy + Math.PI;
     inside = null;
+    net.holdAt = null;
   }
 
   // ── main loop ──
@@ -202,7 +204,7 @@ async function boot() {
     else hud.setPrompt(null);
   }
   loop();
-  (window as any).__gt = { world, player, net, hud };
+  (window as any).__gt = { world, player, net, hud, hasInteriors: () => !!interiors, enter: (fac: string) => { const b = B.byFac.get(fac)?.[0]; if (b) return enterBuilding(b); }, exit: () => exitInterior() };
 }
 
 function kindOf(b: Building): string {

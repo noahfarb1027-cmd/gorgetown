@@ -10,11 +10,11 @@ import { MeshBuilder } from "./builder";
 import { Materials } from "./materials";
 import { resolveStyle } from "./infer";
 import { buildFacades, emitWalls, interiorFacades, layout, layoutFacade, planDoors, type Ctx, type DoorInfo } from "./near";
-import { emitEdges, emitRoof } from "./roof";
+import { emitEdges, emitRoof, RoofField } from "./roof";
 import { facadeFeatures } from "./features/facade";
 import { isTowerBuilding, massFeatures } from "./features/mass";
 import { buildFarGeometry } from "./far";
-import { hashStr, lin, ringArea, shiftHex } from "./util";
+import { hashStr, lin, pointInRing, ringArea, shiftHex } from "./util";
 
 export type { DoorInfo } from "./near";
 export interface NearBuilding { group: THREE.Group; doors: DoorInfo[]; triangles: number }
@@ -32,7 +32,38 @@ export interface ArchSystem {
   materials: Materials;
 }
 
-function makeCtx(rec: BuildingRecord, roof: RoofMesh | null, style: BuildingStyle, low: boolean, far: boolean): Ctx {
+
+/**
+ * Shells whose rim sits at a podium / recessed ground storey while the main block's roof starts right at the
+ * footprint edge (Uris Hall, Olin Library): lift those rim points to the roof so the walls are one facade instead of
+ * a low base plus a fringe of vertical roof-mesh pieces. Returns null when nothing changes.
+ */
+function liftRim(rec: BuildingRecord, field: RoofField): BuildingRecord | null {
+  const rim = rec.rim;
+  if (!rim || rim.length < 3 || rec.kind === "bridge") return null;
+  const n = rim.length;
+  const out = rim.map((p) => [p[0], p[1], p[2]] as [number, number, number]);
+  let lifted = 0, maxY = -Infinity;
+  for (let i = 0; i < n; i++) {
+    const p = rim[i];
+    let a = rim[(i + n - 1) % n], b = rim[(i + 1) % n];
+    for (let k = 2; k < 5 && Math.hypot(a[0] - p[0], a[1] - p[1]) < 0.05; k++) a = rim[(i + n - k) % n];
+    for (let k = 2; k < 5 && Math.hypot(b[0] - p[0], b[1] - p[1]) < 0.05; k++) b = rim[(i + k) % n];
+    let e1x = p[0] - a[0], e1z = p[1] - a[1], e2x = b[0] - p[0], e2z = b[1] - p[1];
+    const l1 = Math.hypot(e1x, e1z) || 1, l2 = Math.hypot(e2x, e2z) || 1;
+    e1x /= l1; e1z /= l1; e2x /= l2; e2z /= l2;
+    let bx = -(e1z + e2z), bz = e1x + e2x;
+    const bl = Math.hypot(bx, bz);
+    if (bl < 1e-3) { bx = -e1z; bz = e1x; } else { bx /= bl; bz /= bl; }
+    if (!pointInRing(p[0] + bx * 0.6, p[1] + bz * 0.6, rec.ring)) { bx = -bx; bz = -bz; }
+    const h1 = field.at(p[0] + bx * 1.2, p[1] + bz * 1.2), h2 = field.at(p[0] + bx * 3, p[1] + bz * 3);
+    if (h1 > p[2] + 3.5 && Math.abs(h1 - h2) < 0.6) { out[i][2] = Math.min(h1, h2); lifted++; maxY = Math.max(maxY, out[i][2]); }
+  }
+  if (lifted < Math.max(3, n * 0.3)) return null;
+  return { ...rec, rim: out, eave: rec.eave };
+}
+
+export function makeCtx(rec: BuildingRecord, roof: RoofMesh | null, style: BuildingStyle, low: boolean, far: boolean): Ctx {
   const mb = new MeshBuilder();
   const seed = hashStr(rec.id);
   const wallC = lin(style.wall.color), trimC = lin(style.trim?.color, "#cfc8b6");
@@ -47,14 +78,16 @@ function makeCtx(rec: BuildingRecord, roof: RoofMesh | null, style: BuildingStyl
     wallB: "w:" + style.wall.material, wallC, trimC, accentC, roofC: lin(style.roof.color, "#6b6e73"), roofB: "r:" + style.roof.material,
     seed, lite: low, low, far, cx, cz, eave, doors: [], perim: 0, area: Math.abs(ringArea(rec.ring)),
   };
-  c.fac = buildFacades(rec, style);
+  if (roof && roof.indices.length) c.roofField = new RoofField(roof);
+  if (c.roofField) { const lr = liftRim(rec, c.roofField); if (lr) { c.rec = lr; c.eave = Math.max(c.eave, lr.eave); } }
+  c.fac = buildFacades(c.rec, style);
   for (const F of c.fac) c.perim += F.len;
-  layout(c);
   if (roof && roof.indices.length) {
     c.roofSkip = new Uint8Array(roof.indices.length / 3);
     c.ifac = interiorFacades(c, roof, c.roofSkip);
-    for (const F of c.ifac) layoutFacade(c, F);
   }
+  layout(c);
+  for (const F of c.ifac) layoutFacade(c, F);
   let wins = 0;
   for (const F of [...c.fac, ...c.ifac]) wins += F.bays.length * c.n * Math.max(1, F.win.type === "mullioned_group" ? 1 : F.win.group ?? 1);
   c.lite = far || wins > (low ? 260 : 700);

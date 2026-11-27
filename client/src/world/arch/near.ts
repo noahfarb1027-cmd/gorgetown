@@ -189,8 +189,15 @@ export function interiorFacades(c: Ctx, roof: RoofMesh | null, skip: Uint8Array)
     if (!cl) cls.set(key, (cl = { nx, nz, d: off, tris: [] }));
     cl.tris.push(t);
   }
+  // merge near-coplanar clusters (LiDAR TIN walls wobble by a few degrees / decimetres) so a slab's side is one facade
+  const list = [...cls.values()].sort((p, q) => q.tris.length - p.tris.length);
+  const merged: Cl[] = [];
+  for (const cl of list) {
+    const m = merged.find((q) => q.nx * cl.nx + q.nz * cl.nz > 0.9962 && Math.abs(q.d - (cl.nx * q.nx + cl.nz * q.nz) * cl.d) < 0.9);
+    if (m) m.tris.push(...cl.tris); else merged.push(cl);
+  }
   const wallC = lin(style.wall.color);
-  for (const cl of cls.values()) {
+  for (const cl of merged) {
     if (cl.tris.length < 2) continue;
     const tx = cl.nz, tz = -cl.nx;
     const us: number[] = [];
@@ -214,8 +221,20 @@ export function interiorFacades(c: Ctx, roof: RoofMesh | null, skip: Uint8Array)
     const flush = (end: number) => {
       if (!run) return;
       const len = end - run.a;
-      if (len >= 2.5 && run.maxH >= 2.6) {
-        const ax = cl.nx * cl.d + tx * run.a, az = cl.nz * cl.d + tz * run.a;
+      const ax = cl.nx * cl.d + tx * run.a, az = cl.nz * cl.d + tz * run.a;
+      // duplicate of an outer wall that liftRim already raised to this height → drop (and hide its triangles)
+      const dup = c.fac.some((F) => {
+        if (F.nx * cl.nx + F.nz * cl.nz < 0.97) return false;
+        if (Math.abs((ax - F.ax) * F.nx + (az - F.az) * F.nz) > 1.2) return false;
+        const u0 = (ax - F.ax) * F.tx + (az - F.az) * F.tz, u1 = u0 + len * (tx * F.tx + tz * F.tz);
+        const a = Math.max(0, Math.min(u0, u1)), b = Math.min(F.len, Math.max(u0, u1));
+        if (b - a < 0.6 * len) return false;
+        return minPoly(F.top, a, b) > Math.max(...run.top.filter((_, k) => k & 1)) - 1.0;
+      });
+      if (dup) {
+        const a0 = run.a;
+        cl.tris.forEach((t, k) => { const v = tri[k], cu = (v[0][0] + v[1][0] + v[2][0]) / 3; if (cu > a0 && cu < end) skip[t / 3] = 1; });
+      } else if (len >= 2.5 && run.maxH >= 2.6) {
         const bearing = bearingOf(cl.nx, cl.nz), side = compassOf(bearing), ov = style.sides?.[side], wall = ov?.wall ?? style.wall;
         const ys = run.top.filter((_, k) => k & 1), gs = run.grd.filter((_, k) => k & 1);
         out.push({
@@ -229,10 +248,29 @@ export function interiorFacades(c: Ctx, roof: RoofMesh | null, skip: Uint8Array)
       }
       run = null;
     };
+    // per-interval wall extents; short gaps between wall pieces (TIN seams) are bridged by interpolation
+    const iv: { ok: boolean; la: number; ha: number; lb: number; hb: number }[] = [];
+    for (let k = 0; k < bp.length - 1; k++) {
+      const [la, ha] = ext(bp[k] + 1e-3), [lb, hb] = ext(bp[k + 1] - 1e-3);
+      iv.push({ ok: !(ha - la < 0.3 && hb - lb < 0.3 || ha < la || hb < lb), la, ha, lb, hb });
+    }
+    for (let k = 0; k < iv.length; k++) {
+      if (iv[k].ok) continue;
+      let e = k;
+      while (e < iv.length && !iv[e].ok) e++;
+      if (k > 0 && e < iv.length && bp[e] - bp[k] < 2.2) {
+        const P0 = iv[k - 1], P1 = iv[e];
+        for (let j = k; j < e; j++) {
+          const t0 = (bp[j] - bp[k]) / (bp[e] - bp[k]), t1 = (bp[j + 1] - bp[k]) / (bp[e] - bp[k]);
+          iv[j] = { ok: true, la: P0.lb + (P1.la - P0.lb) * t0, ha: P0.hb + (P1.ha - P0.hb) * t0, lb: P0.lb + (P1.la - P0.lb) * t1, hb: P0.hb + (P1.ha - P0.hb) * t1 };
+        }
+      }
+      k = e;
+    }
     for (let k = 0; k < bp.length - 1; k++) {
       const a = bp[k], b = bp[k + 1];
-      const [la, ha] = ext(a + 1e-3), [lb, hb] = ext(b - 1e-3);
-      if (ha - la < 0.3 && hb - lb < 0.3 || ha < la || hb < lb) { flush(a); continue; }
+      const { la, ha, lb, hb } = iv[k];
+      if (!iv[k].ok) { flush(a); continue; }
       if (!run) run = { a, top: [], grd: [], maxH: 0 };
       const r: { a: number; top: number[]; grd: number[]; maxH: number } = run;
       r.top.push(a - r.a, ha, b - r.a, hb); r.grd.push(a - r.a, la, b - r.a, lb);
@@ -251,7 +289,19 @@ export function layout(c: Ctx) {
   gmax = Math.min(gmax, rec.base + 6);
   const plinth = style.plinth?.height ?? 0;
   c.f0 = gmax + Math.max(0.15, Math.min(plinth, 1.2) * 0.5);
-  const H = c.eave - c.f0;
+  let H = c.eave - c.f0;
+  // When the rim is only a podium and most of the wall area rises from the roof mesh (a slab on a base: Statler,
+  // Olin, Uris Hall), lay the storeys out against the dominant wall top instead.
+  {
+    const ws: [number, number][] = [];
+    let tot = 0;
+    for (const F of [...c.fac, ...c.ifac]) { const a = F.len * Math.max(0, F.minTop - F.minG); if (a > 0) { ws.push([F.minTop, a]); tot += a; } }
+    ws.sort((p, q) => q[0] - p[0]);
+    let acc = 0, top = c.eave;
+    for (const [t, a] of ws) { acc += a; if (acc >= tot * 0.4) { top = t; break; } }
+    const fh0 = style.floorHeight ?? 3.6;
+    if (top - c.eave > 2 * fh0) H = top - c.f0;
+  }
   let fh = style.floorHeight ?? 3.6;
   let n = style.floors ?? Math.round(H / fh);
   const gh0 = style.groundFloorHeight ?? fh;
@@ -259,7 +309,7 @@ export function layout(c: Ctx) {
   else {
     n = Math.max(1, n);
     let k = (H - 0.25) / (gh0 + (n - 1) * fh);
-    if (k < 0.72 || k > 1.38) { n = Math.max(1, Math.round((H - 0.25 - gh0) / fh) + 1); k = (H - 0.25) / (gh0 + (n - 1) * fh); }
+    if (k < 0.84 || k > 1.3) { n = Math.max(1, Math.round((H - 0.25 - gh0) / fh) + 1); k = (H - 0.25) / (gh0 + (n - 1) * fh); }
     k = clamp(k, 0.6, 1.6);
     fh *= k;
     c.rowY = [c.f0];

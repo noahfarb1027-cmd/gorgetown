@@ -153,6 +153,8 @@ export class Player {
     const head = new THREE.Vector3(this.pos.x, this.pos.y + 1.6, this.pos.z);
     if (this.space.clipCamera) this.space.clipCamera(head, want);
     else { const g = this.space.floorAt(want.x, want.z, want.y) + 0.4; if (want.y < g) want.y = g; }
+    // No room to pull back (wall behind): go first person rather than staring at the back of the head.
+    this.avatar.root.visible = want.distanceTo(head) > 1.3;
     this.camPos.lerp(want, Math.min(1, dt * 10));
     this.camera.position.copy(this.camPos);
     this.camera.lookAt(this.pos.x, this.pos.y + 1.5, this.pos.z);
