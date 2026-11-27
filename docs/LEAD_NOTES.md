@@ -77,3 +77,4 @@ McGraw belfry view, night pass (lamps, clock faces), QA sweep vs facility photos
   import from "./ui/index"; move DM Sans + Instrument Serif @import to <link> in index.html; pass host.map = ortho/central (make a ~2000px
   copy for phones); set PlaceEntry.kind/zone and normalise zone names; runLanding resolves only when progress().pct >= 100.
   Unverified: phone help/landing/photo sheets, real touch devices.
+- shells: DONE. 4,599 buildings (463 Cornell + 4,007 OSM + outline/bridge/underground), 464k roof tris. Tree-return filter fixed inflated heights; Sibley dome, McGraw spire, post-2020 heights set. Weak: some flat roofs → shallow gables (4776/4778), Bailey/Baker Tower centres approximate. Rerun trees_build.py now that OSM footprints exist (removes false trees on house roofs).

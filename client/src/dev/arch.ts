@@ -23,7 +23,55 @@ function adaptV1(b: any): BuildingRecord {
   };
 }
 
+/** Tour mode (?tour=1&q=low&hour=15): loads the REAL game world once and exposes
+ *  window.__go(fac|"x,z", az, el, dist, ty) → Promise that resolves when near buildings around it are built.
+ *  Lets one browser session screenshot many buildings (scripts: /tmp/claude-0/arch/tour.cjs). */
+async function tourMode() {
+  const { World } = await import("../world/world");
+  const { makeRenderer, Pipeline, pickQuality } = await import("../post");
+  const quality = pickQuality();
+  const renderer = makeRenderer(canvas, quality);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(num("fov", 55), innerWidth / innerHeight, 0.3, 30000);
+  const world = new World(scene, renderer, quality);
+  const pipe = new Pipeline(renderer, quality, scene, camera);
+  await world.load("/campus", (pct, l) => (info.textContent = `${Math.round(pct * 100)}% ${l}`));
+  const focus = new THREE.Vector3(30, 0, -330);
+  let last = performance.now(), frames = 0;
+  const loop = () => {
+    const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now;
+    world.update(dt, focus, camera);
+    pipe.setNight(world.look.night);
+    pipe.render(scene, camera, dt);
+    frames++;
+    requestAnimationFrame(loop);
+  };
+  loop();
+  (window as any).__world = world;
+  (window as any).__go = async (at: string, azD: number, elD: number, dist: number, ty = 6) => {
+    let x = 0, z = 0;
+    if (at.includes(",")) [x, z] = at.split(",").map(Number);
+    else { const b = world.buildings.byFac.get(at)?.[0] ?? world.buildings.find(at); if (!b) return "nofac " + at; x = b.cx; z = b.cz; }
+    const az = THREE.MathUtils.degToRad(azD), el = THREE.MathUtils.degToRad(elD);
+    const gy = world.terrain.heightAt(x, z);
+    const target = new THREE.Vector3(x, gy + ty, z);
+    camera.position.set(x + Math.sin(az) * Math.cos(el) * dist, target.y + Math.sin(el) * dist, z - Math.cos(az) * Math.cos(el) * dist);
+    const minY = world.terrain.heightAt(camera.position.x, camera.position.z) + 1.6;
+    if (camera.position.y < minY) camera.position.y = minY;
+    camera.lookAt(target);
+    focus.set(x, gy, z);
+    const B = world.buildings as any;
+    const f0 = frames;
+    await new Promise<void>((res) => { const t = () => (frames - f0 > 12 && !B.queue.length ? res() : setTimeout(t, 200)); setTimeout(t, 500); });
+    const f1 = frames;
+    await new Promise<void>((res) => { const t = () => (frames - f1 > 8 ? res() : setTimeout(t, 100)); t(); });
+    return `ok near=${B.nearCount}`;
+  };
+  (window as any).__ready = true;
+}
+
 (async () => {
+  if (p.has("tour")) return tourMode();
   const quality = p.get("q") === "low" ? "low" : "high";
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(1);

@@ -12,7 +12,12 @@ Inputs : data/raw/cu_buildings.geojson, data/raw/osm_buildings.geojson (shells_o
 Outputs: client/public/campus/buildings2.json, shells.pos.bin (float32 xyz), shells.idx.bin (uint32, local indices).
 
 Method per building (local frame: x east, n north, y = NAVD88 - 230):
-  1. LiDAR returns inside the footprint and > 2 m above the terrain.
+  1. LiDAR returns inside the footprint and > 2 m above the terrain, minus non-last returns of multi-return pulses
+     (leaf-off canopy over roofs; this removed most tree-inflated house heights).  Tiny roofs with too few returns use
+     all returns, capped at 3 m when only canopy is seen.
+     Special cases: DOMES (Sibley) -> planar roof + least-squares sphere-cap facets; towers < 150 m2 whose returns peak
+     at the centre and > 15 m above grade -> pyramid/spire fan; OVERRIDES (research notes) -> fixed heights / storeys,
+     underground, height cap, coarser plane threshold.
   2. Plane segmentation: PCA normals (10-NN) -> seeded region growing (distance + normal test, connected on a 1 m
      grid, 3 refits).  Trees / clutter never form planes and are ignored.
   3. Label raster aligned with the footprint's dominant direction; unlabelled cells take the nearest plane; small
@@ -49,6 +54,26 @@ COSANG = math.cos(math.radians(32))
 CR_DZ, CR_DIST, CR_PASS, FLAT_MERGE = 1.5, 1.25, 2, 0.6
 AMIN_DIV, AMIN_LO, AMIN_HI = 100.0, 4.0, 10.0
 RESULTS = os.path.join(L.SH, "results.pkl")
+# Per-facility corrections from research notes (see data/raw/SOURCES.shells.md).
+#   h: roof height above median grade (m);  floors: storeys (x 4 m);  cap: clip roof parts that rise > 3 m above the
+#   building's main roof (neighbour merged into the footprint);  keep_kind: never re-class as "underground".
+OVERRIDES = {
+    "2631G": {"h": 14.0},              # Meinig Fieldhouse (2026), ~14 m
+    "1037": {"h": 19.0},               # Atkinson Hall (2025), ~19 m
+    "2044A": {"floors": 5},            # Computing & Information Science (2024)
+    "3223": {"floors": 4},             # Hu Shih Hall (2022)
+    "3225": {"floors": 4},             # McClintock Hall (2022)
+    "3224": {"floors": 5},             # Ginsburg Hall (2022)
+    "3222": {"floors": 5},             # Ganedago Hall (2021)
+    "5326": {"h": 2.0, "keep_kind": True},  # Sage Substation: equipment in a sunken pit
+    "2040B": {"h": 3.0},               # Big Red Barn shed under a tree canopy
+    "2043": {"cap": True},
+    "2013": {"amin": 3.0},             # Goldwin Smith: coarser plane threshold -> fewer slivers along the hips
+    "2603B": {"amin": 3.0},            # Schoellkopf Crescent: one curved canopy, not dozens of facets             # Grumman Hall: Rhodes Hall overhang inside the footprint
+    "2088": {"underground": True},     # Cornell Store: mostly underground
+    "2047A": {"underground": True},    # Kroch Library: underground under the Arts Quad (returns are trees)
+}
+DOMES = {"2004"}  # Sibley Hall dome: sphere-cap facets instead of planes
 WORDS = {"one": 1, "single": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
          "nine": 9, "ten": 10, "eleven": 11, "twelve": 12}
 
@@ -873,6 +898,137 @@ def planar_roof(poly, P, amin_scale=1.0):
     return out, planes, fr
 
 
+def _tri_parts(tris, poly, zs):
+    """tris: list of 3x2 abs local xy, zs: 3 heights each -> parts/planes (one plane per triangle), clipped to poly."""
+    import shapely
+    from shapely.geometry import Polygon
+    parts, planes = [], []
+    for t, z in zip(tris, zs):
+        A = np.column_stack([t, np.ones(3)])
+        try:
+            pl = np.linalg.solve(A, z)
+        except np.linalg.LinAlgError:
+            continue
+        g = shapely.set_precision(Polygon(t), GRID)
+        if g.is_empty or g.area < 1e-4:
+            continue
+        g = shapely.set_precision(g.intersection(poly), GRID)
+        for gg in shapely.get_parts(g):
+            if gg.geom_type == "Polygon" and gg.area > 1e-4:
+                parts.append((len(planes), gg))
+        planes.append([float(pl[0]), float(pl[1]), float(pl[2])])
+    return parts, planes
+
+
+def tower_roof(poly, P):
+    """Small tower with a pointed roof (spire / pyramid): fan of planes from the footprint ring to an apex.
+    -> (parts, planes, centre, curved) or None when the returns do not show a peak near the centre."""
+    import shapely
+    if len(P) < 40:
+        return None
+    c = poly.centroid
+    r = np.hypot(P[:, 0] - c.x, P[:, 1] - c.y)
+    R = math.sqrt(poly.area / math.pi)
+    d = shapely.distance(poly.exterior, shapely.points(P[:, 0], P[:, 1]))
+    edge = P[d < 1.2, 2]
+    core = P[r < 0.35 * R, 2]
+    if len(edge) < 15 or len(core) < 5:
+        return None
+    ze = float(np.percentile(edge, 75))
+    za = float(np.percentile(core, 98))
+    if za - ze < max(4.0, 0.8 * R) or float(np.percentile(P[:, 2], 99.5)) - za > 1.5:
+        return None
+    gz = ctx().terrain.height(np.array([c.x]), np.array([-c.y]))[0]
+    if za - gz < 15.0:  # a tower, not a house with a pyramid hip
+        return None
+    # the peak must really be central: highest returns lie near the centroid
+    top = P[P[:, 2] > za - 1.0]
+    if np.hypot(top[:, 0].mean() - c.x, top[:, 1].mean() - c.y) > 0.3 * R:
+        return None
+    if np.sqrt(np.linalg.eigvalsh(np.cov(top[:, :2].T)).max()) > 0.3 * R if len(top) > 3 else False:
+        return None  # an elongated top is a ridge, not a point
+    ring = np.round(np.asarray(poly.exterior.coords)[:-1], 2)
+    ap = (round(c.x, 2), round(c.y, 2))
+    tris = [np.array([ring[i], ring[(i + 1) % len(ring)], ap]) for i in range(len(ring))]
+    zs = [np.array([ze, ze, za]) for _ in tris]
+    if poly.interiors:
+        return None
+    parts, planes = _tri_parts(tris, poly, zs)
+    return parts, np.array(planes), (0.0, 0.0), False
+
+
+def dome_roof(poly, P):
+    """Planar roof everywhere except a sphere-cap dome (least-squares sphere through the returns around the highest
+    point) faceted as a polar triangle grid; the drum below becomes a vertical step."""
+    import shapely
+    from shapely.geometry import Polygon
+    parts0, planes0, fr = planar_roof(poly, P, 1.0)
+    planes0 = np.asarray(planes0, float)
+    top = P[P[:, 2] > np.percentile(P[:, 2], 99.0)]
+    cx, cy = float(np.median(top[:, 0])), float(np.median(top[:, 1]))
+    rr = np.hypot(P[:, 0] - cx, P[:, 1] - cy)
+    ring_z = float(np.median(P[(rr > 18) & (rr < 30), 2]))
+    sel = (rr < 16) & (rr > 2.5) & (P[:, 2] > ring_z + 1.5)  # skip the lantern
+    Q = P[sel]
+    A = np.column_stack([2 * Q[:, 0], 2 * Q[:, 1], 2 * Q[:, 2], np.ones(len(Q))])
+    bb = (Q ** 2).sum(1)
+    for _ in range(3):
+        sol, *_ = np.linalg.lstsq(A, bb, rcond=None)
+        a, b_, c_, k = sol
+        Rs = math.sqrt(k + a * a + b_ * b_ + c_ * c_)
+        res = np.abs(np.sqrt(((Q - [a, b_, c_]) ** 2).sum(1)) - Rs)
+        m = res < max(2.5 * np.median(res), 0.15)
+        A, bb, Q = A[m], bb[m], Q[m]
+    rb = float(np.percentile(np.hypot(Q[:, 0] - a, Q[:, 1] - b_), 97))
+    zf = lambda rad: c_ + math.sqrt(max(Rs * Rs - rad * rad, 0.0))  # noqa: E731
+    NS, NR = 32, 6
+    rads = [rb * (1 - i / NR) for i in range(NR)]  # outer -> inner
+    ang = [2 * math.pi * j / NS for j in range(NS)]
+    pt = lambda rad, t: (round(a + rad * math.cos(t), 2), round(b_ + rad * math.sin(t), 2))  # noqa: E731
+    tris, zs = [], []
+    for i in range(NR):
+        r0 = rads[i]
+        r1 = rads[i + 1] if i + 1 < NR else 0.0
+        for j in range(NS):
+            t0, t1 = ang[j], ang[(j + 1) % NS]
+            if r1 > 0:
+                q = [pt(r0, t0), pt(r0, t1), pt(r1, t1), pt(r1, t0)]
+                tris += [np.array([q[0], q[1], q[2]]), np.array([q[0], q[2], q[3]])]
+                zs += [np.array([zf(r0), zf(r0), zf(r1)]), np.array([zf(r0), zf(r1), zf(r1)])]
+            else:
+                tris.append(np.array([pt(r0, t0), pt(r0, t1), (round(a, 2), round(b_, 2))]))
+                zs.append(np.array([zf(r0), zf(r0), zf(0.0)]))
+    disk = shapely.set_precision(Polygon([pt(rb, t) for t in ang]), GRID)
+    dparts, dplanes = _tri_parts(tris, poly, zs)
+    # outer planes are centred at (fr.cx, fr.cy): re-express them about (0, 0)
+    out, planes = [], []
+    for li, g in parts0:
+        pa_, pb_, pc_ = planes0[li]
+        g2 = shapely.set_precision(g.difference(disk), GRID)
+        for gg in shapely.get_parts(g2):
+            if gg.geom_type == "Polygon" and gg.area > 0.05:
+                out.append((len(planes), gg))
+                planes.append([pa_, pb_, pc_ - pa_ * fr.cx - pb_ * fr.cy])
+    k0 = len(planes)
+    out += [(li + k0, g) for li, g in dparts]
+    planes += dplanes
+    return out, np.array(planes), (0.0, 0.0), True
+
+
+def cap_roof(parts, planes, areas, fr):
+    """Parts that rise > 3 m above the area-weighted median roof height become flat at that height."""
+    zc = []
+    for li, g in parts:
+        c = g.representative_point()
+        zc.append(planes[li, 0] * (c.x - fr.cx) + planes[li, 1] * (c.y - fr.cy) + planes[li, 2])
+    zc = np.array(zc)
+    ar = np.array([g.area for _, g in parts])
+    med = wpercentile(zc, ar, 50)
+    planes = np.vstack([planes, [[0.0, 0.0, med]]])
+    k = len(planes) - 1
+    return [(k if z > med + 3.0 else li, g) for (li, g), z in zip(parts, zc)], planes
+
+
 def classify(parts, planes, areas, curved=False):
     pit = np.degrees(np.arctan(np.hypot(planes[:, 0], planes[:, 1])))
     lab = np.array([l_ for l_, _ in parts])
@@ -947,6 +1103,11 @@ def roof_mat(rgb, form, kind):
 
 
 def est_height(C, meta, area_total):
+    ov = OVERRIDES.get(meta.get("fac") or "", {})
+    if "h" in ov:
+        return float(ov["h"]), ov.get("floors") or max(1, int(round(ov["h"] / 4.0)))
+    if "floors" in ov:
+        return 4.0 * ov["floors"], int(ov["floors"])
     f = C.fac.get(meta.get("fac") or "", {})
     d = (f.get("description") or "").lower()
     floors = None
@@ -1020,7 +1181,10 @@ def _process(meta, wkb, fac_area):
     q = C.ps.query(b[0] - 0.5, b[1] - 0.5, b[2] + 0.5, b[3] + 0.5)
     x, n, y = q["x"] - L.E0, q["y"] - L.N0, q["z"].astype(np.float64) - L.Y_OFFSET
     ins = shapely.contains_xy(poly, x, n) if len(x) else np.zeros(0, bool)
-    x, n, y, nr = x[ins], n[ins], y[ins], q["nr"][ins]
+    # tree filter: non-last returns of multi-return pulses are canopy (leaf-off 2020 flight) or eave edges -> drop
+    keep = ~((q["nr"][ins] > 1) & (q["rn"][ins] < q["nr"][ins]))
+    hag_all = (y[ins] - C.terrain.height(x[ins], -n[ins])) if ins.any() else np.zeros(0)
+    x, n, y, nr = x[ins][keep], n[ins][keep], y[ins][keep], q["nr"][ins][keep]
     hag = y - C.terrain.height(x, -n) if len(x) else np.zeros(0)
     hi = hag > 2.0
     P = np.column_stack([x[hi], n[hi], y[hi]])
@@ -1035,6 +1199,10 @@ def _process(meta, wkb, fac_area):
         if deck is None:
             deck = float(np.median(y[hag > 0.5])) if (hag > 0.5).sum() > 5 else gmed + 0.3
         roof_y = float(deck)
+    elif "h" in OVERRIDES.get(fac or "", {}) and not est:
+        mode = "override"
+        roof_y = (base if OVERRIDES[fac].get("keep_kind") else gmed) + OVERRIDES[fac]["h"]
+        flags.append("height_override")
     elif est:
         mode = "est"
         hh, floors = est_height(C, meta, fac_area or area)
@@ -1043,6 +1211,10 @@ def _process(meta, wkb, fac_area):
     elif len(P) < max(12, 0.15 * area):
         low = hag[hag > 0.3]
         hl = float(np.percentile(low, 75)) if len(low) > max(5, 0.1 * area) else 0.0
+        if hl < 2.5:  # small roofs return split pulses (edge + ground): fall back to all returns, canopy-capped
+            low = hag_all[hag_all > 0.3]
+            hla = float(np.percentile(low, 75)) if len(low) > max(5, 0.1 * area) else 0.0
+            hl = max(hl, min(hla, 3.0) if hla > 2.5 else hla)
         if kind == "osm" and hl < 2.0:
             mode = "est"
             hh, floors = est_height(C, meta, area)
@@ -1050,12 +1222,23 @@ def _process(meta, wkb, fac_area):
             flags.append("height_estimated")
         else:
             mode = "low"
+            if area < 40 and hl > 4.0:  # sheds / kiosks under canopy: sparse returns are branches
+                hl = 3.0
             roof_y = gmed + max(hl, 0.2)
     else:
         single = P[nr[hi] == 1]
         roof_y = float(np.median(single[:, 2] if len(single) > 20 else P[:, 2]))
         err = None
-        for scale in (1.0, 2.5, 6.0):
+        special = None
+        try:
+            if fac in DOMES:
+                special = dome_roof(poly, P)
+            elif area < 150:
+                special = tower_roof(poly, P)
+        except Exception as e:  # noqa
+            special, err = None, f"special: {type(e).__name__}: {e}"
+        s0 = OVERRIDES.get(fac or "", {}).get("amin", 1.0)
+        for scale in ((s0, 2.5 * s0, 6.0 * s0) if special is None else ()):
             try:
                 parts, planes, fr = planar_roof(poly, P, scale)
                 pos, tu, tw, rim, hrims, pareas = build_mesh(poly, parts, planes, fr.cx, fr.cy)
@@ -1070,6 +1253,12 @@ def _process(meta, wkb, fac_area):
                 err = f"{type(e).__name__}: {e}"
                 if "no planes" in err or "low coverage" in err:
                     break
+        if special is not None:
+            parts, planes, (cx_, cy_), curved = special
+            pos, tu, tw, rim, hrims, pareas = build_mesh(poly, parts, planes, cx_, cy_)
+        elif parts is not None and OVERRIDES.get(fac or "", {}).get("cap"):
+            parts, planes = cap_roof(parts, planes, pareas, fr)
+            pos, tu, tw, rim, hrims, pareas = build_mesh(poly, parts, planes, fr.cx, fr.cy)
         if parts is None:
             rec["_why"] = err
             if kind == "osm" and err and "low coverage" in err:
@@ -1081,7 +1270,7 @@ def _process(meta, wkb, fac_area):
                 flags.append("roof_fallback")
     if parts is None:
         pos, tu, tw, rim, hrims = flat_mesh(poly, roof_y)
-        form, pitch = ("none", 0.0) if mode in ("bridge", "low") else ("flat", 0.0)
+        form, pitch = ("none", 0.0) if mode in ("bridge", "low") or (mode == "override" and roof_y - base < 2.5) else ("flat", 0.0)
         ys = np.array([roof_y])
         wts = np.array([1.0])
     else:
@@ -1096,7 +1285,9 @@ def _process(meta, wkb, fac_area):
     seg = np.hypot(*(np.roll(r[:, :2], -1, 0) - r[:, :2]).T)
     eave = wpercentile((r[:, 2] + np.roll(r[:, 2], -1)) / 2, seg + 1e-9, 25)
     h = p90 - base
-    if kind != "bridge" and mode != "est" and h < 2.5:
+    if OVERRIDES.get(fac or "", {}).get("underground"):
+        kind, form = "underground", "none"
+    if kind != "bridge" and mode not in ("est", "override") and h < 2.5:
         kind = "underground" if kind in ("cu", "outline") else kind
         if kind == "underground":
             form = "none"
