@@ -8,7 +8,7 @@ export interface Diff { rd: number; vs: number; sg: number; read: number; bite: 
 export function difficulty(goals: number, shot: number): Diff {
   const g = goals + shot * 0.15;
   return {
-    rd: Math.max(0.1, 0.18 - 0.0065 * g),      // reaction delay after release (s)
+    rd: Math.max(0.11, 0.21 - 0.008 * g),      // reaction delay after release (s)
     vs: 2.0 + 0.12 * g,                         // lateral push speed (m/s)
     sg: Math.max(0.2, 0.6 - 0.035 * g),        // read noise (m)
     read: Math.min(0.32, 0.1 + 0.02 * g),      // how much he cheats toward where you're aiming before the shot
@@ -38,9 +38,9 @@ export function poseAt(p: Plan, t: number): Pose {
 
 /** Does the goalie (pose) stop a puck crossing the goal plane at (tx, ty)? `challenge` > 0 when he came out to cut the angle. */
 export function covers(p: Pose, tx: number, ty: number, challenge = 0): boolean {
-  const dx = tx - p.gx, adx = Math.abs(dx) - PUCK_R - challenge * 0.12, arm = dx > 0 ? p.glove : p.blocker;
+  const dx = tx - p.gx, adx = Math.abs(dx) - PUCK_R - challenge * 0.2, arm = dx > 0 ? p.glove : p.blocker;
   const bodyTop = 1.08 - 0.26 * p.crouch;
-  if (adx < 0.27 && ty < bodyTop) return true;
+  if (adx < 0.25 && ty < bodyTop) return true;
   if (ty < 0.3) return adx < 0.38 + 0.4 * p.crouch;
   if (ty < 0.75) return adx < 0.44 + 0.14 * arm;
   return adx < 0.28 + 0.3 * arm;

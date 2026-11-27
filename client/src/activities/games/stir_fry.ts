@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import type { Activity, ActivityContext, ActivityRun } from "../types";
 import { Avatar } from "../../avatar";
-import { Batch, canvasTex, Particles, h, css, SERIF, SANS, INK, RED, popText, toScreen, clamp, lerp, damp } from "./stir_fry/kit";
+import { Batch, canvasTex, Particles, h, css, SERIF, SANS, INK, RED, popText, toScreen, clamp, lerp, damp, chromeRect } from "./stir_fry/kit";
 
 // ───────────────────────── ingredients & sauces ─────────────────────────
 type Shape = "floret" | "strip" | "pod" | "cube" | "chunk" | "curl" | "cap" | "leaf" | "coin" | "noodle" | "grain";
@@ -406,7 +406,7 @@ function start(ctx: ActivityContext): ActivityRun {
   const binBtns = bins.map((ing, i) => { const b = h("button", "sf-bin", binsEl); const im = h("img", "", b); im.src = swatch(ing); im.alt = ""; h("span", "", b, ing.name); h("span", "sf-k", b, String(i + 1)); return b; });
   const msg = h("div", "sf-msg", root); msg.style.opacity = "0";
   const hint = h("div", "sf-hint", root, "Match the ticket · toss in the green twice · sauce · serve"); hint.style.top = "40%";
-  setTimeout(() => (hint.style.opacity = "0"), 6000);
+
 
   // ── state ──
   let time = 0, score = 0, streak = 0, bestStreak = 0, served = 0, walked = 0, perfects = 0, accurateN = 0, nextArrive = 0.4, ticketNo = 40 + Math.floor(rand() * 50), ended = false, endT = 0, finished = false;
@@ -578,9 +578,18 @@ function start(ctx: ActivityContext): ActivityRun {
   const camPos = new THREE.Vector3(0, 1.98, 1.32), PITCH = -0.375, HALF_V = 0.47, HALF_H = 0.6;
   camera.position.copy(camPos); camera.rotation.set(PITCH, 0, 0, "YXZ");
   let layoutT = 0, freeTop = 150, freeBot = 400;
+  /** Keep clear of the framework's pause button wherever it sits (bottom-left today). */
+  function avoidChrome() {
+    const c = chromeRect(root); let binL = "", binR = "", padR = "", padL = "";
+    if (c) { if (c.top > c.h / 2) { if (c.left < c.w / 2) binL = `${c.right - 4}px`; else binR = `${c.w - c.left - 4}px`; } else if (c.left > c.w / 2) padR = `${Math.max(68, c.w - c.left + 8)}px`; else padL = `${c.right + 8}px`; }
+    if (binsEl.style.marginLeft !== binL) binsEl.style.marginLeft = binL;
+    if (binsEl.style.marginRight !== binR) binsEl.style.marginRight = binR;
+    if (band.style.paddingRight !== padR) band.style.paddingRight = padR;
+    if (band.style.paddingLeft !== padL) band.style.paddingLeft = padL;
+  }
   function frame() {
     const w = ctx.renderer.domElement.clientWidth || W(), hh = ctx.renderer.domElement.clientHeight || H();
-    if ((layoutT -= 1) <= 0) { layoutT = 20; const rr = root.getBoundingClientRect(); const tb = top.getBoundingClientRect(), bb = band.getBoundingClientRect(); freeTop = bb.bottom - rr.top + (tb.bottom - bb.bottom) * 0.55; freeBot = bot.getBoundingClientRect().top - rr.top; }
+    if ((layoutT -= 1) <= 0) { layoutT = 20; avoidChrome(); const rr = root.getBoundingClientRect(); const tb = top.getBoundingClientRect(), bb = band.getBoundingClientRect(); freeTop = bb.bottom - rr.top + (tb.bottom - bb.bottom) * 0.55; freeBot = bot.getBoundingClientRect().top - rr.top; }
     const bandH = Math.max(80, freeBot - freeTop + 30), cy = (freeTop - 10 + freeBot + 20) / 2;
     const f = Math.min(bandH / (2 * Math.tan(HALF_V)), w / (2 * Math.tan(HALF_H)));
     camera.aspect = w / hh; camera.fov = (2 * Math.atan(hh / 2 / f) * 180) / Math.PI;
@@ -597,6 +606,7 @@ function start(ctx: ActivityContext): ActivityRun {
     frame();
     if (!ended) {
       time += dt;
+      if (time > 7 && hint.style.opacity !== "0") hint.style.opacity = "0";
       const r = clamp(time / SHIFT, 0, 1);
       // arrivals
       if (time >= nextArrive && time < SHIFT - 6) { if (makeTicket()) nextArrive = time + (8.6 - 4.8 * r) * (0.8 + rand() * 0.4); else nextArrive = time + 0.5; refreshTickets(); }

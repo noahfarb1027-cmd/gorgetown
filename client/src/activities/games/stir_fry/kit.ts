@@ -61,10 +61,10 @@ export class Particles {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(this.pos, 3)); g.setAttribute("color", new THREE.BufferAttribute(this.col, 4)); g.setAttribute("size", new THREE.BufferAttribute(this.size, 1));
     const mat = new THREE.ShaderMaterial({
-      uniforms: { map: { value: softTex() }, scale: { value: 400 } }, transparent: true, depthWrite: false,
+      uniforms: { map: { value: softTex() }, scale: { value: 400 }, maxSize: { value: 160 } }, transparent: true, depthWrite: false,
       blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
-      vertexShader: `attribute float size; attribute vec4 color; varying vec4 vC; uniform float scale;
-        void main(){ vC = color; vec4 mv = modelViewMatrix * vec4(position,1.0); gl_PointSize = size * scale / -mv.z; gl_Position = projectionMatrix * mv; }`,
+      vertexShader: `attribute float size; attribute vec4 color; varying vec4 vC; uniform float scale, maxSize;
+        void main(){ vC = color; vec4 mv = modelViewMatrix * vec4(position,1.0); gl_PointSize = min(size * scale / -mv.z, maxSize); gl_Position = projectionMatrix * mv; }`,
       fragmentShader: `uniform sampler2D map; varying vec4 vC; void main(){ vec4 t = texture2D(map, gl_PointCoord); gl_FragColor = vec4(vC.rgb, vC.a * t.a); if (gl_FragColor.a < 0.01) discard;
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -73,6 +73,7 @@ export class Particles {
     this.points = new THREE.Points(g, mat); this.points.frustumCulled = false; this.points.renderOrder = 5;
   }
   set viewScale(px: number) { (this.points.material as THREE.ShaderMaterial).uniforms.scale.value = px; }
+  set maxSize(px: number) { (this.points.material as THREE.ShaderMaterial).uniforms.maxSize.value = px; }
   emit(x: number, y: number, z: number, vx: number, vy: number, vz: number, size: number, life: number, color: THREE.Color, alpha = 1, grow = 1) {
     const i = this.next; this.next = (this.next + 1) % this.n;
     this.pos.set([x, y, z], i * 3); this.vel.set([vx, vy, vz], i * 3); this.size[i] = size; this.life[i] = life; this.max[i] = life; this.grow[i] = grow;
@@ -133,3 +134,13 @@ export function toScreen(p: THREE.Vector3, cam: THREE.Camera, w: number, h: numb
 export const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export const damp = (a: number, b: number, k: number, dt: number) => lerp(a, b, 1 - Math.exp(-k * dt));
+
+/** Where the framework's own chrome (the pause button bar) sits relative to our HUD root, so we can keep clear of it.
+ *  Returns null when there is none (e.g. the standalone dev harness). */
+export function chromeRect(root: HTMLElement): { left: number; top: number; right: number; bottom: number; w: number; h: number } | null {
+  const ga = root.closest(".ga"), bar = ga?.querySelector(".ga-bar") as HTMLElement | null;
+  if (!bar) return null;
+  const b = bar.getBoundingClientRect(), r = root.getBoundingClientRect();
+  if (!b.width || !b.height) return null;
+  return { left: b.left - r.left, top: b.top - r.top, right: b.right - r.left, bottom: b.bottom - r.top, w: r.width, h: r.height };
+}
