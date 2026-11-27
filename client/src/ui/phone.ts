@@ -18,7 +18,9 @@ export interface PhoneHost {
   goTo(x: number, z: number, label: string): void;
   /** Extra tabs inserted before Settings (Store, Market). render() fills the tab's container; leave() when switching away. */
   tabs?: { name: string; render(el: HTMLElement): void; leave?(): void }[];
-  settings: { quality: "high" | "low"; muted: boolean; setQuality(q: "high" | "low"): void; setMuted(m: boolean): void; editAvatar(): void };
+  settings: { quality: "high" | "low"; muted: boolean; setQuality(q: "high" | "low"): void; setMuted(m: boolean): void; editAvatar(): void;
+    /** STORY (docs/STORY.md §11): extra rows rendered at the top of Settings (the Story / Free roam switch). */
+    extra?(el: HTMLElement): void };
 }
 
 const BASE_TABS = ["Activities", "Missions", "Collection", "Friends", "Wallet", "Settings"] as const;
@@ -73,7 +75,7 @@ export function createPhone(host: PhoneHost) {
       ${w.preview ? `<p class="ph-s">Preview ${GAME.currency}: sign in with your Cornell email to keep them.</p>` : ""}
       <p class="ph-s">${GAME.currency} are in-game only. They can't be exchanged for money, food, or anything outside ${GAME.displayName}.</p>
       ${w.ledger.slice(0, 20).map((l) => `<div class="ph-led"><span>${esc(l.r.replace(/[_:]/g, " "))}</span><b>${l.d < 0 ? "−" + -l.d : "+" + l.d}</b></div>`).join("")}`; }
-    const s = host.settings; return `
+    const s = host.settings; return `${s.extra ? `<div class="ph-set-extra"></div>` : ""}
       <div class="ph-stat"><span>Graphics</span><span class="ph-seg"><button data-q="high" class="${s.quality === "high" ? "on" : ""}">High</button><button data-q="low" class="${s.quality === "low" ? "on" : ""}">Battery saver</button></span></div>
       <div class="ph-stat"><span>Sound</span><span class="ph-seg"><button data-m="0" class="${!s.muted ? "on" : ""}">On</button><button data-m="1" class="${s.muted ? "on" : ""}">Off</button></span></div>
       <div class="ph-stat"><span>Your student</span><button class="ph-go" data-avatar="1">Edit look</button></div>
@@ -89,6 +91,7 @@ export function createPhone(host: PhoneHost) {
     el.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach((b) => (b.onclick = () => { if (b.dataset.tab !== tab) custom(tab)?.leave?.(); tab = b.dataset.tab as Tab; render(); }));
     const ct = custom(tab), box = el.querySelector<HTMLElement>(".ph-custom");
     if (ct && box) ct.render(box);
+    const sx = el.querySelector<HTMLElement>(".ph-set-extra"); if (sx) host.settings.extra?.(sx); // STORY
     el.querySelectorAll<HTMLButtonElement>("[data-go]").forEach((b) => (b.onclick = () => { const [x, z, ...l] = b.dataset.go!.split(","); host.goTo(+x, +z, l.join(",")); close(); }));
     el.querySelectorAll<HTMLButtonElement>("[data-inv]").forEach((b) => (b.onclick = () => host.invite?.(b.dataset.inv!, b.dataset.name ?? "")));
     el.querySelectorAll<HTMLButtonElement>("[data-q]").forEach((b) => (b.onclick = () => host.settings.setQuality(b.dataset.q as "high" | "low")));

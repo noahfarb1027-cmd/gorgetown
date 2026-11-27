@@ -1,0 +1,170 @@
+#!/usr/bin/env node
+// Story Mode bot (docs/STORY.md): plays the opening of Chapter 1 through the real UI on a fresh profile —
+// creator → "Story" → move-in cinematic → chapter title card → type a dorm → Go to room → decorate 2 (dev hook,
+// real save path) → floor meeting with Maya + Riley (NPC prompt + dialogue) → Convocation choice → ID card in Day Hall
+// → the Swim Test as an activity objective (dev hook = the runner's onActivity path) → Phone → Story tab.
+// Usage: node scripts/qa/story.cjs [baseUrl=http://localhost:4173]   (a frozen build; never the HMR dev server)
+const { chromium } = require("playwright");
+const base = process.argv[2] || "http://localhost:4173";
+const out = process.env.GT_QA_OUT || "/tmp/claude-0/qa/story"; require("fs").mkdirSync(out, { recursive: true });
+let shots = 0;
+(async () => {
+  const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+  const p = await b.newPage({ viewport: { width: 1100, height: 700 } });
+  const errors = []; p.on("pageerror", (e) => { errors.push(e.message); console.log("[pageerror]", e.message.slice(0, 200)); });
+  p.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|WebSocket|ERR_CONNECTION|net::/i.test(m.text())) console.log("[console.error]", m.text().slice(0, 200)); });
+  const results = {}; const ok = (k, v) => { results[k] = !!v; console.log((v ? "✓ " : "✗ ") + k); };
+  const shot = async (name) => { if (shots >= 10) return; shots++; await p.screenshot({ path: `${out}/${String(shots).padStart(2, "0")}_${name}.png` }); };
+  const S = (expr, arg) => p.evaluate(expr, arg);
+  const cur = () => S(() => window.__gt.extras.story.dev.current());
+  const waitCur = (pred, ms = 20000) => p.waitForFunction(pred, null, { timeout: ms, polling: 250 }).then(() => true).catch(() => false);
+  const clickPrompt = async (re, ms = 15000) => {
+    const okp = await p.waitForFunction((r) => new RegExp(r, "i").test(document.querySelector(".gt-prompt")?.textContent ?? ""), re, { timeout: ms }).then(() => true).catch(() => false);
+    if (okp) await p.click(".gt-prompt"); return okp;
+  };
+  const finishDialogue = async (choose) => {
+    await p.waitForSelector(".sy-dlg", { timeout: 10000 });
+    for (let i = 0; i < 8; i++) {
+      if (!(await p.$(".sy-dlg"))) return true;
+      const opt = choose && (await p.$(`.sy-dlg [data-o="${choose}"]`));
+      if (opt) { await opt.click(); await p.waitForTimeout(400); continue; }
+      const nx = await p.$(".sy-dlg .sy-more button"); if (nx) await nx.click();
+      await p.waitForTimeout(350);
+    }
+    return !(await p.$(".sy-dlg"));
+  };
+  const tpTo = async (t) => { await S((q) => window.__gt.tp(q.x, q.z), t); await p.waitForTimeout(1200); };
+
+  // fresh profile
+  await p.goto(base + "/?hour=14&wx=clear&q=low&intro=0&life=0", { timeout: 120000 });
+  await S(() => { localStorage.clear(); });
+  await p.reload({ timeout: 120000 });
+  await p.waitForSelector("input", { timeout: 90000 }); await p.fill("input", "Story Bot"); await p.keyboard.press("Enter");
+  ok("world loads", await p.waitForFunction(() => window.__gt && window.__gt.extras && window.__gt.extras.story, null, { timeout: 240000 }).then(() => true).catch(() => false));
+
+  // 1. creator → mode chooser → Story
+  const creator = await p.waitForSelector(".gt-creator [data-a=done]", { timeout: 60000 }).catch(() => null);
+  ok("avatar creator opens on a fresh profile", creator);
+  if (creator) await creator.click();
+  const chooser = await p.waitForSelector(".sy-opt[data-m=story]", { timeout: 15000 }).catch(() => null);
+  ok("mode chooser after the creator (Story / Free roam)", chooser);
+  await shot("mode_chooser");
+  if (chooser) await chooser.click();
+
+  // 2. move-in cinematic (letterbox captions over the live world) → chapter title card
+  const cine = await p.waitForSelector(".sy-cine", { timeout: 15000 }).catch(() => null);
+  ok("move-in cinematic plays", cine);
+  await p.waitForTimeout(2500); await shot("cinematic");
+  const atNorth = await S(() => { const P = window.__gt.player.pos; return Math.hypot(P.x - 500, P.z + 905) < 30; });
+  ok("player placed on North Campus for move-in", atNorth);
+  if (cine) await p.click(".sy-cine-skip", { timeout: 3000 }).catch(() => {}); // it may have finished on its own
+  const title = await p.waitForSelector(".sy-title", { timeout: 15000 }).catch(() => null);
+  ok(`chapter title card (${title ? (await title.innerText()).split("\n").slice(0, 2).join(" / ") : "—"})`, title && /Welcome to the Hill/.test(await title.innerText()));
+  await shot("title_card");
+  if (title) await title.click({ timeout: 3000 }).catch(() => {}); // auto-dismisses after 9 s
+
+  // 3. dorm picker: type a hall (fuzzy) → Enter
+  const inp = await p.waitForSelector(".sy-card input", { timeout: 15000 }).catch(() => null);
+  ok("dorm picker opens (type / pick / random)", inp);
+  if (inp) { await inp.fill("mcfaddin"); await p.waitForTimeout(300); }
+  const wrongHint = await S(() => document.querySelector(".sy-card [data-hint]")?.textContent ?? "");
+  ok(`typing a West hall explains first-years live on North ("${wrongHint.slice(0, 60)}…")`, /later years|North/.test(wrongHint));
+  if (inp) { await inp.fill("dickson"); await p.waitForTimeout(300); }
+  await shot("dorm_picker");
+  if (inp) await inp.press("Enter");
+  await p.waitForTimeout(1500);
+  const home = await S(() => localStorage.getItem("gt_dorm"));
+  ok(`moved into Clara Dickson Hall (gt_dorm=${home})`, home === "3018");
+  const box = await S(() => JSON.parse(localStorage.getItem("gt_decor_v1") ?? "{}").items ?? {});
+  ok(`move-in box in storage (${Object.keys(box).join(", ")})`, Object.keys(box).length >= 4);
+
+  // 4. Unpack: Go to room (tracker button) → decorate 2
+  ok("quest 2 is Unpack → go to your room", await waitCur(() => window.__gt.extras.story.dev.current()?.id === "y1f_unpack"));
+  await p.waitForSelector('.sy-tracker [data-b="room"]', { timeout: 15000 }).then((e) => e.click()).catch(() => {});
+  ok("Go to room enters your own dorm room", await waitCur(() => window.__gt.extras.story.dev.current()?.obj?.k === "decorate", 60000));
+  await S(() => window.__gt.extras.story.dev.place(2));
+  ok("decorate 2 items completes Unpack", await waitCur(() => !!window.__gt.extras.story.dev.state().done.y1f_unpack, 20000));
+  await p.waitForTimeout(1500);
+  const layoutN = await S(() => JSON.parse(localStorage.getItem("gt_dorm_layout_v1") ?? "{}").items?.length ?? 0);
+  ok(`layout saved with ${layoutN} items`, layoutN >= 2);
+
+  // 5. Floor meeting (first RA quest): NPCs outside the hall, prompt → dialogue
+  await S(() => window.__gt.exit()); await p.waitForTimeout(1500);
+  ok("RA text from Maya: Floor Meeting", await waitCur(() => window.__gt.extras.story.dev.current()?.id === "y1f_floor"));
+  const inbox = await S(() => window.__gt.extras.story.dev.state().inbox.map((m) => m.from));
+  ok(`inbox has texts from ${[...new Set(inbox)].join(", ")}`, inbox.includes("maya") && inbox.includes("fam"));
+  await p.waitForTimeout(800);
+  let npcs = await S(() => window.__gt.extras.story.dev.npcs());
+  ok(`Maya stands outside the hall (${JSON.stringify(npcs.map((n) => n.id))})`, npcs.some((n) => n.id === "maya"));
+  const maya = npcs.find((n) => n.id === "maya");
+  if (maya) await tpTo({ x: maya.x + 2.2, z: maya.z + 1 });
+  await p.waitForTimeout(2500); await shot("npc_maya");
+  ok("Talk to Maya prompt", await clickPrompt("Talk to Maya"));
+  await p.waitForTimeout(500); await shot("dialogue");
+  ok("Maya's dialogue plays to the end", await finishDialogue());
+  ok("next objective: meet Riley", await waitCur(() => window.__gt.extras.story.dev.current()?.obj?.npc === "riley"));
+  await p.waitForTimeout(600);
+  npcs = await S(() => window.__gt.extras.story.dev.npcs());
+  const riley = npcs.find((n) => n.id === "riley");
+  if (riley) await tpTo({ x: riley.x + 1.6, z: riley.z });
+  ok("Talk to Riley prompt", await clickPrompt("Talk to Riley"));
+  await finishDialogue();
+  ok("Floor Meeting complete", await waitCur(() => !!window.__gt.extras.story.dev.state().done.y1f_floor));
+
+  // 6. Convocation at Schoellkopf → choose a college in Prof. Alvarez's dialogue
+  ok("Convocation quest starts", await waitCur(() => window.__gt.extras.story.dev.current()?.id === "y1f_convo"));
+  let tgt = await S(() => window.__gt.extras.story.dev.target());
+  if (tgt) await tpTo(tgt);
+  ok("reach Schoellkopf", await waitCur(() => window.__gt.extras.story.dev.current()?.obj?.k === "talk", 15000));
+  await p.waitForTimeout(600);
+  const alv = (await S(() => window.__gt.extras.story.dev.npcs())).find((n) => n.id === "alvarez");
+  if (alv) await tpTo({ x: alv.x + 1.6, z: alv.z });
+  const alvOk = await clickPrompt("Talk to Prof");
+  if (!alvOk) console.log("debug", JSON.stringify(await S(() => ({ P: window.__gt.player.pos, npcs: window.__gt.extras.story.dev.npcs(), prompt: document.querySelector(".gt-prompt")?.textContent, cur: window.__gt.extras.story.dev.current() }))));
+  ok("Talk to Prof. Alvarez prompt", alvOk);
+  await finishDialogue("eng");
+  ok("college chosen: Engineering", await waitCur(() => window.__gt.extras.story.dev.state().choices.college === "eng"));
+
+  // 7. ID card: enter Day Hall
+  ok("ID quest", await waitCur(() => window.__gt.extras.story.dev.current()?.id === "y1f_id"));
+  await S(() => window.__gt.enter("2026"));
+  ok("entering Day Hall completes it", await waitCur(() => !!window.__gt.extras.story.dev.state().done.y1f_id, 60000));
+  await S(() => window.__gt.exit()); await p.waitForTimeout(1500);
+
+  // 8. activity objective: the Swim Test (fail once, then pass → grade A-; requirement met)
+  ok("Swim Test quest (Jordan)", await waitCur(() => window.__gt.extras.story.dev.current()?.id === "y1f_swim"));
+  tgt = await S(() => window.__gt.extras.story.dev.target());
+  ok(`objective points at Helen Newman (${tgt?.name})`, tgt && /Newman/.test(tgt.name));
+  if (tgt) await tpTo({ x: tgt.x + 28, z: tgt.z + 28 });
+  await p.waitForTimeout(1500);
+  const bux0 = await S(() => JSON.parse(localStorage.getItem("gt.preview.v1") ?? "{}").bux ?? 0);
+  await S(() => window.__gt.extras.story.dev.activity("swim_test", false, 200));
+  ok("a failed attempt doesn't complete it", await S(() => window.__gt.extras.story.dev.current()?.id === "y1f_swim"));
+  await S(() => window.__gt.extras.story.dev.activity("swim_test", true, 800));
+  ok("passing completes the Swim Test", await waitCur(() => !!window.__gt.extras.story.dev.state().done.y1f_swim));
+  const st = await S(() => window.__gt.extras.story.dev.state());
+  ok(`grade recorded (tries ${st.grades.y1f_swim?.tries})`, st.grades.y1f_swim?.tries === 2);
+  const bux1 = await S(() => JSON.parse(localStorage.getItem("gt.preview.v1") ?? "{}").bux ?? 0);
+  ok(`quest Bux paid to the preview wallet (+${bux1 - bux0})`, bux1 - bux0 >= 80);
+  ok(`points by track ${JSON.stringify(st.pts)}`, st.pts.ath >= 120 && st.pts.dorm >= 100);
+  ok("next: First Prelim (Engineering variant)", await waitCur(() => window.__gt.extras.story.dev.current()?.id === "y1f_prelim.eng"));
+
+  // 9. Phone → Story tab: requirements show the Swim Test done
+  await S(() => window.__gt.extras.phone.open("Story")); await p.waitForTimeout(800);
+  const tab = await S(() => document.querySelector(".gt-phone .sy-tab")?.innerText ?? "");
+  ok("Phone → Story tab renders (quests, requirements)", /GRADUATION REQUIREMENTS/i.test(tab) && /Swim Test/.test(tab));
+  ok("Swim Test requirement checked", await S(() => !!document.querySelector(".gt-phone .sy-req.ok")));
+  await shot("phone_story");
+  await S(() => window.__gt.extras.phone.close());
+  // persisted
+  const saved = await S(() => JSON.parse(localStorage.getItem("gt_story_v1") ?? "{}"));
+  ok(`saved to gt_story_v1 (mode ${saved.mode}, ${Object.keys(saved.done ?? {}).length} quests done)`, saved.mode === "story" && Object.keys(saved.done).length >= 6);
+
+  ok(`no page errors (${errors.length})`, errors.length === 0);
+  if (errors.length) console.log(errors.slice(0, 5).join("\n"));
+  console.log(`screenshots: ${out} (${shots})`);
+  await b.close();
+  const pass = Object.values(results).every(Boolean);
+  console.log(pass ? "STORY QA: PASS" : "STORY QA: FAIL");
+  process.exit(pass ? 0 : 1);
+})().catch((e) => { console.error(e); process.exit(1); });

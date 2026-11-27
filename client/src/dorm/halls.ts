@@ -5,7 +5,7 @@
  */
 import type { TemplateId } from "../../../shared/dorm";
 
-export interface Hall { fac: string; name: string; campus: "North" | "West"; t: TemplateId }
+export interface Hall { fac: string; name: string; campus: "North" | "West" | "Collegetown"; t: TemplateId }
 export const HALLS: Hall[] = [
   // North Campus
   { fac: "3009", name: "Balch Hall", campus: "North", t: "gothic" },
@@ -32,6 +32,9 @@ export const HALLS: Hall[] = [
   { fac: "3033", name: "Hans Bethe House", campus: "West", t: "westhouse" },
   { fac: "3034", name: "William Keeton House", campus: "West", t: "westhouse" },
   { fac: "3035", name: "Flora Rose House", campus: "West", t: "westhouse" },
+  // Collegetown — Cornell-owned upperclass halls by the Cascadilla gorge (Story Mode junior year, docs/STORY.md §5)
+  { fac: "3001", name: "Cascadilla Hall", campus: "Collegetown", t: "gothic" },
+  { fac: "3090", name: "Sheldon Court", campus: "Collegetown", t: "westhouse" },
 ];
 export const HALL_BY_FAC: ReadonlyMap<string, Hall> = new Map(HALLS.map((h) => [h.fac, h]));
 export const hall = (fac: string | null | undefined) => (fac ? HALL_BY_FAC.get(fac) : undefined);

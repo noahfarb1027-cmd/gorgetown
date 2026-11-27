@@ -28,6 +28,12 @@ import { DormLink } from "./dorm/link";
 import { inviteCard } from "./dorm/ui";
 import { hall as dormHall, homeDorm, HALLS } from "./dorm/halls";
 import { CampusLife, lifeEnabled } from "./world/life";
+// STORY (docs/STORY.md §11): Story Mode engine, Phone tab, Settings switch, mode chooser
+import { Story } from "./story/engine";
+import { renderStoryTab, renderModeSetting } from "./story/phone_tab";
+import { modeChooser } from "./story/ui";
+import { TEMPLATES } from "../../shared/dorm";
+import { DECOR_BY_ID } from "../../shared/decor";
 
 export interface ExtrasHost {
   world: World; scene: THREE.Scene; player: Player; net: Net; hud: Hud;
@@ -48,6 +54,13 @@ const CONCERTS: [number, number][] = [[7, 45], [13, 10], [18, 0]]; // daily chim
 
 export function setupExtras(h: ExtrasHost) {
   const progress = new Progress();
+  // STORY: a story prompt (talk to an NPC, only within ~3 m of one) wins over world prompts (plaques, events) and
+  // survives their per-frame "null" resets
+  const rawPrompt = h.setPromptOverride.bind(h);
+  let worldPrompt: { t: string; a?: () => void } | null = null, storyPrompt: { t: string; a?: () => void } | null = null;
+  const applyPrompt = () => { const p = storyPrompt ?? worldPrompt; rawPrompt(p?.t ?? null, p?.a); };
+  h.setPromptOverride = (t, a) => { worldPrompt = t ? { t, a } : null; applyPrompt(); };
+  let storyRef: Story | null = null;
   const audio = new AmbientAudio();
   try { if (localStorage.getItem("gt_muted") === "1") audio.setMuted(true); } catch { /* ignore */ }
   const rand = Math.random;
@@ -57,6 +70,7 @@ export function setupExtras(h: ExtrasHost) {
     if (!h.online()) h.hud.setBux(creditPreview(bux, reason));
     const r = progress.report({ bux });
     if (r.rankUp) rankUp(r.rankUp);
+    storyRef?.onPay(reason); // STORY: event objectives (free food, lost visitor, snowball, trivia)
   };
   const rankUp = (rank: string) => { h.hud.toast(`Promoted: you're now a ${rank}.`, 5000); track("rank_up", { rank }); };
 
@@ -131,6 +145,39 @@ export function setupExtras(h: ExtrasHost) {
   });
   inv.onChange(() => { if (phone.isOpen) market.refresh(); });
 
+  // ── STORY: Story Mode (client/src/story/**) ──
+  const collectedCount = () => { const c = C?.counts(); return c ? c.ids + c.plaques : 0; };
+  const story: Story = new Story({
+    scene: h.scene, floorAt: (x, z) => h.world.floorAt(x, z, 999), player: () => ({ pos: h.player.pos, ry: h.player.ry }),
+    toast: (t, ms) => h.hud.toast(t, ms), pay: (b, r) => pay(b, r), setBux: (n) => h.hud.setBux(n), online: () => h.online(),
+    inside: () => h.isInside(), insideFac: () => h.insideFac(), inOwnRoom: () => dormState.current === "own",
+    teleport: (x, z) => h.teleport(x, z), enterRoom: (fac, room) => h.enterRoom(fac, room),
+    setPrompt: (t, a) => { storyPrompt = t ? { t, a } : null; applyPrompt(); },
+    activities: () => h.activities(), building: (fac) => h.world.buildings.byFac.get(fac)?.[0], collected: collectedCount,
+    placed: () => Object.values(dormState.placed()).reduce((a, n) => a + n, 0),
+    home: () => dormState.home(), moveIn: (fac) => dormState.moveIn(fac),
+    gift: (ids) => {
+      if (!h.online()) { // offline: straight into local decor storage (decor_inv.ts format)
+        try { const k = "gt_decor_v1", v = JSON.parse(localStorage.getItem(k) ?? "null") ?? { v: 1, items: {} }; for (const id of ids) v.items[id] = Math.min(9, (v.items[id] ?? 0) + 1); localStorage.setItem(k, JSON.stringify({ v: 1, items: v.items })); } catch { /* private mode */ }
+      }
+      void dormState.inv.refresh();
+    },
+    name: () => { const me = (h.net.room?.state as { players?: Map<string, { name?: string }> } | undefined)?.players?.get(h.net.sessionId); return (me?.name ?? h.net.joinOpts?.guestName ?? "You").replace(/ \(guest\)$/, ""); },
+    changed: () => { try { phone.refresh(); } catch { /* phone not built yet */ } },
+    openPhone: () => phone.open("Story"),
+    devPlace: async (n) => { // QA bots (scripts/qa/story.cjs): place owned decor through dormState.saveLayout, then re-enter to show it
+      const hl = dormState.home(); if (!hl) return;
+      const L = dormState.layout(hl.t), T = TEMPLATES[hl.t], counts = dormState.inv.counts(), used = dormState.placed();
+      const spots = [(d: string) => ({ d, x: 0.6, y: 0, z: -1.4, r: 0 }), (d: string) => ({ d, x: -0.6, y: 0, z: -1.2, r: 0 }), (d: string) => ({ d, x: 0, y: 1.6, z: -T.d, r: 0, s: "n" as const })];
+      const floor = Object.keys(counts).filter((id) => (counts[id] ?? 0) > (used[id] ?? 0) && DECOR_BY_ID.get(id)?.kind !== "wall");
+      const wall = Object.keys(counts).filter((id) => (counts[id] ?? 0) > (used[id] ?? 0) && DECOR_BY_ID.get(id)?.kind === "wall");
+      for (let i = 0; i < n; i++) { const w = i === 2 || !floor.length; const id = (w ? wall : floor).shift(); if (id) L.items.push(spots[w ? 2 : i % 2](id)); }
+      dormState.saveLayout(L);
+      if (dormState.current === "own") await h.enterRoom(hl.fac, "dorm");
+    },
+  });
+  storyRef = story;
+
   // ── phone ──
   const badges = () => { const c = C?.counts(); const b: string[] = []; if (c && c.ids >= 25) b.push("Lost & Found"); if (c && c.plaquesTotal && c.plaques >= c.plaquesTotal) b.push("Campus Historian"); return b; };
   const phone = createPhone({
@@ -144,6 +191,7 @@ export function setupExtras(h: ExtrasHost) {
     player: () => ({ x: h.player.pos.x, z: h.player.pos.z }),
     goTo: (x, z, label) => { h.teleport(x, z); h.hud.toast(`Travelled to ${label}`); },
     tabs: [
+      { name: "Story", render: (el) => renderStoryTab(el, story, () => phone.close()) }, // STORY
       { name: "Store", render: (el) => store.render(el) },
       { name: "Market", render: (el) => market.render(el), leave: () => market.leave() },
     ],
@@ -152,6 +200,7 @@ export function setupExtras(h: ExtrasHost) {
       setQuality: (q) => { const u = new URL(location.href); u.searchParams.set("q", q); location.href = u.toString(); },
       setMuted: (m) => { audio.setMuted(m); try { localStorage.setItem("gt_muted", m ? "1" : "0"); } catch { /* ignore */ } },
       editAvatar: () => openCreator(h.look, "You", { owns }).then((l) => l && h.setLook(l)),
+      extra: (el) => renderModeSetting(el, story, () => phone.close()), // STORY
     },
   });
   function venueXZ(a: Activity) {
@@ -170,7 +219,13 @@ export function setupExtras(h: ExtrasHost) {
   let firstMsgShown = false;
   try {
     if (!localStorage.getItem("gt_look_set")) {
-      openCreator(h.look, "You", { owns }).then((l) => { try { localStorage.setItem("gt_look_set", "1"); } catch { /* ignore */ } if (l) h.setLook(l); });
+      openCreator(h.look, "You", { owns }).then(async (l) => {
+        try { localStorage.setItem("gt_look_set", "1"); } catch { /* ignore */ } if (l) h.setLook(l);
+        // STORY: new-game choice right after the creator
+        if (story.mode === null) { const m = await modeChooser(); if (m === "story") void story.startNew(); else story.setMode("free"); }
+      });
+    } else if (story.mode === null && !localStorage.getItem("gt_story_hint")) { // returning players: no modal, just a hint
+      localStorage.setItem("gt_story_hint", "1"); setTimeout(() => h.hud.toast("New: Story Mode — four years, one diploma. Phone → Story.", 7000), 12000);
     }
   } catch { /* ignore */ }
 
@@ -185,7 +240,9 @@ export function setupExtras(h: ExtrasHost) {
   return {
     phone, progress, audio, inventory: inv, events, life,
     /** Activity finished (from the runner). */
+    story, // STORY (dev hooks: __gt.extras.story.dev)
     onActivity(a: Activity, r: ActivityResult, payout: number) {
+      story.onActivity(a, r); // STORY
       const rep = progress.report({ activity: { key: a.key, passed: r.passed, score: r.score }, bux: payout });
       for (const d of rep.done) { h.hud.toast(`✓ ${d.step.text} · +${d.step.reward} Bux`, 4500); if (!h.online()) h.hud.setBux(creditPreview(d.step.reward, "mission")); }
       if (rep.rankUp) rankUp(rep.rankUp);
@@ -193,6 +250,8 @@ export function setupExtras(h: ExtrasHost) {
     },
     update(dt: number) {
       t += dt; const P = h.player.pos;
+      story.update(dt); // STORY: before the indoor early return (enter / room / decorate objectives)
+      if (!firstMsgShown && t > 6 && story.active) firstMsgShown = true; // STORY: the story has its own texts
       if (!firstMsgShown && t > 6) { firstMsgShown = true; const cur = progress.current()[0]; if (cur) h.hud.toast(`📱 ${cur.step.from}: ${cur.step.sms}`, 9000); }
       // audio
       const sp = Math.hypot(h.player.vel.x, h.player.vel.z);
@@ -216,12 +275,12 @@ export function setupExtras(h: ExtrasHost) {
       lastFac = null;
       // collectibles
       const ev = C?.update(dt, P.x, P.z);
-      if (ev?.kind === "id") { pay(ev.reward, "collect_id"); h.hud.toast(`Found a lost student ID · ${ev.found} of ${ev.total} · +${ev.reward} Bux`); if (ev.setBonus) { pay(ev.setBonus, "lost_and_found"); h.hud.toast(`Badge: Lost & Found · +${ev.setBonus} Bux`, 5000); } progress.report({ collected: (C?.counts().ids ?? 0) + (C?.counts().plaques ?? 0) }); track("collect", { kind: "id" }); }
+      if (ev?.kind === "id") { pay(ev.reward, "collect_id"); h.hud.toast(`Found a lost student ID · ${ev.found} of ${ev.total} · +${ev.reward} Bux`); if (ev.setBonus) { pay(ev.setBonus, "lost_and_found"); h.hud.toast(`Badge: Lost & Found · +${ev.setBonus} Bux`, 5000); } progress.report({ collected: (C?.counts().ids ?? 0) + (C?.counts().plaques ?? 0) }); track("collect", { kind: "id" }); story.onCollect(); }
       const pl = C?.plaqueNear(P.x, P.z);
       if (pl && !plaqueOpen) h.setPromptOverride(`Read the plaque: ${pl.title}`, () => {
         plaqueOpen = true;
         h.hud.toast(`${pl.title}${pl.built ? " · " + pl.built : ""}: ${pl.text}`, 12000);
-        const e = C!.read(pl); if (e) { pay(e.reward, "plaque"); if (e.setBonus) { pay(e.setBonus, "campus_historian"); h.hud.toast(`Badge: Campus Historian · +${e.setBonus} Bux`, 5000); } progress.report({ collected: C!.counts().ids + C!.counts().plaques }); }
+        const e = C!.read(pl); if (e) { pay(e.reward, "plaque"); if (e.setBonus) { pay(e.setBonus, "campus_historian"); h.hud.toast(`Badge: Campus Historian · +${e.setBonus} Bux`, 5000); } progress.report({ collected: C!.counts().ids + C!.counts().plaques }); story.onCollect(); }
         setTimeout(() => (plaqueOpen = false), 1500);
       });
       else if (!pl && !plaqueOpen) h.setPromptOverride(null);

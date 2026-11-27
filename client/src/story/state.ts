@@ -1,0 +1,139 @@
+/**
+ * Story save state + scoring (docs/STORY.md §2, §8). localStorage "gt_story_v1". Pure logic, no DOM.
+ */
+import type { Chapter, Club, College, Course, Obj, Quest, Track } from "./types";
+import { TRACKS } from "./types";
+import { CHAPTERS, QUEST_BY_ID } from "./quests";
+
+const KEY = "gt_story_v1";
+export const GRAD_POINTS = 6000;
+export const HONORS: [number, string][] = [[8800, "summa cum laude"], [8200, "magna cum laude"], [7600, "cum laude"]];
+
+export interface Grade { tries: number; best: number; passed: boolean; aplus?: number }
+export interface Msg { from: string; text: string; at: number; ch: number }
+export interface Transcript { ch: number; courses: { code: string; title: string; cr: number; grade: string }[]; gpa: number | null; credits: number; pts: Record<Track, number>; at: number }
+export interface Prog { o: number; base?: number; t?: number }
+
+export interface Save {
+  v: 1;
+  mode: "story" | "free" | null;
+  /** current chapter index */
+  ch: number;
+  /** chapter title card shown for `ch` */
+  chShown: number;
+  /** onboarding cinematic played */
+  intro: boolean;
+  done: Record<string, number>;
+  prog: Record<string, Prog>;
+  /** quest ids whose opening text has been delivered */
+  sent: Record<string, 1>;
+  choices: Record<string, string>;
+  grades: Record<string, Grade>;
+  pts: Record<Track, number>;
+  /** "<ch>:<activity>" → bonus count */
+  plays: Record<string, number>;
+  inbox: Msg[];
+  dorms: string[];
+  transcripts: Transcript[];
+  tracked: string | null;
+  /** quest ids claimed on the server */
+  claimed: Record<string, 1>;
+  startedAt: number;
+  gradAt: number | null;
+  gradScore: number | null;
+}
+
+const blankPts = (): Record<Track, number> => ({ acad: 0, social: 0, ath: 0, explore: 0, dorm: 0 });
+export const blank = (): Save => ({
+  v: 1, mode: null, ch: 0, chShown: -1, intro: false, done: {}, prog: {}, sent: {}, choices: {}, grades: {}, pts: blankPts(), plays: {},
+  inbox: [], dorms: [], transcripts: [], tracked: null, claimed: {}, startedAt: Date.now(), gradAt: null, gradScore: null,
+});
+
+export function load(): Save {
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY) ?? "null");
+    if (v && v.v === 1) { const b = blank(); return { ...b, ...v, pts: { ...b.pts, ...(v.pts ?? {}) } }; }
+  } catch { /* corrupt → fresh */ }
+  return blank();
+}
+export function save(s: Save) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* private mode */ } }
+export function reset(): Save { const b = blank(); save(b); return b; }
+
+// ── choices ──
+export const college = (s: Save) => (s.choices.college as College | undefined) ?? null;
+export const club = (s: Save) => (s.choices.club as Club | undefined) ?? null;
+export function matches(q: Quest, s: Save) {
+  if (q.only?.college && !q.only.college.includes(college(s) ?? ("" as College))) return false;
+  if (q.only?.club && !q.only.club.includes(club(s) ?? ("" as Club))) return false;
+  return true;
+}
+export const chapter = (s: Save): Chapter => CHAPTERS[Math.min(s.ch, CHAPTERS.length - 1)];
+export const requiredOf = (c: Chapter, s: Save) => c.quests.filter((q) => matches(q, s));
+export const sidesOf = (c: Chapter, s: Save) => c.sides.filter((q) => matches(q, s));
+export const coursesOf = (c: Chapter, s: Save) => c.courses.filter((x) => !x.college || x.college.includes(college(s) ?? ("" as College)));
+
+/** Current required quest (null when the chapter is complete). A variant slot is satisfied by any done variant. */
+export function currentRequired(s: Save): Quest | null {
+  const c = chapter(s);
+  for (const q of requiredOf(c, s)) { const base = q.id.split(".")[0]; if (!s.done[q.id] && !c.quests.some((o) => o.id !== q.id && o.id.split(".")[0] === base && s.done[o.id])) return q; }
+  return null;
+}
+/** Quests being evaluated right now: the current required one + every open side quest so far. */
+export function available(s: Save): Quest[] {
+  if (s.mode !== "story" || s.gradAt) return [];
+  const out: Quest[] = [];
+  const cur = currentRequired(s); if (cur) out.push(cur);
+  for (let i = 0; i <= Math.min(s.ch, CHAPTERS.length - 1); i++) for (const q of sidesOf(CHAPTERS[i], s)) if (!s.done[q.id]) out.push(q);
+  return out;
+}
+export const objOf = (q: Quest, s: Save): Obj | null => q.objs[s.prog[q.id]?.o ?? 0] ?? null;
+
+// ── grades ──
+const LETTER_PTS: Record<string, number> = { "A+": 4.3, A: 4.0, "A-": 3.7, "B+": 3.3, B: 3.0 };
+export function letter(g: Grade | undefined): string {
+  if (!g) return "A";
+  if (g.aplus && g.best >= g.aplus) return "A+";
+  return g.tries <= 1 ? "A" : g.tries === 2 ? "A-" : g.tries === 3 ? "B+" : "B";
+}
+export function courseGrade(x: Course, s: Save): string | null {
+  if (!x.q) return "S";
+  if (!s.done[x.q]) return null;
+  return letter(s.grades[x.q]);
+}
+export function gpaOf(rows: { cr: number; grade: string }[]): number | null {
+  let n = 0, d = 0; for (const r of rows) if (r.grade in LETTER_PTS) { n += LETTER_PTS[r.grade] * r.cr; d += r.cr; }
+  return d ? Math.round((n / d) * 100) / 100 : null;
+}
+export function cumulativeGpa(s: Save): number | null { return gpaOf(s.transcripts.flatMap((t) => t.courses)); }
+export function makeTranscript(s: Save, ch: number): Transcript {
+  const c = CHAPTERS[ch];
+  const courses = coursesOf(c, s).map((x) => ({ code: x.code, title: x.title, cr: x.cr, grade: courseGrade(x, s) ?? "INC" }));
+  return { ch, courses, gpa: gpaOf(courses), credits: courses.reduce((a, r) => a + (r.grade === "INC" ? 0 : r.cr), 0), pts: { ...s.pts }, at: Date.now() };
+}
+
+// ── requirements ──
+export const totalPts = (s: Save) => TRACKS.reduce((a, t) => a + (s.pts[t.id] ?? 0), 0);
+export function credits(s: Save) {
+  const earned = s.transcripts.reduce((a, t) => a + t.credits, 0);
+  const done = new Set(s.transcripts.map((t) => t.ch));
+  const pending = !done.has(s.ch) && chapter(s).courses.length ? coursesOf(chapter(s), s).reduce((a, x) => a + x.cr, 0) : 0;
+  return { earned, pending };
+}
+function reqCount(s: Save, r: string) { return Object.keys(s.done).filter((id) => QUEST_BY_ID.get(id)?.q.req === r).length; }
+export interface ReqRow { id: string; label: string; ok: boolean; detail: string }
+export function requirements(s: Save): ReqRow[] {
+  const cr = credits(s), pts = totalPts(s), pe = reqCount(s, "pe"), fws = reqCount(s, "fws");
+  const inFinal = s.ch >= CHAPTERS.length - 2; // senior spring: in-progress credits count (degree audit)
+  return [
+    { id: "swim", label: "Swim Test", ok: reqCount(s, "swim") > 0, detail: "Pass the swim test at Helen Newman Hall." },
+    { id: "pe", label: "Physical Education (2)", ok: pe >= 2, detail: `${Math.min(pe, 2)} of 2 PE credits.` },
+    { id: "fws", label: "First-Year Writing Seminars (2)", ok: fws >= 2, detail: `${Math.min(fws, 2)} of 2 seminars.` },
+    { id: "credits", label: "120 credits", ok: cr.earned + (inFinal ? cr.pending : 0) >= 120, detail: `${cr.earned} earned${cr.pending ? ` · ${cr.pending} in progress` : ""}.` },
+    { id: "capstone", label: "College capstone", ok: reqCount(s, "capstone") > 0, detail: "Senior spring, in your college." },
+    { id: "points", label: `${GRAD_POINTS.toLocaleString()} Big Red Points`, ok: pts >= GRAD_POINTS, detail: `${pts.toLocaleString()} so far — side quests and activities add more.` },
+  ];
+}
+export const reqsMet = (s: Save) => requirements(s).every((r) => r.ok);
+export function gradScore(s: Save) { const g = cumulativeGpa(s) ?? 3.0; return totalPts(s) + Math.round(250 * g); }
+export function honors(score: number) { return HONORS.find(([n]) => score >= n)?.[1] ?? null; }
+export const classYear = (s: Save) => new Date(s.startedAt).getFullYear() + 4;
