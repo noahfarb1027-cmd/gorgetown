@@ -33,7 +33,7 @@ const shelver: Activity = {
   headline: "The Return Cart Is Overflowing.",
   dek: "Shelve each book by its Library of Congress call number: class letters, then the number, then the Cutter, read as a decimal.",
   controls: [{ key: "Tap a gap / ← → + Enter", does: "Place the book" }],
-  venue: { fac: "1027", marker: { x: 632, z: -168, label: "Library Shelver" } },
+  venue: { fac: "1027", marker: { x: 603, z: -186, label: "Library Shelver" } },
   units: "points",
   higherIsBetter: true,
   minDurationMs: 30000,

@@ -15,7 +15,7 @@ const fieldGoal: Activity = {
   headline: "Ten Kicks. The Wind Is Real.",
   dek: "The wind you kick into is today's actual wind over Ithaca. Aim, time your power, and split the uprights from farther and farther out.",
   controls: [{ key: "Space / tap", does: "Lock aim, then power" }],
-  venue: { fac: "2603B", marker: { x: 505, z: 405, label: "Field Goal" } },
+  venue: { fac: "2603B", marker: { x: 545, z: 332, label: "Field Goal" } },
   units: "kicks",
   higherIsBetter: true,
   minDurationMs: 15000,

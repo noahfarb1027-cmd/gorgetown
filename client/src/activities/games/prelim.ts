@@ -64,7 +64,7 @@ const prelim: Activity = {
   headline: "Prelim Moved to Barton. You Have 10 Minutes.",
   dek: "Twelve questions about the campus you walk every day — every answer comes from Cornell's own building records.",
   controls: [{ key: "1–4 / tap", does: "Answer" }, { key: "Faster", does: "More points" }],
-  venue: { fac: "1001", marker: { x: 252, z: 92, label: "The Prelim" } },
+  venue: { fac: "1001", marker: { x: 236, z: 78, label: "The Prelim" } },
   units: "points",
   higherIsBetter: true,
   minDurationMs: 30000,

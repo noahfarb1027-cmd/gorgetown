@@ -1,0 +1,447 @@
+/**
+ * TCAT CATCH — your bus leaves from Campus Road in 75 seconds and you're down in Collegetown. Run up the real
+ * College Avenue (roads/sidewalks/crosswalks from roads.json, over the Cascadilla Gorge bridge), dodge pedestrians,
+ * grab coffee for a boost, and cross at the crosswalks: jaywalking costs time (cars stop and honk — never injury).
+ * The bus is a generic blue/white city bus labelled only with a route number.
+ */
+import * as THREE from "three";
+import type { Activity, ActivityContext, ActivityInput, ActivityRun } from "../types";
+import { Avatar } from "../../avatar";
+import {
+  makeStage, getRoads, isSnowy, Ped, hudRoot, el, pop, horn, clamp, damp, wrapAngle, segDist, paint, merge, roundedBox, ribbon, fmtTime,
+  type Stage, type Road,
+} from "./slope_sprint/common";
+
+const START = { x: -105.2, z: 579.5 }; // "College @ Dryden"
+const STOP = { x: -107.7, z: 202.1 }; // "Campus @ College (eastbound)"
+const T_LEAVE = 75;
+const ROUTE = "10";
+const BOX = { x0: -136, x1: -66, z0: 186, z1: 612 };
+// Campus Road eastbound, west → east (roads.json), offset to the right lane.
+const BUS_PATH: [number, number][] = [[-206, 140], [-174, 162], [-148.3, 178.7], [-144.2, 181.6], [-134.7, 187.5], [-126.9, 191.1], [-118.0, 194.6], [-90.2, 202.0], [-82.3, 203.1], [-58.2, 204.4], [26.2, 206.1], [109.9, 205.3]];
+
+type Bot = { __bot?: (input: ActivityInput, dt: number) => void };
+interface Seg { ax: number; az: number; bx: number; bz: number; hw: number; foot: boolean; college: boolean }
+
+/** Polyline helper: total length, point + direction at distance s. */
+class Path {
+  cum: number[] = [0];
+  constructor(public pts: [number, number][]) {
+    for (let i = 1; i < pts.length; i++) this.cum.push(this.cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  }
+  get length() { return this.cum[this.cum.length - 1]; }
+  at(s: number, off = 0) {
+    s = clamp(s, 0, this.length);
+    let i = 1; while (i < this.cum.length - 1 && this.cum[i] < s) i++;
+    const [ax, az] = this.pts[i - 1], [bx, bz] = this.pts[i];
+    const l = this.cum[i] - this.cum[i - 1] || 1, t = (s - this.cum[i - 1]) / l;
+    const dx = (bx - ax) / l, dz = (bz - az) / l;
+    return { x: ax + (bx - ax) * t - dz * off, z: az + (bz - az) * t + dx * off, dx, dz };
+  }
+  project(x: number, z: number) {
+    let best = { d: 1e9, s: 0 };
+    for (let i = 1; i < this.pts.length; i++) {
+      const r = segDist(x, z, this.pts[i - 1][0], this.pts[i - 1][1], this.pts[i][0], this.pts[i][1]);
+      if (r.d < best.d) best = { d: r.d, s: this.cum[i - 1] + r.t * (this.cum[i] - this.cum[i - 1]) };
+    }
+    return best;
+  }
+}
+
+function busMesh() {
+  const L = 12, W = 2.55, H = 3.05;
+  const white = "#f3f4f2", blue = "#1f5fae", glass = "#1d2733", black = "#1a1a1c";
+  const parts: THREE.BufferGeometry[] = [];
+  const body = roundedBox(W, H - 0.45, L, 0.18); body.translate(0, 0.45 + (H - 0.45) / 2, 0); parts.push(paint(body, white));
+  const skirt = new THREE.BoxGeometry(W + 0.02, 0.55, L - 0.3); skirt.translate(0, 0.72, 0); parts.push(paint(skirt, blue));
+  const roof = new THREE.BoxGeometry(W - 0.5, 0.25, L * 0.55); roof.translate(0, H + 0.1, 0.6); parts.push(paint(roof, "#d9dcdf"));
+  for (const sx of [-1, 1]) {
+    const win = new THREE.BoxGeometry(0.04, 1.05, L - 2.6); win.translate(sx * (W / 2 + 0.005), 2.05, 0.55); parts.push(paint(win, glass));
+    const stripe = new THREE.BoxGeometry(0.03, 0.16, L - 0.6); stripe.translate(sx * (W / 2 + 0.01), 1.38, 0); parts.push(paint(stripe, blue));
+    for (const wz of [-L / 2 + 2.2, L / 2 - 2.4]) {
+      const wh = new THREE.CylinderGeometry(0.5, 0.5, 0.3, 14); wh.rotateZ(Math.PI / 2); wh.translate(sx * (W / 2 - 0.12), 0.5, wz); parts.push(paint(wh, black));
+      const hub = new THREE.CylinderGeometry(0.22, 0.22, 0.32, 10); hub.rotateZ(Math.PI / 2); hub.translate(sx * (W / 2 - 0.1), 0.5, wz); parts.push(paint(hub, "#9ea3a8"));
+    }
+  }
+  // windshield + door (door on the right side, front: the curb side for an eastbound stop)
+  const ws = new THREE.BoxGeometry(W - 0.3, 1.5, 0.05); ws.translate(0, 2.0, -L / 2 - 0.005); parts.push(paint(ws, glass));
+  const rear = new THREE.BoxGeometry(W - 0.6, 0.8, 0.05); rear.translate(0, 2.2, L / 2 + 0.005); parts.push(paint(rear, glass));
+  for (const sx of [-0.8, 0.8]) { const hl = new THREE.BoxGeometry(0.35, 0.18, 0.05); hl.translate(sx, 0.95, -L / 2 - 0.01); parts.push(paint(hl, "#fff6d0")); }
+  for (const sx of [-0.9, 0.9]) { const tl = new THREE.BoxGeometry(0.25, 0.3, 0.05); tl.translate(sx, 1.0, L / 2 + 0.01); parts.push(paint(tl, "#c0221d")); }
+  const mesh = new THREE.Mesh(merge(parts), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.05 }));
+  mesh.castShadow = true;
+  const g = new THREE.Group(); g.add(mesh);
+  // route sign (front + side) — route number only
+  const c = document.createElement("canvas"); c.width = 512; c.height = 96;
+  const x = c.getContext("2d")!; x.fillStyle = "#111"; x.fillRect(0, 0, 512, 96);
+  x.fillStyle = "#ffb52e"; x.font = "700 64px DM Sans, system-ui, sans-serif"; x.textBaseline = "middle";
+  x.fillText(ROUTE, 22, 50); x.font = "600 44px DM Sans, system-ui, sans-serif"; x.fillText("CAMPUS", 150, 50);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const sm = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
+  const front = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.36), sm); front.position.set(0, 2.88, -L / 2 - 0.03); front.rotation.y = Math.PI; g.add(front);
+  const side = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.3), sm); side.position.set(W / 2 + 0.03, 2.75, -L / 2 + 2.2); side.rotation.y = Math.PI / 2; g.add(side);
+  // door panels (slide open)
+  const doorM = new THREE.MeshStandardMaterial({ color: "#26303a", roughness: 0.3 });
+  const doors = [0, 1].map((i) => { const d = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.1, 0.55), doorM); d.position.set(W / 2 + 0.02, 1.5, -L / 2 + 1.15 + i * 0.56); g.add(d); return d; });
+  return { group: g, doors, length: L };
+}
+
+function carMesh(color: string) {
+  const parts = [
+    paint(roundedBox(1.8, 0.7, 4.3, 0.15).translate(0, 0.65, 0), color),
+    paint(roundedBox(1.6, 0.6, 2.3, 0.15).translate(0, 1.2, 0.2), color),
+    paint(new THREE.BoxGeometry(1.62, 0.42, 2.0).translate(0, 1.22, 0.2), "#1d2733"),
+  ];
+  for (const sx of [-0.85, 0.85]) for (const sz of [-1.35, 1.35]) parts.push(paint(new THREE.CylinderGeometry(0.33, 0.33, 0.24, 10).rotateZ(Math.PI / 2).translate(sx, 0.33, sz), "#151517"));
+  for (const sx of [-0.6, 0.6]) parts.push(paint(new THREE.BoxGeometry(0.3, 0.14, 0.05).translate(sx, 0.75, -2.16), "#fff6d0"), paint(new THREE.BoxGeometry(0.3, 0.14, 0.05).translate(sx, 0.78, 2.16), "#b51d18"));
+  const m = new THREE.Mesh(merge(parts), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.15 }));
+  m.castShadow = true;
+  return m;
+}
+
+function coffeeMesh() {
+  const cup = new THREE.CylinderGeometry(0.17, 0.12, 0.42, 16); cup.translate(0, 0.21, 0);
+  const sleeve = new THREE.CylinderGeometry(0.165, 0.14, 0.16, 16); sleeve.translate(0, 0.2, 0);
+  const lid = new THREE.CylinderGeometry(0.18, 0.18, 0.05, 16); lid.translate(0, 0.44, 0);
+  const m = new THREE.Mesh(merge([paint(cup, "#f5f2ea"), paint(sleeve.scale(1.04, 1, 1.04), "#8a5a35"), paint(lid, "#2b2b2b")]), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, emissive: "#3a2a10", emissiveIntensity: 0.25 }));
+  m.scale.setScalar(1.6);
+  return m;
+}
+
+const activity: Activity = {
+  key: "tcat_catch",
+  title: "TCAT Catch",
+  kicker: "COLLEGETOWN · COLLEGE AVENUE",
+  headline: "Can You Catch the Bus?",
+  dek: "Your bus leaves the Campus Road stop in 75 seconds and you're still at College & Dryden. Run up College Avenue, use the crosswalks, and maybe grab a coffee on the way.",
+  controls: [
+    { key: "A D / ← → / stick", does: "Steer (you run automatically)" },
+    { key: "S / ↓", does: "Stop and wait" },
+    { key: "Crosswalks", does: "Jaywalking costs 3 s — cars stop and honk" },
+  ],
+  venue: { marker: { x: -105, z: 580, label: "TCAT Catch" } },
+  units: "points",
+  higherIsBetter: true,
+  minDurationMs: 15000,
+  maxScore: 1000,
+
+  async start(ctx: ActivityContext): Promise<ActivityRun> {
+    const winter = isSnowy(ctx.look);
+    const stage: Stage = await makeStage(ctx, { x0: -320, z0: 120, x1: 100, z1: 720 }, { snow: winter, roads: true });
+    const roads: Road[] = await getRoads();
+    const { root } = stage;
+    const floor = (x: number, z: number, y = 99) => stage.floorAt(x, z, y);
+    const R = ctx.rand;
+    const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.3, 20000);
+
+    // ── the real street network around College Ave ──
+    const segs: Seg[] = [];
+    const collegePts: [number, number][][] = [];
+    const crossPts: [number, number][][] = [];
+    for (const r of roads) {
+      if (r.kind === "steps" || r.kind.startsWith("service") || (r.name ?? "").includes("Cascadilla") || r.kind === "unknown") continue;
+      if (!r.pts.some(([x, z]) => x > BOX.x0 - 5 && x < BOX.x1 + 5 && z > BOX.z0 - 5 && z < BOX.z1 + 5)) continue;
+      const foot = r.kind.startsWith("footway") || r.kind === "pedestrian" || r.kind === "path";
+      const college = r.name === "College Avenue" && !foot;
+      for (let i = 1; i < r.pts.length; i++) segs.push({ ax: r.pts[i - 1][0], az: r.pts[i - 1][1], bx: r.pts[i][0], bz: r.pts[i][1], hw: r.width / 2, foot, college });
+      if (college) collegePts.push(r.pts);
+      if (r.kind === "footway:crosswalk" || (r.kind === "footway" && r.pts.length <= 4 && Math.abs(r.pts[0][0] - r.pts[r.pts.length - 1][0]) > 20 && r.pts.every(([, z]) => z > 290 && z < 320))) crossPts.push(r.pts);
+    }
+    const footSegs = segs.filter((s) => s.foot), collegeSegs = segs.filter((s) => s.college);
+    const nearest = (x: number, z: number) => {
+      let best = { over: 1e9, px: x, pz: z, lim: 0 };
+      for (const s of segs) {
+        const r = segDist(x, z, s.ax, s.az, s.bx, s.bz), lim = s.hw + (s.foot ? 1.4 : 0.3);
+        if (r.d - lim < best.over) best = { over: r.d - lim, px: r.px, pz: r.pz, lim };
+      }
+      return best;
+    };
+    const onCollege = (x: number, z: number) => collegeSegs.some((s) => segDist(x, z, s.ax, s.az, s.bx, s.bz).d < s.hw - 0.7);
+    const onFoot = (x: number, z: number) => footSegs.some((s) => segDist(x, z, s.ax, s.az, s.bx, s.bz).d < s.hw + 0.5);
+    const jaywalking = (x: number, z: number) => onCollege(x, z) && !onFoot(x, z);
+
+    // crosswalk paint (zebra) + walk beacons
+    {
+      const parts: THREE.BufferGeometry[] = [];
+      for (const pts of crossPts) {
+        const [ax, az] = pts[0], [bx, bz] = pts[pts.length - 1];
+        const l = Math.hypot(bx - ax, bz - az), n = Math.floor(l / 1.1);
+        for (let i = 0; i < n; i++) {
+          const t0 = (i + 0.2) / n, t1 = (i + 0.75) / n;
+          const g = ribbon([[ax + (bx - ax) * t0, az + (bz - az) * t0], [ax + (bx - ax) * t1, az + (bz - az) * t1]], 3.0, (x, z) => floor(x, z) + 0.1, "#f4f1e8");
+          if (g) parts.push(g);
+        }
+      }
+      if (parts.length) root.add(new THREE.Mesh(merge(parts), new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })));
+    }
+
+    // ── player ──
+    const avatar = new Avatar({ hoodie: "#b31b1b", pants: "#3c4a63", skin: "#c68642", hat: winter ? 1 : 2, goose: winter, jersey: 0 } as ConstructorParameters<typeof Avatar>[0]);
+    root.add(avatar.root);
+    const pl = { x: START.x, z: START.z, y: floor(START.x, START.z), yaw: -Math.PI / 2, speed: 0, boost: 0, stun: 0, jay: false, done: false };
+
+    // ── pedestrians on the sidewalks ──
+    const walks = roads.filter((r) => r.kind === "footway:sidewalk" && r.name === "College Avenue" && r.pts.length > 2).map((r) => new Path(r.pts));
+    walks.push(...roads.filter((r) => r.kind === "footway" && r.name === "College Avenue").map((r) => new Path(r.pts)));
+    walks.push(...roads.filter((r) => r.kind === "footway:sidewalk" && r.name === null && r.pts.length > 10 && r.pts[0][1] < 400 && r.pts[0][1] > 390).map((r) => new Path(r.pts)));
+    const peds: { p: Ped; path: Path; s: number; dir: number; v: number; off: number; cool: number; x: number; z: number }[] = [];
+    for (let i = 0; i < 16 && walks.length; i++) {
+      const path = walks[i % walks.length];
+      const p = new Ped(R, { winter });
+      const s = R() * path.length;
+      peds.push({ p, path, s, dir: R() < 0.5 ? 1 : -1, v: 1.1 + R() * 0.5, off: (R() - 0.5) * 1.2, cool: 0, x: 0, z: 0 });
+      root.add(p.root);
+    }
+
+    // ── cars on College Ave ──
+    const collegeChain: [number, number][] = (() => {
+      // stitch the College Ave centreline from Dryden (z≈596) north to Campus Rd (z≈202)
+      const pts: [number, number][] = [];
+      const segsSorted = collegePts.filter((p) => p.some(([, z]) => z <= 600)).map((p) => (p[0][1] > p[p.length - 1][1] ? p : [...p].reverse()));
+      segsSorted.sort((a, b) => b[0][1] - a[0][1]);
+      for (const s of segsSorted) for (const q of s) if (q[1] <= 600 && (!pts.length || Math.hypot(q[0] - pts[pts.length - 1][0], q[1] - pts[pts.length - 1][1]) > 0.5)) pts.push(q);
+      return pts.length > 2 ? pts : [[-113, 596], [-115, 500], [-107, 450], [-117, 380], [-90, 202]];
+    })();
+    const avePath = new Path(collegeChain);
+    const carColors = ["#8a1c1c", "#d7d9dc", "#2c3e57", "#3d3f44", "#9aa7b0", "#6b4a2b", "#ececec", "#24406b"];
+    const cars = Array.from({ length: 6 }, (_, i) => {
+      const m = carMesh(carColors[i % carColors.length]); root.add(m);
+      return { m, s: (i / 6) * avePath.length + R() * 20, dir: i % 2 ? 1 : -1, v: 9, honk: 0 };
+    });
+
+    // ── coffee ──
+    const coffeeSpots: [number, number][] = [[-107.6, 548], [-121.3, 528], [-104.6, 432], [-121.5, 367], [-102.4, 290]];
+    const coffees = coffeeSpots.map(([x, z]) => { const m = coffeeMesh(); m.position.set(x, floor(x, z) + 0.6, z); root.add(m); return { m, x, z, taken: false }; });
+
+    // ── bus + stop ──
+    const busPath = new Path(BUS_PATH);
+    const stopS = busPath.project(STOP.x, STOP.z).s;
+    const bus = busMesh(); root.add(bus.group);
+    const DOOR_OFF = -bus.length / 2 + 1.4; // door position along the bus from its centre (front = -z local)
+    // stop sign + beacon
+    {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.8, 8), new THREE.MeshStandardMaterial({ color: "#3a3d42" }));
+      post.position.set(STOP.x, floor(STOP.x, STOP.z) + 1.4, STOP.z); root.add(post);
+      const c = document.createElement("canvas"); c.width = 128; c.height = 160;
+      const g = c.getContext("2d")!; g.fillStyle = "#1f5fae"; g.fillRect(0, 0, 128, 160); g.fillStyle = "#fff"; g.font = "700 30px DM Sans, system-ui"; g.textAlign = "center";
+      g.fillText("BUS", 64, 50); g.font = "800 64px DM Sans, system-ui"; g.fillText(ROUTE, 64, 124);
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.75), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, toneMapped: false }));
+      sign.position.set(STOP.x, floor(STOP.x, STOP.z) + 2.5, STOP.z + 0.05); sign.rotation.y = Math.PI / 2 - 0.4; root.add(sign);
+    }
+    const beacon = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 40, 20, 1, true), new THREE.MeshBasicMaterial({ color: "#4aa0ff", transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+    beacon.position.set(STOP.x, floor(STOP.x, STOP.z) + 20, STOP.z); root.add(beacon);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(2.4, 2.9, 40), new THREE.MeshBasicMaterial({ color: "#4aa0ff", transparent: true, opacity: 0.7, toneMapped: false, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2; ring.position.set(STOP.x, floor(STOP.x, STOP.z) + 0.12, STOP.z); root.add(ring);
+
+    // bus timeline (effective time te = t + penalties)
+    const ARRIVE = T_LEAVE - 16, APPROACH = 11; // drives in over 11 s, waits, leaves at T_LEAVE
+    const busState = (te: number) => {
+      if (te < ARRIVE - APPROACH) return { s: -1, doors: 0, moving: false };
+      if (te < ARRIVE) { const u = (te - (ARRIVE - APPROACH)) / APPROACH, e = 1 - (1 - u) * (1 - u); return { s: stopS - 95 * (1 - e), doors: 0, moving: true }; }
+      if (te < T_LEAVE) return { s: stopS, doors: clamp((te - ARRIVE) / 0.8, 0, 1) * clamp((T_LEAVE - te) / 0.6, 0, 1), moving: false };
+      const u = te - T_LEAVE; return { s: stopS + 0.9 * u * u + 1.5 * u, doors: 0, moving: true };
+    };
+
+    // ── HUD ──
+    const ui = hudRoot(ctx.hud);
+    const clockCard = el("div", "og-card og-tl", ui, `<div class="og-kick">Route ${ROUTE} departs in</div><div class="og-big">1:15</div><div class="og-kick" style="margin-top:3px">Campus @ College</div>`);
+    const clockBig = clockCard.querySelector(".og-big") as HTMLElement;
+    const navCard = el("div", "og-card og-tr", ui, `<div class="og-kick">Bus stop</div><div class="og-mid"><span class="og-arrow" style="display:inline-block;transition:transform .1s">↑</span> <b style="font-weight:400">390 m</b></div><div class="og-kick og-state" style="margin-top:3px">&nbsp;</div>`);
+    const arrow = navCard.querySelector(".og-arrow") as HTMLElement, distEl = navCard.querySelector("b") as HTMLElement, stateEl = navCard.querySelector(".og-state") as HTMLElement;
+    const flash = el("div", "og-flash", ui);
+    const hint = el("div", "og-hint", ui, "Cross College Ave at a crosswalk — jaywalking costs 3 s");
+    setTimeout(() => (hint.style.opacity = "0"), 5000);
+    const banner = el("div", "og-banner", ui, ""); banner.style.transition = "opacity .4s";
+
+    let t = 0, penalty = 0, jayCount = 0, coffeeCount = 0, bumps = 0, endT = -1, lastTick = -1, arrivedSaid = false, doorsSaid = false;
+    const camPos = new THREE.Vector3(pl.x, pl.y + 4, pl.z + 8), camLook = new THREE.Vector3(pl.x, pl.y + 1, pl.z - 8);
+    camera.position.copy(camPos); camera.lookAt(camLook);
+    let finished = false;
+    const end = (caught: boolean) => {
+      if (finished) return; finished = true;
+      const te = t + penalty, margin = T_LEAVE - te;
+      const score = caught ? Math.min(1000, Math.max(50, Math.round(250 + margin * 45))) : 0;
+      setTimeout(() => ctx.finish({
+        score, passed: caught,
+        display: caught ? `Caught it with ${margin.toFixed(1)} s to spare` : "Missed the bus",
+        stats: [["Run time", fmtTime(t)], ["Coffee", `${coffeeCount} cup${coffeeCount === 1 ? "" : "s"}`], ["Jaywalking", jayCount ? `${jayCount}× (+${jayCount * 3} s)` : "Never"]],
+      }), caught ? 1800 : 1200);
+    };
+
+    const run: ActivityRun & Bot = {
+      scene: stage.scene, camera,
+      update(dt) {
+        dt = Math.min(dt, 0.05);
+        t += dt;
+        const te = t + penalty;
+        const inp = ctx.input;
+        const bs = busState(te);
+
+        // ── player ──
+        if (!pl.done) {
+          const steer = clamp(inp.stick.x, -1, 1);
+          const stop = inp.stick.y < -0.4;
+          pl.yaw += steer * 2.5 * dt;
+          if (pl.stun > 0) pl.stun -= dt;
+          if (pl.boost > 0) pl.boost -= dt;
+          const target = pl.stun > 0 ? 1.2 : stop ? 0 : pl.boost > 0 ? 8.4 : 5.7;
+          pl.speed = damp(pl.speed, target, pl.boost > 0 ? 3 : 5, dt);
+          const ox = pl.x, oz = pl.z;
+          pl.x += Math.cos(pl.yaw) * pl.speed * dt; pl.z += Math.sin(pl.yaw) * pl.speed * dt;
+          // stay on the real streets / sidewalks
+          const n = nearest(pl.x, pl.z);
+          if (n.over > 0) {
+            const dx = pl.x - n.px, dz = pl.z - n.pz, d = Math.hypot(dx, dz) || 1;
+            pl.x = n.px + (dx / d) * n.lim; pl.z = n.pz + (dz / d) * n.lim;
+          }
+          pl.x = clamp(pl.x, BOX.x0, BOX.x1); pl.z = clamp(pl.z, BOX.z0, BOX.z1);
+          // jaywalking
+          const jay = jaywalking(pl.x, pl.z);
+          if (jay && !pl.jay) {
+            jayCount++; penalty += 3;
+            pop(ui, "Jaywalking!", "+3 s · use the crosswalk", "bad"); horn("car"); ctx.sfx("whistle");
+            flash.style.opacity = "1"; setTimeout(() => (flash.style.opacity = "0"), 200);
+          }
+          pl.jay = jay;
+          pl.y = floor(pl.x, pl.z, pl.y + 1.5);
+          void ox; void oz;
+          // coffee
+          for (const c of coffees) if (!c.taken && Math.hypot(pl.x - c.x, pl.z - c.z) < 1.5) {
+            c.taken = true; c.m.visible = false; coffeeCount++; pl.boost = 5;
+            pop(ui, "Coffee!", "Speed boost · 5 s", "gold"); ctx.sfx("good");
+          }
+          // boarding
+          if (bs.doors > 0.5) {
+            const b = busPath.at(bs.s + DOOR_OFF * -1, 1.8);
+            const dx = b.x + b.dz * 1.6, dz = b.z - b.dx * 1.6;
+            void dx; void dz;
+            if (Math.hypot(pl.x - STOP.x, pl.z - STOP.z) < 3.4) {
+              pl.done = true; endT = t;
+              const margin = T_LEAVE - te;
+              banner.innerHTML = `Caught it!<small>${margin.toFixed(1)} s to spare</small>`; banner.style.opacity = "1";
+              ctx.sfx("cheer"); ctx.sfx("chime:84"); end(true);
+            }
+          }
+          if (te > T_LEAVE && !pl.done) {
+            pl.done = true; endT = t;
+            banner.innerHTML = `Missed it<small>The ${ROUTE} pulls away without you</small>`; banner.style.opacity = "1";
+            ctx.sfx("bad"); end(false);
+          }
+        } else {
+          pl.speed = damp(pl.speed, 0, 4, dt);
+          // walk to the door if caught
+          if (endT >= 0 && bs.doors > 0 && t - endT < 1.6) {
+            const b = busPath.at(stopS - DOOR_OFF, 0);
+            const dx = b.x - b.dz * -1.6 - pl.x, dz = b.z + b.dx * -1.6 - pl.z;
+            void dx; void dz;
+          }
+        }
+
+        // ── pedestrians ──
+        for (const q of peds) {
+          q.s += q.dir * q.v * dt;
+          if (q.s < 0 || q.s > q.path.length) { q.dir = -q.dir; q.s = clamp(q.s, 0, q.path.length); }
+          const a = q.path.at(q.s, q.off);
+          q.x = a.x; q.z = a.z;
+          q.p.root.position.set(a.x, floor(a.x, a.z), a.z);
+          q.p.root.rotation.y = Math.atan2(-a.dx * q.dir, -a.dz * q.dir);
+          q.p.tick(dt, q.v);
+          q.cool -= dt;
+          const d = Math.hypot(pl.x - a.x, pl.z - a.z);
+          if (d < 0.85 && q.cool <= 0 && !pl.done) {
+            q.cool = 2.5; q.p.bump = 0.6; pl.stun = 0.5; pl.speed = 0.5; bumps++;
+            pl.x += (pl.x - a.x) / (d || 1) * 0.5; pl.z += (pl.z - a.z) / (d || 1) * 0.5;
+            pop(ui, ["Sorry!", "Oof!", "Watch it!", "My bad!"][Math.floor(R() * 4)], "Bumped a pedestrian", "bad"); ctx.sfx("bad");
+          }
+        }
+
+        // ── cars (stop for anyone in front; never hit) ──
+        for (const c of cars) {
+          const a = avePath.at(c.s, c.dir > 0 ? -2.3 : 2.3);
+          const fx = a.dx * c.dir, fz = a.dz * c.dir;
+          const rx = pl.x - a.x, rz = pl.z - a.z, ahead = rx * fx + rz * fz, side = Math.abs(-rx * fz + rz * fx);
+          const blocked = ahead > 0 && ahead < 11 && side < 1.8;
+          c.v = damp(c.v, blocked ? 0 : 9, blocked ? 6 : 1.2, dt);
+          if (blocked && c.honk <= 0 && pl.jay) { c.honk = 3; horn("car"); }
+          c.honk -= dt;
+          c.s += c.dir * c.v * dt;
+          if (c.s > avePath.length + 30) c.s = -30; if (c.s < -30) c.s = avePath.length + 30;
+          const p = avePath.at(c.s, c.dir > 0 ? -2.3 : 2.3);
+          c.m.position.set(p.x, floor(p.x, p.z, 0), p.z);
+          c.m.rotation.y = Math.atan2(-fx, -fz);
+          c.m.visible = c.s > 0 && c.s < avePath.length;
+          // solid
+          const cx = pl.x - p.x, cz = pl.z - p.z, along = cx * fx + cz * fz, lat = -cx * fz + cz * fx;
+          if (c.m.visible && Math.abs(along) < 2.5 && Math.abs(lat) < 1.3) { const push = 1.3 - Math.abs(lat); pl.x += -fz * Math.sign(lat || 1) * push; pl.z += fx * Math.sign(lat || 1) * push; }
+        }
+
+        // ── bus ──
+        bus.group.visible = bs.s >= 0;
+        if (bs.s >= 0) {
+          const a = busPath.at(bs.s, 1.9);
+          bus.group.position.set(a.x, floor(a.x, a.z, 0), a.z);
+          bus.group.rotation.y = Math.atan2(-a.dx, -a.dz);
+          bus.doors[0].position.z = -bus.length / 2 + 1.15 - bs.doors * 0.5;
+          bus.doors[1].position.z = -bus.length / 2 + 1.71 + bs.doors * 0.5;
+          if (bs.doors > 0.1 && !doorsSaid) { doorsSaid = true; horn("air"); if (!pl.done) pop(ui, "Doors open!", `Route ${ROUTE} is boarding`, "gold"); }
+        }
+        if (te > ARRIVE - APPROACH && !arrivedSaid) { arrivedSaid = true; horn("bus"); if (!pl.done) pop(ui, "Here it comes", `The ${ROUTE} is pulling in`, ""); }
+
+        // ── avatar ──
+        avatar.root.position.set(pl.x, pl.y, pl.z);
+        avatar.root.rotation.y = -pl.yaw - Math.PI / 2;
+        avatar.anim = pl.speed > 4 ? 2 : pl.speed > 0.4 ? 1 : 0;
+        avatar.emote = pl.done && endT >= 0 && T_LEAVE - (endT + penalty) > 0 ? "cheer" : "";
+        avatar.tick(dt, pl.speed);
+
+        // coffee spin
+        for (const c of coffees) if (!c.taken) { c.m.rotation.y += dt * 2; c.m.position.y = floor(c.x, c.z) + 0.55 + Math.sin(t * 3 + c.x) * 0.12; }
+        (ring.material as THREE.MeshBasicMaterial).opacity = 0.45 + 0.3 * Math.sin(t * 5);
+
+        // ── HUD ──
+        const left = Math.max(0, T_LEAVE - te);
+        clockBig.textContent = fmtTime(left).replace(/\.\d$/, "") + (left < 10 ? `.${Math.floor((left * 10) % 10)}` : "");
+        clockBig.classList.toggle("og-red", left < 15);
+        const s = Math.ceil(left);
+        if (!pl.done && left < 10 && left > 0 && s !== lastTick) { lastTick = s; ctx.sfx("tick"); }
+        const dx = STOP.x - pl.x, dz = STOP.z - pl.z;
+        distEl.textContent = `${Math.round(Math.hypot(dx, dz))} m`;
+        const rel = wrapAngle(Math.atan2(dz, dx) - pl.yaw);
+        arrow.style.transform = `rotate(${(rel * 180) / Math.PI}deg)`;
+        stateEl.innerHTML = pl.boost > 0 ? "☕ boosted" : pl.jay ? "<span class='og-red'>in the road!</span>" : bs.s < 0 ? "bus on its way" : bs.moving && te < T_LEAVE ? "bus arriving" : bs.doors > 0 ? "<b>boarding now</b>" : "departed";
+
+        // ── camera ──
+        const fx = Math.cos(pl.yaw), fz = Math.sin(pl.yaw);
+        let cx = pl.x - fx * 6.5, cz = pl.z - fz * 6.5, cy = pl.y + 3.2;
+        if (pl.done && endT >= 0) {
+          // pull back to show the bus
+          const k = clamp((t - endT) / 1.5, 0, 1);
+          cx = damp(cx, pl.x - fx * 12 + fz * 6, 1, k * 3); cz = damp(cz, pl.z - fz * 12 - fx * 6, 1, k * 3); cy += k * 4;
+        }
+        cy = Math.max(cy, floor(cx, cz, cy) + 1.5);
+        camPos.set(cx, cy, cz);
+        camera.position.x = damp(camera.position.x, camPos.x, 6, dt);
+        camera.position.y = damp(camera.position.y, camPos.y, 5, dt);
+        camera.position.z = damp(camera.position.z, camPos.z, 6, dt);
+        camLook.set(pl.x + fx * 7, pl.y + 1.4, pl.z + fz * 7);
+        camera.lookAt(camLook);
+        stage.follow(pl.x, pl.y, pl.z);
+      },
+      dispose() { for (const q of peds) q.p.dispose(); stage.dispose(); },
+      __bot(input) {
+        const st = (run as any).__bs ?? ((run as any).__bs = { i: 0 });
+        const WP: [number, number][] = [[-106.5, 570], [-107.5, 540], [-108.2, 510], [-106, 488], [-103, 471], [-106.5, 432], [-109, 408], [-111, 397], [-122.5, 391.5], [-124.6, 377], [-120.5, 347], [-109.6, 318.5], [-103, 290], [-100.4, 251], [-99.2, 212], [-104, 203.6], [STOP.x, STOP.z]];
+        let [wx, wz] = WP[Math.min(st.i, WP.length - 1)];
+        if (Math.hypot(wx - pl.x, wz - pl.z) < 2.5 && st.i < WP.length - 1) st.i++;
+        for (const q of peds) { const ax = q.x - pl.x, az = q.z - pl.z, fwd = ax * Math.cos(pl.yaw) + az * Math.sin(pl.yaw), lat = -ax * Math.sin(pl.yaw) + az * Math.cos(pl.yaw); if (fwd > 0 && fwd < 4 && Math.abs(lat) < 1) { wx += -Math.sin(pl.yaw) * (lat > 0 ? -1.5 : 1.5); wz += Math.cos(pl.yaw) * (lat > 0 ? -1.5 : 1.5); } }
+        input.stick.x = clamp(wrapAngle(Math.atan2(wz - pl.z, wx - pl.x) - pl.yaw) * 3, -1, 1);
+        input.stick.y = 0;
+      },
+    };
+    (run as any).__pl = pl;
+    return run;
+  },
+};
+
+export default activity;
