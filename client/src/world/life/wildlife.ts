@@ -16,6 +16,21 @@ const enum QS { Off, Forage, Dash, Climb, Down }
 class Squirrel { s = QS.Off; x = 0; z = 0; y = 0; yaw = 0; t = 0; tree = -1; tx = 0; tz = 0; h = 0; ph = 0; tail = 0; flee = false; }
 
 export class Wildlife {
+
+  /** Geese are solid (small circles); squirrels are too small to matter. */
+  pushOut(pos: { x: number; z: number }, r: number): boolean {
+    let moved = false; const R = r + 0.25;
+    for (const f of this.flocks) {
+      if (!f.on) continue;
+      for (const g of f.geese) {
+        const dx = pos.x - g.x, dz = pos.z - g.z, d2 = dx * dx + dz * dz;
+        if (d2 >= R * R) continue;
+        const d = Math.sqrt(d2) || 1e-4, k = (R - d) / d;
+        pos.x += (d2 ? dx : 1) * k; pos.z += (d2 ? dz : 0) * k; moved = true;
+      }
+    }
+    return moved;
+  }
   readonly geese: THREE.InstancedMesh;
   readonly squirrels: THREE.InstancedMesh;
   private flocks: Flock[] = [];

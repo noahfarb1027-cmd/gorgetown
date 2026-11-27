@@ -267,7 +267,16 @@ export function setupExtras(h: ExtrasHost) {
       trivia.update(dt); // before the indoor early return: trivia happens inside Willard Straight
       dragon.update(dt); // also before it: parade timing + toasts keep running while you're indoors
       life?.setVisible(!h.isInside());
-      if (!h.isInside()) life?.update(dt);
+      if (!h.isInside()) {
+        life?.update(dt);
+        // solid crowd: students, cars/buses, geese and other players push you out (then re-check walls so you can't be shoved into one)
+        const P0 = h.player.pos; let shoved = life?.pushOut(P0, 0.32) ?? false;
+        for (const r of h.net.remotes.values()) {
+          const q = r.avatar.root.position, dx = P0.x - q.x, dz = P0.z - q.z, d2 = dx * dx + dz * dz, R = 0.62;
+          if (d2 < R * R && Math.abs(P0.y - q.y) < 1.6) { const d = Math.sqrt(d2) || 1e-4, k = (R - d) / d; P0.x += (d2 ? dx : 1) * k; P0.z += (d2 ? dz : 0) * k; shoved = true; }
+        }
+        if (shoved) h.world.collide(P0, 0.32);
+      }
       if (h.isInside()) {
         const fac = h.insideFac();
         if (fac && fac !== lastFac) { lastFac = fac; const r = progress.report({ enter: fac }); for (const d of r.done) { h.hud.toast(`✓ ${d.step.text} · +${d.step.reward} Bux`, 4500); if (!h.online()) h.hud.setBux(creditPreview(d.step.reward, "mission")); } if (r.rankUp) rankUp(r.rankUp); }

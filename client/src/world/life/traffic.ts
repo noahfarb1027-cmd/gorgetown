@@ -32,6 +32,26 @@ const LOOPS = [
 ];
 
 export class Traffic {
+
+  /** Push a circle (the player) out of every active vehicle's footprint (oriented box). Returns true if it moved. */
+  pushOut(pos: { x: number; z: number }, r: number): boolean {
+    let moved = false;
+    for (const v of this.V) {
+      if (!v.on) continue;
+      const hw = (v.bus ? 1.3 : 0.92 * v.sx) + r, hl = (v.bus ? 6.0 : 2.18 * v.sz) + r;
+      const dx = pos.x - v.x, dz = pos.z - v.z;
+      if (dx * dx + dz * dz > (hl + 1) * (hl + 1)) continue;
+      const c = Math.cos(v.yaw), s = Math.sin(v.yaw);
+      // local frame: forward (sin yaw, cos yaw), right (cos yaw, -sin yaw)
+      const lf = dx * s + dz * c, lr = dx * c - dz * s;
+      if (Math.abs(lf) >= hl || Math.abs(lr) >= hw) continue;
+      const pf = hl - Math.abs(lf), pr = hw - Math.abs(lr);
+      let nf = lf, nr = lr;
+      if (pr < pf) nr = Math.sign(lr || 1) * hw; else nf = Math.sign(lf || 1) * hl;
+      pos.x = v.x + nf * s + nr * c; pos.z = v.z + nf * c - nr * s; moved = true;
+    }
+    return moved;
+  }
   readonly cars: THREE.InstancedMesh;
   readonly buses: THREE.InstancedMesh;
   readonly night = { value: 0 };

@@ -42,6 +42,19 @@ export interface PedCtx {
 }
 
 export class Pedestrians {
+
+  /** Push a circle (the player) out of nearby students (r 0.3); seated students count too. */
+  pushOut(pos: { x: number; z: number }, r: number): boolean {
+    let moved = false; const R = r + 0.3;
+    for (const p of this.peds) {
+      if (p.m === M.Off) continue;
+      const dx = pos.x - p.x, dz = pos.z - p.z, d2 = dx * dx + dz * dz;
+      if (d2 >= R * R) continue;
+      const d = Math.sqrt(d2) || 1e-4, k = (R - d) / d;
+      pos.x += (d2 ? dx : 1) * k; pos.z += (d2 ? dz : 0) * k; moved = true;
+    }
+    return moved;
+  }
   readonly near: THREE.InstancedMesh;
   readonly far: THREE.InstancedMesh;
   readonly peds: Ped[] = [];

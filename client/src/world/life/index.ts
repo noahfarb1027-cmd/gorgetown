@@ -101,6 +101,15 @@ export class CampusLife {
   private last: Record<string, number> = {};
 
   /** Debug / budget numbers. */
+  /** Solid life: push the player out of students, cars/buses and geese. Call after the player moves. */
+  pushOut(pos: { x: number; z: number }, r = 0.32): boolean {
+    let m = false;
+    if (this.traffic?.pushOut(pos, r)) m = true;
+    if (this.peds?.pushOut(pos, r)) m = true;
+    if (this.wild?.pushOut(pos, r)) m = true;
+    return m;
+  }
+
   stats() {
     const p = this.peds, avg = this.msN ? this.msAcc / this.msN : 0;
     const tri = (m: THREE.InstancedMesh) => ((m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3) * m.count;
