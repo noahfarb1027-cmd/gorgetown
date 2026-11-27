@@ -1,5 +1,6 @@
 /** Reusable architectural parts: classical columns, steps, pediments. All emit in the MeshBuilder's current frame. */
 import type { MeshBuilder } from "../builder";
+import type { RGB } from "../util";
 
 export type Order = "doric" | "ionic" | "corinthian" | "tuscan";
 
@@ -42,7 +43,7 @@ export function steps(mb: MeshBuilder, bk: string, u0: number, u1: number, top: 
 }
 
 /** Triangular pediment front between (u0,u1) at base v with given rise, at depth d; tympanum recessed. */
-export function pediment(mb: MeshBuilder, bk: string, u0: number, u1: number, v: number, rise: number, dBack: number, dFront: number, roofBk?: string) {
+export function pediment(mb: MeshBuilder, bk: string, u0: number, u1: number, v: number, rise: number, dBack: number, dFront: number, roofBk?: string, roofC?: RGB) {
   const b = mb.bucket(bk), um = (u0 + u1) / 2, e = 0.16;
   // tympanum (recessed)
   mb.t3(b, u0, v, dFront - 0.12, u1, v, dFront - 0.12, um, v + rise, dFront - 0.12);
@@ -60,7 +61,10 @@ export function pediment(mb: MeshBuilder, bk: string, u0: number, u1: number, v:
     else mb.q(b, pB[0], pB[1], dFront - 0.12, pA[0], pA[1], dFront - 0.12, pA[0], pA[1], dFront + e, pB[0], pB[1], dFront + e);
     // roof slope on top
     const rb = mb.bucket(roofBk ?? bk);
+    const sr = mb.cr, sg2 = mb.cg, sb = mb.cb;
+    if (roofC) mb.color(roofC);
     if (sg < 0) mb.q(rb, pD[0], pD[1], dFront + e, pC[0], pC[1], dFront + e, pC[0], pC[1], dBack, pD[0], pD[1], dBack);
     else mb.q(rb, pC[0], pC[1], dFront + e, pD[0], pD[1], dFront + e, pD[0], pD[1], dBack, pC[0], pC[1], dBack);
+    mb.cr = sr; mb.cg = sg2; mb.cb = sb;
   }
 }

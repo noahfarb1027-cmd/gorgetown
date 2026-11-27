@@ -49,7 +49,7 @@ export function createInteriors(opts: { renderer: THREE.WebGLRenderer; quality: 
     async enter(rec, style, facts, room) {
       await new Promise((r) => setTimeout(r, 0)); // let the host paint a transition before the bake
       const c = ctx(rec, style, facts), b = BESPOKE[fac(rec)];
-      if (b) return (b.rooms[room ?? b.first] ?? b.rooms[b.first])(c);
+      if (b) { const [rid, variant] = (room ?? b.first).split(":"); c.variant = variant; return (b.rooms[rid] ?? b.rooms[b.first])(c); }
       return buildGeneric(c, room);
     },
   };

@@ -1,5 +1,8 @@
 import * as THREE from "three";
-import type { Campus } from "./world/campus";
+import type { Space } from "./world/types";
+
+/** What the player walks in: the outdoor world or an interior. */
+export interface WalkSpace extends Space { clipCamera?(head: THREE.Vector3, cam: THREE.Vector3): void }
 import { Avatar } from "./avatar";
 
 const WALK = 4.2, RUN = 8.0, JUMP = 6.5, GRAV = 20;
@@ -92,12 +95,14 @@ export class Player {
   frozen = false;
   private camPos = new THREE.Vector3();
 
-  constructor(private campus: Campus, private input: Input, private camera: THREE.PerspectiveCamera, avatar: Avatar) {
+  space: WalkSpace;
+  constructor(space: WalkSpace, private input: Input, private camera: THREE.PerspectiveCamera, avatar: Avatar) {
     this.avatar = avatar;
+    this.space = space;
   }
 
-  spawn(x: number, z: number) {
-    this.pos.set(x, this.campus.floorAt(x, z, 1e4), z);
+  spawn(x: number, z: number, y?: number) {
+    this.pos.set(x, this.space.floorAt(x, z, y ?? 1e4), z);
     this.camPos.set(x, this.pos.y + 4, z + 8);
   }
 
@@ -120,8 +125,8 @@ export class Player {
     this.vel.y -= GRAV * dt;
 
     this.pos.addScaledVector(this.vel, dt);
-    this.campus.collide(this.pos);
-    const floor = this.campus.floorAt(this.pos.x, this.pos.z, this.pos.y);
+    this.space.collide(this.pos, 0.45);
+    const floor = this.space.floorAt(this.pos.x, this.pos.z, this.pos.y);
     if (this.pos.y <= floor) { this.pos.y = floor; this.vel.y = 0; this.grounded = true; }
     else if (this.pos.y - floor > 0.25) this.grounded = false;
     if (this.grounded && this.pos.y - floor < 0.25) this.pos.y = floor; // stick to slopes
@@ -145,8 +150,9 @@ export class Player {
       this.pos.y + 1.6 + Math.sin(p) * d,
       this.pos.z + Math.cos(yaw) * Math.cos(p) * d,
     );
-    const ground = this.campus.terrain.heightAt(want.x, want.z) + 0.6;
-    if (want.y < ground) want.y = ground;
+    const head = new THREE.Vector3(this.pos.x, this.pos.y + 1.6, this.pos.z);
+    if (this.space.clipCamera) this.space.clipCamera(head, want);
+    else { const g = this.space.floorAt(want.x, want.z, want.y) + 0.4; if (want.y < g) want.y = g; }
     this.camPos.lerp(want, Math.min(1, dt * 10));
     this.camera.position.copy(this.camPos);
     this.camera.lookAt(this.pos.x, this.pos.y + 1.5, this.pos.z);

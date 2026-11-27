@@ -252,8 +252,8 @@ export function seasonLook(prof: Profile, variantEvergreen: boolean, season: num
         out.mix = 0.35;
         out.density = 0.8 + 0.2 * a;
       } else {
-        setHex(prof.spring, jh, js, jl * 0.6, out.leafA, 0);
-        setHex(prof.spring, jh - 0.03, js + 0.1, jl * 0.6 + 0.12, out.leafB, 0);
+        setHex(prof.spring, jh, js + 0.1, jl * 0.6 - 0.24, out.leafA, 0);
+        setHex(prof.spring, jh - 0.03, js + 0.2, jl * 0.6 - 0.1, out.leafB, 0);
         out.mix = 0.4;
         // oaks, locusts and walnuts leaf out late
         out.density = 0.45 + 0.4 * d - (prof.cling > 0.2 ? 0.2 : 0);

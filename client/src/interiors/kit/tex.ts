@@ -6,7 +6,7 @@ type G = CanvasRenderingContext2D;
 type Painter = (g: G, w: number, h: number, r: () => number) => void;
 
 function shade(hexc: string, k: number, warm = 0): string {
-  const c = new THREE.Color(hexc); const f = (v: number, s: number) => Math.max(0, Math.min(255, Math.round(v * 255 * k + s)));
+  const c = new THREE.Color(hexc).convertLinearToSRGB(); const f = (v: number, s: number) => Math.max(0, Math.min(255, Math.round(v * 255 * k + s)));
   return `rgb(${f(c.r, warm)},${f(c.g, 0)},${f(c.b, -warm)})`;
 }
 /** Low-frequency mottling so big surfaces are not dead flat. */

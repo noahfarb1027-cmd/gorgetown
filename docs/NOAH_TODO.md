@@ -51,3 +51,13 @@ Open https://gorgetown.vercel.app on your phone. Tell me: does it load in under 
 - Pick 3–5 captains, each able to bring in about 10 players.
 - Ten large org GroupMes (who's the contact for each?), RAs for hall chats, a Cornell Daily Sun tip, Slope Media.
 - Plan a launch-night "first 100 players" event, plus your reel.
+
+## 11. Quick phone photos (fills gaps in Cornell's own photo set)
+One clear daytime photo of each, from the main approach, whole building in frame. Drop them in the shared folder.
+- [ ] Dairy Bar / Stocking Hall entrance (students will notice if it's wrong)
+- [ ] Chi Psi (University Ave)
+- [ ] Milstein Hall (the cantilever over University Ave)
+- [ ] Clark Hall
+- [ ] Lincoln Hall, Arts Quad side
+- [ ] Johnson Museum, from the Arts Quad side
+- [ ] Hasbrouck apartments (any one)

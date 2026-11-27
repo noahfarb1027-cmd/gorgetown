@@ -76,7 +76,7 @@ class Ctx:
                     self.fac[fn[:-5]] = json.load(open(os.path.join(fd, fn)))
                 except Exception:  # noqa
                     pass
-        self.fac_area = {}
+        self.dem = L.DemStore()
 
 
 CTX = None
@@ -335,6 +335,65 @@ def grid_edges(lab):
     return A, B, n0, n1, ca, cb
 
 
+def snap_runs(lab, crease_v, maxdev):
+    """Straighten height-step boundaries that run along the raster columns: every run of vertical cell edges between
+    the same two labels that stays within +-maxdev cells of its median column is moved onto that column."""
+    diff = lab[:, :-1] != lab[:, 1:]
+    if crease_v is not None:
+        diff &= ~crease_v
+    r, c = np.nonzero(diff)
+    if not len(r):
+        return
+    X, Y = lab[r, c], lab[r, c + 1]
+    open_, done = {}, []
+    for i in range(len(r)):
+        k = (int(X[i]), int(Y[i]))
+        lst = open_.setdefault(k, [])
+        best = None
+        for ch in lst:
+            if ch[0] == r[i] - 1 and abs(ch[1] - c[i]) <= 2 and (best is None or abs(ch[1] - c[i]) < abs(best[1] - c[i])):
+                best = ch
+        if best is None:
+            best = [r[i], c[i], []]
+            lst.append(best)
+            if len(lst) > 6:
+                keep = [ch for ch in lst if ch[0] >= r[i] - 1]
+                done += [ch for ch in lst if ch[0] < r[i] - 1]
+                lst[:] = keep
+        best[0], best[1] = r[i], c[i]
+        best[2].append(i)
+    for lst in open_.values():
+        done += lst
+    for ch in done:
+        ii = ch[2]
+        if len(ii) < 3:
+            continue
+        cs = c[ii]
+        cstar = int(round(float(np.median(cs))))
+        if np.abs(cs - cstar).max() > maxdev:
+            continue
+        x, y = X[ii[0]], Y[ii[0]]
+        for rr, cc in zip(r[ii], cs):
+            if cc < cstar:
+                seg = lab[rr, cc + 1:cstar + 1]
+                seg[seg == y] = x
+            elif cc > cstar:
+                seg = lab[rr, cstar + 1:cc + 1]
+                seg[seg == x] = y
+
+
+def crease_masks(fr, planes, lab):
+    A, B, n0, n1, ca, cb = grid_edges(lab)
+    cv = np.zeros((lab.shape[0], lab.shape[1] - 1), bool)
+    chh = np.zeros((lab.shape[0] - 1, lab.shape[1]), bool)
+    if len(A):
+        crease, _, _ = classify_edges(fr, planes, A, B, n0, n1)
+        nv = int((lab[:, :-1] != lab[:, 1:]).sum())
+        cv[ca[:nv, 0], ca[:nv, 1]] = crease[:nv]
+        chh[ca[nv:, 0], ca[nv:, 1]] = crease[nv:]
+    return cv, chh
+
+
 def classify_edges(fr, planes, A, B, n0, n1):
     """-> crease mask, midpoints local (x, n)"""
     PA = planes[A]
@@ -386,6 +445,16 @@ def roof_partition(poly, fr, lab, planes, inside):
             cond = (za < zb) if ridge else (za > zb)
             Lw[sel] = np.where(cond, a, b)[sel]
         lab = fill_nearest(drop_small(lab, 4))
+    # ── straighten height steps along the building axes
+    md = max(1, int(round(1.0 / cell)))
+    for _ in range(2):
+        cv, _h = crease_masks(fr, planes, lab)
+        snap_runs(lab, cv, md)
+        _v, chh = crease_masks(fr, planes, lab)
+        lt = np.ascontiguousarray(lab.T)
+        snap_runs(lt, np.ascontiguousarray(chh.T), md)
+        lab = np.ascontiguousarray(lt.T)
+    lab = fill_nearest(drop_small(lab, 4))
     # ── linework
     A, B, n0, n1, ca, cb = grid_edges(lab)
     lines = [poly.boundary]
@@ -479,7 +548,7 @@ def roof_partition(poly, fr, lab, planes, inside):
     # absorb slivers into the neighbour with the longest shared boundary
     amin = max(1.0, 3 * cell * cell)
     if len(parts) > 1:
-        small = [i for i, (_, g) in enumerate(parts) if g.area < amin or g.area / max(g.length, 1e-6) < 0.12]
+        small = [i for i, (_, g) in enumerate(parts) if g.area < amin or g.area / max(g.length, 1e-6) < 0.2]
         if small:
             tree = shapely.STRtree([g for _, g in parts])
             ss = set(small)
@@ -614,14 +683,18 @@ def build_mesh(poly, parts, planes, cx, cy):
         if (kb, ka) not in E:
             nxt.setdefault(ka, []).append((kb, pi))
 
-    def walk(start):
+    def walk(start, line):
         out = []
         k = kxy(start)
         k0 = k
         for _ in range(len(E) + 2):
             if k not in nxt or not nxt[k]:
-                raise RuntimeError("rim walk broken")
-            kb, pi = nxt[k].pop()
+                raise RuntimeError(f"rim walk broken at {k} start {k0} n {len(out)} holes {len(fr)-1}")
+            if len(nxt[k]) > 1:  # pinch (ring touches itself / a hole): stay on this ring
+                j = int(np.argmin([line.distance(shapely.Point((k[0] + c_[0][0]) / 200.0, (k[1] + c_[0][1]) / 200.0)) for c_ in nxt[k]]))
+                kb, pi = nxt[k].pop(j)
+            else:
+                kb, pi = nxt[k].pop()
             li = parts[pi][0]
             for kk in (k, kb):
                 p = (kk[0] / 100.0, kk[1] / 100.0)
@@ -637,8 +710,8 @@ def build_mesh(poly, parts, planes, cx, cy):
             out.pop()
         return out
 
-    rim = walk(fr[0][0])
-    hrims = [walk(h[0]) for h in fr[1:]]
+    rim = walk(fr[0][0], poly.exterior)
+    hrims = [walk(h[0], hl) for h, hl in zip(fr[1:], poly.interiors)]
     return np.array(pos, np.float64), np.array(tri_up, np.int64).reshape(-1, 3), np.array(tri_wall, np.int64).reshape(-1, 3), rim, hrims, areas
 
 
@@ -693,6 +766,30 @@ def planar_roof(poly, P, amin_scale=1.0):
     cxl, cnl = fr.centres()
     inside = shapely.contains_xy(poly, cxl + fr.cx, cnl + fr.cy)
     mc = max(3, int(amin / (cell * cell)))
+    # data support: where are there returns at all?
+    from scipy import ndimage
+    has = np.zeros((fr.H, fr.W), bool)
+    has[ri, ci] = True
+    dist = ndimage.distance_transform_edt(~has) * cell
+    ninside = max(int(inside.sum()), 1)
+    if (inside & (dist <= 1.0)).sum() < 0.4 * ninside:
+        raise RuntimeError("low coverage")
+    pseudo = set()
+    planes = list(planes)
+    el, ne = ndimage.label(inside & (dist > 2.5))
+    if ne:
+        C = ctx()
+        for j, sl in enumerate(ndimage.find_objects(el)):
+            mk = el[sl] == j + 1
+            if mk.sum() * cell * cell < 12.0:
+                continue
+            zz = C.dem.sample("dsm", cxl[sl][mk] + fr.cx + L.E0, cnl[sl][mk] + fr.cy + L.N0) - L.Y_OFFSET
+            if np.isfinite(zz).mean() < 0.5:
+                continue
+            pseudo.add(len(planes))
+            planes.append([0.0, 0.0, float(np.nanmedian(zz))])
+            G[sl][ndimage.binary_dilation(mk, iterations=max(1, int(1.5 / cell))) & (G[sl] < 0)] = len(planes) - 1
+    K0, K = K, len(planes)
     G = fill_nearest(G)
     if G is None:
         raise RuntimeError("empty raster")
@@ -701,7 +798,7 @@ def planar_roof(poly, P, amin_scale=1.0):
     if G is None:
         raise RuntimeError("empty raster")
     # regularise planes + merge like neighbours
-    planes = [regularise(planes[i], Pl[lab == i], fr.th) for i in range(K)]
+    planes = [regularise(planes[i], Pl[lab == i], fr.th) if i < K0 else planes[i] for i in range(K)]
     par = list(range(K))
 
     def find(i):
@@ -723,6 +820,8 @@ def planar_roof(poly, P, amin_scale=1.0):
         for kk in np.unique(key):
             mm = key == kk
             a, b = int(kk // K), int(kk % K)
+            if a in pseudo or b in pseudo:
+                continue
             flat2 = pa[a, 0] == 0 and pa[a, 1] == 0 and pa[b, 0] == 0 and pa[b, 1] == 0
             if (flat2 and abs(pa[a, 2] - pa[b, 2]) < 0.35) or (g[mm][0] < 0.09 and np.median(dz[mm]) < 0.22):
                 par[find(a)] = find(b)
@@ -741,9 +840,33 @@ def planar_roof(poly, P, amin_scale=1.0):
         lab = np.where(lab >= 0, lut[np.maximum(lab, 0)], -1)
         G = lut[G]
         planes = newp
+        pseudo = {remap[find(i)] for i in pseudo}
     planes = np.array(planes, float)
     parts = roof_partition(poly, fr, G.copy(), planes, inside)
-    return parts, planes, fr
+    # support check: a plane may not be extrapolated far above / below the returns that define it
+    zr = {}
+    for i in range(len(planes)):
+        if i not in pseudo:
+            zz = Pl[lab == i, 2]
+            if len(zz):
+                zr[i] = (float(np.percentile(zz, 1)), float(np.percentile(zz, 99)))
+    extra = []
+    out = []
+    for li, g in parts:
+        if li in zr:
+            xy = np.asarray(g.exterior.coords)
+            zv = planes[li, 0] * (xy[:, 0] - fr.cx) + planes[li, 1] * (xy[:, 1] - fr.cy) + planes[li, 2]
+            lo, hi_ = zr[li]
+            if zv.max() > hi_ + 2.0 or zv.min() < lo - 2.0:
+                c = g.representative_point()
+                zc = planes[li, 0] * (c.x - fr.cx) + planes[li, 1] * (c.y - fr.cy) + planes[li, 2]
+                extra.append([0.0, 0.0, float(np.clip(zc, lo, hi_))])
+                out.append((len(planes) + len(extra) - 1, g))
+                continue
+        out.append((li, g))
+    if extra:
+        planes = np.vstack([planes, np.array(extra)])
+    return out, planes, fr
 
 
 def classify(parts, planes, areas, curved=False):
@@ -941,11 +1064,17 @@ def _process(meta, wkb, fac_area):
             except Exception as e:  # noqa
                 parts = None
                 err = f"{type(e).__name__}: {e}"
-                if "no planes" in err:
+                if "no planes" in err or "low coverage" in err:
                     break
         if parts is None:
-            flags.append("roof_fallback")
             rec["_why"] = err
+            if kind == "osm" and err and "low coverage" in err:
+                mode = "est"
+                hh, floors = est_height(C, meta, area)
+                roof_y = gmed + hh
+                flags.append("height_estimated")
+            else:
+                flags.append("roof_fallback")
     if parts is None:
         pos, tu, tw, rim, hrims = flat_mesh(poly, roof_y)
         form, pitch = ("none", 0.0) if mode in ("bridge", "low") else ("flat", 0.0)

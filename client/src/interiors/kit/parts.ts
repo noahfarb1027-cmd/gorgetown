@@ -47,14 +47,24 @@ export function wallRun(R: Room, s: Surf, len: number, yb: number, yt: number, o
   const O = ops.filter((p) => (p.y0 ?? 0) < yt && p.y1 > yb).sort((p, q) => p.u - q.u);
   let x = 0;
   const q = (x0: number, x1: number, y0: number, y1: number) => { if (x1 - x0 > 0.005 && y1 - y0 > 0.005) b.quad(m, [x0, y0, 0], [x1, y0, 0], [x1, y1, 0], [x0, y1, 0]); };
-  for (const p of O) {
-    const xa = p.u - p.w / 2, xb = p.u + p.w / 2, y0 = Math.max(yb, p.y0 ?? 0), y1 = Math.min(yt, p.y1), d = p.r ?? d0;
-    q(x, xa, yb, yt); q(xa, xb, yb, y0); q(xa, xb, y1, yt);
-    if (d > 0) {
-      b.quad(m, [xa, y0, 0], [xa, y0, -d], [xa, y1, -d], [xa, y1, 0]); b.quad(m, [xb, y0, -d], [xb, y0, 0], [xb, y1, 0], [xb, y1, -d]);
-      if (p.y1 <= yt) b.quad(m, [xa, y1, -d], [xb, y1, -d], [xb, y1, 0], [xa, y1, 0]);
-      if ((p.y0 ?? 0) >= yb && (p.y0 ?? 0) > 0) b.quad(m, [xa, y0, 0], [xb, y0, 0], [xb, y0, -d], [xa, y0, -d]);
+  // openings sharing the same u/w are stacked vertically in one column
+  const cols: Opening[][] = [];
+  for (const p of O) { const c = cols[cols.length - 1]; if (c && Math.abs(c[0].u - p.u) < 1e-4 && Math.abs(c[0].w - p.w) < 1e-4) c.push(p); else cols.push([p]); }
+  for (const col of cols) {
+    col.sort((p, q2) => (p.y0 ?? 0) - (q2.y0 ?? 0));
+    const xa = col[0].u - col[0].w / 2, xb = col[0].u + col[0].w / 2;
+    q(x, xa, yb, yt);
+    let yc = yb;
+    for (const p of col) {
+      const y0 = Math.max(yb, p.y0 ?? 0), y1 = Math.min(yt, p.y1), d = p.r ?? d0;
+      q(xa, xb, yc, y0); yc = y1;
+      if (d > 0) {
+        b.quad(m, [xa, y0, 0], [xa, y0, -d], [xa, y1, -d], [xa, y1, 0]); b.quad(m, [xb, y0, -d], [xb, y0, 0], [xb, y1, 0], [xb, y1, -d]);
+        if (p.y1 <= yt) b.quad(m, [xa, y1, -d], [xb, y1, -d], [xb, y1, 0], [xa, y1, 0]);
+        if ((p.y0 ?? 0) >= yb && (p.y0 ?? 0) > 0) b.quad(m, [xa, y0, 0], [xb, y0, 0], [xb, y0, -d], [xa, y0, -d]);
+      }
     }
+    q(xa, xb, yc, yt);
     x = xb;
   }
   q(x, len, yb, yt);
@@ -103,7 +113,7 @@ export function rect(R: Room, o: RectOpts) {
 
 /** Door set in an opening (local frame: wall plane z = 0, opening centred on x = 0, floor y = 0). */
 export function door(R: Room, w: number, h: number, o: { color?: Col; frame?: Col; glass?: boolean; exit?: boolean; double?: boolean; label?: string; depth?: number; open?: boolean } = {}) {
-  const b = R.b, f = R.flat, z = -(o.depth ?? 0.3) + 0.06, fr = o.frame ?? o.color ?? "#5a4030";
+  const b = R.b, f = R.flat, z = o.label && o.depth === undefined && !o.exit ? 0.045 : -(o.depth ?? 0.3) + 0.06, fr = o.frame ?? o.color ?? "#5a4030";
   b.color(fr); b.box(f, -w / 2 - 0.09, 0, -0.02, -w / 2, h + 0.09, 0.035, "xXYZ"); b.box(f, w / 2, 0, -0.02, w / 2 + 0.09, h + 0.09, 0.035, "xXYZ"); b.box(f, -w / 2, h, -0.02, w / 2, h + 0.09, 0.035, "yYZ");
   if (!o.open) {
     const n = o.double ?? w > 1.5 ? 2 : 1, lw = w / n;
@@ -345,4 +355,12 @@ export function put(R: Room, r: { x0: number; z0: number; x1: number; z1: number
 /** Floor strip joining two rooms through a wall gap (world rectangle). */
 export function sill(R: Room, x0: number, z0: number, x1: number, z1: number, s: Surf, y = 0) {
   R.b.color(s.color); R.b.quad(R.mat(s.mat), [x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]); R.space.floor(x0, z0, x1, z1, y);
+}
+/** Arched head for an open (unglazed) rectangular opening: fills the spandrels between the springing `ys` and `ys + rise`, plus the soffit. Local wall frame, centred x = 0. */
+export function archHead(R: Room, w: number, ys: number, rise: number, wall: Surf, depth = 0.3, n = 10) {
+  const b = R.b, wm = R.mat(wall.mat), top = ys + rise + 0.001, ap = archPts(w, rise, n).map((p) => [p[0], p[1] + ys] as [number, number]), half = ap.slice(0, n + 1);
+  b.color(wall.color);
+  poly(R, wm, [[w / 2, ys], [w / 2, top], [0, top], ...half.slice(1, -1).reverse()], 0);
+  poly(R, wm, [[-w / 2, ys], [-w / 2, top], [0, top], ...half.slice(1, -1).reverse().map((p) => [-p[0], p[1]] as [number, number])], 0);
+  for (let i = 0; i < ap.length - 1; i++) { const p = ap[i], q = ap[i + 1]; b.quad(wm, [q[0], q[1], 0], [p[0], p[1], 0], [p[0], p[1], -depth], [q[0], q[1], -depth], undefined, 9); }
 }

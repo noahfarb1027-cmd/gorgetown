@@ -130,7 +130,8 @@ export async function createVegetation(opts: { renderer: THREE.WebGLRenderer; qu
   const pool0: (Pool | null)[] = [], pool1: Pool[] = [], poolS: Pool[] = [];
   const onRender = (r: THREE.WebGLRenderer): void => {
     const rt = r.getRenderTarget();
-    U.uA2C.value = (rt ? rt.samples > 0 : ctxAA) ? 1 : 0;
+    void rt; void ctxAA;
+    U.uA2C.value = 0;
   };
   for (let i = 0; i < NV; i++) {
     const g = geos[i];
@@ -334,7 +335,7 @@ export async function createVegetation(opts: { renderer: THREE.WebGLRenderer; qu
       imp[p + 9] = _look.leafA[1] * (1 - m) + _look.leafB[1] * m;
       imp[p + 10] = _look.leafA[2] * (1 - m) + _look.leafB[2] * m;
       imp[p + 11] = Math.min(1, _look.density / seasonMaxDensity(season, everg));
-      imp[p + 12] = _look.bark[0] * 0.5 + 0.05; imp[p + 13] = _look.bark[1] * 0.5 + 0.04; imp[p + 14] = _look.bark[2] * 0.5 + 0.033;
+      imp[p + 12] = _look.bark[0] * 0.36 + 0.036; imp[p + 13] = _look.bark[1] * 0.36 + 0.028; imp[p + 14] = _look.bark[2] * 0.36 + 0.023;
     }
     needImpFill = true;
   }

@@ -1,0 +1,487 @@
+/** Facade extraction, storey/bay layout, wall emission with real openings, doors. */
+import type { BuildingRecord, BuildingStyle, WindowSpec } from "../types";
+import type { MeshBuilder } from "./builder";
+import { angDiff, bearingOf, clamp, compassOf, lin, mulRGB, ringArea, sideBearing, type RGB } from "./util";
+import { archKindOf, glazing, outline, revealOf, spandrels, surround, type KitCtx, type Outline } from "./windows";
+import { column, pediment, steps } from "./features/parts";
+
+export interface DoorInfo { x: number; y: number; z: number; nx: number; nz: number; main: boolean; width: number }
+export interface DoorPlan { u: number; main: boolean; type: NonNullable<BuildingStyle["entrance"]>["type"]; w: number; h: number; thr: number; a: number; b: number; bays: number[]; covered: boolean }
+
+export interface Facade {
+  i: number;
+  ax: number; az: number; tx: number; tz: number; nx: number; nz: number; len: number;
+  /** [u, y, …] wall top and grade polylines. */
+  top: number[]; grd: number[]; lo: number[];
+  minTop: number; maxTop: number; maxG: number; minG: number;
+  bearing: number; side: "N" | "E" | "S" | "W";
+  /** Perimeter distance at u = 0 (continuous wall UVs). */
+  u0: number;
+  s: number; bays: number[];
+  blank: boolean;
+  wallB: string; wallC: RGB; wallMat: string;
+  win: WindowSpec;
+  doors: DoorPlan[];
+  /** u-ranges features must keep clear (doors, porticos). */
+  keep: [number, number][];
+  /** Interior angle type at the start/end corner: true when convex (outside corner). */
+  cvx0: boolean; cvx1: boolean;
+}
+
+export interface Ctx {
+  mb: MeshBuilder; rec: BuildingRecord; style: BuildingStyle; fac: Facade[]; kit: KitCtx;
+  f0: number; rowY: number[]; n: number; fh: number;
+  wallB: string; wallC: RGB; trimC: RGB; accentC: RGB; roofC: RGB; roofB: string;
+  seed: number; lite: boolean; low: boolean; far: boolean;
+  cx: number; cz: number; eave: number; doors: DoorInfo[]; perim: number; area: number;
+}
+
+export const evalPoly = (p: number[] | number, u: number): number => {
+  if (typeof p === "number") return p;
+  const n = p.length / 2;
+  if (u <= p[0]) return p[1];
+  for (let i = 1; i < n; i++) if (u <= p[i * 2]) { const a = p[i * 2 - 2], d = p[i * 2] - a; return d < 1e-6 ? p[i * 2 + 1] : p[i * 2 - 1] + ((p[i * 2 + 1] - p[i * 2 - 1]) * (u - a)) / d; }
+  return p[n * 2 - 1];
+};
+export const minPoly = (p: number[], u0: number, u1: number): number => {
+  let m = Math.min(evalPoly(p, u0), evalPoly(p, u1));
+  for (let i = 0; i < p.length; i += 2) if (p[i] > u0 && p[i] < u1) m = Math.min(m, p[i + 1]);
+  return m;
+};
+export const maxPoly = (p: number[], u0: number, u1: number): number => {
+  let m = Math.max(evalPoly(p, u0), evalPoly(p, u1));
+  for (let i = 0; i < p.length; i += 2) if (p[i] > u0 && p[i] < u1) m = Math.max(m, p[i + 1]);
+  return m;
+};
+
+/** Trapezoid strip between two height profiles (numbers or polylines) over [u0, u1]. */
+export function strip(mb: MeshBuilder, bk: string, u0: number, u1: number, lo: number[] | number, hi: number[] | number, d = 0) {
+  if (u1 - u0 < 1e-4) return;
+  const us = [u0];
+  for (const p of [lo, hi]) if (typeof p !== "number") for (let i = 0; i < p.length; i += 2) if (p[i] > u0 + 1e-4 && p[i] < u1 - 1e-4) us.push(p[i]);
+  us.push(u1);
+  us.sort((a, b) => a - b);
+  const b = mb.bucket(bk);
+  for (let i = 0; i < us.length - 1; i++) {
+    const a = us[i], c = us[i + 1];
+    if (c - a < 1e-5) continue;
+    const ha = evalPoly(hi, a), hc = evalPoly(hi, c), la = Math.min(evalPoly(lo, a), ha), lc = Math.min(evalPoly(lo, c), hc);
+    if (ha - la < 2e-3 && hc - lc < 2e-3) continue;
+    mb.q(b, a, la, d, c, lc, d, c, hc, d, a, ha, d);
+  }
+}
+
+export function buildFacades(rec: BuildingRecord, style: BuildingStyle): Facade[] {
+  let rim: number[][] = rec.rim && rec.rim.length >= 3 ? rec.rim : rec.ring.map((p) => [p[0], p[1], rec.eave ?? rec.base + rec.h]);
+  // drop duplicate points
+  rim = rim.filter((p, i) => { const q = rim[(i + rim.length - 1) % rim.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.02 || Math.abs(p[2] - q[2]) > 0.05 && false; });
+  let n = rim.length;
+  if (n < 3) return [];
+  let g: number[] = new Array(n).fill(NaN);
+  let ptr = 0, matched = 0;
+  for (let k = 0; k < rec.ring.length; k++) {
+    for (let s = 0; s < n; s++) {
+      const i = (ptr + s) % n;
+      if (Math.abs(rim[i][0] - rec.ring[k][0]) < 0.03 && Math.abs(rim[i][1] - rec.ring[k][1]) < 0.03) { g[i] = rec.grade?.[k] ?? rec.base; ptr = i + 1; matched++; break; }
+    }
+  }
+  if (!matched) g.fill(rec.base);
+  else for (let i = 0; i < n; i++) if (Number.isNaN(g[i])) {
+    let a = i, da = 0, b = i, db = 0;
+    while (Number.isNaN(g[a])) { const p = (a + n - 1) % n; da += Math.hypot(rim[a][0] - rim[p][0], rim[a][1] - rim[p][1]); a = p; }
+    while (Number.isNaN(g[b])) { const p = (b + 1) % n; db += Math.hypot(rim[b][0] - rim[p][0], rim[b][1] - rim[p][1]); b = p; }
+    g[i] = g[a] + ((g[b] - g[a]) * da) / (da + db || 1);
+  }
+  if (ringArea(rim) > 0) { rim = rim.slice().reverse(); g = g.reverse(); }
+  const dir = (i: number): [number, number] => { const a = rim[i % n], b = rim[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+  const COS = Math.cos((11 * Math.PI) / 180);
+  let start = 0;
+  for (let i = 0; i < n; i++) { const p = dir((i + n - 1) % n), q = dir(i); if (p[0] * q[0] + p[1] * q[1] < COS) { start = i; break; } }
+  const out: Facade[] = [];
+  let i = start, guard = 0, perim = 0;
+  const wallC = lin(style.wall.color);
+  while (guard++ < n + 2) {
+    const d0 = dir(i);
+    let e = i + 1;
+    while (e - start < n) { const d = dir(e), p = dir(e - 1); if (d[0] * d0[0] + d[1] * d0[1] < COS || d[0] * p[0] + d[1] * p[1] < COS) break; e++; }
+    const a = rim[i % n], b = rim[e % n];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (len > 0.03) {
+      const tx = (b[0] - a[0]) / len, tz = (b[1] - a[1]) / len;
+      const top: number[] = [], grd: number[] = [];
+      let lu = -1;
+      for (let j = i; j <= e; j++) { const p = rim[j % n]; let u = (p[0] - a[0]) * tx + (p[1] - a[1]) * tz; u = clamp(u, Math.max(0, lu), len); if (j === e) u = len; top.push(u, p[2]); grd.push(u, Math.min(g[j % n], p[2] - 0.5)); lu = u; }
+      const nx = -tz, nz = tx, bearing = bearingOf(nx, nz), side = compassOf(bearing);
+      const ov = style.sides?.[side];
+      const wall = ov?.wall ?? style.wall;
+      const ys = top.filter((_, k) => k & 1), gs = grd.filter((_, k) => k & 1);
+      out.push({
+        i: out.length, ax: a[0], az: a[1], tx, tz, nx, nz, len, top, grd, lo: grd.map((v, k) => (k & 1 ? v - 0.7 : v)),
+        minTop: Math.min(...ys), maxTop: Math.max(...ys), maxG: Math.max(...gs), minG: Math.min(...gs), bearing, side, u0: perim,
+        s: 0, bays: [], blank: !!ov?.blank, wallB: "w:" + wall.material, wallC: ov?.wall ? lin(wall.color) : wallC, wallMat: wall.material,
+        win: { ...style.windows, ...(ov?.windows ?? {}) }, doors: [], keep: [], cvx0: true, cvx1: true,
+      });
+      perim += len;
+    }
+    if (e - start >= n) break;
+    i = e;
+  }
+  for (let k = 0; k < out.length; k++) {
+    const F = out[k], N = out[(k + 1) % out.length];
+    const cr = F.tx * N.tz - F.tz * N.tx; // > 0 turning left (CCW seen in x,z) …
+    // outward normal is (-tz, tx); a convex corner turns toward -normal
+    const convex = N.tx * F.nx + N.tz * F.nz < 0;
+    F.cvx1 = convex; N.cvx0 = convex; void cr;
+  }
+  return out;
+}
+
+/** Storey lines + bay rhythm. */
+export function layout(c: Ctx) {
+  const { rec, style } = c;
+  let gmax = -1e9;
+  for (const F of c.fac) gmax = Math.max(gmax, F.maxG);
+  gmax = Math.min(gmax, rec.base + 6);
+  const plinth = style.plinth?.height ?? 0;
+  c.f0 = gmax + Math.max(0.15, Math.min(plinth, 1.2) * 0.5);
+  const H = c.eave - c.f0;
+  let fh = style.floorHeight ?? 3.6;
+  let n = style.floors ?? Math.round(H / fh);
+  const gh0 = style.groundFloorHeight ?? fh;
+  if (H < 2.3) n = 0;
+  else {
+    n = Math.max(1, n);
+    let k = (H - 0.25) / (gh0 + (n - 1) * fh);
+    if (k < 0.72 || k > 1.38) { n = Math.max(1, Math.round((H - 0.25 - gh0) / fh) + 1); k = (H - 0.25) / (gh0 + (n - 1) * fh); }
+    k = clamp(k, 0.6, 1.6);
+    fh *= k;
+    c.rowY = [c.f0];
+    for (let i = 0; i < n; i++) c.rowY.push(c.rowY[i] + (i === 0 ? gh0 * k : fh));
+  }
+  if (n === 0) c.rowY = [c.f0];
+  c.n = n; c.fh = fh;
+  for (const F of c.fac) {
+    const w = F.win;
+    if (F.blank || w.type === "none" || n === 0) continue;
+    const g = Math.max(1, w.group ?? 1);
+    const gw = w.type === "mullioned_group" ? g * w.w + (g - 1) * 0.13 : g * w.w + (g - 1) * 0.22;
+    const s = Math.max(w.spacing, gw + 0.4, 0.8);
+    const margin = w.type === "curtain_wall" ? 0.25 : w.type === "ribbon" ? 0.5 : Math.min(0.9, Math.max(0.45, (s - gw) * 0.5));
+    const avail = F.len - 2 * margin + (s - gw);
+    let nb = Math.floor(avail / s + 0.08);
+    if (nb < 1 && F.len >= gw + 0.9) nb = 1;
+    if (nb < 1) continue;
+    // stretch the rhythm slightly so bays fill the wall evenly (never more than 18 %)
+    const fit = clamp((F.len - 2 * margin + (s - gw)) / (nb * s), 1, 1.18);
+    F.s = nb === 1 ? Math.min(s, F.len) : s * fit;
+    for (let i = 0; i < nb; i++) F.bays.push(F.len / 2 + (i - (nb - 1) / 2) * F.s);
+  }
+}
+
+export const rowBot = (c: Ctx, k: number) => (k <= 0 ? c.f0 + k * c.fh : k <= c.n ? c.rowY[k] : c.rowY[c.n] + (k - c.n) * c.fh);
+
+function rowSpec(c: Ctx, F: Facade, k: number): WindowSpec {
+  const st = c.style;
+  let w = F.win;
+  if (k === 0 && st.groundWindows) w = { ...w, ...st.groundWindows };
+  else if (k === c.n - 1 && c.n > 1 && st.topWindows) w = { ...w, ...st.topWindows };
+  else if (k < 0) w = { ...w, type: w.type === "none" ? "none" : w.type === "curtain_wall" || w.type === "ribbon" ? w.type : "rect_casement", h: Math.min(w.h, 0.9), w: Math.min(w.w, 1.1), group: 1, sill: c.fh - 1.45, tracery: false, shutters: null, surround: w.surround === "none" ? "none" : "lintel_sill" };
+  return w;
+}
+
+interface Opening { uc: number; ys: number; o: Outline; spec: WindowSpec; me?: number }
+
+function openingsFor(c: Ctx, F: Facade, spec: WindowSpec, bays: number[], uA: number, uB: number, yb: number, yt: number): Opening[] {
+  const t = spec.type;
+  if (t === "none" || !bays.length) return [];
+  const H = yt - yb, segs = c.lite ? 6 : 8;
+  let sill = spec.sill ?? 0.9, h = spec.h;
+  if (t === "curtain_wall") { sill = 0.32; h = H - 0.32 - 0.34; }
+  if (sill + h > H - 0.18) { sill = Math.max(0.25, Math.min(sill, H - 0.2 - h)); h = Math.min(h, H - 0.18 - sill); }
+  if (h < 0.45) return [];
+  const out: Opening[] = [];
+  if (t === "ribbon" || t === "curtain_wall") {
+    const pad = t === "ribbon" ? 0.3 : 0;
+    const uL = Math.max(uA + 0.2, bays[0] - F.s / 2 + pad), uR = Math.min(uB - 0.2, bays[bays.length - 1] + F.s / 2 - pad);
+    if (uR - uL < 0.9) return [];
+    out.push({ uc: (uL + uR) / 2, ys: yb + sill, o: outline("rect", uR - uL, h), spec, me: t === "ribbon" ? Math.max(1.1, Math.min(spec.w, 1.8)) : Math.max(0.7, Math.min(spec.spacing, spec.w, 2.4)) });
+    return out;
+  }
+  let g = Math.max(1, spec.group ?? 1);
+  let w = Math.min(spec.w, F.s - 0.3);
+  const kind = archKindOf(t);
+  if (t === "mullioned_group") {
+    while (g > 1 && g * w + (g - 1) * 0.13 > F.s - 0.3) g--;
+    const W = g * w + (g - 1) * 0.13;
+    const o = outline("rect", W, h);
+    for (const uc of bays) out.push({ uc, ys: yb + sill, o, spec: g === spec.group ? spec : { ...spec, group: g } });
+    return out;
+  }
+  const gap = Math.max(0.2, 0.2 * w);
+  while (g > 1 && g * w + (g - 1) * gap > F.s - 0.3) g--;
+  if (w < 0.25) return [];
+  const o = outline(kind, w, h, segs);
+  for (const uc of bays) for (let i = 0; i < g; i++) out.push({ uc: uc + (i - (g - 1) / 2) * (w + gap), ys: yb + sill, o, spec });
+  return out;
+}
+
+function withFrame(c: Ctx, F: Facade, uc: number, y: number, fn: () => void) {
+  const { mb } = c;
+  const sv = mb.saveFrame(), ag = mb.aoGrade, at = mb.aoTop;
+  mb.shift(uc, y, 0); mb.uvU += uc; mb.uvV += y;
+  mb.aoGrade = null; mb.aoTop = null;
+  mb.extra(Math.max(0.5, y - evalPoly(F.grd, uc) + 0.4), 20);
+  fn();
+  mb.restoreFrame(sv); mb.aoGrade = ag; mb.aoTop = at;
+}
+
+function emitOpenings(c: Ctx, F: Facade, ops: Opening[], uA: number, uB: number, yb: number, yt: number) {
+  const { mb } = c, W = mb.bucket(F.wallB);
+  mb.color(F.wallC);
+  if (!ops.length) { mb.rect(W, uA, yb, uB, yt, 0); return; }
+  const ys = ops[0].ys, yh = ys + ops[0].o.h;
+  mb.rect(W, uA, yb, uB, ys, 0);
+  mb.rect(W, uA, yh, uB, yt, 0);
+  let ue = uA;
+  for (const op of ops) { const l = op.uc - op.o.w / 2; if (l - ue > 1e-3) mb.rect(W, ue, ys, l, yh, 0); ue = op.uc + op.o.w / 2; }
+  if (uB - ue > 1e-3) mb.rect(W, ue, ys, uB, yh, 0);
+  c.kit.wallB = F.wallB; c.kit.wallC = F.wallC;
+  for (const op of ops) withFrame(c, F, op.uc, ys, () => {
+    mb.color(F.wallC);
+    spandrels(mb, F.wallB, op.o);
+    const rv = revealOf(op.spec, F.wallMat);
+    const sur = op.spec.surround ?? "none";
+    glazing(c.kit, op.o, op.spec, rv, { revealTrim: sur === "stone" || sur === "quoined" || sur === "hood_mold", mullionEvery: op.me });
+    if (op.spec.type !== "curtain_wall") surround(c.kit, op.o, op.spec, op.spec.type !== "punched_modern" && op.spec.type !== "slit" && op.spec.type !== "ribbon" || sur !== "none");
+  });
+}
+
+function emitPanel(c: Ctx, F: Facade, uA: number, uB: number, bays: number[], k0: number, yStart?: number) {
+  const { mb } = c;
+  if (uB - uA < 1e-3) return;
+  const colTop = minPoly(F.top, uA, uB);
+  let y = yStart ?? rowBot(c, k0);
+  mb.color(F.wallC);
+  if (yStart === undefined) {
+    if (y > colTop - 0.05 || c.n === 0) { strip(mb, F.wallB, uA, uB, F.lo, F.top); return; }
+    strip(mb, F.wallB, uA, uB, F.lo, y);
+  }
+  for (let k = k0; k < c.n + 6; k++) {
+    const yb = rowBot(c, k);
+    if (yb + 1.9 > colTop) break;
+    let yt = rowBot(c, k + 1);
+    if (yt > colTop) yt = colTop;
+    else if (rowBot(c, k + 1) + 1.9 > colTop && k >= c.n - 1 && colTop - yt < 0.9) yt = Math.min(colTop, yt);
+    const spec = rowSpec(c, F, k);
+    emitOpenings(c, F, F.blank ? [] : openingsFor(c, F, spec, bays, uA, uB, yb, yt), uA, uB, yb, yt);
+    y = yt;
+  }
+  mb.color(F.wallC);
+  strip(mb, F.wallB, uA, uB, y, F.top);
+}
+
+const DOOR_DIM: Record<DoorPlan["type"], [number, number]> = {
+  gothic_arch: [2.0, 3.3], round_arch: [1.9, 3.1], portico: [1.7, 2.6], porch: [1.0, 2.15], modern_canopy: [1.9, 2.5], recessed_glass: [3.4, 2.7], double_door: [1.8, 2.4], storefront: [4.2, 2.8],
+};
+
+export function planDoors(c: Ctx, entrances?: { x: number; z: number; main?: boolean }[]) {
+  const { style } = c;
+  const et = style.entrance?.type ?? "double_door";
+  let list = (entrances ?? []).slice(0, 14);
+  const fs = c.fac.filter((F) => F.len > 2.2 && F.minTop - F.maxG > 2.6);
+  if (!fs.length) return;
+  if (!list.length) {
+    const want = style.entrance?.side !== undefined ? sideBearing(style.entrance.side) : null;
+    let best = fs[0], bs = -1e9;
+    for (const F of fs) { const sc = F.len * (want === null ? 1 : Math.max(0.05, Math.cos((angDiff(F.bearing, want) * Math.PI) / 180))) ; if (sc > bs) { bs = sc; best = F; } }
+    list = [{ x: best.ax + best.tx * best.len / 2, z: best.az + best.tz * best.len / 2, main: true }];
+  }
+  if (!list.some((e) => e.main)) list[0] = { ...list[0], main: true };
+  for (const e of list) {
+    let best: Facade | null = null, bd = 14, bu = 0;
+    for (const F of fs) {
+      const u = clamp((e.x - F.ax) * F.tx + (e.z - F.az) * F.tz, 0, F.len);
+      const d = Math.hypot(F.ax + F.tx * u - e.x, F.az + F.tz * u - e.z);
+      if (d < bd) { bd = d; best = F; bu = u; }
+    }
+    if (!best) continue;
+    const F = best, main = !!e.main;
+    let type: DoorPlan["type"] = main ? et : et === "gothic_arch" || et === "round_arch" ? et : et === "recessed_glass" || et === "modern_canopy" || et === "storefront" ? "modern_canopy" : "double_door";
+    if (c.far) type = "double_door";
+    let [w, h] = DOOR_DIM[type];
+    if (!main) { w = Math.min(w, type === "modern_canopy" ? 1.8 : 1.1); h = Math.min(h, 2.5); }
+    // snap to bay rhythm
+    let u = clamp(bu, w / 2 + 0.4, F.len - w / 2 - 0.4);
+    if (F.len < w + 0.8) continue;
+    let a = u - w / 2 - 0.45, b = u + w / 2 + 0.45;
+    const hit = F.bays.filter((q) => q + F.s / 2 > a + 0.3 && q - F.s / 2 < b - 0.3);
+    if (hit.length) {
+      if (hit.length === 1 && w + 0.5 <= F.s) u = hit[0];
+      else if (hit.length > 1) u = (hit[0] + hit[hit.length - 1]) / 2;
+      a = Math.min(u - w / 2 - 0.3, hit[0] - F.s / 2); b = Math.max(u + w / 2 + 0.3, hit[hit.length - 1] + F.s / 2);
+    }
+    a = Math.max(0, a); b = Math.min(F.len, b);
+    if (F.doors.some((d) => a < d.b && b > d.a)) continue;
+    const g = evalPoly(F.grd, u), diff = c.f0 - g;
+    let thr = g + 0.04;
+    if (diff > 0.1 && diff <= 2.1) thr = c.f0;
+    else if (diff <= 0.1 && main && (style.entrance?.steps ?? 0) > 0) thr = g + Math.min(6, style.entrance!.steps!) * 0.16;
+    const lim = Math.min(c.n >= 1 ? Math.max(rowBot(c, 1), thr + 2.3) : 1e9, minPoly(F.top, a, b)) - 0.2;
+    if (thr + h > lim) h = lim - thr;
+    if (h < 1.9) continue;
+    const covered = main && !!style.features?.some((f) => (f.type === "portico" || f.type === "arcade" || f.type === "colonnade") && angDiff(sideBearing(f.side), F.bearing) < 50);
+    F.doors.push({ u, main, type, w, h, thr, a, b, bays: hit, covered });
+    F.keep.push([a - 0.2, b + 0.2]);
+    c.doors.push({ x: F.ax + F.tx * u + F.nx * 0.15, y: thr, z: F.az + F.tz * u + F.nz * 0.15, nx: F.nx, nz: F.nz, main, width: w });
+  }
+}
+
+function emitDoor(c: Ctx, F: Facade, D: DoorPlan) {
+  const { mb, style } = c, W = F.wallB;
+  const colTop = minPoly(F.top, D.a, D.b);
+  const y1 = c.n >= 1 ? Math.min(Math.max(rowBot(c, 1), D.thr + D.h + 0.2), colTop) : colTop;
+  const arch = D.type === "gothic_arch" ? "pointed" : D.type === "round_arch" ? "round" : "rect";
+  const o = outline(arch, D.w, D.h, c.lite ? 6 : 10);
+  mb.color(F.wallC);
+  strip(mb, W, D.a, D.b, F.lo, D.thr);
+  const b = mb.bucket(W), l = D.u - D.w / 2, r = D.u + D.w / 2, yh = D.thr + D.h;
+  mb.rect(b, D.a, D.thr, l, yh, 0); mb.rect(b, r, D.thr, D.b, yh, 0); mb.rect(b, D.a, yh, D.b, y1, 0);
+  const g = evalPoly(F.grd, D.u);
+  const stone = F.wallMat === "llenroc" || F.wallMat.includes("stone") || F.wallMat === "limestone" || F.wallMat === "marble";
+  const doorC = lin(style.entrance?.color, "#4a3626");
+  const glassy = D.type === "modern_canopy" || D.type === "recessed_glass" || D.type === "storefront";
+  c.kit.wallB = F.wallB; c.kit.wallC = F.wallC;
+  withFrame(c, F, D.u, D.thr, () => {
+    const hw = D.w / 2, T = mb.bucket("trim"), P = mb.bucket("plain");
+    mb.color(F.wallC);
+    spandrels(mb, W, o);
+    const rv = D.type === "recessed_glass" ? 1.1 : stone ? 0.42 : glassy ? 0.2 : 0.24;
+    mb.color(stone || !glassy ? c.trimC : F.wallC, 0.9);
+    mb.extrude(mb.bucket(stone || !glassy ? "trim" : W), o.pts, true, -rv, 0, true);
+    if (glassy) {
+      const spec: WindowSpec = { type: "rect_casement", w: D.w, h: D.h, spacing: D.w, frame: style.entrance?.color ?? style.windows.frame ?? "#555a5e", glass: style.windows.glass === "leaded" ? "dark" : style.windows.glass ?? "clear", surround: "none" };
+      mb.shift(0, 0, -rv); glazing(c.kit, o, spec, 0, {}); mb.shift(0, 0, rv);
+    } else {
+      const top = Math.min(o.spring, D.h);
+      mb.color(doorC);
+      mb.rect(P, -hw, 0, hw, top, -rv);
+      // panels + centre joint
+      mb.color(doorC, 0.72);
+      const leaves = D.w > 1.3 ? 2 : 1, lw = D.w / leaves;
+      for (let i = 0; i < leaves; i++) {
+        const u0 = -hw + i * lw + lw * 0.16, u1 = -hw + (i + 1) * lw - lw * 0.16;
+        mb.rect(P, u0, top * 0.1, u1, top * 0.44, -rv + 0.012);
+        mb.rect(P, u0, top * 0.52, u1, top * 0.9, -rv + 0.012);
+      }
+      mb.color(doorC, 0.35);
+      if (leaves === 2) mb.rect(P, -0.012, 0, 0.012, top, -rv + 0.014);
+      if (o.kind !== "rect") {
+        // tympanum: fanlight (round) or boarded (gothic)
+        const tp: number[] = [];
+        for (let i = 2; i < o.pts.length / 2; i++) tp.push(o.pts[i * 2], o.pts[i * 2 + 1]);
+        mb.color(doorC, 0.85);
+        mb.fan(P, tp, -rv);
+        mb.color(c.trimC);
+        mb.box(T, -hw, hw, o.spring - 0.06, o.spring + 0.06, -rv, -rv + 0.08, 49);
+      }
+    }
+    // surround
+    mb.color(c.trimC);
+    const path: number[] = [];
+    for (let i = 1; i < o.pts.length / 2; i++) path.push(o.pts[i * 2], o.pts[i * 2 + 1]);
+    path.push(o.pts[0], o.pts[1]);
+    const bandW = D.type === "gothic_arch" || D.type === "round_arch" ? 0.34 : D.type === "double_door" ? 0.2 : D.type === "porch" || D.type === "portico" ? 0.14 : 0.08;
+    const proud = bandW > 0.3 ? 0.07 : 0.035;
+    {
+      // offset path outward (open)
+      const nP = path.length / 2, outer: number[] = [];
+      for (let i = 0; i < nP; i++) {
+        const p0 = Math.max(0, i - 1), p1 = Math.min(nP - 1, i + 1);
+        const du = path[p1 * 2] - path[p0 * 2], dv = path[p1 * 2 + 1] - path[p0 * 2 + 1], L = Math.hypot(du, dv) || 1;
+        const corner = o.kind === "rect" && (i === 1 || i === 2) ? 1.414 : 1;
+        outer.push(path[i * 2] + (dv / L) * bandW * corner, path[i * 2 + 1] + (-du / L) * bandW * corner);
+      }
+      mb.band(T, path, outer, false, proud);
+      mb.extrude(T, outer, false, 0, proud, false);
+    }
+    const lowG = g - D.thr;
+    const sw = D.w + (D.main ? 1.4 : 0.6);
+    const sb = stone || style.trim?.material === "limestone" || style.trim?.material === "concrete" ? "trim" : "trim";
+    if (D.covered) return;
+    if (D.type === "porch") {
+      const pw = Math.min(F.len - 0.3, D.main ? Math.max(3.2, D.w + 2.4) : D.w + 1.2), pd = D.main ? 2.0 : 1.3, ph = Math.min(2.6, D.h + 0.35);
+      const cu = clamp(0, -D.u + pw / 2 + 0.15, F.len - D.u - pw / 2 - 0.15);
+      mb.color(c.trimC, 0.8);
+      mb.box(P, cu - pw / 2, cu + pw / 2, lowG - 0.4, 0, 0, pd, 29); // deck
+      mb.color(c.trimC);
+      const np = pw > 4.2 ? 3 : 2;
+      for (let i = 0; i < np; i++) { const u = cu - pw / 2 + 0.1 + ((pw - 0.2) * i) / (np - 1); mb.box(P, u - 0.07, u + 0.07, 0, ph, pd - 0.2, pd - 0.06, 15); }
+      mb.box(P, cu - pw / 2, cu + pw / 2, ph, ph + 0.2, pd - 0.24, pd - 0.02, 63);
+      // shed roof
+      const R = mb.bucket(c.roofB);
+      mb.color(c.roofC);
+      mb.q(R, cu - pw / 2 - 0.15, ph + 0.2, pd + 0.2, cu + pw / 2 + 0.15, ph + 0.2, pd + 0.2, cu + pw / 2 + 0.15, ph + 0.75, 0, cu - pw / 2 - 0.15, ph + 0.75, 0);
+      mb.color(c.trimC);
+      for (const sg of [-1, 1]) { const u = cu + sg * (pw / 2 + 0.15); mb.t3(P, u, ph + 0.2, sg > 0 ? pd + 0.2 : 0, u, ph + 0.2, sg > 0 ? 0 : pd + 0.2, u, ph + 0.75, 0); }
+      mb.q(P, cu - pw / 2 - 0.15, ph + 0.2, 0, cu + pw / 2 + 0.15, ph + 0.2, 0, cu + pw / 2 + 0.15, ph + 0.2, pd + 0.2, cu - pw / 2 - 0.15, ph + 0.2, pd + 0.2);
+      mb.color(c.trimC, 0.85);
+      steps(mb, "plain", -D.w / 2 - 0.3, D.w / 2 + 0.3, 0, lowG, pd, 0.0);
+      return;
+    }
+    if (D.type === "portico") {
+      const pw = D.w + 1.5, pd = 1.7, ph = D.h + 0.45, r = 0.15;
+      mb.color(c.trimC);
+      steps(mb, sb, -pw / 2 - 0.2, pw / 2 + 0.2, 0, lowG, 0, pd + 0.25);
+      for (const sg of [-1, 1]) { column(mb, "trim", sg * (pw / 2 - r * 1.4), pd - r * 1.4, 0, ph, r, "tuscan", c.lite ? 8 : 10); mb.box(T, sg * (pw / 2 - r * 1.4) - r, sg * (pw / 2 - r * 1.4) + r, 0, ph, 0, 0.06, 13); }
+      mb.box(T, -pw / 2, pw / 2, ph, ph + 0.4, 0, pd, 61);
+      mb.box(T, -pw / 2 - 0.1, pw / 2 + 0.1, ph + 0.4, ph + 0.5, 0, pd + 0.1, 61);
+      pediment(mb, "trim", -pw / 2 - 0.1, pw / 2 + 0.1, ph + 0.5, pw * 0.2, 0, pd, c.roofB, c.roofC);
+      return;
+    }
+    if (D.type === "modern_canopy" || D.type === "storefront") {
+      const cw = D.w + (D.main ? 2.4 : 0.8), cd = D.main ? 2.4 : 1.2;
+      mb.color(lin(style.trim?.color, "#9a9da0"), 0.9);
+      mb.box(P, -cw / 2, cw / 2, D.h + 0.25, D.h + 0.43, 0, cd, 61);
+      if (D.main && cd > 2) for (const sg of [-1, 1]) mb.box(P, sg * (cw / 2 - 0.2) - 0.06, sg * (cw / 2 - 0.2) + 0.06, lowG, D.h + 0.25, cd - 0.3, cd - 0.18, 15);
+    }
+    if (D.type === "gothic_arch" || D.type === "round_arch") {
+      // label/hood mould over the arch
+      const hd: number[] = [];
+      for (let i = 2; i < o.pts.length / 2; i++) hd.push(o.pts[i * 2] * (1 + 0.8 / D.w), o.spring + (o.pts[i * 2 + 1] - o.spring) * (1 + 0.42 / (D.h - o.spring || 1)));
+      const hd2 = hd.map((v, i) => (i & 1 ? o.spring + (v - o.spring) * 1.07 : v * 1.07));
+      mb.band(T, hd, hd2, false, 0.13);
+      mb.extrude(T, hd2, false, 0, 0.13, false);
+      mb.extrude(T, hd, false, 0.07, 0.13, true);
+    }
+    mb.color(c.trimC, 0.9);
+    if (D.thr - g > 0.1) steps(mb, sb, -sw / 2, sw / 2, 0, lowG, 0, D.main ? 1.3 : 0.9);
+    else mb.box(T, -sw / 2, sw / 2, lowG - 0.3, 0, 0, 0.5, 29);
+  });
+  // glassy doors: glass was drawn at the wall plane inside glazing(rv=0); nothing more to do
+  if (c.n >= 1 && y1 < colTop - 0.05 && Math.abs(y1 - rowBot(c, 1)) < 0.01) emitPanel(c, F, D.a, D.b, D.bays, 1, y1);
+  else { mb.color(F.wallC); strip(mb, W, D.a, D.b, y1, F.top); }
+}
+
+/** All walls with openings and doors. */
+export function emitWalls(c: Ctx) {
+  const { mb } = c;
+  for (const F of c.fac) {
+    mb.frame(F.ax, 0, F.az, F.tx, F.tz);
+    mb.uvU = F.u0; mb.uvV = 0;
+    mb.aoGrade = (u) => evalPoly(F.grd, u);
+    mb.aoTop = (u) => evalPoly(F.top, u);
+    const kb = F.len > 3 && c.n > 0 ? clamp(Math.floor((c.f0 - F.maxG + 0.25) / c.fh), 0, 3) : 0;
+    const ds = F.doors.slice().sort((a, b) => a.u - b.u);
+    let u = 0;
+    for (const D of ds) {
+      emitPanel(c, F, u, D.a, F.bays.filter((q) => q > u && q < D.a), -kb);
+      mb.frame(F.ax, 0, F.az, F.tx, F.tz); mb.uvU = F.u0;
+      emitDoor(c, F, D);
+      u = D.b;
+    }
+    emitPanel(c, F, u, F.len, F.bays.filter((q) => q > u && q < F.len), -kb);
+  }
+  mb.noAO();
+}
+
+export { mulRGB };

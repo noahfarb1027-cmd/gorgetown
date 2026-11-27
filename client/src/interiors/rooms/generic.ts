@@ -15,7 +15,7 @@ interface Theme {
 const THEMES: Record<Theme["key"], Theme> = {
   gothic: { key: "gothic", wall: { mat: "concrete", color: "#e3dac6" }, dado: { h: 1.5, mat: "grain", color: "#6e4b2e" }, floor: { mat: "chevron", color: "#a98052" }, ceil: { mat: "flat", color: "#e9e2d0" },
     wood: "#5e3f27", trim: "#d8cfb8", metal: "#2b2622", lamp: "lantern", h: 4.4, beams: true, arch: 0.75, leaded: true, accent: "#7a2e26", seat: "#6b3027", sign: { font: "serif", ink: "#2a2118", bg: "#d9c9a0" } },
-  classic: { key: "classic", wall: { mat: "concrete", color: "#e9e3d2" }, dado: { h: 1.1, mat: "flat", color: "#cfc6b0" }, floor: { mat: "terrazzo", color: "#cfc6b4" }, ceil: { mat: "flat", color: "#f1ede2" },
+  classic: { key: "classic", wall: { mat: "concrete", color: "#e9e3d2" }, dado: { h: 1.1, mat: "flat", color: "#b7ab92" }, floor: { mat: "terrazzo", color: "#cfc6b4" }, ceil: { mat: "flat", color: "#f1ede2" },
     wood: "#6f4d31", trim: "#efe9da", metal: "#8a6f3c", lamp: "globe", h: 4.4, beams: false, arch: 0, leaded: false, accent: "#2f4a5e", seat: "#3d5a4c", sign: { font: "serif", ink: "#2a2118", bg: "#e6dcc0" } },
   midcentury: { key: "midcentury", wall: { mat: "cmu", color: "#e6e2d6" }, floor: { mat: "terrazzo", color: "#bfb9a8" }, ceil: { mat: "flat", color: "#ecebe4" },
     wood: "#9a7046", trim: "#8f9499", metal: "#6f7478", lamp: "disc", h: 3.5, beams: false, arch: 0, leaded: false, accent: "#c46a2c", seat: "#c46a2c", sign: { font: "sans", ink: "#f2efe6", bg: "#33383c" } },

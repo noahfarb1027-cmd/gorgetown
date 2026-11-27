@@ -1,122 +1,221 @@
 import * as THREE from "three";
-import "./styles.css";
-import { Campus } from "./world/campus";
-import { Environment } from "./world/sky";
+import { World } from "./world/world";
+import { gameNow } from "./world/sky";
+import type { Building } from "./world/buildings";
+import { makeRenderer, Pipeline, pickQuality } from "./post";
 import { Avatar } from "./avatar";
-import { Input, Player } from "./player";
+import { Input, Player, type WalkSpace } from "./player";
 import { Net } from "./net";
-import { runLanding, Hud } from "./ui";
+import { runLanding, createHud, type Hud, type HudHost, type PlaceEntry, type Session } from "./ui/index";
 import { initAnalytics, track } from "./analytics";
 import { DEFAULT_LOOK, type Look } from "../../shared/config";
 
+interface InteriorHandle {
+  id: string; title: string; crumbs: string[]; scene: THREE.Scene; space: WalkSpace;
+  spawn: { pos: THREE.Vector3; ry: number };
+  exits: { pos: THREE.Vector3; radius: number; label: string; to: string }[];
+  hotspots: { id: string; pos: THREE.Vector3; radius: number; label: string }[];
+  update(dt: number, look: unknown): void; dispose(): void;
+}
+interface Interiors { enter(rec: unknown, style: unknown, facts: unknown, room?: string): Promise<InteriorHandle> }
+const interiorMods = import.meta.glob("./interiors/index.ts");
+
 initAnalytics();
-
+const quality = pickQuality();
 const canvas = document.getElementById("game") as HTMLCanvasElement;
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.55;
-
+const renderer = makeRenderer(canvas, quality);
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.3, 6000);
-addEventListener("resize", () => {
-  renderer.setSize(innerWidth, innerHeight);
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
-});
+const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.25, 30000);
+const world = new World(scene, renderer, quality);
+const pipe = new Pipeline(renderer, quality, scene, camera);
+addEventListener("resize", () => { pipe.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
 
-const env = new Environment(scene);
-const campus = new Campus();
-scene.add(campus.group);
-
-// Named zones for the HUD, centered on real building centroids.
-const ZONES: [string, string[]][] = [
-  ["Arts Quad", ["Goldwin Smith Hall", "Lincoln Hall", "Sibley Hall", "Morrill Hall", "White Hall", "McGraw Hall", "Tjaden Hall"]],
-  ["Ho Plaza", ["Willard Straight Hall", "Barnes Hall", "Sage Hall"]],
-  ["Libe Slope", ["Jennie McGraw Tower", "Uris Library"]],
-  ["Engineering Quad", ["Duffield Hall", "Upson Hall", "Kimball Hall", "Carpenter Hall"]],
-  ["Ag Quad", ["Mann Library", "Warren Hall", "Roberts Hall", "Kennedy Hall"]],
-  ["North Campus", ["Robert Purcell", "Appel Commons", "Toni Morrison Hall", "Balch Hall"]],
-  ["West Campus", ["Keeton House", "Becker House", "Cook House", "Rose House", "Bethe House"]],
-  ["Collegetown", ["Eddygate", "Collegetown Dwellings", "Schwartz Center"]],
-  ["Athletics", ["Barton Hall", "Lynah Rink", "Teagle Hall", "Bartels Hall", "Schoellkopf"]],
+// ── zones for breadcrumbs (centred on real buildings) ──
+const ZONES: [string, string, string[]][] = [
+  ["CENTRAL CAMPUS", "ARTS QUAD", ["2013", "2003", "2004", "2002", "2001", "2007", "2008"]],
+  ["CENTRAL CAMPUS", "LIBE SLOPE", ["2010T", "2010", "2047"]],
+  ["CENTRAL CAMPUS", "HO PLAZA", ["2020", "2005", "2009", "3002"]],
+  ["CENTRAL CAMPUS", "ENGINEERING QUAD", ["2000", "2045", "2051", "2039H"]],
+  ["CENTRAL CAMPUS", "AG QUAD", ["1027", "1026", "1080S", "1022"]],
+  ["CENTRAL CAMPUS", "ATHLETICS", ["1001", "2613", "2611", "2631", "2603B"]],
+  ["NORTH CAMPUS", "NORTH CAMPUS", ["3009", "3003", "3212", "3221", "3204"]],
+  ["WEST CAMPUS", "WEST CAMPUS", ["3004T", "3011", "3033", "3034"]],
+  ["COLLEGETOWN", "COLLEGETOWN", ["2016", "3001"]],
+  ["EAST CAMPUS", "VET SCHOOL", ["1164", "1170"]],
 ];
 
 async function boot() {
-  const loadP = campus.load();
-  const sessionP = runLanding();
-  env.loadWeather();
+  let pct = 0, label = "Arriving";
+  const loadP = world.load("/campus", (p, l) => { pct = p * 100; label = l; });
+  const sessionP = runLanding({ progress: () => ({ pct, label }) });
   await loadP;
 
-  const zones = ZONES.map(([name, bs]) => {
-    const pts = bs.map((b) => campus.find(b)).filter(Boolean).map((b) => campus.centroid(b!));
-    if (!pts.length) return null;
-    return { name, x: pts.reduce((s, p) => s + p[0], 0) / pts.length, z: pts.reduce((s, p) => s + p[1], 0) / pts.length };
-  }).filter(Boolean) as { name: string; x: number; z: number }[];
-  const arts = zones.find((z) => z.name === "Arts Quad") ?? { x: 0, z: 0 };
+  const B = world.buildings;
+  const zones = ZONES.map(([a, b, facs]) => {
+    const pts = facs.map((f) => B.byFac.get(f)?.[0]).filter(Boolean) as Building[];
+    return pts.length ? { crumb: a, name: b, x: pts.reduce((s, p) => s + p.cx, 0) / pts.length, z: pts.reduce((s, p) => s + p.cz, 0) / pts.length } : null;
+  }).filter(Boolean) as { crumb: string; name: string; x: number; z: number }[];
+  const zoneAt = (x: number, z: number) => { let best = zones[0], bd = Infinity; for (const q of zones) { const d = Math.hypot(q.x - x, q.z - z); if (d < bd) { bd = d; best = q; } } return bd < 450 ? best : null; };
 
-  // Attract-mode camera orbiting McGraw Tower while the player signs in.
-  const tower = campus.find("McGraw Tower");
-  const [tx, tz] = tower ? campus.centroid(tower) : [arts.x, arts.z];
-  const ty = campus.terrain.heightAt(tx, tz);
-  let attract = true, t0 = performance.now();
+  // ── attract camera: slow orbit of McGraw Tower while signing in ──
+  const tower = B.byFac.get("2010T")?.[0];
+  const tx = tower?.cx ?? 0, tz = tower?.cz ?? 0, ty = world.terrain.heightAt(tx, tz);
+  let attract = true; const t0 = performance.now();
+  const focus = new THREE.Vector3(tx, ty, tz);
   const attractLoop = () => {
     if (!attract) return;
-    const t = (performance.now() - t0) / 1000;
-    camera.position.set(tx + Math.cos(t * 0.06) * 260, ty + 120, tz + Math.sin(t * 0.06) * 260);
-    camera.lookAt(tx, ty + 20, tz);
-    env.follow(new THREE.Vector3(tx, ty, tz));
-    renderer.render(scene, camera);
+    const t = (performance.now() - t0) / 1000, a = 3.6 + t * 0.045;
+    camera.position.set(tx + Math.cos(a) * 190, ty + 70, tz + Math.sin(a) * 190);
+    camera.lookAt(tx, ty + 28, tz);
+    focus.set(tx + Math.cos(a) * 80, ty, tz + Math.sin(a) * 80);
+    world.update(1 / 60, focus, camera);
+    pipe.setNight(world.look.night);
+    pipe.render(scene, camera, 1 / 60);
     requestAnimationFrame(attractLoop);
   };
   attractLoop();
 
-  const session = await sessionP;
+  const session: Session = await sessionP;
   attract = false;
 
+  // ── player ──
   const look: Look = { ...DEFAULT_LOOK, ...((session.profile?.look as Partial<Look>) ?? {}) };
   const avatar = new Avatar(look, session.name, !!session.guestName);
   scene.add(avatar.root);
   const input = new Input(canvas);
-  const player = new Player(campus, input, camera, avatar);
-  player.spawn(arts.x + (Math.random() - 0.5) * 10, arts.z + (Math.random() - 0.5) * 10);
-  input.yaw = Math.PI; // face north up the Quad
+  const player = new Player(world, input, camera, avatar);
+  const arts = zones.find((z) => z.name === "ARTS QUAD") ?? { x: 0, z: 0 };
+  const start = new URLSearchParams(location.search).get("at");
+  const sb = start ? B.byFac.get(start)?.[0] ?? B.find(start) : null;
+  player.spawn((sb?.cx ?? arts.x) + (sb ? sb.radius + 8 : (Math.random() - 0.5) * 12), sb?.cz ?? arts.z + (Math.random() - 0.5) * 12);
+  input.yaw = Math.PI;
+
+  // ── interiors ──
+  let interiors: Interiors | null = null;
+  const imod = Object.values(interiorMods)[0];
+  if (imod) imod().then((m: any) => { interiors = m.createInteriors({ renderer, quality }); }).catch((e) => console.warn("interiors unavailable", e));
+  let inside: { h: InteriorHandle; b: Building; outPos: THREE.Vector3; outRy: number } | null = null;
+  let activeScene: THREE.Scene = scene;
+
+  const places: PlaceEntry[] = B.list.filter((b) => b.facts && b.rec.kind !== "outline").map((b) => ({
+    id: b.rec.id, fac: b.rec.fac, name: b.facts!.name, zone: b.facts!.zone ?? zoneAt(b.cx, b.cz)?.name ?? "Campus", x: b.cx, z: b.cz,
+    facts: b.facts, enterable: b.facts!.enterable ?? true, kind: kindOf(b),
+  }));
+  const placeById = new Map(places.map((p) => [p.id, p]));
 
   const net = new Net(scene, player);
-  const hud = new Hud(session, (e) => { net.send("emote", e); avatar.emote = e; setTimeout(() => (avatar.emote = ""), 3000); }, (t) => net.send("say", t));
-  net.onCount = (n) => hud.online(n);
+  const host: HudHost = {
+    places: () => places,
+    player: () => ({ x: player.pos.x, z: player.pos.z, ry: player.ry }),
+    goTo: (id) => {
+      const p = placeById.get(id); const b = B.list.find((q) => q.rec.id === id);
+      if (!p || !b) return;
+      if (inside) exitInterior();
+      player.spawn(b.cx + b.radius + 6, b.cz); player.vel.set(0, 0, 0);
+      track("place_goto", { place: p.name });
+    },
+    photograph: async () => { pipe.render(activeScene, camera, 0); return await new Promise((r) => renderer.domElement.toBlob((bl) => r(bl), "image/jpeg", 0.92)); },
+    map: world.backdrop.mapImage,
+    emote: (e) => { net.send("emote", e); avatar.emote = e; setTimeout(() => (avatar.emote = ""), 3000); },
+    say: (t) => net.send("say", t),
+    online: () => [...net.remotes.values()].map((r) => ({ name: r.name, x: r.avatar.root.position.x, z: r.avatar.root.position.z })),
+  };
+  const hud: Hud = createHud(session, host);
+  if (session.profile) hud.setBux(session.profile.bux);
+  const wx = world.env.weather;
+  if (wx) hud.setWeather(`${Math.round(wx.tempC * 9 / 5 + 32)}°F · ${wx.label}`);
+  net.onCount = (n) => hud.setOnline(n);
   net.onSay = (name, text) => hud.toast(`${name}: ${text}`);
-  if (env.weather) hud.weather(`${Math.round(env.weather.tempC * 9 / 5 + 32)}°F · ${env.weather.label}`);
   net.connect({ token: session.token, guestName: session.guestName, look })
     .then(() => { track("world_joined"); hud.toast("You're on campus. Everyone you see is a real player."); })
-    .catch((e) => { console.warn(e); hud.toast("Multiplayer is offline right now; exploring solo."); });
+    .catch(() => hud.toast("Multiplayer is offline right now — exploring solo."));
 
-  let last = performance.now(), envT = 0, whereT = 0;
+  async function enterBuilding(b: Building) {
+    if (!interiors || inside) return;
+    hud.setPrompt(null);
+    try {
+      const h = await interiors.enter(b.rec, b.style, b.facts);
+      inside = { h, b, outPos: player.pos.clone(), outRy: player.ry };
+      activeScene = h.scene;
+      scene.remove(avatar.root); h.scene.add(avatar.root);
+      player.space = h.space;
+      player.pos.copy(h.spawn.pos); player.vel.set(0, 0, 0); player.ry = h.spawn.ry; input.yaw = h.spawn.ry + Math.PI;
+      input.dist = Math.min(input.dist, 4.5);
+      hud.setPlace(h.crumbs, h.title);
+      track("interior_enter", { place: h.title });
+    } catch (e) { console.warn(e); hud.toast("That door's locked for now."); }
+  }
+  async function goRoom(to: string) {
+    if (!inside || !interiors) return;
+    const old = inside.h;
+    const h = await interiors.enter(inside.b.rec, inside.b.style, inside.b.facts, to);
+    old.scene.remove(avatar.root); h.scene.add(avatar.root); old.dispose();
+    inside.h = h; activeScene = h.scene; player.space = h.space;
+    player.pos.copy(h.spawn.pos); player.vel.set(0, 0, 0); player.ry = h.spawn.ry; input.yaw = h.spawn.ry + Math.PI;
+    hud.setPlace(h.crumbs, h.title);
+  }
+  function exitInterior() {
+    if (!inside) return;
+    const { h, outPos, outRy } = inside;
+    h.scene.remove(avatar.root); scene.add(avatar.root); h.dispose();
+    activeScene = scene; player.space = world;
+    player.pos.copy(outPos); player.vel.set(0, 0, 0); player.ry = outRy + Math.PI; input.yaw = outRy;
+    inside = null;
+  }
+
+  // ── main loop ──
+  let last = performance.now(), slowT = 0, envT = 0;
   const loop = () => {
-    const now = performance.now();
-    const dt = Math.min(0.05, (now - last) / 1000);
-    last = now;
+    const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now;
     player.tick(dt);
     net.tick(dt);
-    env.follow(player.pos);
-    env.tick(dt, player.pos);
-    if ((envT += dt) > 30) { envT = 0; env.update(new Date()); }
-    if ((whereT += dt) > 0.5) {
-      whereT = 0;
-      let zone = "", zd = 220;
-      for (const z of zones) { const d = Math.hypot(z.x - player.pos.x, z.z - player.pos.z); if (d < zd) { zd = d; zone = z.name; } }
-      const b = campus.nearest(player.pos.x, player.pos.z, 40);
-      hud.where([zone, b?.name].filter(Boolean).join(" · ") || "Ithaca");
-    }
-    renderer.render(scene, camera);
+    world.update(dt, inside ? inside.outPos : player.pos, camera);
+    if (inside) inside.h.update(dt, world.look);
+    pipe.setNight(inside ? 0 : world.look.night);
+    if ((envT += dt) > 15) { envT = 0; hud.setClock(gameNow().toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" })); }
+    if ((slowT += dt) > 0.25) { slowT = 0; updateContext(); }
+    pipe.render(activeScene, camera, dt);
     requestAnimationFrame(loop);
   };
+
+  let lastPlace = "";
+  function updateContext() {
+    const x = player.pos.x, z = player.pos.z;
+    if (inside) {
+      const h = inside.h;
+      const ex = h.exits.find((e) => player.pos.distanceTo(e.pos) < e.radius);
+      if (ex) return hud.setPrompt(ex.label, () => (ex.to === "outside" ? exitInterior() : goRoom(ex.to)));
+      const hs = h.hotspots.find((s) => player.pos.distanceTo(s.pos) < s.radius);
+      if (hs) return hud.setPrompt(hs.label, () => hud.toast("Coming soon — this activity opens next update."));
+      return hud.setPrompt(null);
+    }
+    const b = B.nearest(x, z, 40);
+    const zone = zoneAt(x, z);
+    const title = b ? b.facts?.name ?? prettify(b.rec.name) : zone ? titleCase(zone.name) : "Ithaca";
+    const crumbs = zone ? [zone.crumb, ...(b ? [zone.name] : [])] : ["ITHACA"];
+    const key = crumbs.join("/") + title;
+    if (key !== lastPlace) { lastPlace = key; hud.setPlace(crumbs, title); hud.setFocus(b ? placeById.get(b.rec.id) ?? null : null); }
+    // doors: real door from the architecture system, else the footprint edge of a named building
+    const door = B.doorNear(x, z, 2.8);
+    const near = door?.b ?? (B.nearest(x, z, 1.6));
+    if (near && interiors && near.rec.kind !== "bridge") hud.setPrompt(`Enter ${near.facts?.short ?? near.facts?.name ?? prettify(near.rec.name)}`, () => enterBuilding(near));
+    else hud.setPrompt(null);
+  }
   loop();
-  (window as any).__gt = { player, campus, net, scene }; // debug handle
+  (window as any).__gt = { world, player, net, hud };
 }
+
+function kindOf(b: Building): string {
+  const n = `${b.facts?.use ?? ""} ${b.facts?.name ?? ""} ${b.style?.archetype ?? ""}`.toLowerCase();
+  if (/dining|café|cafe|eatery|food|dairy bar|bagel/.test(n)) return "dining";
+  if (/residen|dorm|house|hall.*(students live)|townhouse|apartment/.test(n) && !/opera|museum/.test(n)) return "residence";
+  if (/arena|athlet|rink|stadium|gym|field|pool|fitness|wrestling|track/.test(n)) return "athletics";
+  if (/library/.test(n)) return "library";
+  if (/tower|chapel|museum|statue|bridge/.test(n)) return "landmark";
+  return "academic";
+}
+function titleCase(s: string) { return s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()); }
+function prettify(s: string | null | undefined) { return s ? titleCase(s.replace(/\s+/g, " ").trim()) : "Campus building"; }
 
 boot().catch((e) => {
   console.error(e);

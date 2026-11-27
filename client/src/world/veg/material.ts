@@ -222,11 +222,11 @@ function patchTree(shader: { vertexShader: string; fragmentShader: string; unifo
       #else
         if (vMisc.x > 0.5) {
           if (uA2C > 0.5) {
-            float a = clamp(diffuseColor.a * 1.3 + (vegNoise - 0.5) * 0.2, 0.0, 1.0);
-            if (a < 0.12) discard;
+            float a = clamp((diffuseColor.a - 0.2) * 2.4 + 0.2 + (vegNoise - 0.5) * 0.15, 0.0, 1.0);
+            if (a < 0.2) discard;
             diffuseColor.a = a;
           } else {
-            if (diffuseColor.a < uTune.z) discard;
+            if (diffuseColor.a < uTune.z + (vegNoise - 0.5) * 0.3) discard;
             diffuseColor.a = 1.0;
           }
         }
@@ -244,6 +244,7 @@ function patchTree(shader: { vertexShader: string; fragmentShader: string; unifo
         float back = pow(max(dot(vd, uSunDir), 0.0), 3.0);
         outgoingLight += diffuseColor.rgb * uSunCol * ((0.16 + back * 0.3) * vegLeaf);
       }
+      outgoingLight *= 1.0 - uNight * mix(0.35, 0.82, step(0.5, vMisc.x));
       #endif
       #include <opaque_fragment>`)
     .replace("#include <dithering_fragment>", /* glsl */ `#include <dithering_fragment>
@@ -258,7 +259,9 @@ function patchTree(shader: { vertexShader: string; fragmentShader: string; unifo
 /** mode: 0 = LOD0 mesh, 1 = LOD1 mesh (fades in where LOD0 fades out), 4 = LOD1 mesh for variants without a LOD0. */
 export function makeTreeMaterial(U: VegUniforms, mode: 0 | 1 | 4, bake = false): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
-  m.alphaToCoverage = !bake;
+  // alpha-to-coverage is off on purpose: it writes fractional alpha into the target, which leaks through to the page
+  // (or a post chain) on some drivers. Dithered alpha test instead.
+  m.alphaToCoverage = false;
   if (bake) m.defines = { VEG_BAKE: 1 };
   m.onBeforeCompile = (shader) => patchTree(shader, U, bake ? 3 : mode, 1);
   m.customProgramCacheKey = () => "vegTree";
