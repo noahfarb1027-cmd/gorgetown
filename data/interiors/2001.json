@@ -8,25 +8,36 @@
     },
     {
       "url": "https://en.wikipedia.org/wiki/Morrill_Hall_(Cornell_University)",
-      "what": "Article exists; no interior description found"
-    },
-    {
-      "url": "https://en.wikipedia.org/wiki/Morrill_Hall_(Cornell_University)",
-      "what": "First building (opened Oct 7, 1868 as South University Building); interior layout dates to a 1973 remodel that runs counter to the original exterior orientation"
+      "what": "Opened 7 Oct 1868 as South University Building; originally three unconnected sections (south wing of residential suites for 60 students; central academic wing with classrooms, library and auditorium; north wing of offices), partitions removed 1897; Law School filled the 4th floor in 1887; Co-op store in the basement early 1900s; 1973 remodel put the three primary entrances and main reception area on the east (Arts Quad) side"
     },
     {
       "url": "https://cornellsun.com/2018/09/05/two-million-maintenance-construction-for-morrill-hall-to-complete-in-december",
       "what": "2018 $2M maintenance project respectful of landmark character"
+    },
+    {
+      "url": "https://cornellsun.com/2018/09/05/two-million-maintenance-construction-for-morrill-hall-to-complete-in-december",
+      "what": "Linguistics on the 2nd floor and basement; building last gutted in 1973"
+    },
+    {
+      "url": "https://conf.ling.cornell.edu/about",
+      "what": "Cornell Phonetics Laboratory in Morrill Hall: six adjacent rooms, about 1,600 sq ft; meets in Morrill B11; isolated sound-recording booth for recording, perceptual, psycholinguistic and ultrasound experiments"
+    },
+    {
+      "url": "https://as.cornell.edu/registrar/classroom-scheduling-policies-and-guidelines",
+      "what": "Centrally scheduled A&S classrooms in Morrill: 102, 106, 107, 110, 111"
     }
   ],
   "entry": {
-    "description": "No interior description found in sources. Interior is a 1973 remodel whose plan does not follow the 1868 exterior bays.",
-    "type": "vestibule",
+    "description": "Since the 1973 remodel the three primary entrances and the main reception area open from the east, Arts Quad side; only one of the original west (Libe Slope) entrances is still used.",
+    "type": "reception hall",
     "floor": "not documented",
     "walls": "not documented",
     "ceiling": "not documented",
     "lighting": "not documented",
-    "signature_features": []
+    "signature_features": [
+      "main reception area facing the Arts Quad",
+      "interior plan runs counter to the original west-facing exterior"
+    ]
   },
   "rooms": [
     {
@@ -45,11 +56,73 @@
         "1973 plan unrelated to original exterior orientation"
       ],
       "colors": [],
-      "notes": "Size estimate."
+      "notes": "Size estimate. Historic note: the 1868 building was three separate wings (residential suites for 60 students, classrooms/library/auditorium, offices) until partitions were removed in 1897."
+    },
+    {
+      "name": "Phonetics Laboratory suite (basement)",
+      "kind": "research lab",
+      "size_m": [
+        25,
+        6,
+        2.8
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "recording equipment",
+        "isolated sound-recording booth"
+      ],
+      "signature_features": [
+        "six adjacent rooms totalling about 1,600 sq ft",
+        "sound booth used for perceptual, psycholinguistic and ultrasound experiments"
+      ],
+      "colors": [],
+      "notes": "Area from the lab's site (25x6 m approximates it); meeting room B11. Layout and height estimates."
+    },
+    {
+      "name": "Isolated sound booth",
+      "kind": "sound booth",
+      "size_m": [
+        2.5,
+        2.5,
+        2.2
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "microphone",
+        "chair",
+        "small table"
+      ],
+      "signature_features": [
+        "acoustically isolated recording booth"
+      ],
+      "colors": [],
+      "notes": "Booth exists per lab site; dimensions and furnishings are estimates/generic."
+    },
+    {
+      "name": "Morrill classroom (e.g. 106)",
+      "kind": "classroom",
+      "size_m": [
+        9,
+        7,
+        3.5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "not documented"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Rooms 102, 106, 107, 110, 111 are A&S-scheduled classrooms; capacities and finishes not documented; size estimate."
     }
   ],
   "palette": [],
   "era_style": "1868 Ithaca stone hall (Wilcox & Porter)",
-  "confidence": "low",
+  "confidence": "medium",
   "photo_seen": false
 }

@@ -1,0 +1,96 @@
+{
+  "fac": "3012",
+  "name": "McFaddin Hall",
+  "sources": [
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/3012",
+      "what": "Cornell Facilities record (data/raw/facilities/3012.json): 1928 Klauder; southern hall of the WWI Memorial group, joined to the Navy Tower; donor names inscribed over entries"
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Cornell_West_Campus",
+      "what": "Gothic 'Baker dormitories' of local bluestone trimmed in Indiana limestone, each originally housing 16-30 men; Boldt Hall houses the Language House program house; War Memorial first floor has an elaborately decorated octagonal memorial room with a painting by Alison Mason Kingsbury; upper two floors designed as Quill and Dagger meeting rooms and apartments; Gothic residents attend their house's dinners and can swipe into the house's other buildings"
+    },
+    {
+      "url": "https://www.cornellsun.com/article/2025/09/mcfaddin-hall-will-not-house-students-for-fall-2026-due-to-upcoming-construction",
+      "what": "McFaddin houses about 60 Hans Bethe House residents; excluded from fall 2026 housing for significant external construction"
+    },
+    {
+      "url": "https://fcs.cornell.edu/node/16575",
+      "what": "McFaddin buttress repair and leaning chimney removal project"
+    },
+    {
+      "url": "https://scl.cornell.edu/residential-life/housing/facilities/alice-cook-house",
+      "what": "West Campus houses: 'all Gothic buildings have lounge spaces' and some have their own laundry rooms; Founders, Lyon (women only), Mennen and South Baker house Rose House residents"
+    },
+    {
+      "url": "https://scl.cornell.edu/sub/residential-life/housing/housing-details/residence-hall-configurations",
+      "what": "Residence hall configuration list: Cook - Boldt Hall, Cook - Boldt Tower, Rose - Founders Hall under West Campus (configuration type not confirmed by the summary)"
+    },
+    {
+      "url": "https://mcwb-arch.com/?p=2810",
+      "what": "West Campus Gothics (architect project page, search summary): Collegiate Gothic by Day & Klauder; solid stone walls, limestone trim, steel-framed leaded-glass windows, steep slate roofs"
+    },
+    {
+      "url": "https://cornellsun.com/2021/09/10/housing-conditions-across-campus-are-they-fair/",
+      "what": "Gothics lack air conditioning (residents use fans); the newer main West Campus houses have AC in common spaces"
+    },
+    {
+      "url": "https://cornellsun.com/2023/09/06/students-question-hygiene-safety-of-west-campus-gothics-living-conditions/",
+      "what": "2023: Gothics linked to pests and maintenance issues (showers, window screens); Cornell calls them a priority in its housing renewal plan"
+    }
+  ],
+  "entry": {
+    "description": "not documented. McFaddin is the Hans Bethe House Gothic at the foot of Libe Slope, joined to the Navy Tower.",
+    "type": "stair hall",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Student room",
+      "kind": "bedroom",
+      "size_m": [
+        4,
+        3.5,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "bed, desk, chair, dresser (standard housing furniture, generic)",
+        "box fan (no air conditioning)"
+      ],
+      "signature_features": [
+        "steel-framed leaded-glass casement windows"
+      ],
+      "colors": [],
+      "notes": "Window type from the architect's description of the exterior; no AC per Cornell Sun. Size estimate; room mix (singles/doubles) not documented. McFaddin holds about 60 residents (Cornell Sun 2025). Halls originally housed 16-30 men each (Wikipedia)."
+    },
+    {
+      "name": "Residents' lounge",
+      "kind": "lounge",
+      "size_m": [
+        8,
+        6,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "lounge seating (generic)"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Housing says all Gothic buildings have lounge spaces; location, size and finishes not documented (size estimate)."
+    }
+  ],
+  "palette": [],
+  "era_style": "1928 Collegiate Gothic residence hall (Charles Z. Klauder); under exterior repair 2026",
+  "confidence": "low",
+  "photo_seen": false
+}

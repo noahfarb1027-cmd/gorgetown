@@ -13,18 +13,67 @@
     {
       "url": "https://www.mitchellgiurgola.com/portfolio/projects/stocking-hall-cornell-university/",
       "what": "79,000 sq ft lab building + 23,000 sq ft dairy plant"
+    },
+    {
+      "url": "https://segd.org/?p=3397",
+      "what": "Cow-spot graphics by Calori & Vanden-Eynden: spots cover a dairy-plant wall with hidden cow faces, continue across the atrium lobby and up a staircase to an observation deck over the dairy machinery; giant milk bottle photo spot"
+    },
+    {
+      "url": "https://signsofthetimes.com/a-trio-segd-design-award-winners/",
+      "what": "SEGD award coverage: Calori & Vanden-Eynden design, fabricated by Geograph Industries"
+    },
+    {
+      "url": "https://architizer.com/projects/stocking-hall-renovation-addition-cornell-university-lighting-design",
+      "what": "Lighting design covered entries, lobby, gallery, corridors, a glass-enclosed stairway, academic and office spaces"
+    },
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/1041",
+      "what": "Facilities record: 1921-23 Beaux-Arts wing; interior refurbished by Ulrich Franzen in 1968"
+    },
+    {
+      "url": "https://sustainable.cornell.edu/buildings-energy/green-buildings/stocking-hall",
+      "what": "Renovation certified LEED Gold"
     }
   ],
   "entry": {
-    "description": "Renovated food science building connecting to the Dairy Bar addition.",
-    "type": "lobby",
+    "description": "The 2015 renovation/addition is entered through an atrium lobby whose walls carry black-and-white cow-spot graphics that wind up a glass-enclosed staircase to an observation deck over the dairy plant; a gallery and corridors lead into the renovated 1923 wing.",
+    "type": "atrium lobby",
     "floor": "not documented",
-    "walls": "not documented",
+    "walls": "cow-spot graphic pattern (black on white)",
     "ceiling": "not documented",
-    "lighting": "not documented",
-    "signature_features": []
+    "lighting": "architectural lighting scheme for entries, lobby, gallery and corridors (Architizer)",
+    "signature_features": [
+      "cow-spot supergraphics with hidden cow faces",
+      "giant milk bottle photo spot",
+      "staircase to dairy observation deck"
+    ]
   },
   "rooms": [
+    {
+      "name": "Atrium lobby and glass-enclosed stair",
+      "kind": "atrium",
+      "size_m": [
+        18,
+        12,
+        9
+      ],
+      "floor": "not documented",
+      "walls": "black-and-white cow-spot graphics",
+      "ceiling": "not documented",
+      "furniture": [
+        "staircase to observation deck",
+        "giant milk bottle (photo prop)"
+      ],
+      "signature_features": [
+        "cow-spot graphics continuing up the stair",
+        "views to the dairy plant (see 1063A)"
+      ],
+      "colors": [
+        "#111111",
+        "#f4f4f0"
+      ],
+      "notes": "Atrium sits in the 2015 addition between the historic wing and the dairy (1041A/1063A); assigned here as Stocking's main entry. Size estimate."
+    },
     {
       "name": "Teaching winery and wine library",
       "kind": "lab",
@@ -64,8 +113,11 @@
       "notes": "Size estimate."
     }
   ],
-  "palette": [],
+  "palette": [
+    "#111111",
+    "#f4f4f0"
+  ],
   "era_style": "1923 brick laboratory (L. F. Pilcher), fully renovated 2015 (Mitchell/Giurgola)",
-  "confidence": "low",
+  "confidence": "medium",
   "photo_seen": false
 }

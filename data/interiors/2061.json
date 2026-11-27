@@ -1,0 +1,56 @@
+{
+  "fac": "2061",
+  "name": "Ward Center for Nuclear Sciences",
+  "sources": [
+    {"url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/2061", "what": "Cornell Facilities record (data/raw/facilities/2061.json): 1963 Vitro Engineering; three stepped flat-roofed blocks, gray-brown stone lower layers, red brick upper; exterior only"},
+    {"url": "https://news.cornell.edu/node/277734", "what": "1997: Ward Laboratory built in the 1960s for nuclear engineering; TRIGA reactor critical 12 Jan 1962; 100 kWt raised to 500 kWt steady state and pulsing in 1983; serves art history, archaeology, agronomy, geology"},
+    {"url": "https://theuniversityfaculty.cornell.edu/files/2016/06/WardCtrRept2000-23hyg4v.pdf", "what": "2000 Ward Center report: 500-kW TRIGA reactor and a Cobalt-60 gamma cell (dry irradiation for sterilization, radiation testing, polymer cross-linking); organized tours"},
+    {"url": "https://dcp-production-container.library.cornell.edu/catalog/ss:574778", "what": "Library photo record: operating zero-power reactor core in Ward Lab showing the Cherenkov effect (not viewed)"},
+    {"url": "https://news.cornell.edu/node/279820", "what": "Closing announced; routine TRIGA operation stopped 30 June 2002; gamma cell recommended to be kept"},
+    {"url": "https://news.cornell.edu/node/281005", "what": "Spent fuel removed from Ward Lab in November 2003"},
+    {"url": "https://www.govinfo.gov/content/pkg/FR-2007-06-12/html/E7-11333.htm", "what": "2007 Federal Register: NRC terminated the ZPR and TRIGA licenses and released the site for unrestricted use"},
+    {"url": "https://tdx.cornell.edu/TDClient/209/Portal/KB/PrintArticle?ID=7545", "what": "2025: 'Ward Hall' now listed as an Engineering building with offices (e.g. room 118) and Dean's Office facilities staff"}
+  ],
+  "entry": {
+    "description": "not documented. The building now houses Engineering offices and facilities staff; its historical core was the reactor hall.",
+    "type": "corridor lobby",
+    "floor": "not documented", "walls": "not documented", "ceiling": "not documented", "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Former TRIGA reactor hall",
+      "kind": "laboratory hall",
+      "size_m": [18, 14, 10],
+      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["reactor pool (open water-filled pool type)"],
+      "signature_features": ["blue Cherenkov glow around the core when operating (historical)", "500 kW TRIGA Mark II reactor, decommissioned; site released 2007"],
+      "colors": ["#2f7fd6"],
+      "notes": "Historical state (1962-2002); the reactor and fuel are gone. Pool form inferred from 'water-moderated pool' TRIGA type and the Cherenkov photo caption. Size and height estimates. Present-day use of this space not documented."
+    },
+    {
+      "name": "Zero-power reactor room",
+      "kind": "laboratory",
+      "size_m": [10, 8, 5],
+      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["not documented"],
+      "signature_features": ["zero-power reactor (ZPR) core, decommissioned"],
+      "colors": [],
+      "notes": "Historical; size estimate."
+    },
+    {
+      "name": "Cobalt-60 gamma cell",
+      "kind": "irradiation facility",
+      "size_m": [4, 4, 3],
+      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["not documented"],
+      "signature_features": ["dry irradiation facility for sterilization, radiation testing and polymer cross-linking"],
+      "colors": [],
+      "notes": "Recommended for retention in 2002; current status not documented. Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "1963 mid-century reactor laboratory (Vitro Engineering), decommissioned 2002-2007 and reused as Engineering offices",
+  "confidence": "low",
+  "photo_seen": false
+}

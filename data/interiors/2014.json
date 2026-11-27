@@ -11,16 +11,24 @@
       "what": "Red brick alternating with wooden panels and tall windows (exterior)"
     },
     {
-      "url": "https://schooldesigns.com/Projects/cornell-university-rockefeller-hall",
-      "what": "Built 1904; labs, classrooms and offices; underused 4th floor renovated into office and learning space for Asian American and Latino Studies programs"
-    },
-    {
       "url": "https://as.cornell.edu/registrar/classroom-scheduling-policies-and-guidelines",
       "what": "Rockefeller teaching rooms numbered 102-189 plus B15, B16"
     },
     {
       "url": "https://conferenceservices.cornell.edu/conferences-and-events/venues",
       "what": "Rockefeller Hall lecture halls bookable for events"
+    },
+    {
+      "url": "https://news.cornell.edu/node/274022",
+      "what": "2008: plaque dedicated in Rockefeller Hall marking the founding of the Physical Review at Cornell (1893), published from the building"
+    },
+    {
+      "url": "https://tompkins.historyforge.net/buildings/10030",
+      "what": "Built as the hall of Physics (1904 construction notice)"
+    },
+    {
+      "url": "https://www.duffield.cornell.edu/cornell-engineering-audio-walking-tours",
+      "what": "Clark Hall spans between Baker Lab and Rockefeller, closing the former courtyard"
     }
   ],
   "entry": {
@@ -30,7 +38,9 @@
     "walls": "not documented",
     "ceiling": "not documented",
     "lighting": "not documented",
-    "signature_features": []
+    "signature_features": [
+      "American Physical Society plaque marking the birth of the Physical Review (location within the building not documented)"
+    ]
   },
   "rooms": [
     {
@@ -60,19 +70,19 @@
         15,
         6
       ],
-      "floor": "raked",
+      "floor": "not documented",
       "walls": "not documented",
       "ceiling": "not documented",
       "furniture": [
-        "fixed tiered seating"
+        "lecture seating (layout not documented)"
       ],
       "signature_features": [],
       "colors": [],
-      "notes": "Room numbering from A&S; specific hall and seat count not confirmed; size estimate."
+      "notes": "Room numbering from A&S; specific hall, seating layout and seat count not confirmed; size estimate."
     }
   ],
   "palette": [],
-  "era_style": "1906 brick (Carrère & Hastings)",
+  "era_style": "1904-06 brick physics hall (Carrère & Hastings), 1980 Levatich & Hoffman renovation",
   "confidence": "low",
   "photo_seen": false
 }

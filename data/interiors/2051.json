@@ -21,6 +21,30 @@
     {
       "url": "https://en.wikipedia.com/wiki/Ho_Plaza",
       "what": "Rhodes Hall (Gwathmey Siegel, 1990) houses the Cornell Theory Center"
+    },
+    {
+      "url": "https://www.aosarchitects.com/case-study/rhodes-hall",
+      "what": "AOS redesigned the long, narrow first-floor bar of Rhodes Hall, originally a machine shop, into an undergraduate study center for CIS with flexible group and individual study settings and a conceptual connection to Gates Hall across Hoy Field"
+    },
+    {
+      "url": "https://lemon-yellow-gfsw.squarespace.com/work/rhodeshall",
+      "what": "AOS intern portfolio (2018): study center includes faculty maker-labs and meeting spaces; complete and open"
+    },
+    {
+      "url": "https://www.informs.org/Explore/History-of-O.R.-Excellence/Academic-Institutions/Cornell-University/Cornell-University-Slideshow/Rhodes-Hall-Cornell-University",
+      "what": "Eight-story, 214,000 sf building (1990); ORIE has occupied the 2nd floor since completion"
+    },
+    {
+      "url": "https://www.aiany.org/?p=44390",
+      "what": "LEVENBETTS renovation of two floors: large, open spaces filled with changing daylight; transparency and a variety of open collaborative spaces"
+    },
+    {
+      "url": "https://mtei.engineering.cornell.edu/classrooms/descriptions",
+      "what": "Rhodes 253 is Systems Engineering's distance-learning classroom; Rhodes 571 is ORIE's computer lab (via search summary)"
+    },
+    {
+      "url": "https://fcs.cornell.edu/node/13328",
+      "what": "Rhodes Hall B10 and B20 basement lab renovation"
     }
   ],
   "entry": {
@@ -72,10 +96,89 @@
       "signature_features": [],
       "colors": [],
       "notes": "Size estimate."
+    },
+    {
+      "name": "CIS undergraduate study center (first floor)",
+      "kind": "study lounge",
+      "size_m": [
+        50,
+        8,
+        3.5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "flexible group and individual study settings",
+        "state-of-the-art technology"
+      ],
+      "signature_features": [
+        "long, narrow bar originally built as a machine shop",
+        "faculty maker-labs and meeting rooms off the study area"
+      ],
+      "colors": [],
+      "notes": "From AOS case study and portfolio. Proportions follow 'long, narrow bar'; dimensions are estimates."
+    },
+    {
+      "name": "Renovated open collaboration floor (LEVENBETTS)",
+      "kind": "open office",
+      "size_m": [
+        60,
+        15,
+        3.5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "open collaborative work areas"
+      ],
+      "signature_features": [
+        "large open spaces filled with changing daylight",
+        "transparency between learning space and the rest of the building"
+      ],
+      "colors": [],
+      "notes": "Two floors for Engineering; which floors is not documented. Size estimate."
+    },
+    {
+      "name": "Rhodes 253 distance-learning classroom",
+      "kind": "classroom",
+      "size_m": [
+        12,
+        10,
+        3.2
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "distance-learning AV"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Systems Engineering room; capacity not documented; size estimate."
+    },
+    {
+      "name": "ORIE computer lab (Rhodes 571)",
+      "kind": "computer lab",
+      "size_m": [
+        10,
+        8,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "computer workstations"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
     }
   ],
   "palette": [],
   "era_style": "1990 late-modern (Gwathmey Siegel & Associates)",
-  "confidence": "low",
+  "confidence": "medium",
   "photo_seen": false
 }

@@ -25,6 +25,18 @@
     {
       "url": "https://math.cornell.edu/visitor-information",
       "what": "Math department office at 310 Malott; in Malott since 1999 (Johnson School left for Sage Hall 1998)"
+    },
+    {
+      "url": "https://pi.math.cornell.edu/ADMIN/Facilities/classrooms.html",
+      "what": "Classroom Support for Malott Hall (2011): Bache Auditorium (228) 194 seats; 251 and 253 120 seats; 406 80; 207 35; 203/224 33; 205/206 24; 230 21; 205, 207, 251, 253 and Bache are networked classrooms"
+    },
+    {
+      "url": "https://dcp-production-container.library.cornell.edu/catalog/ss:3240950",
+      "what": "1975 addition design drawings: two 120-seat lecture rooms in a forum arrangement with tiered seating"
+    },
+    {
+      "url": "https://mathematics.library.cornell.edu/facilities",
+      "what": "Mathematics Library: conference room 420-C seats 12, study room 420-D seats 7, reference collection and 4 dual-monitor workstations on the main floor"
     }
   ],
   "entry": {
@@ -49,31 +61,36 @@
       "furniture": [
         "open stacks",
         "study tables",
-        "lounge seating"
+        "reference collection on the main floor",
+        "4 dual-monitor workstations"
       ],
       "floor": "not documented",
       "ceiling": "not documented",
-      "signature_features": [],
+      "signature_features": [
+        "moved here from White Hall in 1999, tripling floor space and quadrupling seating"
+      ],
       "colors": [],
-      "notes": "Size estimate."
+      "notes": "Contents from the library's facilities/history pages; size estimate; 'lounge seating' removed (not documented)."
     },
     {
       "name": "Bache Auditorium (Malott 228)",
       "kind": "lecture hall",
       "size_m": [
+        18,
         16,
-        14,
-        5
+        6
       ],
       "furniture": [
-        "fixed lecture seating"
+        "fixed lecture seating",
+        "networked classroom AV"
       ],
       "floor": "not documented",
       "walls": "not documented",
       "ceiling": "not documented",
       "signature_features": [],
       "colors": [],
-      "notes": "Size estimate."
+      "notes": "Capacity 194 from the Math department classroom page (2011). Size estimate.",
+      "capacity": 194
     },
     {
       "name": "Mathematics department office (310)",
@@ -92,10 +109,71 @@
       "signature_features": [],
       "colors": [],
       "notes": "Size estimate."
+    },
+    {
+      "name": "Forum lecture rooms (Malott 251/253)",
+      "kind": "lecture hall",
+      "size_m": [
+        15,
+        14,
+        5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "tiered seating in a forum (wrap-around) arrangement",
+        "networked classroom AV"
+      ],
+      "signature_features": [
+        "pair of 120-seat lecture rooms designed for the 1975 addition"
+      ],
+      "colors": [],
+      "capacity": 120,
+      "notes": "Capacity from the Math classroom page; forum/tiered layout from 1975 design drawings (identifying 251/253 with those rooms is an inference from matching 120-seat counts). Size estimate."
+    },
+    {
+      "name": "Mathematics Library conference room (420-C)",
+      "kind": "meeting room",
+      "size_m": [
+        6,
+        4.5,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "conference table",
+        "12 chairs"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "capacity": 12,
+      "notes": "Reservable via the library service desk; capacity from source; size estimate."
+    },
+    {
+      "name": "Malott 406 classroom",
+      "kind": "classroom",
+      "size_m": [
+        11,
+        9,
+        3.2
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "not documented"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "capacity": 80,
+      "notes": "Capacity from the Math classroom page; size estimate."
     }
   ],
   "palette": [],
   "era_style": "1963 modernist (Warner, Burns, Toan & Lunde) with 1975 addition; former Johnson School home until 1998",
-  "confidence": "low",
+  "confidence": "medium",
   "photo_seen": false
 }

@@ -1,0 +1,40 @@
+{
+  "fac": "2043",
+  "name": "Grumman Hall",
+  "sources": [
+    {"url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/2043", "what": "Cornell Facilities record (data/raw/facilities/2043.json): 1957 Perkins & Will; smaller version of Phillips/Upson/Hollister; bands of limestone, blue-green terracotta and aluminum strip windows; extensively reconstructed during construction of neighbouring Rhodes Hall"},
+    {"url": "https://rmcelhiney.com/?p=400", "what": "Grumman Hall Renovation Phase 1 (search summary): ~15,000 sq ft, three stories, Mechanical and Aerospace Engineering; roughly half the first floor converted to laboratory space and student support areas with new lighting, finishes, lab benches and equipment"},
+    {"url": "https://www.aiany.org/architecture/featured-projects/view/cornell-university-rhodes-hall/", "what": "Rhodes Hall's west facade has a glass cutaway connecting to Grumman and Upson (also Facilities record 2051)"}
+  ],
+  "entry": {
+    "description": "Small three-story engineering block reached from the Engineering Quad and through the glazed link to Rhodes and Upson Halls; entry finishes not documented.",
+    "type": "corridor lobby",
+    "floor": "not documented", "walls": "not documented", "ceiling": "not documented", "lighting": "not documented",
+    "signature_features": ["glazed connection to Rhodes Hall and Upson Hall"]
+  },
+  "rooms": [
+    {
+      "name": "First-floor MAE laboratory",
+      "kind": "research lab",
+      "size_m": [20, 12, 3.5],
+      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["lab benches", "lab equipment (generic)"],
+      "signature_features": ["new mechanical systems and lighting from the Phase 1 renovation"],
+      "colors": [],
+      "notes": "Phase 1 converted about half the first floor to lab and student support space; size estimate."
+    },
+    {
+      "name": "Student support area",
+      "kind": "lounge",
+      "size_m": [10, 8, 3],
+      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["not documented"],
+      "signature_features": [], "colors": [],
+      "notes": "Named only as 'student support areas' in the Phase 1 scope; size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "1957 mid-century modern engineering building (Perkins & Will), largely rebuilt c.1990 with Rhodes Hall",
+  "confidence": "low",
+  "photo_seen": false
+}

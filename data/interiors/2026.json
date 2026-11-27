@@ -17,6 +17,26 @@
     {
       "url": "https://www.cornellsun.com/article/2018/05/martin-y-tang-welcome-center-will-open-at-noyes-lodge-on-june-1st",
       "what": "General campus tours formerly started in the Day Hall lobby"
+    },
+    {
+      "url": "https://fcs.cornell.edu/node/3066",
+      "what": "Welcome Center project in Day Hall: plan to fully renovate the main level into a lobby, welcome desk, seating area and exhibit space (undated; Welcome Center later moved to Noyes Lodge, 2018)"
+    },
+    {
+      "url": "https://registrar.cornell.edu/faculty-staff",
+      "what": "Day Hall Service Desk (student services counter); University Registrar at 245 Day Hall"
+    },
+    {
+      "url": "https://bursar.cornell.edu/contactinfo",
+      "what": "Office of the Bursar, 260 Day Hall"
+    },
+    {
+      "url": "https://finaid.cornell.edu/news",
+      "what": "Office of Financial Aid, 203 Day Hall"
+    },
+    {
+      "url": "https://www.fcs.cornell.edu/sites/default/files/masterplan/02_WestCenter.pdf",
+      "what": "Campus master plan recommends Day Hall be replaced with a building of more open character"
     }
   ],
   "entry": {
@@ -65,14 +85,36 @@
       "walls": "not documented",
       "ceiling": "not documented",
       "furniture": [
-        "information desk (historic)",
-        "brochure racks (historic)"
+        "welcome desk",
+        "seating area",
+        "exhibit space"
       ],
       "signature_features": [
         "tour departure point until 2018"
       ],
       "colors": [],
-      "notes": "Size estimate."
+      "notes": "Furnishings per the Facilities Welcome Center renovation plan (main level: lobby, welcome desk, seating, exhibits); whether built before the 2018 move is not documented. Size estimate."
+    },
+    {
+      "name": "Day Hall Service Desk and second-floor student offices",
+      "kind": "service counter",
+      "size_m": [
+        20,
+        10,
+        3.2
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "service desk counter",
+        "queue/waiting seating (generic)"
+      ],
+      "signature_features": [
+        "Financial Aid (203), Registrar (245) and Bursar (260) on the second floor"
+      ],
+      "colors": [],
+      "notes": "Office room numbers from office contact pages; the Service Desk's floor is not stated; size estimate."
     }
   ],
   "palette": [

@@ -1,0 +1,31 @@
+{
+  "fac": "2602A",
+  "name": "Paul Schoellkopf House",
+  "sources": [
+    {"url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/2602A", "what": "Cornell Facilities record (data/raw/facilities/2602A.json): 1971, J. Victor Bagnardi; one-story square building attached to the east side of Schoellkopf Hall by a raised concrete platform with metal stairs; brown and black brick in common bond, gray tooled-stone roof cap and main stair, recessed black glass windows; 8,313 gsf"},
+    {"url": "https://digital.library.cornell.edu/catalog/ss:52343", "what": "Library photo record of the 1969 plaque on the west wall: a facility for visiting teams, given in memory of Paul A. Schoellkopf Sr. '06 (not viewed)"},
+    {"url": "https://cornellsun.com/2002/04/24/home-of-the-red-examining-cornells-athletic-facilities-2", "what": "2002: the stadium lacked a visiting locker room; visiting teams changed in Teagle Hall (does not name the House)"}
+  ],
+  "entry": {
+    "description": "Reached from the raised concrete platform with metal stairs linking it to the east side of Schoellkopf Hall; the main stair is gray tooled stone. Interior not documented.",
+    "type": "vestibule",
+    "floor": "not documented", "walls": "not documented", "ceiling": "not documented", "lighting": "not documented",
+    "signature_features": ["memorial plaque (1969) on the west wall", "gray tooled-stone main stair (exterior approach)"]
+  },
+  "rooms": [
+    {
+      "name": "Visiting team room",
+      "kind": "locker room",
+      "size_m": [18, 14, 3.5],
+      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["not documented"],
+      "signature_features": ["built as a facility for visiting teams"],
+      "colors": [],
+      "notes": "Purpose from the plaque; a 2002 Sun article says visitors then changed in Teagle, so current use is uncertain. Size estimate (8,313 gsf one-story square plan suggests roughly 28x28 m overall)."
+    }
+  ],
+  "palette": [],
+  "era_style": "1971 modernist brick athletics pavilion (J. Victor Bagnardi)",
+  "confidence": "low",
+  "photo_seen": false
+}

@@ -1,0 +1,72 @@
+{
+  "fac": "3127",
+  "name": "Hurlburt House (Ecology House)",
+  "sources": [
+    {"url": "https://scl.cornell.edu/residential-life/housing/campus-housing/upper-level-undergraduates/program-houses/ecology-house", "what": "Ecology House: all double rooms, each with a private bathroom; TV room; large social lounge with pool table and ping pong; piano"},
+    {"url": "https://scl.cornell.edu/sub/residential-life/housing/housing-details/residence-hall-configurations", "what": "Ecology House is corridor style but has private bathrooms in each room"},
+    {"url": "https://scl.cornell.edu/news-events/news/program-house-spotlight-ecology-house", "what": "Fireside lounge where residents host and attend events"},
+    {"url": "https://admissions.cornell.edu/community/blog/my-experience-at-ecology-house", "what": "Resident blog: industrial kitchen with shared kitchenware, fridges, freezers and personal lockers; weekly rotating cleaning schedule"},
+    {"url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/3127", "what": "Cornell Facilities record: built 1953, 39,538 gsf, 111 Country Club Rd, Cayuga Heights; no description"}
+  ],
+  "entry": {
+    "description": "not documented. The house is corridor-style, with double rooms opening off corridors and shared lounges and kitchen.",
+    "type": "corridor lobby",
+    "floor": "not documented", "walls": "not documented", "ceiling": "not documented", "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Social lounge",
+      "kind": "lounge",
+      "size_m": [14, 9, 3],
+      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["pool table", "ping pong table", "piano", "sofas (generic)"],
+      "signature_features": ["described by Housing as a large social lounge"],
+      "colors": [],
+      "notes": "Furnishings from Housing; size estimate. The piano's room is not stated."
+    },
+    {
+      "name": "Fireside lounge",
+      "kind": "lounge",
+      "size_m": [9, 7, 3],
+      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["lounge seating (generic)"],
+      "signature_features": ["fireplace"],
+      "colors": [],
+      "notes": "Named in an SCL program-house spotlight; the fireplace is inferred from the name 'fireside lounge'. Size estimate."
+    },
+    {
+      "name": "TV room",
+      "kind": "lounge",
+      "size_m": [6, 5, 3],
+      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["TV", "sofas (generic)"],
+      "signature_features": [], "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Industrial kitchen",
+      "kind": "kitchen",
+      "size_m": [9, 6, 3],
+      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["commercial-grade ranges and counters", "multiple fridges and freezers", "personal food lockers", "shared kitchenware"],
+      "signature_features": ["weekly rotating resident cleaning schedule"],
+      "colors": [],
+      "notes": "From a resident's admissions blog; 'commercial-grade ranges' interprets 'industrial kitchen'. Size estimate."
+    },
+    {
+      "name": "Double room with private bathroom",
+      "kind": "bedroom",
+      "size_m": [4.5, 4, 2.7],
+      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["two beds, desks, chairs, dressers (generic)"],
+      "signature_features": ["private en-suite bathroom in every room"],
+      "colors": [],
+      "notes": "All rooms are doubles per Housing. Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "1953 mid-century building in Cayuga Heights, now an environmental program house",
+  "confidence": "medium",
+  "photo_seen": false
+}

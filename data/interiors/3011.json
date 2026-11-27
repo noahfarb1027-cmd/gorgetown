@@ -1,0 +1,146 @@
+{
+  "fac": "3011",
+  "name": "Lyon Hall",
+  "sources": [
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/3011",
+      "what": "Cornell Facilities record (data/raw/facilities/3011.json): 1928 Klauder; flanks the WWI Memorial group on the north (Army Tower); donor names inscribed in the tower rooms, Lyon Hall and over entries"
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Cornell_West_Campus",
+      "what": "Gothic 'Baker dormitories' of local bluestone trimmed in Indiana limestone, each originally housing 16-30 men; Boldt Hall houses the Language House program house; War Memorial first floor has an elaborately decorated octagonal memorial room with a painting by Alison Mason Kingsbury; upper two floors designed as Quill and Dagger meeting rooms and apartments; Gothic residents attend their house's dinners and can swipe into the house's other buildings"
+    },
+    {
+      "url": "https://veteransmemorials.cornell.edu/?p=182",
+      "what": "War Memorial at Lyon and McFaddin: Memorial Shrine in Army Tower at the north end of the cloister, with an altar holding the Roll of Honor; doors of tower rooms and many Lyon rooms bear bronze memorial tablets (~40); closed after 1960s vandalism, reopened 1984; Scabbard and Blade responsible since 1990"
+    },
+    {
+      "url": "https://cornellsun.com/2006/10/23/war-memorial-honored/",
+      "what": "Scabbard and Blade protects the Shrine and uses it for private meetings; closed to the public"
+    },
+    {
+      "url": "https://blogs.cornell.edu/rosescholarssp2019/category/explore-cornell-ithaca-lyon-war-memorial-tour-5-2-19",
+      "what": "Lyon Hall student blog: Quill and Dagger society headquarters on the top floor, members only"
+    },
+    {
+      "url": "https://scl.cornell.edu/residential-life/housing/facilities/alice-cook-house",
+      "what": "West Campus houses: 'all Gothic buildings have lounge spaces' and some have their own laundry rooms; Founders, Lyon (women only), Mennen and South Baker house Rose House residents"
+    },
+    {
+      "url": "https://scl.cornell.edu/sub/residential-life/housing/housing-details/residence-hall-configurations",
+      "what": "Residence hall configuration list: Cook - Boldt Hall, Cook - Boldt Tower, Rose - Founders Hall under West Campus (configuration type not confirmed by the summary)"
+    },
+    {
+      "url": "https://mcwb-arch.com/?p=2810",
+      "what": "West Campus Gothics (architect project page, search summary): Collegiate Gothic by Day & Klauder; solid stone walls, limestone trim, steel-framed leaded-glass windows, steep slate roofs"
+    },
+    {
+      "url": "https://cornellsun.com/2021/09/10/housing-conditions-across-campus-are-they-fair/",
+      "what": "Gothics lack air conditioning (residents use fans); the newer main West Campus houses have AC in common spaces"
+    },
+    {
+      "url": "https://cornellsun.com/2023/09/06/students-question-hygiene-safety-of-west-campus-gothics-living-conditions/",
+      "what": "2023: Gothics linked to pests and maintenance issues (showers, window screens); Cornell calls them a priority in its housing renewal plan"
+    }
+  ],
+  "entry": {
+    "description": "not documented. Lyon is a women-only Rose House Gothic joined to the Army Tower of the War Memorial.",
+    "type": "stair hall",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Student room with memorial door tablet",
+      "kind": "bedroom",
+      "size_m": [
+        4,
+        3.5,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "bed, desk, chair, dresser (generic)",
+        "box fan (no air conditioning)"
+      ],
+      "signature_features": [
+        "bronze memorial tablet on the room door (many Lyon rooms)",
+        "steel-framed leaded-glass windows"
+      ],
+      "colors": [
+        "#8c6a3f"
+      ],
+      "notes": "Tablets per Cornell Veterans Memorials; colour approximates bronze. Size estimate. Halls originally housed 16-30 men each (Wikipedia)."
+    },
+    {
+      "name": "Memorial Shrine (octagonal memorial room)",
+      "kind": "memorial chapel",
+      "size_m": [
+        7,
+        7,
+        6
+      ],
+      "floor": "not documented",
+      "walls": "stone panel on the north wall with the memorial's purpose in Gothic script",
+      "ceiling": "not documented",
+      "furniture": [
+        "altar holding the Roll of Honor"
+      ],
+      "signature_features": [
+        "octagonal room, elaborately decorated, with a painting by Alison Mason Kingsbury",
+        "Roll of Honor of the WWI dead",
+        "inscribed entry above the shrine doorway",
+        "kept by the Scabbard and Blade ROTC honor society; closed to the public"
+      ],
+      "colors": [],
+      "notes": "Wikipedia places an octagonal memorial room on the War Memorial's first floor; Cornell Veterans Memorials places the Shrine in the Army Tower adjoining Lyon (War Memorial itself is fac 3013). Octagon from source; dimensions estimated."
+    },
+    {
+      "name": "Upper-floor society rooms (Army Tower)",
+      "kind": "restricted",
+      "size_m": [
+        8,
+        6,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "not documented"
+      ],
+      "signature_features": [
+        "designed as meeting rooms and apartments for the Quill and Dagger senior society; members only"
+      ],
+      "colors": [],
+      "notes": "Wikipedia: upper two floors of the War Memorial; a Lyon student blog places the society's headquarters on Lyon's top floor. Interior not documented; size estimate."
+    },
+    {
+      "name": "Residents' lounge",
+      "kind": "lounge",
+      "size_m": [
+        8,
+        6,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "lounge seating (generic)"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Housing says all Gothic buildings have lounge spaces; location, size and finishes not documented (size estimate)."
+    }
+  ],
+  "palette": [],
+  "era_style": "1928 Collegiate Gothic residence hall and WWI memorial (Charles Z. Klauder)",
+  "confidence": "low",
+  "photo_seen": false
+}

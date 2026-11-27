@@ -4,21 +4,36 @@
   "sources": [
     {
       "url": "https://cals.cornell.edu/animal-science/about/facilities",
-      "what": "300+ rooms, 133,000 sq ft; classrooms equipped to hold livestock"
+      "what": "Morrison Hall, 507 Tower Rd: over 300 rooms and 133,000 sq ft; LARTU (large-animal research unit) adjacent; classrooms equipped to hold livestock"
     },
     {
       "url": "data/raw/facilities/1064.json",
       "what": "Marble enframement around entrances; aluminium-framed glass doors; granite steps"
+    },
+    {
+      "url": "https://cals.cornell.edu/animal-science/about/history",
+      "what": "Morrison Hall completed 1961; nearly all livestock facilities in use date from after that"
+    },
+    {
+      "url": "https://cals.cornell.edu/news/2022/04/meats-course-serves-lessons-responsible-processing",
+      "what": "ANSC 3500 Meats course: lab sections capped at 16, held in the presence of USDA officials; building not named"
+    },
+    {
+      "url": "https://www.farmtransparency.org/facilities/o21m4-cornell-university-department-animal-science",
+      "what": "Third-party listing places a slaughter/meat facility at the Animal Science department, Morrison Hall (unverified)"
     }
   ],
   "entry": {
-    "description": "Marble-framed entrance with aluminium-and-glass doors into an animal science teaching building.",
+    "description": "Glass-enclosed main entrance under a projecting roof, with marble enframement and aluminium-framed glass doors, opening into the Animal Science building's corridors.",
     "type": "lobby",
     "floor": "not documented",
     "walls": "not documented",
     "ceiling": "not documented",
     "lighting": "not documented",
-    "signature_features": []
+    "signature_features": [
+      "glass-enclosed entrance with projecting roof",
+      "marble door surround"
+    ]
   },
   "rooms": [
     {
@@ -29,10 +44,10 @@
         12,
         5
       ],
-      "floor": "washable floor with drains (assumed)",
+      "floor": "not documented",
       "furniture": [
-        "animal pens/handling area",
-        "tiered or bench seating"
+        "animal handling area (generic)",
+        "seating (layout not documented)"
       ],
       "signature_features": [
         "classroom that can hold livestock"
@@ -40,7 +55,50 @@
       "walls": "not documented",
       "ceiling": "not documented",
       "colors": [],
-      "notes": "Size estimate."
+      "notes": "Livestock-capable classrooms per CALS; floor/drainage and seating layout not documented. Size estimate."
+    },
+    {
+      "name": "Meat science teaching lab",
+      "kind": "teaching lab",
+      "size_m": [
+        14,
+        10,
+        3.5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "stainless steel cutting tables (generic)",
+        "walk-in cooler (generic)"
+      ],
+      "signature_features": [
+        "USDA officials present during labs",
+        "sections capped at 16 students"
+      ],
+      "colors": [],
+      "capacity": 16,
+      "notes": "Course facts from CALS; placement in Morrison rests on an unverified third-party listing. Equipment generic; size estimate."
+    },
+    {
+      "name": "Corridors with glass-block windows",
+      "kind": "office corridor",
+      "size_m": [
+        60,
+        3,
+        3.2
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "not documented"
+      ],
+      "signature_features": [
+        "glass block windows throughout the building"
+      ],
+      "colors": [],
+      "notes": "Glass block from the Facilities record (exterior description); size estimate."
     }
   ],
   "palette": [],

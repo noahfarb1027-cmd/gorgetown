@@ -1,0 +1,49 @@
+{
+  "fac": "2032",
+  "name": "Savage Hall",
+  "sources": [
+    {"url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/2032", "what": "Cornell Facilities record (data/raw/facilities/2032.json): 1948 SOM/King & King; five-story U-plan brick building north of Bailey Hall, central five-story block with two-story ends, ribbed-metal fifth story; 1988 two-story lab addition (Kinzelberg) with fume-hood exhausts; exterior only"},
+    {"url": "https://human.cornell.edu/about/administration/facilities/rooms", "what": "College of Human Ecology room list (search summary): SAV 100 capacity 94, SAV 200 capacity 51; meeting rooms SAV 131, 232, 332 (14 each) and SAV 403 (12)"},
+    {"url": "https://human.cornell.edu/news-profiles/new-spaces-shared-science-kinzelberg-hall", "what": "Division of Nutritional Sciences lab renovations are in adjoining Kinzelberg Hall (2nd/3rd floors), not Savage itself"},
+    {"url": "https://archives.library.cornell.edu/repositories/2/archival_objects/163929", "what": "Archival photo 'Savage Hall, November 1969' (not viewed)"}
+  ],
+  "entry": {
+    "description": "not documented. The building is a U-plan with a five-story centre and two-story ends; interior entry finishes were not found in any source.",
+    "type": "corridor lobby",
+    "floor": "not documented", "walls": "not documented", "ceiling": "not documented", "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Savage 100 classroom",
+      "kind": "classroom",
+      "size_m": [13, 11, 4],
+      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["not documented"],
+      "signature_features": [], "colors": [], "capacity": 94,
+      "notes": "Capacity from the Human Ecology room list, which uses the prefix 'SAV'; reading SAV as Savage Hall is an inference. Size estimate."
+    },
+    {
+      "name": "Savage 200 classroom",
+      "kind": "classroom",
+      "size_m": [10, 8, 3.5],
+      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["not documented"],
+      "signature_features": [], "colors": [], "capacity": 51,
+      "notes": "Capacity from the Human Ecology room list (SAV 200). Size estimate."
+    },
+    {
+      "name": "Seminar/meeting room",
+      "kind": "meeting room",
+      "size_m": [6, 5, 3],
+      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["conference table and chairs (generic)"],
+      "signature_features": [], "colors": [], "capacity": 14,
+      "notes": "SAV 131/232/332 each seat 14 per the room list (SAV 403 seats 12). Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "1948 early-modern brick laboratory/teaching building (Skidmore, Owings & Merrill)",
+  "confidence": "low",
+  "photo_seen": false
+}

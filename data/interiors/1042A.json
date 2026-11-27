@@ -1,0 +1,52 @@
+{
+  "fac": "1042A",
+  "name": "Wing Hall",
+  "sources": [
+    {"url": "https://en.wikipedia.org/wiki/Wing_Hall_(Ithaca,_New_York)", "what": "1912-14 Classical Revival, E.B. Green of Green & Wicks; three stories; entrance centred in the long elevation under a two-story, three-bay Ionic portico; NRHP 1984; NRHP nomination quote: 'extensive practical laboratory space with a library containing the herd and flock books of different breeds and an auditorium into which live animals could be brought'"},
+    {"url": "https://npgallery.nps.gov/NRHP/GetAsset/NRHP/64000578_text", "what": "NRHP nomination, New York State College of Agriculture TR (1984), source of the auditorium/library quote (not read directly)"},
+    {"url": "https://fcs.cornell.edu/node/16282", "what": "Wing Hall Second Floor Renovation: about 5,000 sq ft converted to contemporary laboratory space for three PI research groups"},
+    {"url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/1042A", "what": "Cornell Facilities record: built 1913, 28,081 gsf, National Register; no description"}
+  ],
+  "entry": {
+    "description": "Central entrance behind the two-story Ionic-columned portico, in the middle of the long elevation facing Wing Drive; interior finishes not documented.",
+    "type": "entrance hall",
+    "floor": "not documented", "walls": "not documented", "ceiling": "not documented", "lighting": "not documented",
+    "signature_features": ["entered beneath a two-story, three-bay Ionic portico (exterior)"]
+  },
+  "rooms": [
+    {
+      "name": "Animal husbandry auditorium",
+      "kind": "auditorium",
+      "size_m": [16, 14, 7],
+      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["lecture seating (generic)", "demonstration floor"],
+      "signature_features": ["designed so live animals could be brought into the auditorium for demonstrations"],
+      "colors": [],
+      "notes": "Original 1913 function per the NRHP nomination; whether it survives is not documented. Size estimate; an animal-access floor at the front is implied by the source, layout not documented."
+    },
+    {
+      "name": "Herd-book library",
+      "kind": "library",
+      "size_m": [10, 8, 4],
+      "floor": "not documented", "walls": "bookshelves (generic)", "ceiling": "not documented",
+      "furniture": ["bookcases", "reading tables"],
+      "signature_features": ["held the herd and flock books of different livestock breeds"],
+      "colors": [],
+      "notes": "Original function per NRHP nomination; current state not documented. Size estimate."
+    },
+    {
+      "name": "Second-floor research laboratories",
+      "kind": "research lab",
+      "size_m": [30, 15, 3.5],
+      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["lab benches (generic)"],
+      "signature_features": ["about 5,000 sq ft of contemporary lab space for three research groups"],
+      "colors": [],
+      "notes": "Area from the Facilities project page (30x15 m approximates 5,000 sq ft); layout not documented."
+    }
+  ],
+  "palette": [],
+  "era_style": "1913 Beaux-Arts/Classical Revival agricultural teaching building (Green & Wicks)",
+  "confidence": "low",
+  "photo_seen": false
+}
