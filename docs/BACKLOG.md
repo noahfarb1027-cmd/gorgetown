@@ -35,3 +35,12 @@ P0 = breaks the core loop or looks broken; P1 = clearly below the bar; P2 = poli
 
 ## Parked (needs Noah)
 - Supabase auth/economy live, Fly multiplayer, domain, Resend — see NOAH_TODO.md
+
+## From the Nov 27 visual QA (sheet at 14:00 / 16:00 / 22:00)
+- P2 Night: curtain-wall glass (Uris Hall 2087) lights as one pane → whole facade glows; give curtain walls per-mullion window ids.
+- P2 Johnson Museum: upper bridge should cantilever past the south pier; split core into two slabs; slot windows.
+- P2 Sage Hall 1998 wing: purple brick, glass atrium, steep gables; conservatory instead of colonnade.
+- P2 Willard Straight / Baker Tower front-shaded at 14:00 (sun behind) — fine physically; consider a sheet view at 10:00.
+- P2 Far LOD doesn't show rose windows / tracery / arches / monitors.
+- P2 Decor pieces are separate draws (~106 in a heavily decorated double) → merge static decor per room.
+- P2 Atrium upper galleries have no stair; Lincoln Hall reads as a generic music building.
