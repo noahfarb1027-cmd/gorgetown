@@ -1,7 +1,7 @@
 # Gorge Town: Status
 
 **Live:** https://gorgetown.vercel.app is still the OLD v0 build.
-**Latest preview (snapshot, mid-rebuild):** https://gorgetown-bf51k3gz6-farb.vercel.app
+**Latest preview:** https://gorgetown-qc4avmg81-farb.vercel.app (core-loop bot 6/6 green; snowball + trivia need the multiplayer server, which isn't deployed yet)
 **Updated:** 2026-11-27 (overnight build in progress)
 
 ## In the game (v2)
@@ -13,17 +13,23 @@
 - Editorial UI: place titles, campus map with search + real aerial, place cards, photo mode, phone layout.
 - Character at real scale (1.75 m); solid trees/lamps/benches; server-accepted teleports.
 
-## Built tonight, being integrated
+## Built tonight (integrated, committed)
 - Activity framework (intro card → countdown → game → results with Bux → 9:16 share card; preview wallet until Supabase).
-- Mini-games: Swim Test ✓, Chimes ✓ (Alma Mater), Stir-Fry, Lynah Shootout, Libe Slope Sprint, Sledding, TCAT Catch (in progress),
-  The Prelim ✓, Barton 400 ✓, Field Goal (live wind) ✓, Library Shelver ✓, Dairy Bar Scoop ✓, Stargazing (real sky) ✓,
-  Fish Toss ✓, Campus Tour Guide ✓.
+- 15 activities: Swim Test, Chimes (Alma Mater), Morrison Stir-Fry (today's REAL menu via /api/menu), Lynah Shootout,
+  Libe Slope Sprint, Libe Slope Sledding (winter), TCAT Catch, The Prelim, Barton 400, Field Goal (live wind), Library Shelver,
+  Dairy Bar Scoop, Stargazing (real sky), Fish Toss, Campus Tour Guide.
+- Multiplayer (server-authoritative, tested with two Node clients): Arts Quad snowball fight (in snow), nightly 9 pm Trivia Night
+  in Willard Straight. Dragon Day (calendar-gated build + parade) in progress.
 - Open world: 100 lost IDs + 40 historical plaques, random events (geese, free food, lost visitor), missions (First Week,
   Campus Explorer), ranks (Prefrosh → Legend), the Phone, avatar creator, world audio + daily chimes concerts, intro fly-in.
-- Server: migrations 0001 + 0002 (economy, collectibles, missions, rank, anti-cheat), position recording for proximity checks.
+- Architecture: podium walls, LiDAR-snapped towers, barrel roofs, stacks, banding, rose/tracery windows, tower caps, walk-through
+  arches at Baker Tower and Balch, solid columns/porches/towers.
+- Facts: 71 landmark entries checked against real sources (docs/FACTCHECK.md); trivia + plaques regenerated.
+- Server: migrations 0001–0004 (economy, collectibles, missions, rank, snowball, trivia), position recording for proximity checks.
 
 ## QA / budgets
 - Payload: 8.1 MB critical path gzip (~3.2 s on 20 Mbit) — `node scripts/qa/budget.mjs`.
+- Core loop bot: `node scripts/qa/core_loop.cjs` (guest → ID → plaque → activity → cancel) — 6/6 green.
 - Visual sheet vs Cornell photos: `node scripts/qa/sheet.cjs` (needs a quiet machine).
 
 ## Blocked on Noah (see NOAH_TODO.md)
