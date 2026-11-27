@@ -11,6 +11,7 @@ import type { Activity, ActivityResult } from "./activities/types";
 import { EventDirector } from "./events/director";
 import { SnowballFight } from "./events/snowball";
 import { TriviaNight } from "./events/trivia";
+import { DragonParade } from "./events/dragon";
 import { Progress, MISSIONS } from "./progress/progress";
 import { creditPreview, previewBalance, previewLedger } from "./progress/bux";
 import { createPhone } from "./ui/phone";
@@ -68,6 +69,9 @@ export function setupExtras(h: ExtrasHost) {
     net: h.net, insideFac: () => h.insideFac(),
     toast: (t, ms) => h.hud.toast(t, ms), prompt: (t, a) => h.setPromptOverride(t, a), pay,
   });
+
+  // ── Dragon Day parade (SPECS §12) — calendar-gated NPC dragon across the Arts Quad ──
+  const dragon = new DragonParade({ scene: h.scene, world: h.world, player: h.player, net: h.net, toast: (t, ms) => h.hud.toast(t, ms) });
 
   // ── phone ──
   const badges = () => { const c = C?.counts(); const b: string[] = []; if (c && c.ids >= 25) b.push("Lost & Found"); if (c && c.plaquesTotal && c.plaques >= c.plaquesTotal) b.push("Campus Historian"); return b; };
@@ -134,6 +138,7 @@ export function setupExtras(h: ExtrasHost) {
       const key = `${ny.toDateString()} ${ny.getHours()}:${ny.getMinutes()}`;
       if (CONCERTS.some(([hh, mm]) => ny.getHours() === hh && ny.getMinutes() === mm) && key !== lastConcert && ny.getDay() !== 0 && ny.getDay() !== 6) { lastConcert = key; concert(); }
       trivia.update(dt); // before the indoor early return: trivia happens inside Willard Straight
+      dragon.update(dt); // also before it: parade timing + toasts keep running while you're indoors
       if (h.isInside()) {
         const fac = h.insideFac();
         if (fac && fac !== lastFac) { lastFac = fac; const r = progress.report({ enter: fac }); for (const d of r.done) { h.hud.toast(`✓ ${d.step.text} · +${d.step.reward} Bux`, 4500); if (!h.online()) h.hud.setBux(creditPreview(d.step.reward, "mission")); } if (r.rankUp) rankUp(r.rankUp); }

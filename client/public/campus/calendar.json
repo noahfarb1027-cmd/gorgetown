@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "tz": "America/New_York",
+  "note": "Campus event calendar (docs/SPECS.md §12). Explicit dates win; the rule is the fallback for years not listed. Dates are local Ithaca dates.",
+  "events": {
+    "dragon_day": {
+      "name": "Dragon Day",
+      "what": "First-year architecture students build a dragon and parade it from Rand Hall across the Arts Quad (a tradition since 1901). In Gorge Town the dragon is an NPC; no real students are depicted.",
+      "rule": {
+        "text": "The Friday before Cornell's spring break (spring break starts on a Saturday, so Dragon Day is the day before it begins).",
+        "kind": "friday_before_spring_break",
+        "fallback": "last_friday_of_march",
+        "fallbackNote": "Used only when a year has neither an explicit date nor a known spring-break start. Matches 2025-2027; 2028 is listed explicitly because its break starts Mar 25."
+      },
+      "paradeStart": "13:00",
+      "repeatEveryMin": 30,
+      "repeatUntil": "17:00",
+      "buildWeekDays": 7,
+      "dates": [
+        { "date": "2025-03-28", "status": "held", "sources": ["https://www.instagram.com/dragondaycornell/"] },
+        { "date": "2026-03-27", "status": "held", "springBreakStart": "2026-03-28", "sources": ["https://aap.cornell.edu/events/function/dragon-day-2026/", "https://events.cornell.edu/event/dragon-day-2026", "https://en.wikipedia.org/wiki/Dragon_Day", "https://www.14850.com/032645415-cornell-dragon-day-2026/"] },
+        { "date": "2027-03-26", "status": "derived", "springBreakStart": "2027-03-27", "sources": ["https://registrar.cornell.edu/calendars-exams/academic-calendar", "https://catalog.cornell.edu/enrollment-credit-requirements/academic-calendar/"] },
+        { "date": "2028-03-24", "status": "derived", "springBreakStart": "2028-03-25", "sources": ["https://registrar.cornell.edu/calendars-exams/academic-calendar/2027-2028"] }
+      ],
+      "route": {
+        "note": "Traditional route: leaves the Rand Hall entrance at 1 p.m., crosses the Arts Quad, and ends toward Ho Plaza / Willard Straight Hall. (The 2026 parade looped Feeney Way and Campus Road before entering the Arts Quad between Uris and Olin Libraries.)",
+        "sources": ["https://aap.cornell.edu/events/function/dragon-day-2026/", "https://www.cornellsun.com/article/2026/04/5xwilngb19si", "https://en.wikipedia.org/wiki/Dragon_Day"]
+      }
+    }
+  }
+}

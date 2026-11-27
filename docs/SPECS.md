@@ -56,10 +56,19 @@ Arts Quad, only when look.snow > 0.2 (or ?force=1). Server-authoritative project
 server simulates arcs at 20 Hz, broadcasts hits; 3 hits = "out" for 10 s; scoreboard per zone; no Bux farming (≤ 3 payouts/hour, 20 Bux).
 Exit: two-browser test, hits register within 100 ms, no client-side hit authority.
 
-## 12. Dragon Day build + parade ☐ (calendar-gated, spec)
+## 12. Dragon Day build + parade ☑ (client/public/campus/calendar.json, client/src/events/dragon_calendar.ts, client/src/activities/games/dragon_build.ts, client/src/events/dragon.ts, extras.ts wiring, shared/dragon.ts, server/src/dragon.ts + CampusRoom, supabase/migrations/0005_dragon.sql)
 Architecture students' parade (real tradition, held in spring): a campus-wide event day. Players contribute segments in a build mini-game
 at Rand/Milstein; at a set time a parade NPC dragon walks the real route across the Arts Quad, contributions visible on it. Gate by
 data/calendar.json; never depict real students.
+Built: dates in calendar.json (2025-03-28 and 2026-03-27 held; 2027-03-26 and 2028-03-24 derived from the registrar's spring-break
+start; rule = Friday before spring break, fallback last Friday of March; sources inline). Build game `dragon_build` at Rand's main door
+(88.6, −447.5), open during the 7 days ending on Dragon Day: pick pattern + 3 colours, drop 4 ribs / 3 paper panels / crest on a
+swinging-alignment timing bar; score = precision ≤ 800 + speed ≤ 200; design saved to localStorage `gt_dragon_seg`. Parade: 13:00
+America/New_York + every 30 min until 17:00, Rand → between Sibley/Lincoln → Arts Quad (between McGraw and Goldwin Smith) → between
+Olin/Uris → Ho Plaza by Willard Straight, 1.25 m/s, clock-synced so all clients agree; 26 instanced segments (player's own design on
+segment 3, other connected players' designs via the `dragon` relay, procedural rest), big-jaw head, pole legs, 14 generic crowd
+avatars, a generic phoenix mid-quad; toasts 5 min before and at start. Debug: `?dragon=1` (force the day), `?dragon=parade`
+(starts in ~8 s; `&dragonAt=<s>` joins s seconds in).
 
 ## 13. Cornell Trivia Night (live) ☑ (server/src/trivia.ts + CampusRoom, shared/trivia.ts, client/src/events/trivia.ts, net.ts triviaJoin/triviaAnswer/onTrivia, extras.ts wiring, server/src/auth.ts awardTrivia, supabase/migrations/0004_trivia.sql; QA: scripts/qa/trivia.cjs)
 Nightly at a fixed time in Willard Straight: server pushes questions from trivia.json to everyone in the room simultaneously; live leaderboard.
