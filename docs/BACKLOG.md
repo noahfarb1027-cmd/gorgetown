@@ -22,5 +22,10 @@ P0 = breaks the core loop or looks broken; P1 = clearly below the bar; P2 = poli
 - P2 Audio: footsteps by surface, ambient crowd, Chimes on the real hour
 - P2 Perf: draco/meshopt geometry, KTX2, per-build budget gate
 
+## Fact integrity
+- P1 Fact-check places.json blurbs/use/architect fields flagged "memory"/"campus lore" in sources before shipping place cards + trivia
+  (e.g. Lyon Hall "Quill and Dagger tower rooms", architects added from memory: Gwathmey Siegel, Meier, Franzen, Gruzen Samton, ikon.5, Obata).
+  Rule: trivia uses only facility-record fields (built, architect) + zone/style until verified.
+
 ## Parked (needs Noah)
 - Supabase auth/economy live, Fly multiplayer, domain, Resend — see NOAH_TODO.md
