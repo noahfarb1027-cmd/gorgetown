@@ -107,8 +107,10 @@ const tourGuide: Activity = {
         if (lost > 2) { lostT += dt; if (lostT > 1.5) { stumbles++; score = Math.max(0, score - 15); lostT = 0; ctx.sfx("bad"); } }
         $(".tg-s").textContent = String(Math.min(1000, score)); $(".tg-g").textContent = lost > 2 ? "Slow down! You're losing them" : "Group with you";
         // camera: over the guide's shoulder looking at the group, so you see them and the path behind is a felt risk
-        const cam = new THREE.Vector3(pos.x - Math.sin(face) * 3.2, pos.y + 2.6, pos.z - Math.cos(face) * 3.2);
-        camera.position.lerp(cam, Math.min(1, dt * 4)); camera.lookAt(pos.x + Math.sin(face) * 3, pos.y + 1.2, pos.z + Math.cos(face) * 3);
+        // the group trails on the -face side; sit the camera on the +face side (behind the guide), high, looking back
+        // across the guide's shoulder at the group — never inside the group
+        const cam = new THREE.Vector3(pos.x + Math.sin(face) * 4.6 + Math.cos(face) * 1.2, pos.y + 3.4, pos.z + Math.cos(face) * 4.6 - Math.sin(face) * 1.2);
+        camera.position.lerp(cam, Math.min(1, dt * 4)); camera.lookAt(pos.x - Math.sin(face) * 2.5, pos.y + 1.0, pos.z - Math.cos(face) * 2.5);
         if (t > 240) finish();
       },
       dispose() { unsubQ(); for (const o of added) scene.remove(o); hud.innerHTML = ""; },
