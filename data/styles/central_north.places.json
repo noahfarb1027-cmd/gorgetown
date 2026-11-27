@@ -156,5 +156,207 @@
   "sources": [
    "Cornell Facilities record 2011"
   ]
+ },
+ "2008": {
+  "name": "Lincoln Hall",
+  "short": "Lincoln",
+  "zone": "Arts Quad",
+  "built": 1888,
+  "architect": "Charles Babcock",
+  "styleLabel": "Richardsonian Romanesque",
+  "use": "Department of Music; Sidney Cox Library of Music and Dance",
+  "blurb": "Built for civil engineering and architecture, Lincoln has been the music department's home since 1961. To save money only the sides people would see got red sandstone; the back was built in brick.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 2008"
+  ]
+ },
+ "2007": {
+  "name": "Olive Tjaden Hall",
+  "short": "Tjaden",
+  "zone": "Arts Quad",
+  "built": 1883,
+  "architect": "Charles Babcock",
+  "styleLabel": "High Victorian Gothic",
+  "use": "Department of Art; Olive Tjaden Gallery",
+  "blurb": "Opened as Franklin Hall for physics and chemistry, with stone portraits of scientists set in its walls. It was renamed in 1981 for Olive Tjaden, a 1925 architecture graduate who became one of the country's most prolific women architects.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 2007"
+  ]
+ },
+ "2017": {
+  "name": "Rand Hall",
+  "short": "Rand",
+  "zone": "Arts Quad",
+  "built": 1911,
+  "architect": "Gibb & Waltz",
+  "styleLabel": "Industrial classical",
+  "use": "Mui Ho Fine Arts Library; AAP fabrication shops",
+  "blurb": "Built as engineering machine shops, with huge windows to light the workbenches. After decades as architecture studios it was hollowed out in 2019 for the Mui Ho Fine Arts Library, whose book stacks hang from the roof in a three-storey steel cage.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 2017",
+   "general knowledge"
+  ]
+ },
+ "3802": {
+  "name": "Milstein Hall",
+  "short": "Milstein",
+  "zone": "Arts Quad",
+  "built": 2011,
+  "architect": "OMA (Rem Koolhaas)",
+  "styleLabel": "Contemporary",
+  "use": "Architecture studios, auditorium and crit space",
+  "blurb": "A single enormous studio floor floats above the ground and reaches out over University Avenue, tying Sibley and Rand together. Underneath, a concrete dome doubles as the auditorium's sloping floor and a lumpy indoor hill for reviews.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 3802",
+   "general knowledge"
+  ]
+ },
+ "2086": {
+  "name": "Herbert F. Johnson Museum of Art",
+  "short": "Johnson Museum",
+  "zone": "Arts Quad",
+  "built": 1973,
+  "architect": "I. M. Pei & Partners",
+  "styleLabel": "Brutalist",
+  "use": "University art museum (free admission)",
+  "blurb": "I. M. Pei lifted the top gallery on concrete piers so the building frames the view instead of blocking it; the fifth floor looks straight down Cayuga Lake. It stands on the knoll where Ezra Cornell is said to have chosen the site for his university.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 2086",
+   "general knowledge"
+  ]
+ },
+ "2019": {
+  "name": "Baker Laboratory",
+  "short": "Baker Lab",
+  "zone": "Central Campus",
+  "built": 1923,
+  "architect": "Gibb & Day",
+  "styleLabel": "Neoclassical",
+  "use": "Chemistry & Chemical Biology",
+  "blurb": "Banker George F. Baker's gift gave Cornell what was then one of the largest chemistry buildings in the world, and one of the first on campus built of reinforced concrete under the stone. Generations of students have sat general chemistry in its big first-floor lecture hall.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 2019"
+  ]
+ },
+ "2082": {
+  "name": "Clark Hall",
+  "short": "Clark",
+  "zone": "Central Campus",
+  "built": 1965,
+  "architect": "Warner, Burns, Toan & Lunde",
+  "styleLabel": "Mid-century modern / Brutalist",
+  "use": "Physics; Applied & Engineering Physics; Laboratory of Atomic and Solid State Physics",
+  "blurb": "Home of Cornell's condensed-matter physicists. Work in its basement labs on superfluid helium-3 won the 1996 Nobel Prize in Physics. A public walkway runs right underneath its floating dark-glass base.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 2082",
+   "general knowledge"
+  ]
+ },
+ "2014": {
+  "name": "Rockefeller Hall",
+  "short": "Rockefeller",
+  "zone": "Central Campus",
+  "built": 1906,
+  "architect": "Carr\u00e8re & Hastings",
+  "styleLabel": "Plain brick classical",
+  "use": "Physics teaching; Asian Studies; Science & Technology Studies; language classrooms",
+  "blurb": "Paid for by John D. Rockefeller, who is said to have been so unimpressed by the plain result that he never gave Cornell another building. Hans Bethe and Richard Feynman both taught physics here.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 2014",
+   "campus lore"
+  ]
+ },
+ "2076": {
+  "name": "Physical Sciences Building",
+  "short": "PSB",
+  "zone": "Central Campus",
+  "built": 2010,
+  "architect": "Koetter Kim & Associates",
+  "styleLabel": "Contemporary glass",
+  "use": "Physics, Chemistry and Applied Physics labs; Goldie's Caf\u00e9",
+  "blurb": "This glass infill links Baker Lab, Clark Hall and Rockefeller Hall into one science complex. Its atrium uses the old outside wall of Baker Lab as an indoor wall, and its vibration-isolated basement labs sit on bedrock.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 2076",
+   "general knowledge (architect from memory)"
+  ]
+ },
+ "2083": {
+  "name": "S.T. Olin Chemistry Research Laboratory",
+  "short": "ST Olin",
+  "zone": "Central Campus",
+  "built": 1967,
+  "architect": "Wank, Adams & Slavin",
+  "styleLabel": "Mid-century modern",
+  "use": "Chemistry research labs",
+  "blurb": "The chemistry research tower bolted onto the back of Baker Lab is one of the tallest buildings on the central campus skyline. It has no front door: you get in through Baker.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 2083"
+  ]
+ },
+ "2084": {
+  "name": "Space Sciences Building",
+  "short": "Space Sciences",
+  "zone": "Central Campus",
+  "built": 1967,
+  "architect": "Ballinger; HOLT Architects (1987 addition)",
+  "styleLabel": "Mid-century modern",
+  "use": "Astronomy department; Cornell Center for Astrophysics and Planetary Science",
+  "blurb": "Carl Sagan had his office here, and Cornell astronomers in this building have helped run missions from Voyager to the Mars rovers Spirit and Opportunity. Two floors were added on top in 1987.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 2084",
+   "general knowledge"
+  ]
+ },
+ "2029": {
+  "name": "Newman Laboratory",
+  "short": "Newman Lab",
+  "zone": "Central Campus",
+  "built": 1948,
+  "architect": "Skidmore, Owings & Merrill",
+  "styleLabel": "Early modern",
+  "use": "Laboratory for Elementary-Particle Physics; accelerator physics",
+  "blurb": "Built after the war for nuclear studies under Hans Bethe and Robert Wilson, and home to a series of early particle accelerators. It is still the campus base for Cornell's accelerator physicists, whose big ring lies under the athletic fields.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 2029",
+   "general knowledge"
+  ]
+ },
+ "2029A": {
+  "name": "Newman Laboratory Annex",
+  "short": "Newman Annex",
+  "zone": "Central Campus",
+  "built": 2008,
+  "use": "Service wing and electrical substation for Newman Laboratory",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 2029A"
+  ]
+ },
+ "2032": {
+  "name": "Savage Hall",
+  "short": "Savage",
+  "zone": "Central Campus",
+  "built": 1948,
+  "architect": "Skidmore, Owings & Merrill",
+  "styleLabel": "Early modern",
+  "use": "Division of Nutritional Sciences",
+  "blurb": "Named for Elmer Seth Savage, the Cornell animal-nutrition professor behind open-formula livestock feeds. Nutrition research has been based here since the building opened in the late 1940s.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 2032",
+   "general knowledge"
+  ]
  }
 }

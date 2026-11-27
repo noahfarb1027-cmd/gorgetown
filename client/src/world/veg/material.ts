@@ -52,7 +52,7 @@ export function makeUniforms(maxVariants: number): VegUniforms {
     uSunCol: { value: new THREE.Color(1, 0.96, 0.88) },
     uA2C: { value: 0 },
     uLeafGrow: { value: 1 },
-    uTwigTint: { value: new THREE.Color(0.8, 0.71, 0.65) },
+    uTwigTint: { value: new THREE.Color(1.0, 0.95, 0.9) },
     uTune: { value: new THREE.Vector4(0.42, 0.3, 0.4, 0) },
     uImpAtlas: { value: null },
     uTileRect: { value: new Float32Array(maxVariants * 4) },
@@ -190,7 +190,7 @@ const FRAG_COLOR = /* glsl */ `
     vec3 lc = mix(vLeafA.rgb, vLeafB.rgb, mix(step(hsh, vLeafB.a), vLeafB.a, far));
     float ll = 0.62 + 0.38 * t.a;
     vegLum = mix(1.0, ll, vegLeaf);
-    vegCol = mix(vBark.rgb * uTwigTint, lc * ll, vegLeaf);
+    vegCol = mix(mix(vBark.rgb, vec3(0.105, 0.08, 0.066), 0.7) * uTwigTint, lc * ll, vegLeaf);
     // snow dusts the upper side of evergreen boughs and frosts bare twigs
     float sn = uSnow * mix(0.3, smoothstep(-0.1, 0.7, vMisc.z) * (0.45 + 0.55 * t.a), vegLeaf);
     vegCol = mix(vegCol, vec3(0.9, 0.93, 0.97), sn);

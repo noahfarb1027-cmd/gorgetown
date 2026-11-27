@@ -705,5 +705,835 @@
    "Cornell Facilities record data/raw/facilities/2011.json",
    "footprint client/public/campus/buildings.json"
   ]
+ },
+ "2008": {
+  "archetype": "romanesque",
+  "wall": {
+   "material": "sandstone_red",
+   "color": "#875c50",
+   "accent": "#a37a6c",
+   "coursing": "random_ashlar"
+  },
+  "trim": {
+   "material": "sandstone",
+   "color": "#9a6f62"
+  },
+  "plinth": {
+   "height": 1.4,
+   "color": "#74504a"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#7a7072",
+   "edge": "eave"
+  },
+  "floors": 4,
+  "floorHeight": 4.0,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.1,
+   "h": 2.3,
+   "spacing": 3.4,
+   "group": 2,
+   "sill": 0.9,
+   "frame": "#3f3534",
+   "glass": "dark",
+   "surround": "lintel_sill"
+  },
+  "topWindows": {
+   "type": "round_arch",
+   "h": 2.0
+  },
+  "entrance": {
+   "type": "round_arch",
+   "side": "W",
+   "color": "#4a2f28",
+   "steps": 5
+  },
+  "features": [
+   {
+    "type": "belt_courses",
+    "every": 1
+   },
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 6
+   },
+   {
+    "type": "chimneys",
+    "count": 2
+   }
+  ],
+  "sides": {
+   "E": {
+    "wall": {
+     "material": "brick_red",
+     "color": "#a3664f",
+     "accent": "#8a8078",
+     "coursing": "running_bond"
+    }
+   }
+  },
+  "notes": "Red-brown sandstone on the west (Arts Quad) front and ends, with smooth stone bands between every floor; long centre range with a steep central gabled pavilion, gabled dormers either side, and hip-roofed three-bay wings projecting at the north and south ends. Two off-centre Richardsonian round-arched entrance porches on squat columns. Grey slate roofs with a reddish cast. The EAST (rear) side, which the Cornell photo shows from above, is orange-red brick: the 2000 addition has brick piers, dark-framed window bays with grey spandrels, steep slate roofs with big wall-dormers. Front stone colour is inferred from Tjaden's matching red stone (the front itself was not photographed).",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2008.jpg)",
+   "Cornell Facilities record data/raw/facilities/2008.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "2007": {
+  "archetype": "victorian_gothic",
+  "wall": {
+   "material": "sandstone_red",
+   "color": "#84635a",
+   "accent": "#b3a093",
+   "coursing": "random_ashlar"
+  },
+  "trim": {
+   "material": "sandstone",
+   "color": "#a8948a"
+  },
+  "plinth": {
+   "height": 1.5,
+   "color": "#6e5550"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#8f8787",
+   "edge": "bracketed_cornice"
+  },
+  "floors": 3,
+  "floorHeight": 4.4,
+  "windows": {
+   "type": "segmental_arch",
+   "w": 1.0,
+   "h": 2.4,
+   "spacing": 3.9,
+   "group": 2,
+   "sill": 0.9,
+   "frame": "#e6e2da",
+   "glass": "dark",
+   "surround": "stone"
+  },
+  "groundWindows": {
+   "type": "round_arch",
+   "h": 2.2
+  },
+  "entrance": {
+   "type": "round_arch",
+   "side": "S",
+   "color": "#8a4a4a",
+   "steps": 5
+  },
+  "features": [
+   {
+    "type": "tower",
+    "where": "W",
+    "w": 8,
+    "h": 26,
+    "top": "pyramid"
+   },
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 4
+   },
+   {
+    "type": "belt_courses",
+    "every": 1
+   },
+   {
+    "type": "quoins"
+   },
+   {
+    "type": "chimneys",
+    "count": 2
+   }
+  ],
+  "notes": "Asymmetrical High Victorian block of dark red-brown stone on the north side of the Arts Quad beside Sibley, front facing SOUTH. Lighter stone belt courses, a corbelled/arcaded cornice, and round stone portrait medallions of scientists set into the wall. Left (west) end: a square tower one storey taller than the rest, capped by a tall slate pyramid with red and grey horizontal bands. Right of centre: a projecting gabled entrance bay with a round-arched doorway and dusty-red doors. Between them, four gabled dormers painted dark red (#a85a5e) on a slate roof with horizontal red/grey bands, and a tall brick-red chimney. Photo was overcast; stone is a little warmer in sun.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2007.jpg)",
+   "Cornell Facilities record data/raw/facilities/2007.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "2017": {
+  "archetype": "industrial",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#b79d7f",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#b5b0a4"
+  },
+  "plinth": {
+   "height": 0.8,
+   "color": "#a89c8a"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "color": "#4a5350",
+   "edge": "cornice"
+  },
+  "floors": 3,
+  "floorHeight": 5.2,
+  "windows": {
+   "type": "industrial_grid",
+   "w": 4.2,
+   "h": 3.0,
+   "spacing": 5.2,
+   "group": 1,
+   "sill": 1.0,
+   "frame": "#334e46",
+   "glass": "reflective_green",
+   "surround": "lintel_sill"
+  },
+  "topWindows": {
+   "type": "segmental_arch",
+   "w": 4.2,
+   "h": 2.6
+  },
+  "entrance": {
+   "type": "round_arch",
+   "side": "S",
+   "color": "#6b5540",
+   "steps": 2
+  },
+  "features": [
+   {
+    "type": "pilasters",
+    "spacing": 5.2
+   },
+   {
+    "type": "belt_courses",
+    "every": 1
+   }
+  ],
+  "notes": "Yellow-buff brick former machine shop, three tall storeys, about ten bays long. Brick piers with pale stone capitals divide the bays; each bay is one very wide window (two storeys of rectangular openings, then a top storey of wide shallow-arched windows), now glazed with dark green frames and green-tinted glass. Pale grey stone cornices run above the second and third floors, with a banded brick parapet. A single large round-arched doorway near the west end of the long side (side judged from the photo). Since 2019 a dark flat steel-and-glass roof pavilion and a shiny stainless mechanical penthouse with flues sit on the roof (Mui Ho Fine Arts Library). Milstein Hall is attached on the west.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2017.jpg)",
+   "Cornell Facilities record data/raw/facilities/2017.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "3802": {
+  "archetype": "contemporary_glass",
+  "wall": {
+   "material": "glass_curtain",
+   "color": "#8b9499",
+   "accent": "#d8d6d0",
+   "coursing": "panel"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#d8d6d0"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "color": "#5f6b55",
+   "edge": "parapet"
+  },
+  "floors": 2,
+  "floorHeight": 5.4,
+  "groundFloorHeight": 5.0,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 1.5,
+   "h": 4.2,
+   "spacing": 1.5,
+   "sill": 0.2,
+   "frame": "#c8c8c4",
+   "glass": "clear"
+  },
+  "groundWindows": {
+   "type": "curtain_wall",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "S",
+   "color": "#9a9a98",
+   "steps": 0
+  },
+  "features": [
+   {
+    "type": "cantilever",
+    "side": "N",
+    "depth": 15
+   },
+   {
+    "type": "stair_tower",
+    "where": "E"
+   }
+  ],
+  "notes": "OMA's 2011 studio building: one huge, flat, rectangular upper plate (a single storey-high steel-truss box) lifted a full storey off the ground, plugged into the backs of Sibley and Rand and cantilevering about 15 m north across University Avenue. The plate's long sides are a continuous band of floor-to-ceiling clear glass between a thin bottom band and a deeper top fascia of white-and-grey vertically striped marble panels; diagonal truss members show through the glass. Underneath is open (covered plaza, bus stop) with a glass-walled lower level and a bulging exposed-concrete dome. Flat sedum green roof dotted with round skylights. A tall glazed stair/lift enclosure connects to Rand. Only a thumbnail night photo was available; details are from memory, keep it plain.",
+  "confidence": "memory",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/3802.jpg)",
+   "Cornell Facilities record data/raw/facilities/3802.json",
+   "footprint client/public/campus/buildings.json",
+   "thumbnail only (300 px, night)"
+  ]
+ },
+ "2086": {
+  "archetype": "brutalist",
+  "wall": {
+   "material": "concrete_board",
+   "color": "#b6ab9a",
+   "coursing": "panel"
+  },
+  "roof": {
+   "material": "concrete",
+   "color": "#a9a091",
+   "edge": "parapet"
+  },
+  "floors": 6,
+  "floorHeight": 5.2,
+  "windows": {
+   "type": "ribbon",
+   "w": 8.0,
+   "h": 1.6,
+   "spacing": 9.0,
+   "sill": 1.2,
+   "frame": "#3a3a38",
+   "glass": "dark"
+  },
+  "topWindows": {
+   "type": "ribbon",
+   "w": 14.0,
+   "h": 2.4,
+   "spacing": 16.0,
+   "glass": "reflective_blue"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "E",
+   "color": "#3a3a38",
+   "steps": 0
+  },
+  "features": [
+   {
+    "type": "cantilever",
+    "side": "N",
+    "depth": 8
+   }
+  ],
+  "notes": "I.M. Pei's concrete tower on the brow of Libe Slope, 34 m tall, warm light-grey board-formed concrete with crisp formwork lines (photo is at dusk and reads brown; colour corrected to pale buff-grey). Not a box: a thick vertical slab and a separate pier carry a deep, mostly blank fifth-floor gallery box across the top, leaving a giant rectangular VOID through the middle of the building several storeys high, so you see sky and lake through it. The top box has long horizontal strip windows and narrow slots; its soffit over the void is covered with a grid of LED lights (Leo Villareal's 'Cosmos'). Lower levels step out as low blank concrete blocks with a recessed glass lobby. Almost no ordinary windows. The `cantilever` direction is a guess: use the LiDAR massing to place the void and overhang.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2086.jpg)",
+   "Cornell Facilities record data/raw/facilities/2086.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "2019": {
+  "archetype": "neoclassical",
+  "wall": {
+   "material": "llenroc",
+   "color": "#807e72",
+   "coursing": "random_ashlar"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#d6d0c0"
+  },
+  "plinth": {
+   "height": 2.4,
+   "color": "#77766c"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "cornice"
+  },
+  "floors": 3,
+  "floorHeight": 5.0,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.5,
+   "h": 3.6,
+   "spacing": 3.8,
+   "group": 1,
+   "sill": 0.8,
+   "frame": "#2f2f2c",
+   "glass": "dark",
+   "surround": "stone"
+  },
+  "topWindows": {
+   "type": "rect_sash",
+   "w": 1.2,
+   "h": 1.5,
+   "sill": 1.0,
+   "surround": "stone"
+  },
+  "entrance": {
+   "type": "portico",
+   "side": "W",
+   "color": "#3a3530",
+   "steps": 14
+  },
+  "features": [
+   {
+    "type": "portico",
+    "side": "W",
+    "columns": 4,
+    "order": "ionic",
+    "pediment": false,
+    "width": 22,
+    "depth": 4,
+    "height": 11,
+    "steps": 14
+   },
+   {
+    "type": "pilasters",
+    "spacing": 3.8
+   },
+   {
+    "type": "belt_courses",
+    "every": 2
+   }
+  ],
+  "notes": "Massive grey chemistry block on the rise east of East Avenue, front facing WEST, 90 m long. Walls are grey rough Ithaca stone; all the classical dressing is smooth pale limestone. Lower two floors read as one giant order: tall windows (two storeys linked by dark spandrels) set between flat limestone piers. Above a heavy limestone entablature is an attic storey of small square windows in limestone frames, then a stone parapet, flat roof. Centre: a slightly taller, projecting stone frontispiece with the entrance recessed behind FOUR giant fluted Ionic limestone columns set between solid piers (in antis, no pediment), reached by a broad flight of stone steps from a high stone terrace/plinth. Ivy on the walls beside the portico. The Physical Sciences Building glass (2076) joins on the south; ST Olin (2083) on the east.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2019.jpg)",
+   "Cornell Facilities record data/raw/facilities/2019.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "2082": {
+  "archetype": "brutalist",
+  "wall": {
+   "material": "concrete",
+   "color": "#a8a294",
+   "coursing": "panel"
+  },
+  "trim": {
+   "material": "concrete",
+   "color": "#b3ad9f"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "cornice"
+  },
+  "floors": 7,
+  "floorHeight": 3.6,
+  "groundFloorHeight": 4.5,
+  "windows": {
+   "type": "rect_casement",
+   "w": 1.2,
+   "h": 2.2,
+   "spacing": 3.2,
+   "sill": 0.8,
+   "frame": "#2e2e2c",
+   "glass": "dark",
+   "surround": "none"
+  },
+  "groundWindows": {
+   "type": "ribbon",
+   "w": 3.0,
+   "h": 3.0,
+   "spacing": 3.2,
+   "glass": "dark",
+   "frame": "#1f1f1f"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "W",
+   "color": "#2a2a28",
+   "steps": 0
+  },
+  "features": [
+   {
+    "type": "fins",
+    "spacing": 3.2,
+    "color": "#b3ad9f"
+   },
+   {
+    "type": "cantilever",
+    "side": "E",
+    "depth": 3
+   }
+  ],
+  "notes": "1965 physics building: a grey-buff precast concrete cube (about 7 storeys) rising from a long, low base. The tower is a strict grid of full-height projecting concrete columns/fins with textured bas-relief concrete panels between them; windows are simply the bays where a panel is left out (dark glass, mostly in vertical pairs per bay), with deeper shadowed bands just under the thick plain cornice and where the cube meets the base. The two-storey base is a continuous band of near-black glass between thick concrete slabs, overhanging its supports so it appears to float, with an open pedestrian passage underneath through to Bailey Plaza. A white cylindrical tank stands by the service yard on the north. No usable Cornell photo of its own (placeholder thumbnail); seen in the background of the Micro-Kelvin (2075) photo. Cantilever side approximate (the base overhangs all round).",
+  "confidence": "description",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2082.jpg)",
+   "Cornell Facilities record data/raw/facilities/2082.json",
+   "footprint client/public/campus/buildings.json",
+   "placeholder image only; Clark visible in ref/fac/2075.jpg"
+  ]
+ },
+ "2014": {
+  "archetype": "georgian",
+  "wall": {
+   "material": "brick_red",
+   "color": "#8c5f4e",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#cfc6b0"
+  },
+  "plinth": {
+   "height": 1.2,
+   "color": "#a89f8e"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#757b86",
+   "edge": "eave"
+  },
+  "floors": 3,
+  "floorHeight": 4.6,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.3,
+   "h": 2.6,
+   "spacing": 3.6,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#e4dfd0",
+   "glass": "clear",
+   "surround": "lintel_sill"
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "W",
+   "color": "#4d3a2e",
+   "steps": 6
+  },
+  "features": [
+   {
+    "type": "belt_courses",
+    "every": 1
+   },
+   {
+    "type": "chimneys",
+    "count": 2
+   }
+  ],
+  "notes": "Long plain red-brick physics building set back from East Avenue behind a sloping lawn; E-shaped, with hip-roofed wings coming forward at the north and south ends and the main range between. Three storeys of tall, closely spaced white-framed sash windows with light stone lintels/sills and wood spandrel panels between floors, pale stone bands, and broad overhanging eaves under blue-grey slate hip roofs. Deliberately rustic, no columns or portico. Photo is distant and partly in shade; brick colour adjusted slightly warmer than measured (#7b665a). The Physical Sciences Building (2076) is attached on the north-east.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2014.jpg)",
+   "Cornell Facilities record data/raw/facilities/2014.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "2076": {
+  "archetype": "contemporary_glass",
+  "wall": {
+   "material": "glass_curtain",
+   "color": "#6f8a92",
+   "accent": "#dcdde2",
+   "coursing": "panel"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#dcdde2"
+  },
+  "plinth": {
+   "height": 3.0,
+   "color": "#b5aca6"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "floors": 5,
+  "floorHeight": 4.6,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 1.6,
+   "h": 4.2,
+   "spacing": 1.6,
+   "sill": 0.1,
+   "frame": "#c9ced2",
+   "glass": "reflective_green"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "W",
+   "color": "#c9ced2",
+   "steps": 0
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": "W",
+    "width": 8
+   },
+   {
+    "type": "sign",
+    "text": "PHYSICAL SCIENCES BUILDING",
+    "side": "W"
+   }
+  ],
+  "sides": {
+   "S": {
+    "wall": {
+     "material": "metal_panel",
+     "color": "#dcdde2",
+     "coursing": "panel"
+    },
+    "windows": {
+     "type": "ribbon",
+     "w": 3.0,
+     "h": 2.0,
+     "spacing": 3.2
+    }
+   }
+  },
+  "notes": "2010 glass-and-white-metal lab building wedged between Baker Lab, Clark and Rockefeller, facing WEST to East Avenue across a lawn. The west front is a four-storey green-tinted glass curtain wall with silver mullions, stepping forward in a glazed box at the south-west corner; a pale stone-clad base and low stone garden walls; a small glass entrance vestibule. The long side elevation is smooth white/pale-lilac metal panel with horizontal strip windows shaded by projecting metal sunshade louvres; glazed mechanical penthouses on top. Behind the glass is a tall atrium whose inner wall is Baker Lab's old stone exterior.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2076.jpg)",
+   "Cornell Facilities record data/raw/facilities/2076.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "2083": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#b09f84",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "concrete",
+   "color": "#b9b8ae"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "floors": 8,
+  "floorHeight": 4.2,
+  "windows": {
+   "type": "slit",
+   "w": 0.6,
+   "h": 3.4,
+   "spacing": 3.3,
+   "sill": 0.4,
+   "frame": "#2b2b2b",
+   "glass": "dark",
+   "surround": "none"
+  },
+  "features": [
+   {
+    "type": "fins",
+    "spacing": 3.3,
+    "color": "#2b2b2b"
+   }
+  ],
+  "notes": "Tall plain yellow-buff brick slab (about 43 m with penthouse) on the east end of Baker Lab, no entrance of its own. The long faces are striped by thin, continuous full-height vertical strips of dark window and dark panel about every 3.3 m; the narrow end has a single vertical stack of dark square louvres/windows. Above a thin concrete band sits a tall windowless mechanical storey of pale grey precast panels, taller at each end, topped with clusters of pale cylindrical fume-exhaust stacks. Photo was overcast; brick lightened slightly from measured #9a8b75. `fins` here stands for the dark vertical strips (recessed, not projecting).",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2083.jpg)",
+   "Cornell Facilities record data/raw/facilities/2083.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "2084": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "brick_brown",
+   "color": "#5e4038",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "concrete",
+   "color": "#cfcabb"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 6,
+  "floorHeight": 4.0,
+  "windows": {
+   "type": "slit",
+   "w": 0.9,
+   "h": 1.4,
+   "spacing": 8.0,
+   "sill": 1.0,
+   "frame": "#1c1c1c",
+   "glass": "dark"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "S",
+   "color": "#1c1c1c",
+   "steps": 0
+  },
+  "sides": {
+   "S": {
+    "wall": {
+     "material": "glass_curtain",
+     "color": "#2c2e30",
+     "accent": "#cfcabb",
+     "coursing": "panel"
+    },
+    "windows": {
+     "type": "curtain_wall",
+     "w": 1.4,
+     "h": 3.0,
+     "spacing": 1.4,
+     "frame": "#161616",
+     "glass": "dark"
+    }
+   },
+   "E": {
+    "blank": true
+   },
+   "W": {
+    "blank": true
+   }
+  },
+  "notes": "Two tall, almost windowless dark brown-red brick end blocks (a few small vertical vents/slots and one short band of dark windows near the top) clamp a recessed centre of near-black glass with thin black vertical mullions. On the lower four floors the glass is striped by pale concrete floor bands; the top two floors (added 1987) have a pale cream fascia and black-and-white spandrels instead. The glass centre is raised off the ground and faces south (per Cornell's description). A darker brick penthouse block sits on the roof. Photo overcast: brick measured very dark (#423030), lightened a little.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2084.jpg)",
+   "Cornell Facilities record data/raw/facilities/2084.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "2029": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#b3a684",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#c9c6b8"
+  },
+  "plinth": {
+   "height": 0.5,
+   "color": "#a8a393"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "floors": 4,
+  "floorHeight": 4.2,
+  "windows": {
+   "type": "ribbon",
+   "w": 2.6,
+   "h": 1.8,
+   "spacing": 3.2,
+   "sill": 1.0,
+   "frame": "#8b8f8c",
+   "glass": "clear",
+   "surround": "none"
+  },
+  "entrance": {
+   "type": "modern_canopy",
+   "side": "W",
+   "color": "#6b6b66",
+   "steps": 0
+  },
+  "features": [
+   {
+    "type": "sign",
+    "text": "NEWMAN LABORATORY",
+    "side": "W"
+   }
+  ],
+  "sides": {
+   "W": {
+    "blank": true
+   }
+  },
+  "notes": "Plain 1947 SOM lab of pale yellow-buff brick with thin pale stone copings, flat roof. The end seen in the Cornell photo is nearly blank brick with metal letters 'NEWMAN LABORATORY', a low one-storey brick block projecting in front of it, and a single tall glazed stair slot in the re-entrant corner; the long side has rows of windows behind projecting metal sunshade grilles on each floor. Which compass end carries the sign is not certain. Photo overcast: brick measured #8c826a, lightened.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2029.jpg)",
+   "Cornell Facilities record data/raw/facilities/2029.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "2029A": {
+  "archetype": "utility",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#b3a684",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 5.0,
+  "windows": {
+   "type": "none",
+   "w": 1,
+   "h": 1,
+   "spacing": 3
+  },
+  "notes": "GIS gives the code 2029A ('Newman Laboratory Substation') to two polygons: a 929 m\u00b2 low block north of Newman Lab (LiDAR 7 m with a 21 m high point, probably Newman's low rear lab wing/experimental hall rather than a substation) and a 49 m\u00b2 pad by the lab. Cornell's photo only shows a fenced concrete pad with a steel grating and an electrical cabinet. Keep both plain: low, windowless, buff brick/concrete to match Newman. Nothing verified beyond that.",
+  "confidence": "inferred",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2029A.jpg)",
+   "Cornell Facilities record data/raw/facilities/2029A.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "2032": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#b3a892",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#cfcbbd"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "floors": 2,
+  "floorHeight": 4.0,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.2,
+   "h": 1.9,
+   "spacing": 3.8,
+   "sill": 1.0,
+   "frame": "#4a4d50",
+   "glass": "dark",
+   "surround": "lintel_sill"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "S",
+   "color": "#2f3a4a",
+   "steps": 8
+  },
+  "features": [
+   {
+    "type": "sign",
+    "text": "SAVAGE HALL",
+    "side": "S"
+   }
+  ],
+  "notes": "Greyish-buff brick, flat-roofed, immediately north of Bailey Hall. Low two-storey end blocks with a few plain punched sash windows on stone sills flank a taller five-storey centre (windows grouped in vertical limestone frames, top storey a band of ribbed metal, per Cornell's description). At the junction a dark blue glass curtain-wall stair/entrance bay with a teal metal coping; entrance up a flight of steps with metal letters 'SAVAGE HALL / NUTRITIONAL SCIENCES'. Fume-exhaust pipes on the roof. LiDAR massing gives the height steps; `floors` is for the low wings. Photo washed out, brick colour approximate.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2032.jpg)",
+   "Cornell Facilities record data/raw/facilities/2032.json",
+   "footprint client/public/campus/buildings.json"
+  ]
  }
 }

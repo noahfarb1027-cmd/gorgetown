@@ -54,3 +54,7 @@ McGraw belfry view, night pass (lamps, clock faces), QA sweep vs facility photos
   one footprint = multiple building types (1068B lab+greenhouse, 1164), hoop-house film, clerestory monitors, curved facades. Dairy Bar
   (1041A/1063A) specced from memory — needs a real photo. 1043 = Livestock Pavilion (GIS name wrong). Hues measured, lightness estimated.
 - trees data: DONE, 55,739 trees (8,467 Cornell inventory + 1,228 Cayuga Heights + 46k LiDAR-detected). Weak: some false trees on off-campus roofs (no non-Cornell footprints yet — rerun trees_build.py after buildings2.json lands), conifer share maybe high.
+- east_central: DONE, 69 styles/places (60 photo). Overlaps far_east on Stocking/Wing/Morrison/Riley-Robb (x>1000): on merge prefer far_east
+  for those (centroid rule) unless confidence higher. Gaps: barrel-vault roofs, freestanding smokestacks, banded masonry, drums/turrets,
+  windows on only some storeys. Reis Tennis Center has no footprint. Meinig (2631G) and Atkinson (1037) need manual heights (~14 m, ~19 m).
+  1011P garage sits under 1011. Architects from memory (Gwathmey Siegel, Meier, Franzen, Gruzen Samton) — verify before showing in place cards.

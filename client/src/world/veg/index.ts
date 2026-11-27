@@ -453,7 +453,7 @@ export async function createVegetation(opts: { renderer: THREE.WebGLRenderer; qu
     U.uSunCol.value.setRGB(1.6 * day, 1.5 * day, 1.3 * day);
     const wl = Math.hypot(dbg.wind.x, dbg.wind.z) || 1;
     U.uWind.value.set(dbg.wind.x / wl, dbg.wind.z / wl, dbg.wind.y, 0);
-    U.uTune.value.set(0.55, U.uA2C.value > 0.5 ? 0.22 : 0.45, 0.36, 0);
+    U.uTune.value.set(0.55, U.uA2C.value > 0.5 ? 0.55 : 0.7, 0.36, 0);
 
     // ── LOD distances from projected size
     const vh = renderer.domElement.height || 800;
