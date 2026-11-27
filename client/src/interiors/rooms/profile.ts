@@ -101,7 +101,9 @@ function usesOf(c: Ctx, kind: string): { uses: Use[]; depts: string[] } {
   if (/clinic|health|counsel/.test(t)) add("clinic");
   if (/greenhouse|conservator/.test(t)) add("greenhouse");
   if (/heating|chilled|substation|utility|plant room|generator|steam|cogeneration|water/.test(t) && !/water polo/.test(t)) add("plant");
-  if (/college|school|department|program|classroom|teaching|faculty|humanities|law|business|management|economics|government|history|english|philosophy|classics|language|psychology|sociology|education|hotel|administration|arts & sciences/.test(t)) { add("classroom"); add("seminar"); add("office"); add("lecture"); }
+  // a performing-arts department (music, dance) teaches in studios and seminar rooms, not lecture halls
+  const perf = /department of (music|dance|performing)|music department/.test(t);
+  if (/college|school|department|program|classroom|teaching|faculty|humanities|law|business|management|economics|government|history|english|philosophy|classics|language|psychology|sociology|education|hotel|administration|arts & sciences/.test(t)) { if (!perf) add("classroom"); add("seminar"); add("office"); if (!perf) add("lecture"); }
   if (/office|admin|admissions|registrar|services|president|provost|career|alumni|bursar|dean/.test(t)) add("office");
   if (kind === "library") add("library");
   if (kind === "dining") add("dining");
@@ -114,6 +116,7 @@ function usesOf(c: Ctx, kind: string): { uses: Use[]; depts: string[] } {
   if (u.includes("library")) add("reading");
   if (u.includes("lab") && !u.includes("office")) add("office");
   if (u.includes("classroom") && !u.includes("lecture")) add("lecture");
+  if (perf) add("music");
   // departments / named spaces from the use text, for the directory
   const depts = (c.facts?.use ?? "").split(/[;:]|, (?=[A-Z])/).map((s) => s.trim()).filter((s) => s.length > 2 && s.length < 60);
   return { uses: u, depts };

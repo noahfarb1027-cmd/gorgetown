@@ -149,9 +149,10 @@ async function walkTest(spec: string, find: (fac: string | null, nm?: string) =>
         if (rnd() < 0.02) a += (rnd() - 0.5) * 2.5;
       }
     }
-    const vs = [...viol.values()], st = h.scene.userData.stats ?? {};
+    const vs = [...viol.values()], st = h.scene.userData.stats ?? {}, levels: Record<string, number> = {};
+    for (const c of seen) { const y = c.split(",")[2]; levels[y] = (levels[y] ?? 0) + 1; }
     renderer.render(h.scene, camera); const draws = renderer.info.render.calls;
-    out.push({ room: job.label, id: h.id, title: h.title, tris: st.tris, draws, bake: st.bakeMs, steps, cells: seen.size, inside: vs.filter((v) => v.kind === "inside").length, under: vs.filter((v) => v.kind === "under").length, outside: vs.filter((v) => v.kind === "outside").length, void: vs.filter((v) => v.kind === "void").length, sample: [...vs.filter((v) => v.kind === "inside").slice(0, 8), ...vs.filter((v) => v.kind !== "inside").slice(0, 4)], ms: Math.round(performance.now() - t0) });
+    out.push({ room: job.label, id: h.id, title: h.title, tris: st.tris, draws, bake: st.bakeMs, steps, cells: seen.size, levels, inside: vs.filter((v) => v.kind === "inside").length, under: vs.filter((v) => v.kind === "under").length, outside: vs.filter((v) => v.kind === "outside").length, void: vs.filter((v) => v.kind === "void").length, sample: [...vs.filter((v) => v.kind === "inside").slice(0, 8), ...vs.filter((v) => v.kind !== "inside").slice(0, 4)], ms: Math.round(performance.now() - t0) });
     info.textContent = out.map((o) => `${o.room.padEnd(16)} ${o.error ?? `in ${o.inside} under ${o.under} out ${o.outside} void ${o.void}  cells ${o.cells}  tris ${o.tris} draws ${o.draws}`}`).join("\n");
     for (const m of meshes) (m.geometry as any).disposeBoundsTree();
     h.dispose();

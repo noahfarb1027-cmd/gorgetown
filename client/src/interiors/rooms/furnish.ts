@@ -295,7 +295,7 @@ export const FURNISH: Record<string, (x: Fx) => void> = {
   music(x) {
     const { F, R, P } = x, t = P.theme;
     if (F.wallFree("back", -F.w * 0.25, 0.9)) F.wall("back", -F.w * 0.25, () => piano(R));
-    for (let i = 0; i < 7; i++) { const a = -0.9 + (i / 6) * 1.8, rr = Math.min(F.d * 0.45, 3.2); F.put(Math.sin(a) * rr, -F.d * 0.45 + Math.cos(a) * rr * 0.6, 0.6, 0.6, a + Math.PI, () => { chair(R, t.wood, t.seat); R.b.color("#2b2622"); R.b.box(R.flat, -0.01, 0, 0.55, 0.01, 1.1, 0.57, "xXzZ"); R.b.box(R.flat, -0.22, 1.05, 0.5, 0.22, 1.35, 0.52, "zZ"); }, 0.05); }
+    for (let i = 0; i < 7; i++) { const a = -0.9 + (i / 6) * 1.8, rr = Math.min(F.d * 0.45, 3.2); F.put(Math.sin(a) * rr, -F.d * 0.45 + Math.cos(a) * rr * 0.6, 0.6, 1.25, a + Math.PI, () => { chair(R, t.wood, t.seat); R.b.color("#2b2622"); R.b.box(R.flat, -0.01, 0, 0.55, 0.01, 1.1, 0.57, "xXzZ"); R.b.box(R.flat, -0.22, 1.05, 0.5, 0.22, 1.35, 0.52, "zZ"); boxL(R, 0, 0.53, 0.46, 0.1, 0, 1.35); }, 0.05); }
     pictures(x, 2, "portrait", 0.7);
   },
   store(x) {

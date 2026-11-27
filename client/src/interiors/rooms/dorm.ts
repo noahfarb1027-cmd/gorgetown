@@ -11,6 +11,7 @@
  * same "seal narrow gaps" rule as furnish.ts so walkers can never wedge between furniture (walk test stays clean).
  */
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { InteriorHandle } from "../index";
 import type { Ctx } from "../ctx";
 import { Room } from "../kit/room";
@@ -242,22 +243,33 @@ const snap = (v: number) => Math.round(v / DORM.grid) * DORM.grid;
 
 // ───────────────────────── decor layer ─────────────────────────
 interface Item { it: PlacedDecor; def: Decor; obj: THREE.Group }
+/**
+ * Placed decor. Each item keeps its own mesh group, but those live in `pick` (never rendered: raycast target for
+ * select / move / store and the selection box); what is drawn is `group`, a handful of merged batches — one per
+ * material *kind* (material colour moves into vertex colours, so every plain Lambert part shares one draw). Batches
+ * are rebuilt whenever the layout changes (set / add / remove / move / rotate / hide-while-moving).
+ */
 export class DecorLayer {
   items: Item[] = [];
+  /** Rendered: merged per-material batches. */
   group = new THREE.Group();
+  /** Not in the scene: per-item groups used for picking. */
+  pick = new THREE.Group();
   private baseN: number;
+  private hidden: Item | null = null;
+  private batchMats = new Map<string, THREE.Material>();
   constructor(public scene: THREE.Scene, public space: RoomSpace, public T: DormTemplate, public base: AB[], public wins: (AB & { s: Side })[], public clear: AB[]) {
     this.baseN = space.solids.length; scene.add(this.group); this.group.name = "decor";
   }
   layout(): DormLayout { return { v: 1, t: this.T.id, items: this.items.map((i) => ({ ...i.it })) }; }
   set(L: DormLayout) {
     for (const i of this.items) disposeDecor(i.obj);
-    this.items = [];
+    this.items = []; this.hidden = null;
     for (const it of L.items) { const def = DECOR_BY_ID.get(it.d); if (def) this.items.push(this.make(def, it)); }
-    this.colliders();
+    this.colliders(); this.rebuild();
   }
   make(def: Decor, it: PlacedDecor): Item {
-    const obj = decorMesh(def, Math.round(it.x * 17 + it.z * 31) + 5); this.place(obj, def, it); this.group.add(obj);
+    const obj = decorMesh(def, Math.round(it.x * 17 + it.z * 31) + 5); this.place(obj, def, it); this.pick.add(obj);
     return { it, def, obj };
   }
   place(obj: THREE.Object3D, def: Decor, it: PlacedDecor) {
@@ -267,9 +279,52 @@ export class DecorLayer {
       else if (s === "e") { obj.position.set(W2, it.y, it.z); obj.rotation.set(0, -Math.PI / 2, 0); }
       else { obj.position.set(-W2, it.y, it.z); obj.rotation.set(0, Math.PI / 2, 0); }
     } else { obj.position.set(it.x, it.y + 0.002, it.z); obj.rotation.set(0, it.r * Math.PI / 2, 0); }
+    obj.updateMatrixWorld(true);
   }
-  add(def: Decor, it: PlacedDecor) { const i = this.make(def, it); this.items.push(i); this.colliders(); return i; }
-  remove(i: Item) { const k = this.items.indexOf(i); if (k >= 0) this.items.splice(k, 1); disposeDecor(i.obj); this.colliders(); }
+  add(def: Decor, it: PlacedDecor) { const i = this.make(def, it); this.items.push(i); this.colliders(); this.rebuild(); return i; }
+  remove(i: Item) { const k = this.items.indexOf(i); if (k >= 0) this.items.splice(k, 1); if (this.hidden === i) this.hidden = null; disposeDecor(i.obj); this.colliders(); this.rebuild(); }
+  /** Leave one item out of the drawn batches (it is being moved: the ghost stands in for it). */
+  hide(i: Item | null) { if (this.hidden === i) return; this.hidden = i; this.rebuild(); }
+  /** Re-merge the drawn batches from the per-item groups. */
+  rebuild() {
+    for (const m of this.group.children as THREE.Mesh[]) m.geometry.dispose();
+    this.group.clear();
+    const buckets = new Map<string, { mat: THREE.Material; geos: THREE.BufferGeometry[] }>();
+    const col = new THREE.Color();
+    for (const i of this.items) {
+      if (i === this.hidden) continue;
+      i.obj.updateMatrixWorld(true);
+      i.obj.traverse((o) => {
+        const m = o as THREE.Mesh; if (!m.isMesh || Array.isArray(m.material)) return;
+        const src = m.material as THREE.Material & { color?: THREE.Color; map?: THREE.Texture | null; emissive?: THREE.Color; toneMapped: boolean };
+        const key = [src.type, src.map?.uuid ?? "", src.side, src.transparent, src.opacity, src.toneMapped, src.depthWrite, src.emissive?.getHexString() ?? ""].join("|");
+        let b = buckets.get(key);
+        if (!b) {
+          let mat = this.batchMats.get(key);
+          if (!mat) { mat = src.clone(); const mc = mat as unknown as { color?: THREE.Color }; if (mc.color) mc.color.set(1, 1, 1); mat.vertexColors = true; this.batchMats.set(key, mat); }
+          b = { mat, geos: [] }; buckets.set(key, b);
+        }
+        const s = m.geometry, g = new THREE.BufferGeometry(), n = s.getAttribute("position").count;
+        g.setAttribute("position", s.getAttribute("position").clone());
+        if (s.getAttribute("normal")) g.setAttribute("normal", s.getAttribute("normal").clone()); else g.computeVertexNormals();
+        g.setAttribute("uv", s.getAttribute("uv") ? s.getAttribute("uv").clone() : new THREE.Float32BufferAttribute(new Float32Array(n * 2), 2));
+        col.copy(src.color ?? col.set(1, 1, 1));
+        const c = new Float32Array(n * 3); for (let k = 0; k < n; k++) { c[k * 3] = col.r; c[k * 3 + 1] = col.g; c[k * 3 + 2] = col.b; }
+        g.setAttribute("color", new THREE.BufferAttribute(c, 3));
+        if (s.index) g.setIndex(s.index.clone()); else { const ix = new Uint32Array(n); for (let k = 0; k < n; k++) ix[k] = k; g.setIndex(new THREE.BufferAttribute(ix, 1)); }
+        g.applyMatrix4(m.matrixWorld);
+        if (m.matrixWorld.determinant() < 0) { const ix = g.index!; for (let k = 0; k < ix.count; k += 3) { const t = ix.getX(k + 1); ix.setX(k + 1, ix.getX(k + 2)); ix.setX(k + 2, t); } }
+        b.geos.push(g);
+      });
+    }
+    for (const [key, b] of buckets) {
+      const g = mergeGeometries(b.geos, false); for (const q of b.geos) q.dispose(); if (!g) continue;
+      g.computeBoundingSphere();
+      const mesh = new THREE.Mesh(g, b.mat); mesh.name = "decor:batch:" + key.split("|")[0]; mesh.matrixAutoUpdate = false;
+      if (b.mat.transparent) mesh.renderOrder = 1;
+      this.group.add(mesh);
+    }
+  }
   foot(def: Decor, it: PlacedDecor): AB {
     if (def.kind === "wall") { const s = it.s ?? "n"; return wallAB(s, s === "n" ? it.x : it.z, it.y, def.w, def.h, Math.max(0.02, def.d), this.T); }
     const q = it.r % 2 === 1, hx = (q ? def.d : def.w) / 2, hz = (q ? def.w : def.d) / 2;
@@ -319,7 +374,11 @@ export class DecorLayer {
       }
     }
   }
-  dispose() { for (const i of this.items) disposeDecor(i.obj); this.items = []; this.group.removeFromParent(); this.space.solids.length = this.baseN; }
+  dispose() {
+    for (const i of this.items) disposeDecor(i.obj); this.items = [];
+    for (const m of this.group.children as THREE.Mesh[]) m.geometry.dispose(); this.group.clear(); this.group.removeFromParent();
+    for (const m of this.batchMats.values()) m.dispose(); this.batchMats.clear(); this.space.solids.length = this.baseN;
+  }
 }
 
 // ───────────────────────── placement editor ─────────────────────────
@@ -368,7 +427,7 @@ class Editor {
     if (!moving && this.available(def.id) <= 0) return dormState.hooks?.toast(`You don't have a spare ${def.name}. Buy one in Phone → Store → Decor.`);
     const obj = decorMesh(def, 3); ghostify(obj, this.ghostMats.bad); this.layer.scene.add(obj);
     const it: PlacedDecor = moving ? { ...moving.it } : { d: def.id, x: 0, y: 0, z: -this.layer.T.d / 2, r: 0, ...(def.kind === "wall" ? { s: "n" as const, y: 1.5 } : {}) };
-    if (moving) moving.obj.visible = false;
+    if (moving) this.layer.hide(moving);
     this.ghost = { def, it, obj, ok: false, moving };
     if (!moving && dormState.hooks) { // start in front of the player
       const p = dormState.hooks.player(); it.x = snap(THREE.MathUtils.clamp(p.pos.x - Math.sin(p.ry) * 1.2, -1, 1)); it.z = snap(THREE.MathUtils.clamp(p.pos.z - Math.cos(p.ry) * 1.2, -this.layer.T.d + 0.5, -0.5));
@@ -428,27 +487,27 @@ class Editor {
     const s = this.selected;
     if (s && s.def.kind !== "wall" && this.save) {
       const nx = { ...s.it, r: (s.it.r + 1) % 4 };
-      if (this.layer.valid(s.def, nx, s)) { s.it = nx; this.layer.place(s.obj, s.def, s.it); this.layer.colliders(); this.commitLayout(); this.select(s); }
+      if (this.layer.valid(s.def, nx, s)) { s.it = nx; this.layer.place(s.obj, s.def, s.it); this.layer.colliders(); this.layer.rebuild(); this.commitLayout(); this.select(s); }
       else dormState.hooks?.toast("No room to turn it there.");
     }
   }
   commit() {
     const g = this.ghost; if (!g) return;
     if (!g.ok) { dormState.hooks?.toast(g.def.kind === "wall" ? "Point at a clear bit of wall." : "That spot's blocked — try somewhere else."); return; }
-    if (g.moving) { g.moving.it = { ...g.it }; g.moving.obj.visible = true; this.layer.place(g.moving.obj, g.def, g.moving.it); this.layer.colliders(); }
+    if (g.moving) { g.moving.it = { ...g.it }; this.layer.place(g.moving.obj, g.def, g.moving.it); this.layer.colliders(); this.layer.hide(null); }
     else this.layer.add(g.def, { ...g.it });
     const moving = g.moving; this.ghost = null; disposeDecor(g.obj);
     this.commitLayout(); if (moving) this.select(moving); this.onChange?.();
   }
   store() { const s = this.selected; if (!s || !this.save) return; this.select(null); this.layer.remove(s); this.commitLayout(); this.onChange?.(); }
   cancel() { this.clearGhost(); this.select(null); this.onChange?.(); }
-  private clearGhost() { const g = this.ghost; if (!g) return; if (g.moving) g.moving.obj.visible = true; disposeDecor(g.obj); this.ghost = null; }
+  private clearGhost() { const g = this.ghost; if (!g) return; if (g.moving) this.layer.hide(null); disposeDecor(g.obj); this.ghost = null; }
   select(i: Item | null) { this.selected = i; this.sel.visible = !!i; if (i) this.sel.setFromObject(i.obj); this.onChange?.(); }
   private click() {
     if (this.ghost) { this.track(); if (this.coarse) return; this.commit(); return; }
     if (!this.cam) return;
     this.ray.setFromCamera(this.ndc, this.cam);
-    const h = this.ray.intersectObject(this.layer.group, true)[0];
+    const h = this.ray.intersectObject(this.layer.pick, true)[0];
     let o: THREE.Object3D | null = h?.object ?? null; while (o && !o.userData.decor) o = o.parent;
     this.select(o ? this.layer.items.find((i) => i.obj === o) ?? null : null);
   }

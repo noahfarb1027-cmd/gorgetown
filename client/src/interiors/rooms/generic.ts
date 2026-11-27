@@ -7,7 +7,7 @@
 import type { InteriorHandle } from "../index";
 import type { Ctx } from "../ctx";
 import { Room } from "../kit/room";
-import { put, plaque, board, rug, bench, sofa as _sofa, table as _t } from "../kit/parts";
+import { put, plaque, board, rug, bench, stair, sofa as _sofa, table as _t } from "../kit/parts";
 import { cafeCounter, cafeTable, plant, painting, lectern, screen } from "../kit/furniture";
 import { Plan, T, signage, stairUp, colm, type Cell, type Box, type Side } from "./plan";
 import { furnish, rake, frameFor, type Fx } from "./furnish";
@@ -73,17 +73,28 @@ export function genericTitle(c: Ctx): string {
 // ───────────────────────── helpers ─────────────────────────
 /** Room-scale uses for enterable rooms, primary first. */
 function programme(P: Profile): Use[] {
-  const u = P.uses.filter((x) => !BIG.has(x) && x !== "library" && x !== "gallery" && x !== "lobby");
-  if (P.uses.includes("library")) u.unshift("reading", "stacks");
+  const lib = P.uses.includes("library"), u = P.uses.filter((x) => !BIG.has(x) && x !== "library" && x !== "gallery" && x !== "lobby" && !(lib && (x === "reading" || x === "stacks")));
+  // the building's own subject leads (a music department with a music library: studios first, then the library)
+  if (P.uses.includes("library")) { if (P.primary !== "library" && P.primary !== "reading" && u[0] === P.primary) u.splice(1, 0, "reading", "stacks"); else u.unshift("reading", "stacks"); }
   if (P.uses.includes("gallery")) u.unshift("gallery");
+  if (P.primary === "music") u.splice(u.indexOf("music") + (u.includes("reading") ? 3 : 1), 0, "music"); // practice + rehearsal rooms
   if (P.uses.includes("dorm")) { const i = u.indexOf("lounge"); if (i >= 0) u.splice(i, 1); u.unshift("dorm"); u.push("lounge"); }
   return u.length ? u : ["office", "classroom"];
+}
+/** Name for a second room of the same use. */
+const SECOND: Partial<Record<Use, string>> = { music: "Rehearsal Room", classroom: "Classroom", seminar: "Seminar Room", office: "Offices" };
+/** A named library in the use text (e.g. "Sidney Cox Library of Music and Dance") names the reading room. */
+function libName(P: Profile, use: Use): string | null {
+  if (use !== "reading") return null;
+  const d = P.depts.find((s) => /library/i.test(s) && s.length <= 44);
+  return d ?? null;
 }
 let roomNo = 0;
 function rooms(pl: Plan, boxes: Box[], h: number, first = 0): Cell[] {
   const prog = programme(pl.P), out: Cell[] = [];
   boxes.forEach((b, i) => {
-    const use = prog[(i + first) % prog.length], name = pl.P.uses.includes("dorm") && use === "dorm" ? "Student Room" : USE_NAME[use];
+    const use = prog[(i + first) % prog.length], again = prog.slice(0, (i + first) % prog.length).includes(use);
+    const name = pl.P.uses.includes("dorm") && use === "dorm" ? "Student Room" : again && SECOND[use] ? SECOND[use]! : libName(pl.P, use) ?? USE_NAME[use];
     out.push(pl.cell(b, "room", use, h, { name, num: `1${String(10 + 2 * roomNo++).padStart(2, "0")}` }));
   });
   return out;
@@ -250,18 +261,39 @@ export const TPL: Record<Template, Tpl> = {
     for (const L of R1) (L as any).glass = true;
     pl.links.forEach((L) => { if (L.a === A || L.b === A) L.kind = "glass"; });
     return { spawn: [0, 0, -2.8], title: "Atrium", after: () => {
-      const R = pl.R, gd = 2.6, gs = 2.4, sx = aw / 2 - gs - 1.1, zStart = -ad + gd + run;
+      const R = pl.R, gd = 2.6, gs = 2.4, sx = aw / 2 - gs - 1.1, zStart = -ad + gd + run, zg = -ad + gd, top = levels - 1;
       stairUp(pl, A, sx, zStart, 1.7, sh);
+      // Upper flights: level k → k+1 climbs along the side gallery of side sideOf(k) (west, east, …), hugging the outer
+      // wall and landing on the back gallery above. Side galleries: both sides at level 1; at higher levels only on the
+      // side whose flight starts there (so no slab ever hangs over a flight).
+      const sw = 1.2, sideOf = (k: number) => (k % 2 ? -1 : 1), flightX = (s: number) => s * (aw / 2 - 0.05 - sw / 2);
+      const sides = (k: number): number[] => (k === 1 ? [-1, 1] : k < top ? [sideOf(k)] : []);
+      const strip = (s: number): [number, number] => (s < 0 ? [-aw / 2, -aw / 2 + gs] : [aw / 2 - gs, aw / 2]);
+      /** Back-gallery edge rail at level k: the full width minus openings (side galleries, flight landings). */
+      const backRails = (k: number): [number, number, number, number][] => {
+        const gaps: [number, number][] = k === 1 ? [[sx - 0.9, sx + 0.9]] : [];
+        for (const s of sides(k)) gaps.push(strip(s));
+        if (k >= 2) { const fx = flightX(sideOf(k - 1)); gaps.push([fx - sw / 2 - 0.12, fx + sw / 2 + 0.12]); }
+        gaps.sort((a, b) => a[0] - b[0]);
+        const out: [number, number, number, number][] = []; let x = -aw / 2;
+        for (const [a, b] of gaps) { if (a - x > 0.2) out.push([x, zg, a, zg]); x = Math.max(x, b); }
+        if (aw / 2 - x > 0.2) out.push([x, zg, aw / 2, zg]);
+        return out;
+      };
       for (let k = 1; k < levels; k++) {
         const y = k * sh;
-        pl.gallery({ x0: -aw / 2, z0: -ad, x1: aw / 2, z1: -ad + gd }, y, k === 1 ? [[-aw / 2 + gs, -ad + gd, sx - 0.9, -ad + gd], [sx + 0.9, -ad + gd, aw / 2 - gs, -ad + gd]] : [[-aw / 2, -ad + gd, aw / 2, -ad + gd]], k === 1 ? [[-aw / 4, -ad + gd - 0.3], [aw / 4, -ad + gd - 0.3]] : []);
+        pl.gallery({ x0: -aw / 2, z0: -ad, x1: aw / 2, z1: zg }, y, backRails(k), k === 1 ? [[-aw / 4, zg - 0.3], [aw / 4, zg - 0.3]] : []);
         for (let u = -aw / 2 + 2; u < aw / 2 - 1.5; u += 4.2) pl.closed(A, "n", u, `${k + 1}${10 + Math.round(u + aw)}`, y);
       }
-      // side galleries at level 1 joined by a bridge
+      // side galleries (level 1 joined by a bridge) + the upper flights
       const y = sh, zb = Math.min(-2.8 - 1.2, zStart + 2.2);
-      for (const s of [-1, 1]) { const x0 = s < 0 ? -aw / 2 : aw / 2 - gs, x1 = x0 + gs, xe = s < 0 ? x1 : x0;
-        const rails: [number, number, number, number][] = zb < -3 ? [[xe, -ad + gd, xe, zb - 1.1], [xe, zb + 1.1, xe, -2.4]] : [[xe, -ad + gd, xe, -2.4]]; rails.push([x0, -2.4, x1, -2.4]);
-        pl.gallery({ x0, z0: -ad + gd, x1, z1: -2.4 }, y, rails, [[xe - s * 0.3, (-ad + gd - 2.4) / 2]]); }
+      for (let k = 1; k < levels; k++) for (const s of sides(k)) {
+        const yk = k * sh, [x0, x1] = strip(s), xe = s < 0 ? x1 : x0;
+        const rails: [number, number, number, number][] = k === 1 && zb < -3 ? [[xe, zg, xe, zb - 1.1], [xe, zb + 1.1, xe, -2.4]] : [[xe, zg, xe, -2.4]]; rails.push([x0, -2.4, x1, -2.4]);
+        const higher = sides(k + 1).includes(s); // a gallery above on this side carries the column (through this one)
+        pl.gallery({ x0, z0: zg, x1, z1: -2.4 }, yk, rails, higher ? [] : [[xe - s * 0.3, (zg - 2.4) / 2]]);
+        if (k < top && s === sideOf(k)) R.b.at(flightX(s), yk, zg + run, 0, () => stair(R, sw, sh, run, { color: P.theme.stair.color, mat: P.theme.stair.mat, rail: P.theme.metal, sides: "lr" }));
+      }
       if (zb < -3) pl.gallery({ x0: -aw / 2 + gs, z0: zb - 1.1, x1: aw / 2 - gs, z1: zb + 1.1 }, y, [[-aw / 2 + gs, zb - 1.1, aw / 2 - gs, zb - 1.1], [-aw / 2 + gs, zb + 1.1, aw / 2 - gs, zb + 1.1]]);
       // glass roof
       const yr = A.h; R.b.glow([1.45, 1.62, 1.9], [0.035, 0.05, 0.1]); R.b.box(R.flat, -aw / 2, yr - 0.01, -ad, aw / 2, yr, 0, "y"); R.b.glow(null);
