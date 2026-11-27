@@ -1,0 +1,604 @@
+/**
+ * Signature-feature vocabulary: maps the phrases real-life interior specs use ("cast-iron stack tiers",
+ * "gold mosaic apse", "Tiffany-designed brass chandeliers", "exposed concrete waffle slab", "pool lanes"…) to geometry.
+ * Two phases: `prepare` (cell configuration before the plan renders: ceilings, floors, stained glass, raked floors,
+ * panoramic glazing, reserved walls) and `build` (geometry + colliders in the room frame). Phrases nothing matches
+ * render nothing (never a wrong guess) and are logged in `vocabMisses` so the vocabulary can grow.
+ * Policy: no depictions of real people — portraits, busts and caricatures are recognised and deliberately skipped;
+ * an effigy becomes a draped marble form with no face.
+ */
+import type { Room } from "../kit/room";
+import { rng } from "../kit/builder";
+import { table, chair, bench, sofa, bookcase, counter, fireplace, board, boxL, segL, railing, column, rug, pendant, sconce, type Col, type Surf } from "../kit/parts";
+import { organ, painting, plinth, vitrine, carrel, station, cafeCounter, stage, screen, piano, plant, wallCase, floorL, circL, lectern, trussRoof, coffers } from "../kit/furniture";
+import type { Cell } from "./plan";
+import type { Fx } from "./furnish";
+import { lum, pal } from "./specdata";
+
+export interface VX extends Fx { h: number; pal: ReturnType<typeof pal>; text: string; flags: Set<string>; fac: string; room: string }
+type Prep = (c: Cell, x: { flags: Set<string>; text: string }) => void;
+interface Word { id: string; re: RegExp; prep?: Prep; build?: (x: VX, t: string) => void; skip?: string }
+
+/** Misses: fac → phrases nothing in the vocabulary matched (dev page lists them; `window.__vocabMisses`). */
+export const vocabMisses: Record<string, string[]> = {};
+(globalThis as any).__vocabMisses = vocabMisses;
+export const vocabHits: Record<string, string[]> = {};
+(globalThis as any).__vocabHits = vocabHits;
+
+const GOLD = "#c9a24a", IRON = "#2b2622", BRASS = "#b8924e";
+const glowC = (c: string, k = 1): [number, number, number] => { const n = parseInt(c.slice(1), 16); return [((n >> 16) & 255) / 255 * 1.6 * k, ((n >> 8) & 255) / 255 * 1.6 * k, (n & 255) / 255 * 1.6 * k]; };
+const STAINED = ["#c23b2e", "#2f5fae", "#e0b33a", "#3f8a4a", "#8a3fa0", "#d9772a"];
+
+// ───────────────────────── geometry helpers ─────────────────────────
+/** Brass/iron chandelier hanging from ceiling point (x, y, z); tiers of bulbs. */
+export function chandelier(R: Room, x: number, y: number, z: number, drop: number, k = 3.2, tiers = 2, metal: Col = BRASS) {
+  const b = R.b, f = R.flat, yb = y - drop; b.occ = false;
+  b.color(metal); b.box(f, x - 0.02, yb, z - 0.02, x + 0.02, y, z + 0.02, "xXzZ");
+  for (let t = 0; t < tiers; t++) {
+    const r = 0.55 - t * 0.2, yy = yb - 0.1 + t * 0.32, n = 8 - t * 2;
+    b.color(metal); b.cyl(f, x, yy - 0.03, z, r, 0.05, 12, { top: true, bot: true });
+    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
+      b.color("#efe6cf"); b.box(f, px - 0.025, yy + 0.02, pz - 0.025, px + 0.025, yy + 0.12, pz + 0.025, "xXzZ");
+      b.glow([2.4, 1.9, 1.2], [2.8, 2.1, 1.3]); b.box(f, px - 0.035, yy + 0.12, pz - 0.035, px + 0.035, yy + 0.2, pz + 0.035); b.glow(null); }
+  }
+  b.color(metal); b.at(x, yb - 0.3, z, 0, () => b.lathe(f, [[0.01, 0], [0.12, 0.1], [0.05, 0.25], [0.02, 0.3]], 8));
+  b.occ = true;
+  R.lamp([x, yb, z], "#ffd9a0", k, 13, { size: 0.7 });
+}
+/** Lights for a cell by kind (chandelier / sconce handled here; others via Plan.lights). */
+export function specLights(R: Room, c: Cell, kind: string, metal: Col, low = false) {
+  const W = c.x1 - c.x0, D = c.z1 - c.z0, y = c.y + c.h;
+  if (kind === "chandelier") {
+    const nz = Math.max(1, Math.round(D / 7)), nx = W > 14 ? 2 : 1, drop = Math.max(0.6, Math.min(c.h - (low ? 3.2 : Math.max(3.4, c.h * 0.55)), y - 3.2)); // raked rooms: clear the top row (world y 0)
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) chandelier(R, c.x0 + ((i + 0.5) * W) / nx, y, c.z0 + ((j + 0.5) * D) / nz, drop, c.h > 7 ? 4.5 : 3.0, c.h > 6 ? 3 : 2);
+    return true;
+  }
+  if (kind === "sconce") {
+    for (const s of [-1, 1]) for (let z = c.z0 + 2; z < c.z1 - 1.5; z += 4) R.b.at(s < 0 ? c.x0 : c.x1, c.y, z, s < 0 ? Math.PI / 2 : -Math.PI / 2, () => sconce(R, 0, 2.3, 1.1, 6, metal));
+    pendant(R, (c.x0 + c.x1) / 2, y, (c.z0 + c.z1) / 2, Math.min(1.2, c.h - 3), "globe", 2.0, 10);
+    return true;
+  }
+  return false;
+}
+/** Wall span (frame-local, along a side wall) free of openings up to `maxY`, scanning candidate centres. */
+function spans(x: VX, which: "left" | "right" | "back", hw: number, maxY: number, n: number): number[] {
+  const { F } = x, L = which === "back" ? F.w : F.d, out: number[] = [], m = Math.max(1, Math.floor(L / (hw * 2 + 0.6)));
+  for (let i = 0; i < m && out.length < n; i++) { const t = which === "back" ? -L / 2 + ((i + 0.5) * L) / m : -((i + 0.5) * L) / m; if (F.wallFree(which, t, hw, maxY)) out.push(t); }
+  return out;
+}
+const reserveBack = (x: VX, depth: number) => { x.F.placed.push(x.F.foot(0, -x.F.d + depth / 2, x.F.w, depth)); };
+
+// ───────────────────────── features ─────────────────────────
+function apse(x: VX, t: string) {
+  const { F, R } = x, b = R.b, ra = Math.min(5.5, Math.max(2.4, F.w * 0.3)), ah = Math.min(x.h - 0.6, ra * 2.3), zc = -F.d + ra, n = 14;
+  const gold = /gold|mosaic|gilt/.test(t), field = gold ? GOLD : x.pal.light ?? "#e6dcc6", band = x.pal.accent ?? "#8b1e1e", ws = ah - ra; // wall springing height
+  const P = (a: number, r = ra): [number, number] => [Math.cos(a) * r, zc - Math.sin(a) * r];
+  F.run(() => {
+    const m = R.mat(gold ? "glazed" : "flat");
+    // semicircular wall (concave toward the room) + quarter dome
+    for (const [y0, y1, col] of [[0, 1.4, band], [1.4, ws, field]] as [number, number, string][]) { b.color(col); b.grid(y0 === 0 ? R.mat("marble") : m, n, 2, (u, v) => { const a = u * Math.PI, [px, pz] = P(a); return [px, y0 + (y1 - y0) * v, pz, -Math.cos(a), 0, Math.sin(a)]; }, true); }
+    b.color(gold ? "#b98f3a" : field); b.grid(m, n, 5, (u, v) => { const a = u * Math.PI, e = v * Math.PI / 2, r = Math.cos(e) * ra, [px, pz] = P(a, r); return [px, ws + Math.sin(e) * ra, pz, -Math.cos(a) * Math.cos(e), -Math.sin(e), Math.sin(a) * Math.cos(e)]; }, true);
+    // tall arched panels in the mosaic (abstract niches; no figures)
+    if (gold) for (let i = 1; i < 6; i++) { const a = (i / 6) * Math.PI, [px, pz] = P(a, ra - 0.03), nx = -Math.cos(a), nz = Math.sin(a), tx = Math.sin(a), tz = Math.cos(a), hw = 0.42;
+      b.color(i === 3 ? "#f2e6c8" : STAINED[i % STAINED.length], 0.75); b.quad(R.mat("decal"), [px - tx * hw, 1.9, pz - tz * hw], [px + tx * hw, 1.9, pz + tz * hw], [px + tx * hw, ws - 0.5, pz + tz * hw], [px - tx * hw, ws - 0.5, pz - tz * hw]); void nx; void nz; }
+    // chancel wall with the apse arch
+    const wall = { mat: "flat", color: x.pal.light ?? "#e6dcc6" };
+    b.color(wall.color); b.box(R.flat, -F.w / 2, 0, zc - 0.02, -ra, x.h, zc, "Z"); b.box(R.flat, ra, 0, zc - 0.02, F.w / 2, x.h, zc, "Z"); b.box(R.flat, -ra, ah + 0.02, zc - 0.02, ra, x.h, zc, "Z");
+    b.color(gold ? GOLD : "#c9b98c"); for (let i = 0; i < 12; i++) { const a0 = (i / 12) * Math.PI, a1 = ((i + 1) / 12) * Math.PI; b.beam(R.flat, [Math.cos(a0) * (ra + 0.1), ws + Math.sin(a0) * ra, zc + 0.02], [Math.cos(a1) * (ra + 0.1), ws + Math.sin(a1) * ra, zc + 0.02], 0.25, 0.08); }
+    // sanctuary dais, communion rail, altar
+    b.color("#d9cfbf"); b.box(R.mat("marble"), -ra, 0, -F.d, ra, 0.3, zc + 1.2, "YZ"); floorL(R, -ra, -F.d, ra, zc + 1.2, 0.3);
+    R.b.at(0, 0.3, zc - ra * 0.45, 0, () => table(R, 2.2, 0.85, 1.0, "#5e3f27", { solid: true, top: "#efe9da" }));
+    b.color("#5e3f27"); b.box(R.flat, -ra + 0.2, 0.3, zc + 1.0, -0.7, 1.05, zc + 1.12); b.box(R.flat, 0.7, 0.3, zc + 1.0, ra - 0.2, 1.05, zc + 1.12);
+    segL(R, -F.w / 2, zc + 1.06, -0.7, zc + 1.06, 0.12, -1, 2); segL(R, 0.7, zc + 1.06, F.w / 2, zc + 1.06, 0.12, -1, 2);
+    boxL(R, 0, (-F.d + zc + 0.9) / 2, F.w, zc + 0.9 + F.d, -1, ah);
+    R.lamp([0, ws, zc - 0.5], "#ffe0a8", 2.4, 9, { size: 1 });
+  });
+  reserveBack(x, ra + 1.8);
+  x.flags.add("apse");
+}
+function roseWindow(x: VX) {
+  const { F, R } = x, b = R.b, onEntry = x.flags.has("apse") || x.flags.has("stage") || x.flags.has("screen"), rr = Math.min(2.2, F.w * 0.14, (x.h - 4.2) / 2);
+  if (rr < 0.7) return;
+  const y = x.h - rr - Math.min(1.2, x.h * 0.08);
+  F.wall(onEntry ? "entry" : "back", 0, () => {
+    b.color("#b9b0a0"); for (let i = 0; i < 24; i++) { const a0 = (i / 24) * Math.PI * 2, a1 = ((i + 1) / 24) * Math.PI * 2; b.beam(R.mat("limestone"), [Math.cos(a0) * (rr + 0.15), y + Math.sin(a0) * (rr + 0.15), 0.06], [Math.cos(a1) * (rr + 0.15), y + Math.sin(a1) * (rr + 0.15), 0.06], 0.3, 0.12); }
+    const n = 12; b.occ = false;
+    for (let i = 0; i < n; i++) { const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2, c = STAINED[i % STAINED.length];
+      b.glow(glowC(c, 0.9), glowC(c, 0.08)); b.color(c); b.tri(R.flat, [Math.cos(a0) * rr * 0.32, y + Math.sin(a0) * rr * 0.32, 0.03], [Math.cos(a1) * rr * 0.32, y + Math.sin(a1) * rr * 0.32, 0.03], [Math.cos(a1) * rr, y + Math.sin(a1) * rr, 0.03]);
+      b.tri(R.flat, [Math.cos(a0) * rr * 0.32, y + Math.sin(a0) * rr * 0.32, 0.03], [Math.cos(a1) * rr, y + Math.sin(a1) * rr, 0.03], [Math.cos(a0) * rr, y + Math.sin(a0) * rr, 0.03]); }
+    b.glow(glowC("#e0b33a"), glowC("#e0b33a", 0.08)); b.cyl(R.flat, 0, 0, 0, 0.01, 0.01, 4); for (let i = 0; i < 10; i++) { const a0 = (i / 10) * Math.PI * 2, a1 = ((i + 1) / 10) * Math.PI * 2; b.tri(R.flat, [0, y, 0.035], [Math.cos(a0) * rr * 0.3, y + Math.sin(a0) * rr * 0.3, 0.035], [Math.cos(a1) * rr * 0.3, y + Math.sin(a1) * rr * 0.3, 0.035]); }
+    b.glow(null); b.occ = true;
+    b.color("#3a3430"); for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; b.beam(R.flat, [Math.cos(a) * rr * 0.3, y + Math.sin(a) * rr * 0.3, 0.045], [Math.cos(a) * rr, y + Math.sin(a) * rr, 0.045], 0.06, 0.04); }
+  });
+  F.run(() => R.lamp([0, y, onEntry ? -1.2 : -F.d + 1.2], "#f0c890", 1.6, 9, { size: 1 }));
+}
+function organFeat(x: VX) {
+  const { F, R } = x, w = Math.min(5.5, F.w * 0.38), h = Math.min(x.h - 0.8, 8), d = 1.0, D = d + 0.95;
+  if (!x.flags.has("apse") && !x.flags.has("stage") && !x.flags.has("screen") && F.wallFree("back", 0, w / 2, 2.4)) { F.wall("back", 0, () => organ(R, w, h, "#4a3323", "#c9b98c", d)); reserveBack(x, D + 0.3); x.flags.add("backUsed"); return; }
+  for (const which of ["right", "left"] as const) {
+    const t = -F.d * (x.flags.has("apse") ? 0.62 : 0.75), s = which === "right" ? 1 : -1, foot = F.foot(s * (F.w / 2 - D / 2), t, D, w);
+    if (!F.wallFree(which, t, w / 2, 2.4) || !F.ok(foot)) continue;
+    F.placed.push(foot); F.wall(which, t, () => organ(R, w, h, "#4a3323", "#c9b98c", d)); return;
+  }
+}
+function tiers(x: VX, t: string) {
+  const { F, R } = x, b = R.b, books = /book|stack|librar|reading/.test(t + " " + x.text) && !/auditorium|theat|horseshoe|atrium|lounge/.test(t);
+  const hh = x.h - Math.max(0, -x.c.y), n = Math.max(1, Math.min(3, Math.floor(hh / 3.0) - 1)), TH = Math.max(2.7, hh / (n + 1)), gd = Math.min(1.6, F.w * 0.14), iron = /iron|cast/.test(t) || books ? IRON : "#8f9499";
+  if (hh < 5.6) return;
+  const lace = /scroll|wrought|ornate|lace/.test(t), sides = ["left", "right", "back"] as const, y0 = Math.max(0, -x.c.y), raked = y0 > 0;
+  F.run(() => R.b.at(0, y0, 0, 0, () => {
+    for (let k = 1; k <= n; k++) {
+      const y = k * TH, back = -F.d + gd;
+      b.color(iron); b.box(R.flat, -F.w / 2, y - 0.18, -F.d, -F.w / 2 + gd, y, -0.3, "yxXzZ"); b.box(R.flat, F.w / 2 - gd, y - 0.18, -F.d, F.w / 2, y, -0.3, "yxXzZ"); b.box(R.flat, -F.w / 2 + gd, y - 0.18, -F.d, F.w / 2 - gd, y, back, "yzZ");
+      b.color("#7a5a3c"); b.box(R.mat("planks"), -F.w / 2, y, -F.d, -F.w / 2 + gd, y + 0.004, -0.3, "Y"); b.box(R.mat("planks"), F.w / 2 - gd, y, -F.d, F.w / 2, y + 0.004, -0.3, "Y"); b.box(R.mat("planks"), -F.w / 2 + gd, y, -F.d, F.w / 2 - gd, y + 0.004, back, "Y");
+      b.color(BRASS); b.box(R.flat, -F.w / 2 + gd - 0.02, y - 0.24, back, -F.w / 2 + gd + 0.02, y - 0.18, -0.3, "xXy"); b.box(R.flat, F.w / 2 - gd - 0.02, y - 0.24, back, F.w / 2 - gd + 0.02, y - 0.18, -0.3, "xXy");
+      R.b.at(-F.w / 2 + gd, 0, -0.3, Math.PI / 2, () => railing(R, 0, F.d - 0.3 - gd, y, { color: iron, lace, h: 1.0, collide: false }));
+      R.b.at(F.w / 2 - gd, 0, -0.3, Math.PI / 2, () => railing(R, 0, F.d - 0.3 - gd, y, { color: iron, lace, h: 1.0, collide: false }));
+      R.b.at(0, 0, back, 0, () => railing(R, -F.w / 2 + gd, F.w / 2 - gd, y, { color: iron, lace, h: 1.0, collide: false }));
+    }
+    // slender iron columns at the gallery edges, ground floor to the top tier
+    if (!raked) for (const s of [-1, 1]) for (let z = -0.3 - 3; z > -F.d + gd + 0.5; z -= 3.4) { const xx = s * (F.w / 2 - gd); b.color(iron); b.cyl(R.flat, xx, 0, z, 0.07, n * TH - 0.18, 8, { top: false }); b.color(BRASS); b.cyl(R.flat, xx, 0, z, 0.12, 0.25, 8); circL(R, xx, z, 0.12, 0, n * TH); }
+  }));
+  if (books) for (let k = 1; k <= n; k++) for (const wh of sides) { const y = y0 + k * TH, L = wh === "back" ? F.w - 2 * gd : F.d - 0.6, m = Math.max(1, Math.floor(L / 2.6));
+    for (let i = 0; i < m; i++) { const tt = wh === "back" ? -L / 2 + ((i + 0.5) * L) / m : -0.3 - ((i + 0.5) * L) / m; F.wall(wh, tt, () => bookcase(R, Math.min(2.4, L / m - 0.1), Math.min(2.3, TH - 0.4), 0.3, "#5a3a24", { collide: false, y })); } }
+  // ground-level bookcases along the walls (with colliders), clear of openings
+  if (books && !raked) for (const wh of sides) for (const tt of spans(x, wh, 1.3, 2.3, 8)) {
+    const foot = wh === "back" ? F.foot(tt, -F.d + 0.17, 2.6, 0.34) : F.foot(wh === "left" ? -F.w / 2 + 0.17 : F.w / 2 - 0.17, tt, 0.34, 2.6);
+    if (!F.ok(foot)) continue; F.placed.push(foot); F.wall(wh, tt, () => bookcase(R, 2.5, 2.4, 0.32, "#5a3a24"));
+  }
+  x.flags.add("tiers"); (x as any).tierY = TH;
+}
+function bridges(x: VX) {
+  const { F, R } = x, b = R.b, y = (x as any).tierY ?? Math.max(3.4, x.h * 0.5); if (x.h < 5.6) return;
+  const gw = 1.4, zs = x.flags.has("tiers") ? [-F.d * 0.5] : [-F.d * 0.45];
+  F.run(() => { for (const z of zs) {
+    b.color(IRON); b.box(R.flat, -F.w / 2, y - 0.2, z - gw / 2, F.w / 2, y, z + gw / 2, "yzZ"); b.color("#7a5a3c"); b.box(R.mat("planks"), -F.w / 2, y, z - gw / 2, F.w / 2, y + 0.004, z + gw / 2, "Y");
+    for (const s of [-1, 1]) R.b.at(0, 0, z + s * gw / 2, 0, () => railing(R, -F.w / 2, F.w / 2, y, { color: IRON, lace: true, h: 1.0, collide: false }));
+  } });
+}
+function spiral(x: VX, t: string) {
+  const { F, R } = x, b = R.b, top = Math.min(x.h - 0.4, ((x as any).tierY ?? 3.2) * (x.flags.has("tiers") ? 2 : 1)), r = 0.95, corners = /each corner|corners|four/.test(t) ? [-1, 1] : [-1];
+  for (const s of corners) {
+    const cx = s * (F.w / 2 - r - 0.25), cz = -F.d + r + 0.25 + (x.flags.has("apse") ? 0 : 0), foot = F.foot(cx, cz, 2 * r + 0.2, 2 * r + 0.2);
+    if (!F.ok(foot)) continue; F.placed.push(foot);
+    F.run(() => {
+      b.color(IRON); b.cyl(R.flat, cx, 0, cz, 0.07, top + 1, 8);
+      const n = Math.round(top / 0.2);
+      for (let i = 0; i < n; i++) b.at(cx, (i + 1) * (top / n), cz, i * 0.42, () => { b.color(IRON); b.box(R.flat, 0, -0.04, -0.2, r, 0, 0.2, "yYzZX"); });
+      b.occ = false; for (let i = 0; i <= n; i += 2) { const a = i * 0.42, px = cx + Math.cos(a) * r, pz = cz - Math.sin(a) * r; b.box(R.flat, px - 0.015, (i + 1) * (top / n), pz - 0.015, px + 0.015, (i + 1) * (top / n) + 0.95, pz + 0.015, "xXzZ"); } b.occ = true;
+      circL(R, cx, cz, r + 0.05, 0, top + 1);
+    });
+  }
+}
+function vault(x: VX) {
+  const { F, R } = x, b = R.b, rise = Math.min(F.w * 0.42, x.h * 0.4, 5), ys = x.h - rise, n = 10;
+  F.run(() => { b.color("#c9bfae");
+    for (let z = -1.2; z > -F.d + 0.6; z -= 3.4) for (let i = 0; i < n; i++) {
+      const a0 = (i / n) * Math.PI, a1 = ((i + 1) / n) * Math.PI, p = (a: number): [number, number, number] => [-Math.cos(a) * F.w / 2, ys + Math.pow(Math.sin(a), 0.8) * rise - 0.12, z];
+      b.beam(R.mat("limestone"), p(a0), p(a1), 0.22, 0.2, [0, 0, 1]);
+    }
+    b.box(R.mat("limestone"), -0.1, x.h - 0.25, -F.d, 0.1, x.h, 0, "yxX");
+  });
+}
+function stars(x: VX) {
+  const { F, R } = x, b = R.b, r = rng(x.seed + 77), n = Math.min(260, Math.round((F.w * F.d) / 2.5));
+  F.run(() => { b.occ = false; b.glow([1.4, 1.1, 0.4], [0.5, 0.4, 0.15]); b.color(GOLD);
+    for (let i = 0; i < n; i++) { const px = (r() - 0.5) * (F.w - 0.6), pz = -0.3 - r() * (F.d - 0.6), s = 0.06 + r() * 0.08, y = x.h - 0.01; b.quad(R.mat("decal"), [px - s, y, pz + s], [px - s, y, pz - s], [px + s, y, pz - s], [px + s, y, pz + s]); }
+    b.glow(null); b.occ = true; });
+}
+function dome(x: VX, t: string) {
+  // the cell's ceiling is replaced (prepare sets ceil null): a flat ring at the springing + a dome with an oculus
+  const { F, R } = x, b = R.b, cz = -F.d / 2, rd = Math.min(F.w, F.d) / 2 - 0.05, ys = x.h, hd = Math.min(rd * 0.75, 6), n = 20, oc = /oculus/.test(t) ? rd * 0.14 : 0;
+  F.run(() => {
+    b.color("#f1eee6");
+    b.grid(R.flat, 32, 1, (u, v) => { const a = u * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), k = Math.min(F.w / 2 / Math.max(1e-3, Math.abs(ca)), F.d / 2 / Math.max(1e-3, Math.abs(sa))), rr = rd + (k - rd) * v; return [ca * rr, ys, cz - sa * rr, 0, -1, 0]; });
+    b.grid(R.flat, n, 6, (u, v) => { const a = u * Math.PI * 2, e = (v * (Math.PI / 2)) * (1 - (oc / rd) * 0.9), r = Math.cos(e) * rd, ca = Math.cos(a), sa = Math.sin(a); return [ca * r, ys + Math.sin(e) * hd, cz - sa * r, -ca * Math.cos(e), -Math.sin(e), sa * Math.cos(e)]; }, true);
+    if (oc) { b.glow([1.7, 1.8, 2.0], [0.05, 0.06, 0.1]); b.cyl(R.flat, 0, ys + hd - 0.05, cz, oc, 0.02, 16, { top: false, bot: true }); b.glow(null); R.daylight([0, ys + hd - 0.2, cz], [0, -1, 0], oc * 1.6, oc * 1.6, 0.9, false); }
+    b.color("#d9d2c0"); for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; b.beam(R.flat, [Math.cos(a) * rd, ys, cz - Math.sin(a) * rd], [Math.cos(a) * (oc || 0.3), ys + hd - 0.1, cz - Math.sin(a) * (oc || 0.3)], 0.12, 0.08); }
+  });
+}
+function skylight(x: VX) {
+  const { F, R } = x, b = R.b, y = x.h, sw = Math.min(F.w - 2, Math.max(2, F.w * 0.5)), sd = Math.min(F.d - 2, Math.max(2, F.d * 0.6)), cz = -F.d / 2;
+  if (x.flags.has("dome")) return;
+  F.run(() => {
+    b.glow([1.5, 1.68, 1.95], [0.035, 0.05, 0.1]); b.box(R.flat, -sw / 2, y - 0.015, cz - sd / 2, sw / 2, y - 0.005, cz + sd / 2, "y"); b.glow(null);
+    b.color("#8f9499"); for (let i = 0; i <= 6; i++) { const xx = -sw / 2 + (i * sw) / 6; b.box(R.flat, xx - 0.05, y - 0.25, cz - sd / 2, xx + 0.05, y - 0.01, cz + sd / 2, "yxX"); }
+    for (let i = 0; i <= 3; i++) { const zz = cz - sd / 2 + (i * sd) / 3; b.box(R.flat, -sw / 2, y - 0.18, zz - 0.04, sw / 2, y - 0.01, zz + 0.04, "yzZ"); }
+  });
+  F.run(() => R.daylight([0, y - 0.2, cz], [0, -1, 0], sw, sd, 0.75, false));
+}
+function murals(x: VX, t: string) {
+  const { F, R } = x, h = Math.min(3.2, x.h - 2.9); if (h < 1.0) return;
+  const y = 2.3 + h / 2, kinds = /lake|landscape|scene|view|garden|paint/.test(t) ? ["landscape", "lake"] : ["landscape", "field", "abstract"]; let k = 0;
+  for (const wh of ["left", "right"] as const) for (const tt of spans(x, wh, 1.8, x.h, 3)) F.wall(wh, tt, () => painting(R, 0, y, h, x.seed * 7 + k++, { kind: kinds[k % kinds.length], aspect: 3.4 / h + 0.2, frame: "#8a6f3c" }));
+  if (!k && x.h > 7) for (const wh of ["left", "right"] as const) F.wall(wh, -F.d / 2, () => painting(R, 0, x.h - 1.4, 1.4, x.seed * 7 + k++, { kind: "landscape", aspect: Math.min(8, F.d * 0.7 / 1.4), frame: "#8a6f3c" }));
+}
+function banners(x: VX) {
+  const { F, R } = x, b = R.b, len = Math.min(2.8, x.h - 3.0); if (len < 1.0) return;
+  const cols = [...(x.pal.all.length ? x.pal.all : []), "#b31b1b", "#2f4a5e", "#3d5a4c", "#c9a23a", "#5a3a4a", "#2f5a5e"], n = Math.max(3, Math.min(9, Math.round(F.d / 3.2)));
+  F.run(() => { b.occ = false; for (const s of [-1, 1]) for (let i = 0; i < n; i++) {
+    const xx = s * Math.min(F.w * 0.28, 4), z = -1.8 - (i * (F.d - 3)) / Math.max(1, n - 1), y1 = x.h - 0.4, y0 = y1 - len, c = cols[(i * 2 + (s > 0 ? 1 : 0)) % cols.length];
+    b.color(IRON); b.box(R.flat, xx - 0.5, y1, z - 0.015, xx + 0.5, y1 + 0.04, z + 0.015); b.box(R.flat, xx - 0.01, y1, z - 0.01, xx + 0.01, x.h, z + 0.01, "xXzZ");
+    b.color(c); b.quad(R.mat("flatDS"), [xx - 0.45, y0 + 0.25, z], [xx + 0.45, y0 + 0.25, z], [xx + 0.45, y1, z], [xx - 0.45, y1, z]); b.tri(R.mat("flatDS"), [xx - 0.45, y0 + 0.25, z], [xx, y0, z], [xx + 0.45, y0 + 0.25, z]);
+    b.color(lum(c) > 0.5 ? "#2a2622" : "#efe6cf"); b.quad(R.mat("flatDS"), [xx - 0.2, y0 + len * 0.45, z + 0.003], [xx + 0.2, y0 + len * 0.45, z + 0.003], [xx + 0.2, y0 + len * 0.45 + 0.4, z + 0.003], [xx - 0.2, y0 + len * 0.45 + 0.4, z + 0.003]);
+  } b.occ = true; });
+}
+function frieze(x: VX) {
+  const { F, R } = x, b = R.b, y0 = x.h - 1.1, y1 = x.h - 0.55; if (x.h < 4.5) return;
+  F.run(() => { for (const [ax, az, bx, bz] of [[-F.w / 2, 0, -F.w / 2, -F.d], [F.w / 2, -F.d, F.w / 2, 0], [-F.w / 2, -F.d, F.w / 2, -F.d]] as const) {
+    const len = Math.hypot(bx - ax, bz - az), ry = -Math.atan2(bz - az, bx - ax);
+    R.b.at(ax, 0, az, ry, () => { b.color("#cfc6b2"); b.box(R.mat("limestone"), 0, y0, 0, len, y1, 0.08, "yYZ"); b.color("#8f8574"); for (let u = 0.4; u < len - 0.4; u += 0.32) b.box(R.flat, u, y0 + 0.17, 0.081, u + 0.2, y1 - 0.17, 0.082, "Z"); });
+  } });
+}
+function corbels(x: VX) {
+  const { F, R } = x, b = R.b, y = x.h, wood = "#5a3e2a";
+  F.run(() => { for (let z = -1.6; z > -F.d + 0.8; z -= 2.8) { b.color(wood); b.box(R.mat("grain"), -F.w / 2, y - 0.4, z - 0.15, F.w / 2, y, z + 0.15, "yzZ");
+    for (const s of [-1, 1]) { b.color("#6e4b2e"); b.box(R.mat("grain"), s * F.w / 2 - (s > 0 ? 0.55 : -0.55), y - 0.95, z - 0.18, s * F.w / 2, y - 0.4, z + 0.18, "xXyzZ"); } } });
+}
+function fireplaceFeat(x: VX, t: string) {
+  const { F, R } = x, stone: Surf = /marble/.test(t) ? { mat: "marble", color: "#e6e0d4" } : /brick/.test(t) ? { mat: "brick", color: "#a5563e" } : { mat: "limestone", color: "#ddd2bc" }, w = Math.min(3.4, Math.max(2.0, F.w * 0.22)), hgt = /large|grand|great/.test(t) ? 2.0 : 1.5, D = 0.7;
+  const tryWall = (wh: "back" | "left" | "right", tt: number) => {
+    if (!F.wallFree(wh, tt, w / 2 + 0.2, 2.6)) return false;
+    const foot = wh === "back" ? F.foot(tt, -F.d + D / 2, w + 0.3, D) : F.foot(wh === "left" ? -F.w / 2 + D / 2 : F.w / 2 - D / 2, tt, D, w + 0.3);
+    if (!F.ok(foot)) return false; F.placed.push(foot);
+    F.wall(wh, tt, () => { fireplace(R, w, hgt, stone, x.h > 5 ? Math.min(2.2, x.h - hgt - 1.2) : 0); if (/inscription|carved/.test(t)) { R.b.color("#8f8574"); for (let i = 0; i < 3; i++) R.b.box(R.flat, -w * 0.32, hgt + 0.5 + i * 0.22, 0.34, w * 0.32, hgt + 0.56 + i * 0.22, 0.345, "Z"); } });
+    F.run(() => { const p = wh === "back" ? [tt, -F.d + 2.2] : [wh === "left" ? -F.w / 2 + 2.2 : F.w / 2 - 2.2, tt]; R.b.at(p[0], 0, p[1], 0, () => rug(R, -1.2, -0.9, 1.2, 0.9, x.pal.accent ?? "#7a2a24", "#c9a35a")); });
+    return true;
+  };
+  if (!x.flags.has("backUsed") && !x.flags.has("apse") && tryWall("back", 0)) { x.flags.add("backUsed"); return; }
+  for (const wh of ["left", "right"] as const) if (tryWall(wh, -F.d * 0.5) || tryWall(wh, -F.d * 0.3)) return;
+}
+function columns(x: VX, t: string) {
+  const { F, R, P } = x, red = /red marble/.test(t), iron = /cast[- ]iron|iron/.test(t), metal = /steel|aluminium|aluminum/.test(t), lime = /limestone|stone/.test(t);
+  const s: Surf = red ? { mat: "marble", color: "#8e2f2a" } : lime ? { mat: "limestone", color: "#ddd2b8" } : metal ? { mat: "flat", color: "#b9bcc0" } : /marble/.test(t) ? { mat: "marble", color: "#ece8df" } : { mat: "flat", color: "#e6dfd0" };
+  const r = iron ? 0.12 : red ? 0.2 : 0.28, off = Math.min(F.w * 0.22, 3.2); if (F.w < 6) return;
+  for (const sx of [-1, 1]) for (let z = -3; z > -F.d + 2; z -= Math.max(3.6, F.d / 5)) { const xx = sx * (F.w / 2 - off);
+    F.put(xx, z, r * 2.6, r * 2.6, 0, () => { if (iron) { R.b.color(IRON); R.b.cyl(R.flat, 0, 0, 0, r, x.h, 10); R.b.color(BRASS); R.b.cyl(R.flat, 0, x.h - 0.5, 0, r * 1.2, 0.5, 10, { r1: r * 2.2 }); circL(R, 0, 0, r, 0, x.h); } else column(R, 0, 0, r, x.h, s, metal ? 4 : 14, metal); }, 0.6); }
+  void P;
+}
+function partitions(x: VX) {
+  const { F, R } = x, b = R.b, h = Math.min(3.2, x.h - 0.5), len = Math.min(F.w * 0.42, 6); let k = 0;
+  for (const [i, z] of [-F.d * 0.38, -F.d * 0.7].entries()) { const xx = (i % 2 ? 1 : -1) * (F.w / 2 - len / 2 - 1.6);
+    F.put(xx, z, len, 0.3, 0, () => { b.color("#f2f0ea"); b.box(R.flat, -len / 2, 0, -0.12, len / 2, h, 0.12); boxL(R, 0, 0, len, 0.24, 0, h);
+      for (const side of [0, Math.PI]) R.b.at(0, 0, side ? -0.12 : 0.12, side, () => painting(R, 0, 1.6, 1.0, x.seed * 3 + k++, { aspect: 1.2, frame: "#2b2622", light: true })); }, 1.2); }
+}
+function carrels(x: VX) {
+  const { F, R, P } = x;
+  for (let z = -2; z > -F.d + 1.2; z -= 1.5) F.put(F.w / 2 - 0.55, z, 1.1, 1.4, -Math.PI / 2, () => carrel(R, 1.0, P.theme.wood), 0.02);
+}
+function catalogue(x: VX) {
+  const { F, R } = x, b = R.b;
+  F.put(-F.w * 0.25, -F.d * 0.3, 1.9, 0.8, 0, () => { b.color("#6e4b2e"); b.box(R.mat("grain"), -0.9, 0, -0.3, 0.9, 1.3, 0.3, "xXYzZ"); b.color("#8a6238"); for (let j = 0; j < 6; j++) for (let i = 0; i < 9; i++) { const px = -0.85 + i * 0.19; b.box(R.flat, px, 0.25 + j * 0.17, 0.3, px + 0.16, 0.39 + j * 0.17, 0.32, "Z"); }
+    b.color(BRASS); for (let j = 0; j < 6; j++) for (let i = 0; i < 9; i++) { const px = -0.78 + i * 0.19; b.box(R.flat, px, 0.3 + j * 0.17, 0.32, px + 0.03, 0.33 + j * 0.17, 0.33, "Z"); } boxL(R, 0, 0, 1.8, 0.6, 0, 1.3); }, 0.6);
+}
+function stations(x: VX) {
+  const { F, R } = x, names = ["Grill", "Hot Entrées", "Salad Bar", "Deli", "Pizza", "Soup", "Bakery"], ns = Math.max(2, Math.min(4, Math.floor((F.w - 2) / 3.4)));
+  if (x.flags.has("dining")) return;
+  for (let i = 0; i < ns; i++) F.put(-((ns - 1) * 3.4) / 2 + i * 3.4, -F.d + 1.2, 3.0, 0.9, 0, () => station(R, 2.8, names[(i + x.seed) % names.length], { seed: x.seed + i }), 0.25);
+}
+function pool(x: VX, t: string) {
+  const { F, R } = x, b = R.b, lanes = /(\d+)\s*lane/.exec(t) ? Math.min(10, +/(\d+)\s*lane/.exec(t)![1]) : 6, pw = Math.min(F.w - 4.4, lanes * 2.3), pl = Math.min(F.d - 5.5, 25), cz = -F.d / 2 - 0.5;
+  if (pw < 5 || pl < 8) return;
+  F.placed.push(F.foot(0, cz, pw + 1, pl + 1));
+  F.run(() => {
+    const x0 = -pw / 2, x1 = pw / 2, z0 = cz - pl / 2, z1 = cz + pl / 2;
+    // the room floor is one slab, so the basin reads from its tiled bottom colour, lane lines and a raised coping
+    b.color("#4f9fb8"); b.quad(R.mat("tile"), [x0, 0.012, z1], [x1, 0.012, z1], [x1, 0.012, z0], [x0, 0.012, z0]);
+    const lw = pw / lanes; b.color("#1d3a5a"); for (let i = 0; i < lanes; i++) { const cx = x0 + (i + 0.5) * lw; b.quad(R.mat("decal"), [cx - 0.12, 0.02, z1 - 2], [cx + 0.12, 0.02, z1 - 2], [cx + 0.12, 0.02, z0 + 2], [cx - 0.12, 0.02, z0 + 2]); }
+    b.color("#7fc4d6"); b.quad(R.mat("water"), [x0, 0.06, z1], [x1, 0.06, z1], [x1, 0.06, z0], [x0, 0.06, z0]);
+    b.color("#e9e6de"); b.box(R.flat, x0 - 0.3, 0, z0 - 0.3, x1 + 0.3, 0.12, z0, "yYzZ"); b.box(R.flat, x0 - 0.3, 0, z1, x1 + 0.3, 0.12, z1 + 0.3, "yYzZ"); b.box(R.flat, x0 - 0.3, 0, z0, x0, 0.12, z1, "xXY"); b.box(R.flat, x1, 0, z0, x1 + 0.3, 0.12, z1, "xXY");
+    b.occ = false; for (let i = 1; i < lanes; i++) { const xx = x0 + i * lw; for (let k = 0; k < 10; k++) { b.color(k % 2 ? "#c23b2e" : "#2f5fae"); b.box(R.flat, xx - 0.04, 0.06, z0 + (k * pl) / 10, xx + 0.04, 0.12, z0 + ((k + 1) * pl) / 10); } } b.occ = true;
+    b.color("#efece6"); for (let i = 0; i < lanes; i++) { const cx = x0 + (i + 0.5) * lw; b.box(R.flat, cx - 0.25, 0, z1 + 0.05, cx + 0.25, 0.7, z1 + 0.55, "xXYzZ"); }
+    boxL(R, 0, cz, pw, pl, -3, 3); boxL(R, 0, z1 + 0.3, pw, 0.55, 0, 0.7);
+  });
+}
+function rink(x: VX) {
+  const { F, R } = x, b = R.b, rl = Math.min(F.d - 6, 56), rw = Math.min(F.w - 5, 26), cz = -F.d / 2 - 0.6;
+  if (rl < 12 || rw < 8) return;
+  F.placed.push(F.foot(0, cz, rw + 1, rl + 1));
+  F.run(() => {
+    const x0 = -rw / 2, x1 = rw / 2, z0 = cz - rl / 2, z1 = cz + rl / 2;
+    b.color("#eef4f7"); b.quad(R.mat("ice"), [x0, 0.02, z1], [x1, 0.02, z1], [x1, 0.02, z0], [x0, 0.02, z0]);
+    const ln = (za: number, zb: number, c: string) => { b.color(c); b.quad(R.mat("decal"), [x0, 0.03, zb], [x1, 0.03, zb], [x1, 0.03, za], [x0, 0.03, za]); };
+    ln(cz - 0.15, cz + 0.15, "#c23b2e"); ln(cz - rl * 0.17 - 0.15, cz - rl * 0.17 + 0.15, "#2f5fae"); ln(cz + rl * 0.17 - 0.15, cz + rl * 0.17 + 0.15, "#2f5fae");
+    for (const zz of [z0 + 3.4, z1 - 3.4]) ln(zz - 0.03, zz + 0.03, "#c23b2e");
+    b.color("#c23b2e"); for (const [cx, cc] of [[0, cz], [-rw * 0.28, cz - rl * 0.32], [rw * 0.28, cz - rl * 0.32], [-rw * 0.28, cz + rl * 0.32], [rw * 0.28, cz + rl * 0.32]] as [number, number][]) for (let i = 0; i < 24; i++) { const a0 = (i / 24) * Math.PI * 2, a1 = ((i + 1) / 24) * Math.PI * 2, r0 = 4.4, r1 = 4.5; b.quad(R.mat("decal"), [cx + Math.cos(a0) * r1, 0.031, cc + Math.sin(a0) * r1], [cx + Math.cos(a1) * r1, 0.031, cc + Math.sin(a1) * r1], [cx + Math.cos(a1) * r0, 0.031, cc + Math.sin(a1) * r0], [cx + Math.cos(a0) * r0, 0.031, cc + Math.sin(a0) * r0]); }
+    // dasher boards + glass
+    for (const [ax, az, bx, bz] of [[x0, z0, x0, z1], [x1, z0, x1, z1], [x0, z0, x1, z0], [x0, z1, x1, z1]] as const) {
+      const len = Math.hypot(bx - ax, bz - az), ry = -Math.atan2(bz - az, bx - ax);
+      R.b.at(ax, 0, az, ry, () => { b.color("#f4f4f0"); b.box(R.flat, 0, 0, -0.08, len, 1.07, 0.08); b.color("#d9b12a"); b.box(R.flat, 0, 0, -0.085, len, 0.22, 0.085, "zZ"); b.color("#2b2622"); b.box(R.flat, 0, 1.07, -0.09, len, 1.12, 0.09, "Y"); b.occ = false; b.color("#dfe8ea"); b.box(R.mat("glass"), 0, 1.12, -0.01, len, 2.6, 0.01, "zZ"); b.occ = true; });
+    }
+    boxL(R, 0, cz, rw + 0.2, rl + 0.2, -1, 2.6);
+  });
+}
+function mirrors(x: VX, t: string) {
+  const { F, R } = x, b = R.b, barre = /barre/.test(t) || x.text.includes("barre");
+  F.wall("back", 0, () => { b.color("#b9c4c8"); b.box(R.mat("polish"), -F.w / 2 + 0.3, 0.3, 0.01, F.w / 2 - 0.3, Math.min(2.6, x.h - 0.4), 0.03, "Z"); b.color("#8f9499"); for (let u = -F.w / 2 + 0.3; u <= F.w / 2 - 0.3 + 0.01; u += (F.w - 0.6) / Math.max(1, Math.round((F.w - 0.6) / 1.2))) b.box(R.flat, u - 0.015, 0.3, 0.03, u + 0.015, Math.min(2.6, x.h - 0.4), 0.035, "Z");
+    if (barre) { b.color("#c9a271"); b.tube(R.flat, [-F.w / 2 + 0.5, 1.0, 0.25], [F.w / 2 - 0.5, 1.0, 0.25], 0.025, 6); for (let u = -F.w / 2 + 0.6; u < F.w / 2 - 0.5; u += 1.5) { b.color("#8f9499"); b.box(R.flat, u - 0.02, 0.98, 0.03, u + 0.02, 1.02, 0.25); } }
+    boxL(R, 0, 0.16, F.w, 0.32, 0, 1.2); });
+  reserveBack(x, 0.4); x.flags.add("backUsed");
+}
+function shelves(x: VX) {
+  const { F, R, P } = x; if (x.flags.has("tiers")) return;
+  for (const wh of ["left", "right", "back"] as const) for (const tt of spans(x, wh, 1.3, 2.3, 4)) {
+    const foot = wh === "back" ? F.foot(tt, -F.d + 0.17, 2.6, 0.34) : F.foot(wh === "left" ? -F.w / 2 + 0.17 : F.w / 2 - 0.17, tt, 0.34, 2.6);
+    if (!F.ok(foot)) continue; F.placed.push(foot); F.wall(wh, tt, () => bookcase(R, 2.5, Math.min(2.4, x.h - 0.6), 0.32, P.theme.wood));
+  }
+}
+function sarcophagi(x: VX, t: string) {
+  const { F, R } = x, b = R.b, n = /sarcophagi|tombs|chests/.test(t) || /and the/.test(t) ? 3 : 1, mar = R.mat("marble");
+  const xs = n === 1 ? [0] : [-Math.min(F.w * 0.3, 1.9), 0, Math.min(F.w * 0.3, 1.9)];
+  xs.forEach((xx, i) => F.put(xx, -F.d * 0.6, 1.3, 2.6, 0, () => {
+    b.color(i === 1 || n === 1 ? "#f1ede4" : "#e2dccf"); b.box(mar, -0.55, 0, -1.15, 0.55, 0.9, 1.15, "xXYzZ"); b.color("#d9d0bf"); b.box(mar, -0.62, 0.9, -1.22, 0.62, 1.0, 1.22, "xXYzZ");
+    b.color("#c9bfae"); for (const s of [-1, 1]) b.box(mar, s * 0.56 - 0.01, 0.15, -0.9, s * 0.56 + 0.01, 0.75, 0.9, s < 0 ? "x" : "X");
+    if (i === 1 || n === 1) { // recumbent figure under a drape: soft rounded mass, no face
+      b.color("#f4f1ea"); b.box(mar, -0.32, 1.0, -0.95, 0.32, 1.22, 0.75, "xXYzZ"); b.box(mar, -0.26, 1.22, -0.8, 0.26, 1.32, 0.55, "xXYzZ"); b.at(0, 1.0, -0.98, 0, () => b.lathe(mar, [[0.02, 0], [0.2, 0.05], [0.22, 0.2], [0.14, 0.32], [0.02, 0.34]], 10));
+      b.color("#e9e4d8"); b.box(mar, -0.34, 1.0, 0.75, 0.34, 1.12, 1.05, "xXYzZ"); }
+    boxL(R, 0, 0, 1.3, 2.5, 0, 1.4);
+  }, 0.5));
+}
+function sculptures(x: VX) {
+  const { F, R } = x; let k = 0;
+  for (const [px, pz] of [[-F.w * 0.3, -F.d * 0.35], [F.w * 0.3, -F.d * 0.35], [-F.w * 0.3, -F.d * 0.7], [F.w * 0.3, -F.d * 0.7]] as [number, number][]) if (F.put(px, pz, 0.9, 0.9, 0, () => plinth(R, 0.7, 1.0, k % 2 ? "vase" : "form", "#efece6", x.seed + k), 0.6)) k++;
+}
+function pediment(x: VX) {
+  const { F, R } = x, b = R.b, w = Math.min(F.w * 0.6, 8), y = Math.max(2.6, x.h - 2.6); if (x.h < 4) return;
+  const wh = x.flags.has("backUsed") ? (F.wallFree("left", -F.d / 2, w / 2, x.h) ? "left" : "right") : "back";
+  F.wall(wh, wh === "back" ? 0 : -F.d / 2, () => { const lb = R.art(x.seed + 5, 4, "relief"); b.color("#e4ddcf"); b.tri(R.flat, [-w / 2, y, 0.06], [w / 2, y, 0.06], [0, y + w * 0.16, 0.06]); R.sign(lb, 0, y + w * 0.05, 0.07, w * 0.09); b.color("#d8cfb8"); b.box(R.flat, -w / 2 - 0.2, y - 0.25, 0, w / 2 + 0.2, y, 0.25, "yYZ"); });
+}
+function vitrines(x: VX) { const { F, R } = x; for (let i = 0; i < 3; i++) F.put(-F.w * 0.25 + i * F.w * 0.25, -F.d * 0.5, 1.3, 0.8, 0, () => vitrine(R, 1.2, 0.7, x.seed + i), 0.6); }
+function grandPiano(x: VX, t: string) {
+  const { F, R } = x, b = R.b, n = /two|pair/.test(t) ? 2 : 1;
+  for (let i = 0; i < n; i++) F.put((i ? 1 : -1) * Math.min(2.4, F.w * 0.2) * (n - 1), x.flags.has("stage") ? -F.d + 2.6 : -F.d * 0.5, 1.6, 2.2, 0.3, () => {
+    b.color("#1e1b19"); b.box(R.mat("polish"), -0.75, 0.62, -1.0, 0.75, 0.95, 0.75, "xXyYzZ"); b.box(R.flat, -0.75, 0.62, 0.75, 0.75, 0.82, 1.0, "xXYZ");
+    b.color("#f3f0e6"); b.box(R.flat, -0.7, 0.82, 0.75, 0.7, 0.84, 0.98, "Y"); for (const [lx, lz] of [[-0.6, -0.85], [0.6, -0.85], [0, 0.8]]) { b.color("#1e1b19"); b.box(R.flat, lx - 0.05, 0, lz - 0.05, lx + 0.05, 0.62, lz + 0.05, "xXzZ"); }
+    b.quad(R.flat, [0.75, 0.95, -1.0], [0.75, 0.95, 0.7], [-0.2, 1.75, 0.7], [-0.2, 1.75, -1.0]); boxL(R, 0, 0, 1.5, 2.0, 0, 1.0);
+  }, 0.5);
+}
+function bell(x: VX) {
+  const { F, R } = x, b = R.b;
+  F.put(F.w * 0.3, -F.d * 0.25, 1.8, 1.4, 0, () => { b.color("#5a3a24"); for (const s of [-1, 1]) b.box(R.mat("grain"), s * 0.8 - 0.08, 0, -0.08, s * 0.8 + 0.08, 1.9, 0.08); b.box(R.mat("grain"), -0.9, 1.9, -0.1, 0.9, 2.05, 0.1);
+    b.color("#7a6a3e"); b.at(0, 0.75, 0, 0, () => b.lathe(R.mat("polish"), [[0.6, 0], [0.55, 0.1], [0.42, 0.45], [0.36, 0.9], [0.2, 1.05], [0.02, 1.1]], 16)); b.color("#5a3a24"); b.box(R.flat, -0.05, 1.85, -0.05, 0.05, 1.9, 0.05); boxL(R, 0, 0, 1.8, 1.3, 0, 2.05); }, 0.6);
+}
+function mapCabinet(x: VX) {
+  const { F, R } = x, b = R.b;
+  F.put(-F.w * 0.3, -F.d * 0.25, 2.3, 1.1, 0, () => { b.color("#4a3323"); b.box(R.mat("grain"), -1.1, 0, -0.45, 1.1, 1.0, 0.45, "xXYzZ"); b.color("#6e4b2e"); for (let i = 0; i < 4; i++) b.box(R.mat("grain"), -1.0 + i * 0.52, 0.12, 0.45, -0.56 + i * 0.52, 0.88, 0.48, "xXyYZ"); b.color("#7a5a3c"); b.box(R.mat("grain"), -1.15, 1.0, -0.5, 1.15, 1.06, 0.5); boxL(R, 0, 0, 2.2, 0.9, 0, 1.06); }, 0.6);
+}
+function deskFeat(x: VX, t: string) {
+  const { F, R, P } = x, w = /single|central|merged|long/.test(t) ? Math.min(7, F.w * 0.4) : 3.2;
+  F.put(0, -Math.min(F.d * 0.42, 7), w + 0.4, 1.6, 0, () => { counter(R, w, 0.8, 1.05, P.theme.wood, "#e4e2dc", "grain"); for (let i = 0; i < Math.max(1, Math.round(w / 2.4)); i++) R.b.at(-w / 2 + 1.2 + i * 2.4, 0, -0.8, 0, () => chair(R, "#2f3336", "#3a3f44")); }, 0.8);
+}
+function cafeFeat(x: VX, t: string) {
+  const { F, R, P } = x, cw = Math.min(5, F.w * 0.45), m = /(?:'|‘|")?([A-Z][\w'’ ]{3,28}(?:Café|Cafe|Deli|Coffee))/.exec(t);
+  F.put(F.w / 2 - cw / 2 - 0.6, -F.d + 1.9, cw, 2.0, 0, () => cafeCounter(R, cw, m ? m[1].trim() : P.cafe ?? "Café", ["Coffee  ·  Espresso  ·  Tea", "Pastries  ·  Sandwiches"], { body: P.theme.wood as string }), 0.4);
+}
+function bleachers(x: VX) {
+  const { F, R } = x, b = R.b, rows = Math.min(6, Math.floor((F.w * 0.2) / 0.8)); if (rows < 2) return;
+  F.placed.push(F.foot(-F.w / 2 + rows * 0.4, -F.d / 2, rows * 0.8, F.d - 4));
+  F.run(() => { for (let i = 0; i < rows; i++) { const x0 = -F.w / 2 + i * 0.8; b.color(i % 2 ? "#8a6a45" : "#9a7650"); b.box(R.mat("grain"), x0, 0, -F.d + 2, x0 + 0.8, 0.42 + i * 0.42, -2, "XYzZ"); boxL(R, x0 + 0.4, -F.d / 2, 0.8, F.d - 4, -1, 0.42 + i * 0.42); } });
+}
+function scaffold(x: VX) {
+  const { F, R } = x, b = R.b;
+  for (const [px, pz] of [[-F.w * 0.25, -F.d * 0.35], [F.w * 0.25, -F.d * 0.65]] as [number, number][]) F.put(px, pz, 2.6, 1.6, 0, () => {
+    const H = Math.min(x.h - 0.3, 3.6); b.color("#8f9499"); for (const sx of [-1.2, 1.2]) for (const sz of [-0.7, 0.7]) b.tube(R.flat, [sx, 0, sz], [sx, H, sz], 0.03, 6);
+    for (const y of [1.8, H - 0.05]) { b.tube(R.flat, [-1.2, y, -0.7], [1.2, y, -0.7], 0.025, 6); b.tube(R.flat, [-1.2, y, 0.7], [1.2, y, 0.7], 0.025, 6); b.color("#b88a4a"); b.box(R.mat("grain"), -1.25, y, -0.7, 1.25, y + 0.05, 0.7); b.color("#8f9499"); }
+    b.tube(R.flat, [-1.2, 0.2, -0.7], [1.2, 1.8, -0.7], 0.02, 5); for (const sx of [-1.2, 1.2]) for (const sz of [-0.7, 0.7]) circL(R, sx, sz, 0.08, 0, H);
+    boxL(R, 0, 0, 2.5, 1.5, 1.7, H + 0.05);
+  }, 0.7);
+}
+function clock(x: VX) { const { F, R } = x, b = R.b, wh = F.wallFree("back", F.w * 0.3, 0.4, 3.5) ? "back" : "left"; F.wall(wh, wh === "back" ? F.w * 0.3 : -F.d * 0.5, () => { b.color("#2b2622"); b.cyl(R.flat, 0, 2.6, 0.02, 0.32, 0.01, 20); b.color("#f3efe4"); b.at(0, 0, 0.04, 0, () => {}); b.quad(R.flat, [-0.25, 2.35, 0.05], [0.25, 2.35, 0.05], [0.25, 2.85, 0.05], [-0.25, 2.85, 0.05]); }); }
+function plants(x: VX) { const { F, R } = x; let k = 0; for (const [px, pz] of [[-F.w / 2 + 0.7, -F.d + 0.7], [F.w / 2 - 0.7, -F.d + 0.7], [-F.w / 2 + 0.7, -F.d / 2], [F.w / 2 - 0.7, -F.d / 2]] as [number, number][]) if (F.put(px, pz, 0.8, 0.8, 0, () => plant(R, 1.4 + (k % 2) * 0.6, x.seed + k), 0.1)) k++; }
+function trophies(x: VX) { const { F, R, P } = x; for (const t of spans(x, "left", 1.4, 2.3, 2)) F.wall("left", t, () => wallCase(R, 2.6, 2.2, P.theme.wood, x.seed + (t | 0))); }
+function tvScreen(x: VX) { const { F, R } = x; const wh = x.flags.has("backUsed") ? "left" : "back"; F.wall(wh, wh === "back" ? 0 : -F.d * 0.5, () => screen(R, Math.min(6, F.w * 0.35), Math.min(3.4, x.h * 0.3), Math.max(1.6, x.h * 0.3), "screen")); }
+function stageFeat(x: VX) {
+  const { F, R } = x, sd = Math.min(6, F.d * 0.26), sw = F.w - 0.2;
+  F.run(() => R.b.at(0, 0, -F.d + sd, 0, () => stage(R, sw, sd, 0.95, { mat: "planks", color: "#5a4030" }, { curtain: x.pal.accent && lum(x.pal.accent) < 0.4 ? x.pal.accent : "#7a1f22", arch: Math.min(6, x.h - 2) })));
+  reserveBack(x, sd + 0.6); x.flags.add("stage"); x.flags.add("backUsed");
+}
+function cinemaScreen(x: VX) {
+  const { F, R } = x; if (x.flags.has("stage")) { F.wall("back", 0, () => screen(R, Math.min(12, F.w * 0.7), Math.min(6, x.h * 0.5), 2.2, "screen")); return; }
+  F.wall("back", 0, () => screen(R, Math.min(12, F.w * 0.7), Math.min(6, x.h * 0.5), 1.4, "screen")); x.flags.add("screen"); x.flags.add("backUsed");
+}
+function clouds(x: VX) {
+  const { F, R } = x, b = R.b, y = x.h - 0.5;
+  F.run(() => { for (let i = 0; i < 6; i++) { const px = ((i % 3) - 1) * F.w * 0.28, pz = -F.d * (0.25 + 0.45 * Math.floor(i / 3)), w = Math.min(4, F.w * 0.2), d = Math.min(3, F.d * 0.18); b.color("#c9a271"); b.box(R.mat("slats"), px - w / 2, y - 0.06, pz - d / 2, px + w / 2, y, pz + d / 2, "yxXzZ"); R.lamp([px, y - 0.3, pz], "#ffe6c2", 1.4, 7, { size: 1 }); } });
+}
+function pod(x: VX) {
+  const { F, R } = x, b = R.b, r = Math.min(F.w, F.d) * 0.3, y0 = Math.max(3.6, x.h * 0.45), cz = -F.d / 2; if (x.h < 7) return;
+  F.run(() => { b.color("#f1eee6"); b.at(0, y0, cz, 0, () => b.lathe(R.flat, [[0.05, 0], [r * 0.6, 0.15], [r * 0.92, 0.6], [r, 1.4], [r, x.h - y0 - 0.6]], 24)); b.color("#3a3d40"); b.cyl(R.flat, 0, y0 + 1.2, cz, r * 1.01, 0.35, 24, { top: false }); });
+}
+function steelTruss(x: VX) {
+  const { F, R } = x, b = R.b, y = x.h, dpt = Math.min(1.5, x.h * 0.12);
+  F.run(() => { b.color("#6f7478"); for (let z = -2; z > -F.d + 1; z -= 4) { b.beam(R.flat, [-F.w / 2, y - 0.1, z], [F.w / 2, y - 0.1, z], 0.16, 0.16, [0, 1, 0]); b.beam(R.flat, [-F.w / 2, y - dpt, z], [F.w / 2, y - dpt, z], 0.14, 0.14); const n = Math.max(4, Math.round(F.w / 1.6)); for (let i = 0; i < n; i++) { const xa = -F.w / 2 + (i * F.w) / n, xb = -F.w / 2 + ((i + 1) * F.w) / n; b.beam(R.flat, [xa, i % 2 ? y - 0.1 : y - dpt, z], [xb, i % 2 ? y - dpt : y - 0.1, z], 0.08, 0.08); } } });
+}
+function stoneWall(x: VX, t: string) {
+  const { F, R } = x, b = R.b, lime = /limestone|indiana/.test(t), h = x.h;
+  if (x.flags.has("backUsed")) return;
+  F.wall("back", 0, () => { b.color(lime ? "#ddd2b8" : "#a49d90"); b.box(R.mat(lime ? "limestone" : "llenroc"), -F.w / 2, 0, 0, F.w / 2, h, 0.18, "Z");
+    b.color("#3a3d40"); for (let i = 0; i < Math.floor(F.w / 4); i++) for (const y of [1.2, 4.6]) if (y + 2.4 < h) { const u = -F.w / 2 + 2 + i * 4; b.box(R.flat, u - 0.6, y, 0.181, u + 0.6, y + 2.2, 0.19, "Z"); }
+    boxL(R, 0, 0.09, F.w, 0.18, 0, h); });
+  x.flags.add("backUsed");
+}
+
+function portraits(x: VX) {
+  // portraits of real people → generic framed dark canvases (no faces, no likenesses)
+  const { F, R } = x, b = R.b; let k = 0;
+  for (const wh of ["left", "right", "back"] as const) for (const tt of spans(x, wh, 0.6, x.h, 3)) { if (k >= 6) return; F.wall(wh, tt, () => { b.color("#8a6a3a"); b.box(R.flat, -0.5, 1.35, 0, 0.5, 2.65, 0.06, "xXyYZ"); b.color("#2a221c"); b.box(R.flat, -0.42, 1.43, 0.06, 0.42, 2.57, 0.065, "Z"); b.color("#3a2e24"); b.box(R.flat, -0.3, 1.6, 0.066, 0.3, 2.4, 0.068, "Z"); }); k++; }
+}
+function fritted(x: VX) {
+  const { F, R } = x, b = R.b, h = x.h - 0.4, c = /orange/.test(x.text) ? "#e0782a" : "#d8d2c4";
+  F.wall("left", -F.d / 2, () => { b.occ = false; b.glow(glowC(c, 0.7), glowC(c, 0.04)); b.color(c); for (let i = 0; i < 5; i++) { const w = F.d * 0.16; b.box(R.flat, -F.d / 2 + 0.4 + i * F.d * 0.19, 2.6, 0.02, -F.d / 2 + 0.4 + i * F.d * 0.19 + w, h, 0.03, "Z"); } b.glow(null); b.occ = true; });
+  F.run(() => R.lamp([-F.w / 2 + 1.5, x.h * 0.6, -F.d / 2], "#ffb070", 2.2, 14, { size: 2 }));
+}
+function hump(x: VX) {
+  const { F, R } = x, b = R.b, r = Math.min(F.w, F.d) * 0.22, cz = -F.d * 0.6, cx = F.w * 0.18, hh = Math.min(2.4, x.h * 0.35);
+  if (r < 2) return; if (!F.put(cx, cz, r * 2, r * 2, 0, () => { b.color("#b7b3aa"); b.lathe(R.mat("concrete"), [[r, 0], [r * 0.85, hh * 0.45], [r * 0.55, hh * 0.85], [0.02, hh]], 24); circL(R, 0, 0, r, -1, hh); }, 0.4)) return;
+}
+function lanesBowl(x: VX, t: string) {
+  const { F, R } = x, b = R.b, n = Math.min(10, Math.floor((F.w - 2) / 1.9)), len = Math.min(F.d - 6, 19);
+  if (n < 2 || len < 8) return; F.placed.push(F.foot(0, -F.d + 0.6 + len / 2, F.w, len + 1.2));
+  F.run(() => { for (let i = 0; i < n; i++) { const cx = -F.w / 2 + 1 + (i + 0.5) * ((F.w - 2) / n); b.color("#c9a271"); b.box(R.mat("planks"), cx - 0.55, 0, -F.d + 0.6, cx + 0.55, 0.05, -F.d + 0.6 + len, "Y"); b.color("#2b2622"); b.box(R.flat, cx - 0.8, 0, -F.d + 0.6, cx - 0.55, 0.03, -F.d + 0.6 + len, "Y");
+    b.color("#f4f1ea"); for (let k = 0; k < 4; k++) for (let j = 0; j <= k; j++) b.cyl(R.flat, cx + (j - k / 2) * 0.18, 0.05, -F.d + 1.2 + k * 0.18, 0.05, 0.38, 6); }
+    b.color("#3a3d40"); b.box(R.flat, -F.w / 2, 2.2, -F.d + 0.6, F.w / 2, Math.min(x.h, 3.2), -F.d + 0.8, "Z");
+    if (/light|neon|rock/.test(t)) { b.glow([0.9, 0.3, 1.6], [1.4, 0.4, 2.2]); b.box(R.flat, -F.w / 2, 2.15, -F.d + 0.82, F.w / 2, 2.2, -F.d + 0.84, "Z"); b.glow(null); }
+    boxL(R, 0, -F.d + 0.6 + len / 2, F.w, len, -1, 3); });
+}
+function track(x: VX) {
+  const { F, R } = x, b = R.b, w = F.w - 3, d = F.d - 4, cz = -F.d / 2 - 0.5;
+  F.run(() => { b.color("#a8452e"); for (const [x0, z0, x1, z1] of [[-w / 2, cz - d / 2, w / 2, cz - d / 2 + 5], [-w / 2, cz + d / 2 - 5, w / 2, cz + d / 2], [-w / 2, cz - d / 2 + 5, -w / 2 + 5, cz + d / 2 - 5], [w / 2 - 5, cz - d / 2 + 5, w / 2, cz + d / 2 - 5]]) rug(R, x0, z0, x1, z1, "#a8452e", undefined, 0, "decal");
+    b.color("#f4f1e8"); for (let i = 1; i < 5; i++) { const o = i; rug(R, -w / 2 + o, cz - d / 2 + o - 0.03, w / 2 - o, cz - d / 2 + o + 0.03, "#f4f1e8", undefined, 0.002, "decal"); rug(R, -w / 2 + o, cz + d / 2 - o - 0.03, w / 2 - o, cz + d / 2 - o + 0.03, "#f4f1e8", undefined, 0.002, "decal"); } });
+}
+function dichroic(x: VX) {
+  const { F, R } = x, b = R.b, cz = -F.d / 2, top = x.h - 0.3, len = Math.min(x.h - 3, 10);
+  F.run(() => { b.occ = false; const cols = ["#e04a8a", "#3ab0d0", "#e0c040", "#6ad06a"]; for (let i = 0; i < 9; i++) { const a = i * 0.7, r = 0.6 + (i % 3) * 0.4, c = cols[i % 4]; b.glow(glowC(c, 0.5), glowC(c, 0.3)); b.color(c); b.at(Math.cos(a) * r, 0, cz + Math.sin(a) * r, a, () => b.quad(R.mat("flatDS"), [-0.3, top - len + i * 0.3, 0], [0.3, top - len + i * 0.3, 0], [0.3, top - len + i * 0.3 + 1.6, 0], [-0.3, top - len + i * 0.3 + 1.6, 0])); } b.glow(null); b.occ = true; });
+}
+function cowspots(x: VX) {
+  const { F, R } = x, b = R.b, r = rng(x.seed + 3);
+  F.wall("left", -F.d / 2, () => { b.color("#f6f4ee"); b.box(R.flat, -F.d / 2 + 0.5, 0.2, 0.01, F.d / 2 - 0.5, Math.min(x.h - 0.3, 3), 0.02, "Z"); b.color("#1d1b19"); for (let i = 0; i < Math.round(F.d * 1.2); i++) { const cx = (r() - 0.5) * (F.d - 1.6), cy = 0.6 + r() * (Math.min(x.h - 0.3, 3) - 1), s = 0.2 + r() * 0.35; b.quad(R.mat("decal"), [cx - s, cy - s * 0.7, 0.025], [cx + s * 0.8, cy - s, 0.025], [cx + s, cy + s * 0.6, 0.025], [cx - s * 0.6, cy + s, 0.025]); } });
+}
+function telescope(x: VX) {
+  const { F, R } = x, b = R.b, cz = -F.d / 2;
+  F.put(0, cz, 1.6, 1.6, 0, () => { b.color("#3a3d40"); b.cyl(R.flat, 0, 0, 0, 0.35, 1.6, 12); b.box(R.flat, -0.2, 1.6, -0.2, 0.2, 2.0, 0.2); b.color("#b8924e"); b.beam(R.mat("polish"), [0, 2.0, 1.6], [0, 3.6, -1.8], 0.32, 0.32, [0, 1, 0], "xXyYzZ"); circL(R, 0, 0, 0.45, 0, 2.0); }, 0.5);
+}
+function implements_(x: VX) {
+  const { F, R } = x, b = R.b; let k = 0;
+  for (const wh of ["left", "right"] as const) for (const tt of spans(x, wh, 0.9, x.h, 3)) F.wall(wh, tt, () => { b.color(k++ % 2 ? "#5a4a3a" : "#6f6a60"); b.beam(R.flat, [-0.8, 2.2, 0.06], [0.8, 2.6, 0.06], 0.08, 0.06, [0, 0, 1]); b.box(R.flat, 0.5, 1.9, 0.03, 0.9, 2.4, 0.09); b.color("#3a3430"); b.cyl(R.flat, -0.6, 2.0, 0.06, 0.35, 0.04, 14); });
+}
+function ledDots(x: VX) {
+  const { F, R } = x, b = R.b, r = rng(x.seed + 9), n = Math.min(400, Math.round(F.w * F.d * 0.8));
+  F.run(() => { b.occ = false; b.glow([2.2, 2.2, 2.1], [2.6, 2.6, 2.5]); b.color("#ffffff"); for (let i = 0; i < n; i++) { const px = (r() - 0.5) * (F.w - 0.4), pz = -0.2 - r() * (F.d - 0.4), s = 0.035, y = x.h - 0.01; b.quad(R.mat("decal"), [px - s, y, pz + s], [px - s, y, pz - s], [px + s, y, pz - s], [px + s, y, pz + s]); } b.glow(null); b.occ = true; });
+}
+function communal(x: VX) {
+  const { F, R, P } = x, len = Math.min(F.w - 4, 9);
+  F.put(0, -F.d * 0.5, len + 1.4, 2.6, 0, () => { table(R, len, 1.2, 0.76, "#7a5232", { solid: true }); for (let i = 0; i < Math.floor(len / 0.8); i++) for (const s of [-1, 1]) R.b.at(-len / 2 + 0.4 + i * 0.8, 0, s * 0.95, s > 0 ? Math.PI : 0, () => chair(R, P.theme.wood, P.theme.seat)); }, 0.3);
+}
+function glassBricks(x: VX) {
+  const { F, R } = x, b = R.b;
+  F.run(() => { b.occ = false; b.glow([1.3, 1.35, 1.3], [1.6, 1.5, 1.2]); b.color("#dfe8e2"); for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) { const px = -F.w * 0.3 + i * F.w * 0.12, pz = -F.d * 0.3 - j * 0.7; b.quad(R.mat("decal"), [px, 0.004, pz + 0.25], [px + 0.5, 0.004, pz + 0.25], [px + 0.5, 0.004, pz - 0.25], [px, 0.004, pz - 0.25]); } b.glow(null); b.occ = true; });
+}
+function crossStairs(x: VX) {
+  // open stairs criss-crossing the upper void (above head height; the ground-floor stair is the spec room's walk)
+  const { F, R } = x, b = R.b; if (x.h < 9) return;
+  F.run(() => { for (const [k, s] of [[1, 1], [2, -1]] as [number, number][]) { const y0 = k * 4, run = Math.min(F.w * 0.6, 7); b.color("#f1f0ec"); for (let i = 0; i < 22; i++) { const xx = s * (-run / 2 + (i * run) / 22); b.box(R.flat, xx - run / 44, y0 + i * 0.18 - 0.05, -F.d * 0.5 - 0.6, xx + run / 44, y0 + i * 0.18, -F.d * 0.5 + 0.6, "yYxXzZ"); }
+    b.occ = false; b.color("#dfe8ea"); b.quad(R.mat("glass"), [-s * run / 2, y0 + 0.9, -F.d * 0.5 - 0.62], [s * run / 2, y0 + 4.9, -F.d * 0.5 - 0.62], [s * run / 2, y0 + 3.9, -F.d * 0.5 - 0.62], [-s * run / 2, y0 - 0.1, -F.d * 0.5 - 0.62]); b.occ = true; } });
+}
+function cables(x: VX) {
+  const { F, R } = x, b = R.b, y = (x as any).tierY ?? 3; if (!x.flags.has("tiers")) return;
+  F.run(() => { b.occ = false; b.color("#3a3d40"); for (const s of [-1, 1]) for (let z = -2; z > -F.d + 1; z -= 3) { const xx = s * (F.w / 2 - 1.2); b.box(R.flat, xx - 0.01, y, z - 0.01, xx + 0.01, x.h, z + 0.01, "xXzZ"); } b.occ = true; });
+}
+
+function pilasters(x: VX, t: string) {
+  const { F, R } = x, b = R.b, col = /marble/.test(t) ? "#d9d6cf" : x.pal.light ?? "#e6dfd0", fl = /flut/.test(t);
+  for (const wh of ["left", "right"] as const) for (let tt = -1.5; tt > -F.d + 1; tt -= 3.2) { if (!F.wallFree(wh, tt, 0.4, x.h)) continue;
+    F.wall(wh, tt, () => { b.color(col); b.box(R.mat(/marble/.test(t) ? "marble" : "flat"), -0.3, 0, 0, 0.3, x.h - 0.3, 0.1, "xXZ"); if (fl) { b.color(col, 0.78); for (let i = 0; i < 5; i++) b.box(R.flat, -0.22 + i * 0.11, 0.3, 0.1, -0.19 + i * 0.11, x.h - 0.6, 0.102, "Z"); } boxL(R, 0, 0.06, 0.62, 0.12, 0, x.h); }); }
+}
+
+// ───────────────────────── vocabulary ─────────────────────────
+/** Ordered: earlier entries claim space first. A phrase may trigger several entries (each at most once per room). */
+const WORDS: Word[] = [
+  // phrases that would depict real people: recognised, deliberately not rendered
+  { id: "people", re: /portrait|caricature|likeness|statue of|figure of (?!.*philosoph)/, build: (x, t) => { if (/portrait/.test(t) && !/bust/.test(t)) portraits(x); } },
+  // cell configuration (before the plan renders)
+  { id: "stained", re: /stained|tiffany|leaded|memorial window|chancel window|parables|lancet/, prep: (c) => { (c as any).stained = true; } },
+  { id: "hammer", re: /hammer[- ]?beam|open timber roof|timber truss|scissor truss/, prep: (c) => { c.ceilFeature = "trusses"; c.ceil = null; } },
+  { id: "coffers", re: /coffer/, prep: (c) => { if (!/waffle/.test(c.ceilFeature ?? "")) c.ceilFeature = "coffers"; } },
+  { id: "waffle", re: /waffle/, prep: (c) => { c.ceilFeature = "waffle"; } },
+  { id: "beams", re: /exposed (timber |wood(en)? )?beams|beamed ceiling|timber beams/, prep: (c, x) => { if (!c.ceilFeature || c.ceilFeature === "plain") { c.ceilFeature = "plain"; x.flags.add("corbels"); } } },
+  { id: "stars", re: /star/, prep: (c, x) => { if (/blue|gild|gold|painted/.test(x.text)) { c.ceil = { mat: "flat", color: "#1f3a7a" }; c.ceilFeature = "plain"; x.flags.add("stars"); } } },
+  { id: "blueceil", re: /thistle|(blue|sky)[- ](painted )?ceiling/, prep: (c) => { c.ceil = { mat: "flat", color: "#b9c4d8" }; } },
+  { id: "barrel", re: /barrel[- ]vault|quonset|arch(ed)? roof|curved .*roof/, prep: (c, x) => { x.flags.add("barrel"); } },
+  { id: "dome", re: /dome|oculus|rotunda/, build: (x, t) => { if (x.flags.has("dome")) dome(x, t); }, prep: (c, x) => { if (!/hump|bump|landscape|slope/.test(x.text) && Math.min(c.x1 - c.x0, c.z1 - c.z0) > 6) { c.ceil = null; c.ceilFeature = "plain"; x.flags.add("dome"); } } },
+  { id: "pano", re: /panoramic|floor-to-ceiling window|glass wall|curtain wall|window wall|view (of|over|toward|across)|overlook/, prep: (c, x) => { x.flags.add("pano"); } },
+  { id: "arched", re: /lunette|round[- ]arched window|arched window/, prep: (c, x) => { x.flags.add("roundArch"); } },
+  { id: "gothicwin", re: /gothic window|pointed window|tracery/, prep: (c, x) => { x.flags.add("pointArch"); } },
+  { id: "panel", re: /panel(l)?ing|panel(l)?ed|wainscot/, prep: (c) => { c.dado = { h: 2.2, mat: "grain", color: "#6e4b2e" }; } },
+  { id: "terrazzo", re: /terrazzo/, prep: (c) => { c.floor = { mat: "terrazzo", color: "#cdc5b3" }; } },
+  { id: "dancefloor", re: /dance floor|sprung (wood )?floor|wood(en)? floors?/, prep: (c) => { c.floor = { mat: "planks", color: "#b08a5a" }; } },
+  // claimers (space-taking geometry), in claiming order
+  { id: "apse", re: /apse|mosaic/, build: apse },
+  { id: "stage", re: /\bstage\b|proscenium|orchestra pit|chamber organ on stage/, build: stageFeat },
+  { id: "screen", re: /cinema|film screen|projection screen|movie/, build: cinemaScreen },
+  { id: "mirrors", re: /mirror/, build: mirrors },
+  { id: "stoneWall", re: /(old|historic|original) (exterior )?(stone )?wall|exterior wall (as|enclosed|inside)|stone wall as interior/, build: stoneWall },
+  { id: "pool", re: /\bpool\b|swim|natatorium|diving|deep end|pool basins/, build: pool },
+  { id: "rink", re: /\brink\b|ice sheet|hockey/, build: rink },
+  { id: "tiers", re: /tier|hung steel mezzanine|mezzanines|stacked lounge balconies|horseshoe balcony|stack balcon|cast-iron stack|balcon|galler(y|ies) level|mezzanine|multi-storey void|multi-story void|atrium galleries|ring of galleries/, build: tiers },
+  { id: "spiral", re: /spiral|winding stair|helical stair|glass drum with stairs|stair tower/, build: spiral },
+  { id: "hump", re: /\bbump\b|\bhump\b|dome .*landscape/, build: hump },
+  { id: "bowling", re: /bowling|\d+ lanes/, build: lanesBowl },
+  { id: "track", re: /track oval|\btrack\b/, build: track },
+  { id: "telescope", re: /refractor|telescope/, build: telescope },
+  { id: "communal", re: /communal table|single-tree/, build: communal },
+  { id: "organ", re: /organ|pipes/, build: organFeat },
+  { id: "fireplace", re: /fireplace|hearth|mantel|inglenook/, build: fireplaceFeat },
+  { id: "sarcophagi", re: /sarcophag|effigy|tomb|crypt slab/, build: sarcophagi },
+  { id: "pilasters", re: /pilaster/, build: pilasters },
+  { id: "columns", re: /column|pillar|\bpiers?\b|colonnade/, build: columns },
+  { id: "partitions", re: /partition|freestanding wall|movable wall|exhibition wall/, build: partitions },
+  { id: "carrels", re: /carrel/, build: carrels },
+  { id: "catalogue", re: /card catalog/, build: catalogue },
+  { id: "stations", re: /servery|serving station|food station|buffet|all-you-care|stations/, build: stations },
+  { id: "desk", re: /service desk|circulation desk|reception desk|information desk|front desk|help desk|check-?in desk|reference desk/, build: deskFeat },
+  { id: "cafe", re: /café|cafe|coffee bar|snack counter|espresso/, build: cafeFeat },
+  { id: "grand", re: /grand piano|concert grand|steinway/, build: grandPiano },
+  { id: "bell", re: /\bbell\b/, build: bell },
+  { id: "mapcab", re: /map cabinet|folding .*cabinet|carved .*cabinet/, build: mapCabinet },
+  { id: "vitrines", re: /display case|vitrine|exhibit case|gem-cast|cases of/, build: vitrines },
+  { id: "casts", re: /plaster cast|sculpture|statuary|casts? of/, build: sculptures },
+  { id: "pediment", re: /pediment|relief|frieze of figures/, build: pediment },
+  { id: "bleachers", re: /bleacher|grandstand|spectator seat|stands\b/, build: bleachers },
+  { id: "scaffold", re: /scaffold|shoring|under (re)?construction/, build: scaffold },
+  { id: "shelves", re: /book-lined|bookshel|bookcase|lined with books|shelving|leisure reading collection|browsing collection/, build: shelves },
+  { id: "trophy", re: /trophy|trophies/, build: trophies },
+  { id: "tv", re: /\btv\b|large screen|video wall|media wall/, build: tvScreen },
+  { id: "plants", re: /plant(s|ings)\b|living wall|green wall|indoor garden/, build: plants },
+  // overhead / wall decor (no footprint)
+  { id: "bridges", re: /bridge|crosswalk|catwalk|walkway across/, build: bridges },
+  { id: "rose", re: /rose window|circular window|wheel window/, build: roseWindow },
+  { id: "vault", re: /vault|ribbed/, build: vault },
+  { id: "murals", re: /mural|fresco|painted wall|wall painting|paintings/, build: murals },
+  { id: "banners", re: /banner|flags hang|hanging flags/, build: banners },
+  { id: "frieze", re: /frieze|carved in stone|names carved|inscription band/, build: frieze },
+  { id: "corbelsW", re: /beam[- ]end|corbel|carved beam/, build: corbels },
+  { id: "skylight", re: /skylight|glass roof|translucent roof|clerestor|roof lantern|glazed roof|daylit|top-?lit/, build: skylight },
+  { id: "clouds", re: /cloud/, build: clouds },
+  { id: "pod", re: /suspended|hangs from|hanging (lecture|pod|volume)/, build: pod },
+  { id: "steeltruss", re: /steel truss|exposed truss|space frame/, build: steelTruss },
+  { id: "fritted", re: /fritted|frit/, build: fritted },
+  { id: "cables", re: /cable/, build: cables },
+  { id: "dichroic", re: /dichroic|hanging sculpture/, build: dichroic },
+  { id: "cowspots", re: /cow-spot|cow spot/, build: cowspots },
+  { id: "implements", re: /farm implements|antique tools/, build: implements_ },
+  { id: "leds", re: /led-dotted|leds?\b.*ceiling|white leds/, build: ledDots },
+  { id: "glassbrick", re: /glass[- ]brick/, build: glassBricks },
+  { id: "crossstairs", re: /criss-?cross|open stairs|open stairways|windowed stair/, build: crossStairs },
+  { id: "plaque", re: /plaque|dedication|tablet/, build: (x) => { const { F, R, P } = x, wh = F.wallFree("left", -1.6, 0.6) ? "left" : "right"; F.wall(wh, -1.6, () => { R.b.color("#8a6f3c"); R.b.box(R.flat, -0.5, 1.2, 0, 0.5, 1.9, 0.03, "xXyYZ"); const lb = R.label([[P.name, 1.1], P.year ? `${P.year}` : ""].filter(Boolean) as any, { font: "serif", px: 40, ink: "#3a2c18", bg: "#c9a35a" }); R.sign(lb, 0, 1.55, 0.035, 0.36); }); } },
+  { id: "clock", re: /\bclock\b/, build: clock },
+  // recognised, handled by lighting / the room programme (no separate geometry)
+  { id: "chandelier", re: /chandelier|lantern|sconce|light box|light fixture|fixtures|uplight|lighting|lights\b/ },
+  { id: "programme", re: /pew|lecture seat|raked|tiered seat|auditorium seat|theatre seat|theater seat|risers|reading table|study table|lounge|sofa|armchair|dining|tables?\b|desks?\b|chairs?\b|seating|bench|lab bench|fume hood|computer|workstation|studio|easel|drafting|whiteboard|chalkboard|blackboard|court|gym|wood dance floor|altar|chancel|nave|aisle|transept|choir|stacks|book stacks|reading room|collection|atrium|void|central (hall|space)|doors?\b|entrance|whiteness|white|daylight|shadows|polish|wood|detail/ },
+  { id: "scale", re: /scale|sq ft|m²|square feet|storey|story|stories|floor plate|seats?\b|capacity|\d{2,} (people|students)|open (plan|study)|study space|24\/7|reservable|renovat|restor|former|original|historic|built|added|merged|absorbed|named|reached from|entirely below|first door|adjacent|axis|occupies|site of|leads|connect/ },
+];
+
+/** Run `prepare` for every phrase on a cell (before Plan.render). */
+export function prepare(c: Cell, phrases: string[], flags: Set<string>) {
+  for (const p of phrases) { const t = p.toLowerCase(); for (const w of WORDS) if (w.prep && w.re.test(t)) w.prep(c, { flags, text: t }); }
+}
+/** Build geometry for every phrase (claimers first, in vocabulary order). Unmatched phrases are logged. */
+export function build(x: VX, feats: string[], furn: string[] = []) {
+  const done = new Set<string>(), all = [...feats.map((t) => ({ t, f: true })), ...furn.map((t) => ({ t, f: false }))], matched = new Set<string>();
+  // flag-driven features from prepare
+  const flagged: Record<string, string> = { stars: "stars", dome: "dome", corbels: "corbelsW", barrel: "vault" };
+  for (const w of WORDS) {
+    for (const { t } of all) {
+      const s = t.toLowerCase();
+      if (!w.re.test(s)) continue; matched.add(t);
+      if (w.skip || !w.build || done.has(w.id)) continue;
+      done.add(w.id);
+      try { w.build(x, s); (vocabHits[x.fac] ??= []).push(`${x.room}: ${w.id}`); } catch (e) { console.warn("vocab", w.id, e); }
+    }
+    for (const [fl, id] of Object.entries(flagged)) if (id === w.id && x.flags.has(fl) && !done.has(id)) { done.add(id); if (w.build) w.build(x, x.text); }
+  }
+  for (const { t, f } of all) if (f && !matched.has(t) && !WORDS.some((w) => w.prep && w.re.test(t.toLowerCase()))) { const l = (vocabMisses[x.fac] ??= []); if (!l.includes(t)) l.push(t); }
+}
+export { trussRoof, coffers, lectern, bench, sofa, board, BRASS, IRON };

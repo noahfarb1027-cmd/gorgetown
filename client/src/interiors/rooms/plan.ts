@@ -249,8 +249,14 @@ export function signage(plan: Plan, lobby: Cell, o: { nameSide?: Side; dirSide?:
   const ns = o.nameSide ?? "n", ds = o.dirSide ?? (lobby.x1 - lobby.x0 > 9 ? "n" : "w");
   const nameLines: (string | [string, number])[] = [[P.name, 1.2]];
   if (P.year) nameLines.push(`Erected ${P.year}`);
-  const un = free(ns, (lobby.x0 + lobby.x1) / 2 - 2.5, 2.4);
-  if (un !== null) put(R, lobby, ns, un, () => plaque(R, nameLines, 0, 2.0, P.year ? 0.62 : 0.42, { ...st, px: 46, border: t.sign.ink }, t.sign.frame));
+  // signs only where real buildings have them: dedication tablets in older halls (when the year is known), donor
+  // lettering in some new ones, directories in multi-storey academic buildings; never in houses or plant rooms
+  const sd = (P.seed >>> 3) % 100, old = /gothic|romanesque|tudor|victorian|beaux|georgian|deco/.test(t.era), modern = /midcentury|brutalist|contemporary/.test(t.era);
+  const named = t.era !== "house" && t.era !== "industrial" && ((old && !!P.year && sd < 60) || (modern && sd < 35));
+  const directory = t.era !== "house" && t.era !== "industrial" && P.floors >= 2 && sd % 3 !== 0;
+  const un = named ? free(ns, (lobby.x0 + lobby.x1) / 2 - 2.5, 2.4) : null;
+  if (un !== null && modern) put(R, lobby, ns, un, () => plaque(R, [[P.name.toUpperCase(), 1]], 0, 2.6, 0.32, { font: "sans", px: 46, ink: t.sign.bg === "#2c2e30" ? "#3a3d40" : "#2b2e31", bg: (lobby.wall ?? t.hallWall).color as string, bold: true }, null));
+  else if (un !== null) put(R, lobby, ns, un, () => plaque(R, nameLines, 0, 2.0, P.year ? 0.62 : 0.42, { ...st, px: 46, border: t.sign.ink }, t.sign.frame));
   // directory: floors + uses
   const useName: Partial<Record<Use, string>> = { classroom: "Classrooms", lecture: "Lecture hall", seminar: "Seminar rooms", lab: "Laboratories", computer: "Computer lab", studio: "Design studios", artstudio: "Art studios", library: "Library", reading: "Reading room", office: "Offices", lounge: "Lounge", dorm: "Student rooms", dining: "Dining", cafe: "Café", gallery: "Galleries", chapel: "Chapel", gym: "Gymnasium", theatre: "Theatre", music: "Music rooms", store: "Store", clinic: "Clinic", plant: "Plant room" };
   const lines: (string | [string, number])[] = [[P.short.toUpperCase(), 0.9], ["Directory", 0.75]];
@@ -258,19 +264,18 @@ export function signage(plan: Plan, lobby: Cell, o: { nameSide?: Side; dirSide?:
   const fl = Math.min(P.floors, 7), order = P.uses.filter((u) => useName[u]);
   for (let f = fl; f >= 1; f--) lines.push(`Floor ${f}  ·  ${useName[order[(f - 1) % Math.max(1, order.length)]] ?? "Offices"}`);
   if (P.floors > 7) lines.splice(lines.length - fl, 0, `Floors 8–${P.floors}  ·  Offices`);
-  const ud = free(ds, ds === "n" ? (lobby.x0 + lobby.x1) / 2 + 2.6 : (lobby.z0 + lobby.z1) / 2, 1.4);
+  const ud = !directory ? null : free(ds, ds === "n" ? (lobby.x0 + lobby.x1) / 2 + 2.6 : (lobby.z0 + lobby.z1) / 2, 1.4);
   if (ud !== null) put(R, lobby, ds, ud, () => plaque(R, lines, 0, 1.65, Math.min(1.5, 0.16 * lines.length + 0.2), { ...st, px: 30, align: "left", gap: 0.45 }, t.sign.frame ?? "#3a3d40"));
-  const ub = free(ds === "w" ? "e" : "w", (lobby.z0 + lobby.z1) / 2, 2.2);
-  if (ub !== null) put(R, lobby, ds === "w" ? "e" : "w", ub, () => board(R, 0, 1.55, 2.0, 1.0, "cork", P.seed % 97));
   // elevator in modern buildings with several floors
   if (P.floors >= 3 && /midcentury|brutalist|contemporary|deco/.test(t.era)) {
     const s: Side = ds === "w" ? "e" : "w", ue = free(s, lobby.z0 + 1.6, 2.2);
     if (ue !== null) put(R, lobby, s, ue, () => elevator(R, 0, t.metal));
   }
   // a portrait or landscape in older halls
-  if (/gothic|victorian|beaux|georgian|tudor|romanesque|house/.test(t.era)) {
+  // a landscape in some older halls (no portraits: we never depict real people)
+  if (/gothic|victorian|beaux|georgian|tudor|romanesque/.test(t.era) && sd % 2 === 0) {
     const s: Side = "e", up = free(s, (lobby.z0 + lobby.z1) / 2 + 1.5, 1.4);
-    if (up !== null && lobby.h > 3.6) put(R, lobby, s, up, () => painting(R, 0, 2.1, 1.0, P.seed % 101, { kind: P.r() < 0.6 ? "portrait" : "landscape", aspect: 0.8, light: false }));
+    if (up !== null && lobby.h > 3.6) put(R, lobby, s, up, () => painting(R, 0, 2.1, 1.0, P.seed % 101, { kind: "landscape", aspect: 1.4, light: false }));
   }
 }
 

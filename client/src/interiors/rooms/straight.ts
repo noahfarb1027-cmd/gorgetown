@@ -2,6 +2,7 @@
 import type { InteriorHandle } from "../index";
 import type { Ctx } from "../ctx";
 import { Room } from "../kit/room";
+import { painting } from "../kit/furniture";
 import { rect, put, door, win, plaque, poly, archHead, bench, sofa, table, chair, counter, board, fireplace, rug, sill, sconce, boxL, type Opening, type Surf, WARM } from "../kit/parts";
 
 export function memorialRoom(c: Ctx): InteriorHandle {
@@ -19,7 +20,17 @@ export function memorialRoom(c: Ctx): InteriorHandle {
   put(R, L, "w", -5.4, () => board(R, 0, 1.7, 2.6, 1.3, "cork", 8)); b.at(-5.1, 0, -2.4, Math.PI / 2, () => bench(R, 2.4, oak));
   put(R, L, "n", -3.6, () => plaque(R, [["Willard Straight Hall", 1.25], "Opened 1925", ["Memorial Room →", 0.8]], 0, 1.9, 0.62, { px: 44, ink: "#2a2118", bg: "#d9c9a0", border: "#2a2118" }));
   put(R, L, "n", 3.4, () => sconce(R, 0, 2.3, 1.4, 6)); put(R, L, "w", -1.2, () => sconce(R, 0, 2.3, 1.4, 6)); put(R, L, "e", -7, () => sconce(R, 0, 2.3, 1.4, 6));
-  lantern(R, 0, LH - 0.3, -4, 0.9, 3.4, 9);
+  // per the spec (data/interiors/2020.json): Ezra Winter's lobby murals (rendered as landscape panels, no figures),
+  // college banners hanging from the beamed ceiling, iron chandeliers
+  put(R, L, "w", -4, () => painting(R, 0, 3.45, 0.95, 2020, { kind: "landscape", aspect: 6.6, frame: "#8a6f3c" }));
+  put(R, L, "e", -2.2, () => painting(R, 0, 3.5, 0.85, 2021, { kind: "lake", aspect: 3.6, frame: "#8a6f3c" }));
+  { const bc = ["#b31b1b", "#2f4a5e", "#3d5a4c", "#c9a23a", "#5a3a4a", "#2f5a5e"]; b.occ = false;
+    for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) { const x = sx * 2.4, z = -1.9 - i * 2, c = bc[(i * 2 + (sx > 0 ? 1 : 0)) % 6], fd = R.mat("flatDS");
+      b.color("#231f1b"); b.box(f, x - 0.4, LH - 0.32, z - 0.012, x + 0.4, LH - 0.28, z + 0.012);
+      b.color(c); b.quad(fd, [x - 0.36, 3.15, z], [x + 0.36, 3.15, z], [x + 0.36, LH - 0.32, z], [x - 0.36, LH - 0.32, z]); b.tri(fd, [x - 0.36, 3.15, z], [x, 2.92, z], [x + 0.36, 3.15, z]);
+      b.color("#efe6cf"); b.quad(fd, [x - 0.14, 3.45, z + 0.003], [x + 0.14, 3.45, z + 0.003], [x + 0.14, 3.75, z + 0.003], [x - 0.14, 3.75, z + 0.003]); }
+    b.occ = true; }
+  lantern(R, 0, LH - 0.3, -4, 0.75, 3.4, 9, true);
   // ── Memorial Room ──
   const M = { x0: -7, z0: -40.3, x1: 7, z1: -8.3 }, EH = 7.4, RH = 11.6, WZ = [0, 1, 2, 3, 4, 5, 6].map((i) => -12.3 - i * 4), TZ = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => -10.3 - i * 4);
   sill(R, -1.4, -8.3, 1.4, -8, flag);
@@ -44,6 +55,8 @@ export function memorialRoom(c: Ctx): InteriorHandle {
   }
   b.color("#4a3220"); b.box(gr, -0.13, RH - 0.36, z0, 0.13, RH - 0.1, z1, "xXy");
   for (const sx of [-1, 1]) for (const t of [0.33, 0.66]) b.beam(gr, [sx * 7 * (1 - t), EH + (RH - EH) * t - 0.12, z0], [sx * 7 * (1 - t), EH + (RH - EH) * t - 0.12, z1], 0.16, 0.2);
+  // stone frieze below the eaves (carved names rendered as a plain incised band)
+  for (const s2 of ["w", "e"]) put(R, M, s2, -24.3, () => { b.color("#cfc6b2"); b.box(R.mat("limestone"), -15.9, EH - 0.62, 0, 15.9, EH - 0.18, 0.06, "yYZ"); b.color("#8f8574"); for (let u = -15.6; u < 15.6; u += 0.34) b.box(f, u, EH - 0.48, 0.061, u + 0.22, EH - 0.32, 0.062, "Z"); });
   // great fireplace on the east wall, plain doors either side
   put(R, M, "e", -24.3, () => { fireplace(R, 4.2, 2.9, { mat: "limestone", color: "#e2d8c2" }, 2.6); R.lamp([0, 3.4, 1.6], "#ffd9a8", 1.2, 6, { shadow: false }); });
   for (const z of [-13.6, -35]) put(R, M, "e", z, () => door(R, 1.6, 2.4, { color: oak, frame: "#3a2616", depth: 0, double: true }));

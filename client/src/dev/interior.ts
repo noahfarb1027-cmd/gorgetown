@@ -1,13 +1,18 @@
 // Interior preview: /dev/interior.html?fac=2010T&room=stair | ?fac=<any> | ?name=Goldwin | ?kind=library | ?tpl=atrium
 //   (+ night=1, x,y,z,yaw,pitch,fov, q=low, arch=<archetype>, built=<year>, nostyle=1 to ignore styles/places data)
+// Spec'd buildings (data/interiors → /campus/interiors.json): ?walktest=spec walks every room of every spec'd building
+//   (entry + r<i>; bespoke + s<i>), ?walktest=spec:<from>-<to> a slice; window.__vocab = { misses, hits } (vocab.ts).
 // Walk test: ?walktest=1 (default room list) | ?walktest=2013,2047:stacks,kind:lab,tpl:atrium@3003,dorm:gothic — random-walk bots per room;
 //   dorm:<gothic|midcentury|modern|westhouse> walks a dorm template furnished with its demo decor layout (SPECS §10);
 //   reports positions inside furniture (geometry within the walker's body), outside the floor, or over a void. Result in window.__walk.
 // WASD / arrows walk, drag to look, E uses the nearest exit/hotspot.
 import * as THREE from "three";
 import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast } from "three-mesh-bvh";
-import { createInteriors, type InteriorHandle } from "../interiors";
+import { createInteriors, covered, type InteriorHandle } from "../interiors";
 import { BESPOKE } from "../interiors/rooms/bespoke";
+import { loadSpecs } from "../interiors/rooms/specdata";
+import { isDirect } from "../interiors/rooms/specroom";
+import { vocabMisses, vocabHits } from "../interiors/rooms/vocab";
 import type { BuildingRecord, BuildingStyle, PlaceFacts, WorldLook } from "../world/types";
 
 const p = new URLSearchParams(location.search);
@@ -114,6 +119,13 @@ async function walkTest(spec: string, find: (fac: string | null, nm?: string) =>
     for (const t of ["corridor", "hall", "atrium", "ell", "stairhall", "open", "enfilade"]) add("2016", t);
     for (const k of ["residence", "dining", "gym", "chapel", "house", "utility", "library", "lab"]) jobs.push({ label: "kind:" + k, rec: find(null, "zzz-none"), room: k });
     for (const t of Object.keys(DORM_FAC)) jobs.push({ label: "dorm:" + t, rec: find(DORM_FAC[t]), room: `dorm:${t}:demo` });
+  } else if (/^spec/.test(spec)) {
+    const specs = await loadSpecs(), facs = Object.keys(specs).sort(), [a, b] = (spec.split(":")[1] ?? `0-${facs.length}`).split("-").map(Number);
+    for (const f of facs.slice(a, b)) {
+      const sp = specs[f], n = sp.rooms?.length || (BESPOKE[f] ? 0 : 3);
+      if (BESPOKE[f]) { for (const room of Object.keys(BESPOKE[f].rooms)) add(f, room); const cv = covered(f, BESPOKE[f], sp); for (let i = 0; i < n; i++) if (!cv.has(i)) add(f, `s${i}`); }
+      else { if (!isDirect(sp)) add(f, "entry"); for (let i = 0; i < n; i++) add(f, `r${i}`); }
+    }
   } else for (const s of spec.split(",")) { const [a, b] = s.split(":"); if (a === "dorm") jobs.push({ label: s, rec: find(DORM_FAC[b] ?? "3009"), room: `dorm:${b}:demo` }); else if (a === "kind" || a === "tpl") { const [k, f] = b.split("@"); jobs.push({ label: s, rec: f ? find(f) : find(null, "zzz-none"), room: k }); } else add(a, b); }
   if (p.has("parts")) { const n = num("parts", 1), k = num("part", 0), per = Math.ceil(jobs.length / n); jobs.splice(0, jobs.length, ...jobs.slice(k * per, (k + 1) * per)); }
   const out: any[] = []; (window as any).__walk = out;
@@ -158,6 +170,7 @@ async function walkTest(spec: string, find: (fac: string | null, nm?: string) =>
     h.dispose();
     await new Promise((r) => setTimeout(r, 0));
   }
+  (window as any).__vocab = { misses: vocabMisses, hits: vocabHits };
   (window as any).__walkDone = true;
   const d = document.createElement("div"); d.id = "walkdone"; document.body.appendChild(d);
 }

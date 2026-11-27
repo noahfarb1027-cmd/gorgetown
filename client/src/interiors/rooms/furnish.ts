@@ -9,6 +9,7 @@ import { table, chair, bench, sofa, bookcase, deskLamp, fireplace, board, counte
 import { stool, lowTable, bed, wardrobe, desk, filing, plant, stacks, carrel, draftingTable, easel, labBench, fumeHood, screen, lectern, pew, organ, painting, plinth, piano, stage, station, cafeCounter, cafeTable, vitrine, gondola, wallCase, floorL, circL } from "../kit/furniture";
 import type { Cell, Side, Box } from "./plan";
 import { overlaps } from "./plan";
+import { entryComposition } from "./entries";
 import type { Profile } from "./profile";
 
 const ROT: Record<Side, number> = { s: 0, n: Math.PI, w: -Math.PI / 2, e: Math.PI / 2 };
@@ -125,16 +126,8 @@ function plants(x: Fx, n: number) {
 
 // ───────────────────────── programmes ─────────────────────────
 export const FURNISH: Record<string, (x: Fx) => void> = {
-  lobby(x) {
-    const { F, R, P, r } = x, t = P.theme;
-    const rugW = Math.min(F.w * 0.4, 4), rugD = Math.min(F.d * 0.45, 5);
-    if (t.era !== "midcentury" && t.era !== "industrial") F.run(() => { const [ax, az] = [0, -F.d * 0.55]; rug(R, ax - rugW / 2, az - rugD / 2, ax + rugW / 2, az + rugD / 2, t.rug, t.era === "contemporary" ? undefined : "#d9c9a0", 0.0); });
-    for (const s of [-1, 1]) F.put(s * (F.w / 2 - 0.45), -F.d * 0.5, 0.5, 2.2, s * Math.PI / 2 * -1, () => bench(R, 2.2, t.wood, t.era !== "contemporary"), 0.2);
-    plants(x, 2 + ((r() * 2) | 0));
-    if (r() < 0.5 && F.d > 7) F.put(F.w * 0.25, -F.d * 0.3, 1.2, 0.7, 0, () => vitrine(R, 1.1, 0.6, x.seed), 0.6);
-    if (r() < 0.45 && F.w > 8) F.put(-F.w * 0.25, -2.6, 2.2, 0.8, 0, () => counter(R, 2.2, 0.7, 1.05, t.wood, "#d8cdb6", t.era === "contemporary" ? "flat" : "grain"), 0.6);
-    if (t.era === "brutalist" || t.era === "contemporary") F.put(F.w * 0.28, -F.d * 0.6, 2.6, 0.8, 0, () => { sofa(R, 2.4, t.seat); }, 0.5);
-  },
+  /** Entrance room: one of several real-world compositions, chosen per building (see entries.ts). */
+  lobby(x) { entryComposition(x); },
   corridor(x) {
     const { F, R, P, r } = x, t = P.theme;
     // notice boards and benches along walls between doors
@@ -221,7 +214,7 @@ export const FURNISH: Record<string, (x: Fx) => void> = {
     if (old && F.wallFree("back", 0, 1.3, 2)) { F.wall("back", 0, () => fireplace(R, 2.2, 1.45)); F.wall("back", 0, () => painting(R, 0, 2.35, 0.75, x.seed, { kind: "landscape", aspect: 1.5 })); }
     F.put(0, cz - 1.3, 2.3, 0.85, 0, () => sofa(R, 2.2, t.seat), 0.05);
     F.put(0, cz, 1.2, 0.6, 0, () => lowTable(R, 1.2, 0.6, t.wood), 0.3);
-    for (const s of [-1, 1]) F.put(s * 1.7, cz + 0.2, 0.95, 0.85, s * -Math.PI / 2, () => sofa(R, 0.95, t.seat), 0.05);
+    for (const s of [-1, 1]) F.put(s * 1.85, cz + 0.2, 0.95, 0.85, s * -Math.PI / 2, () => sofa(R, 0.95, t.seat), 0.05);
     F.put(0, cz + 1.4, 2.3, 0.85, Math.PI, () => sofa(R, 2.0, t.seat), 0.05);
     if (r() < 0.6 && F.wallFree("left", -F.d * 0.25, 0.9)) F.wall("left", -F.d * 0.25, () => piano(R));
     else if (F.wallFree("left", -F.d * 0.3, 1.2)) F.wall("left", -F.d * 0.3, () => bookcase(R, 2.2, 2.0, 0.32, t.wood));
@@ -355,7 +348,7 @@ export function rake(x: Fx, rows: number, rise: number, o: { ca?: number; depth?
         b.color("#2b2622"); const n = Math.max(1, Math.round((xb - xa) / 0.55));
         for (let q = 0; q <= n; q++) { const px = xa + ((xb - xa) * q) / n; b.box(R.flat, px - 0.025, y, sz + 0.05, px + 0.025, y + 0.66, sz + 0.45, "xXYz"); }
         if (o.tablet) { b.color("#8a6a45"); b.box(R.flat, xa, y + 0.72, sz - 0.4, xb, y + 0.75, sz - 0.1); }
-        boxL(R, (xa + xb) / 2, sz + 0.26 - (o.tablet ? 0.22 : 0), xb - xa, o.tablet ? 0.98 : 0.56, y, y + 0.95);
+        boxL(R, (xa + xb) / 2, (z0 + z1) / 2, xb - xa, z1 - z0, y, y + 0.95); // whole row solid: seats are reached from the aisles (no wedging between rows)
       }
     }
     // rail at the cross-aisle edge, except the aisles

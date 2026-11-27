@@ -8,10 +8,11 @@ import type { InteriorHandle } from "../index";
 import type { Ctx } from "../ctx";
 import { Room } from "../kit/room";
 import { put, plaque, board, rug, bench, stair, sofa as _sofa, table as _t } from "../kit/parts";
-import { cafeCounter, cafeTable, plant, painting, lectern, screen } from "../kit/furniture";
+import { cafeCounter, cafeTable, plant, painting, lectern, screen, lowTable, vitrine } from "../kit/furniture";
+import { chair as chairP } from "../kit/parts";
 import { Plan, T, signage, stairUp, colm, type Cell, type Box, type Side } from "./plan";
 import { furnish, rake, frameFor, type Fx } from "./furnish";
-import { makeProfile, type Profile, type Use, type Template } from "./profile";
+import { makeProfile, hash, type Profile, type Use, type Template } from "./profile";
 
 export type GenericKind = "academic" | "library" | "lab" | "residence" | "dining" | "gym" | "chapel" | "house" | "utility";
 
@@ -151,8 +152,10 @@ export const TPL: Record<Template, Tpl> = {
     const rd = clamp(P.D - ld - cw - 2 * T, 5.5, 10), D = ld + cw + 2 * T + rd; P.D = D;
     const L = pl.cell({ x0: -lw / 2, z0: -ld, x1: lw / 2, z1: 0 }, "lobby", "lobby", grand(P) ? Math.min(sh * 1.45, 7.5) : sh + 0.4, { name: lobbyName(P) });
     const C = pl.cell({ x0: -W / 2, z0: -ld - T - cw, x1: W / 2, z1: -ld - T }, "corridor", "lobby", sh, { name: "Corridor" });
-    pl.entry(L, 0);
-    pl.link(L, C, 0, Math.min(lw - 2.4, 3.0), Math.min(sh - 0.3, 3.0), P.theme.arch !== "none" ? "arch" : "open");
+    // where the front door and the way on sit varies per building (not always door → straight-ahead opening)
+    const off = lw / 2 - 1.7, mode = (P.seed >>> 5) % 4, eu = [0, 0, -off, off][mode], lu = [-off, off, 0, -off][mode];
+    pl.entry(L, eu);
+    pl.link(L, C, lu, lu === 0 ? Math.min(lw - 2.4, 3.0) : 2.0, Math.min(sh - 0.3, 3.0), P.theme.arch !== "none" ? "arch" : "open");
     const back = bays(-W / 2, W / 2, clamp(rd * 1.05, 5.5, 9)), zb: [number, number] = [-D, C.z0 - T];
     const order = back.map((b, i) => i).sort((i, j) => Math.abs(mid(back[i])) - Math.abs(mid(back[j])));
     const nBuilt = clamp(Math.round(P.area / 900) + 1, 2, 3);
@@ -161,7 +164,7 @@ export const TPL: Record<Template, Tpl> = {
     const R1 = rooms(pl, [...boxes, ...front], sh);
     R1.forEach((r) => enter(pl, C, r, (r.x0 + r.x1) / 2));
     back.forEach((b, i) => { if (!built.includes(i)) pl.closed(C, "n", mid(b), i === 0 || i === back.length - 1 ? (i === 0 ? "Stair A" : "Stair B") : `1${30 + i * 2}`); });
-    return { spawn: [0, 0, -2.6], title: lobbyName(P), after: () => { lobbyDress(pl, L); furnish(pl.R, P, C, "corridor"); pl.lights(C, undefined, 2.0, 4.5); furnishRooms(pl, R1); } };
+    return { spawn: [eu, 0, -2.6], title: lobbyName(P), after: () => { lobbyDress(pl, L); furnish(pl.R, P, C, "corridor"); pl.lights(C, undefined, 2.0, 4.5); furnishRooms(pl, R1); } };
   },
 
   /** Tall central hall with rooms off both sides, gallery + stair at the far end. */
@@ -201,7 +204,8 @@ export const TPL: Record<Template, Tpl> = {
     const L = pl.cell({ x0: -W / 2, z0: -ld, x1: -W / 2 + lw, z1: 0 }, "lobby", "lobby", grand(P) ? sh * 1.4 : sh + 0.4, { name: lobbyName(P) });
     const cx = -W / 2 + lw / 2, C1 = pl.cell({ x0: cx - cw / 2, z0: -D, x1: cx + cw / 2, z1: -ld - T }, "corridor", "lobby", sh, { name: "Corridor" });
     const C2 = pl.cell({ x0: cx + cw / 2 + T, z0: -D, x1: W / 2, z1: -D + cw }, "corridor", "lobby", sh, { name: "Corridor" });
-    pl.entry(L, cx);
+    const eo = [0, -1, 1][(P.seed >>> 11) % 3] * (lw / 2 - 1.6), eu = cx + eo; // front door not always on the corridor axis
+    pl.entry(L, eu);
     pl.link(L, C1, cx, cw - 0.4, sh - 0.4, P.theme.arch !== "none" ? "arch" : "open");
     pl.link(C1, C2, -D + cw / 2, cw - 0.4, sh - 0.4, "open");
     const rd = clamp(D * 0.3, 5.5, 8.5);
@@ -216,7 +220,7 @@ export const TPL: Record<Template, Tpl> = {
     const R1 = rooms(pl, boxes, sh);
     R1.forEach((r) => { if (r.z0 > C2.z1) { if (Math.abs(r.z0 - (C2.z1 + T)) < 0.05) enter(pl, C2, r, (r.x0 + r.x1) / 2); else enter(pl, C1, r, (r.z0 + r.z1) / 2); } else enter(pl, C1, r, (r.z0 + r.z1) / 2); });
     wing.slice(2).forEach((b, i) => pl.closed(C2, "s", mid(b), i === wing.length - 3 ? "Stair B" : `1${50 + i * 2}`));
-    return { spawn: [cx, 0, -2.6], title: lobbyName(P), after: () => { lobbyDress(pl, L, { nameSide: "n", dirSide: "e" }); for (const C of [C1, C2]) { furnish(pl.R, P, C, "corridor"); pl.lights(C, undefined, 2.0, 4.5); } furnishRooms(pl, R1); } };
+    return { spawn: [eu, 0, -2.6], title: lobbyName(P), after: () => { lobbyDress(pl, L, { nameSide: "n", dirSide: "e" }); for (const C of [C1, C2]) { furnish(pl.R, P, C, "corridor"); pl.lights(C, undefined, 2.0, 4.5); } furnishRooms(pl, R1); } };
   },
 
   /** Grand stair hall: central flight to a landing gallery, side galleries, rooms under them. */
@@ -301,11 +305,19 @@ export const TPL: Record<Template, Tpl> = {
       for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) R.daylight([-aw / 3 + (i * aw) / 3, yr - 0.2, -ad * 0.25 - (j * ad) / 2], [0, -1, 0], aw / 3, ad / 2, 0.55, false);
       signage(pl, A, { nameSide: "s", dirSide: "w" });
       // café + seating on the atrium floor
-      const F = frameFor(R, A), x = furnish(R, P, A, "none", F);
-      F.put(-F.w / 2 + 3.4, -F.d + gd + 2.2, 4.4, 2.0, 0, () => cafeCounter(R, 4.2, P.cafe ?? "Café", ["Coffee  ·  Tea  ·  Pastries", "Soup  ·  Salads  ·  Sandwiches"], { body: P.theme.wood as string }), 0.6);
-      for (let zz = -F.d + gd + 5; zz < -3.5; zz += 2.1) for (let xx = -F.w / 2 + 1.6; xx < 0; xx += 2.1) F.put(xx, zz, 1.75, 1.75, 0, () => cafeTable(R, "#e9e4d8", P.theme.seat, 2 + ((x.r() * 2) | 0), xx * 3 + zz), 0);
-      for (const [px, pz] of [[1.2, -3.5], [F.w * 0.18, -F.d * 0.45]] as [number, number][]) F.put(px, pz, 2.4, 0.9, 0, () => _sofa(R, 2.2, P.theme.seat), 0.5);
-      for (const [px, pz] of [[-F.w / 2 + 0.7, -1.2], [F.w / 2 - 0.7, -1.2], [2.6, -F.d * 0.3]] as [number, number][]) F.put(px, pz, 0.8, 0.8, 0, () => plant(R, 1.6 + x.r() * 0.8, x.seed + px), 0.2);
+      const F = frameFor(R, A), x = furnish(R, P, A, "none", F), mode = P.uses.includes("cafe") ? 0 : (hash(P.name) >>> 4) % 3;
+      // what fills the atrium floor varies per building: a café, rows of study tables, or lounge seating around displays
+      if (mode === 0) {
+        F.put(-F.w / 2 + 3.4, -F.d + gd + 2.2, 4.4, 2.0, 0, () => cafeCounter(R, 4.2, P.cafe ?? "Café", ["Coffee  ·  Tea  ·  Pastries", "Soup  ·  Salads  ·  Sandwiches"], { body: P.theme.wood as string }), 0.6);
+        for (let zz = -F.d + gd + 5; zz < -3.5; zz += 2.1) for (let xx = -F.w / 2 + 1.6; xx < 0; xx += 2.1) F.put(xx, zz, 1.75, 1.75, 0, () => cafeTable(R, "#e9e4d8", P.theme.seat, 2 + ((x.r() * 2) | 0), xx * 3 + zz), 0);
+        F.put(F.w * 0.18, -F.d * 0.45, 2.4, 0.9, 0, () => _sofa(R, 2.2, P.theme.seat), 0.5);
+      } else if (mode === 1) {
+        for (let zz = -4; zz > -F.d + gd + 2.5; zz -= 2.6) for (const xx of [-F.w * 0.25, F.w * 0.12]) F.put(xx, zz, 3.4, 2.0, 0, () => { _t(R, 3.0, 1.0, 0.75, P.theme.wood); for (const q of [-1, 0, 1]) { R.b.at(q, 0, -0.8, 0, () => chairP(R, P.theme.wood, P.theme.seat)); R.b.at(q, 0, 0.8, Math.PI, () => chairP(R, P.theme.wood, P.theme.seat)); } }, 0.4);
+      } else {
+        for (const [px, pz] of [[-F.w * 0.22, -F.d * 0.35], [F.w * 0.1, -F.d * 0.6]] as [number, number][]) { F.put(px, pz - 1.2, 2.4, 0.9, 0, () => _sofa(R, 2.2, P.theme.seat), 0.3); F.put(px, pz, 1.2, 0.6, 0, () => lowTable(R, 1.1, 0.55, P.theme.wood), 0.3); F.put(px, pz + 1.2, 2.4, 0.9, Math.PI, () => _sofa(R, 2.2, P.theme.seat), 0.3); }
+        for (let i = 0; i < 3; i++) F.put(-F.w * 0.3 + i * F.w * 0.3, -F.d + gd + 1.4, 1.3, 0.8, 0, () => vitrine(R, 1.2, 0.7, P.seed + i), 0.6);
+      }
+      if (P.seed % 2) F.put(F.w / 2 - 0.7, -1.2, 0.8, 0.8, 0, () => plant(R, 1.6 + x.r() * 0.8, x.seed), 0.2);
       F.seal();
       pl.lights(A, "disc", 2.2, 6);
       furnishRooms(pl, R1);

@@ -13,6 +13,9 @@ import { Plan, signage, stairUp, colm, type Cell } from "./plan";
 import { furnish, frameFor } from "./furnish";
 import { makeProfile, themeOf, type Era, type Profile } from "./profile";
 import { TPL } from "./generic";
+import { build as vbuild, chandelier, type VX } from "./vocab";
+import { pal } from "./specdata";
+import { trussRoof } from "../kit/furniture";
 
 interface Setup { P: Profile; R: Room; pl: Plan }
 function setup(c: Ctx, id: string, title: string, era: Era, kind: string, o: { storeyH?: number; win?: Partial<Profile["win"]>; cafe?: string; amb?: [number, number, number]; floors?: number } = {}): Setup {
@@ -158,42 +161,60 @@ export function olinStacks(c: Ctx): InteriorHandle {
 
 // ───────────────────────── Sage Chapel (2005) ─────────────────────────
 export function sageNave(c: Ctx): InteriorHandle {
+  // modelled on the real chapel (data/interiors/2005.json): nave under a blue roof set with gilded stars, the 1898 gold
+  // mosaic apse behind the altar, Tiffany-style stained glass, a rose window, low brass chandeliers, and the Memorial
+  // Antechapel (20 × 32 ft: Ohio sandstone to the sills, yellow brick above, ribbed vault, red marble columns, marble
+  // sarcophagi — the recumbent figure is a plain draped marble form, never a likeness)
   const s = setup(c, "2005:nave", "Sage Chapel", "victorian", "chapel", { storeyH: 9 }), { P, R, pl } = s, t = P.theme, b = R.b;
   Object.assign(t, { arch: "pointed", leaded: true, winFrame: "#7a6a58", ceilFeature: "trusses", columns: "none", crown: false });
-  const walls = { mat: "concrete", color: "#cdb48c" }, dado = { h: 1.8, mat: "brick", color: "#a8644a" };
+  const walls = { mat: "concrete", color: "#cdb48c" }, dado = { h: 1.8, mat: "brick", color: "#a8644a" }, BLUE = { mat: "flat", color: "#1f3a7a" };
   const N = pl.cell({ x0: -6.5, z0: -30, x1: 6.5, z1: 0 }, "hall", "chapel", 8.5, { name: "Nave", ext: "swe", wall: walls, dado, floor: { mat: "tile", color: "#a8695a" } });
   const TW = pl.cell({ x0: -12.5, z0: -27, x1: -6.8, z1: -20 }, "hall", "chapel", 8.5, { name: "Transept", ext: "wns", wall: walls, dado, floor: { mat: "tile", color: "#a8695a" } });
   const TE = pl.cell({ x0: 6.8, z0: -27, x1: 12.5, z1: -20 }, "hall", "chapel", 8.5, { name: "Transept", ext: "ens", wall: walls, dado, floor: { mat: "tile", color: "#a8695a" } });
-  const CH = pl.cell({ x0: -5, z0: -36, x1: 5, z1: -30.3 }, "hall", "chapel", 8.5, { name: "Chancel", ext: "wen", wall: walls, dado, floor: { mat: "marble", color: "#d9cfbf" }, y: 0.45, h: 8.05 } as Partial<Cell>);
-  const M = pl.cell({ x0: -13, z0: -12, x1: -6.8, z1: -5 }, "room", "chapel", 5.2, { name: "Memorial Antechapel", ext: "wns", wall: { mat: "limestone", color: "#e0d6c2" }, dado: null, floor: { mat: "marble", color: "#e2dccf" }, ceilFeature: "coffers" });
+  const CH = pl.cell({ x0: -5, z0: -39.5, x1: 5, z1: -30.3 }, "hall", "chapel", 8.5, { name: "Chancel", ext: "we", wall: walls, dado, floor: { mat: "marble", color: "#d9cfbf" }, y: 0.45, h: 8.05 } as Partial<Cell>);
+  const M = pl.cell({ x0: -12.9, z0: -14.8, x1: -6.8, z1: -5 }, "room", "chapel", 7, { name: "Memorial Antechapel", ext: "wns", wall: { mat: "brick", color: "#c9a463" }, dado: { h: 1.6, mat: "sandstone", color: "#cbb48a" }, floor: { mat: "flags", color: "#c8bca6" }, ceil: { mat: "flat", color: "#e6dcc6" }, ceilFeature: "plain" });
   for (const x of [N, TW, TE, CH, M]) (x as any).stained = true;
-  N.ceilFeature = "trusses"; TW.ceilFeature = "trusses"; TE.ceilFeature = "trusses"; CH.ceilFeature = "plain";
+  for (const x of [N, TW, TE]) { x.ceilFeature = "sage"; x.ceil = null; } CH.ceilFeature = "plain"; CH.ceil = BLUE;
   pl.entry(N, 0, 2.0, 3.0);
   pl.link(N, TW, -23.5, 5.0, 6.8, "arch"); pl.link(N, TE, -23.5, 5.0, 6.8, "arch"); pl.link(N, CH, 0, 8.4, 7.0, "arch"); pl.link(N, M, -8.5, 2.6, 3.8, "arch");
   pl.render();
+  // hammer-beam roofs boarded and painted blue, set with gilded stars
+  const stars = (x0: number, x1: number, z0: number, z1: number, y: number, rise: number, n: number, seed: number) => {
+    let r = seed; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647), xm = (x0 + x1) / 2, D = R.mat("decal");
+    b.occ = false; b.glow([1.4, 1.1, 0.4], [0.45, 0.35, 0.12]); b.color("#d4a62a");
+    for (let i = 0; i < n; i++) { const side = rnd() < 0.5 ? -1 : 1, u = 0.08 + rnd() * 0.84, z = z0 + 0.3 + rnd() * (z1 - z0 - 0.6), xa = side < 0 ? x0 : x1, px = xa + (xm - xa) * u, py = y + rise * u - 0.03, sz = 0.07 + rnd() * 0.07, dx = side * 0.5;
+      b.quad(D, [px - sz * (1 - dx), py - sz * 0.5 * side * 0 - sz * 0.3, z - sz], [px + sz * (1 - dx), py + sz * 0.3, z - sz], [px + sz * (1 - dx), py + sz * 0.3, z + sz], [px - sz * (1 - dx), py - sz * 0.3, z + sz]); }
+    b.glow(null); b.occ = true;
+  };
+  for (const [x0, x1, z0, z1, ry] of [[-6.5, 6.5, -30, 0, 0]] as [number, number, number, number, number][]) { trussRoof(R, x0, x1, z0, z1, 8.5, 4.5, BLUE, 8, "#4a3323", { hammer: true, gables: walls }); stars(x0, x1, z0, z1, 8.5, 4.5, 240, 31); void ry; }
+  for (const T of [TW, TE]) R.b.at((T.x0 + T.x1) / 2, 0, (T.z0 + T.z1) / 2, Math.PI / 2, () => { trussRoof(R, -3.5, 3.5, -2.85, 2.85, 8.5, 2.6, BLUE, 2, "#4a3323", { gables: walls }); stars(-3.5, 3.5, -2.85, 2.85, 8.5, 2.6, 40, 7); });
   // pews in two blocks, carpet aisle
   const F = frameFor(R, N);
   F.run(() => rug(R, -0.8, -29.5, 0.8, -1.6, "#7a2e26", "#c9a35a"));
   for (let z = -3.4; z > -19; z -= 1.15) for (const sx of [-1, 1]) F.put(sx * 3.4, z, 4.6, 0.72, 0, () => pew(R, 4.4, "#5e3f27"), -0.3);
   for (const T of [TW, TE]) { const G = frameFor(R, T); for (let z = -1.6; z > -G.d + 1.2; z -= 1.15) G.put(0, z, Math.min(4.4, G.w - 1.6), 0.72, 0, () => pew(R, Math.min(4.2, G.w - 1.8), "#5e3f27"), -0.3); G.seal(); }
   F.seal();
-  // chancel: altar, lectern, organ
-  const K = frameFor(R, CH);
-  K.put(0, -K.d + 1.2, 2.6, 1.1, 0, () => table(R, 2.4, 0.9, 1.0, "#5e3f27", { solid: true, top: "#efe9da" }), 0.3);
-  K.put(-3.2, -1.4, 0.8, 0.7, 0, () => lectern(R, "#5e3f27"), 0.2);
-  K.wall("right", -K.d * 0.5, () => organ(R, 4.2, 7.2, "#4a3323", "#c9b98c", 0.9));
-  K.wall("left", -K.d * 0.55, () => { R.b.color("#5e3f27"); for (let i = 0; i < 3; i++) R.b.box(R.flat, -1.6, 0, 0.1 + i * 0.6, 1.6, 0.45 + i * 0.25, 0.6 + i * 0.6, "xXYZ"); boxL(R, 0, 1.0, 3.2, 1.9, 0, 1.0); });
+  const pal3 = pal(["#1f3a7a", "#d4a62a", "#8b1e1e", "#f2e6c8"]);
+  const vx = (cell: Cell, Fr: ReturnType<typeof frameFor>, name: string, text: string): VX => ({ R, P, c: cell, F: Fr, r: () => 0.5, seed: 2005, h: cell.h, pal: pal3, text, flags: new Set(), fac: "2005", room: name });
+  // rose window over the west door
+  const nx = vx(N, F, "Nave", ""); nx.flags.add("apse"); vbuild(nx, ["circular rose window"]);
+  // chancel: the gold mosaic apse (abstract gold field with arched panels: no figures), organ on the north wall
+  const K = frameFor(R, CH), kx = vx(CH, K, "Chancel", "gold mosaic apse");
+  vbuild(kx, ["gold mosaic apse behind the altar"]);
+  K.put(-3.4, -1.4, 0.8, 0.7, 0, () => lectern(R, "#5e3f27"), 0.2);
+  if (K.wallFree("right", -1.9, 1.3, 2.4)) K.wall("right", -1.9, () => organ(R, 2.6, 7.0, "#4a3323", "#c9b98c", 0.6));
   K.seal();
-  // memorial antechapel: marble tomb chests
-  const A = frameFor(R, M);
-  for (const x of [-1.4, 1.4]) A.put(x, -A.d * 0.55, 1.2, 2.4, 0, () => { R.b.color("#ece6d8"); R.b.box(R.mat("marble"), -0.55, 0, -1.1, 0.55, 0.95, 1.1, "xXYzZ"); R.b.color("#d9d0bf"); R.b.box(R.mat("marble"), -0.6, 0.95, -1.15, 0.6, 1.05, 1.15); boxL(R, 0, 0, 1.2, 2.3, 0, 1.05); }, 0.4);
-  A.wall("back", 0, () => plaque(R, ["Memorial Antechapel", ["added 1882", 0.6]], 0, 2.2, 0.4, { font: "serif", px: 40, ink: "#2a2118", bg: "#e6dcc0" }, "#8a6a3a"));
+  // memorial antechapel
+  const A = frameFor(R, M), ax = vx(M, A, "Memorial Antechapel", "ribbed vault");
+  vbuild(ax, ["sarcophagi with recumbent effigy", "red marble columns", "ribbed vault"]);
   A.seal();
   put(R, N, "s", -4, () => plaque(R, [["Sage Chapel", 1.2], `Erected ${P.year ?? 1875}`], 0, 2.0, 0.5, { font: "serif", px: 44, ink: "#2a2118", bg: "#d9c9a0", border: "#2a2118" }, "#8a6a3a"));
-  for (const z of [-5, -12, -19]) for (const x of [-3.6, 3.6]) pendant(R, x, 8.5, z, 4.2, "lantern", 3.0, 12);
-  for (const T of [TW, TE]) pl.lights(T, "lantern", 2.6, 6); pl.lights(CH, "lantern", 2.6, 6); pl.lights(M, "globe", 1.6, 4);
+  // Tiffany-style brass chandeliers hanging low over the pews
+  for (const z of [-5, -11.5, -18]) for (const x of [-3.4, 3.4]) chandelier(R, x, 8.5, z, 5.0, 3.4, 2);
+  for (const T of [TW, TE]) chandelier(R, (T.x0 + T.x1) / 2, 8.5, (T.z0 + T.z1) / 2, 5.0, 3.0, 2);
+  chandelier(R, 0, 8.5, -26, 5.0, 3.2, 3); pl.lights(M, "globe", 1.6, 4);
   R.fact("Sage Chapel", "Designed by Charles Babcock, the university's first professor of architecture, on the model of an English parish church, with a high hammer-beam roof. The founders' Memorial Chapel was added on the north side in 1882 with funds from the estate of Jennie McGraw Fiske; the apse and transepts followed in 1898 and the elaborate decoration five years later.");
-  void b;
+  R.fact("Decoration", "The apse is lined with gold mosaic behind the altar; the roof is painted blue and set with gilded stars and sunbursts; Tiffany windows and brass chandeliers. The antechapel's walls are Ohio stone to the sills and yellow brick above, under a ribbed vault, with red marble columns.");
   return fin(s, [0, 0, -2.4]);
 }
 
@@ -229,6 +250,7 @@ export function klarmanAtrium(c: Ctx): InteriorHandle {
   b.color("#dcdcd8"); for (let x = -11; x <= 11.01; x += 2.2) b.box(R.flat, x - 0.05, yr - 0.6, -28, x + 0.05, yr, 0, "yxX"); for (let z = -28; z <= 0.01; z += 4) b.box(R.flat, -11, yr - 0.35, z - 0.05, 11, yr, z + 0.05, "yzZ");
   for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) R.daylight([-5.5 + i * 11, yr - 0.2, -4.6 - j * 9.3], [0, -1, 0], 11, 9.3, 0.55, false);
   signage(pl, A, { nameSide: "s", dirSide: "s" });
+  put(R, A, "n", -1.5, () => { const sc = R.b; sc.color("#1d1f21"); sc.box(R.flat, -3.3, 5.1, 0, 3.3, 8.9, 0.12, "xXyYZ"); sc.glow([0.5, 0.62, 0.8], [0.7, 0.85, 1.05]); sc.box(R.flat, -3.15, 5.25, 0.12, 3.15, 8.75, 0.125, "Z"); sc.glow(null); }); // large screen facing the old stone wall (spec)
   const F = frameFor(R, A);
   for (let z = -5; z > -24; z -= 2.6) F.put(-4.5, z, 3.4, 2.0, 0, () => { table(R, 3.0, 1.0, 0.75, "#c9a271"); for (const q of [-1, 0, 1]) { b.at(q, 0, -0.8, 0, () => chair(R, "#c9a271", t.seat)); b.at(q, 0, 0.8, Math.PI, () => chair(R, "#c9a271", t.seat)); } }, 0.4);
   for (const z of [-8, -16, -24]) F.put(2.6, z, 2.4, 0.9, Math.PI / 2, () => sofa(R, 2.2, "#39566b"), 0.5);
