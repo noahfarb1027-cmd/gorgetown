@@ -73,6 +73,7 @@ export class World implements Space {
   get look(): WorldLook { return this.env.look; }
 
   private pushLook(force = false) {
+    if (!this.ground || !this.buildings || !this.props) return;
     const L = this.env.look;
     const key = `${L.night.toFixed(2)}|${L.snow.toFixed(2)}|${L.wet}|${L.season}`;
     if (!force && key === this.lookKey) return;

@@ -263,6 +263,7 @@ export function stair(R: Room, w: number, rise: number, run: number, o: { color?
   if (o.closed !== false) { b.color(o.color ?? "#8a8378", 0.8); b.box(m, -w / 2, 0, -run - 0.001, w / 2, rise, -run, "z"); }
   const a = b.world(0, 0, sd * 0.5), c = b.world(0, rise, -run + sd * 0.5);
   R.space.ramp(a[0], a[2], a[1], c[0], c[2], c[1], w / 2);
+  { const p = b.world(-w / 2, rise, -run - 0.35), q2 = b.world(w / 2, rise, -run + sd); R.space.floor(p[0], p[2], q2[0], q2[2], p[1]); }
   const sides = o.sides ?? "lr";
   for (const s of sides) {
     const x = s === "l" ? -w / 2 : w / 2;
@@ -306,7 +307,8 @@ export function plaque(R: Room, lines: string | (string | [string, number])[], x
 export function rug(R: Room, x0: number, z0: number, x1: number, z1: number, color: Col, border?: Col, y = 0, mat = "weave") {
   const b = R.b, d = R.mat("decal"), m = mat === "weave" ? R.mat("weave") : d, e = 0.006;
   const occ = b.occ; b.occ = false;
-  if (border) { b.color(border); b.quad(d, [x0, y + e, z1], [x1, y + e, z1], [x1, y + e, z0], [x0, y + e, z0]); x0 += 0.18; x1 -= 0.18; z0 += 0.18; z1 -= 0.18; }
+  if (border) { b.color(border); const q = (a0: number, c0: number, a1: number, c1: number) => b.quad(d, [a0, y + e, c1], [a1, y + e, c1], [a1, y + e, c0], [a0, y + e, c0]);
+    q(x0, z0, x1, z0 + 0.18); q(x0, z1 - 0.18, x1, z1); q(x0, z0 + 0.18, x0 + 0.18, z1 - 0.18); q(x1 - 0.18, z0 + 0.18, x1, z1 - 0.18); x0 += 0.18; x1 -= 0.18; z0 += 0.18; z1 -= 0.18; }
   b.color(color); b.quad(m, [x0, y + e * 2, z1], [x1, y + e * 2, z1], [x1, y + e * 2, z0], [x0, y + e * 2, z0]); b.occ = occ;
 }
 /** Exposed ceiling beams across a rectangle (world axes). dir "x" = beams run along x. */

@@ -1,5 +1,5 @@
 /** Facade extraction, storey/bay layout, wall emission with real openings, doors. */
-import type { BuildingRecord, BuildingStyle, WindowSpec } from "../types";
+import type { BuildingRecord, BuildingStyle, RoofMesh, WindowSpec } from "../types";
 import type { MeshBuilder } from "./builder";
 import { angDiff, bearingOf, clamp, compassOf, lin, mulRGB, ringArea, sideBearing, type RGB } from "./util";
 import { archKindOf, glazing, outline, revealOf, spandrels, surround, type KitCtx, type Outline } from "./windows";
@@ -26,10 +26,12 @@ export interface Facade {
   keep: [number, number][];
   /** Interior angle type at the start/end corner: true when convex (outside corner). */
   cvx0: boolean; cvx1: boolean;
+  /** Interior facade extracted from vertical roof-mesh faces / courtyard wall. */
+  interior: boolean; hole: boolean;
 }
 
 export interface Ctx {
-  mb: MeshBuilder; rec: BuildingRecord; style: BuildingStyle; fac: Facade[]; kit: KitCtx;
+  mb: MeshBuilder; rec: BuildingRecord; style: BuildingStyle; fac: Facade[]; ifac: Facade[]; roofSkip: Uint8Array | null; kit: KitCtx;
   f0: number; rowY: number[]; n: number; fh: number;
   wallB: string; wallC: RGB; trimC: RGB; accentC: RGB; roofC: RGB; roofB: string;
   seed: number; lite: boolean; low: boolean; far: boolean;
@@ -65,73 +67,172 @@ export function strip(mb: MeshBuilder, bk: string, u0: number, u1: number, lo: n
   for (let i = 0; i < us.length - 1; i++) {
     const a = us[i], c = us[i + 1];
     if (c - a < 1e-5) continue;
-    const ha = evalPoly(hi, a), hc = evalPoly(hi, c), la = Math.min(evalPoly(lo, a), ha), lc = Math.min(evalPoly(lo, c), hc);
+    const ha = evalPoly(hi, a + 1e-4), hc = evalPoly(hi, c - 1e-4), la = Math.min(evalPoly(lo, a + 1e-4), ha), lc = Math.min(evalPoly(lo, c - 1e-4), hc);
     if (ha - la < 2e-3 && hc - lc < 2e-3) continue;
     mb.q(b, a, la, d, c, lc, d, c, hc, d, a, ha, d);
   }
 }
 
-export function buildFacades(rec: BuildingRecord, style: BuildingStyle): Facade[] {
-  let rim: number[][] = rec.rim && rec.rim.length >= 3 ? rec.rim : rec.ring.map((p) => [p[0], p[1], rec.eave ?? rec.base + rec.h]);
-  // drop duplicate points
-  rim = rim.filter((p, i) => { const q = rim[(i + rim.length - 1) % rim.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.02 || Math.abs(p[2] - q[2]) > 0.05 && false; });
-  let n = rim.length;
-  if (n < 3) return [];
-  let g: number[] = new Array(n).fill(NaN);
+interface Node { x: number; z: number; yIn: number; yOut: number; g: number }
+
+function ringFacades(rec: BuildingRecord, style: BuildingStyle, rimIn: number[][], ring: number[][] | null, grade: number[] | null, hole: boolean, out: Facade[], perim0: number): number {
+  // collapse vertical steps (same x,z, different y) into nodes
+  let nodes: Node[] = [];
+  for (const p of rimIn) {
+    const q = nodes[nodes.length - 1];
+    if (q && Math.hypot(p[0] - q.x, p[1] - q.z) < 0.03) q.yOut = p[2];
+    else nodes.push({ x: p[0], z: p[1], yIn: p[2], yOut: p[2], g: NaN });
+  }
+  if (nodes.length > 3) { const a = nodes[0], b = nodes[nodes.length - 1]; if (Math.hypot(a.x - b.x, a.z - b.z) < 0.03) { a.yIn = b.yIn; nodes.pop(); } }
+  const n = nodes.length;
+  if (n < 3) return perim0;
   let ptr = 0, matched = 0;
-  for (let k = 0; k < rec.ring.length; k++) {
-    for (let s = 0; s < n; s++) {
-      const i = (ptr + s) % n;
-      if (Math.abs(rim[i][0] - rec.ring[k][0]) < 0.03 && Math.abs(rim[i][1] - rec.ring[k][1]) < 0.03) { g[i] = rec.grade?.[k] ?? rec.base; ptr = i + 1; matched++; break; }
-    }
+  if (ring && grade) for (let k = 0; k < ring.length; k++) for (let s = 0; s < n; s++) {
+    const i = (ptr + s) % n;
+    if (Math.abs(nodes[i].x - ring[k][0]) < 0.04 && Math.abs(nodes[i].z - ring[k][1]) < 0.04) { nodes[i].g = grade[k] ?? rec.base; ptr = i + 1; matched++; break; }
   }
-  if (!matched) g.fill(rec.base);
-  else for (let i = 0; i < n; i++) if (Number.isNaN(g[i])) {
+  const gdef = hole ? Math.max(...(rec.grade?.length ? rec.grade : [rec.base])) : rec.base;
+  if (!matched) for (const q of nodes) q.g = gdef;
+  else for (let i = 0; i < n; i++) if (Number.isNaN(nodes[i].g)) {
     let a = i, da = 0, b = i, db = 0;
-    while (Number.isNaN(g[a])) { const p = (a + n - 1) % n; da += Math.hypot(rim[a][0] - rim[p][0], rim[a][1] - rim[p][1]); a = p; }
-    while (Number.isNaN(g[b])) { const p = (b + 1) % n; db += Math.hypot(rim[b][0] - rim[p][0], rim[b][1] - rim[p][1]); b = p; }
-    g[i] = g[a] + ((g[b] - g[a]) * da) / (da + db || 1);
+    while (Number.isNaN(nodes[a].g)) { const p = (a + n - 1) % n; da += Math.hypot(nodes[a].x - nodes[p].x, nodes[a].z - nodes[p].z); a = p; }
+    while (Number.isNaN(nodes[b].g)) { const p = (b + 1) % n; db += Math.hypot(nodes[b].x - nodes[p].x, nodes[b].z - nodes[p].z); b = p; }
+    nodes[i].g = nodes[a].g + ((nodes[b].g - nodes[a].g) * da) / (da + db || 1);
   }
-  if (ringArea(rim) > 0) { rim = rim.slice().reverse(); g = g.reverse(); }
-  const dir = (i: number): [number, number] => { const a = rim[i % n], b = rim[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+  // outer rings must be counter-clockwise seen from above (negative area in x,z); holes the opposite
+  const area = ringArea(nodes.map((q) => [q.x, q.z]));
+  if (hole ? area < 0 : area > 0) { nodes = nodes.reverse(); for (const q of nodes) { const t = q.yIn; q.yIn = q.yOut; q.yOut = t; } }
+  const dir = (i: number): [number, number] => { const a = nodes[i % n], b = nodes[(i + 1) % n], l = Math.hypot(b.x - a.x, b.z - a.z) || 1; return [(b.x - a.x) / l, (b.z - a.z) / l]; };
   const COS = Math.cos((11 * Math.PI) / 180);
   let start = 0;
   for (let i = 0; i < n; i++) { const p = dir((i + n - 1) % n), q = dir(i); if (p[0] * q[0] + p[1] * q[1] < COS) { start = i; break; } }
-  const out: Facade[] = [];
-  let i = start, guard = 0, perim = 0;
+  let i = start, guard = 0, perim = perim0;
   const wallC = lin(style.wall.color);
+  const first = out.length;
   while (guard++ < n + 2) {
     const d0 = dir(i);
     let e = i + 1;
     while (e - start < n) { const d = dir(e), p = dir(e - 1); if (d[0] * d0[0] + d[1] * d0[1] < COS || d[0] * p[0] + d[1] * p[1] < COS) break; e++; }
-    const a = rim[i % n], b = rim[e % n];
-    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const a = nodes[i % n], b = nodes[e % n];
+    const len = Math.hypot(b.x - a.x, b.z - a.z);
     if (len > 0.03) {
-      const tx = (b[0] - a[0]) / len, tz = (b[1] - a[1]) / len;
+      const tx = (b.x - a.x) / len, tz = (b.z - a.z) / len;
       const top: number[] = [], grd: number[] = [];
-      let lu = -1;
-      for (let j = i; j <= e; j++) { const p = rim[j % n]; let u = (p[0] - a[0]) * tx + (p[1] - a[1]) * tz; u = clamp(u, Math.max(0, lu), len); if (j === e) u = len; top.push(u, p[2]); grd.push(u, Math.min(g[j % n], p[2] - 0.5)); lu = u; }
+      let lu = 0;
+      for (let j = i; j <= e; j++) {
+        const q = nodes[j % n];
+        let u = j === i ? 0 : j === e ? len : clamp((q.x - a.x) * tx + (q.z - a.z) * tz, lu, len);
+        lu = u;
+        if (j > i) top.push(u, q.yIn);
+        if (j < e && (j === i || Math.abs(q.yOut - q.yIn) > 0.02)) top.push(u, q.yOut);
+        grd.push(u, Math.min(q.g, Math.min(q.yIn, q.yOut) - 0.3));
+      }
       const nx = -tz, nz = tx, bearing = bearingOf(nx, nz), side = compassOf(bearing);
       const ov = style.sides?.[side];
       const wall = ov?.wall ?? style.wall;
       const ys = top.filter((_, k) => k & 1), gs = grd.filter((_, k) => k & 1);
       out.push({
-        i: out.length, ax: a[0], az: a[1], tx, tz, nx, nz, len, top, grd, lo: grd.map((v, k) => (k & 1 ? v - 0.7 : v)),
+        i: out.length, ax: a.x, az: a.z, tx, tz, nx, nz, len, top, grd, lo: grd.map((v, k) => (k & 1 ? v - 0.7 : v)),
         minTop: Math.min(...ys), maxTop: Math.max(...ys), maxG: Math.max(...gs), minG: Math.min(...gs), bearing, side, u0: perim,
         s: 0, bays: [], blank: !!ov?.blank, wallB: "w:" + wall.material, wallC: ov?.wall ? lin(wall.color) : wallC, wallMat: wall.material,
-        win: { ...style.windows, ...(ov?.windows ?? {}) }, doors: [], keep: [], cvx0: true, cvx1: true,
+        win: { ...style.windows, ...(ov?.windows ?? {}) }, doors: [], keep: [], cvx0: true, cvx1: true, interior: false, hole,
       });
       perim += len;
     }
     if (e - start >= n) break;
     i = e;
   }
-  for (let k = 0; k < out.length; k++) {
-    const F = out[k], N = out[(k + 1) % out.length];
-    const cr = F.tx * N.tz - F.tz * N.tx; // > 0 turning left (CCW seen in x,z) …
-    // outward normal is (-tz, tx); a convex corner turns toward -normal
+  for (let k = first; k < out.length; k++) {
+    const F = out[k], N = out[k + 1 < out.length ? k + 1 : first];
     const convex = N.tx * F.nx + N.tz * F.nz < 0;
-    F.cvx1 = convex; N.cvx0 = convex; void cr;
+    F.cvx1 = convex; N.cvx0 = convex;
+  }
+  return perim;
+}
+
+export function buildFacades(rec: BuildingRecord, style: BuildingStyle): Facade[] {
+  const out: Facade[] = [];
+  const rim: number[][] = rec.rim && rec.rim.length >= 3 ? rec.rim : rec.ring.map((p) => [p[0], p[1], rec.eave ?? rec.base + rec.h]);
+  let perim = ringFacades(rec, style, rim, rec.ring, rec.grade, false, out, 0);
+  const holes = rec.holeRims ?? (rec.holes ?? []).map((h) => h.map((p) => [p[0], p[1], rec.eave ?? rec.base + rec.h]));
+  for (const h of holes) if (h.length >= 3) perim = ringFacades(rec, style, h, null, null, true, out, perim);
+  return out;
+}
+
+/**
+ * Vertical faces inside the roof mesh (a tower rising from a podium, clerestories, stepped blocks) become facades of
+ * their own so they get storeys and windows. Returns the triangles consumed (by index/3) in `skip`.
+ */
+export function interiorFacades(c: Ctx, roof: RoofMesh | null, skip: Uint8Array): Facade[] {
+  const out: Facade[] = [];
+  if (!roof) return out;
+  const P = roof.positions, I = roof.indices, style = c.style;
+  interface Cl { nx: number; nz: number; d: number; tris: number[] }
+  const cls = new Map<string, Cl>();
+  for (let t = 0; t < I.length; t += 3) {
+    const a = I[t] * 3, b = I[t + 1] * 3, d = I[t + 2] * 3;
+    let nx = (P[b + 1] - P[a + 1]) * (P[d + 2] - P[a + 2]) - (P[b + 2] - P[a + 2]) * (P[d + 1] - P[a + 1]);
+    const ny = (P[b + 2] - P[a + 2]) * (P[d] - P[a]) - (P[b] - P[a]) * (P[d + 2] - P[a + 2]);
+    let nz = (P[b] - P[a]) * (P[d + 1] - P[a + 1]) - (P[b + 1] - P[a + 1]) * (P[d] - P[a]);
+    const l = Math.hypot(nx, ny, nz), hl = Math.hypot(nx, nz);
+    if (l < 1e-9 || Math.abs(ny) / l > 0.12 || hl < 1e-9) continue;
+    nx /= hl; nz /= hl;
+    const off = P[a] * nx + P[a + 2] * nz;
+    const key = Math.round((Math.atan2(nx, nz) * 180) / Math.PI / 2) + ":" + Math.round(off / 0.25);
+    let cl = cls.get(key);
+    if (!cl) cls.set(key, (cl = { nx, nz, d: off, tris: [] }));
+    cl.tris.push(t);
+  }
+  const wallC = lin(style.wall.color);
+  for (const cl of cls.values()) {
+    if (cl.tris.length < 2) continue;
+    const tx = cl.nz, tz = -cl.nx;
+    const us: number[] = [];
+    const tri = cl.tris.map((t) => { const v = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3].map((k) => [P[k] * tx + P[k + 2] * tz, P[k + 1]]); for (const q of v) us.push(q[0]); return v; });
+    us.sort((a, b) => a - b);
+    const bp: number[] = [];
+    for (const u of us) if (!bp.length || u - bp[bp.length - 1] > 0.05) bp.push(u);
+    if (bp.length < 2 || bp[bp.length - 1] - bp[0] < 2.5) continue;
+    const ext = (u: number): [number, number] => {
+      let lo = 1e9, hi = -1e9;
+      for (const v of tri) for (let e = 0; e < 3; e++) {
+        const p = v[e], q = v[(e + 1) % 3];
+        if ((p[0] - u) * (q[0] - u) > 0 || Math.abs(q[0] - p[0]) < 1e-6) { if (Math.abs(p[0] - u) < 1e-6) { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); } continue; }
+        const y = p[1] + ((q[1] - p[1]) * (u - p[0])) / (q[0] - p[0]);
+        lo = Math.min(lo, y); hi = Math.max(hi, y);
+      }
+      return [lo, hi];
+    };
+    // intervals → runs
+    let run: { a: number; top: number[]; grd: number[]; maxH: number } | null = null;
+    const flush = (end: number) => {
+      if (!run) return;
+      const len = end - run.a;
+      if (len >= 2.5 && run.maxH >= 2.6) {
+        const ax = cl.nx * cl.d + tx * run.a, az = cl.nz * cl.d + tz * run.a;
+        const bearing = bearingOf(cl.nx, cl.nz), side = compassOf(bearing), ov = style.sides?.[side], wall = ov?.wall ?? style.wall;
+        const ys = run.top.filter((_, k) => k & 1), gs = run.grd.filter((_, k) => k & 1);
+        out.push({
+          i: -1, ax, az, tx, tz, nx: cl.nx, nz: cl.nz, len, top: run.top, grd: run.grd, lo: run.grd.map((v, k) => (k & 1 ? v - 0.02 : v)),
+          minTop: Math.min(...ys), maxTop: Math.max(...ys), maxG: Math.max(...gs), minG: Math.min(...gs), bearing, side, u0: run.a,
+          s: 0, bays: [], blank: !!ov?.blank, wallB: "w:" + wall.material, wallC: ov?.wall ? lin(wall.color) : wallC, wallMat: wall.material,
+          win: { ...style.windows, ...(ov?.windows ?? {}) }, doors: [], keep: [], cvx0: true, cvx1: true, interior: true, hole: false,
+        });
+        const a0 = run.a;
+        cl.tris.forEach((t, k) => { const v = tri[k], cu = (v[0][0] + v[1][0] + v[2][0]) / 3; if (cu > a0 && cu < end) skip[t / 3] = 1; });
+      }
+      run = null;
+    };
+    for (let k = 0; k < bp.length - 1; k++) {
+      const a = bp[k], b = bp[k + 1];
+      const [la, ha] = ext(a + 1e-3), [lb, hb] = ext(b - 1e-3);
+      if (ha - la < 0.3 && hb - lb < 0.3 || ha < la || hb < lb) { flush(a); continue; }
+      if (!run) run = { a, top: [], grd: [], maxH: 0 };
+      const r: { a: number; top: number[]; grd: number[]; maxH: number } = run;
+      r.top.push(a - r.a, ha, b - r.a, hb); r.grd.push(a - r.a, la, b - r.a, lb);
+      r.maxH = Math.max(r.maxH, ha - la, hb - lb);
+    }
+    flush(bp[bp.length - 1]);
   }
   return out;
 }
@@ -160,9 +261,14 @@ export function layout(c: Ctx) {
   }
   if (n === 0) c.rowY = [c.f0];
   c.n = n; c.fh = fh;
-  for (const F of c.fac) {
+  for (const F of c.fac) layoutFacade(c, F);
+}
+
+export function layoutFacade(c: Ctx, F: Facade) {
+  const n = c.n;
+  {
     const w = F.win;
-    if (F.blank || w.type === "none" || n === 0) continue;
+    if (F.blank || w.type === "none" || n === 0) return;
     const g = Math.max(1, w.group ?? 1);
     const gw = w.type === "mullioned_group" ? g * w.w + (g - 1) * 0.13 : g * w.w + (g - 1) * 0.22;
     const s = Math.max(w.spacing, gw + 0.4, 0.8);
@@ -170,7 +276,7 @@ export function layout(c: Ctx) {
     const avail = F.len - 2 * margin + (s - gw);
     let nb = Math.floor(avail / s + 0.08);
     if (nb < 1 && F.len >= gw + 0.9) nb = 1;
-    if (nb < 1) continue;
+    if (nb < 1) return;
     // stretch the rhythm slightly so bays fill the wall evenly (never more than 18 %)
     const fit = clamp((F.len - 2 * margin + (s - gw)) / (nb * s), 1, 1.18);
     F.s = nb === 1 ? Math.min(s, F.len) : s * fit;
@@ -266,7 +372,7 @@ function emitPanel(c: Ctx, F: Facade, uA: number, uB: number, bays: number[], k0
     if (y > colTop - 0.05 || c.n === 0) { strip(mb, F.wallB, uA, uB, F.lo, F.top); return; }
     strip(mb, F.wallB, uA, uB, F.lo, y);
   }
-  for (let k = k0; k < c.n + 6; k++) {
+  for (let k = k0; k < c.n + 40; k++) {
     const yb = rowBot(c, k);
     if (yb + 1.9 > colTop) break;
     let yt = rowBot(c, k + 1);
@@ -288,7 +394,7 @@ export function planDoors(c: Ctx, entrances?: { x: number; z: number; main?: boo
   const { style } = c;
   const et = style.entrance?.type ?? "double_door";
   let list = (entrances ?? []).slice(0, 14);
-  const fs = c.fac.filter((F) => F.len > 2.2 && F.minTop - F.maxG > 2.6);
+  const fs = c.fac.filter((F) => !F.hole && F.len > 2.2 && F.minTop - F.maxG > 2.6);
   if (!fs.length) return;
   if (!list.length) {
     const want = style.entrance?.side !== undefined ? sideBearing(style.entrance.side) : null;
@@ -465,21 +571,24 @@ function emitDoor(c: Ctx, F: Facade, D: DoorPlan) {
 /** All walls with openings and doors. */
 export function emitWalls(c: Ctx) {
   const { mb } = c;
-  for (const F of c.fac) {
+  for (const F of [...c.fac, ...c.ifac]) {
     mb.frame(F.ax, 0, F.az, F.tx, F.tz);
     mb.uvU = F.u0; mb.uvV = 0;
     mb.aoGrade = (u) => evalPoly(F.grd, u);
     mb.aoTop = (u) => evalPoly(F.top, u);
-    const kb = F.len > 3 && c.n > 0 ? clamp(Math.floor((c.f0 - F.maxG + 0.25) / c.fh), 0, 3) : 0;
+    let k0 = -3;
+    while (k0 < 200 && rowBot(c, k0) < F.maxG - 0.25) k0++;
+    if (!F.interior && F.len <= 3) k0 = Math.max(k0, 0);
+    if (c.n === 0) k0 = 0;
     const ds = F.doors.slice().sort((a, b) => a.u - b.u);
     let u = 0;
     for (const D of ds) {
-      emitPanel(c, F, u, D.a, F.bays.filter((q) => q > u && q < D.a), -kb);
+      emitPanel(c, F, u, D.a, F.bays.filter((q) => q > u && q < D.a), k0);
       mb.frame(F.ax, 0, F.az, F.tx, F.tz); mb.uvU = F.u0;
       emitDoor(c, F, D);
       u = D.b;
     }
-    emitPanel(c, F, u, F.len, F.bays.filter((q) => q > u && q < F.len), -kb);
+    emitPanel(c, F, u, F.len, F.bays.filter((q) => q > u && q < F.len), k0);
   }
   mb.noAO();
 }

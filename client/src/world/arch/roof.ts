@@ -52,7 +52,9 @@ export function emitRoof(c: Ctx, roof: RoofMesh | null) {
   }
   const P = roof.positions, I = roof.indices;
   const wallC = c.wallC, roofC = c.roofC;
+  const skip = c.roofSkip;
   for (let t = 0; t < I.length; t += 3) {
+    if (skip && skip[t / 3]) continue;
     let a = I[t] * 3, b = I[t + 1] * 3;
     const d = I[t + 2] * 3;
     let nx = (P[b + 1] - P[a + 1]) * (P[d + 2] - P[a + 2]) - (P[b + 2] - P[a + 2]) * (P[d + 1] - P[a + 1]);
@@ -109,7 +111,7 @@ export function emitEdges(c: Ctx) {
   if (style.features?.some((f) => f.type === "crenellation")) edge = "crenellated";
   const T = "trim";
   mb.noAO();
-  for (const F of c.fac) {
+  for (const F of [...c.fac, ...c.ifac]) {
     if (F.len < 0.5) continue;
     mb.frame(F.ax, 0, F.az, F.tx, F.tz);
     mb.uvU = F.u0;

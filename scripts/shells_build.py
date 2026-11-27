@@ -46,6 +46,8 @@ import shells_lib as L  # noqa: E402
 GRID = 0.01  # xz precision of all output geometry (m)
 TOL = 0.15  # plane inlier distance (m)
 COSANG = math.cos(math.radians(32))
+CR_DZ, CR_DIST, CR_PASS, FLAT_MERGE = 1.5, 1.25, 2, 0.6
+AMIN_DIV, AMIN_LO, AMIN_HI = 100.0, 4.0, 10.0
 RESULTS = os.path.join(L.SH, "results.pkl")
 WORDS = {"one": 1, "single": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
          "nine": 9, "ten": 10, "eleven": 11, "twelve": 12}
@@ -403,7 +405,7 @@ def classify_edges(fr, planes, A, B, n0, n1):
     x, n = fr.loc(mu, mv)
     dz = (PA[:, 0] - PB[:, 0]) * x + (PA[:, 1] - PB[:, 1]) * n + (PA[:, 2] - PB[:, 2])
     g = np.hypot(PA[:, 0] - PB[:, 0], PA[:, 1] - PB[:, 1])
-    crease = (g > 0.1) & (np.abs(dz) < 0.45) & (np.abs(dz) < 1.5 * g)
+    crease = (g > 0.1) & (np.abs(dz) < CR_DZ) & (np.abs(dz) < CR_DIST * g)
     return crease, x, n
 
 
@@ -417,8 +419,10 @@ def roof_partition(poly, fr, lab, planes, inside):
     ptype = {}
     cxl, cnl = fr.centres()
     # ── crease refinement on the raster
-    A, B, n0, n1, ca, cb = grid_edges(lab)
-    if len(A):
+    for _pass in range(CR_PASS):
+        A, B, n0, n1, ca, cb = grid_edges(lab)
+        if not len(A):
+            break
         crease, _, _ = classify_edges(fr, planes, A, B, n0, n1)
         lo, hi = np.minimum(A, B), np.maximum(A, B)
         key = lo.astype(np.int64) * K + hi
@@ -748,7 +752,7 @@ def planar_roof(poly, P, amin_scale=1.0):
     Pl = P - np.array([fr.cx, fr.cy, 0.0])
     uv = fr.to_uv(P[:, 0], P[:, 1])
     dens = len(P) / area
-    amin = float(np.clip(area / 200.0, 2.5, 8.0)) * amin_scale
+    amin = float(np.clip(area / AMIN_DIV, AMIN_LO, AMIN_HI)) * amin_scale
     lab, planes = segment(Pl, uv, amin, dens)
     if not planes:
         raise RuntimeError("no planes")
@@ -823,7 +827,7 @@ def planar_roof(poly, P, amin_scale=1.0):
             if a in pseudo or b in pseudo:
                 continue
             flat2 = pa[a, 0] == 0 and pa[a, 1] == 0 and pa[b, 0] == 0 and pa[b, 1] == 0
-            if (flat2 and abs(pa[a, 2] - pa[b, 2]) < 0.35) or (g[mm][0] < 0.09 and np.median(dz[mm]) < 0.22):
+            if (flat2 and abs(pa[a, 2] - pa[b, 2]) < FLAT_MERGE) or (g[mm][0] < 0.09 and np.median(dz[mm]) < 0.22):
                 par[find(a)] = find(b)
     roots = sorted({find(i) for i in range(K)})
     if len(roots) < K:

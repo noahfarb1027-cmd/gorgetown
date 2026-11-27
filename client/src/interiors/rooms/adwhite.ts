@@ -45,7 +45,7 @@ export function adWhite(c: Ctx): InteriorHandle {
   b.at(SX, TH, st2.z0, 0, () => stair(R, SW, TH, st2.run, { color: iron, rail: brass, sides: "r", closed: false }));
   // bookcases on every tier along both side walls and the end wall
   for (const s of "we") tiers.forEach((y, ti) => bays.forEach((zb, i) => {
-    if (s === "w" && ((ti === 0 && i <= 1) || (ti === 1 && i <= 2) || (ti === 2 && i >= 1 && i <= 2))) return;
+    if (s === "w" && ((ti === 0 && i <= 1) || (ti === 1 && i <= 2) || (ti === 2 && i >= 1 && i <= 3))) return;
     const R1 = { ...S, y };
     if (i % 2 === 0) put(R, R1, s, zb, () => bookcase(R, 3.5, 2.55, 0.32, oak));
     else for (const d of [-1.15, 1.15]) put(R, R1, s, zb + d, () => bookcase(R, 1.2, 2.55, 0.32, oak));

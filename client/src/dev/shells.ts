@@ -36,6 +36,30 @@ type Target = { x: number; z: number; y: number; r: number; label: string };
     fetch("/campus/shells.idx.bin").then((r) => r.arrayBuffer()),
   ]);
   const POS = new Float32Array(posBuf), IDX = new Uint32Array(idxBuf);
+  const tm = await fetch("/campus/terrain.json").then((r) => r.json());
+  const TH = new Float32Array(await fetch("/campus/terrain.bin").then((r) => r.arrayBuffer()));
+  const terrainPatch = (cx: number, cz: number, half: number) => {
+    const c0 = Math.max(0, Math.floor((cx - half - tm.minX) / tm.cellSize)), c1 = Math.min(tm.cols - 1, Math.ceil((cx + half - tm.minX) / tm.cellSize));
+    const r0 = Math.max(0, Math.floor((cz - half - tm.minZ) / tm.cellSize)), r1 = Math.min(tm.rows - 1, Math.ceil((cz + half - tm.minZ) / tm.cellSize));
+    const nc = c1 - c0 + 1, nr = r1 - r0 + 1;
+    if (nc < 2 || nr < 2) return;
+    const pos = new Float32Array(nc * nr * 3), idx: number[] = [];
+    for (let r = 0; r < nr; r++) for (let c = 0; c < nc; c++) {
+      const o = (r * nc + c) * 3;
+      pos[o] = tm.minX + (c0 + c) * tm.cellSize; pos[o + 1] = TH[(r0 + r) * tm.cols + c0 + c]; pos[o + 2] = tm.minZ + (r0 + r) * tm.cellSize;
+    }
+    for (let r = 0; r < nr - 1; r++) for (let c = 0; c < nc - 1; c++) {
+      const a = r * nc + c, b2 = a + 1, d = a + nc, e = d + 1;
+      idx.push(a, d, b2, b2, d, e);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0x8f957f }));
+    m.receiveShadow = true;
+    scene.add(m);
+  };
   const B = file.buildings;
   const targets: Target[] = [];
   const centre = (b: BuildingRecord) => {
@@ -53,6 +77,8 @@ type Target = { x: number; z: number; y: number; r: number; label: string };
   }
   if (!targets.length) targets.push({ x: num("x", 30), z: num("z", -330), y: num("y", 0), r: num("dist", 150) / 2.4, label: "" });
   const range = q.has("dist") ? num("dist", 150) * 1.5 : 0;
+  for (const t of targets) terrainPatch(t.x, t.z, Math.max(range, t.r * 3.2) + 60);
+  ground.visible = false;
   const near = (b: BuildingRecord) => targets.some((t) => { const c = centre(b); return Math.hypot(c.x - t.x, c.z - t.z) < Math.max(range, t.r * 3.2) + c.r; });
 
   // merged geometry: roofs (vertex colours), walls
@@ -70,6 +96,7 @@ type Target = { x: number; z: number; y: number; r: number; label: string };
     }
     if (!showWalls) continue;
     const bottom = b.kind === "bridge" ? (b.deck ?? b.base) - 1.2 : b.base - 0.5;
+    if (b.kind === "underground") continue;
     const wall = (rim: [number, number, number][]) => {
       for (let i = 0; i < rim.length; i++) {
         const a = rim[i], c = rim[(i + 1) % rim.length];

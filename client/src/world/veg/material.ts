@@ -234,8 +234,10 @@ function patchTree(shader: { vertexShader: string; fragmentShader: string; unifo
     .replace("#include <normal_fragment_begin>", /* glsl */ `#include <normal_fragment_begin>
       if (vMisc.x > 0.5) {
         // sprays keep their volumetric shading normal on both faces, nudged toward the sun (wrap lighting)
-        vec3 sv = normalize((viewMatrix * vec4(uSunDir, 0.0)).xyz);
-        normal = normalize(normalize(vNormal) + sv * 0.25);
+        vec3 sv = (viewMatrix * vec4(uSunDir, 0.0)).xyz;
+        float svl = length(sv);
+        normal = normalize(vNormal);
+        if (svl > 1e-4) normal = normalize(normal + sv * (0.25 / svl));
       }`)
     .replace("#include <opaque_fragment>", /* glsl */ `
       #ifndef VEG_BAKE
