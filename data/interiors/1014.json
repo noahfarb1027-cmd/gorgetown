@@ -1,0 +1,91 @@
+{
+  "fac": "1014",
+  "name": "Weill Hall",
+  "sources": [
+    {
+      "url": "https://news.cornell.edu/node/274379",
+      "what": "'Clean, white, open spaces and lots of light': stark whiteness, flowing light, atrium with a wall of windows"
+    },
+    {
+      "url": "https://facilities.research.cornell.edu/weill-hall-facilities-services/about-weill-hall",
+      "what": "Gallery-like central lounge on every floor opening onto a dramatic 4-storey atrium; large sky window floods atrium with light and projects shadows on walls"
+    },
+    {
+      "url": "https://meierpartners.com/project/weill-hall-cornell-university",
+      "what": "Architect project page"
+    }
+  ],
+  "entry": {
+    "description": "Into an all-white four-storey atrium topped by a large sky window; each floor's gallery-like lounge looks over the void, and a window wall brings in daylight.",
+    "type": "atrium",
+    "floor": "not documented (light stone/terrazzo typical of Meier; unverified)",
+    "walls": "bright white",
+    "ceiling": "large sky window at ~18 m",
+    "lighting": "daylight through sky window and window wall, crisp shadows on white walls",
+    "signature_features": [
+      "stark whiteness",
+      "sky-window shadows",
+      "stacked lounge balconies"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Weill Hall atrium",
+      "kind": "atrium",
+      "size_m": [
+        20,
+        12,
+        18
+      ],
+      "walls": "white with railings of each floor's lounge",
+      "ceiling": "sky window",
+      "furniture": [
+        "lounge seating on each floor"
+      ],
+      "signature_features": [
+        "4-storey void",
+        "window wall"
+      ],
+      "colors": [
+        "#ffffff",
+        "#f2f2f0",
+        "#c9ccce",
+        "#9aa0a4"
+      ],
+      "floor": "not documented",
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Central floor lounges",
+      "kind": "lounge",
+      "size_m": [
+        12,
+        8,
+        4
+      ],
+      "walls": "white",
+      "furniture": [
+        "modern lounge chairs",
+        "tables"
+      ],
+      "signature_features": [
+        "gallery-like, opens onto atrium"
+      ],
+      "colors": [
+        "#ffffff"
+      ],
+      "floor": "not documented",
+      "ceiling": "not documented",
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#ffffff",
+    "#f2f2f0",
+    "#c9ccce",
+    "#9aa0a4"
+  ],
+  "era_style": "2008 white modernist (Richard Meier & Partners)",
+  "confidence": "high",
+  "photo_seen": false
+}

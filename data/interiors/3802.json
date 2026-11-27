@@ -1,0 +1,120 @@
+{
+  "fac": "3802",
+  "name": "Milstein Hall",
+  "sources": [
+    {
+      "url": "https://www.architecturalrecord.com/articles/7397-milstein-hall-cornell-university",
+      "what": "Poured-concrete dome inside the steel box enclosing a two-storey crit room; auditorium seats on the dome's western slope; column crutch supports dome corner"
+    },
+    {
+      "url": "https://www.dezeen.com/?p=170603",
+      "what": "Upper 'plate' ~25,000 sq ft open studio, no interior walls, lit by glazing and 41 skylights"
+    },
+    {
+      "url": "https://www.news.cornell.edu/stories/2011/10/auditorium-completes-milstein-koolhaas-visit",
+      "what": "Auditorium: seven rows of movable seats on the floor and 10 rows of fixed tiered seats on 'the bump'"
+    },
+    {
+      "url": "https://domusweb.it/en/architecture/2011/11/04/milstein-hall-oma-reloaded.html",
+      "what": "Concrete bridge spanning >20 m across dome interior; views down into crit space"
+    }
+  ],
+  "entry": {
+    "description": "Enter at ground level beneath the cantilevered steel box into the 'dome' zone: a sculpted concrete hump rises from the floor carrying the auditorium's tiered seats, with the circular crit room beneath and the open studio plate above.",
+    "type": "atrium",
+    "floor": "polished concrete (rising into the dome 'bump')",
+    "walls": "floor-to-ceiling glass",
+    "ceiling": "underside of the studio plate (~4.5 m estimate)",
+    "lighting": "daylight through full glazing",
+    "signature_features": [
+      "concrete dome/hump as landscape",
+      "tilted column crutch",
+      "glass walls"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Upper plate studio",
+      "kind": "studio",
+      "size_m": [
+        80,
+        30,
+        4
+      ],
+      "floor": "not documented",
+      "walls": "continuous glazing, no interior walls",
+      "ceiling": "flat with 41 round skylights",
+      "furniture": [
+        "~20 studios of desks",
+        "model tables",
+        "pin-up boards"
+      ],
+      "signature_features": [
+        "25,000 sq ft column-sparse open floor",
+        "41 circular skylights"
+      ],
+      "colors": [
+        "#f0f0ee",
+        "#9a9a9a",
+        "#d6d0c4"
+      ],
+      "notes": "Plan dims approximate 25,000 sq ft (~2,300 m²)."
+    },
+    {
+      "name": "Crit room (under the dome)",
+      "kind": "studio",
+      "size_m": [
+        24,
+        24,
+        7
+      ],
+      "floor": "concrete",
+      "walls": "curved concrete dome shell",
+      "ceiling": "poured-concrete dome; viewable from the middle floor",
+      "furniture": [
+        "pin-up walls",
+        "movable seating for reviews"
+      ],
+      "signature_features": [
+        "~5,000 sq ft circular two-storey review space",
+        "concrete bridge >20 m span"
+      ],
+      "colors": [
+        "#b5b1a8"
+      ],
+      "notes": "Dims match 5,000 sq ft."
+    },
+    {
+      "name": "Milstein auditorium (on 'the bump')",
+      "kind": "auditorium",
+      "size_m": [
+        20,
+        20,
+        7
+      ],
+      "floor": "concrete dome slope",
+      "walls": "glass",
+      "ceiling": "underside of studio plate",
+      "furniture": [
+        "10 rows of fixed tiered seats on the dome slope",
+        "7 rows of movable seats on the flat floor"
+      ],
+      "signature_features": [
+        "seating built on the dome's western slope"
+      ],
+      "colors": [
+        "#b5b1a8"
+      ],
+      "capacity": 253,
+      "notes": "Capacity reported 253 (some sources 275 incl. balcony). Seat colour not documented."
+    }
+  ],
+  "palette": [
+    "#f0f0ee",
+    "#b5b1a8",
+    "#9a9a9a"
+  ],
+  "era_style": "2011 contemporary (OMA / Rem Koolhaas)",
+  "confidence": "high",
+  "photo_seen": false
+}

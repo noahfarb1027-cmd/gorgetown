@@ -1,0 +1,68 @@
+{
+  "fac": "2613",
+  "name": "Lynah Rink",
+  "sources": [
+    {
+      "url": "https://alumni.cornell.edu/cornellians/lynah-rink-facts",
+      "what": "Capacity 4,267 after expansion adding ~450 seats, new locker rooms, offices, lounges"
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Lynah_Rink",
+      "what": "Quonset-shaped structure clad in multi-coloured brick"
+    },
+    {
+      "url": "https://stadiumjourney.com/stadiums/james-lynah-rink-s1907",
+      "what": "~14 rows of seating in a squared-off horseshoe; mostly wooden bleachers with a few padded/individual chair areas; low roof held by wooden boards and wires"
+    },
+    {
+      "url": "data/raw/facilities/2613.json",
+      "what": "Stairway on west side; white concrete-block connector to Bartels"
+    }
+  ],
+  "entry": {
+    "description": "Concourse entrance opening straight onto the bowl: an intimate, low-roofed arena with steep wooden bleachers wrapping the ice.",
+    "type": "direct to room",
+    "signature_features": [
+      "low arched roof close above the stands"
+    ],
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented"
+  },
+  "rooms": [
+    {
+      "name": "Lynah Rink arena",
+      "kind": "rink",
+      "size_m": [
+        75,
+        45,
+        12
+      ],
+      "floor": "ice sheet (dimensions not documented)",
+      "walls": "boards and glass around ice",
+      "ceiling": "low curved Quonset roof of wooden boards with wire bracing",
+      "furniture": [
+        "~14 rows of wooden bleachers in a squared-off horseshoe",
+        "some padded chair sections",
+        "scoreboard"
+      ],
+      "signature_features": [
+        "4,267 capacity",
+        "steep close-to-ice stands",
+        "Quonset arch roof"
+      ],
+      "colors": [
+        "#b31b1b",
+        "#ffffff",
+        "#8b6b46"
+      ],
+      "capacity": 4267,
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "1957 Quonset-shaped arena (Von Storch, Evans & Burkavage)",
+  "confidence": "medium",
+  "photo_seen": false
+}

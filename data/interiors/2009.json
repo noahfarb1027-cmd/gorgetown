@@ -1,0 +1,37 @@
+{
+  "fac": "2009",
+  "name": "Barnes Hall",
+  "sources": [
+    {"url": "https://en.wikipedia.org/wiki/Barnes_Hall", "what": "Top floor is a large recital room with a cathedral ceiling supported by hammer beams; lower floors public spaces and meeting rooms"},
+    {"url": "https://music.cornell.edu/performance-spaces", "what": "Barnes auditorium seats about 280; 18th-century-style German chamber organ on stage; two concert grand pianos; fortepianos/harpsichord in green room"},
+    {"url": "https://www.dreamstime.com/square-foot-romanesque-building-l-shaped-building-utilizes-matching-red-bricks-as-chapel-features-tower-containing-image116039578", "what": "21,000 sq ft Romanesque L-shaped red brick building"}
+  ],
+  "entry": {
+    "description": "Ground-floor entrance into office and meeting-room floors (Career Services); stairs climb to the top-floor auditorium.",
+    "type": "vestibule",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": ["stair up to the hammer-beam hall"]
+  },
+  "rooms": [
+    {
+      "name": "Barnes Hall Auditorium",
+      "kind": "auditorium",
+      "size_m": [18, 24, 11],
+      "floor": "flat floor with rows of seating facing a stage (wood, not documented)",
+      "walls": "not documented (stained glass windows per university facility record)",
+      "ceiling": "cathedral (open, steep-pitched) ceiling carried on timber hammer-beam trusses",
+      "furniture": ["~280 audience seats", "18th-century-style German chamber organ on stage", "two concert grand pianos"],
+      "signature_features": ["exposed timber hammer beams", "chamber pipe organ on stage"],
+      "colors": ["#6b4226", "#a0522d", "#e8dcc4"],
+      "capacity": 280,
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": ["#6b4226", "#a0522d", "#e8dcc4", "#8b2e1f"],
+  "era_style": "1887 Richardsonian Romanesque (W. H. Miller)",
+  "confidence": "medium",
+  "photo_seen": false
+}

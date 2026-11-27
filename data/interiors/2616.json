@@ -1,0 +1,113 @@
+{
+  "fac": "2616",
+  "name": "Helen Newman Hall",
+  "sources": [
+    {
+      "url": "https://scl.cornell.edu/recreation/facility/helen-newman-hall",
+      "what": "Pool, two full-size courts (basketball/volleyball/badminton), classroom, dance studio, 16-lane bowling center; overlooks Beebe Lake; built 1963 for women's PE"
+    },
+    {
+      "url": "https://theuniversityfaculty.cornell.edu/files/2022/03/Revised_Natatorium_Resolution_Mar22.pdf",
+      "what": "Pool lacks diving boards and starting blocks; lanes narrow and shallow"
+    },
+    {
+      "url": "https://cornellbigred.com/sports/2007/7/30/Facilities.aspx",
+      "what": "Bowling centre: 16 lanes, pro shop, food and beverages, arcade games, Rock-n-Bowl"
+    }
+  ],
+  "entry": {
+    "description": "Lobby/front desk leading to the gym, pool and downstairs bowling center.",
+    "type": "lobby",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Helen Newman Lanes (bowling center)",
+      "kind": "gym",
+      "size_m": [
+        30,
+        28,
+        3.5
+      ],
+      "floor": "wood lanes",
+      "furniture": [
+        "16 bowling lanes with ball returns",
+        "pro shop counter",
+        "snack bar",
+        "arcade games"
+      ],
+      "signature_features": [
+        "16 lanes",
+        "Rock-n-Bowl lighting nights"
+      ],
+      "colors": [
+        "#c8a06a",
+        "#1a1a2e"
+      ],
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Helen Newman pool",
+      "kind": "pool",
+      "size_m": [
+        25,
+        15,
+        6
+      ],
+      "furniture": [
+        "narrow shallow lap lanes",
+        "no diving boards or starting blocks"
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Gymnasium",
+      "kind": "gym",
+      "size_m": [
+        36,
+        30,
+        8
+      ],
+      "floor": "wood court",
+      "furniture": [
+        "two full basketball/volleyball/badminton courts"
+      ],
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Dance studio",
+      "kind": "studio",
+      "size_m": [
+        15,
+        10,
+        4
+      ],
+      "walls": "mirrors (typical)",
+      "floor": "not documented",
+      "ceiling": "not documented",
+      "furniture": [],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "1963 modernist recreation hall overlooking Beebe Lake",
+  "confidence": "medium",
+  "photo_seen": false
+}

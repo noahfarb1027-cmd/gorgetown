@@ -1,0 +1,52 @@
+{
+  "fac": "2087",
+  "name": "Uris Hall",
+  "sources": [
+    {
+      "url": "https://ithacating.com/2014/09/16/a-building-cornell-regrets/",
+      "what": "Completed 1972; Cor-Ten exterior steel corroded"
+    },
+    {
+      "url": "data/raw/facilities/2087.json",
+      "what": "Cor-Ten box on eight granite-faced pylons cantilevered over a glass-skinned, thin-mullioned ground floor"
+    }
+  ],
+  "entry": {
+    "description": "Glass-walled, thin-mullioned ground-floor lobby beneath the cantilevered Cor-Ten box (granite-faced pylons visible).",
+    "type": "lobby",
+    "walls": "floor-to-ceiling glass with thin mullions; granite-faced pylons",
+    "signature_features": [
+      "glass ground floor under rusty steel box"
+    ],
+    "floor": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented"
+  },
+  "rooms": [
+    {
+      "name": "Uris large lecture hall",
+      "kind": "lecture hall",
+      "size_m": [
+        22,
+        20,
+        7
+      ],
+      "floor": "raked",
+      "furniture": [
+        "fixed tiered seats"
+      ],
+      "notes": "No interior description or seat count found.",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "signature_features": [],
+      "colors": []
+    }
+  ],
+  "palette": [
+    "#7a3e1d",
+    "#9a9a96"
+  ],
+  "era_style": "1973 weathering-steel modernist (Gordon Bunshaft / SOM)",
+  "confidence": "low",
+  "photo_seen": false
+}

@@ -1,0 +1,72 @@
+{
+  "fac": "2051",
+  "name": "Frank H. T. Rhodes Hall",
+  "sources": [
+    {
+      "url": "https://www.graphics.cornell.edu/resources/images-animation/computer-graphics-images/rhodes-hall-stair-tower-gallery",
+      "what": "1989 ray-traced rendering of the Rhodes Hall stair tower gallery (soft shadows), modelled from blueprints"
+    },
+    {
+      "url": "https://www.aiany.org/architecture/featured-projects/view/cornell-university-rhodes-hall/",
+      "what": "Two renovated floors for Engineering"
+    },
+    {
+      "url": "data/raw/facilities/2051.json",
+      "what": "Eight storeys on a narrow triangular site; cylindrical glass stair towers on either end; four large round cutouts at the top of the south facade"
+    }
+  ],
+  "entry": {
+    "description": "Narrow eight-storey building; cylindrical glass stair towers at each end act as the vertical circulation and 'stair tower gallery'.",
+    "type": "lobby",
+    "signature_features": [
+      "cylindrical glass stair towers"
+    ],
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented"
+  },
+  "rooms": [
+    {
+      "name": "Stair tower gallery",
+      "kind": "atrium",
+      "size_m": [
+        8,
+        8,
+        30
+      ],
+      "walls": "curved glass",
+      "furniture": [
+        "stairs"
+      ],
+      "signature_features": [
+        "cylindrical glass drum with stairs",
+        "views over Cascadilla Gorge"
+      ],
+      "floor": "not documented",
+      "ceiling": "not documented",
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Office/research corridors",
+      "kind": "office corridor",
+      "size_m": [
+        70,
+        3,
+        3
+      ],
+      "walls": "small rectangular windows in rows (south)",
+      "floor": "not documented",
+      "ceiling": "not documented",
+      "furniture": [],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "1990 late-modern (Gwathmey Siegel & Associates)",
+  "confidence": "low",
+  "photo_seen": false
+}

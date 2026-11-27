@@ -1,0 +1,21 @@
+{
+  "fac": "1062",
+  "name": "Riley-Robb Hall",
+  "sources": [
+    {"url": "data/raw/facilities/1062.json", "what": "Facility record (findfacilities): entrance hall covered in grey veined marble; walls with fluted pilasters lacking bases and capitals; dark terrazzo floor edged in dark marble; coffered white plaster ceiling; original rectangular brass ceiling fixtures; dark-veined marble entrance frame; silvery aluminium doors"}
+  ],
+  "entry": {
+    "description": "Through silvery aluminium doors framed in dark-veined marble into a formal mid-century entrance hall lined in grey veined marble.",
+    "type": "lobby",
+    "floor": "dark terrazzo edged at the walls with dark marble",
+    "walls": "grey veined marble articulated by fluted pilasters without bases or capitals",
+    "ceiling": "white coffered plaster, ~4 m (estimate)",
+    "lighting": "original rectangular brass ceiling fixtures",
+    "signature_features": ["fluted marble pilasters", "coffered white ceiling", "brass light boxes"]
+  },
+  "rooms": [],
+  "palette": ["#8e8e8c", "#2e2e2e", "#f2f0ea", "#b08d57"],
+  "era_style": "1956 mid-century stripped classical (Coffin & Coffin)",
+  "confidence": "medium",
+  "photo_seen": false
+}

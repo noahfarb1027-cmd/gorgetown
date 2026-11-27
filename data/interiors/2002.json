@@ -1,0 +1,36 @@
+{
+  "fac": "2002",
+  "name": "White Hall",
+  "sources": [
+    {"url": "https://news.cornell.edu/stories/2003/09/white-halls-12-million-restoration-dedication-ceremony-sept-12", "what": "$12M restoration completed Jan 2003: spacious central atrium as architectural centerpiece; new steel and concrete support system with new wood floor joists; 65+ offices, classrooms, seminar spaces and 'handsomely appointed lounges'; Government and Near Eastern Studies"}
+  ],
+  "entry": {
+    "description": "Entrance from the Arts Quad opens onto the building's central atrium, the centrepiece of the 2003 restoration, around which offices and seminar rooms are arranged on each floor.",
+    "type": "atrium",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "multi-storey atrium (height not documented; ~4 storeys estimate ~16 m)",
+    "lighting": "not documented",
+    "signature_features": ["central atrium"]
+  },
+  "rooms": [
+    {
+      "name": "Central atrium",
+      "kind": "atrium",
+      "size_m": [10, 10, 16],
+      "floor": "not documented", "walls": "office doors and railings facing atrium (assumed layout, not documented)", "ceiling": "not documented",
+      "furniture": [], "signature_features": ["multi-storey central void"], "colors": [], "notes": "Size estimate."
+    },
+    {
+      "name": "Seminar rooms and lounges",
+      "kind": "lounge",
+      "size_m": [8, 6, 3.5],
+      "floor": "wood (new joists; finish not documented)", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["seminar tables", "lounge seating"], "signature_features": ["'handsomely appointed lounges'"], "colors": [], "notes": "Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "1868 Second Empire Ithaca stone hall, interior restored 2003",
+  "confidence": "low",
+  "photo_seen": false
+}

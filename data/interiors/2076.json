@@ -1,0 +1,76 @@
+{
+  "fac": "2076",
+  "name": "Physical Sciences Building",
+  "sources": [
+    {
+      "url": "https://issuu.com/mattc50/docs/workplace_strategy_report_compressed",
+      "what": "First floor has five public spaces: Baker Portico, Baker Atrium, Clark Atrium, South Passageway, Rockefeller Terrace"
+    },
+    {
+      "url": "https://facilities.research.cornell.edu/physical-sciences-complex-facilities-services/about-physical-sciences-building",
+      "what": "Public gathering spaces and a café within its large atrium; glass structure and open plan to encourage encounters"
+    },
+    {
+      "url": "https://socialsciences.cornell.edu/sites/default/files/2023-08/CCSS%20%40%20Clark%20Hall%20Directions%20from%20Feeney%20Way.pdf",
+      "what": "From the Clark atrium a set of stairs labelled 'Clark Hall' leads up into Clark"
+    },
+    {
+      "url": "https://cornellsun.com/2011/01/26/new-dining-facility-opens-in-physical-sciences-building",
+      "what": "Goldie's Café opened Jan 2011 in the PSB atrium"
+    },
+    {
+      "url": "https://news.cornell.edu/node/282403",
+      "what": "Atrium is beautiful and well used but noisy"
+    }
+  ],
+  "entry": {
+    "description": "Enter via the Baker Portico (between Baker Lab's old facade and the new glass building) into the Baker Atrium, which flows into the Clark Atrium with Goldie's Café; a labelled stair climbs into Clark Hall.",
+    "type": "atrium",
+    "walls": "glass curtain walls against the stone facades of Baker Lab and Clark Hall",
+    "ceiling": "tall atrium (~12 m estimate)",
+    "lighting": "daylight through glass",
+    "signature_features": [
+      "old Baker stone facade inside the atrium",
+      "stair signed 'Clark Hall'",
+      "café in atrium"
+    ],
+    "floor": "not documented"
+  },
+  "rooms": [
+    {
+      "name": "Baker Atrium / Clark Atrium",
+      "kind": "atrium",
+      "size_m": [
+        50,
+        14,
+        12
+      ],
+      "walls": "glass + historic stone facades",
+      "furniture": [
+        "café tables",
+        "study tables",
+        "Goldie's Café counter"
+      ],
+      "signature_features": [
+        "chain of linked atria",
+        "noisy, busy social space"
+      ],
+      "colors": [
+        "#e9e9e6",
+        "#cbbf9f",
+        "#7f8a8f"
+      ],
+      "floor": "not documented",
+      "ceiling": "not documented",
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#e9e9e6",
+    "#cbbf9f",
+    "#7f8a8f"
+  ],
+  "era_style": "2010 contemporary glass laboratory building (Koetter Kim & Associates)",
+  "confidence": "medium",
+  "photo_seen": false
+}

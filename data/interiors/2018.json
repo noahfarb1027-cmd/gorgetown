@@ -1,0 +1,88 @@
+{
+  "fac": "2018",
+  "name": "Fuertes Observatory",
+  "sources": [
+    {
+      "url": "https://www.cornellastrosociety.org/about/telescope/",
+      "what": "Irving Porter Church Refractor: 12-inch f/15 achromatic lens by Brashear & Co (1920), installed 1922, German equatorial mount by Warner & Swasey in the central dome; rare original weight-driven mechanical clock drive; original 4.5-inch telescope mounted on it as finder"
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Fuertes_Observatory",
+      "what": "Completed 1917 with a dome built for a 12-inch equatorial refractor; telescope dedicated June 15, 1923"
+    },
+    {
+      "url": "https://news.cornell.edu/node/286770",
+      "what": "New museum of vintage observatory instruments, many collected in the 19th c. by Estevan Fuertes"
+    },
+    {
+      "url": "https://crowdfunding.cornell.edu/project/3940",
+      "what": "Dome room described as the building's 'crown jewel', needing restoration"
+    }
+  ],
+  "entry": {
+    "description": "Small observatory: entrance into the museum room of 19th-century instruments; stairs rise into the central dome room.",
+    "type": "vestibule",
+    "signature_features": [
+      "museum of antique instruments"
+    ],
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented"
+  },
+  "rooms": [
+    {
+      "name": "Central dome room (Irving Porter Church Refractor)",
+      "kind": "lab",
+      "size_m": [
+        8,
+        8,
+        8
+      ],
+      "floor": "round observing floor (wood, typical; not documented)",
+      "walls": "circular drum",
+      "ceiling": "rotating hemispherical dome with slit",
+      "furniture": [
+        "12-inch f/15 refractor (~4.6 m tube) on Warner & Swasey German equatorial mount",
+        "weight-driven clock drive",
+        "observing ladder",
+        "4.5-inch finder scope"
+      ],
+      "signature_features": [
+        "century-old brass-and-iron refractor",
+        "rotating dome slit"
+      ],
+      "colors": [
+        "#2b3a4a",
+        "#b08d57",
+        "#e8e3d6"
+      ],
+      "notes": "Tube length derived from 12 in x f/15 = 180 in. Dome size estimate."
+    },
+    {
+      "name": "Fuertes Observatory museum",
+      "kind": "gallery",
+      "size_m": [
+        8,
+        6,
+        3.5
+      ],
+      "furniture": [
+        "display cases of 19th-century surveying/astronomical instruments",
+        "astronomical images"
+      ],
+      "signature_features": [
+        "Estevan Fuertes instrument collection"
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "1917 Neoclassical observatory (L. P. Burnham)",
+  "confidence": "high",
+  "photo_seen": false
+}

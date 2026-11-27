@@ -1,0 +1,26 @@
+{
+  "fac": "2026",
+  "name": "Day Hall",
+  "sources": [
+    {"url": "data/raw/facilities/2026.json", "what": "Five masses around a central square court; Stripped Classicism marked by low-relief leaf pilasters, a metal ceiling and small carved ornaments at the main entryway; floors 3-5 originally sleeping quarters, remodelled to offices 1956-62"},
+    {"url": "https://news.cornell.edu/node/277471", "what": "Main administration building; katsura trees flank the entrance"}
+  ],
+  "entry": {
+    "description": "Limestone entryway with small carved ornaments and a metal ceiling leads into the administration building's ground-floor halls (President, Provost, Registrar, Bursar offices).",
+    "type": "vestibule",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "metal ceiling at the main entryway (per facility record)",
+    "lighting": "not documented",
+    "signature_features": ["Stripped Classical metal entry ceiling", "carved ornaments"]
+  },
+  "rooms": [
+    {"name": "Administrative office corridors", "kind": "office corridor", "size_m": [50, 3, 3.2],
+     "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+     "furniture": ["service counters (Registrar/Bursar)"], "signature_features": ["arranged around a central square court"], "colors": [], "notes": "Size estimate."}
+  ],
+  "palette": ["#d8cfbd"],
+  "era_style": "1947 Stripped Classicism (F. L. Ackerman)",
+  "confidence": "low",
+  "photo_seen": false
+}

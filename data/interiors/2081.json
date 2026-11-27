@@ -1,0 +1,75 @@
+{
+  "fac": "2081",
+  "name": "Malott Hall",
+  "sources": [
+    {
+      "url": "https://mathematics.library.cornell.edu/facilities",
+      "what": "Mathematics Library on 4th floor of Malott; rooms 420C, study room 420D"
+    },
+    {
+      "url": "https://mathematics.library.cornell.edu/history/",
+      "what": "Library moved from White Hall to Malott in 1999; tripled floor space, quadrupled seating"
+    },
+    {
+      "url": "https://events.cornell.edu/malott_hall",
+      "what": "Malott 228 is Bache Auditorium"
+    },
+    {
+      "url": "data/raw/facilities/2081.json",
+      "what": "Entry by a wide staircase to a walkway; thin circular columns where ground floor recedes; strip windows"
+    }
+  ],
+  "entry": {
+    "description": "Wide exterior staircase and walkway to the door; ground floor recessed behind thin round columns.",
+    "type": "lobby",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Mathematics Library (4th floor)",
+      "kind": "reading room",
+      "size_m": [
+        30,
+        15,
+        3.2
+      ],
+      "walls": "strip windows",
+      "furniture": [
+        "open stacks",
+        "study tables",
+        "lounge seating"
+      ],
+      "floor": "not documented",
+      "ceiling": "not documented",
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Bache Auditorium (Malott 228)",
+      "kind": "lecture hall",
+      "size_m": [
+        16,
+        14,
+        5
+      ],
+      "furniture": [
+        "fixed lecture seating"
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "1963 modernist (Warner, Burns, Toan & Lunde)",
+  "confidence": "low",
+  "photo_seen": false
+}

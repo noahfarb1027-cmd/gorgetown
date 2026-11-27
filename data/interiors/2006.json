@@ -1,0 +1,81 @@
+{
+  "fac": "2006",
+  "name": "Andrew Dickson White House",
+  "sources": [
+    {
+      "url": "https://societyhumanities.as.cornell.edu/ad-white-house-history",
+      "what": "Eastman Johnson portrait of White above the fireplace; White's library is now the Guerlac Room filled with artwork, furniture and artifacts; detailing reflects fine craftsmanship and symbolic ornament; Society for the Humanities since 1973"
+    },
+    {
+      "url": "https://dcp-production-container.library.cornell.edu/catalog/ss:31877054",
+      "what": "Southeast salon holds the portrait and an inscribed mahogany mantel reading 'Samana 1871'"
+    },
+    {
+      "url": "https://alumni.cornell.edu/cornellians/white-house",
+      "what": "Red brick Gothic house, first president's residence, later art museum"
+    }
+  ],
+  "entry": {
+    "description": "Victorian Gothic entry hall of the first president's house leading to salons and the library (Guerlac Room).",
+    "type": "grand stair hall",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Southeast salon",
+      "kind": "lounge",
+      "size_m": [
+        7,
+        6,
+        3.8
+      ],
+      "walls": "Eastman Johnson portrait of A.D. White over the fireplace",
+      "furniture": [
+        "mahogany mantel inscribed 'Samana 1871'",
+        "period seating"
+      ],
+      "signature_features": [
+        "inscribed mahogany mantel"
+      ],
+      "colors": [
+        "#5a2e1e",
+        "#8b5a3c"
+      ],
+      "floor": "not documented",
+      "ceiling": "not documented",
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Guerlac Room (White's former library)",
+      "kind": "reading room",
+      "size_m": [
+        9,
+        6,
+        3.8
+      ],
+      "furniture": [
+        "bookcases",
+        "artworks and artifacts from White's diplomatic career",
+        "seminar table"
+      ],
+      "signature_features": [
+        "Victorian library fittings"
+      ],
+      "colors": [
+        "#5a3a22"
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "1871 Gothic Revival residence (W. H. Miller / Charles Babcock)",
+  "confidence": "medium",
+  "photo_seen": false
+}

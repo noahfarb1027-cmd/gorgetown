@@ -1,0 +1,97 @@
+{
+  "fac": "1001",
+  "name": "Barton Hall",
+  "sources": [
+    {
+      "url": "https://en.wikipedia.org/wiki/Barton_Hall",
+      "what": "Interior covers almost 2 acres (8,100 m²) incl. 1/8-mile (200 m) indoor track; basketball courts, Hart Memorial Library, Wortham Museum; eight 42-inch lanes"
+    },
+    {
+      "url": "https://cornellbigred.com/facilities/barton-hall/2",
+      "what": "Custom Beynon-1000 track, 8 x 42-inch lanes on the home straight"
+    },
+    {
+      "url": "https://veteransmemorials.cornell.edu/barton-hall-2/",
+      "what": "Contains 200 m track, basketball courts, CUPD, Major Richard Gannon Memorial Room, Hart Memorial Library, Wortham Military Museum"
+    },
+    {
+      "url": "http://tullyrunners.com/Indoor06/BartonHall.htm",
+      "what": "Photo page: flat 200 m track with eight 42-inch lanes"
+    },
+    {
+      "url": "data/raw/facilities/1001.json",
+      "what": "Twin towers flank the glass curtain wall of the shed; grey-brown stone walls"
+    }
+  ],
+  "entry": {
+    "description": "Doors in the stone head-house between the twin towers open directly onto the vast drill shed: a single clear-span hall almost 2 acres in floor area holding a flat 200 m running track.",
+    "type": "direct to room",
+    "floor": "synthetic track surface (Beynon) around infield courts",
+    "walls": "grey-brown stone end walls; large glass curtain wall at the end of the shed",
+    "ceiling": "long-span roof trusses of the drill shed, very high (~20 m estimate)",
+    "lighting": "daylight through end curtain wall; overhead arena lights",
+    "signature_features": [
+      "one enormous column-free room",
+      "200 m track oval"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Drill shed / indoor track",
+      "kind": "gym",
+      "size_m": [
+        120,
+        68,
+        20
+      ],
+      "floor": "flat 200 m oval track, eight 42-inch (1.07 m) lanes; basketball courts on infield",
+      "walls": "stone with high windows",
+      "ceiling": "steel roof trusses spanning the whole width (estimate)",
+      "furniture": [
+        "portable bleachers",
+        "basketball hoops",
+        "track and field equipment (pole vault, long jump pit)"
+      ],
+      "signature_features": [
+        "~8,100 m² clear floor",
+        "flat 200 m track",
+        "glass curtain wall end"
+      ],
+      "colors": [
+        "#8c1b1b",
+        "#7b7368",
+        "#bfb8ab",
+        "#3b3b3b"
+      ],
+      "notes": "Plan size chosen to approximate 8,100 m²; height estimate. Track surface colour not documented."
+    },
+    {
+      "name": "Wortham Military Museum / Hart Memorial Library / Major Richard Gannon Memorial Room",
+      "kind": "gallery",
+      "size_m": [
+        12,
+        8,
+        4
+      ],
+      "floor": "not documented",
+      "walls": "military memorabilia displays",
+      "ceiling": "not documented",
+      "furniture": [
+        "display cases"
+      ],
+      "signature_features": [
+        "ROTC history displays"
+      ],
+      "colors": [],
+      "notes": "In the head-house. Size estimate."
+    }
+  ],
+  "palette": [
+    "#7b7368",
+    "#bfb8ab",
+    "#3b3b3b"
+  ],
+  "era_style": "1915 Collegiate Gothic/Norman armory drill hall (L. F. Pilcher)",
+  "confidence": "medium",
+  "photo_seen": false
+}

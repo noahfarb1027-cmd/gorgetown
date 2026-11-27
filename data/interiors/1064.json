@@ -1,0 +1,50 @@
+{
+  "fac": "1064",
+  "name": "Morrison Hall",
+  "sources": [
+    {
+      "url": "https://cals.cornell.edu/animal-science/about/facilities",
+      "what": "300+ rooms, 133,000 sq ft; classrooms equipped to hold livestock"
+    },
+    {
+      "url": "data/raw/facilities/1064.json",
+      "what": "Marble enframement around entrances; aluminium-framed glass doors; granite steps"
+    }
+  ],
+  "entry": {
+    "description": "Marble-framed entrance with aluminium-and-glass doors into an animal science teaching building.",
+    "type": "lobby",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Livestock teaching classroom",
+      "kind": "lab",
+      "size_m": [
+        20,
+        12,
+        5
+      ],
+      "floor": "washable floor with drains (assumed)",
+      "furniture": [
+        "animal pens/handling area",
+        "tiered or bench seating"
+      ],
+      "signature_features": [
+        "classroom that can hold livestock"
+      ],
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "1961 mid-century (James MacKenzie)",
+  "confidence": "low",
+  "photo_seen": false
+}

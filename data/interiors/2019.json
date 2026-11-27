@@ -1,0 +1,52 @@
+{
+  "fac": "2019",
+  "name": "Baker Laboratory",
+  "sources": [
+    {
+      "url": "https://dcp-production-container.library.cornell.edu/catalog/ss:31877620",
+      "what": "Digital collections record: limestone foyer at main entrance with plaque noting gift of George Fisher Baker, dedicated 1923"
+    },
+    {
+      "url": "https://news.cornell.edu/node/327468",
+      "what": "Baker 200 (Meshri Family Auditorium): >40% of students take chemistry there; gutted and renovated ($6M)"
+    }
+  ],
+  "entry": {
+    "description": "Main entrance foyer finished in limestone with a dedication plaque to George Fisher Baker (1923).",
+    "type": "vestibule",
+    "walls": "limestone",
+    "signature_features": [
+      "donor dedication plaque"
+    ],
+    "floor": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented"
+  },
+  "rooms": [
+    {
+      "name": "Baker 200 (Meshri Family Auditorium)",
+      "kind": "lecture hall",
+      "size_m": [
+        25,
+        22,
+        9
+      ],
+      "floor": "raked",
+      "furniture": [
+        "large tiered lecture seating",
+        "chemistry demonstration bench"
+      ],
+      "notes": "Seat count not confirmed (a 500-seat chemistry auditorium is cited by a contractor page). Size estimate.",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "signature_features": [],
+      "colors": []
+    }
+  ],
+  "palette": [
+    "#d8cfbd"
+  ],
+  "era_style": "1923 neoclassical laboratory (Gibb & Day)",
+  "confidence": "low",
+  "photo_seen": false
+}

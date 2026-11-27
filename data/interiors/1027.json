@@ -1,0 +1,58 @@
+{
+  "fac": "1027",
+  "name": "Albert R. Mann Library",
+  "sources": [
+    {"url": "https://news.cornell.edu/stories/2007/08/mann-library-reopens-modern-amenities-amid-vintage-details", "what": "2007 reopening after 4-year renovation preserving Art Deco details; Manndible Café just off main lobby; carpeted Reading Room; marble installed on atrium staircase; wood-lined Bissett Collaborative Center (2nd floor); stacks backed by wooded views"},
+    {"url": "https://mann.library.cornell.edu/about/floor-plans", "what": "Floor plan labels: balcony, graduate area, front stairwell, study desks, north stairwell, large group study room 360"},
+    {"url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/1027", "what": "Tall vertical centre windows illuminate interior floors and reading rooms; Art Deco interior and exterior"},
+    {"url": "https://commons.wikimedia.org/wiki/File:Cornell_Mann_Library_Interior_4.jpg", "what": "Commons interior photo exists (not viewed)"}
+  ],
+  "entry": {
+    "description": "Ag Quad entrance into the main lobby with the Manndible Café just off it; a marble-clad atrium staircase rises to the reading room and balcony levels.",
+    "type": "lobby",
+    "floor": "not documented (marble on the atrium stair)",
+    "walls": "Art Deco detailing (not specified)",
+    "ceiling": "not documented",
+    "lighting": "daylight from tall vertical centre windows",
+    "signature_features": ["marble atrium staircase", "café off the lobby", "Art Deco details"]
+  },
+  "rooms": [
+    {
+      "name": "Reading Room (main, behind tall centre windows)",
+      "kind": "reading room",
+      "size_m": [35, 15, 8],
+      "floor": "carpet",
+      "walls": "tall vertical windows on the Ag Quad side; Art Deco ornament",
+      "ceiling": "high (estimate)",
+      "furniture": ["long reading tables", "study chairs"],
+      "signature_features": ["tall vertical windows", "balcony overlooking (floor plan)"],
+      "colors": ["#c9b48a", "#6f5a3e", "#e7e1d3"],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Bissett Collaborative Center",
+      "kind": "lounge",
+      "size_m": [15, 10, 3.5],
+      "floor": "not documented", "walls": "wood-lined", "ceiling": "not documented",
+      "furniture": ["collaborative tables", "computers"], "signature_features": ["wood panelling"], "colors": ["#8a5a2b"], "notes": "Second floor. Size estimate."
+    },
+    {
+      "name": "Manndible Café",
+      "kind": "dining",
+      "size_m": [10, 8, 3.5],
+      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["café counter", "small tables"], "signature_features": [], "colors": [], "notes": "Size estimate."
+    },
+    {
+      "name": "Stacks",
+      "kind": "stacks",
+      "size_m": [40, 20, 3],
+      "floor": "not documented", "walls": "windows onto wooded slope", "ceiling": "low stack ceilings (estimate)",
+      "furniture": ["steel shelving", "study carrels"], "signature_features": ["woods outside windows"], "colors": ["#6a7b4f"], "notes": "Size estimate."
+    }
+  ],
+  "palette": ["#c9b48a", "#6f5a3e", "#e7e1d3", "#8a5a2b"],
+  "era_style": "1952 Art Deco/stripped classical library (Cornelius J. White), renovated 2007",
+  "confidence": "medium",
+  "photo_seen": false
+}

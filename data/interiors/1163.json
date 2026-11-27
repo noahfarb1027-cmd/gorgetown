@@ -1,0 +1,99 @@
+{
+  "fac": "1163",
+  "name": "Veterinary Education Center",
+  "sources": [
+    {
+      "url": "https://www.vet.cornell.edu/education/doctor-veterinary-medicine/why-cornell/learning-facilities",
+      "what": "VEC (1993) houses main lecture halls and wet and dry learning labs (Wiswall and Bilinski Learning Laboratories); college has seven lecture halls and a Clinical Skills Center; Takoda's Run Atrium is the 'heart' of the college with soaring ceilings"
+    },
+    {
+      "url": "https://www.architectmagazine.com/?p=215035",
+      "what": "Airy atrium as lounge and connector, interior lined in ribbed wood; north-facing clerestory windows"
+    },
+    {
+      "url": "https://guides.library.cornell.edu/vet-library-history/timeline",
+      "what": "Flower-Sprecher Veterinary Library moved (2017) to the ground floor of the new Vet Center"
+    }
+  ],
+  "entry": {
+    "description": "Lecture halls and learning labs of the 1993 VEC; the college's main hub is the wood-ribbed Takoda's Run atrium in adjoining Schurman Hall (1150C), lit by north clerestories.",
+    "type": "atrium",
+    "walls": "ribbed wood lining",
+    "ceiling": "soaring (~12 m estimate) with north-facing clerestories",
+    "lighting": "clerestory daylight",
+    "signature_features": [
+      "ribbed-wood atrium",
+      "clerestory light"
+    ],
+    "floor": "not documented"
+  },
+  "rooms": [
+    {
+      "name": "Takoda's Run Atrium",
+      "kind": "atrium",
+      "size_m": [
+        40,
+        15,
+        12
+      ],
+      "walls": "ribbed wood",
+      "furniture": [
+        "café/lounge tables"
+      ],
+      "signature_features": [
+        "college 'heart'"
+      ],
+      "colors": [
+        "#b5834f",
+        "#efe9df"
+      ],
+      "notes": "Takoda's Run is inside Schurman Hall (see 1150C.json); listed here because it is the college's shared entry hub. Size estimate.",
+      "floor": "not documented",
+      "ceiling": "not documented"
+    },
+    {
+      "name": "Wiswall / Bilinski Learning Laboratories",
+      "kind": "lab",
+      "size_m": [
+        25,
+        15,
+        4
+      ],
+      "furniture": [
+        "dissection/wet lab tables",
+        "dry lab benches"
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Main lecture halls",
+      "kind": "lecture hall",
+      "size_m": [
+        18,
+        16,
+        6
+      ],
+      "floor": "tiered",
+      "furniture": [
+        "tiered seating"
+      ],
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#b5834f",
+    "#efe9df"
+  ],
+  "era_style": "1993 vet college teaching building",
+  "confidence": "medium",
+  "photo_seen": false
+}

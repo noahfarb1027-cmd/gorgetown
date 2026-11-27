@@ -1,0 +1,96 @@
+{
+  "fac": "3032",
+  "name": "Carl Becker House",
+  "sources": [
+    {
+      "url": "https://conferenceservices.cornell.edu/node/701",
+      "what": "Dining room capacity 220; adjoining common room 50; breakout rooms 10-20 (another listing says 270)"
+    },
+    {
+      "url": "https://wchs.undergrad.cornell.edu/houses/carl-becker-house/living-becker/amenities",
+      "what": "Ground floor: dining room, multipurpose common room, small library, TV room, seminar room, three study rooms, printer lab, music practice room, pantry; 1937 Steinway baby grand in the common room"
+    },
+    {
+      "url": "https://scl.cornell.edu/residential-life/dining/eateries-menus/dining-rooms/becker-house-dining-room",
+      "what": "All-you-care-to-eat dining room"
+    },
+    {
+      "url": "https://wchs.undergrad.cornell.edu/houses/carl-becker-house/becker-house-history",
+      "what": "~147,000 sq ft incl. dining pavilion"
+    }
+  ],
+  "entry": {
+    "description": "Ground floor of the house connects the dining pavilion, common room with a 1937 Steinway baby grand, small library and study rooms.",
+    "type": "lobby",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Becker House Dining Room (dining pavilion)",
+      "kind": "dining",
+      "size_m": [
+        30,
+        15,
+        6
+      ],
+      "furniture": [
+        "dining tables for ~220",
+        "serving stations"
+      ],
+      "capacity": 220,
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Becker common room",
+      "kind": "lounge",
+      "size_m": [
+        12,
+        9,
+        3.5
+      ],
+      "furniture": [
+        "1937 Steinway baby grand piano",
+        "lounge seating for 50"
+      ],
+      "capacity": 50,
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "House library",
+      "kind": "reading room",
+      "size_m": [
+        8,
+        6,
+        3.2
+      ],
+      "furniture": [
+        "bookshelves",
+        "reading chairs"
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "2006 contemporary residential college (KieranTimberlake)",
+  "confidence": "medium",
+  "photo_seen": false
+}

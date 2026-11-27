@@ -1,0 +1,48 @@
+{
+  "fac": "2014",
+  "name": "Rockefeller Hall",
+  "sources": [
+    {
+      "url": "https://schooldesigns.com/Projects/cornell-university-rockefeller-hall",
+      "what": "Lab, classroom and office space; former 4th-floor storage converted to learning/office environment for Asian American and Latino Studies"
+    },
+    {
+      "url": "data/raw/facilities/2014.json",
+      "what": "Red brick alternating with wooden panels and tall windows (exterior)"
+    }
+  ],
+  "entry": {
+    "description": "No interior entrance description found.",
+    "type": "vestibule",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "4th-floor programme offices and learning space",
+      "kind": "office corridor",
+      "size_m": [
+        50,
+        10,
+        3.5
+      ],
+      "furniture": [
+        "offices",
+        "seminar room"
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "1906 brick (Carrère & Hastings)",
+  "confidence": "low",
+  "photo_seen": false
+}

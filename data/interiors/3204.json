@@ -1,0 +1,58 @@
+{
+  "fac": "3204",
+  "name": "Robert J. & Helen Appel Commons",
+  "sources": [
+    {
+      "url": "https://scl.cornell.edu/residential-life/dining/eateries-menus/all-you-care-eat-dining-rooms/north-star-dining-room",
+      "what": "North Star Dining Room: open kitchen concept with numerous food stations of ethnic and regional American cuisine"
+    },
+    {
+      "url": "https://cornellsun.com/2023/02/05/north-star-dining-introduces-extended-evening-hours/",
+      "what": "North Star is on Appel's second floor"
+    },
+    {
+      "url": "https://rmcelhiney.com/project/appel-commons-dining-renovation/",
+      "what": "Renovation relocated and re-created all food stations and serving-line equipment"
+    },
+    {
+      "url": "https://scl.cornell.edu/residential-life/housing/community-centers/appel-commons",
+      "what": "Built 2000; serves 3,000+ meals a day"
+    }
+  ],
+  "entry": {
+    "description": "Ground-floor lobby with Ezra's convenience store and fitness centre; stairs to the second-floor North Star Dining Room.",
+    "type": "lobby",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "North Star Dining Room",
+      "kind": "dining",
+      "size_m": [
+        45,
+        25,
+        4.5
+      ],
+      "furniture": [
+        "open-kitchen serving stations",
+        "dining tables and chairs"
+      ],
+      "signature_features": [
+        "open kitchen concept"
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "2000 North Campus commons",
+  "confidence": "low",
+  "photo_seen": false
+}

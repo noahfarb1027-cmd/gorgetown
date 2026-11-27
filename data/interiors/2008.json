@@ -1,0 +1,32 @@
+{
+  "fac": "2008",
+  "name": "Lincoln Hall",
+  "sources": [
+    {"url": "https://music.cornell.edu/lincoln-hall", "what": "18,640 sq ft east addition with four levels and a new main entrance/atrium"},
+    {"url": "https://news.cornell.edu/node/279557", "what": "$19M renovation (2000) funded by alumni; many named spaces; Neylan Rehearsal Hall two-storey 2,850 sq ft; two-storey gamelan room"},
+    {"url": "https://music.library.cornell.edu/about/", "what": "Sidney Cox Library of Music and Dance on second and third floors; listening/viewing facilities; open stacks; space +70%"},
+    {"url": "https://music.cornell.edu/performance-spaces", "what": "Neylan Rehearsal Hall Lincoln B20 seats up to 100"}
+  ],
+  "entry": {
+    "description": "New east-side main entrance (2000) into a multi-level atrium joining the 1888 red-stone building to its four-level addition.",
+    "type": "atrium",
+    "floor": "not documented", "walls": "old red sandstone exterior wall meets new addition (inferred; not documented)",
+    "ceiling": "multi-storey atrium (~12 m estimate)", "lighting": "not documented",
+    "signature_features": ["atrium linking 1888 building and 2000 addition"]
+  },
+  "rooms": [
+    {"name": "Sidney Cox Library of Music and Dance", "kind": "reading room", "size_m": [30, 15, 4],
+     "floor": "not documented", "walls": "open stacks of scores and books", "ceiling": "not documented",
+     "furniture": ["listening and viewing stations", "workstations", "study tables"], "signature_features": ["two floors (2nd and 3rd)"], "colors": [], "notes": "Size estimate."},
+    {"name": "Neylan Rehearsal Hall (B20)", "kind": "studio", "size_m": [18, 15, 7],
+     "floor": "not documented", "walls": "not documented", "ceiling": "two storeys",
+     "furniture": ["orchestra chairs and music stands", "up to 100 seats"], "signature_features": ["2,850 sq ft double-height rehearsal room"], "colors": [], "capacity": 100, "notes": "Dims match 2,850 sq ft (265 m²)."},
+    {"name": "Gamelan room", "kind": "studio", "size_m": [10, 8, 7],
+     "floor": "not documented", "walls": "not documented", "ceiling": "two storeys",
+     "furniture": ["Indonesian gamelan ensemble instruments (gongs, metallophones)"], "signature_features": ["two-storey room for the gamelan"], "colors": ["#b8862b", "#7a1f1f"], "notes": "Size estimate."}
+  ],
+  "palette": ["#8a3b2b", "#b8862b"],
+  "era_style": "1888 Richardsonian Romanesque red stone (Charles Babcock) + 2000 addition",
+  "confidence": "medium",
+  "photo_seen": false
+}

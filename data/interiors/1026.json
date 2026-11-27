@@ -1,0 +1,84 @@
+{
+  "fac": "1026",
+  "name": "Warren Hall",
+  "sources": [
+    {
+      "url": "https://dyson.cornell.edu/about/campus-tour",
+      "what": "Stone floor of the entryway and Robert F. Incorvaia Family Atrium repurposed from the marble partitions of the original 1930s bathrooms"
+    },
+    {
+      "url": "https://news.cornell.edu/node/270531",
+      "what": "$32M renovation in two phases (2013-15); B45 lecture hall and entry lobby fully restored"
+    },
+    {
+      "url": "https://www.fxcollaborative.com/projects/150/",
+      "what": "Architect: preserve 1930s exterior, modernise interior"
+    },
+    {
+      "url": "data/raw/facilities/1026.json",
+      "what": "Bronze-sheathed central double door; large rooms in each projecting bay"
+    }
+  ],
+  "entry": {
+    "description": "Through the bronze-sheathed double door into a restored entry lobby leading to the Incorvaia Family Atrium; floors are paved with stone salvaged from the building's original marble bathroom partitions.",
+    "type": "atrium",
+    "floor": "stone/marble pieces reclaimed from original bathroom partitions",
+    "ceiling": "atrium (height not documented; ~12 m estimate)",
+    "signature_features": [
+      "recycled-marble floor",
+      "bronze doors"
+    ],
+    "walls": "not documented",
+    "lighting": "not documented"
+  },
+  "rooms": [
+    {
+      "name": "Robert F. Incorvaia Family Atrium",
+      "kind": "atrium",
+      "size_m": [
+        20,
+        12,
+        12
+      ],
+      "floor": "reclaimed marble/stone",
+      "furniture": [
+        "study tables",
+        "lounge seating"
+      ],
+      "colors": [
+        "#d9d4c7",
+        "#8a7f6c"
+      ],
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "signature_features": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "B45 lecture hall",
+      "kind": "lecture hall",
+      "size_m": [
+        20,
+        16,
+        6
+      ],
+      "floor": "raked",
+      "furniture": [
+        "fixed lecture seating"
+      ],
+      "notes": "Restored in renovation; no visual description found. Size estimate.",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "signature_features": [],
+      "colors": []
+    }
+  ],
+  "palette": [
+    "#d9d4c7",
+    "#8a7f6c",
+    "#b08d57"
+  ],
+  "era_style": "1933 Beaux-Arts (William Haugaard), renovated 2013-15 (FXCollaborative), LEED Platinum",
+  "confidence": "medium",
+  "photo_seen": false
+}

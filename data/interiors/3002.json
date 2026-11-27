@@ -1,0 +1,55 @@
+{
+  "fac": "3002",
+  "name": "Sage Hall",
+  "sources": [
+    {"url": "https://news.cornell.edu/stories/1998/08/sage-hall-model-adaptive-reuse-architecturally-distinctive-buildings", "what": "1998 Hillier Group adaptive reuse: U-shaped 1875 building closed by a new wing; enclosed courtyard covered with a glass roof to form the atrium, the school's social centre, lighting inward-facing offices; translucent glass bricks set into the atrium floor; rebuilt modern 'conservatory' lights the Johnson School library; historic brick walls epoxy-anchored to a new interior frame; photo 'Sage Hall interior'"},
+    {"url": "https://www.cornellsun.com/article/2016/02/dyson-atrium-in-sage-hall-gets-makeover", "what": "Dyson Atrium 2016 makeover: high tables around perimeter, tables of various sizes, soft seating, two- and four-seat tables, LED lighting; seating more than doubled"},
+    {"url": "https://johnson.campusgroups.com/facilities/sage-hall/", "what": "Victorian Gothic building with a soaring atrium that is a hub and event space"},
+    {"url": "data/raw/facilities/3002.json", "what": "Facility record: interior given as much grandeur as the exterior; court-like space gave every room windows"}
+  ],
+  "entry": {
+    "description": "Through the Victorian Gothic brick entrance (large wood bay window above) into the Dyson Atrium: the former open courtyard of the U-shaped building, now roofed in glass, surrounded on all sides by the old polychrome brick exterior walls with arched windows of offices looking in.",
+    "type": "atrium",
+    "floor": "stone/tile floor with inset translucent glass bricks (lighting the level below)",
+    "walls": "historic exterior brick walls (red with yellow and black brick bands, stone trim, arched windows) now inside the atrium",
+    "ceiling": "glass roof over the full courtyard, ~4 storeys (~16 m estimate)",
+    "lighting": "daylight through glass roof; LED fixtures (2016)",
+    "signature_features": ["old polychrome brick facades turned interior walls", "glass-brick floor inserts", "high-top perimeter tables"]
+  },
+  "rooms": [
+    {
+      "name": "Dyson Atrium",
+      "kind": "atrium",
+      "size_m": [25, 18, 16],
+      "floor": "hard floor with translucent glass-brick inserts",
+      "walls": "polychrome Victorian brick (red, yellow, black bands), arched windows, stone trim",
+      "ceiling": "glass roof",
+      "furniture": ["high tables around the perimeter", "two- and four-seat café tables", "soft seating groups", "larger desks"],
+      "signature_features": ["enclosed courtyard of 1875 building", "office windows overlooking atrium on all floors"],
+      "colors": ["#9a3b2a", "#d9b65a", "#2a2a2a", "#cfc5b4", "#e6eef2"],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Johnson School library (Management Library) under the conservatory",
+      "kind": "reading room",
+      "size_m": [15, 10, 6],
+      "floor": "not documented", "walls": "not documented",
+      "ceiling": "modern glazed conservatory roof (replacing the 1920s-demolished conservatory)",
+      "furniture": ["reading tables"],
+      "signature_features": ["glass conservatory daylight"],
+      "colors": [], "notes": "Print collections were later consolidated to ILR (2010); room use may have changed. Size estimate."
+    },
+    {
+      "name": "Case-study classrooms",
+      "kind": "lecture hall",
+      "size_m": [14, 12, 5],
+      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["wired seats (fiber at every seat, 1998)", "cameras and projectors for distance learning"],
+      "signature_features": [], "colors": [], "notes": "Seat counts not found."
+    }
+  ],
+  "palette": ["#9a3b2a", "#d9b65a", "#2a2a2a", "#cfc5b4", "#e6eef2"],
+  "era_style": "1875 Victorian Gothic (Charles Babcock), 1998 adaptive reuse (Hillier Group)",
+  "confidence": "high",
+  "photo_seen": false
+}

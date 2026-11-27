@@ -1,0 +1,54 @@
+{
+  "fac": "1009",
+  "name": "Ives Hall",
+  "sources": [
+    {
+      "url": "https://www.ilr.cornell.edu/faculty-staff-resources/facilities",
+      "what": "Ives Hall classroom/library building incl. Ives West; Catherwood first-floor study space entered through first floor of Ives Hall"
+    },
+    {
+      "url": "https://cornellsun.com/2001/03/08/ilr-continues-catherwood-library-construction-project",
+      "what": "Catherwood Library 43,000 sq ft; linked to the Ives Library Tower"
+    },
+    {
+      "url": "https://www.cornellsun.com/article/2025/09/new-ilr-cafe-construction-underway-scheduled-to-open-in-spring-2027",
+      "what": "King-Shaw Hall renovation (2025-27) for ILR Student Commons and café"
+    }
+  ],
+  "entry": {
+    "description": "First floor of Ives Hall gives access to the Catherwood Library study space.",
+    "type": "lobby",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Catherwood Library (first-floor study space)",
+      "kind": "reading room",
+      "size_m": [
+        40,
+        25,
+        4
+      ],
+      "furniture": [
+        "study tables",
+        "stacks"
+      ],
+      "signature_features": [
+        "library tower"
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "1990s ILR complex (Catherwood Library dedicated 1997)",
+  "confidence": "low",
+  "photo_seen": false
+}

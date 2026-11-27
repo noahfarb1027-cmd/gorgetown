@@ -1,0 +1,98 @@
+{
+  "fac": "1063A",
+  "name": "Stocking Hall (Cornell Dairy & Dairy Bar)",
+  "sources": [
+    {
+      "url": "https://www.dairyfoods.com/articles/90305-inside-cornells-new-creamery",
+      "what": "Viewing gallery looks down on the plant floor: steel tanks, filling machines, pasteurizer, homogenizer; plant closed to public"
+    },
+    {
+      "url": "https://mitchellgiurgola.com/portfolio/projects/stocking-hall-cornell-university",
+      "what": "Double-height windows lit at night give the plant a jewel-like presence at the street"
+    },
+    {
+      "url": "https://segd.org/?p=3397",
+      "what": "Environmental graphics: blank wall covered in cow spots; milk-bottle icon marks the Dairy Bar"
+    },
+    {
+      "url": "https://cals.cornell.edu/food-science/about/facilities",
+      "what": "Dairy Bar sells Cornell milk, yogurt, Big Red Cheddar, ice cream, sandwiches, soups"
+    },
+    {
+      "url": "https://cornellsun.com/2013/08/29/cornell-dairy-bar-reopens-for-business",
+      "what": "Dairy Bar reopened 2013 in renovated Stocking Hall"
+    }
+  ],
+  "entry": {
+    "description": "Dairy Bar café with an ice-cream scooping counter and a colourful flavour display; an upper viewing gallery overlooks the stainless-steel dairy plant through glass.",
+    "type": "direct to room",
+    "walls": "cow-spot graphics on a feature wall; milk-bottle icon signage",
+    "signature_features": [
+      "cow-spot wall",
+      "viewing windows onto dairy plant"
+    ],
+    "floor": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented"
+  },
+  "rooms": [
+    {
+      "name": "Cornell Dairy Bar",
+      "kind": "dining",
+      "size_m": [
+        20,
+        12,
+        4
+      ],
+      "furniture": [
+        "ice cream scooping counter with dipping cabinet",
+        "café tables",
+        "retail coolers of Cornell milk/cheese"
+      ],
+      "signature_features": [
+        "Cornell Dairy ice cream counter",
+        "cow-spot graphics"
+      ],
+      "colors": [
+        "#ffffff",
+        "#111111",
+        "#b31b1b",
+        "#7fb3d5"
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Dairy plant (viewed from gallery)",
+      "kind": "lab",
+      "size_m": [
+        30,
+        20,
+        8
+      ],
+      "floor": "sealed food-grade floor",
+      "walls": "double-height glazing",
+      "furniture": [
+        "stainless-steel tanks",
+        "pasteurizer",
+        "homogenizer",
+        "filling machines"
+      ],
+      "signature_features": [
+        "observed from upper viewing gallery"
+      ],
+      "colors": [
+        "#c0c4c8",
+        "#ffffff"
+      ],
+      "ceiling": "not documented",
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "2013 food-science addition (Mitchell/Giurgola)",
+  "confidence": "medium",
+  "photo_seen": false
+}

@@ -1,0 +1,47 @@
+{
+  "fac": "3026",
+  "name": "Mary Donlon Hall",
+  "sources": [
+    {
+      "url": "https://schooldesigns.com/Projects/cornell-university-mary-donlon-hall",
+      "what": "Interior refresh with unified identity reinterpreting the 1960s: large expanses of bright colours, modern durable materials"
+    }
+  ],
+  "entry": {
+    "description": "Residence lounge with bright 1960s-inspired colour blocks.",
+    "type": "lobby",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Common lounges",
+      "kind": "lounge",
+      "size_m": [
+        12,
+        8,
+        3
+      ],
+      "walls": "large expanses of bright colour",
+      "furniture": [
+        "durable modern lounge furniture"
+      ],
+      "colors": [
+        "#f2a900",
+        "#e0482b",
+        "#2a7ab0"
+      ],
+      "notes": "Colours are representative of 'bright colours'; exact hues not documented.",
+      "floor": "not documented",
+      "ceiling": "not documented",
+      "signature_features": []
+    }
+  ],
+  "palette": [],
+  "era_style": "1961 modernist residence hall",
+  "confidence": "low",
+  "photo_seen": false
+}

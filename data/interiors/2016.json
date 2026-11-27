@@ -1,0 +1,63 @@
+{
+  "fac": "2016",
+  "name": "Schwartz Center for the Performing Arts",
+  "sources": [
+    {
+      "url": "https://pma.cornell.edu/schwartz-center-video-tour-transcript",
+      "what": "Kiplinger is a proscenium theatre with an arch around the stage, modelled after an Italian opera house; seats 471"
+    },
+    {
+      "url": "https://pma.cornell.edu/theatres-studios",
+      "what": "Kiplinger designed after an 18th-century Italian opera house, hydraulic orchestra pit, 456-471 seats depending on configuration"
+    },
+    {
+      "url": "https://pma.cornell.edu/descriptive-building-tour",
+      "what": "Main lobby below the College Ave entrance; left to elevator, right to Kiplinger; ramp to orchestra section"
+    },
+    {
+      "url": "https://pma.cornell.edu/history",
+      "what": "Six-floor 96,000 sq ft building opened 1989"
+    }
+  ],
+  "entry": {
+    "description": "From the College Avenue entrance descend to the main lobby; elevator to the left, Kiplinger Theatre to the right with a ramp down to the orchestra seats.",
+    "type": "lobby",
+    "signature_features": [
+      "lobby below street level"
+    ],
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented"
+  },
+  "rooms": [
+    {
+      "name": "Kiplinger Theatre (proscenium)",
+      "kind": "auditorium",
+      "size_m": [
+        22,
+        25,
+        14
+      ],
+      "floor": "raked orchestra reached by ramp",
+      "walls": "horseshoe tiers in the manner of an 18th-century Italian opera house",
+      "ceiling": "not documented",
+      "furniture": [
+        "456-471 seats",
+        "hydraulic orchestra pit",
+        "proscenium arch stage"
+      ],
+      "signature_features": [
+        "Italian opera-house form",
+        "proscenium arch"
+      ],
+      "capacity": 471,
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "1989 post-modern performing arts centre (James Stirling, Michael Wilford & Associates)",
+  "confidence": "medium",
+  "photo_seen": false
+}

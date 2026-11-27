@@ -1,0 +1,29 @@
+{
+  "fac": "1080S",
+  "name": "Kennedy Hall",
+  "sources": [
+    {"url": "https://www.gwathmey-siegel.com/pdf/198401.pdf", "what": "Gwathmey Siegel project sheet: central circulation is a two-storey galleria with balcony mezzanine; 600-seat lecture auditorium; 400-seat dining hall"},
+    {"url": "https://foodservicedirector.com/food-beverage-trends/the-world-on-a-plate", "what": "Trillium food court listed with 535 seats"},
+    {"url": "https://tdx.cornell.edu/TDClient/53/Portal/KB/Article/6595/Call-Auditorium", "what": "Call Auditorium = Kennedy 116; no food/drink inside; catering outside main doors"},
+    {"url": "https://www.campusreel.org/colleges/cornell-university/videos/kennedy-hall", "what": "Student video: Trillium connects to Kennedy Hall; upstairs level quieter and leads through to Kennedy"}
+  ],
+  "entry": {
+    "description": "Entrance into a long two-storey galleria with a balcony mezzanine running along it, connecting Call Alumni Auditorium and the Trillium food court.",
+    "type": "arcade",
+    "floor": "not documented", "walls": "white (Gwathmey Siegel style; not documented)",
+    "ceiling": "two-storey galleria (~8 m estimate)", "lighting": "not documented",
+    "signature_features": ["balcony mezzanine overlooking the galleria"]
+  },
+  "rooms": [
+    {"name": "Call Alumni Auditorium (Kennedy 116)", "kind": "auditorium", "size_m": [28, 26, 9],
+     "floor": "raked", "walls": "not documented", "ceiling": "not documented",
+     "furniture": ["~600 fixed seats (original design)"], "signature_features": [], "colors": [], "capacity": 600, "notes": "Capacity from 1990 design sheet. Size estimate."},
+    {"name": "Trillium (food court)", "kind": "dining", "size_m": [35, 20, 6],
+     "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+     "furniture": ["food-court serving stations", "~400-535 seats on two levels"], "signature_features": ["upper level connects into Kennedy Hall"], "colors": [], "capacity": 535, "notes": "Size estimate."}
+  ],
+  "palette": [],
+  "era_style": "1990 late-modern (Gwathmey Siegel & Associates)",
+  "confidence": "medium",
+  "photo_seen": false
+}

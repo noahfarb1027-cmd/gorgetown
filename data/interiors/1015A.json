@@ -1,0 +1,82 @@
+{
+  "fac": "1015A",
+  "name": "Martha Van Rensselaer Hall",
+  "sources": [
+    {
+      "url": "https://news.cornell.edu/node/271848",
+      "what": "Spiral stair tower in NE corner connects all five floors of MVR with MVR East; overlooks a courtyard and interior commons linking to the Human Ecology Building"
+    },
+    {
+      "url": "https://www.human.cornell.edu/node/14154",
+      "what": "Hanging sculpture of steel rods and dichroic film inside the circular stair tower; first-floor corridor reworked so windows previously blocked by offices bring in light"
+    },
+    {
+      "url": "https://www.human.cornell.edu/about/stories/mvr-renovations-completed",
+      "what": "Auditorium's original Art Deco chandeliers restored and rehung; hybrid teaching upgrade; ~120,000 sq ft phase III"
+    }
+  ],
+  "entry": {
+    "description": "Georgian Revival halls with a bright first-floor corridor lined by daylit windows; a glazed circular spiral stair tower with a hanging steel-and-dichroic-film sculpture rises through all five floors.",
+    "type": "grand stair hall",
+    "lighting": "daylight along first-floor corridor",
+    "signature_features": [
+      "circular spiral stair tower",
+      "dichroic hanging sculpture"
+    ],
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented"
+  },
+  "rooms": [
+    {
+      "name": "Spiral stair tower",
+      "kind": "atrium",
+      "size_m": [
+        8,
+        8,
+        20
+      ],
+      "walls": "glazed toward courtyard",
+      "furniture": [
+        "spiral stair",
+        "suspended sculpture of steel rods and dichroic film"
+      ],
+      "signature_features": [
+        "rainbow dichroic reflections"
+      ],
+      "colors": [
+        "#e8e8e8",
+        "#7fd1e0",
+        "#e07fd1"
+      ],
+      "floor": "not documented",
+      "ceiling": "not documented",
+      "notes": "Size estimate."
+    },
+    {
+      "name": "MVR Auditorium",
+      "kind": "auditorium",
+      "size_m": [
+        20,
+        18,
+        7
+      ],
+      "ceiling": "hung with restored original Art Deco chandeliers",
+      "furniture": [
+        "tiered seating",
+        "hybrid AV"
+      ],
+      "signature_features": [
+        "Art Deco chandeliers"
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "1931-33 Georgian Revival, renovated in three phases to 2023",
+  "confidence": "medium",
+  "photo_seen": false
+}

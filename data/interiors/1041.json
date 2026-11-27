@@ -1,0 +1,71 @@
+{
+  "fac": "1041",
+  "name": "Stocking Hall",
+  "sources": [
+    {
+      "url": "https://news.cornell.edu/node/284929",
+      "what": "Phase 2 (May 2015) fully renovated historic building as Stocking West; $105M project"
+    },
+    {
+      "url": "https://cals.cornell.edu/food-science/about/facilities",
+      "what": "New building features glass-fronted dairy plant, 'wine library' and teaching winery, research labs, sensory evaluation centre"
+    },
+    {
+      "url": "https://www.mitchellgiurgola.com/portfolio/projects/stocking-hall-cornell-university/",
+      "what": "79,000 sq ft lab building + 23,000 sq ft dairy plant"
+    }
+  ],
+  "entry": {
+    "description": "Renovated food science building connecting to the Dairy Bar addition.",
+    "type": "lobby",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Teaching winery and wine library",
+      "kind": "lab",
+      "size_m": [
+        20,
+        12,
+        5
+      ],
+      "furniture": [
+        "fermentation tanks",
+        "barrel racks",
+        "wine bottle library shelving"
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Sensory evaluation centre",
+      "kind": "lab",
+      "size_m": [
+        15,
+        10,
+        3
+      ],
+      "furniture": [
+        "individual tasting booths"
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "1923 brick laboratory (L. F. Pilcher), fully renovated 2015 (Mitchell/Giurgola)",
+  "confidence": "low",
+  "photo_seen": false
+}

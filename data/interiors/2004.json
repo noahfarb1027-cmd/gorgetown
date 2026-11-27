@@ -1,0 +1,58 @@
+{
+  "fac": "2004",
+  "name": "Sibley Hall",
+  "sources": [
+    {"url": "https://www.architecturalrecord.com/articles/18448-workac-suspends-a-lecture-hall-from-a-landmarked-dome-at-cornell", "what": "WORKac dome renovation: raked lecture hall suspended from the dome trusses (hangers at the back of raked seating); inner dome shell replaced and finished in acoustic plaster; wood-framed oculus rebuilt with translucent glass and ring of uplighting above; second-floor south studios under swooping white plaster hoods from tall arched windows to flat ceiling; steel columns clad in aluminium composite panel; fine arts library moved to Rand Hall"},
+    {"url": "https://aap.cornell.edu/eisenberg-family-dome/", "what": "Eisenberg Family Dome (formerly Sibley Dome): rounded 'barrel' Suna Family Lecture Hall seating up to 114 hangs beneath the dome; original glass oculus; double-height Design Tech open studio; south lunette windows; north floor-to-ceiling printed glass; channel glass, brick, plaster"},
+    {"url": "https://architizer.com/projects/cornell-sibley-hall/", "what": "East Sibley 3rd-floor studios renovated by LEVENBETTS"}
+  ],
+  "entry": {
+    "description": "Arts Quad entrance under the dome leads into the double-height Eisenberg Family Dome hub: open Design Tech studio floor, with the rounded underside of the suspended lecture hall looming overhead. East and West Sibley wings extend either side as long architecture studios.",
+    "type": "atrium",
+    "floor": "not documented (studio flooring)",
+    "walls": "historic brick/masonry walls, white plaster, channel glass",
+    "ceiling": "underside of the curved suspended lecture-hall 'barrel'; double-height (~8 m estimate)",
+    "lighting": "daylight from south lunette windows and north floor-to-ceiling printed glass; clerestories; small round windows",
+    "signature_features": ["suspended rounded lecture hall visible from below", "lunette windows", "historic masonry"]
+  },
+  "rooms": [
+    {
+      "name": "Suna Family Lecture Hall (in the Eisenberg Family Dome)",
+      "kind": "lecture hall",
+      "size_m": [14, 14, 7],
+      "floor": "raked risers",
+      "walls": "partly acoustic plaster",
+      "ceiling": "inner dome shell in white acoustic plaster with central oculus of translucent glass ringed by concealed uplighting",
+      "furniture": ["114 seats on curved raked risers"],
+      "signature_features": ["hangs from the dome's steel trusses", "glowing oculus at the apex", "smooth white plaster dome"],
+      "colors": ["#f4f2ee", "#d8d2c6", "#8a8f94"],
+      "capacity": 114,
+      "notes": "Dome diameter not given; size estimate."
+    },
+    {
+      "name": "Design Tech open studio / second-floor studios",
+      "kind": "studio",
+      "size_m": [30, 15, 6],
+      "floor": "not documented",
+      "walls": "tall arched windows; swooping white plaster hoods curve from window heads to the flat ceiling",
+      "ceiling": "flat white ceiling",
+      "furniture": ["long studio desks", "pin-up walls"],
+      "signature_features": ["sculpted white plaster window hoods", "steel columns clad in aluminium composite panel"],
+      "colors": ["#ffffff", "#c9c9c9", "#9c9c9c"],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "East/West Sibley architecture studios",
+      "kind": "studio",
+      "size_m": [50, 14, 4],
+      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["rows of studio desks with models and drafting gear"],
+      "signature_features": ["long continuous studio floors (East Sibley 3rd floor renovated by LEVENBETTS)"],
+      "colors": [], "notes": "Size estimate."
+    }
+  ],
+  "palette": ["#f4f2ee", "#d8d2c6", "#8a8f94", "#a35a3c"],
+  "era_style": "1870-1902 Second Empire/classical sandstone hall with dome (2025-26 WORKac interior renovation)",
+  "confidence": "high",
+  "photo_seen": false
+}

@@ -1,0 +1,83 @@
+{
+  "fac": "3212",
+  "name": "Robert Purcell Community Center",
+  "sources": [
+    {
+      "url": "https://scl.cornell.edu/residential-life/housing/community-centers/robert-purcell-community-center",
+      "what": "Spaces: auditorium, meeting rooms, Wendy Purcell Lounge; mail centre; music practice rooms"
+    },
+    {
+      "url": "https://news.cornell.edu/node/279000",
+      "what": "$12.5M renovation into community centre; third-floor Marketplace Eatery ($4.5M conversion of former dining hall)"
+    },
+    {
+      "url": "https://cornellsun.com/2022/12/01/robert-purcell-marketplace-eaterys-permanent-closing-elicits-student-discussion-around-food-quality-and-dining-hall-preferences/",
+      "what": "Marketplace Eatery permanently closed (replaced by Morrison Dining)"
+    }
+  ],
+  "entry": {
+    "description": "Community-centre lobby with mail/package centre and Bear Necessities store.",
+    "type": "lobby",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Former Marketplace Eatery (3rd floor)",
+      "kind": "dining",
+      "size_m": [
+        40,
+        25,
+        4
+      ],
+      "furniture": [
+        "dining tables"
+      ],
+      "notes": "Closed 2022. Size estimate.",
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "signature_features": [],
+      "colors": []
+    },
+    {
+      "name": "Wendy Purcell Lounge",
+      "kind": "lounge",
+      "size_m": [
+        12,
+        10,
+        3.5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "RPCC Auditorium",
+      "kind": "auditorium",
+      "size_m": [
+        18,
+        15,
+        6
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "1975 North Campus community center",
+  "confidence": "low",
+  "photo_seen": false
+}

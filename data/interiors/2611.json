@@ -1,0 +1,83 @@
+{
+  "fac": "2611",
+  "name": "Teagle Hall",
+  "sources": [
+    {
+      "url": "https://scl.cornell.edu/recreation/facility/teagle-pool-amenities-info",
+      "what": "Pool area has two basins; large pool 25 yd, 6 lanes, 4-14 ft deep, ~78°F, bromine, electric ADA lift"
+    },
+    {
+      "url": "https://cornellbigred.com/facilities/teagle-hall/75",
+      "what": "Training/competition venues for swimming, rowing (tanks) and gymnastics"
+    },
+    {
+      "url": "https://cornellsun.com/2022/03/28/a-deep-dive-into-the-state-of-cornells-pools/",
+      "what": "Teagle pools built 1951, past expected lifetime"
+    },
+    {
+      "url": "data/raw/facilities/2611.json",
+      "what": "Main entrance in the tower with quoins, dentils and floral trim band"
+    }
+  ],
+  "entry": {
+    "description": "Entrance through the tower doorway (quoins, dentils, floral trim) into lobby and locker corridors leading to the natatorium, gym and fitness centre.",
+    "type": "lobby",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Teagle natatorium (main pool + second basin)",
+      "kind": "pool",
+      "size_m": [
+        30,
+        20,
+        8
+      ],
+      "floor": "pool deck tile (not documented)",
+      "furniture": [
+        "6-lane 25-yard pool, depth 1.2-4.3 m",
+        "second smaller basin",
+        "electric ADA lift",
+        "lane ropes"
+      ],
+      "signature_features": [
+        "two pool basins",
+        "deep end 14 ft"
+      ],
+      "colors": [
+        "#3f8fb5",
+        "#e8e8e2"
+      ],
+      "notes": "Pool 25 yd = 22.9 m; room size estimate.",
+      "walls": "not documented",
+      "ceiling": "not documented"
+    },
+    {
+      "name": "Gymnastics / rowing training areas",
+      "kind": "gym",
+      "size_m": [
+        30,
+        20,
+        7
+      ],
+      "furniture": [
+        "gymnastics apparatus",
+        "rowing tank / ergometers"
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "1951 Collegiate Gothic-revival athletic hall (Rogers & Butler)",
+  "confidence": "medium",
+  "photo_seen": false
+}

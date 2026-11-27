@@ -1,0 +1,66 @@
+{
+  "fac": "2049",
+  "name": "Snee Hall",
+  "sources": [
+    {
+      "url": "https://www.engineering.cornell.edu/eas/heasley-museum/",
+      "what": "Timothy N. Heasley Mineralogy Museum set into the top of the Snee Hall atrium: minerals, fossils, cut and polished gemstones, lapidary instruments"
+    },
+    {
+      "url": "https://news.cornell.edu/node/272604",
+      "what": "Earth's treasures on display in Snee: rare minerals and gems; collection originated in McGraw Hall's Museum of Geology (Ezra Cornell purchases 1868)"
+    },
+    {
+      "url": "https://cornellsun.com/2003/05/02/snee-treasures-abound",
+      "what": "Displays are only a fraction; more in drawers"
+    },
+    {
+      "url": "https://www.cornellsun.com/article/2015/11/students-explore-bones-fossils-in-snee-hall",
+      "what": "Bones and fossils on display"
+    }
+  ],
+  "entry": {
+    "description": "Entrance opens into a multi-storey atrium; glass mineral display cases ring the upper level (Heasley Museum).",
+    "type": "atrium",
+    "ceiling": "atrium (~12 m estimate)",
+    "signature_features": [
+      "mineral and gem display cases"
+    ],
+    "floor": "not documented",
+    "walls": "not documented",
+    "lighting": "not documented"
+  },
+  "rooms": [
+    {
+      "name": "Atrium with Heasley Mineralogy Museum",
+      "kind": "gallery",
+      "size_m": [
+        20,
+        15,
+        12
+      ],
+      "furniture": [
+        "lit glass display cases of minerals, fossils, polished gemstones",
+        "antique lapidary instruments",
+        "specimen drawers"
+      ],
+      "signature_features": [
+        "gold nugget specimen",
+        "cases set into top of atrium"
+      ],
+      "colors": [
+        "#e6e2da",
+        "#5a7a8c",
+        "#b07d2b"
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "1984 late-modern (Perkins & Will)",
+  "confidence": "medium",
+  "photo_seen": false
+}

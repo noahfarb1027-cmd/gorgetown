@@ -1,0 +1,54 @@
+{
+  "fac": "2082",
+  "name": "Clark Hall",
+  "sources": [
+    {
+      "url": "https://news.cornell.edu/node/282403",
+      "what": "Former Clark Physical Sciences Library converted into the Clark Hall Learning Suite (quiet study + eight small-group classrooms), because the adjacent PSB atrium is noisy"
+    },
+    {
+      "url": "https://socialsciences.cornell.edu/sites/default/files/2023-08/CCSS%20%40%20Clark%20Hall%20Directions%20from%20Feeney%20Way.pdf",
+      "what": "Entered from PSB's Clark atrium up a stair labelled 'Clark Hall'"
+    },
+    {
+      "url": "https://rmcelhiney.com/?p=1121",
+      "what": "Clark Hall Social Sciences renovation project"
+    }
+  ],
+  "entry": {
+    "description": "Most visitors arrive from the Physical Sciences Building's Clark Atrium via a stair labelled 'Clark Hall'.",
+    "type": "grand stair hall",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Clark Hall Learning Suite (former Physical Sciences Library)",
+      "kind": "reading room",
+      "size_m": [
+        30,
+        20,
+        3.5
+      ],
+      "furniture": [
+        "quiet study tables",
+        "small-group classrooms with whiteboards (8)"
+      ],
+      "signature_features": [
+        "former library converted to study suite"
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "1965 modernist laboratory (Warner, Burns, Toan & Lunde)",
+  "confidence": "low",
+  "photo_seen": false
+}

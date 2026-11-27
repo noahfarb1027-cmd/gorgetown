@@ -1,0 +1,54 @@
+{
+  "fac": "2042",
+  "name": "Carpenter Hall",
+  "sources": [
+    {
+      "url": "https://engineering.library.cornell.edu/overview-and-history/",
+      "what": "Opened 1957 consolidating departmental libraries; Engineering Library reading room and Engineering administration; books moved out 2011, became 24/7 computer/study space"
+    },
+    {
+      "url": "https://schooldesigns.com/Projects/cornell-university-college-of-engineering-carpenter-library",
+      "what": "Interior renovation of the 1950s library space"
+    },
+    {
+      "url": "data/raw/facilities/2042.json",
+      "what": "Two-storey; Ithaca stone piers, limestone panels with aluminium strip windows"
+    }
+  ],
+  "entry": {
+    "description": "Two-storey 1950s building; first floor is the former Engineering Library reading room, now a 24/7 computer and study space.",
+    "type": "direct to room",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Carpenter study space (former Engineering Library reading room)",
+      "kind": "reading room",
+      "size_m": [
+        35,
+        15,
+        4
+      ],
+      "walls": "aluminium strip windows",
+      "furniture": [
+        "computer workstations",
+        "study tables"
+      ],
+      "signature_features": [
+        "24/7 access"
+      ],
+      "floor": "not documented",
+      "ceiling": "not documented",
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "1956 modernist (Perkins & Will)",
+  "confidence": "low",
+  "photo_seen": false
+}

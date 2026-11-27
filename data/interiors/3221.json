@@ -1,0 +1,68 @@
+{
+  "fac": "3221",
+  "name": "Toni Morrison Hall",
+  "sources": [
+    {
+      "url": "https://foodservicedirector.com/design/cornell-universitys-newest-dining-hall-embraces-present-future",
+      "what": "Morrison Dining: food hall echoing a busy city street; two levels; community tables, semi-private dining room, high tables and banquettes"
+    },
+    {
+      "url": "https://fesmag.com/awards/facility-design-project-of-the-year/21122-fe-s-facility-design-project-of-the-year-honorable-mention-morrison-dining-cornell-university",
+      "what": "58,230 sq ft food hall; interior design by Champalimaud Design"
+    },
+    {
+      "url": "https://cornellsun.com/2021/10/24/eating-lavish-on-north-a-trial-lunch-at-morrison-dining-hall/",
+      "what": "'Am I at Cornell or Hyatt Regency?' - hotel-like polish"
+    },
+    {
+      "url": "https://scl.cornell.edu/news-events/news/loyal-e-horton-gold-medal-morrison",
+      "what": "Opened Jan 2022; replaced Robert Purcell Dining; 2023 Loyal E. Horton gold medal"
+    }
+  ],
+  "entry": {
+    "description": "Residence hall entrance with Morrison Dining food hall spread over two levels like a city street of food stations.",
+    "type": "lobby",
+    "signature_features": [
+      "hotel-like polish"
+    ],
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented"
+  },
+  "rooms": [
+    {
+      "name": "Morrison Dining",
+      "kind": "dining",
+      "size_m": [
+        60,
+        30,
+        6
+      ],
+      "furniture": [
+        "long community tables",
+        "high-top tables",
+        "banquettes",
+        "global cuisine stations along a 'street'",
+        "semi-private dining room"
+      ],
+      "signature_features": [
+        "two-level food hall",
+        "city-street layout of stations"
+      ],
+      "colors": [
+        "#c9a57a",
+        "#3e3a36",
+        "#e9e3d8"
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "2021 contemporary residence (ikon.5 architects); dining interiors by Champalimaud Design",
+  "confidence": "medium",
+  "photo_seen": false
+}

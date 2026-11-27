@@ -1,0 +1,60 @@
+{
+  "fac": "2005",
+  "name": "Sage Chapel",
+  "sources": [
+    {"url": "https://en.wikipedia.org/wiki/Sage_Chapel", "what": "Apse (1898) mosaic by Ella Condie Lamb / J&R Lamb Studios with 'Philosophia' behind the altar surrounded by women representing subjects; ceiling double crosses on blue ground with gilded sunbursts and stars, XP and Alpha/Omega; symbolic colour scheme; Tiffany windows; civil-rights memorial window; 3-manual Aeolian-Skinner organ, 69 stops, ~3,858 pipes; crypt interments"},
+    {"url": "https://alumni.cornell.edu/cornellians/sage-chapel-windows/", "what": "55 primary windows + a dozen small circular rose windows; chancel window (parables); rose window behind the organ; ceiling mosaic 'Realm of Worship', chancel wall mosaic 'Realm of Learning', chancel windows 'Realm of Revelation'; two-foot-thick walls; Tiffany-designed brass chandeliers"},
+    {"url": "https://alumni.cornell.edu/cornellians/sage-chapel-crypt/", "what": "Memorial antechapel: 20 x 32 ft inside; Ohio stone walls to sill height, yellow brick above; ribbed vault; white marble recumbent effigy of Ezra Cornell on sarcophagus; red marble columns; triple windows above sarcophagi; 3x5 ft crypt slab"}
+  ],
+  "entry": {
+    "description": "Enter the nave at the west end; the long aisle runs east to the mosaic-lined apse. The Memorial Antechapel (crypt chapel) opens off the side.",
+    "type": "direct to room",
+    "floor": "not documented",
+    "walls": "two-foot-thick masonry walls pierced by stained-glass windows",
+    "ceiling": "decorated arched ceiling (see nave)",
+    "lighting": "Tiffany-designed brass chandeliers hanging low; coloured light through stained glass",
+    "signature_features": ["view straight down the nave to the gold mosaic apse"]
+  },
+  "rooms": [
+    {
+      "name": "Nave and Chancel",
+      "kind": "chapel",
+      "size_m": [14, 40, 14],
+      "floor": "not documented (central aisle between pews)",
+      "walls": "stained-glass windows along both walls (55 primary windows and ~12 small circular rose windows overall) depicting university founders, Cornellians, reformers, parables and geometric designs; chancel wall mosaic 'Realm of Learning'",
+      "ceiling": "arched, decorated ceiling: double crosses painted on a blue ground set with gilded sunbursts and stars, Chi-Rho (XP) and Alpha/Omega at the centres; 'Realm of Worship' ceiling mosaic in chancel",
+      "furniture": ["wooden pews in rows either side of a centre aisle", "altar in apse", "3-manual Aeolian-Skinner pipe organ (69 stops, ~3,858-4,000 pipes)", "low-hanging tiered brass chandeliers (Tiffany-designed)"],
+      "signature_features": [
+        "gold mosaic apse with figure of 'Philosophia' behind the altar, surrounded by women personifying mathematics, chemistry, theatre, literature and music",
+        "blue ceiling with gilded stars and sunbursts",
+        "circular rose window behind the organ",
+        "east chancel window of Christ's parables",
+        "civil-rights memorial window (Class of 1961)",
+        "Tiffany stained-glass windows"
+      ],
+      "colors": ["#1f3a7a", "#d4a62a", "#8b1e1e", "#2e6b3a", "#f2e6c8", "#5a3a22"],
+      "notes": "Size estimate. Colour symbolism used in the decoration: white, black, red, green, gray, blue, gold."
+    },
+    {
+      "name": "Memorial Antechapel (crypt chapel)",
+      "kind": "chapel",
+      "size_m": [6.1, 9.8, 7],
+      "floor": "stone; 3 x 5 ft stone slab seals the crypt below",
+      "walls": "Ohio stone (pale sandstone) up to the window sills, yellow brick above; memorial plaques",
+      "ceiling": "ribbed vault",
+      "furniture": ["sarcophagi with recumbent effigies", "memorial plaques"],
+      "signature_features": [
+        "heroic-size white marble recumbent effigy of Ezra Cornell atop a sarcophagus",
+        "sarcophagi of Jennie McGraw Fiske and the A.D. White family",
+        "red marble columns",
+        "triple stained-glass windows above the sarcophagi; window with Jennie McGraw Fiske surrounded by the bells of the Chimes"
+      ],
+      "colors": ["#f4f1ea", "#e0c36a", "#c8b48a", "#8e2a2a"],
+      "notes": "Interior 20 ft x 32 ft per source; height estimate."
+    }
+  ],
+  "palette": ["#1f3a7a", "#d4a62a", "#8b1e1e", "#e0c36a", "#c8b48a", "#f4f1ea"],
+  "era_style": "1873 Victorian Gothic chapel (Charles Babcock) with 1898 apse and 1903 decoration",
+  "confidence": "high",
+  "photo_seen": false
+}

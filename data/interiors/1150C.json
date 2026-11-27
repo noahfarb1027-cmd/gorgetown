@@ -1,0 +1,90 @@
+{
+  "fac": "1150C",
+  "name": "Schurman Hall (CVM atrium: Takoda's Run)",
+  "sources": [
+    {
+      "url": "https://www.architectmagazine.com/?p=215035",
+      "what": "Airy central atrium acts as lounge and connector; interior lined in ribbed wood; custom vivid green carpet mimics exterior forecourt"
+    },
+    {
+      "url": "https://news.cornell.edu/node/301166",
+      "what": "Takoda's Run atrium inside Schurman Hall, named for a greyhound; informal meetings, gatherings and open study; north-facing clerestories high above the new entrance"
+    },
+    {
+      "url": "https://www.weissmanfredi.com/projects/427-cornell-university-college-of-veterinary-medicine",
+      "what": "Wood-lined gallery space two-and-a-half storeys tall; sustainably harvested wood lines lecture halls and gallery for acoustics"
+    },
+    {
+      "url": "https://www.vet.cornell.edu/education/doctor-veterinary-medicine/why-cornell/learning-facilities",
+      "what": "Atrium is the 'heart' of the college with soaring ceilings"
+    }
+  ],
+  "entry": {
+    "description": "New vet college entrance opens into Takoda's Run: a soaring 2.5-storey atrium wrapped in ribbed wood, carpeted in vivid green, lit from north clerestories high above the doors.",
+    "type": "atrium",
+    "floor": "custom vivid green carpet",
+    "walls": "vertical ribbed wood slats",
+    "ceiling": "~2.5 storeys (~10 m) with north-facing clerestory windows",
+    "lighting": "soft north daylight from clerestories",
+    "signature_features": [
+      "ribbed wood walls",
+      "green carpet echoing the lawn",
+      "clerestory band"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Takoda's Run atrium",
+      "kind": "atrium",
+      "size_m": [
+        35,
+        15,
+        10
+      ],
+      "floor": "vivid green carpet",
+      "walls": "ribbed wood",
+      "ceiling": "clerestories",
+      "furniture": [
+        "lounge seating",
+        "open study tables"
+      ],
+      "signature_features": [
+        "lounge + connector"
+      ],
+      "colors": [
+        "#4caf3a",
+        "#c08a55",
+        "#efe9df"
+      ],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Wood-lined lecture halls",
+      "kind": "lecture hall",
+      "size_m": [
+        18,
+        16,
+        6
+      ],
+      "floor": "tiered",
+      "walls": "sustainably harvested wood lining",
+      "furniture": [
+        "tiered seating"
+      ],
+      "colors": [
+        "#c08a55"
+      ],
+      "ceiling": "not documented",
+      "signature_features": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#4caf3a",
+    "#c08a55",
+    "#efe9df"
+  ],
+  "era_style": "2018 contemporary vet college expansion (Weiss/Manfredi) inside older Schurman Hall",
+  "confidence": "high",
+  "photo_seen": false
+}

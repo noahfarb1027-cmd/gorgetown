@@ -1,0 +1,99 @@
+{
+  "fac": "2033",
+  "name": "Statler Hall",
+  "sources": [
+    {
+      "url": "https://business.cornell.edu/nolan/facilities/auditorium/",
+      "what": "Alice Statler Auditorium: 715 seats (467 main floor + 248 balcony); one of largest classrooms on campus; separate auditorium lobby for 100 standing"
+    },
+    {
+      "url": "https://sha.cornell.edu/admissions-programs/undergraduate/student-experience/spaces-places",
+      "what": "Park Atrium: three-storey entrance used for receptions; Tsai Family Atrium: two-storey main entrance from Feeney Way"
+    },
+    {
+      "url": "https://cornellsun.com/2002/02/07/hotel-school-to-add-classrooms-renovate-statler",
+      "what": "2002 renovation planned to cut auditorium from 889 to 750 seats and remove the stage"
+    },
+    {
+      "url": "data/raw/facilities/2033.json",
+      "what": "Limestone and brick, aluminium windows; auditorium added 1956"
+    }
+  ],
+  "entry": {
+    "description": "Two-storey Tsai Family Atrium entrance from Feeney Way; the three-storey Park Atrium is used for receptions.",
+    "type": "atrium",
+    "ceiling": "two-storey (Tsai) / three-storey (Park) atria",
+    "signature_features": [
+      "stacked atria of the Beck Center addition"
+    ],
+    "floor": "not documented",
+    "walls": "not documented",
+    "lighting": "not documented"
+  },
+  "rooms": [
+    {
+      "name": "Alice Statler Auditorium",
+      "kind": "auditorium",
+      "size_m": [
+        30,
+        30,
+        12
+      ],
+      "floor": "raked main floor",
+      "furniture": [
+        "467 main-floor seats",
+        "248 balcony seats"
+      ],
+      "signature_features": [
+        "balcony"
+      ],
+      "capacity": 715,
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Park Atrium",
+      "kind": "atrium",
+      "size_m": [
+        20,
+        12,
+        12
+      ],
+      "furniture": [
+        "reception space"
+      ],
+      "signature_features": [
+        "three storeys tall"
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Tsai Family Atrium",
+      "kind": "atrium",
+      "size_m": [
+        15,
+        10,
+        8
+      ],
+      "signature_features": [
+        "two-storey main entrance"
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "1948-49 post-war modern (Holabird & Root) + 1956 auditorium + 2004 Beck Center addition",
+  "confidence": "medium",
+  "photo_seen": false
+}

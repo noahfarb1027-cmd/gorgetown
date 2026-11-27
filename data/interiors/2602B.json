@@ -1,0 +1,56 @@
+{
+  "fac": "2602B",
+  "name": "Schoellkopf Memorial Hall",
+  "sources": [
+    {
+      "url": "https://www.athleticbusiness.com/project-galleries/architectural-showcase/lqDWJuZW2p/schoellkopf-memorial-hall-renovation-and-addition-cornell-university-ithaca-ny",
+      "what": "2005 renovation: locker rooms, offices, meeting rooms and hall of fame renovated; Hall of Fame and Tradition Rooms in the addition with recessed wood display cases of football history"
+    },
+    {
+      "url": "https://cornellsun.com/2004/12/01/cornell-capital-campaign-takes-shape-at-schoellkopf",
+      "what": "Second-floor space returned to an open-air balcony"
+    },
+    {
+      "url": "https://cornellbigred.com/sports/2007/7/31/HOFIntro.aspx",
+      "what": "Hall of Fame room moved to Friends Hall in 2006"
+    }
+  ],
+  "entry": {
+    "description": "Athletic building at the stadium with locker rooms and offices; the addition holds the Hall of Fame and Tradition rooms.",
+    "type": "lobby",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Hall of Fame / Tradition Rooms",
+      "kind": "gallery",
+      "size_m": [
+        15,
+        8,
+        3.5
+      ],
+      "walls": "recessed wood display cases of trophies and football memorabilia",
+      "furniture": [
+        "display cases"
+      ],
+      "signature_features": [
+        "wood-lined trophy cases"
+      ],
+      "colors": [
+        "#6b4a2e",
+        "#b31b1b"
+      ],
+      "floor": "not documented",
+      "ceiling": "not documented",
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "1914 athletic hall, renovated/expanded 2005",
+  "confidence": "low",
+  "photo_seen": false
+}

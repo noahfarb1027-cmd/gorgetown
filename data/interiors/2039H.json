@@ -1,0 +1,48 @@
+{
+  "fac": "2039H",
+  "name": "Phillips Hall",
+  "sources": [
+    {
+      "url": "https://schooldesigns.com/Projects/cornell-university-phillips-hall",
+      "what": "230-seat lecture room and its adjoining lobby unchanged since 1954 construction (as of 1998 renovation listing)"
+    },
+    {
+      "url": "https://digital.library.cornell.edu/catalog/ss:551061",
+      "what": "1956 interior detail photo"
+    }
+  ],
+  "entry": {
+    "description": "Lobby adjoining the main 230-seat lecture room.",
+    "type": "lobby",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Phillips main lecture room",
+      "kind": "lecture hall",
+      "size_m": [
+        18,
+        16,
+        6
+      ],
+      "floor": "raked",
+      "furniture": [
+        "230 fixed seats"
+      ],
+      "capacity": 230,
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "1955 modernist (Perkins & Will)",
+  "confidence": "low",
+  "photo_seen": false
+}

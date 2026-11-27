@@ -1,0 +1,55 @@
+{
+  "fac": "2045",
+  "name": "Upson Hall",
+  "sources": [
+    {
+      "url": "https://www.bdcnetwork.com/reconstructed-building-sets-standard-future-rehabs-cornell",
+      "what": "$74M reconstruction: four new conference rooms, three social lounges, public corridors for collaborative learning"
+    },
+    {
+      "url": "https://ltlarchitects.com/cornell-engineering-facade-masterplan",
+      "what": "Renovation of the 160,000 sq ft Upson interior and facade for Mechanical and Aerospace Engineering"
+    },
+    {
+      "url": "https://news.cornell.edu/node/287184",
+      "what": "Duffield's Baum atrium connects to Upson"
+    }
+  ],
+  "entry": {
+    "description": "Reached from Duffield's Baum atrium or the Engineering Quad; renovated corridors double as collaborative public space with lounges.",
+    "type": "office corridor",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Collaborative corridors and social lounges",
+      "kind": "office corridor",
+      "size_m": [
+        80,
+        4,
+        3.5
+      ],
+      "furniture": [
+        "lounge seating niches",
+        "whiteboards"
+      ],
+      "signature_features": [
+        "three social lounges",
+        "four conference rooms"
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "1956 modernist (Perkins & Will), gut-renovated 2017 (LTL Architects + Perkins&Will)",
+  "confidence": "low",
+  "photo_seen": false
+}

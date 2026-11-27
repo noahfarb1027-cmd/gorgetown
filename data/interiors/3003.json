@@ -1,0 +1,37 @@
+{
+  "fac": "3003",
+  "name": "Prudence Risley Residential College",
+  "sources": [
+    {"url": "https://en.wikipedia.org/wiki/Risley_Residential_College", "what": "Great Hall dining room modelled (at A.D. White's request) as a smaller replica of Christ Church, Oxford dining hall; stained-glass window depicting Elizabeth Fry; Risley Theatre: 81-seat black box in a former ballroom, converted 1974, student-run"},
+    {"url": "https://alumni.cornell.edu/cornellians/fascinating-facts-risley", "what": "Portrait of Prudence Risley hangs over the dining room"},
+    {"url": "https://cornell.campusgroups.com/rrc/risley-theater/", "what": "History of Risley Theatre (converted 1974)"},
+    {"url": "https://cornellsun.com/2013/10/29/the-castle-on-the-hill-risley-halls-100th-anniversary/", "what": "Tudor Gothic 'castle' building"},
+    {"url": "https://scl.cornell.edu/sub/risley-dining-room", "what": "Risley Dining Room is an active dining location"}
+  ],
+  "entry": {
+    "description": "Gothic arched entrance into the 'castle'; corridors lead to the Great Hall dining room and the theatre.",
+    "type": "vestibule",
+    "floor": "not documented", "walls": "not documented", "ceiling": "not documented", "lighting": "not documented",
+    "signature_features": ["Tudor Gothic detailing"]
+  },
+  "rooms": [
+    {
+      "name": "Risley Great Hall (Risley Dining Room)", "kind": "dining", "size_m": [24, 10, 10],
+      "floor": "not documented",
+      "walls": "Gothic hall with stained-glass window depicting Elizabeth Fry; portrait of Prudence Risley over the room",
+      "ceiling": "high open Gothic hall ceiling (Christ Church Oxford model; timber roof likely, unverified)",
+      "furniture": ["long refectory dining tables and benches/chairs (Oxford-hall model)", "serving line"],
+      "signature_features": ["small replica of Christ Church Oxford hall", "Elizabeth Fry stained-glass window", "founder portrait at head of hall"],
+      "colors": ["#5c3b22", "#8c2f2f", "#d8c7a3"], "notes": "Also hosts live Rocky Horror and operas. Size estimate."
+    },
+    {
+      "name": "Risley Theatre", "kind": "auditorium", "size_m": [14, 10, 5],
+      "floor": "flat black-box floor", "walls": "black (black box) in former ballroom", "ceiling": "not documented",
+      "furniture": ["81 movable seats", "lighting grid"], "signature_features": ["former ballroom", "student-run"], "colors": ["#111111"], "capacity": 81, "notes": "Size estimate."
+    }
+  ],
+  "palette": ["#5c3b22", "#8c2f2f", "#d8c7a3", "#111111"],
+  "era_style": "1913 Tudor Gothic residence (W. H. Miller)",
+  "confidence": "medium",
+  "photo_seen": false
+}

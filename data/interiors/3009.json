@@ -1,0 +1,37 @@
+{
+  "fac": "3009",
+  "name": "Balch Hall",
+  "sources": [
+    {"url": "https://www.cs.cornell.edu/~edward/architecture.html", "what": "1920s bluestone building with marble-mantled fireplaces and floor-to-ceiling panelling; four original halls decorated in Early American, Georgian, English Jacobean and modern Gramercy Park styles"},
+    {"url": "https://scl.cornell.edu/news-events/news/peek-inside-balch-hall-renovations-near-completion", "what": "Renovation reused original wood panelling and doors in common areas"},
+    {"url": "https://cornellsun.com/2021/10/29/a-brand-new-balch-university-to-renovate-historic-womens-dorm/", "what": "Original bedroom doors repurposed as wall panelling in lounges"},
+    {"url": "https://schooldesigns.com/Projects/cornell-university-tatkon-center-balch-hall", "what": "Tatkon Center occupies much of the first floor, formerly a dining hall"},
+    {"url": "https://www.goodyclancy.com/project/balch-hall", "what": "Goody Clancy renovation project"}
+  ],
+  "entry": {
+    "description": "Entrance off a courtyard into a panelled residential lobby/lounge; the four units each had a distinct period decor.",
+    "type": "lobby",
+    "floor": "not documented",
+    "walls": "floor-to-ceiling wood panelling; in renovated lounges, panelling made from repurposed original bedroom doors",
+    "ceiling": "not documented (~3.5 m)",
+    "lighting": "not documented",
+    "signature_features": ["marble-mantled fireplace", "wood panelling", "doors-as-panelling walls"]
+  },
+  "rooms": [
+    {
+      "name": "Unit lounges (Early American / Georgian / English Jacobean / Gramercy Park)", "kind": "lounge", "size_m": [12, 7, 3.5],
+      "floor": "not documented", "walls": "floor-to-ceiling wood panelling", "ceiling": "not documented",
+      "furniture": ["period lounge furniture", "fireplace with marble mantel"],
+      "signature_features": ["each unit a different historic style", "marble mantels"], "colors": ["#6b4a2b", "#e9e2d0", "#bfb6a6"], "notes": "Size estimate."
+    },
+    {
+      "name": "Tatkon Center (former dining hall)", "kind": "lounge", "size_m": [25, 12, 4.5],
+      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["study and meeting furniture for first-year students"], "signature_features": ["former dining hall volume"], "colors": [], "notes": "Size estimate."
+    }
+  ],
+  "palette": ["#6b4a2b", "#e9e2d0", "#bfb6a6"],
+  "era_style": "1929 Collegiate Gothic/English Renaissance women's residence (renovated 2022-24)",
+  "confidence": "medium",
+  "photo_seen": false
+}

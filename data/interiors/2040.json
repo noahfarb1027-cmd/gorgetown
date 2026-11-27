@@ -1,0 +1,65 @@
+{
+  "fac": "2040",
+  "name": "Big Red Barn",
+  "sources": [
+    {
+      "url": "https://gradschool.cornell.edu/student-experience/big-red-barn/history-of-the-big-red-barn/",
+      "what": "Built in the 1870s as A.D. White's carriage house"
+    },
+    {
+      "url": "https://cornellsun.com/2008/04/01/big-red-barn-reopens",
+      "what": "Flagstone floors, heavily varnished wooden walls, antique farm implements give it a rustic feel"
+    },
+    {
+      "url": "https://conferenceservices.cornell.edu/node/163",
+      "what": "Café and a greenhouse section; capacity 165 inside, 250 with patio"
+    },
+    {
+      "url": "https://cvmprofessional.com/service/structural-repair-rehabilitation/timber-structure-repair/cornell-university-big-red-barn-strengthening/",
+      "what": "Timber structure strengthened after 2007-08 closure"
+    }
+  ],
+  "entry": {
+    "description": "Barn doors open straight into a rustic timber hall with flagstone floor, varnished wood walls and antique farm tools on display; café counter and a greenhouse-like glazed section.",
+    "type": "direct to room",
+    "floor": "flagstone",
+    "walls": "heavily varnished wood boards",
+    "ceiling": "exposed timber barn framing (strengthened)",
+    "signature_features": [
+      "antique farm implements on walls",
+      "greenhouse section"
+    ],
+    "lighting": "not documented"
+  },
+  "rooms": [
+    {
+      "name": "Big Red Barn main hall",
+      "kind": "lounge",
+      "size_m": [
+        20,
+        12,
+        8
+      ],
+      "floor": "flagstone",
+      "walls": "varnished wood",
+      "ceiling": "exposed heavy timber",
+      "furniture": [
+        "café counter",
+        "tables and chairs",
+        "antique farm implements"
+      ],
+      "capacity": 165,
+      "colors": [
+        "#8b5a2b",
+        "#a09486",
+        "#b31b1b"
+      ],
+      "signature_features": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "1870s carriage house (A.D. White estate), now Graduate & Professional Student Center",
+  "confidence": "medium",
+  "photo_seen": false
+}

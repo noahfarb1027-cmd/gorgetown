@@ -1,0 +1,96 @@
+{
+  "fac": "2020",
+  "name": "Willard Straight Hall",
+  "sources": [
+    {"url": "https://scl.cornell.edu/residential-life/housing/community-centers/willard-straight-hall-student-union", "what": "Room list by floor: Garden Room 215 (wood dance floor), Boardroom 402, Browsing Library 404, Memorial Room 407 (presidents' names carved in stone below ceiling, carved beam-end caricatures of professors, fireplace with carved inscription), Ivy Terrace view, Music Room 411, Art Gallery 413, International Lounge 414 (Asian paintings), dance studio 601 (mirrors), theatre murals, Okenshields"},
+    {"url": "https://scl.cornell.edu/WSH100", "what": "Centennial page: lobby mural by Ezra Winter in casein paint (Courage, Chivalry, Adventure, Diplomacy, Judgment of Paris, Imagination, Philosophical Wisdom, Optimism and Joyousness); ceiling chandeliers in entrance; banners with college symbols hanging from ceiling; theatre murals by J. Monroe Hewlett (west wall Shakespeare, east wall Greek theatre); tile work"},
+    {"url": "https://en.wikipedia.org/wiki/Willard_Straight_Hall", "what": "North lobby; llenroc bluestone; Ivy Room built as WWII mess hall, merged into Okenshields 2021; Straight Theatre (Cornell Cinema) with orchestra pit and rotating stage; WVBR studios in lower level"}
+  ],
+  "entry": {
+    "description": "Main lobby off Ho Plaza: a Collegiate Gothic hall with carved stone and wrought iron, chandeliers hanging from the ceiling and a row of banners bearing the symbols of Cornell's colleges; Ezra Winter's 1926 allegorical murals line the lobby walls.",
+    "type": "lobby",
+    "floor": "stone/tile floor (tile work mentioned; exact pattern not documented)",
+    "walls": "carved stone with painted casein murals (Ezra Winter, 1926) depicting virtues: Courage, Chivalry, Adventure, Diplomacy, Judgment of Paris, Imagination, Philosophical Wisdom, Optimism and Joyousness",
+    "ceiling": "beamed ceiling ~5 m (estimate) hung with chandeliers and college banners",
+    "lighting": "hanging iron chandeliers",
+    "signature_features": ["Ezra Winter murals", "hanging college banners", "chandeliers", "wrought-iron work", "stone shields above the front entrance"]
+  },
+  "rooms": [
+    {
+      "name": "Memorial Room (407)",
+      "kind": "lounge",
+      "size_m": [30, 13, 9],
+      "floor": "wood (ballroom use; not explicitly stated)",
+      "walls": "carved stone; names of Cornell presidents carved in stone just below the ceiling; Gothic windows; door to Ivy Terrace",
+      "ceiling": "exposed timber beams; each beam end carved with a caricature of a Cornell professor",
+      "furniture": ["upholstered lounge sofas and armchairs (ballroom-style, movable)"],
+      "signature_features": ["'veritable ballroom' scale", "carved beam-end caricatures of professors", "presidents' names carved in stone frieze", "large stone fireplace with carved inscription from Willard Straight's letter to his son", "Ivy Terrace beyond with view of downtown Ithaca and Cayuga Lake"],
+      "colors": ["#8a7a63", "#5a3e2a", "#b9ab8f", "#7a1f1f"],
+      "notes": "Size estimate. Fourth floor (entered from the Ho Plaza level)."
+    },
+    {
+      "name": "Browsing Library (404)",
+      "kind": "reading room",
+      "size_m": [15, 10, 5],
+      "floor": "not documented", "walls": "book-lined (non-academic browsing collection)", "ceiling": "not documented",
+      "furniture": ["lounge chairs", "reading tables"],
+      "signature_features": ["leisure reading collection", "adjacent to Cascadeli snack counter"],
+      "colors": ["#5a3e2a", "#a68a64"],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "International Lounge (414)",
+      "kind": "lounge",
+      "size_m": [10, 8, 4],
+      "floor": "not documented", "walls": "hung with a series of paintings collected by Willard Straight in East Asia", "ceiling": "not documented",
+      "furniture": ["lounge seating"],
+      "signature_features": ["East Asian paintings"],
+      "colors": [], "notes": "Size estimate."
+    },
+    {
+      "name": "Music Room (411)",
+      "kind": "lounge",
+      "size_m": [10, 8, 4], "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["soft seating for informal study"], "signature_features": [], "colors": [], "notes": "Size estimate."
+    },
+    {
+      "name": "WSH Art Gallery (413)",
+      "kind": "gallery",
+      "size_m": [10, 6, 4], "floor": "not documented", "walls": "student art and works from the Straight's collection", "ceiling": "not documented",
+      "furniture": [], "signature_features": ["rotating student exhibitions"], "colors": [], "notes": "Size estimate."
+    },
+    {
+      "name": "Okenshields",
+      "kind": "dining",
+      "size_m": [30, 15, 4.5],
+      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["dining tables and chairs", "all-you-care-to-eat serving stations"],
+      "signature_features": ["traditional dining hall", "absorbed the former Ivy Room (WWII servicemen's mess hall) in 2021"],
+      "colors": [], "notes": "Lower level. Size estimate."
+    },
+    {
+      "name": "Willard Straight Theatre (Cornell Cinema)",
+      "kind": "auditorium",
+      "size_m": [18, 25, 9],
+      "floor": "raked seating", 
+      "walls": "murals by J. Monroe Hewlett: west wall scenes and verses from Shakespeare; east wall scenes and verses from Greek classical theatre",
+      "ceiling": "not documented",
+      "furniture": ["theatre seats"],
+      "signature_features": ["painted mural walls", "orchestra pit and rotating stage (original live theatre)", "cinema screen"],
+      "colors": [], "notes": "Size estimate; seat count not found."
+    },
+    {
+      "name": "6th Floor Dance Studio (601) / Garden Room (215) / Fifth Floor Lounge (519)",
+      "kind": "studio",
+      "size_m": [12, 10, 3.5],
+      "floor": "wooden floors",
+      "walls": "mirrored walls; barre on one wall (519)",
+      "ceiling": "not documented",
+      "furniture": ["ballet barre"], "signature_features": ["mirror walls"], "colors": ["#b08a5a"], "notes": "Size estimate."
+    }
+  ],
+  "palette": ["#8a7a63", "#5a3e2a", "#b9ab8f", "#7a1f1f", "#c2a46b"],
+  "era_style": "1925 Collegiate Gothic student union (Delano & Aldrich) — carved stone, timber beams, wrought iron, murals",
+  "confidence": "high",
+  "photo_seen": false
+}

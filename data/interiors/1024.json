@@ -1,0 +1,34 @@
+{
+  "fac": "1024",
+  "name": "Bailey Hall",
+  "sources": [
+    {"url": "https://news.cornell.edu/node/276253", "what": "'In thistle blue and muted silver': ceiling painted soft thistle blue, balcony-level columns muted silver"},
+    {"url": "https://news.cornell.edu/node/276889", "what": "2006 reopening after 3-year $17.3M renovation; ~1,324 seats on main floor and balcony (down from 1,948); upholstered seats replace hard wood chairs; acoustic panels in stage enclosure and balcony; main entrance doors restored to original 11 ft height; addition is a self-enclosed unit"},
+    {"url": "https://mitchellgiurgola.com/portfolio/projects/cornell-university-bailey-hall", "what": "Renovation architect project page"},
+    {"url": "data/raw/facilities/1024.json", "what": "Two-storey rotunda roof, rectilinear entry hall fronted by wide stairs; U-shaped auditorium"}
+  ],
+  "entry": {
+    "description": "Up a wide flight of steps and through 11 ft (3.4 m) doors into a rectilinear entry hall, then into the U-shaped auditorium beneath the rotunda roof.",
+    "type": "lobby",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented (~5 m)",
+    "lighting": "not documented",
+    "signature_features": ["11-foot restored entrance doors"]
+  },
+  "rooms": [
+    {
+      "name": "Bailey Hall auditorium", "kind": "auditorium", "size_m": [40, 35, 18],
+      "floor": "raked main floor",
+      "walls": "U-shaped wrap of seating with balcony; acoustic panels in balcony",
+      "ceiling": "soft thistle-blue painted ceiling under the rotunda roof",
+      "furniture": ["~1,324 upholstered seats (main floor + U-shaped balcony)", "stage with acoustic shell"],
+      "signature_features": ["U-shaped horseshoe balcony", "muted silver balcony columns", "thistle-blue ceiling"],
+      "colors": ["#b7bfd8", "#a9a9ad", "#7a1e24", "#e8e2d6"], "capacity": 1324, "notes": "Seat colour not documented. Size estimate."
+    }
+  ],
+  "palette": ["#b7bfd8", "#a9a9ad", "#e8e2d6"],
+  "era_style": "1912 Classical Revival auditorium (Green & Wicks), renovated 2006",
+  "confidence": "high",
+  "photo_seen": false
+}

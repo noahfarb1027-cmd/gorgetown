@@ -1,0 +1,43 @@
+{
+  "fac": "2033A",
+  "name": "The Statler Hotel",
+  "sources": [
+    {"url": "https://business.cornell.edu/nolan/?p=969", "what": "Two-storey lobby refreshed (phase 1 completed late summer 2025) incl. a large communal table crafted from a single tree by a local artisan"},
+    {"url": "https://business.cornell.edu/news/2020/02/05/arthur-keith-new-statler-gm/", "what": "Plan to open up the lobby and bring light in, make it a place for a beverage"},
+    {"url": "https://rmcelhiney.com/?p=377", "what": "Canopy & lobby pre-design: daylight to the lobby via windows, new signage, new porte-cochère"},
+    {"url": "https://sha.cornell.edu/about/facilities/hotel/history", "what": "1989 opening lobby's most prominent feature: 'Wall of Honor' of twelve-inch engraved lead-crystal plates with donor names"},
+    {"url": "https://news.cornell.edu/node/271873", "what": "2010 guest room renovation; every room has Cornell University Photography campus scenery photos"},
+    {"url": "https://www.buildwelliver.com/projects/cornell-university-statler-hotel-conference-rooms/", "what": "Conference Foyer + seven conference rooms (~7,500 sq ft) redesigned; ballroom renovated"}
+  ],
+  "entry": {
+    "description": "Porte-cochère entrance from East Avenue into a two-storey hotel lobby with front desk; a long communal table made from a single tree anchors the lounge area.",
+    "type": "lobby",
+    "floor": "not documented",
+    "walls": "not documented; historic 'Wall of Honor' of engraved crystal plates",
+    "ceiling": "two-storey (~8 m estimate)",
+    "lighting": "added daylight via windows (renovation goal)",
+    "signature_features": ["single-tree communal table", "Wall of Honor crystal plates", "two-storey volume"]
+  },
+  "rooms": [
+    {
+      "name": "Hotel lobby lounge", "kind": "lounge", "size_m": [25, 15, 8],
+      "floor": "not documented", "walls": "not documented", "ceiling": "two storeys",
+      "furniture": ["large live-edge communal table from a single tree", "lounge seating", "front desk"],
+      "signature_features": ["Wall of Honor"], "colors": ["#8a5a33", "#e9e2d6"], "notes": "Size estimate."
+    },
+    {
+      "name": "Statler Ballroom", "kind": "auditorium", "size_m": [30, 18, 6],
+      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["banquet tables"], "signature_features": [], "colors": [], "notes": "Renovated; no visual description found."
+    },
+    {
+      "name": "Guest room (typical)", "kind": "lounge", "size_m": [5, 7, 2.7],
+      "floor": "carpet (assumed)", "walls": "framed photographs of Cornell campus scenery", "ceiling": "not documented",
+      "furniture": ["bed", "desk"], "signature_features": ["campus photography on walls"], "colors": [], "notes": "Size estimate."
+    }
+  ],
+  "palette": ["#8a5a33", "#e9e2d6"],
+  "era_style": "1987-89 post-modern hotel, lobby refreshed 2025",
+  "confidence": "medium",
+  "photo_seen": false
+}

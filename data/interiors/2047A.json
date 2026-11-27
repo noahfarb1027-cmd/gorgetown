@@ -1,0 +1,102 @@
+{
+  "fac": "2047A",
+  "name": "Carl A. Kroch Library",
+  "sources": [
+    {
+      "url": "https://rare.library.cornell.edu/the-carl-a-kroch-library/",
+      "what": "Three-storey underground building opened Aug 1992; Rare & Manuscript Collections on Level 2B; access through Olin Library"
+    },
+    {
+      "url": "https://cornell.substack.com/p/a-glimpse-down-into-kroch-library",
+      "what": "Study areas clustered around a large open atrium lit by four skylights hidden among bushes north of Stimson Hall"
+    },
+    {
+      "url": "https://dash.harvard.edu/server/api/core/bitstreams/6967ee1e-f068-44fe-a35e-f2bcfbd9689b/content",
+      "what": "Harvard Library Bulletin: skylights illuminate a three-storey atrium"
+    },
+    {
+      "url": "https://rare.library.cornell.edu/about",
+      "what": "Samuel L. Hirshland '51 Exhibition Gallery: 3-4 exhibitions a year"
+    },
+    {
+      "url": "https://news.cornell.edu/node/268841",
+      "what": "Vault holdings include Ezra Cornell's safe, Nobel medals"
+    }
+  ],
+  "entry": {
+    "description": "Reached from inside Olin Library; descend into a three-storey underground atrium with study areas around it, daylit from four skylights at grade.",
+    "type": "atrium",
+    "ceiling": "three-storey atrium (~12 m) topped by four skylights",
+    "lighting": "daylight shafts from four skylights; otherwise artificial",
+    "signature_features": [
+      "underground skylit atrium"
+    ],
+    "floor": "not documented",
+    "walls": "not documented"
+  },
+  "rooms": [
+    {
+      "name": "Kroch atrium and study areas",
+      "kind": "atrium",
+      "size_m": [
+        20,
+        15,
+        12
+      ],
+      "furniture": [
+        "study tables around atrium edge"
+      ],
+      "signature_features": [
+        "four skylights"
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Samuel L. Hirshland '51 Exhibition Gallery",
+      "kind": "gallery",
+      "size_m": [
+        18,
+        10,
+        3.5
+      ],
+      "furniture": [
+        "glass exhibition cases of rare books and manuscripts"
+      ],
+      "signature_features": [
+        "low-light conservation display"
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "RMC reading room (Level 2B)",
+      "kind": "reading room",
+      "size_m": [
+        20,
+        12,
+        3.5
+      ],
+      "furniture": [
+        "supervised reading tables",
+        "book cradles"
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "1992 underground library (three storeys below grade)",
+  "confidence": "medium",
+  "photo_seen": false
+}
