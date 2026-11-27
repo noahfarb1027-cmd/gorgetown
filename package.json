@@ -1,10 +1,14 @@
 {
   "name": "gorgetown",
   "private": true,
-  "workspaces": ["client", "server"],
+  "workspaces": [
+    "client",
+    "server"
+  ],
   "scripts": {
     "dev:client": "npm -w client run dev",
     "dev:server": "npm -w server run dev",
     "build": "npm -w client run build && npm -w server run build"
-  }
+  },
+  "type": "module"
 }
