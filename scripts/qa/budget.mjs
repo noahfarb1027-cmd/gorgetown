@@ -9,7 +9,7 @@ const assets = fs.readdirSync(path.join(dist, "assets")).map((f) => path.join(di
 const entry = assets.filter((f) => /index-.*\.(js|css)$/.test(f));
 // files fetched before first playable frame (see world.ts load(): terrain, buildings, styles/places, props, trees, ground manifest + ~9 tiles)
 const C = (f) => path.join(dist, "campus", f);
-const critical = ["terrain.json", "pack.json", "terrain.u16.bin", "buildings2.json", "shells.pos16.bin", "shells.idx16.bin", "styles.json", "places.json", "props.json", "trees.bin", "trees.json", "ground/manifest.json", "collectibles.json"].map(C).filter(fs.existsSync);
+const critical = ["terrain.json", "pack.json", "terrain.u16.bin", "buildings2.json", "shells.pos16.bin", "shells.idx16.bin", "styles.json", "places.json", "props.json", "ground/manifest.json", "collectibles.json"].map(C).filter(fs.existsSync);
 const tiles = fs.readdirSync(C("ground")).filter((f) => /^[ab]_\d+_\d+\.png$/.test(f)).map((f) => C("ground/" + f));
 const tileAvg = tiles.reduce((s, f) => s + fs.statSync(f).size, 0) / Math.max(1, tiles.length);
 const rows = [

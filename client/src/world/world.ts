@@ -58,7 +58,9 @@ export class World implements Space {
     this.scene.add(this.props.group, this.water.group, this.backdrop.group);
     // The far horizon (terrain + 4 MB aerial) streams in after the player can already see campus.
     this.backdrop.load(base, this.terrain).then(() => this.water.load(base, this.backdrop.lake)).catch((e) => console.warn("backdrop", e));
-    await Promise.all([this.props.load(base), this.loadVeg(base)]);
+    // Trees stream in right after the first frame (−1 MB on the critical path); props are small and needed for collisions.
+    this.loadVeg(base).catch((e) => console.warn("vegetation", e));
+    await this.props.load(base);
     this.props.addObstacles(this.obstacles);
     this.collectibles = new Collectibles(this.terrain); this.scene.add(this.collectibles.group); await this.collectibles.load(base);
     P(1, "Ready");
