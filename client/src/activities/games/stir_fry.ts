@@ -342,7 +342,7 @@ function start(ctx: ActivityContext): ActivityRun {
   const lamp = new THREE.PointLight("#ffb070", 5, 5, 1.6); lamp.position.set(0, 2.35, 0.1); scene.add(lamp);
   const fire = new THREE.PointLight("#ff7a2a", 0, 2.6, 1.8); fire.position.set(0, 1.05, 0.05); scene.add(fire);
   // the wok (+ two idle neighbours)
-  const wokMat = new THREE.MeshStandardMaterial({ color: "#2a2b2e", roughness: 0.42, metalness: 0.65, side: THREE.DoubleSide });
+  const wokMat = new THREE.MeshStandardMaterial({ color: "#45464a", roughness: 0.5, metalness: 0.5, side: THREE.DoubleSide });
   const handleMat = new THREE.MeshStandardMaterial({ color: "#5a3a22", roughness: 0.6 });
   const wg = wokGeo(), hg = new THREE.CylinderGeometry(0.022, 0.026, 0.42, 8); hg.rotateX(Math.PI / 2);
   const mkWok = (x: number) => { const w = new THREE.Group(); w.add(new THREE.Mesh(wg, wokMat)); const hd = new THREE.Mesh(hg, handleMat); hd.position.set(0.1, 0.17, 0.55); hd.rotation.y = -0.25; w.add(hd); w.position.set(x, 0.95, 0); scene.add(w); return w; };

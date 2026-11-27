@@ -172,11 +172,11 @@ const activity: Activity = {
       let side = R() < 0.5 ? -1 : 1;
       for (let i = 0; i < nG; i++) {
         const x = XTOP - 22 - i * ((XTOP - XFIN - 40) / (nG - 1)) + (R() - 0.5) * 4;
-        let z = ZC + side * (7 + R() * 9) + (n - 1) * 2; side = -side;
+        let z = ZC + side * (3.5 + R() * 4 + n) + (R() - 0.5) * 6; side = -side;
         z = clamp(z, ZMIN + 6, ZMAX - 6);
         // keep gates clear of trees
         for (const tr of trees) if (Math.abs(tr.x - x) < 3 && Math.abs(tr.z - z) < 4.5) z += tr.z > z ? -5 : 5;
-        const w = 5.5 - n * 0.4;
+        const w = 6.4 - n * 0.4;
         const grp = new THREE.Group();
         const mat = gateMat[i % 2];
         for (const s of [-1, 1]) {
@@ -224,7 +224,7 @@ const activity: Activity = {
     // ── state ──
     const s = { x: XTOP, z: ZC, y: 0, vx: 0, vz: 0, vy: 0, yaw: Math.PI, air: false, spin: 0, crash: 0, airT: 0 };
     let run = 0, phase: "intro" | "go" | "end" = "intro", phaseT = 0, total = 0, runPts = 0, runT = 0;
-    let gatesHit = 0, gatesAll = 0, bestTrick = "—", topSpeed = 0, crashes = 0, t = 0;
+    let runGates = 0, gatesHit = 0, gatesAll = 0, bestTrick = "—", topSpeed = 0, crashes = 0, t = 0;
     const runScores: number[] = [];
     const camYaw = { v: Math.PI };
     const banner = el("div", "og-banner", ui, "");
@@ -232,7 +232,7 @@ const activity: Activity = {
     banner.style.transition = "opacity .4s";
 
     const startRun = () => {
-      run++; phase = "intro"; phaseT = 0; runPts = 0; runT = 0;
+      run++; phase = "intro"; phaseT = 0; runPts = 0; runT = 0; runGates = 0;
       buildCourse(run);
       s.x = XTOP; s.z = ZC + (R() - 0.5) * 6; s.vx = 0; s.vz = 0; s.vy = 0; s.yaw = Math.PI; s.air = false; s.spin = 0; s.crash = 0;
       s.y = ground(s.x, s.z); camYaw.v = Math.PI;
@@ -303,12 +303,12 @@ const activity: Activity = {
             s.yaw += steer * (1.9 - Math.min(0.9, sp * 0.04)) * dt;
             const e = 0.8;
             const gx = (floor(s.x + e, s.z) - floor(s.x - e, s.z)) / (2 * e), gz = (floor(s.x, s.z + e) - floor(s.x, s.z - e)) / (2 * e);
-            const k = G * 0.72 / Math.sqrt(1 + gx * gx + gz * gz);
+            const k = G * 0.68 / Math.sqrt(1 + gx * gx + gz * gz);
             s.vx -= gx * k * dt; s.vz -= gz * k * dt;
             const fx = Math.cos(s.yaw), fz = Math.sin(s.yaw);
             let along = s.vx * fx + s.vz * fz, lat = -s.vx * fz + s.vz * fx;
             const mu = phase === "end" || brake ? 0.55 : 0.045;
-            along -= Math.sign(along) * Math.min(Math.abs(along), (mu * G + (hold ? 0.0035 : 0.007) * along * along) * dt);
+            along -= Math.sign(along) * Math.min(Math.abs(along), (mu * G + (hold ? 0.0075 : 0.013) * along * along) * dt);
             const latK = brake ? 7 : 4.5;
             const latLoss = lat * (1 - Math.exp(-latK * dt));
             lat -= latLoss;
@@ -356,10 +356,10 @@ const activity: Activity = {
           if (phase === "go") for (const g of gates) if (!g.done && px > g.x && s.x <= g.x) {
             g.done = true; gatesAll++;
             if (Math.abs(s.z - g.z) < g.w / 2) {
-              gatesHit++; award(100, "+100", "Gate", ""); ctx.sfx("chime:79");
+              gatesHit++; runGates++; award(100, "+100", "Gate", ""); ctx.sfx("chime:79");
               g.group.children.forEach((c) => { if ((c as THREE.Mesh).geometry.type === "PlaneGeometry") c.scale.setScalar(1.4); });
             } else { pop(ui, "Missed gate", "", "bad"); ctx.sfx("bad"); }
-            gatesEl.textContent = `${gates.filter((x) => x.done && Math.abs(0) === 0).length}/6`;
+            gatesEl.textContent = `${runGates}/6`;
           }
           topSpeed = Math.max(topSpeed, sp);
           // ── run end ──

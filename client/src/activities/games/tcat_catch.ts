@@ -217,7 +217,7 @@ const activity: Activity = {
     const busPath = new Path(BUS_PATH);
     const stopS = busPath.project(STOP.x, STOP.z).s;
     const bus = busMesh(); root.add(bus.group);
-    const DOOR_OFF = -bus.length / 2 + 1.4; // door position along the bus from its centre (front = -z local)
+    const DOOR = bus.length / 2 - 1.4; // front door: this far ahead of the bus centre
     // stop sign + beacon
     {
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.8, 8), new THREE.MeshStandardMaterial({ color: "#3a3d42" }));
@@ -238,9 +238,9 @@ const activity: Activity = {
     const ARRIVE = T_LEAVE - 16, APPROACH = 11; // drives in over 11 s, waits, leaves at T_LEAVE
     const busState = (te: number) => {
       if (te < ARRIVE - APPROACH) return { s: -1, doors: 0, moving: false };
-      if (te < ARRIVE) { const u = (te - (ARRIVE - APPROACH)) / APPROACH, e = 1 - (1 - u) * (1 - u); return { s: stopS - 95 * (1 - e), doors: 0, moving: true }; }
-      if (te < T_LEAVE) return { s: stopS, doors: clamp((te - ARRIVE) / 0.8, 0, 1) * clamp((T_LEAVE - te) / 0.6, 0, 1), moving: false };
-      const u = te - T_LEAVE; return { s: stopS + 0.9 * u * u + 1.5 * u, doors: 0, moving: true };
+      if (te < ARRIVE) { const u = (te - (ARRIVE - APPROACH)) / APPROACH, e = 1 - (1 - u) * (1 - u); return { s: stopS - DOOR - 95 * (1 - e), doors: 0, moving: true }; }
+      if (te < T_LEAVE) return { s: stopS - DOOR, doors: clamp((te - ARRIVE) / 0.8, 0, 1) * clamp((T_LEAVE - te) / 0.6, 0, 1), moving: false };
+      const u = te - T_LEAVE; return { s: stopS - DOOR + 0.9 * u * u + 1.5 * u, doors: 0, moving: true };
     };
 
     // ── HUD ──
@@ -287,7 +287,6 @@ const activity: Activity = {
           if (pl.boost > 0) pl.boost -= dt;
           const target = pl.stun > 0 ? 1.2 : stop ? 0 : pl.boost > 0 ? 8.4 : 5.7;
           pl.speed = damp(pl.speed, target, pl.boost > 0 ? 3 : 5, dt);
-          const ox = pl.x, oz = pl.z;
           pl.x += Math.cos(pl.yaw) * pl.speed * dt; pl.z += Math.sin(pl.yaw) * pl.speed * dt;
           // stay on the real streets / sidewalks
           const n = nearest(pl.x, pl.z);
@@ -305,7 +304,6 @@ const activity: Activity = {
           }
           pl.jay = jay;
           pl.y = floor(pl.x, pl.z, pl.y + 1.5);
-          void ox; void oz;
           // coffee
           for (const c of coffees) if (!c.taken && Math.hypot(pl.x - c.x, pl.z - c.z) < 1.5) {
             c.taken = true; c.m.visible = false; coffeeCount++; pl.boost = 5;
@@ -313,9 +311,6 @@ const activity: Activity = {
           }
           // boarding
           if (bs.doors > 0.5) {
-            const b = busPath.at(bs.s + DOOR_OFF * -1, 1.8);
-            const dx = b.x + b.dz * 1.6, dz = b.z - b.dx * 1.6;
-            void dx; void dz;
             if (Math.hypot(pl.x - STOP.x, pl.z - STOP.z) < 3.4) {
               pl.done = true; endT = t;
               const margin = T_LEAVE - te;
@@ -330,12 +325,6 @@ const activity: Activity = {
           }
         } else {
           pl.speed = damp(pl.speed, 0, 4, dt);
-          // walk to the door if caught
-          if (endT >= 0 && bs.doors > 0 && t - endT < 1.6) {
-            const b = busPath.at(stopS - DOOR_OFF, 0);
-            const dx = b.x - b.dz * -1.6 - pl.x, dz = b.z + b.dx * -1.6 - pl.z;
-            void dx; void dz;
-          }
         }
 
         // ── pedestrians ──
@@ -413,18 +402,14 @@ const activity: Activity = {
 
         // ── camera ──
         const fx = Math.cos(pl.yaw), fz = Math.sin(pl.yaw);
-        let cx = pl.x - fx * 6.5, cz = pl.z - fz * 6.5, cy = pl.y + 3.2;
-        if (pl.done && endT >= 0) {
-          // pull back to show the bus
-          const k = clamp((t - endT) / 1.5, 0, 1);
-          cx = damp(cx, pl.x - fx * 12 + fz * 6, 1, k * 3); cz = damp(cz, pl.z - fz * 12 - fx * 6, 1, k * 3); cy += k * 4;
-        }
-        cy = Math.max(cy, floor(cx, cz, cy) + 1.5);
-        camPos.set(cx, cy, cz);
+        const k0 = pl.done && endT >= 0 ? clamp((t - endT) / 1.6, 0, 1) : 0, k = k0 * k0 * (3 - 2 * k0);
+        const bc = busPath.at(Math.max(0, bs.s), 1.9);
+        camPos.set(pl.x - fx * 6.5, pl.y + 3.2, pl.z - fz * 6.5).lerp(new THREE.Vector3(STOP.x - 3, pl.y + 4.2, STOP.z + 13), k);
+        camPos.y = Math.max(camPos.y, floor(camPos.x, camPos.z, camPos.y) + 1.5);
         camera.position.x = damp(camera.position.x, camPos.x, 6, dt);
         camera.position.y = damp(camera.position.y, camPos.y, 5, dt);
         camera.position.z = damp(camera.position.z, camPos.z, 6, dt);
-        camLook.set(pl.x + fx * 7, pl.y + 1.4, pl.z + fz * 7);
+        camLook.set(pl.x + fx * 7, pl.y + 1.4, pl.z + fz * 7).lerp(new THREE.Vector3(bs.s >= 0 ? bc.x : STOP.x, pl.y + 1.6, bs.s >= 0 ? bc.z : STOP.z), k);
         camera.lookAt(camLook);
         stage.follow(pl.x, pl.y, pl.z);
       },

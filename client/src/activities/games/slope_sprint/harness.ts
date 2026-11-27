@@ -112,7 +112,7 @@ export async function runHarness(act: Activity) {
   let last = performance.now(), frames = 0, acc = 0;
   const loop = () => {
     const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now;
-    step(p.has("fixed") ? 1 / 30 : dt);
+    if (!p.has("sim")) step(p.has("fixed") ? 1 / 30 : dt);
     if (world) {
       focus.copy(run.camera.position);
       world.update(dt, focus, run.camera);
@@ -120,7 +120,7 @@ export async function runHarness(act: Activity) {
     }
     pipe.render(run.scene, run.camera, dt);
     frames++; acc += dt;
-    if (frames === 12) { (window as any).__ready = true; const r = document.createElement("i"); r.id = "ready"; document.body.appendChild(r); }
+    if (frames === 2) { (window as any).__ready = true; const r = document.createElement("i"); r.id = "ready"; document.body.appendChild(r); }
     if (frames % 20 === 0) {
       const r = renderer.info.render;
       info.textContent = `${act.key} seed ${seed} · ${(frames / acc).toFixed(0)} fps · tris ${(r.triangles / 1000).toFixed(0)}k · calls ${r.calls}${world ? " · world" : ""}`;

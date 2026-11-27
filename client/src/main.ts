@@ -8,7 +8,11 @@ import { Input, Player, type WalkSpace } from "./player";
 import { Net } from "./net";
 import { runLanding, createHud, type Hud, type HudHost, type PlaceEntry, type Session } from "./ui/index";
 import { initAnalytics, track } from "./analytics";
-import { DEFAULT_LOOK, type Look } from "../../shared/config";
+import { DEFAULT_LOOK, GAME, type Look } from "../../shared/config";
+import { createRunner } from "./activities/runner";
+import { createMarkers, type Markers } from "./activities/markers";
+import { activityForHotspot, exteriorActivities, loadActivity } from "./activities/registry";
+import type { Activity } from "./activities/types";
 
 interface InteriorHandle {
   id: string; title: string; crumbs: string[]; scene: THREE.Scene; space: WalkSpace;
@@ -125,6 +129,30 @@ async function boot() {
   if (session.profile) hud.setBux(session.profile.bux);
   const wx = world.env.weather;
   if (wx) hud.setWeather(`${Math.round(wx.tempC * 9 / 5 + 32)}°F · ${wx.label}`);
+  // ── activities ──
+  let lastOutcome: { payout: number; preview: boolean } | null = null;
+  const actTitles = new Map<string, string>();
+  const runner = createRunner({
+    renderer, quality, look: () => world.look,
+    data: () => { const w = world.env.weather; return w ? { windMs: w.windMs, windDir: w.windDir, tempC: w.tempC, snowing: !!(w as { snowing?: boolean }).snowing } : {}; },
+    worldStage: { scene, terrainHeight: (x, z) => world.terrain.heightAt(x, z), floorAt: (x, z, y) => world.floorAt(x, z, y) },
+    render: (s, c, dt) => pipe.render(s, c, dt),
+    name: session.name, referral: session.profile?.referral_code ?? null,
+    onOutcome: (_a, _r, o) => { lastOutcome = o; if (o.balance != null && (!o.preview || !session.profile)) hud.setBux(o.balance); },
+  });
+  if (!session.profile) { const pb = runner.wallet.previewBalance(); if (pb) hud.setBux(pb); }
+  let markers: Markers | null = null;
+  document.fonts.ready.then(() => exteriorActivities()).then((acts) => { if (acts.length) markers = createMarkers(scene, acts, (x, z) => world.terrain.heightAt(x, z)); }).catch((e) => console.warn("activity markers", e));
+  async function playActivity(a: Activity | null) {
+    if (!a || runner.busy) return;
+    hud.setPrompt(null); hud.closePanels();
+    player.vel.set(0, 0, 0);
+    lastOutcome = null;
+    const r = await runner.run(a);
+    const o = lastOutcome as { payout: number; preview: boolean } | null;
+    if (r && o && o.payout > 0) hud.toast(`+${o.payout} ${GAME.currency}${o.preview ? " (preview)" : ""} from ${a.title}`);
+  }
+
   net.onCount = (n) => hud.setOnline(n);
   net.onSay = (name, text) => hud.toast(`${name}: ${text}`);
   net.connect({ token: session.token, guestName: session.guestName, look })
@@ -171,14 +199,16 @@ async function boot() {
   let last = performance.now(), slowT = 0, envT = 15;
   const loop = () => {
     const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now;
-    player.tick(dt);
+    if (!runner.busy) player.tick(dt);
     net.tick(dt);
-    world.update(dt, inside ? inside.outPos : player.pos, camera);
-    if (inside) inside.h.update(dt, world.look);
-    pipe.setNight(inside ? 0 : world.look.night);
+    if (!runner.active || runner.usesWorld) world.update(dt, inside ? inside.outPos : player.pos, camera);
+    if (inside && !runner.active) inside.h.update(dt, world.look);
+    if (!inside) markers?.update(dt, player.pos, world.look.night);
+    pipe.setNight(inside || (runner.active && !runner.usesWorld) ? 0 : world.look.night);
     if ((envT += dt) > 15) { envT = 0; hud.setClock(gameNow().toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" })); }
-    if ((slowT += dt) > 0.25) { slowT = 0; updateContext(); }
-    pipe.render(activeScene, camera, dt);
+    if ((slowT += dt) > 0.25 && !runner.busy) { slowT = 0; updateContext(); }
+    if (runner.active) runner.frame(dt);
+    else pipe.render(activeScene, camera, dt);
     requestAnimationFrame(loop);
   };
 
@@ -190,7 +220,14 @@ async function boot() {
       const ex = h.exits.find((e) => player.pos.distanceTo(e.pos) < e.radius);
       if (ex) return hud.setPrompt(ex.label, () => (ex.to === "outside" ? exitInterior() : goRoom(ex.to)));
       const hs = h.hotspots.find((s) => player.pos.distanceTo(s.pos) < s.radius);
-      if (hs) return hud.setPrompt(hs.label, () => hud.toast("Coming soon — this activity opens next update."));
+      if (hs) {
+        const key = activityForHotspot(hs.id);
+        if (key) {
+          if (!actTitles.has(key)) loadActivity(key).then((a) => { if (a) actTitles.set(key, a.title); });
+          return hud.setPrompt(`Play: ${actTitles.get(key) ?? hs.label}`, () => { loadActivity(key).then(playActivity); });
+        }
+        return hud.setPrompt(hs.label, () => hud.toast("Coming soon — this activity opens next update."));
+      }
       return hud.setPrompt(null);
     }
     const b = B.nearest(x, z, 40);
@@ -200,13 +237,15 @@ async function boot() {
     const key = crumbs.join("/") + title;
     if (key !== lastPlace) { lastPlace = key; hud.setPlace(crumbs, title); hud.setFocus(b ? placeById.get(b.rec.id) ?? null : null); }
     // doors: real door from the architecture system, else the footprint edge of a named building
+    const mk = markers?.nearest(player.pos, 3.4);
+    if (mk) return hud.setPrompt(`Play: ${mk.activity.venue.marker?.label || mk.activity.title}`, () => playActivity(mk.activity));
     const door = B.doorNear(x, z, 2.8);
     const near = door?.b ?? (B.nearest(x, z, 1.6));
     if (near && interiors && near.rec.kind !== "bridge") hud.setPrompt(`Enter ${near.facts?.short ?? near.facts?.name ?? prettify(near.rec.name)}`, () => enterBuilding(near));
     else hud.setPrompt(null);
   }
   loop();
-  (window as any).__gt = { world, player, net, hud, hasInteriors: () => !!interiors, tp: (x: number, z: number) => { player.pos.set(x, world.floorAt(x, z, 999), z); player.vel.set(0, 0, 0); net.teleport(player.pos.x, player.pos.y, player.pos.z); }, enter: (fac: string) => { const b = B.byFac.get(fac)?.[0]; if (b) return enterBuilding(b); }, exit: () => exitInterior() };
+  (window as any).__gt = { world, player, net, hud, hasInteriors: () => !!interiors, tp: (x: number, z: number) => { player.pos.set(x, world.floorAt(x, z, 999), z); player.vel.set(0, 0, 0); net.teleport(player.pos.x, player.pos.y, player.pos.z); }, enter: (fac: string) => { const b = B.byFac.get(fac)?.[0]; if (b) return enterBuilding(b); }, exit: () => exitInterior(), runner, hotspots: () => inside?.h.hotspots ?? [], play: (key: string) => loadActivity(key).then(playActivity) };
 }
 
 function kindOf(b: Building): string {
