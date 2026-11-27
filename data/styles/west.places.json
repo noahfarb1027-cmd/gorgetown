@@ -1,0 +1,232 @@
+{
+ "3004T": {
+  "name": "Baker Tower",
+  "short": "Baker Tower",
+  "zone": "West Campus",
+  "built": 1913,
+  "architect": "Day & Klauder (Frank Miles Day & Charles Z. Klauder)",
+  "styleLabel": "Collegiate Gothic",
+  "use": "Undergraduate residence hall (part of the Gothics, affiliated with the West Campus houses)",
+  "blurb": "The oldest of the Gothics and the gateway to Baker Court: you walk straight through the pointed arch at its base. It was paid for by George F. Baker, a New York banker who never attended Cornell but became one of its biggest donors.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/3004T.json)"
+  ]
+ },
+ "3004N": {
+  "name": "North Baker Hall",
+  "short": "North Baker",
+  "zone": "West Campus",
+  "built": 1915,
+  "architect": "Day & Klauder (Frank Miles Day & Charles Z. Klauder)",
+  "styleLabel": "Collegiate Gothic",
+  "use": "Undergraduate residence hall (the Gothics)",
+  "blurb": "One of the two matching stone ranges that close Baker Court, begun with Baker Tower in 1913. Like the other Gothics it is split into small 'entries', each with its own oak door and stair, rather than long corridors.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/3004N.json)"
+  ]
+ },
+ "3004S": {
+  "name": "South Baker Hall",
+  "short": "South Baker",
+  "zone": "West Campus",
+  "built": 1915,
+  "architect": "Day & Klauder (Frank Miles Day & Charles Z. Klauder)",
+  "styleLabel": "Collegiate Gothic",
+  "use": "Undergraduate residence hall (the Gothics)",
+  "blurb": "Twin of North Baker across Baker Court, built of local bluestone with Indiana limestone trim. Cornell's own building record calls the court, with Baker Tower, the finest Collegiate Gothic space on campus.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/3004S.json)"
+  ]
+ },
+ "3005": {
+  "name": "Founders Hall",
+  "short": "Founders",
+  "zone": "West Campus",
+  "built": 1914,
+  "architect": "Day & Klauder (Frank Miles Day & Charles Z. Klauder)",
+  "styleLabel": "Collegiate Gothic",
+  "use": "Undergraduate residence hall (the Gothics)",
+  "blurb": "The second of the Gothic men's halls, lining West Avenue at the foot of Libe Slope. Its wide banks of leaded casements and red-brick chimneys follow a plan laid out by Ralph Adams Cram for a walled, Oxford-style residential quarter.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/3005.json)"
+  ]
+ },
+ "3006H": {
+  "name": "Boldt Hall",
+  "short": "Boldt",
+  "zone": "West Campus",
+  "built": 1921,
+  "architect": "Charles Z. Klauder",
+  "styleLabel": "Collegiate Gothic",
+  "use": "Undergraduate residence hall (the Gothics)",
+  "blurb": "Named for George C. Boldt, the Waldorf-Astoria hotelier and Cornell trustee who led the fundraising for the men's residence halls. A two-level open archway at its west end connects it to Boldt Tower.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/3006H.json)"
+  ]
+ },
+ "3006T": {
+  "name": "Boldt Tower",
+  "short": "Boldt Tower",
+  "zone": "West Campus",
+  "built": 1928,
+  "architect": "Charles Z. Klauder",
+  "styleLabel": "Collegiate Gothic",
+  "use": "Undergraduate residence hall (the Gothics)",
+  "blurb": "A blunt stone keep added to the downhill end of Boldt Hall in 1928 and reached through an arcaded passage. Built into it is an inscribed red sandstone block salvaged from the original Waldorf-Astoria hotel.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/3006T.json)"
+  ]
+ },
+ "3011": {
+  "name": "Lyon Hall",
+  "short": "Lyon",
+  "zone": "West Campus",
+  "built": 1928,
+  "architect": "Charles Z. Klauder",
+  "styleLabel": "Collegiate Gothic",
+  "use": "Undergraduate residence hall; tower rooms of the Quill and Dagger senior society",
+  "blurb": "Lyon's tower is the northern of the two War Memorial towers that face McGraw Tower across Libe Slope. A memorial room sits at its base, and the upper floors were designed as meeting rooms for the Quill and Dagger society.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/3011.json)"
+  ]
+ },
+ "3012": {
+  "name": "McFaddin Hall",
+  "short": "McFaddin",
+  "zone": "West Campus",
+  "built": 1928,
+  "architect": "Charles Z. Klauder",
+  "styleLabel": "Collegiate Gothic",
+  "use": "Undergraduate residence hall (the Gothics)",
+  "blurb": "The southern anchor of the War Memorial group; its tower pairs with Lyon Hall's to frame the cloister between them. On its downhill side a broad balustraded stair drops from the memorial court toward the newer West Campus houses.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/3012.json)"
+  ]
+ },
+ "3013": {
+  "name": "War Memorial",
+  "short": "War Memorial",
+  "zone": "West Campus",
+  "built": 1928,
+  "architect": "Charles Z. Klauder",
+  "styleLabel": "Collegiate Gothic",
+  "use": "World War I memorial cloister and gateway to West Campus",
+  "blurb": "An open stone cloister honouring the 264 Cornellians who died in the First World War; their names are on plaques between the unglazed tracery windows, with battle names carved above. It was placed on the axis of McGraw Tower as a ceremonial entry to the men's halls.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/3013.json)"
+  ]
+ },
+ "3014": {
+  "name": "Mennen Hall",
+  "short": "Mennen",
+  "zone": "West Campus",
+  "built": 1931,
+  "architect": "Charles Z. Klauder",
+  "styleLabel": "Collegiate Gothic",
+  "use": "Undergraduate residence hall (the Gothics)",
+  "blurb": "The last Collegiate Gothic residence hall built for the men's campus, finished in 1931. It is the smallest of the group, with a tall pale slate roof that takes up nearly half its height.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/3014.json)"
+  ]
+ },
+ "3031": {
+  "name": "Alice Cook House",
+  "short": "Cook House",
+  "zone": "West Campus",
+  "built": 2004,
+  "architect": "KieranTimberlake",
+  "styleLabel": "Contemporary",
+  "use": "West Campus house: upperclass residences, dining room, faculty-in-residence",
+  "blurb": "The first house of the West Campus House System, which replaced the 1950s 'U-Halls'. It is named for Alice H. Cook, a labor historian in the ILR School who also served as Cornell's first ombudsman.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/3031.json)",
+   "researcher's general knowledge (namesake, architect)"
+  ]
+ },
+ "3032": {
+  "name": "Carl Becker House",
+  "short": "Becker House",
+  "zone": "West Campus",
+  "built": 2006,
+  "architect": "KieranTimberlake",
+  "styleLabel": "Contemporary",
+  "use": "West Campus house: upperclass residences, dining room, faculty-in-residence",
+  "blurb": "The largest of the five West Campus houses, named for historian Carl Becker, whose 1940 address gave Cornell the phrase 'freedom and responsibility'. Its long brick bars step down the hill toward Stewart Avenue.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/3032.json)",
+   "researcher's general knowledge (namesake, architect)"
+  ]
+ },
+ "3033": {
+  "name": "Hans Bethe House",
+  "short": "Bethe House",
+  "zone": "West Campus",
+  "built": 2007,
+  "architect": "KieranTimberlake",
+  "styleLabel": "Contemporary",
+  "use": "West Campus house: upperclass residences, dining room, faculty-in-residence",
+  "blurb": "Named for Hans Bethe, the Cornell physicist who won the 1967 Nobel Prize for explaining how stars produce their energy. Its slate-clad gable end on West Avenue sits just south of the War Memorial towers.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/3033.json)",
+   "researcher's general knowledge (namesake, architect)"
+  ]
+ },
+ "3034": {
+  "name": "William Keeton House",
+  "short": "Keeton House",
+  "zone": "West Campus",
+  "built": 2005,
+  "architect": "KieranTimberlake",
+  "styleLabel": "Contemporary",
+  "use": "West Campus house: upperclass residences, dining room, faculty-in-residence",
+  "blurb": "Named for William T. Keeton, the Cornell biologist known for his research on how homing pigeons navigate and for a widely used introductory biology textbook. The house wraps a courtyard at the south-west corner of West Campus.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/3034.json)",
+   "researcher's general knowledge (namesake, architect; Cornell's record gives 2005 as the build year)"
+  ]
+ },
+ "3035": {
+  "name": "Flora Rose House",
+  "short": "Rose House",
+  "zone": "West Campus",
+  "built": 2006,
+  "architect": "KieranTimberlake",
+  "styleLabel": "Contemporary",
+  "use": "West Campus house: upperclass residences, dining room, faculty-in-residence",
+  "blurb": "Named for Flora Rose, the nutritionist who with Martha Van Rensselaer built Cornell's home economics program into a college. Rose House also looks after the neighbouring Gothics, and its dining room has a planted roof.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/3035.json)",
+   "researcher's general knowledge (namesake, architect; Cornell's record gives 2006 as the build year)"
+  ]
+ },
+ "3036": {
+  "name": "Noyes Community Recreation Center",
+  "short": "Noyes",
+  "zone": "West Campus",
+  "built": 2007,
+  "architect": "KieranTimberlake",
+  "styleLabel": "Contemporary",
+  "use": "Fitness center, gym court, bouldering wall and student lounge space for West Campus",
+  "blurb": "A glass pavilion dug into the hillside so that its planted roof nearly disappears from West Avenue. It is the shared recreation building for the five West Campus houses.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/3036.json)",
+   "researcher's general knowledge (uses)"
+  ]
+ }
+}

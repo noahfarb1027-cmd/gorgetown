@@ -1,0 +1,194 @@
+/** Procedural detail textures (drawn once per room into canvases; nothing is shipped). Calm, crisp, low-contrast. */
+import * as THREE from "three";
+import { rng } from "./builder";
+
+type G = CanvasRenderingContext2D;
+type Painter = (g: G, w: number, h: number, r: () => number) => void;
+
+function shade(hexc: string, k: number, warm = 0): string {
+  const c = new THREE.Color(hexc); const f = (v: number, s: number) => Math.max(0, Math.min(255, Math.round(v * 255 * k + s)));
+  return `rgb(${f(c.r, warm)},${f(c.g, 0)},${f(c.b, -warm)})`;
+}
+/** Low-frequency mottling so big surfaces are not dead flat. */
+function mottle(g: G, w: number, h: number, r: () => number, alpha: number, cells = 6) {
+  const c = document.createElement("canvas"); c.width = c.height = cells;
+  const t = c.getContext("2d")!; const im = t.createImageData(cells, cells);
+  for (let i = 0; i < cells * cells; i++) { const v = r() > 0.5 ? 255 : 0; im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = 255 * r(); }
+  t.putImageData(im, 0, 0);
+  g.save(); g.globalAlpha = alpha; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+  for (let ox = -1; ox <= 0; ox++) for (let oz = -1; oz <= 0; oz++) g.drawImage(c, ox * w + w / 2, oz * h + h / 2, w, h);
+  g.restore();
+}
+
+const P: Record<string, { size: number; paint: Painter; alpha?: boolean }> = {
+  // Boards running along U. Tile = 2.4 m.
+  planks: { size: 1024, paint: (g, w, h, r) => {
+    const n = 16, ph = h / n;
+    for (let j = 0; j < n; j++) {
+      let x = -r() * w * 0.5;
+      while (x < w) {
+        const len = w * (0.45 + r() * 0.5), k = 0.9 + r() * 0.14;
+        g.fillStyle = shade("#f1ebe2", k, (r() - 0.5) * 8); g.fillRect(x, j * ph, len, ph);
+        g.strokeStyle = "rgba(60,40,20,0.05)"; g.lineWidth = 1;
+        for (let s = 0; s < 3; s++) { const yy = j * ph + ph * (0.2 + r() * 0.6); g.beginPath(); g.moveTo(x, yy); g.bezierCurveTo(x + len * 0.3, yy + (r() - 0.5) * 6, x + len * 0.6, yy + (r() - 0.5) * 6, x + len, yy); g.stroke(); }
+        g.fillStyle = "rgba(40,25,10,0.28)"; g.fillRect(x + len - 1, j * ph, 1.5, ph);
+        x += len;
+      }
+      g.fillStyle = "rgba(40,25,10,0.30)"; g.fillRect(0, j * ph, w, 1.5);
+    }
+  } },
+  // Point-de-Hongrie chevrons (the Louvre floor). Tile = 1.6 m, 4 columns.
+  chevron: { size: 1024, paint: (g, w, h, r) => {
+    const cols = 4, cw = w / cols, n = 16, sp = h / n;
+    for (let c = 0; c < cols; c++) {
+      g.save(); g.beginPath(); g.rect(c * cw, 0, cw, h); g.clip();
+      const dir = c % 2 ? 1 : -1;
+      for (let j = -6; j < n + 6; j++) {
+        const y0 = j * sp, k = 0.9 + r() * 0.13;
+        g.fillStyle = shade("#f0e9de", k, (r() - 0.5) * 8);
+        g.beginPath(); g.moveTo(c * cw, y0); g.lineTo((c + 1) * cw, y0 + dir * cw); g.lineTo((c + 1) * cw, y0 + dir * cw + sp); g.lineTo(c * cw, y0 + sp); g.closePath(); g.fill();
+        g.strokeStyle = "rgba(50,30,10,0.22)"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(c * cw, y0); g.lineTo((c + 1) * cw, y0 + dir * cw); g.stroke();
+      }
+      g.restore();
+      g.fillStyle = "rgba(50,30,10,0.25)"; g.fillRect(c * cw - 0.75, 0, 1.5, h);
+    }
+  } },
+  // Quiet vertical wood grain for panelling and furniture. Tile = 1.2 m.
+  grain: { size: 512, paint: (g, w, h, r) => {
+    g.fillStyle = "#efe9e0"; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 70; i++) { const x = r() * w; g.strokeStyle = `rgba(70,45,20,${0.03 + r() * 0.05})`; g.lineWidth = 0.6 + r() * 1.6; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + (r() - 0.5) * 14, h * 0.33, x + (r() - 0.5) * 14, h * 0.66, x, h); g.stroke(); }
+    mottle(g, w, h, r, 0.04, 5);
+  } },
+  // Random-coursed Ithaca bluestone ("Llenroc"): cool greys with warm ochre stones. Tile = 3.2 m.
+  llenroc: { size: 1024, paint: (g, w, h, r) => ashlar(g, w, h, r, ["#8f9498", "#7f868c", "#9aa0a2", "#858a8a", "#a39d8e", "#b09c7c", "#77808a", "#93928c"], "#b9b6ad", [0.14, 0.2, 0.26, 0.2], 0.25, 0.75) },
+  // Warm yellow sandstone ashlar (Uris Library). Tile = 3.2 m.
+  sandstone: { size: 1024, paint: (g, w, h, r) => ashlar(g, w, h, r, ["#cdb98f", "#c6b086", "#d3c19a", "#bfa97f", "#c9b993"], "#ddd3ba", [0.3, 0.3, 0.36], 0.5, 1.0) },
+  // Smooth cream limestone in large even courses. Tile = 3.2 m.
+  limestone: { size: 1024, paint: (g, w, h, r) => ashlar(g, w, h, r, ["#ded6c2", "#d8cfb8", "#e2dac8", "#d5ccb6"], "#c2b9a2", [0.4], 0.9, 1.3) },
+  // Running-bond brick, near-white so the tint sets the colour. Tile = 1.6 m.
+  brick: { size: 1024, paint: (g, w, h, r) => {
+    g.fillStyle = "#d9d2c6"; g.fillRect(0, 0, w, h);
+    const rows = 24, bh = h / rows, bw = w / 8;
+    for (let j = 0; j < rows; j++) for (let i = -1; i < 8; i++) {
+      const x = i * bw + (j % 2 ? bw / 2 : 0); g.fillStyle = shade("#f2ece6", 0.86 + r() * 0.16, (r() - 0.5) * 10);
+      g.fillRect(x + 1.5, j * bh + 1.5, bw - 3, bh - 3);
+    }
+  } },
+  // Painted concrete block. Tile = 1.6 m (0.4 × 0.2 m blocks).
+  cmu: { size: 512, paint: (g, w, h, r) => {
+    g.fillStyle = "#f3f1ec"; g.fillRect(0, 0, w, h); mottle(g, w, h, r, 0.03, 7);
+    g.fillStyle = "rgba(0,0,0,0.10)";
+    for (let j = 0; j < 8; j++) { g.fillRect(0, (j * h) / 8, w, 1.5); for (let i = 0; i < 4; i++) g.fillRect((i * w) / 4 + (j % 2 ? w / 8 : 0), (j * h) / 8, 1.5, h / 8); }
+  } },
+  // Terrazzo: fine marble chips. Tile = 1.2 m.
+  terrazzo: { size: 1024, paint: (g, w, h, r) => {
+    g.fillStyle = "#ebe7df"; g.fillRect(0, 0, w, h);
+    const cols = ["rgba(255,255,255,0.7)", "rgba(120,110,100,0.35)", "rgba(170,150,130,0.4)", "rgba(90,90,95,0.3)", "rgba(200,180,150,0.45)"];
+    for (let i = 0; i < 5200; i++) {
+      const x = r() * w, y = r() * h, s = 1 + r() * 2.6, a = r() * 6.28; g.fillStyle = cols[(r() * cols.length) | 0];
+      g.beginPath(); g.moveTo(x + Math.cos(a) * s, y + Math.sin(a) * s); g.lineTo(x + Math.cos(a + 2.2) * s, y + Math.sin(a + 2.2) * s); g.lineTo(x + Math.cos(a + 4.1) * s * 0.9, y + Math.sin(a + 4.1) * s * 0.9); g.fill();
+    }
+  } },
+  // Square tiles with thin grout. Tile = 8 × 8 tiles.
+  tile: { size: 512, paint: (g, w, h, r) => {
+    const n = 8, s = w / n;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { g.fillStyle = shade("#f4f2ee", 0.95 + r() * 0.05); g.fillRect(i * s, j * s, s, s); }
+    g.fillStyle = "rgba(90,95,100,0.35)"; for (let i = 0; i < n; i++) { g.fillRect(i * s - 0.75, 0, 1.5, h); g.fillRect(0, i * s - 0.75, w, 1.5); }
+  } },
+  // Carpet / matting weave. Tile = 0.8 m.
+  weave: { size: 256, paint: (g, w, h, r) => {
+    const im = g.createImageData(w, h);
+    for (let i = 0; i < w * h; i++) { const v = 232 + ((i % w) + ((i / w) | 0)) % 2 * 6 + r() * 12; im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = 255; }
+    g.putImageData(im, 0, 0);
+  } },
+  // Smooth concrete / plaster mottling. Tile = 4 m.
+  concrete: { size: 512, paint: (g, w, h, r) => { g.fillStyle = "#eeece8"; g.fillRect(0, 0, w, h); mottle(g, w, h, r, 0.06, 9); mottle(g, w, h, r, 0.04, 23); } },
+  // One shelf of book spines (1.6 m × 0.32 m).
+  books: { size: 1024, paint: (g, w, hh, r) => {
+    const h = hh; g.fillStyle = "#1c1611"; g.fillRect(0, 0, w, h);
+    const pal = ["#5b3a26", "#6e4a2f", "#3d2b1f", "#7a2e22", "#5a1f1c", "#2f4034", "#27344a", "#8a6a3f", "#9a8460", "#4a4038", "#6b5a45", "#3b2f3f", "#7d5536", "#a08f73"];
+    let x = 2;
+    while (x < w - 4) {
+      const bw = 14 + r() * 26, bh = h * (0.72 + r() * 0.24), c = pal[(r() * pal.length) | 0];
+      if (r() < 0.04) { x += bw * 0.8; continue; }
+      const gr = g.createLinearGradient(x, 0, x + bw, 0); gr.addColorStop(0, shade(c, 0.75)); gr.addColorStop(0.35, shade(c, 1.12)); gr.addColorStop(1, shade(c, 0.7));
+      g.fillStyle = gr; g.fillRect(x, h - bh, bw - 1, bh);
+      if (r() < 0.7) { g.fillStyle = "rgba(214,180,110,0.75)"; const y = h - bh * (0.75 + r() * 0.12); g.fillRect(x + 2, y, bw - 5, 2); g.fillRect(x + 2, y + 9 + r() * 14, bw - 5, 2); }
+      if (r() < 0.4) { g.fillStyle = "rgba(20,14,10,0.55)"; g.fillRect(x + 3, h - bh * 0.55, bw - 7, bh * 0.16); }
+      x += bw;
+    }
+  } },
+  // Leaded diamond quarries. Tile = 0.6 m.
+  leaded: { size: 512, paint: (g, w, h, r) => {
+    g.fillStyle = "#f4f1e6"; g.fillRect(0, 0, w, h);
+    const n = 4, s = w / n;
+    for (let j = -1; j <= n * 2; j++) for (let i = -1; i <= n; i++) {
+      const cx = i * s + (j % 2 ? s / 2 : 0), cy = (j * s) / 2;
+      g.fillStyle = ["#f6f3e8", "#efe9d2", "#f2efe4", "#e6ebdc", "#f3e7c9"][(r() * 5) | 0];
+      g.beginPath(); g.moveTo(cx, cy - s / 2); g.lineTo(cx + s / 2, cy); g.lineTo(cx, cy + s / 2); g.lineTo(cx - s / 2, cy); g.closePath(); g.fill();
+    }
+    g.strokeStyle = "#3a3d3c"; g.lineWidth = 5;
+    for (let i = -n; i <= n * 2; i++) { g.beginPath(); g.moveTo(i * s, 0); g.lineTo(i * s + w, h); g.stroke(); g.beginPath(); g.moveTo(i * s, 0); g.lineTo(i * s - w, h); g.stroke(); }
+  } },
+  // Ornate iron scrollwork panel with alpha (1 m × 1 m).
+  lace: { size: 512, alpha: true, paint: (g, w, h) => {
+    g.clearRect(0, 0, w, h); g.strokeStyle = "#fff"; g.fillStyle = "#fff"; g.lineCap = "round";
+    const sp = (cx: number, cy: number, r0: number, a0: number, turns: number, dir: number, lw: number) => {
+      g.lineWidth = lw; g.beginPath();
+      for (let i = 0; i <= 40; i++) { const t = i / 40, a = a0 + dir * t * turns * Math.PI * 2, rr = r0 * (1 - t * 0.82); const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr; if (i) g.lineTo(x, y); else g.moveTo(x, y); }
+      g.stroke(); g.beginPath(); g.arc(cx, cy, lw * 0.9, 0, 6.3); g.fill();
+    };
+    g.fillRect(0, 0, w, 22); g.fillRect(0, h - 22, w, 22); g.fillRect(0, 60, w, 10); g.fillRect(0, h - 70, w, 10);
+    for (let k = 0; k < 2; k++) {
+      const x0 = k * w / 2, m = w / 4;
+      g.fillRect(x0 - 6, 0, 12, h); g.fillRect(x0 + m - 4, 70, 8, h - 140);
+      for (const sx of [-1, 1]) {
+        sp(x0 + m + sx * m * 0.5, h * 0.34, m * 0.42, sx > 0 ? Math.PI : 0, 1.6, sx, 9);
+        sp(x0 + m + sx * m * 0.5, h * 0.66, m * 0.42, sx > 0 ? Math.PI : 0, 1.6, -sx, 9);
+        sp(x0 + m + sx * m * 0.52, h * 0.5, m * 0.2, Math.PI / 2, 1.2, sx, 7);
+      }
+      for (let i = 0; i < 4; i++) { g.lineWidth = 6; g.beginPath(); g.arc(x0 + m / 2 + (i * m) / 1.5 - m / 4, 41, 13, 0, 6.3); g.stroke(); g.beginPath(); g.arc(x0 + m / 2 + (i * m) / 1.5 - m / 4, h - 41, 13, 0, 6.3); g.stroke(); }
+    }
+    g.fillRect(w - 6, 0, 6, h);
+  } },
+  // Soft-edged white blob for sun patches / light shafts.
+  soft: { size: 128, alpha: true, paint: (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    const e = 14;
+    for (let i = 0; i < e; i++) { g.fillStyle = `rgba(255,255,255,${0.09})`; g.fillRect(i, i, w - i * 2, h - i * 2); }
+  } },
+};
+
+function ashlar(g: G, w: number, h: number, r: () => number, pal: string[], mortar: string, courses: number[], minL: number, maxL: number) {
+  g.fillStyle = mortar; g.fillRect(0, 0, w, h);
+  const ppm = w / 3.2; let y = 0;
+  const rows: number[] = []; let tot = 0;
+  while (tot < 3.2 - 0.1) { const c = courses[(r() * courses.length) | 0]; rows.push(c); tot += c; }
+  const k = 3.2 / tot;
+  for (const c of rows) {
+    const ch = c * k * ppm; let x = -r() * maxL * ppm;
+    while (x < w) {
+      const len = (minL + r() * (maxL - minL)) * ppm;
+      g.fillStyle = shade(pal[(r() * pal.length) | 0], 0.94 + r() * 0.12);
+      g.fillRect(x + 1.5, y + 1.5, len - 3, ch - 3);
+      g.fillStyle = "rgba(255,255,255,0.06)"; g.fillRect(x + 1.5, y + 1.5, len - 3, 2);
+      g.fillStyle = "rgba(0,0,0,0.07)"; g.fillRect(x + 1.5, y + ch - 3.5, len - 3, 2);
+      x += len;
+    }
+    y += ch;
+  }
+  mottle(g, w, h, r, 0.05, 11);
+}
+
+export type TexName = keyof typeof P;
+
+export function makeTexture(name: string, aniso = 8): THREE.CanvasTexture {
+  const p = P[name]; if (!p) throw new Error("no texture " + name);
+  const c = document.createElement("canvas");
+  c.width = p.size; c.height = name === "books" ? p.size / 4 : p.size;
+  const g = c.getContext("2d")!; p.paint(g, c.width, c.height, rng(name.length * 7919 + name.charCodeAt(0)));
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.colorSpace = THREE.SRGBColorSpace;
+  t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
+  return t;
+}

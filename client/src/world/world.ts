@@ -1,0 +1,113 @@
+import * as THREE from "three";
+import { Terrain, Ground } from "./terrain";
+import { Environment, gameNow } from "./sky";
+import { Buildings } from "./buildings";
+import { Props } from "./props";
+import { Water } from "./water";
+import { Backdrop } from "./backdrop";
+import type { Space, WorldLook } from "./types";
+
+interface Vegetation {
+  group: THREE.Group;
+  setTrees(data: Float32Array, species?: string[]): void;
+  update(camera: THREE.PerspectiveCamera, look: WorldLook, dt: number): void;
+  stats(): Record<string, number>;
+}
+const vegMods = import.meta.glob("./veg/index.ts");
+
+export type Quality = "high" | "low";
+
+/** The exterior world: everything outdoors, and the Space the player walks on. */
+export class World implements Space {
+  terrain!: Terrain;
+  ground!: Ground;
+  env!: Environment;
+  buildings!: Buildings;
+  props!: Props;
+  water = new Water();
+  backdrop = new Backdrop();
+  veg: Vegetation | null = null;
+  private envT = 0;
+  private lookKey = "";
+
+  constructor(public scene: THREE.Scene, private renderer: THREE.WebGLRenderer, public quality: Quality) {}
+
+  async load(base = "/campus", onProgress?: (pct: number, label: string) => void) {
+    const P = (p: number, l: string) => onProgress?.(p, l);
+    P(0.05, "Reading the land");
+    this.terrain = await Terrain.load(base);
+    this.env = new Environment(this.scene, this.renderer, this.quality);
+    this.env.loadWeather().then(() => this.pushLook(true));
+    this.ground = new Ground(this.terrain, base, this.quality);
+    this.scene.add(this.ground.mesh);
+    P(0.15, "Laying paths and roads");
+    await this.ground.init(base);
+    this.buildings = new Buildings(this.terrain, this.renderer, this.quality);
+    this.scene.add(this.buildings.group);
+    await this.buildings.load(base, (l) => P(0.4, l));
+    P(0.7, "Planting trees");
+    this.props = new Props(this.terrain, this.quality);
+    this.scene.add(this.props.group, this.water.group, this.backdrop.group);
+    await Promise.all([this.props.load(base), this.backdrop.load(base, this.terrain).then(() => this.water.load(base, this.backdrop.lake)), this.loadVeg(base)]);
+    P(1, "Ready");
+    this.pushLook(true);
+  }
+
+  private async loadVeg(base: string) {
+    const mod = Object.values(vegMods)[0];
+    if (!mod) return;
+    try {
+      const m = (await mod()) as { createVegetation: (o: { renderer: THREE.WebGLRenderer; quality: Quality }) => Promise<Vegetation> };
+      const r = await fetch(`${base}/trees.bin`);
+      if (!r.ok || (r.headers.get("content-type") ?? "").includes("html")) return;
+      const data = new Float32Array(await r.arrayBuffer());
+      let species: string[] | undefined;
+      try { const j = await fetch(`${base}/trees.json`); if (j.ok) species = (await j.json()).species; } catch { /* optional */ }
+      const veg = await m.createVegetation({ renderer: this.renderer, quality: this.quality });
+      veg.setTrees(data, species);
+      this.scene.add(veg.group);
+      this.veg = veg;
+    } catch (e) { console.warn("vegetation unavailable", e); }
+  }
+
+  get look(): WorldLook { return this.env.look; }
+
+  private pushLook(force = false) {
+    const L = this.env.look;
+    const key = `${L.night.toFixed(2)}|${L.snow.toFixed(2)}|${L.wet}|${L.season}`;
+    if (!force && key === this.lookKey) return;
+    this.lookKey = key;
+    this.ground.setLook(L); this.buildings.setLook(L); this.props.setLook(L); this.water.setLook(L);
+  }
+
+  update(dt: number, focus: THREE.Vector3, camera: THREE.PerspectiveCamera) {
+    if ((this.envT += dt) > 20) { this.envT = 0; this.env.update(gameNow()); this.pushLook(); }
+    this.env.follow(focus, camera);
+    this.env.tick(dt, focus);
+    this.ground.update(focus.x, focus.z);
+    this.buildings.update(focus.x, focus.z, dt);
+    this.props.update(focus.x, focus.y, focus.z, dt);
+    this.water.tick(dt);
+    this.veg?.update(camera, this.env.look, dt);
+  }
+
+  // ── Space ──
+  floorAt(x: number, z: number, currentY: number): number {
+    return Math.max(this.terrain.heightAt(x, z), this.buildings.deckAt(x, z, currentY));
+  }
+
+  collide(pos: THREE.Vector3, radius: number): void {
+    this.buildings.collide(pos, radius);
+    const m = this.terrain.meta, pad = 12;
+    pos.x = Math.min(Math.max(pos.x, m.minX + pad), this.terrain.maxX - pad);
+    pos.z = Math.min(Math.max(pos.z, m.minZ + pad), this.terrain.maxZ - pad);
+  }
+
+  /** Pull the camera in front of walls and above ground. */
+  clipCamera(head: THREE.Vector3, cam: THREE.Vector3) {
+    const t = this.buildings.segmentHit(head.x, head.z, cam.x, cam.z, Math.min(head.y, cam.y));
+    if (t < 1) { const k = Math.max(0.08, t - 0.06); cam.x = head.x + (cam.x - head.x) * k; cam.z = head.z + (cam.z - head.z) * k; cam.y = head.y + (cam.y - head.y) * k; }
+    const g = this.terrain.heightAt(cam.x, cam.z) + 0.5;
+    if (cam.y < g) cam.y = g;
+  }
+}

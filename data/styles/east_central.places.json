@@ -1,0 +1,169 @@
+{
+ "1027": {
+  "name": "Albert R. Mann Library",
+  "short": "Mann Library",
+  "zone": "Ag Quad",
+  "built": 1953,
+  "architect": "Cornelius J. White",
+  "styleLabel": "Stripped Classical / Art Deco",
+  "use": "Library for agriculture, life sciences and human ecology; study rooms, Manndible café",
+  "blurb": "Mann closes the east end of the Ag Quad with a pale limestone front and seven tall reading-room windows set between flat fluted pilasters. It stands where the old Farm Management Building was pulled down in 1951, and its stacks back onto the wooded slope above Beebe Lake.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/1027.json"
+  ]
+ },
+ "1027A": {
+  "name": "Mann Library Addition",
+  "short": "Mann Addition",
+  "zone": "Ag Quad",
+  "built": 2000,
+  "styleLabel": "Contemporary",
+  "use": "Library stacks, reading rooms and offices (part of Mann Library)",
+  "blurb": "The 2000 addition nearly doubled Mann Library. It angles away from the quad so that its long wall of teal-tinted windows looks northeast into the trees above Beebe Lake.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/1027A.json"
+  ]
+ },
+ "1026": {
+  "name": "Warren Hall",
+  "short": "Warren",
+  "zone": "Ag Quad",
+  "built": 1933,
+  "architect": "William Haugaard (New York State Architect)",
+  "styleLabel": "Beaux-Arts",
+  "use": "Dyson School of Applied Economics and Management; Global Development; lecture halls",
+  "blurb": "Warren Hall lines the north side of the Ag Quad in buff brick over a banded limestone base. Its centre bay sets two stone columns around a single arched window two storeys tall, above bronze doors. It was built for agricultural economics and rural sociology and is now home to the Dyson School.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/1026.json"
+  ]
+ },
+ "1022": {
+  "name": "Plant Science Building",
+  "short": "Plant Science",
+  "zone": "Ag Quad",
+  "built": 1930,
+  "architect": "Sullivan W. Jones (New York State Architect)",
+  "styleLabel": "Beaux-Arts / Georgian Revival",
+  "use": "School of Integrative Plant Science; L. H. Bailey Hortorium; teaching labs and conservatory access",
+  "blurb": "The biggest building on the Ag Quad fills most of its south side. The formal entrance faces the quad under a Palladian window, while the Tower Road side disappears each fall behind red ivy. Greenhouses for plant research run along its back.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/1022.json"
+  ]
+ },
+ "1080S": {
+  "name": "Kennedy Hall",
+  "short": "Kennedy",
+  "zone": "Ag Quad",
+  "built": 1990,
+  "architect": "Gwathmey Siegel & Associates",
+  "styleLabel": "Postmodern",
+  "use": "College of Agriculture and Life Sciences offices; Call Alumni Auditorium; Landscape Architecture studios; Trillium dining next door",
+  "blurb": "Kennedy and Roberts replaced the original 1906 agriculture buildings at the head of the Ag Quad. Kennedy's tan brick bar with red stripes hides a round red-brick lecture hall, Call Auditorium, and a tall gateway cut through the building frames the view down the quad.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/1080S.json"
+  ]
+ },
+ "1080N": {
+  "name": "Roberts Hall",
+  "short": "Roberts",
+  "zone": "Ag Quad",
+  "built": 1990,
+  "architect": "Gwathmey Siegel & Associates",
+  "styleLabel": "Postmodern",
+  "use": "Dean's offices and administration for the College of Agriculture and Life Sciences",
+  "blurb": "Named for Isaac P. Roberts, an early dean of agriculture, this is the second Roberts Hall on the site; the 1906 original was demolished in the late 1980s. Look for the long metal barrel vault on the roof, visible from across the Ag Quad.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/1080N.json"
+  ]
+ },
+ "1028B": {
+  "name": "Bradfield Hall",
+  "short": "Bradfield",
+  "zone": "Ag Quad",
+  "built": 1968,
+  "architect": "Ulrich Franzen",
+  "styleLabel": "Brutalist",
+  "use": "Soil and crop sciences, atmospheric science labs; Northeast Regional Climate Center",
+  "blurb": "Bradfield is the tallest building on Cornell's Ithaca campus and has almost no windows: its labs needed tightly controlled light and temperature, so only the top floor got a strip of glass. Meteorology students work up there, under the weather instruments on the roof.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/1028B.json"
+  ]
+ },
+ "1028E": {
+  "name": "Emerson Hall",
+  "short": "Emerson",
+  "zone": "Ag Quad",
+  "built": 1968,
+  "architect": "Ulrich Franzen",
+  "styleLabel": "Brutalist",
+  "use": "Plant breeding and genetics, soil and crop sciences classrooms and labs",
+  "blurb": "Emerson is the low brick wing at the foot of Bradfield tower, built with it in 1968. It is named for Rollins A. Emerson, the maize geneticist who led Cornell's plant breeding department and taught Barbara McClintock.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/1028E.json"
+  ]
+ },
+ "1025": {
+  "name": "Caldwell Hall",
+  "short": "Caldwell",
+  "zone": "Ag Quad",
+  "built": 1913,
+  "architect": "Green & Wicks",
+  "styleLabel": "Renaissance Revival",
+  "use": "Graduate School offices; international programs",
+  "blurb": "Caldwell was built for soil science and named for George C. Caldwell, Cornell's first professor of agricultural chemistry. Its buff brick, deep bracketed eaves and slate hip roof are shared with Fernow, Rice and the old Comstock Hall, all drawn by the Buffalo firm Green & Wicks.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/1025.json"
+  ]
+ },
+ "1016": {
+  "name": "Computing and Communications Center",
+  "short": "CCC",
+  "zone": "Ag Quad",
+  "built": 1912,
+  "architect": "Green & Wicks",
+  "styleLabel": "Renaissance Revival",
+  "use": "Cornell Information Technologies offices and help desk",
+  "blurb": "This was the first Comstock Hall, home of Cornell entomology and named for John Henry Comstock and Anna Botsford Comstock. When the insect collections moved to a new Comstock Hall in the 1980s, the building was renovated for the university's computing staff.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/1016.json"
+  ]
+ },
+ "1029": {
+  "name": "Fernow Hall",
+  "short": "Fernow",
+  "zone": "Ag Quad",
+  "built": 1915,
+  "architect": "Green & Wicks",
+  "styleLabel": "Renaissance Revival / Arts and Crafts",
+  "use": "Department of Natural Resources and the Environment",
+  "blurb": "Fernow was built for the forestry department and honours Bernhard Fernow, who in 1898 founded at Cornell the first four-year forestry school in North America. A renovation finished in 2012 added a green roof and rain garden.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/1029.json"
+  ]
+ },
+ "1040": {
+  "name": "Rice Hall",
+  "short": "Rice",
+  "zone": "Ag Quad",
+  "built": 1912,
+  "architect": "Green & Wicks",
+  "styleLabel": "Renaissance Revival",
+  "use": "Offices and labs for the College of Agriculture and Life Sciences",
+  "blurb": "Rice Hall was Cornell's poultry husbandry building, named for James E. Rice, who taught what is regarded as the first college poultry course in the United States. It is listed on the National Register of Historic Places.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/1040.json"
+  ]
+ }
+}

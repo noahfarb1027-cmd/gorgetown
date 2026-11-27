@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Gorge Town · vegetation preview</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #cfd9e4; font-family: ui-monospace, Menlo, Consolas, monospace; }
+      canvas { display: block; width: 100vw; height: 100vh; }
+      #stats { position: fixed; left: 8px; top: 8px; margin: 0; padding: 6px 8px; font-size: 11px; line-height: 1.35; color: #1d1b17;
+        background: rgba(246, 241, 229, 0.86); border: 1px solid rgba(0, 0, 0, 0.18); white-space: pre; pointer-events: none; }
+      #label { position: fixed; right: 8px; bottom: 8px; padding: 4px 8px; font-size: 11px; color: #1d1b17; background: rgba(246, 241, 229, 0.86); border: 1px solid rgba(0, 0, 0, 0.18); }
+    </style>
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <pre id="stats">loading…</pre>
+    <div id="label"></div>
+    <script type="module" src="/src/dev/veg.ts"></script>
+  </body>
+</html>

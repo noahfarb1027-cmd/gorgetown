@@ -1,0 +1,804 @@
+{
+ "1027": {
+  "archetype": "art_deco",
+  "wall": {
+   "material": "limestone",
+   "color": "#dedcd4",
+   "coursing": "coursed"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#e6e4dc"
+  },
+  "plinth": {
+   "height": 1.0,
+   "color": "#cfcdc6"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "floors": 4,
+  "floorHeight": 5.0,
+  "groundFloorHeight": 4.6,
+  "windows": {
+   "type": "rect_casement",
+   "w": 2.3,
+   "h": 4.3,
+   "spacing": 5.5,
+   "sill": 0.5,
+   "frame": "#8f9c8f",
+   "glass": "clear",
+   "surround": "flat_band"
+  },
+  "groundWindows": {
+   "type": "rect_sash",
+   "w": 1.2,
+   "h": 2.2,
+   "group": 2,
+   "sill": 1.0,
+   "surround": "none"
+  },
+  "topWindows": {
+   "type": "rect_casement",
+   "w": 2.3,
+   "h": 1.6,
+   "sill": 1.2
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "W",
+   "color": "#5a4338",
+   "steps": 4
+  },
+  "features": [
+   {
+    "type": "pilasters",
+    "spacing": 5.5
+   },
+   {
+    "type": "belt_courses",
+    "every": 1
+   },
+   {
+    "type": "sign",
+    "text": "ALBERT R. MANN LIBRARY",
+    "side": "W"
+   }
+  ],
+  "sides": {
+   "E": {
+    "blank": true
+   }
+  },
+  "notes": "Pale, almost white limestone block closing the east end of the Ag Quad; front faces WEST. Nine bays: the centre seven are tall multi-pane steel windows (about 4 panes wide x 7 high, pale sage-green frames) rising through the reading-room storeys between flat fluted Art Deco pilasters with stylised capitals; rusticated (banded) ground floor with paired sashes; a small attic storey above. Central entrance is a plain recessed doorway with bronze-brown reveals and a low relief panel over it, no columns. East side is joined to the 2000 addition (1027A); a 1958 link at the NW corner joins Warren Hall.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/1027.jpg)",
+   "Cornell Facilities record data/raw/facilities/1027.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "1027A": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "limestone",
+   "color": "#cfc8b6",
+   "coursing": "panel"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#9aa5a6"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "floors": 4,
+  "floorHeight": 4.6,
+  "windows": {
+   "type": "punched_modern",
+   "w": 2.8,
+   "h": 1.8,
+   "spacing": 3.6,
+   "sill": 1.0,
+   "frame": "#8a9698",
+   "glass": "reflective_green",
+   "surround": "none"
+  },
+  "groundWindows": {
+   "type": "curtain_wall",
+   "w": 1.6,
+   "h": 3.2,
+   "spacing": 3.6,
+   "sill": 0.1
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "N"
+  },
+  "sides": {
+   "W": {
+    "blank": true
+   }
+  },
+  "notes": "Year-2000 addition wrapped around the back (east) of Mann; its long 69 m facade runs diagonally facing NE over the Beebe Lake woods. Smooth buff stone/precast panels, three upper bands of wide teal-tinted windows each with a small square punched opening below the pier between them, glazed ground floor, tall plain parapet. West side is the party wall with old Mann.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/1027A.jpg)",
+   "Cornell Facilities record data/raw/facilities/1027A.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "1026": {
+  "archetype": "neoclassical",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#b09d87",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#c9bcb0"
+  },
+  "plinth": {
+   "height": 1.2,
+   "color": "#c2b6aa"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "cornice"
+  },
+  "floors": 4,
+  "floorHeight": 4.6,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.5,
+   "h": 2.6,
+   "spacing": 4.4,
+   "sill": 0.9,
+   "frame": "#2b2f33",
+   "glass": "dark",
+   "surround": "lintel_sill"
+  },
+  "groundWindows": {
+   "h": 2.2,
+   "surround": "stone"
+  },
+  "topWindows": {
+   "h": 1.8,
+   "sill": 0.8
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "S",
+   "color": "#6b5a44",
+   "steps": 5
+  },
+  "features": [
+   {
+    "type": "portico",
+    "side": "S",
+    "columns": 2,
+    "order": "tuscan",
+    "pediment": false,
+    "width": 9,
+    "depth": 1.2,
+    "height": 9
+   },
+   {
+    "type": "belt_courses",
+    "every": 1
+   },
+   {
+    "type": "sign",
+    "text": "WARREN HALL",
+    "side": "S"
+   }
+  ],
+  "notes": "Long Beaux-Arts front on the NORTH side of the Ag Quad, facing south. Ground storey is banded (rusticated) cream limestone; storeys 2-3 are buff brick; a heavy stone cornice, then a lower attic storey. Three shallow 3-bay pavilions (centre and near each end). The centre pavilion is the signature: two tall smooth stone columns (plain capitals) with matching pilasters stand on the ground-floor base and frame one big round-arched, fan-lit window two storeys high, with stone balustraded balconies between; over the bronze double door is a broken segmental pediment with a cartouche; a stone balustrade crowns the pavilion above the cornice. The columns are NOT at ground level - they start at the second floor. Dark window frames. A 1958 link at the east end joins Mann Library.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/1026.jpg)",
+   "Cornell Facilities record data/raw/facilities/1026.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "1022": {
+  "archetype": "neoclassical",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#ad9a80",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#c9bfb0"
+  },
+  "plinth": {
+   "height": 0.9,
+   "color": "#c2b8aa"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "cornice"
+  },
+  "floors": 4,
+  "floorHeight": 4.2,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.4,
+   "h": 2.4,
+   "spacing": 4.4,
+   "sill": 0.9,
+   "frame": "#3a3d3f",
+   "glass": "dark",
+   "surround": "lintel_sill"
+  },
+  "groundWindows": {
+   "h": 2.1,
+   "surround": "stone"
+  },
+  "entrance": {
+   "type": "round_arch",
+   "side": "N",
+   "color": "#4a3b2e",
+   "steps": 5
+  },
+  "features": [
+   {
+    "type": "portico",
+    "side": "N",
+    "columns": 2,
+    "order": "corinthian",
+    "pediment": false,
+    "width": 8,
+    "depth": 0.8,
+    "height": 8
+   },
+   {
+    "type": "belt_courses",
+    "every": 1
+   },
+   {
+    "type": "chimneys",
+    "count": 6
+   }
+  ],
+  "notes": "Largest Ag Quad building, on the SOUTH side of the quad; the formal front faces north to the quad, the back (three projecting wings, E-shaped plan) faces Tower Road and is heavily ivy-covered (ivy turns red in fall). Rusticated six-course limestone ground floor under a stone belt course, three storeys of buff Flemish-bond brick, short dentilled entablature. Centre north entrance: quoined round arch with bracketed keystone, engaged columns and full entablature, turned stone balcony railing and a Palladian window above; engaged Corinthian pilasters frame the 3rd-4th floor centre bay. Roof bristles with lab exhaust stacks. Photo only shows the Tower Road side under ivy, so the north-front details are from Cornell's written description; colours taken from sibling Warren Hall.",
+  "confidence": "description",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/1022.jpg)",
+   "Cornell Facilities record data/raw/facilities/1022.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "1080S": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#b39e84",
+   "accent": "#8a5446",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "brick",
+   "color": "#8a5446"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "floors": 4,
+  "floorHeight": 4.2,
+  "windows": {
+   "type": "punched_modern",
+   "w": 1.2,
+   "h": 1.2,
+   "spacing": 3.6,
+   "sill": 1.1,
+   "frame": "#3b4046",
+   "glass": "dark",
+   "surround": "none"
+  },
+  "topWindows": {
+   "type": "ribbon",
+   "w": 3.2,
+   "h": 1.5,
+   "spacing": 3.6,
+   "sill": 1.0
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "E",
+   "color": "#3b4046"
+  },
+  "features": [
+   {
+    "type": "belt_courses",
+    "every": 1
+   },
+   {
+    "type": "sign",
+    "text": "KENNEDY HALL",
+    "side": "E"
+   }
+  ],
+  "sides": {
+   "E": {
+    "wall": {
+     "material": "brick_red",
+     "color": "#8a5446",
+     "coursing": "running_bond"
+    }
+   }
+  },
+  "notes": "1990 Gwathmey Siegel building at the WEST end of the Ag Quad (with Roberts Hall, 1080N, it forms one 137 m N-S bar along Garden Ave). The tall bar is tan/buff brick with thin red-brick stripes at every sill line and small SQUARE punched windows, 4 storeys. In front of it on the quad (east) side sit low windowless RED-BROWN brick volumes: the drum of Call Auditorium (round plan, about 24 m across) and a single-storey pavilion topped with glass PYRAMID skylights. Where Kennedy meets Roberts the bar is cut by a huge rectangular gateway, three storeys high with the top floor bridging over it - the walk from Garden Ave into the quad passes through it. Flat pale roofs.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/1080S.jpg)",
+   "Cornell Facilities record data/raw/facilities/1080S.json",
+   "footprint client/public/campus/buildings.json",
+   "NYS orthoimagery crop"
+  ]
+ },
+ "1080N": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#b39e84",
+   "accent": "#8a5446",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "brick",
+   "color": "#8a5446"
+  },
+  "roof": {
+   "material": "metal_standing_seam",
+   "color": "#7d8a96",
+   "edge": "parapet"
+  },
+  "floors": 4,
+  "floorHeight": 4.2,
+  "windows": {
+   "type": "punched_modern",
+   "w": 1.2,
+   "h": 1.2,
+   "spacing": 3.6,
+   "sill": 1.1,
+   "frame": "#3b4046",
+   "glass": "dark",
+   "surround": "none"
+  },
+  "topWindows": {
+   "type": "rect_casement",
+   "w": 2.6,
+   "h": 2.0,
+   "spacing": 7.2,
+   "group": 2,
+   "sill": 0.6
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "W",
+   "color": "#3b4046"
+  },
+  "features": [
+   {
+    "type": "belt_courses",
+    "every": 1
+   },
+   {
+    "type": "pilasters",
+    "spacing": 7.2
+   },
+   {
+    "type": "sign",
+    "text": "ROBERTS HALL",
+    "side": "W"
+   }
+  ],
+  "notes": "North half of the Kennedy-Roberts bar. Unmistakable for the long grey BARREL-VAULT roof (ribbed lead-coated metal, about 39 m long, axis N-S) that rides above the parapet over the central block. Same tan brick with thin red-brick stripes and small square windows as Kennedy; the top floor under the vault is a recessed loggia of five wide glazed bays between square brick piers with railings. West (Garden Ave) front is symmetrical: a red-brick centre bay with stacked glazing over the entrance, facing a paved plaza. At the south end the top floor bridges over the gateway to Kennedy Hall.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/1080N.jpg)",
+   "Cornell Facilities record data/raw/facilities/1080N.json",
+   "footprint client/public/campus/buildings.json",
+   "NYS orthoimagery crop"
+  ]
+ },
+ "1028B": {
+  "archetype": "brutalist",
+  "wall": {
+   "material": "brick_red",
+   "color": "#94695a",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 11,
+  "floorHeight": 4.4,
+  "windows": {
+   "type": "none",
+   "w": 1,
+   "h": 1,
+   "spacing": 4
+  },
+  "topWindows": {
+   "type": "ribbon",
+   "w": 10,
+   "h": 1.8,
+   "spacing": 12,
+   "sill": 1.0,
+   "frame": "#2a2a2a",
+   "glass": "dark",
+   "surround": "none"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "S"
+  },
+  "features": [
+   {
+    "type": "stair_tower",
+    "where": "N"
+   },
+   {
+    "type": "stair_tower",
+    "where": "S"
+   },
+   {
+    "type": "tower",
+    "where": "E",
+    "w": 7,
+    "h": 52,
+    "top": "flat"
+   },
+   {
+    "type": "tower",
+    "where": "W",
+    "w": 7,
+    "h": 52,
+    "top": "flat"
+   }
+  ],
+  "notes": "THE tall windowless brick tower of the east campus (about 49 m, tallest building on the main campus). Sheer, perfectly uniform red-brown brick walls with NO windows except a dark ribbon of glazing just under the roof on each face and a thin full-height vertical strip of dark glass on the stair shafts. Square shafts (mechanical/elevator/stairs) are turned off-angle at the corners and rise higher than the main roofline, giving a castle-like notched skyline and a star-shaped plan; each shaft top has a deep rectangular exhaust notch. Two narrow projecting brick ribs run up the east and west faces. A white weather-radar dome sits on the roof. Climate-controlled soil and crop labs are the reason for the blank walls. Joined at the base to low Emerson Hall (1028E).",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/1028B.jpg)",
+   "Cornell Facilities record data/raw/facilities/1028B.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "1028E": {
+  "archetype": "brutalist",
+  "wall": {
+   "material": "brick_red",
+   "color": "#94695a",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "concrete",
+   "color": "#8c8a80"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 3,
+  "floorHeight": 4.5,
+  "windows": {
+   "type": "punched_modern",
+   "w": 1.3,
+   "h": 2.8,
+   "spacing": 4.1,
+   "sill": 0.6,
+   "frame": "#2e3134",
+   "glass": "clear",
+   "surround": "none"
+  },
+  "groundWindows": {
+   "type": "curtain_wall",
+   "w": 1.6,
+   "h": 3.2,
+   "spacing": 4.1,
+   "sill": 0.1
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "W",
+   "steps": 6
+  },
+  "features": [
+   {
+    "type": "colonnade",
+    "side": "W",
+    "columns": 7
+   },
+   {
+    "type": "cantilever",
+    "side": "W",
+    "depth": 3
+   },
+   {
+    "type": "sign",
+    "text": "EMERSON HALL",
+    "side": "W"
+   }
+  ],
+  "notes": "Low companion to Bradfield in the same red-brown brick. The upper storey is a heavy brick box carried on big square brick piers, with the glazed ground floor set well back behind them under an exposed concrete soffit (a covered walk with bike racks). Upper windows are tall, narrow and deeply recessed between projecting brick fins. Thin dark metal roof edge. Raised letters on the brick near the NW corner.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/1028E.jpg)",
+   "Cornell Facilities record data/raw/facilities/1028E.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "1025": {
+  "archetype": "georgian",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#b89f86",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#e7e3df"
+  },
+  "plinth": {
+   "height": 1.4,
+   "color": "#d9d5cf"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#505565",
+   "edge": "bracketed_cornice"
+  },
+  "floors": 4,
+  "floorHeight": 3.9,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.3,
+   "h": 2.1,
+   "spacing": 3.8,
+   "sill": 0.9,
+   "frame": "#f1eee8",
+   "glass": "clear",
+   "surround": "lintel_sill"
+  },
+  "topWindows": {
+   "h": 1.5,
+   "sill": 0.8
+  },
+  "entrance": {
+   "type": "porch",
+   "side": "S",
+   "color": "#3b2a20",
+   "steps": 7
+  },
+  "features": [
+   {
+    "type": "belt_courses",
+    "every": 1
+   },
+   {
+    "type": "dormers",
+    "kind": "shed",
+    "count": 2
+   }
+  ],
+  "notes": "One of the Green & Wicks buff-brick family (with Fernow, Rice and old Comstock/CCC). On the north side of the Ag Quad, front faces south. Five-bay centre block projects slightly and rises a storey higher than the two 3-bay wings; the centre block's top (4th) storey sits above a white stone string course directly under a low slate hip roof with deep eaves on paired brackets. Ground-floor brick is banded (rusticated) to imitate clapboards. Centre-block windows are three-part 'Chicago' groups (wide sash between two narrow ones) under shallow elliptical brick arches; wing windows are single sashes. White frames. Small entrance porch with a green copper pediment roof and a flight of steps. Ivy on the lower walls.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/1025.jpg)",
+   "Cornell Facilities record data/raw/facilities/1025.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "1016": {
+  "archetype": "neoclassical",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#a8917c",
+   "accent": "#7a6352",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#d6d1c6"
+  },
+  "plinth": {
+   "height": 1.5,
+   "color": "#cfcabf"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#7c8391",
+   "edge": "bracketed_cornice"
+  },
+  "floors": 4,
+  "floorHeight": 4.0,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.2,
+   "h": 2.1,
+   "spacing": 3.9,
+   "sill": 0.9,
+   "frame": "#e9e6df",
+   "glass": "clear",
+   "surround": "lintel_sill"
+  },
+  "entrance": {
+   "type": "portico",
+   "side": "S",
+   "color": "#3b2a20",
+   "steps": 6
+  },
+  "features": [
+   {
+    "type": "portico",
+    "side": "S",
+    "columns": 2,
+    "order": "ionic",
+    "pediment": false,
+    "width": 5,
+    "depth": 2,
+    "height": 4.5
+   },
+   {
+    "type": "pilasters",
+    "spacing": 4.6
+   },
+   {
+    "type": "belt_courses",
+    "every": 1
+   },
+   {
+    "type": "dormers",
+    "kind": "shed",
+    "count": 2
+   },
+   {
+    "type": "chimneys",
+    "count": 4
+   }
+  ],
+  "notes": "The original Comstock Hall (entomology), now the Computing and Communications Center; NW corner of the Ag Quad, front faces south. Tan brick flecked with darker brown bricks; rusticated brick ground storey over a limestone water table. Five-bay centre block a storey taller than the 3-bay wings, with brick pilasters and, on the third floor, large round-arched 'palazzo' windows; small attic windows between paired brackets under the eaves. Blue-grey slate hip roofs (a taller one over the centre), tall brick chimneys at the ends, small dormers on the wings. One-storey white Ionic-columned entrance porch at the centre. A matching 3-storey brick addition with a skylight sits behind (north).",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/1016.jpg)",
+   "Cornell Facilities record data/raw/facilities/1016.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "1029": {
+  "archetype": "georgian",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#b3a388",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#d2cdbf"
+  },
+  "plinth": {
+   "height": 1.5,
+   "color": "#cdc8b9"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#7d8388",
+   "edge": "bracketed_cornice"
+  },
+  "floors": 2,
+  "floorHeight": 4.6,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.2,
+   "h": 2.4,
+   "spacing": 3.6,
+   "sill": 0.9,
+   "frame": "#3e3c39",
+   "glass": "clear",
+   "surround": "lintel_sill"
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "N",
+   "color": "#5a4a3a",
+   "steps": 3
+  },
+  "features": [
+   {
+    "type": "pilasters",
+    "spacing": 3.6
+   },
+   {
+    "type": "belt_courses",
+    "every": 1
+   },
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 9
+   },
+   {
+    "type": "sign",
+    "text": "FERNOW HALL",
+    "side": "N"
+   }
+  ],
+  "notes": "Two tall storeys of buff brick over a raised basement, east of the Ag Quad beside Bradfield. Long (58 m) rectangle with a nine-bay projecting centre block where the windows are grouped in threes between narrow brick piers. Under the eaves is a broad frieze studded with small light diamond/lozenge tiles, and big dark PAIRED timber brackets carry a deep overhang with a green copper gutter. Grey slate hip roof with slate-sided hipped dormers (three on the centre block, three on each side block, both north and south). Dark window frames; stone entrance surround with the name carved over the door. Ivy on the piers.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/1029.jpg)",
+   "Cornell Facilities record data/raw/facilities/1029.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "1040": {
+  "archetype": "georgian",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#a88c6e",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#d2cdbf"
+  },
+  "plinth": {
+   "height": 1.0,
+   "color": "#c9c4b6"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#6b6e75",
+   "edge": "bracketed_cornice"
+  },
+  "floors": 3,
+  "floorHeight": 4.2,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.1,
+   "h": 2.2,
+   "spacing": 2.7,
+   "sill": 0.9,
+   "frame": "#e9e6df",
+   "glass": "clear",
+   "surround": "lintel_sill"
+  },
+  "topWindows": {
+   "type": "segmental_arch",
+   "surround": "brick_arch"
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "S",
+   "color": "#e9e6df",
+   "steps": 3
+  },
+  "features": [
+   {
+    "type": "belt_courses",
+    "every": 1
+   },
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 3
+   }
+  ],
+  "notes": "Three-storey tan-brown brick block on Tower Road east of Bradfield, Green & Wicks family. Nine-bay centre block projects slightly between 3-bay ends; ground floor is banded 'clapboard' brick. Third-floor centre windows have segmental arches and sit under small peaked gables that break the eave on paired brackets (white trim) - a row of little gable fronts along the roofline. Clipped (jerkinhead) slate hip roof; three dormers on the north slope. White sash frames and a white door surround.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/1040.jpg)",
+   "Cornell Facilities record data/raw/facilities/1040.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ }
+}

@@ -1,0 +1,81 @@
+import * as THREE from "three";
+import { EffectComposer, RenderPass, EffectPass, BloomEffect, SMAAEffect, SMAAPreset, ToneMappingEffect, ToneMappingMode, VignetteEffect } from "postprocessing";
+import { N8AOPostPass } from "n8ao";
+
+export type Quality = "high" | "low";
+
+export function pickQuality(): Quality {
+  const q = new URLSearchParams(location.search).get("q");
+  if (q === "high" || q === "low") return q;
+  const coarse = matchMedia("(pointer: coarse)").matches;
+  return coarse || (navigator.hardwareConcurrency ?? 8) <= 4 ? "low" : "high";
+}
+
+export function makeRenderer(canvas: HTMLCanvasElement, quality: Quality) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: quality === "low", powerPreference: "high-performance", stencil: false });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, quality === "high" ? 2 : 1.5));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  if (quality === "low") { renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.85; }
+  else renderer.toneMapping = THREE.NoToneMapping;
+  return renderer;
+}
+
+/** Frame pipeline: ambient occlusion → bloom (lit windows, lamps, sun) → tone map → SMAA. "low" renders directly. */
+export class Pipeline {
+  private composer: EffectComposer | null = null;
+  private render1: RenderPass | null = null;
+  private ao: any = null;
+  private bloom: BloomEffect | null = null;
+  private tone: ToneMappingEffect | null = null;
+
+  constructor(private renderer: THREE.WebGLRenderer, private quality: Quality, scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
+    if (quality !== "high") return;
+    const composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: 0 });
+    this.render1 = new RenderPass(scene, camera);
+    composer.addPass(this.render1);
+    try {
+      this.ao = new N8AOPostPass(scene, camera, innerWidth, innerHeight);
+      const c = this.ao.configuration;
+      c.aoRadius = 2.2; c.distanceFalloff = 1.0; c.intensity = 2.4; c.aoSamples = 12; c.denoiseSamples = 6; c.denoiseRadius = 10; c.halfRes = true; c.depthAwareUpsampling = true; c.screenSpaceRadius = false;
+      c.color = new THREE.Color(0.02, 0.025, 0.04);
+      composer.addPass(this.ao);
+    } catch (e) { console.warn("AO unavailable", e); this.ao = null; }
+    this.bloom = new BloomEffect({ luminanceThreshold: 2.2, luminanceSmoothing: 0.4, intensity: 0.5, mipmapBlur: true, radius: 0.7 });
+    this.tone = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
+    const vig = new VignetteEffect({ darkness: 0.32, offset: 0.36 });
+    const smaa = new SMAAEffect({ preset: SMAAPreset.HIGH });
+    composer.addPass(new EffectPass(camera, this.bloom, this.tone, vig));
+    composer.addPass(new EffectPass(camera, smaa));
+    this.composer = composer;
+  }
+
+  /** Swap what is being rendered (exterior world ↔ an interior scene). */
+  setScene(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
+    if (this.render1) { this.render1.mainScene = scene; this.render1.mainCamera = camera; }
+    if (this.ao) { this.ao.scene = scene; this.ao.camera = camera; }
+    this.scene = scene; this.camera = camera;
+  }
+  private scene: THREE.Scene | null = null;
+  private camera: THREE.PerspectiveCamera | null = null;
+
+  setNight(n: number) {
+    if (this.bloom) this.bloom.intensity = 0.45 + 0.9 * n;
+    if (this.quality === "low") this.renderer.toneMappingExposure = 0.85 + 0.3 * n;
+  }
+
+  setSize(w: number, h: number) {
+    this.renderer.setSize(w, h);
+    this.composer?.setSize(w, h);
+    this.ao?.setSize?.(w, h);
+  }
+
+  render(scene: THREE.Scene, camera: THREE.PerspectiveCamera, dt: number) {
+    if (this.composer) {
+      if (this.scene !== scene || this.camera !== camera) this.setScene(scene, camera);
+      this.composer.render(dt);
+    } else this.renderer.render(scene, camera);
+  }
+}

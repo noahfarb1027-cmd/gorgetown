@@ -1,135 +1,221 @@
 import * as THREE from "three";
 import { Sky } from "three/examples/jsm/objects/Sky.js";
 import * as SunCalc from "suncalc";
-import { setNightFactor } from "./materials";
+import type { WorldLook } from "./types";
 
 const ITHACA = { lat: 42.447, lon: -76.484 };
 
 export interface Weather {
-  tempC: number;
-  code: number; // WMO weather code
-  windMs: number;
-  windDir: number;
-  snowing: boolean;
-  raining: boolean;
-  label: string;
+  tempC: number; code: number; windMs: number; windDir: number; cloud: number; snowDepth: number;
+  snowing: boolean; raining: boolean; label: string;
 }
 
 const WMO: Record<number, string> = {
-  0: "Clear", 1: "Mostly clear", 2: "Partly cloudy", 3: "Overcast", 45: "Fog", 48: "Fog",
-  51: "Drizzle", 53: "Drizzle", 55: "Drizzle", 61: "Rain", 63: "Rain", 65: "Heavy rain",
-  71: "Snow", 73: "Snow", 75: "Heavy snow", 77: "Snow grains", 80: "Showers", 81: "Showers",
-  82: "Heavy showers", 85: "Snow showers", 86: "Snow showers", 95: "Thunderstorm",
+  0: "Clear", 1: "Mostly clear", 2: "Partly cloudy", 3: "Overcast", 45: "Fog", 48: "Fog", 51: "Drizzle", 53: "Drizzle", 55: "Drizzle",
+  61: "Rain", 63: "Rain", 65: "Heavy rain", 66: "Freezing rain", 67: "Freezing rain", 71: "Snow", 73: "Snow", 75: "Heavy snow", 77: "Snow grains",
+  80: "Showers", 81: "Showers", 82: "Heavy showers", 85: "Snow showers", 86: "Snow showers", 95: "Thunderstorm",
 };
 
 export async function fetchWeather(): Promise<Weather | null> {
   try {
-    const u = `https://api.open-meteo.com/v1/forecast?latitude=${ITHACA.lat}&longitude=${ITHACA.lon}&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m&wind_speed_unit=ms`;
-    const j = await (await fetch(u)).json();
-    const c = j.current;
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${ITHACA.lat}&longitude=${ITHACA.lon}&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,cloud_cover,snow_depth&wind_speed_unit=ms`;
+    const c = (await (await fetch(u)).json()).current;
     const code = c.weather_code as number;
     return {
-      tempC: c.temperature_2m, code, windMs: c.wind_speed_10m, windDir: c.wind_direction_10m,
-      snowing: [71, 73, 75, 77, 85, 86].includes(code),
-      raining: [51, 53, 55, 61, 63, 65, 80, 81, 82, 95].includes(code),
-      label: WMO[code] ?? "—",
+      tempC: c.temperature_2m, code, windMs: c.wind_speed_10m, windDir: c.wind_direction_10m, cloud: (c.cloud_cover ?? 0) / 100, snowDepth: c.snow_depth ?? 0,
+      snowing: [71, 73, 75, 77, 85, 86].includes(code), raining: [51, 53, 55, 61, 63, 65, 66, 67, 80, 81, 82, 95].includes(code), label: WMO[code] ?? "—",
     };
-  } catch {
-    return null;
+  } catch { return null; }
+}
+
+/** Season from the real Ithaca calendar. 0 winter, 1 spring, 2 summer, 3 fall colour, 4 late fall. */
+export function seasonFor(d: Date): WorldLook["season"] {
+  const doy = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 864e5);
+  if (doy < 95 || doy >= 340) return 0; // Dec 6 – Apr 4
+  if (doy < 140) return 1; // to May 19
+  if (doy < 272) return 2; // to Sep 28
+  if (doy < 312) return 3; // to Nov 7
+  return 4;
+}
+
+const q = () => new URLSearchParams(location.search);
+
+/** Wall-clock "now", honouring ?hour=15.5 (Ithaca local) and ?date=2026-10-15 for testing. */
+export function gameNow(): Date {
+  let d = new Date();
+  const p = q();
+  const ds = p.get("date");
+  if (ds) { const t = new Date(ds + "T12:00:00-05:00"); if (!isNaN(+t)) d = new Date(t.getTime() + (d.getTime() % 864e5) - 432e5); }
+  const ho = p.get("hour");
+  if (ho !== null) {
+    const ny = new Date(d.toLocaleString("en-US", { timeZone: "America/New_York" }));
+    d = new Date(d.getTime() + (Number(ho) - ny.getHours() - ny.getMinutes() / 60) * 36e5);
   }
+  return d;
 }
 
 export class Environment {
-  sky = new Sky();
-  sun = new THREE.DirectionalLight("#fff4e0", 3);
-  hemi = new THREE.HemisphereLight("#cfe4ff", "#5b6b45", 1.1);
-  moon = new THREE.DirectionalLight("#9fb4ff", 0);
-  sunDir = new THREE.Vector3();
-  private snow: THREE.Points | null = null;
+  look: WorldLook = { night: 0, sunDir: new THREE.Vector3(0.3, 0.8, 0.3), snow: 0, wet: 0, season: 4, time: 0 };
   weather: Weather | null = null;
-  overcast = 0;
+  sun = new THREE.DirectionalLight("#fff3e0", 3);
+  moon = new THREE.DirectionalLight("#9db4ff", 0);
+  hemi = new THREE.HemisphereLight("#cfe4ff", "#6b6a52", 0.6);
+  private sky = new Sky();
+  private stars: THREE.Points;
+  private dome = new THREE.Group();
+  private pmrem: THREE.PMREMGenerator;
+  private envRT: THREE.WebGLRenderTarget | null = null;
+  private envScene = new THREE.Scene();
+  private envSky = new Sky();
+  private lastEnvAlt = 99;
+  private precip: THREE.Points | null = null;
+  private shadowRange: number;
 
-  constructor(private scene: THREE.Scene) {
-    this.sky.scale.setScalar(10000);
-    this.moon.position.set(-200, 300, 150);
-    scene.add(this.sky, this.hemi, this.sun, this.sun.target, this.moon);
-    this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(2048, 2048);
-    const s = this.sun.shadow.camera;
-    s.left = s.bottom = -70; s.right = s.top = 70; s.near = 1; s.far = 600;
-    this.sun.shadow.bias = -0.0004;
-    this.sun.shadow.normalBias = 0.04;
-    scene.fog = new THREE.Fog("#c9d6e3", 250, 1400);
-    this.update(new Date());
+  constructor(private scene: THREE.Scene, private renderer: THREE.WebGLRenderer, quality: "high" | "low") {
+    this.pmrem = new THREE.PMREMGenerator(renderer);
+    this.sky.scale.setScalar(9000);
+    this.sky.material.uniforms.uGain = { value: 0.3 };
+    this.sky.material.fragmentShader = this.sky.material.fragmentShader.replace("uniform float showSunDisc;", "uniform float showSunDisc;\nuniform float uGain;").replace("gl_FragColor = vec4( texColor, 1.0 );", "gl_FragColor = vec4( min( texColor * uGain, vec3( 40.0 ) ), 1.0 );");
+    this.sky.material.needsUpdate = true;
+    this.dome.add(this.sky);
+    // stars
+    const n = 2500, sp = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      const u = Math.random(), v = Math.random() * 0.98 + 0.02, th = 2 * Math.PI * u, y = v, r = Math.sqrt(1 - y * y);
+      sp.set([Math.cos(th) * r * 8000, y * 8000, Math.sin(th) * r * 8000], i * 3);
+    }
+    const sg = new THREE.BufferGeometry(); sg.setAttribute("position", new THREE.BufferAttribute(sp, 3));
+    this.stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: "#dfe8ff", size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, fog: false }));
+    this.stars.renderOrder = -6;
+    this.dome.add(this.stars);
+    scene.add(this.dome, this.hemi, this.sun, this.sun.target, this.moon, this.moon.target);
+
+    this.shadowRange = quality === "high" ? 150 : 80;
+    for (const l of [this.sun, this.moon]) {
+      l.castShadow = true;
+      l.shadow.mapSize.setScalar(quality === "high" ? 4096 : 2048);
+      const c = l.shadow.camera; c.left = c.bottom = -this.shadowRange; c.right = c.top = this.shadowRange; c.near = 10; c.far = 900;
+      c.updateProjectionMatrix();
+      l.shadow.bias = -0.00025; l.shadow.normalBias = 0.06;
+    }
+    this.moon.castShadow = false;
+    scene.fog = new THREE.FogExp2("#c9d6e3", 0.00014);
+    this.envScene.add(this.envSky); this.envSky.scale.setScalar(1000);
+    const groundBounce = new THREE.Mesh(new THREE.SphereGeometry(900, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#4a4d3a", side: THREE.BackSide }));
+    groundBounce.name = "bounce"; this.envScene.add(groundBounce);
+    this.update(gameNow(), true);
   }
 
   async loadWeather() {
+    const p = q();
     this.weather = await fetchWeather();
-    if (!this.weather) return;
-    this.overcast = [3, 45, 48].includes(this.weather.code) || this.weather.snowing || this.weather.raining ? 1 : this.weather.code === 2 ? 0.4 : 0;
-    if (this.weather.snowing) this.makeSnow();
-    this.update(new Date());
+    if (p.get("wx") === "snow" && this.weather) { this.weather.snowing = true; this.weather.snowDepth = 0.1; this.weather.cloud = 1; this.weather.label = "Snow"; }
+    if (p.get("wx") === "clear" && this.weather) { this.weather.snowing = this.weather.raining = false; this.weather.cloud = 0.15; this.weather.snowDepth = 0; this.weather.code = 0; this.weather.label = "Clear"; }
+    if (p.get("wx") === "rain" && this.weather) { this.weather.raining = true; this.weather.cloud = 1; this.weather.label = "Rain"; }
+    const w = this.weather;
+    if (w) {
+      this.look.snow = Math.min(1, Math.max(w.snowDepth * 12, w.snowing ? 0.35 : 0));
+      this.look.wet = w.raining ? 1 : 0;
+      if (w.snowing || w.raining) this.makePrecip(w.snowing);
+    }
+    this.update(gameNow(), true);
   }
 
-  /** Real sun position for Ithaca at `date`. Game axes: x east, z south, y up. `?hour=14` overrides for testing. */
-  update(date: Date) {
-    const ho = new URLSearchParams(location.search).get("hour");
-    if (ho !== null) { date = new Date(date); const ny = new Date(date.toLocaleString("en-US", { timeZone: "America/New_York" })); date.setTime(date.getTime() + (Number(ho) - ny.getHours() - ny.getMinutes() / 60) * 3.6e6); }
-    const p = SunCalc.getPosition(date, ITHACA.lat, ITHACA.lon);
-    // suncalc azimuth: 0 = south, positive toward west.
-    const alt = p.altitude, az = p.azimuth;
-    this.sunDir.set(-Math.sin(az) * Math.cos(alt), Math.sin(alt), Math.cos(az) * Math.cos(alt));
-    const u = this.sky.material.uniforms;
-    const vis = Math.max(alt, -0.05);
-    u.sunPosition.value.copy(this.sunDir);
-    u.turbidity.value = 4 + this.overcast * 10;
-    u.rayleigh.value = 1.2 + (1 - Math.min(1, vis * 4)) * 1.5;
-    u.mieCoefficient.value = 0.004 + this.overcast * 0.02;
-    u.mieDirectionalG.value = 0.85;
+  /** Recompute sun/moon/sky for `date`. Game axes: x east, z south, y up. */
+  update(date: Date, force = false) {
+    const L = this.look;
+    L.season = seasonFor(date);
+    const sp = SunCalc.getPosition(date, ITHACA.lat, ITHACA.lon);
+    const alt = sp.altitude, az = sp.azimuth; // azimuth: 0 = south, + toward west
+    L.sunDir.set(-Math.sin(az) * Math.cos(alt), Math.sin(alt), Math.cos(az) * Math.cos(alt));
+    const cloud = this.weather?.cloud ?? 0.25;
+    const day = THREE.MathUtils.smoothstep(alt, -0.10, 0.16);
+    L.night = 1 - THREE.MathUtils.smoothstep(alt, -0.12, 0.03);
+    const golden = THREE.MathUtils.smoothstep(alt, -0.02, 0.06) * (1 - THREE.MathUtils.smoothstep(alt, 0.14, 0.36));
 
-    const day = THREE.MathUtils.smoothstep(alt, -0.12, 0.25);
-    const golden = THREE.MathUtils.smoothstep(alt, 0.0, 0.06) * (1 - THREE.MathUtils.smoothstep(alt, 0.12, 0.35));
-    this.sun.intensity = 3.2 * day * (1 - this.overcast * 0.65);
-    this.sun.color.set("#fff4e0").lerp(new THREE.Color("#ffb067"), golden);
-    // Night stays playable: cool moonlight + sky fill, warm lit windows do the rest.
-    this.hemi.intensity = 1.1 + 0.15 * day;
-    this.hemi.color.set("#7d8fc4").lerp(new THREE.Color("#cfe4ff"), day);
-    this.hemi.groundColor.set("#3a4560").lerp(new THREE.Color("#5b6b45"), day);
-    this.moon.intensity = 1.0 * (1 - day);
-    const fog = this.scene.fog as THREE.Fog;
-    fog.color.set("#1b2540").lerp(new THREE.Color(this.overcast > 0.5 ? "#b7bec7" : "#c9d6e3"), day);
-    if (this.overcast > 0.5) { fog.near = 120; fog.far = 900; }
-    setNightFactor(1 - THREE.MathUtils.smoothstep(alt, -0.1, 0.05));
-    if (this.weather?.snowing) this.hemi.groundColor.set("#e8eef3");
+    for (const s of [this.sky, this.envSky]) {
+      const u = s.material.uniforms;
+      u.sunPosition.value.copy(L.sunDir);
+      u.turbidity.value = 2.5 + cloud * 9;
+      u.rayleigh.value = 1.0 + (1 - Math.min(1, Math.max(alt, 0) * 3)) * 1.8;
+      u.mieCoefficient.value = 0.003 + cloud * 0.012;
+      u.mieDirectionalG.value = 0.82;
+      u.cloudCoverage.value = THREE.MathUtils.clamp(0.12 + cloud * 0.78, 0, 0.95);
+      u.cloudDensity.value = 0.35 + cloud * 0.45;
+      u.cloudScale.value = 0.00022;
+    }
+    this.envSky.material.uniforms.showSunDisc.value = 0;
+    const direct = 1 - cloud * 0.78;
+    this.sun.intensity = 4.6 * day * direct;
+    this.sun.color.set("#fff1dc").lerp(new THREE.Color("#ffa45c"), golden);
+    this.sun.castShadow = day > 0.05;
+    // Moon: simple high moon opposite-ish the sun so nights are readable and shaped.
+    const mp = SunCalc.getMoonPosition(date, ITHACA.lat, ITHACA.lon);
+    const mAlt = Math.max(mp.altitude, 0.5), mAz = mp.azimuth;
+    this.moonDir.set(-Math.sin(mAz) * Math.cos(mAlt), Math.sin(mAlt), Math.cos(mAz) * Math.cos(mAlt));
+    this.moon.intensity = 1.1 * L.night * (1 - cloud * 0.5);
+    this.hemi.intensity = 0.42 + 0.75 * day + cloud * 0.5 * day;
+    this.hemi.color.set("#5b6ea8").lerp(new THREE.Color("#cfe2ff"), day).lerp(new THREE.Color("#d9dde2"), cloud * day * 0.7);
+    this.hemi.groundColor.set("#23283a").lerp(new THREE.Color(L.snow > 0.3 ? "#c9d0d8" : "#6e6a50"), day);
+
+    const fog = this.scene.fog as THREE.FogExp2;
+    const fogDay = new THREE.Color("#c4d3e4").lerp(new THREE.Color("#c2c6cb"), cloud).lerp(new THREE.Color("#f0c9a0"), golden * (1 - cloud) * 0.6);
+    fog.color.set("#0b1020").lerp(fogDay, day);
+    fog.density = 0.00013 + cloud * 0.00010 + (this.weather?.snowing ? 0.0008 : 0) + (this.weather?.raining ? 0.00028 : 0) + ([45, 48].includes(this.weather?.code ?? -1) ? 0.0016 : 0);
+    this.scene.background = null;
+
+    (this.stars.material as THREE.PointsMaterial).opacity = L.night * (1 - cloud) * 0.9;
+
+    if (force || Math.abs(alt - this.lastEnvAlt) > 0.02) { this.lastEnvAlt = alt; this.bakeEnv(day, cloud); }
   }
 
-  /** Keep shadow frustum centered on the player. */
-  follow(target: THREE.Vector3) {
-    this.sun.position.copy(target).addScaledVector(this.sunDir.y > 0.05 ? this.sunDir : new THREE.Vector3(0, 1, 0), 250);
-    this.sun.target.position.copy(target);
+  private moonDir = new THREE.Vector3(0.3, 0.8, 0.2);
+
+  private bakeEnv(day: number, cloud: number) {
+    const bounce = this.envScene.getObjectByName("bounce") as THREE.Mesh;
+    (bounce.material as THREE.MeshBasicMaterial).color.set("#0c0e16").lerp(new THREE.Color(this.look.snow > 0.3 ? "#9aa3ad" : "#4d5038"), day);
+    const old = this.envRT;
+    this.envRT = this.pmrem.fromScene(this.envScene, 0.02);
+    this.scene.environment = this.envRT.texture;
+    this.scene.environmentIntensity = 0.03 + 0.05 * day; // reflections only; diffuse ambient comes from the hemisphere light
+    old?.dispose();
   }
 
-  private makeSnow() {
-    const n = 6000;
-    const pos = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) pos.set([(Math.random() - 0.5) * 120, Math.random() * 60, (Math.random() - 0.5) * 120], i * 3);
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    this.snow = new THREE.Points(g, new THREE.PointsMaterial({ color: "#ffffff", size: 0.18, transparent: true, opacity: 0.9, depthWrite: false }));
-    this.snow.frustumCulled = false;
-    this.scene.add(this.snow);
+  /** Keep sky dome and shadow frustum centred on the viewer. */
+  follow(target: THREE.Vector3, camera: THREE.Camera) {
+    this.dome.position.copy(camera.position);
+    const L = this.look;
+    const dir = L.sunDir.y > 0.03 ? L.sunDir : this.moonDir;
+    // snap to shadow texels to stop shimmering
+    const texel = (this.shadowRange * 2) / this.sun.shadow.mapSize.x * 4;
+    const tx = Math.round(target.x / texel) * texel, tz = Math.round(target.z / texel) * texel;
+    this.sun.position.set(tx, target.y, tz).addScaledVector(dir, 420);
+    this.sun.target.position.set(tx, target.y, tz);
+    this.moon.position.set(tx, target.y, tz).addScaledVector(this.moonDir, 420);
+    this.moon.target.position.set(tx, target.y, tz);
+  }
+
+  private makePrecip(snow: boolean) {
+    if (this.precip) return;
+    const n = snow ? 7000 : 5000, pos = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) pos.set([(Math.random() - 0.5) * 110, Math.random() * 55, (Math.random() - 0.5) * 110], i * 3);
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    this.precip = new THREE.Points(g, new THREE.PointsMaterial({ color: snow ? "#ffffff" : "#aab6c4", size: snow ? 0.16 : 0.06, transparent: true, opacity: snow ? 0.9 : 0.5, depthWrite: false }));
+    this.precip.frustumCulled = false; this.precip.userData.snow = snow;
+    this.scene.add(this.precip);
   }
 
   tick(dt: number, center: THREE.Vector3) {
-    if (!this.snow) return;
-    this.snow.position.set(center.x, center.y - 10, center.z);
-    const a = this.snow.geometry.attributes.position as THREE.BufferAttribute;
-    const wind = (this.weather?.windMs ?? 1) * 0.3;
+    this.look.time += dt; this.sky.material.uniforms.time.value = this.look.time * 1000;
+    if (!this.precip) return;
+    const snow = this.precip.userData.snow as boolean;
+    this.precip.position.set(center.x, center.y - 8, center.z);
+    const a = this.precip.geometry.attributes.position as THREE.BufferAttribute, arr = a.array as Float32Array;
+    const fall = snow ? 1.5 : 16, wind = (this.weather?.windMs ?? 1) * 0.25;
     for (let i = 0; i < a.count; i++) {
-      let y = a.getY(i) - dt * 1.6;
-      if (y < 0) y += 60;
-      a.setY(i, y);
-      a.setX(i, a.getX(i) + Math.sin(i + y * 0.3) * dt * 0.3 + wind * dt * 0.2);
+      let y = arr[i * 3 + 1] - dt * fall; if (y < 0) y += 55;
+      arr[i * 3 + 1] = y; arr[i * 3] += (snow ? Math.sin(i + y * 0.3) * 0.3 : 0) * dt + wind * dt * 0.2;
+      if (arr[i * 3] > 55) arr[i * 3] -= 110;
     }
     a.needsUpdate = true;
   }

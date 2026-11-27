@@ -1,0 +1,1107 @@
+{
+ "3004T": {
+  "archetype": "collegiate_gothic",
+  "wall": {
+   "material": "llenroc",
+   "color": "#857a65",
+   "accent": "#9a8660",
+   "coursing": "random_ashlar"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#cbbfa5"
+  },
+  "plinth": {
+   "height": 0.7,
+   "color": "#b5a98f"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#93979a",
+   "edge": "eave"
+  },
+  "floors": 3,
+  "floorHeight": 3.3,
+  "windows": {
+   "type": "mullioned_group",
+   "w": 0.52,
+   "h": 1.5,
+   "spacing": 4.6,
+   "group": 3,
+   "sill": 0.9,
+   "frame": "#3b3f40",
+   "glass": "leaded",
+   "surround": "stone",
+   "tracery": false,
+   "shutters": null
+  },
+  "confidence": "photo",
+  "entrance": {
+   "type": "gothic_arch",
+   "side": 45,
+   "color": "#86582b",
+   "steps": 0
+  },
+  "features": [
+   {
+    "type": "tower",
+    "where": "center",
+    "w": 12,
+    "h": 23,
+    "top": "crenellated",
+    "clock": false,
+    "belfry": false
+   },
+   {
+    "type": "arcade",
+    "side": 45,
+    "arch": "pointed",
+    "bays": 1
+   },
+   {
+    "type": "arcade",
+    "side": 225,
+    "arch": "pointed",
+    "bays": 1
+   },
+   {
+    "type": "buttresses",
+    "spacing": 6
+   },
+   {
+    "type": "belt_courses",
+    "every": 2
+   },
+   {
+    "type": "dormers",
+    "kind": "shed",
+    "count": 6
+   },
+   {
+    "type": "chimneys",
+    "count": 4
+   }
+  ],
+  "notes": "Gate tower of the Gothics: a square battlemented tower (~12 m wide, ~23 m) standing mid-way along a NW-SE dormitory range, pierced at ground level by ONE tall pointed-arch passage on the NE-SW axis (walk straight through; it frames the valley/lake view to the SW). Above the arch: a carved limestone balustrade band with heraldic shield and a small 3-light traceried window, then four storeys of stone-mullioned windows in the centre bay (4-light, 3-light, 5-light) with 2-light windows in the flanking bays. The centre bay is framed by two slim octagonal buttress-turrets that rise ABOVE the crenellated parapet (taller than the merlons); limestone string courses at two levels. Red-brick chimney stack with corbelled cap hugs the tower's side. Wings are 3 storeys with steep slate gables, copper-clad (verdigris #6f9f8c) hipped dormers and gutters. Arcade features = the single through-arch.",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3004T.jpg)",
+   "Cornell Facilities description (data/raw/facilities/3004T.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "3004N": {
+  "archetype": "collegiate_gothic",
+  "wall": {
+   "material": "llenroc",
+   "color": "#857a65",
+   "accent": "#9a8660",
+   "coursing": "random_ashlar"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#cbbfa5"
+  },
+  "plinth": {
+   "height": 0.7,
+   "color": "#b5a98f"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#93979a",
+   "edge": "eave"
+  },
+  "floors": 3,
+  "floorHeight": 3.1,
+  "windows": {
+   "type": "mullioned_group",
+   "w": 0.52,
+   "h": 1.5,
+   "spacing": 4.8,
+   "group": 4,
+   "sill": 0.9,
+   "frame": "#3b3f40",
+   "glass": "leaded",
+   "surround": "stone",
+   "tracery": false,
+   "shutters": null
+  },
+  "confidence": "photo",
+  "entrance": {
+   "type": "gothic_arch",
+   "color": "#86582b",
+   "steps": 2
+  },
+  "features": [
+   {
+    "type": "dormers",
+    "kind": "shed",
+    "count": 6
+   },
+   {
+    "type": "chimneys",
+    "count": 3
+   },
+   {
+    "type": "bay_windows",
+    "count": 1
+   },
+   {
+    "type": "belt_courses",
+    "every": 3
+   }
+  ],
+  "notes": "Long 36 m diagonal (SW-NE) range forming the north side of Baker Court; court side faces SE. 2 full storeys plus a third in the roof; the front is broken by steep cross-gables (a broad one with paired 3-light windows and a narrow taller stair gable with a Tudor-arched oak plank door, lantern beside it, carved shield above). Windows are flat-headed limestone-mullioned banks of 2-4 leaded casements; copper-clad (verdigris) dormers and downpipes; tall red-brick chimneys with corbelled caps. Several separate 'entry' doors rather than one main entrance. Stone balustrade with ball finials edges the court terrace.",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3004N.jpg)",
+   "Cornell Facilities description (data/raw/facilities/3004N.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "3004S": {
+  "archetype": "collegiate_gothic",
+  "wall": {
+   "material": "llenroc",
+   "color": "#857a65",
+   "accent": "#9a8660",
+   "coursing": "random_ashlar"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#cbbfa5"
+  },
+  "plinth": {
+   "height": 0.7,
+   "color": "#b5a98f"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#93979a",
+   "edge": "eave"
+  },
+  "floors": 3,
+  "floorHeight": 3.1,
+  "windows": {
+   "type": "mullioned_group",
+   "w": 0.52,
+   "h": 1.5,
+   "spacing": 4.8,
+   "group": 4,
+   "sill": 0.9,
+   "frame": "#3b3f40",
+   "glass": "leaded",
+   "surround": "stone",
+   "tracery": false,
+   "shutters": null
+  },
+  "confidence": "photo",
+  "entrance": {
+   "type": "gothic_arch",
+   "color": "#86582b",
+   "steps": 2
+  },
+  "features": [
+   {
+    "type": "dormers",
+    "kind": "shed",
+    "count": 6
+   },
+   {
+    "type": "chimneys",
+    "count": 3
+   },
+   {
+    "type": "bay_windows",
+    "count": 1
+   },
+   {
+    "type": "belt_courses",
+    "every": 3
+   }
+  ],
+  "notes": "Twin of Baker North across Baker Court (SW-NE diagonal range, court side faces NW). Gable end wall with stacked 1-2-light windows and a louvred attic opening; two tall red-brick chimneys with corbelled caps rise from the ridge/gable; a projecting gabled stair bay and long copper-clad shed dormers; second-floor oriel on stone corbels. Balustraded terrace wall with ball finials and steps runs along the court side.",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3004S.jpg)",
+   "Cornell Facilities description (data/raw/facilities/3004S.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "3005": {
+  "archetype": "collegiate_gothic",
+  "wall": {
+   "material": "llenroc",
+   "color": "#857a65",
+   "accent": "#9a8660",
+   "coursing": "random_ashlar"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#cbbfa5"
+  },
+  "plinth": {
+   "height": 0.7,
+   "color": "#b5a98f"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#93979a",
+   "edge": "eave"
+  },
+  "floors": 3,
+  "floorHeight": 3.2,
+  "windows": {
+   "type": "mullioned_group",
+   "w": 0.52,
+   "h": 1.5,
+   "spacing": 5.0,
+   "group": 5,
+   "sill": 0.9,
+   "frame": "#3b3f40",
+   "glass": "leaded",
+   "surround": "stone",
+   "tracery": false,
+   "shutters": null
+  },
+  "confidence": "photo",
+  "groundWindows": {
+   "h": 2.1,
+   "group": 4,
+   "sill": 0.8
+  },
+  "entrance": {
+   "type": "gothic_arch",
+   "side": "W",
+   "color": "#86582b",
+   "steps": 2
+  },
+  "features": [
+   {
+    "type": "dormers",
+    "kind": "shed",
+    "count": 5
+   },
+   {
+    "type": "chimneys",
+    "count": 3
+   },
+   {
+    "type": "bay_windows",
+    "side": "W",
+    "count": 1
+   },
+   {
+    "type": "belt_courses",
+    "every": 3
+   }
+  ],
+  "notes": "50 m north-south range between West Ave and Baker Court. Signature: unusually WIDE banks of limestone-mullioned leaded casements (5-6 lights on the upper floors, some with a carved heraldic shield set between the lights) and taller transomed 4+4-light windows on the ground floor; limestone water table; copper-clad dormers with verdigris cheeks and a green copper ridge/gutter line; tall red-brick chimneys; a canted oriel bay and a small Tudor-arched oak door near the north end.",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3005.jpg)",
+   "Cornell Facilities description (data/raw/facilities/3005.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "3006H": {
+  "archetype": "collegiate_gothic",
+  "wall": {
+   "material": "llenroc",
+   "color": "#857a65",
+   "accent": "#9a8660",
+   "coursing": "random_ashlar"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#cbbfa5"
+  },
+  "plinth": {
+   "height": 0.7,
+   "color": "#b5a98f"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#93979a",
+   "edge": "eave"
+  },
+  "floors": 3,
+  "floorHeight": 3.2,
+  "windows": {
+   "type": "mullioned_group",
+   "w": 0.52,
+   "h": 1.45,
+   "spacing": 5.6,
+   "group": 4,
+   "sill": 0.9,
+   "frame": "#3b3f40",
+   "glass": "leaded",
+   "surround": "stone",
+   "tracery": false,
+   "shutters": null
+  },
+  "confidence": "photo",
+  "entrance": {
+   "type": "gothic_arch",
+   "side": "S",
+   "color": "#86582b",
+   "steps": 1
+  },
+  "features": [
+   {
+    "type": "dormers",
+    "kind": "shed",
+    "count": 5
+   },
+   {
+    "type": "chimneys",
+    "count": 2
+   },
+   {
+    "type": "bay_windows",
+    "side": "S",
+    "count": 1
+   },
+   {
+    "type": "arcade",
+    "side": "S",
+    "arch": "pointed",
+    "bays": 1
+   },
+   {
+    "type": "belt_courses",
+    "every": 1
+   }
+  ],
+  "notes": "46 m east-west range along University Ave; south face fronts a lawn court. South face: a narrow projecting gabled stair bay with a Tudor-arched oak plank door, a stack of two transomed 2-light windows with a carved tracery panel between, flanked by regular 4-light mullioned windows on three floors; a two-storey canted oriel left of the door. At the WEST end a two-level open pointed archway (low arched passage with a bigger open arch above it) links the hall to Boldt Tower. Slate roof with copper-clad dormers, two tall red-brick chimneys, green copper downpipes with ornamental heads.",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3006H.jpg)",
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3006T.jpg)",
+   "Cornell Facilities description (data/raw/facilities/3006H.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "3006T": {
+  "archetype": "collegiate_gothic",
+  "wall": {
+   "material": "llenroc",
+   "color": "#857a65",
+   "accent": "#9a8660",
+   "coursing": "random_ashlar"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#cbbfa5"
+  },
+  "plinth": {
+   "height": 0.7,
+   "color": "#b5a98f"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 5,
+  "floorHeight": 3.4,
+  "windows": {
+   "type": "mullioned_group",
+   "w": 0.52,
+   "h": 1.45,
+   "spacing": 5.0,
+   "group": 3,
+   "sill": 0.9,
+   "frame": "#3b3f40",
+   "glass": "leaded",
+   "surround": "stone",
+   "tracery": false,
+   "shutters": null
+  },
+  "confidence": "photo",
+  "entrance": {
+   "type": "gothic_arch",
+   "side": "E",
+   "color": "#86582b"
+  },
+  "features": [
+   {
+    "type": "tower",
+    "where": "center",
+    "w": 10,
+    "h": 20,
+    "top": "flat",
+    "clock": false,
+    "belfry": false
+   },
+   {
+    "type": "buttresses",
+    "spacing": 9
+   },
+   {
+    "type": "belt_courses",
+    "every": 3
+   }
+  ],
+  "notes": "The whole footprint IS a tower: a blunt square 10 x 11 m stone keep at the downhill (west) end of Boldt Hall, five storeys seen from University Ave, with a plain flat parapet (not battlemented), clasping corner buttresses, one 3-light mullioned window per floor on each face, and a slim octagonal stair turret at the NE corner rising a storey above the parapet. Joined to Boldt Hall on its east side by a two-level open pointed arch. A red sandstone block from the old Waldorf-Astoria is built into the wall.",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3006T.jpg)",
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3006H.jpg)",
+   "Cornell Facilities description (data/raw/facilities/3006T.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "3011": {
+  "archetype": "collegiate_gothic",
+  "wall": {
+   "material": "llenroc",
+   "color": "#857a65",
+   "accent": "#9a8660",
+   "coursing": "random_ashlar"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#cbbfa5"
+  },
+  "plinth": {
+   "height": 0.7,
+   "color": "#b5a98f"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#93979a",
+   "edge": "eave"
+  },
+  "floors": 4,
+  "floorHeight": 3.3,
+  "windows": {
+   "type": "mullioned_group",
+   "w": 0.5,
+   "h": 1.5,
+   "spacing": 4.3,
+   "group": 3,
+   "sill": 0.9,
+   "frame": "#3b3f40",
+   "glass": "leaded",
+   "surround": "stone",
+   "tracery": false,
+   "shutters": null
+  },
+  "confidence": "photo",
+  "entrance": {
+   "type": "gothic_arch",
+   "side": "E",
+   "color": "#b07a2e",
+   "steps": 2
+  },
+  "features": [
+   {
+    "type": "tower",
+    "where": [
+     -322.5,
+     -88
+    ],
+    "w": 9,
+    "h": 31,
+    "top": "crenellated",
+    "clock": false,
+    "belfry": true
+   },
+   {
+    "type": "buttresses",
+    "spacing": 9
+   },
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 3
+   },
+   {
+    "type": "chimneys",
+    "count": 1
+   }
+  ],
+  "notes": "NORTH tower of the War Memorial pair (the taller one, ~31 m): a 9 m square tower at the SE corner of the hall (tower `where` is absolute game [x,z]). Stepped angle buttresses with limestone set-offs climb the corners; three storeys of small 3-light windows, then a tall top stage with one huge pointed-arch traceried window per face (4 lights with a traceried band and a 4-light window below it) - glazed, not an open belfry; pierced/blind-traceried limestone parapet with crocketed pinnacles and an octagonal stair turret with a domed cap at the NE corner. Two oak doors with Tudor arches at the tower foot. The dormitory wing runs west: 4 storeys, steep slate gable with a finial, ivy on the lower walls. The cloister (3013) attaches to the tower's south side.",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3011.jpg)",
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3013.jpg)",
+   "Cornell Facilities description (data/raw/facilities/3011.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "3012": {
+  "archetype": "collegiate_gothic",
+  "wall": {
+   "material": "llenroc",
+   "color": "#857a65",
+   "accent": "#9a8660",
+   "coursing": "random_ashlar"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#cbbfa5"
+  },
+  "plinth": {
+   "height": 0.7,
+   "color": "#b5a98f"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#93979a",
+   "edge": "eave"
+  },
+  "floors": 4,
+  "floorHeight": 3.3,
+  "windows": {
+   "type": "mullioned_group",
+   "w": 0.5,
+   "h": 1.5,
+   "spacing": 4.3,
+   "group": 3,
+   "sill": 0.9,
+   "frame": "#3b3f40",
+   "glass": "leaded",
+   "surround": "stone",
+   "tracery": false,
+   "shutters": null
+  },
+  "confidence": "photo",
+  "entrance": {
+   "type": "gothic_arch",
+   "side": "E",
+   "color": "#86582b",
+   "steps": 2
+  },
+  "features": [
+   {
+    "type": "tower",
+    "where": [
+     -322.5,
+     -42.5
+    ],
+    "w": 9,
+    "h": 28,
+    "top": "crenellated",
+    "clock": false,
+    "belfry": false
+   },
+   {
+    "type": "buttresses",
+    "spacing": 9
+   },
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 4
+   },
+   {
+    "type": "chimneys",
+    "count": 1
+   }
+  ],
+  "notes": "SOUTH tower of the War Memorial pair: 9 m square tower at the NE corner of the hall (tower `where` is absolute game [x,z]), ~28 m, slightly lower and plainer than Lyon's. Stepped angle buttresses; five tiers of paired 2-3-light mullioned windows, the top two tiers set in a tall ornamental limestone frame with carved panels; richly carved limestone parapet band with shields and low battlements. The wing runs west as a very tall, narrow block: 4 storeys plus two attic levels under a steep slate gable, tall transomed stair windows, gabled stone wall-dormers. On the west (downhill) side a broad balustraded stone staircase with ball finials descends from the memorial court.",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3012.jpg)",
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3013.jpg)",
+   "Cornell Facilities description (data/raw/facilities/3012.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "3013": {
+  "archetype": "collegiate_gothic",
+  "wall": {
+   "material": "llenroc",
+   "color": "#857a65",
+   "accent": "#9a8660",
+   "coursing": "random_ashlar"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#cbbfa5"
+  },
+  "plinth": {
+   "height": 0.9,
+   "color": "#b5a98f"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#93979a",
+   "edge": "cornice"
+  },
+  "floors": 1,
+  "floorHeight": 5.0,
+  "windows": {
+   "type": "pointed_arch",
+   "w": 2.7,
+   "h": 3.2,
+   "spacing": 3.9,
+   "group": 1,
+   "sill": 1.0,
+   "frame": "#cbbfa5",
+   "glass": "clear",
+   "surround": "stone",
+   "tracery": true,
+   "shutters": null
+  },
+  "confidence": "photo",
+  "entrance": {
+   "type": "gothic_arch",
+   "side": "E",
+   "steps": 3
+  },
+  "features": [
+   {
+    "type": "arcade",
+    "side": "E",
+    "arch": "pointed",
+    "bays": 8
+   },
+   {
+    "type": "arcade",
+    "side": "W",
+    "arch": "pointed",
+    "bays": 8
+   },
+   {
+    "type": "buttresses",
+    "spacing": 3.9
+   }
+  ],
+  "sides": {
+   "N": {
+    "blank": true
+   },
+   "S": {
+    "blank": true
+   }
+  },
+  "notes": "The cloister of the World War I memorial: a single-storey 36 x 6 m stone arcade running north-south between the Lyon (north) and McFaddin (south) towers, on the axis of McGraw Tower. Four wide pointed arches each side of a taller central gateway pavilion (an open pointed arch you walk through to the court behind; flagpole in front). Every arch is filled with UNGLAZED limestone tracery (three lights with cusped heads) - you can see through it; buttresses between bays; low slate roof behind a stone cornice. Names of the dead are on plaques between the openings. LiDAR roofMax is polluted by the adjoining towers - the cloister itself is only ~6-7 m high.",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3013.jpg)",
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3011.jpg)",
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3012.jpg)",
+   "Cornell Facilities description (data/raw/facilities/3013.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "3014": {
+  "archetype": "collegiate_gothic",
+  "wall": {
+   "material": "llenroc",
+   "color": "#857a65",
+   "accent": "#9a8660",
+   "coursing": "random_ashlar"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#cbbfa5"
+  },
+  "plinth": {
+   "height": 0.7,
+   "color": "#b5a98f"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#a3a8a6",
+   "edge": "eave"
+  },
+  "floors": 2,
+  "floorHeight": 3.2,
+  "windows": {
+   "type": "mullioned_group",
+   "w": 0.52,
+   "h": 1.5,
+   "spacing": 4.8,
+   "group": 3,
+   "sill": 0.9,
+   "frame": "#3b3f40",
+   "glass": "leaded",
+   "surround": "stone",
+   "tracery": false,
+   "shutters": null
+  },
+  "confidence": "photo",
+  "entrance": {
+   "type": "gothic_arch",
+   "color": "#86582b",
+   "steps": 1
+  },
+  "features": [
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 4
+   },
+   {
+    "type": "chimneys",
+    "count": 1
+   },
+   {
+    "type": "belt_courses",
+    "every": 2
+   }
+  ],
+  "notes": "Last and smallest of the Gothics: a 34 x 11 m north-south range, two storeys with a third in a very tall, pale variegated slate roof (grey-green-lilac patchwork - noticeably lighter than the walls). The long side is punctuated by four narrow stone wall-dormers/gabled bays that break through the eave, the tallest with a carved limestone panel between its windows; 3-light mullioned ground-floor windows; dark downpipes between bays. Stone balustrade with ball finials at the south end.",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3014.jpg)",
+   "Cornell Facilities description (data/raw/facilities/3014.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "3031": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_brown",
+   "color": "#66504a",
+   "accent": "#636b6a",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#4a4f52"
+  },
+  "roof": {
+   "material": "metal_standing_seam",
+   "color": "#9c9796",
+   "edge": "eave"
+  },
+  "floors": 4,
+  "floorHeight": 3.1,
+  "windows": {
+   "type": "punched_modern",
+   "w": 1.1,
+   "h": 1.75,
+   "spacing": 3.6,
+   "group": 1,
+   "sill": 0.8,
+   "frame": "#3c4444",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "color": "#2c2f30"
+  },
+  "confidence": "photo",
+  "features": [
+   {
+    "type": "chimneys",
+    "count": 3
+   },
+   {
+    "type": "stair_tower",
+    "where": "E"
+   }
+  ],
+  "notes": "West Campus House System house: long, narrow dormitory bars in dark plum-brown brick with flush punched windows (each a pair of tall casements in thin dark frames, no surrounds), end bays and stair bays clad in grey slate shingles with larger square windows, steep-ish standing-seam metal gable roofs carrying a row of tall boxy metal-clad ventilation stacks (they read as modern chimneys), and a single-storey glass-walled dining pavilion with a planted roof tucked against the bar. Cook: V-shaped pair of bars at the NW corner of West Campus beside University Ave; a taller 5-storey slate-clad block with a flat parapet stands at the east end where the bars meet. The dining hall sits in the crook of the V under a sawtooth of glazed monitors (striped glass/metal roof on the aerial). Roof metal is a warm light grey. Photo is backlit - brick colour taken from the sister houses.",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3031.jpg)",
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3033.jpg)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "3032": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_brown",
+   "color": "#66504a",
+   "accent": "#636b6a",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#4a4f52"
+  },
+  "roof": {
+   "material": "metal_standing_seam",
+   "color": "#9c9796",
+   "edge": "eave"
+  },
+  "floors": 5,
+  "floorHeight": 3.1,
+  "windows": {
+   "type": "punched_modern",
+   "w": 1.1,
+   "h": 1.75,
+   "spacing": 3.6,
+   "group": 1,
+   "sill": 0.8,
+   "frame": "#3c4444",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "color": "#2c2f30"
+  },
+  "confidence": "photo",
+  "features": [
+   {
+    "type": "chimneys",
+    "count": 5
+   },
+   {
+    "type": "canopy",
+    "side": "S",
+    "width": 8
+   }
+  ],
+  "notes": "West Campus House System house: long, narrow dormitory bars in dark plum-brown brick with flush punched windows (each a pair of tall casements in thin dark frames, no surrounds), end bays and stair bays clad in grey slate shingles with larger square windows, steep-ish standing-seam metal gable roofs carrying a row of tall boxy metal-clad ventilation stacks (they read as modern chimneys), and a single-storey glass-walled dining pavilion with a planted roof tucked against the bar. Becker: the biggest house - a 90 m bar running SW-NE with a kink, plus a second 80 m bar (the smaller footprint part) to its north; 4 storeys on the uphill side, 5-6 downhill. Two metal-clad stacks pop through the roof near the middle; a drive-through opening passes under the bar. The glass dining pavilion with timber-framed glazing and rooftop light monitors projects on the east (uphill) side. Roof metal is a warm light grey. Both footprint parts share this spec.",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3032.jpg)",
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3033.jpg)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "3033": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_brown",
+   "color": "#66504a",
+   "accent": "#636b6a",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#4a4f52"
+  },
+  "roof": {
+   "material": "metal_standing_seam",
+   "color": "#8d9aa3",
+   "edge": "eave"
+  },
+  "floors": 5,
+  "floorHeight": 3.1,
+  "windows": {
+   "type": "punched_modern",
+   "w": 1.1,
+   "h": 1.75,
+   "spacing": 3.6,
+   "group": 1,
+   "sill": 0.8,
+   "frame": "#3c4444",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "color": "#2c2f30"
+  },
+  "confidence": "photo",
+  "features": [
+   {
+    "type": "chimneys",
+    "count": 6
+   },
+   {
+    "type": "stair_tower",
+    "where": "E"
+   }
+  ],
+  "notes": "West Campus House System house: long, narrow dormitory bars in dark plum-brown brick with flush punched windows (each a pair of tall casements in thin dark frames, no surrounds), end bays and stair bays clad in grey slate shingles with larger square windows, steep-ish standing-seam metal gable roofs carrying a row of tall boxy metal-clad ventilation stacks (they read as modern chimneys), and a single-storey glass-walled dining pavilion with a planted roof tucked against the bar. Bethe: two parallel east-west bars stepping down the slope just south of the War Memorial, 4 storeys at West Ave and 5 downhill. The east gable end to West Ave is the postcard view: a brick gable wall with four columns of small windows, a slate-clad corner bay with big square windows wrapping the NE corner, louvred attic vent in the slate-clad gable peak, and three metal stacks along the ridge. Blue-grey zinc roof. Glass dining pavilion with planted roof between the bars.",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3033.jpg)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "3034": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_brown",
+   "color": "#66504a",
+   "accent": "#636b6a",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#4a4f52"
+  },
+  "roof": {
+   "material": "metal_standing_seam",
+   "color": "#8d9aa3",
+   "edge": "eave"
+  },
+  "floors": 4,
+  "floorHeight": 3.1,
+  "windows": {
+   "type": "punched_modern",
+   "w": 1.1,
+   "h": 1.75,
+   "spacing": 3.6,
+   "group": 1,
+   "sill": 0.8,
+   "frame": "#3c4444",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "color": "#2c2f30"
+  },
+  "confidence": "photo",
+  "features": [
+   {
+    "type": "chimneys",
+    "count": 5
+   },
+   {
+    "type": "stair_tower",
+    "where": "N"
+   }
+  ],
+  "notes": "West Campus House System house: long, narrow dormitory bars in dark plum-brown brick with flush punched windows (each a pair of tall casements in thin dark frames, no surrounds), end bays and stair bays clad in grey slate shingles with larger square windows, steep-ish standing-seam metal gable roofs carrying a row of tall boxy metal-clad ventilation stacks (they read as modern chimneys), and a single-storey glass-walled dining pavilion with a planted roof tucked against the bar. Keeton: two long bars (one kinked) enclosing a court at the SW corner of West Campus above Stewart Ave, with a dark flat-roofed dining/common block between them. The slate-clad gable ends have a tall glazed common-room window with thin ochre frames; the top storey is slate-clad under the blue-grey zinc roof; a dark-glazed single-storey link with brick piers faces the entry plaza.",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3034.jpg)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "3035": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_brown",
+   "color": "#66504a",
+   "accent": "#636b6a",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#4a4f52"
+  },
+  "roof": {
+   "material": "metal_standing_seam",
+   "color": "#8d9aa3",
+   "edge": "eave"
+  },
+  "floors": 4,
+  "floorHeight": 3.1,
+  "windows": {
+   "type": "punched_modern",
+   "w": 1.1,
+   "h": 1.75,
+   "spacing": 3.6,
+   "group": 1,
+   "sill": 0.8,
+   "frame": "#3c4444",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "color": "#2c2f30"
+  },
+  "confidence": "photo",
+  "features": [
+   {
+    "type": "chimneys",
+    "count": 5
+   },
+   {
+    "type": "stair_tower",
+    "where": "S"
+   }
+  ],
+  "notes": "West Campus House System house: long, narrow dormitory bars in dark plum-brown brick with flush punched windows (each a pair of tall casements in thin dark frames, no surrounds), end bays and stair bays clad in grey slate shingles with larger square windows, steep-ish standing-seam metal gable roofs carrying a row of tall boxy metal-clad ventilation stacks (they read as modern chimneys), and a single-storey glass-walled dining pavilion with a planted roof tucked against the bar. Rose: one gently kinked east-west bar directly west of Mennen and Lyon halls; three brick storeys with a zinc/slate-clad fourth storey set under the blue-grey roof, tall glazed stair slots between bays, five metal stacks on the ridge. The dining room is a low wedge-shaped glass pavilion on the south side with a sloping planted (sedum) roof - tan in winter.",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3035.jpg)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "3036": {
+  "archetype": "contemporary_glass",
+  "wall": {
+   "material": "glass_curtain",
+   "color": "#3a4a52",
+   "accent": "#55585a",
+   "coursing": "panel"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#3b2c20"
+  },
+  "roof": {
+   "material": "gravel",
+   "color": "#737978",
+   "edge": "eave"
+  },
+  "floors": 2,
+  "floorHeight": 4.6,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 2.2,
+   "h": 4.0,
+   "spacing": 2.3,
+   "group": 1,
+   "sill": 0.1,
+   "frame": "#3b2c20",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "entrance": {
+   "type": "modern_canopy",
+   "side": "W",
+   "color": "#3b2c20",
+   "steps": 0
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": "W",
+    "width": 9
+   },
+   {
+    "type": "sign",
+    "text": "NOYES",
+    "side": "W"
+   },
+   {
+    "type": "cantilever",
+    "side": "N",
+    "depth": 1.5
+   }
+  ],
+  "sides": {
+   "E": {
+    "wall": {
+     "material": "llenroc",
+     "color": "#55585a",
+     "coursing": "coursed"
+    },
+    "windows": {
+     "type": "none"
+    }
+   },
+   "S": {
+    "wall": {
+     "material": "llenroc",
+     "color": "#55585a",
+     "coursing": "coursed"
+    },
+    "windows": {
+     "type": "none"
+    }
+   }
+  },
+  "notes": "Two-storey glass box dug into the slope below West Ave: full-height curtain wall with dark bronze mullions (bays ~2.3 m, split into 2-3 tiers) on the long, slightly skewed north side and the west entrance end; you see straight into the fitness floor. A thin roof plane with a deep overhang tilts up toward the west corner. Entrance at the NW corner under a flat tan metal band carrying black sans-serif letters NOYES. Inside and on the uphill (east/south) sides: walls of dark coursed bluestone; a broad outdoor stair climbs along the north facade to West Ave. Roof is planted (sedum, grey-green) with a raised light-grey metal-roofed gym box at the south. East/south sides are mostly retaining wall - spec'd as stone, inferred.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3036.jpg)",
+   "NYS orthoimagery (3036 crop)",
+   "footprint ring (buildings.json)"
+  ]
+ }
+}
