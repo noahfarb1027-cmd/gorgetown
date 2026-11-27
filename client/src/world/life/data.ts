@@ -1,0 +1,209 @@
+/**
+ * Campus life data: the real footway and road graphs (ground/roads.json), entrances + benches + bus stops
+ * (props.json), tree positions (trees.bin), the busy places, and real Ithaca clock / weather → crowd density.
+ */
+import type { World } from "../world";
+import { gameNow } from "../sky";
+
+export interface RoadWay { name: string | null; kind: string; pts: [number, number][]; width: number; bridge?: boolean; tunnel?: boolean }
+export interface Entrance { x: number; z: number; fac?: string; main?: boolean; service?: boolean }
+export interface PropsFile { benches?: [number, number, number][]; busStops?: { x: number; z: number; name: string }[]; entrances?: Entrance[] }
+
+// ───────────────────────── spatial grid ─────────────────────────
+export class Grid {
+  private cells = new Map<number, number[]>();
+  constructor(public size: number) {}
+  private key(i: number, j: number) { return (i + 4096) * 8192 + (j + 4096); }
+  add(x: number, z: number, id: number) {
+    const k = this.key(Math.floor(x / this.size), Math.floor(z / this.size));
+    let c = this.cells.get(k); if (!c) this.cells.set(k, (c = [])); c.push(id);
+  }
+  clear() { this.cells.clear(); }
+  /** Calls fn(id) for every id in cells overlapping the square of half-size r around (x, z). */
+  each(x: number, z: number, r: number, fn: (id: number) => void) {
+    const s = this.size, i0 = Math.floor((x - r) / s), i1 = Math.floor((x + r) / s), j0 = Math.floor((z - r) / s), j1 = Math.floor((z + r) / s);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const c = this.cells.get(this.key(i, j)); if (c) for (let q = 0; q < c.length; q++) fn(c[q]); }
+  }
+}
+
+// ───────────────────────── graphs ─────────────────────────
+export interface Graph {
+  n: number;
+  x: Float32Array; z: Float32Array; y: Float32Array;
+  /** CSR adjacency: neighbours of i are adj[start[i] .. start[i+1]). */
+  start: Int32Array; adj: Int32Array;
+  /** Per adjacency entry: way width (m) and class (cars: cruise speed m/s). */
+  width: Float32Array; cls: Float32Array;
+  grid: Grid;
+}
+
+/**
+ * Build a graph from centre-lines. Vertices within 0.5 m merge (OSM ways share their junction nodes);
+ * segments are split to ≤ maxSeg so node heights follow the terrain. Bridges interpolate between their landfalls.
+ */
+export function buildGraph(ways: RoadWay[], world: World, maxSeg: number, cls: (w: RoadWay) => number): Graph {
+  const ids = new Map<number, number>();
+  const X: number[] = [], Z: number[] = [], Y: number[] = [];
+  const ea: number[] = [], eb: number[] = [], ew: number[] = [], ec: number[] = [];
+  const T = world.terrain;
+  const ground = (x: number, z: number) => { const t = T.heightAt(x, z); return world.floorAt(x, z, t + 0.6); };
+  const node = (x: number, z: number, y: number, snap: boolean) => {
+    if (snap) {
+      const k = (Math.round(x * 2) + 20000) * 40000 + (Math.round(z * 2) + 20000);
+      const f = ids.get(k); if (f !== undefined) return f;
+      ids.set(k, X.length);
+    }
+    X.push(x); Z.push(z); Y.push(y); return X.length - 1;
+  };
+  for (const w of ways) {
+    const P = w.pts; if (P.length < 2) continue;
+    const c = cls(w);
+    // arc length for bridge interpolation
+    let total = 0; for (let i = 1; i < P.length; i++) total += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
+    const y0 = ground(P[0][0], P[0][1]), y1 = ground(P[P.length - 1][0], P[P.length - 1][1]);
+    let acc = 0;
+    let prev = node(P[0][0], P[0][1], y0, true);
+    for (let i = 1; i < P.length; i++) {
+      const ax = P[i - 1][0], az = P[i - 1][1], bx = P[i][0], bz = P[i][1], L = Math.hypot(bx - ax, bz - az);
+      const k = Math.max(1, Math.ceil(L / maxSeg));
+      for (let s = 1; s <= k; s++) {
+        const t = s / k, x = ax + (bx - ax) * t, z = az + (bz - az) * t, last = s === k;
+        const along = acc + L * t;
+        const y = w.bridge ? Math.max(y0 + (y1 - y0) * (along / (total || 1)), T.heightAt(x, z)) : ground(x, z);
+        const id = node(x, z, y, last);
+        if (id !== prev) { ea.push(prev); eb.push(id); ew.push(w.width); ec.push(c); }
+        prev = id;
+      }
+      acc += L;
+    }
+  }
+  const n = X.length, deg = new Int32Array(n + 1);
+  for (let i = 0; i < ea.length; i++) { deg[ea[i]]++; deg[eb[i]]++; }
+  const start = new Int32Array(n + 1);
+  for (let i = 0; i < n; i++) start[i + 1] = start[i] + deg[i];
+  const fill = start.slice(0, n), m = start[n];
+  const adj = new Int32Array(m), width = new Float32Array(m), clsA = new Float32Array(m);
+  for (let i = 0; i < ea.length; i++) {
+    let p = fill[ea[i]]++; adj[p] = eb[i]; width[p] = ew[i]; clsA[p] = ec[i];
+    p = fill[eb[i]]++; adj[p] = ea[i]; width[p] = ew[i]; clsA[p] = ec[i];
+  }
+  const grid = new Grid(25);
+  for (let i = 0; i < n; i++) if (start[i + 1] > start[i]) grid.add(X[i], Z[i], i);
+  return { n, x: Float32Array.from(X), z: Float32Array.from(Z), y: Float32Array.from(Y), start, adj, width, cls: clsA, grid };
+}
+
+export function nearestNode(g: Graph, x: number, z: number, r: number): number {
+  let best = -1, bd = r * r;
+  g.grid.each(x, z, r, (i) => { const d = (g.x[i] - x) ** 2 + (g.z[i] - z) ** 2; if (d < bd) { bd = d; best = i; } });
+  return best;
+}
+
+export const FOOT_KINDS = new Set(["footway", "footway:sidewalk", "footway:crosswalk", "path", "pedestrian", "steps", "cycleway"]);
+/** Cruise speed (m/s) by road class; 0 = not for through traffic. */
+export function carSpeed(kind: string): number {
+  if (kind === "primary" || kind === "trunk" || kind === "secondary") return 12;
+  if (kind === "tertiary" || kind === "tertiary:link") return 10;
+  if (kind === "residential" || kind === "unclassified") return 7.5;
+  return 0;
+}
+
+// ───────────────────────── busy places ─────────────────────────
+/** Crowd hotspots: centroid of real buildings (main.ts ZONES groups) where that is the place itself, else a fixed spot (Ho Plaza: between Willard Straight and Sage Chapel; Libe Slope: below Uris / McGraw Tower). */
+interface SpotDef { name: string; facs: string[]; at: [number, number]; sigma: number; day: number; eve: number; night: number }
+const SPOTS: SpotDef[] = [
+  { name: "Ho Plaza", facs: [], at: [-88, 25], sigma: 55, day: 1.25, eve: 0.5, night: 0.2 },
+  { name: "Arts Quad", facs: ["2013", "2003", "2004", "2002", "2001", "2007", "2008"], at: [-25, -320], sigma: 95, day: 1.0, eve: 0.4, night: 0.12 },
+  { name: "Libe Slope", facs: [], at: [-165, -105], sigma: 70, day: 0.75, eve: 0.35, night: 0.1 },
+  { name: "Collegetown", facs: [], at: [-115, 590], sigma: 120, day: 0.7, eve: 0.95, night: 1.1 },
+  { name: "North Campus", facs: ["3009", "3003", "3212", "3221", "3204"], at: [540, -820], sigma: 160, day: 0.55, eve: 0.85, night: 0.4 },
+  { name: "Engineering Quad", facs: ["2000", "2045", "2051", "2039H"], at: [80, 330], sigma: 90, day: 0.8, eve: 0.3, night: 0.08 },
+  { name: "Ag Quad", facs: ["1027", "1026", "1080S", "1022"], at: [460, -100], sigma: 100, day: 0.65, eve: 0.2, night: 0.05 },
+  { name: "West Campus", facs: ["3004T", "3011", "3033", "3034"], at: [-330, 60], sigma: 110, day: 0.45, eve: 0.6, night: 0.3 },
+];
+export interface Spot { name: string; x: number; z: number; s2: number; day: number; eve: number; night: number }
+
+export function hotspots(world: World): Spot[] {
+  return SPOTS.map((d) => {
+    let x = 0, z = 0, n = 0;
+    for (const f of d.facs) { const b = world.buildings?.byFac.get(f)?.[0]; if (b) { x += b.cx; z += b.cz; n++; } }
+    if (n < 2) { x = d.at[0]; z = d.at[1]; } else { x /= n; z /= n; }
+    return { name: d.name, x, z, s2: 2 * d.sigma * d.sigma, day: d.day, eve: d.eve, night: d.night };
+  });
+}
+
+/** Weight of each hotspot at Ithaca hour h. */
+export function spotWeights(spots: Spot[], h: number): Float32Array {
+  const w = new Float32Array(spots.length);
+  // day 8–17, evening 17–22, night otherwise; smooth one-hour blends
+  const day = smooth(7, 8.5, h) * (1 - smooth(16.5, 18, h)), night = smooth(21, 23, h) + (1 - smooth(5, 7, h)), eve = Math.max(0, 1 - day - night);
+  spots.forEach((s, i) => (w[i] = s.day * day + s.eve * eve + s.night * Math.min(1, night)));
+  return w;
+}
+export function field(spots: Spot[], w: Float32Array, x: number, z: number): number {
+  let f = 0;
+  for (let i = 0; i < spots.length; i++) { const s = spots[i], d = (s.x - x) ** 2 + (s.z - z) ** 2; if (d < s.s2 * 4) f += w[i] * Math.exp(-d / s.s2); }
+  return f;
+}
+const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+// ───────────────────────── clock + weather → density ─────────────────────────
+export interface Clock { h: number; dow: number }
+/** Real Ithaca local time (honours ?hour= / ?date= through gameNow()). */
+export function ithacaClock(): Clock {
+  const d = gameNow();
+  const ny = new Date(d.toLocaleString("en-US", { timeZone: "America/New_York" }));
+  return { h: ny.getHours() + ny.getMinutes() / 60 + ny.getSeconds() / 3600, dow: ny.getDay() };
+}
+
+const WEEKDAY: [number, number][] = [[0, 0.1], [2, 0.05], [5, 0.03], [7, 0.1], [8, 0.3], [9, 0.38], [12, 0.46], [13, 0.44], [16, 0.42], [17, 0.4], [19, 0.3], [21, 0.22], [23, 0.14], [24, 0.1]];
+const WEEKEND: [number, number][] = [[0, 0.15], [2, 0.08], [5, 0.03], [8, 0.06], [10, 0.15], [13, 0.28], [17, 0.26], [20, 0.22], [23, 0.17], [24, 0.15]];
+const lerpTable = (t: [number, number][], h: number) => { for (let i = 1; i < t.length; i++) if (h <= t[i][0]) { const [a, va] = t[i - 1], [b, vb] = t[i]; return va + (vb - va) * ((h - a) / (b - a)); } return t[t.length - 1][1]; };
+
+/**
+ * Foot traffic 0..1 across campus. Weekdays, classes start on the hour and half hour (08:00–17:30): the paths fill in
+ * the ~10 minutes before each start, peak about 10 minutes before, and go quiet just after while everyone is inside.
+ */
+export function footTraffic(c: Clock): { level: number; change: number } {
+  const weekend = c.dow === 0 || c.dow === 6;
+  let base = lerpTable(weekend ? WEEKEND : WEEKDAY, c.h), change = 0;
+  if (!weekend) {
+    for (let start = 8; start <= 17.5; start += 0.5) {
+      const dm = (c.h - start) * 60; // minutes from class start
+      const amp = start % 1 === 0 ? 0.62 : 0.4;
+      change = Math.max(change, amp * Math.exp(-((dm + 10) ** 2) / (2 * 4.5 * 4.5)));
+      if (dm > 0 && dm < 12) base *= 0.7 + 0.3 * (dm / 12); // just after start: in class
+    }
+  }
+  return { level: Math.min(1, base + change), change };
+}
+
+export interface WeatherNow { raining: boolean; snowing: boolean; tempC: number; snow: number; night: number; season: number }
+export function weatherNow(world: World): WeatherNow {
+  const w = world.env?.weather, L = world.look;
+  const seasonTemp = [-4, 9, 22, 12, 4][L.season] ?? 10;
+  return { raining: !!w?.raining, snowing: !!w?.snowing, tempC: w?.tempC ?? seasonTemp, snow: L.snow, night: L.night, season: L.season };
+}
+export function weatherFactor(w: WeatherNow): number {
+  let f = 1;
+  if (w.raining) f *= 0.6;
+  if (w.snowing) f *= 0.72;
+  if (w.tempC < -8) f *= 0.8;
+  return f;
+}
+
+// ───────────────────────── loading ─────────────────────────
+export interface LifeData { roads: RoadWay[]; props: PropsFile; trees: Float32Array | null; water: { name: string; ring: [number, number][] }[] }
+export async function loadLifeData(base = "/campus"): Promise<LifeData> {
+  const j = async <T>(p: string, d: T): Promise<T> => { try { const r = await fetch(`${base}/${p}`); return r.ok ? ((await r.json()) as T) : d; } catch { return d; } };
+  const [roads, props, water, trees] = await Promise.all([
+    j<RoadWay[]>("ground/roads.json", []), j<PropsFile>("props.json", {}), j<{ name: string; ring: [number, number][] }[]>("water.json", []),
+    fetch(`${base}/trees.bin`).then(async (r) => (r.ok && !(r.headers.get("content-type") ?? "").includes("html") ? new Float32Array(await r.arrayBuffer()) : null)).catch(() => null),
+  ]);
+  return { roads, props, trees, water };
+}
+
+/** Small deterministic RNG so the crowd's look is stable per slot. */
+export function rng(seed: number) {
+  let s = seed >>> 0 || 1;
+  return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return (s >>> 0) / 4294967296; };
+}

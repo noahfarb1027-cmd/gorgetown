@@ -27,6 +27,7 @@ import { dormState } from "./dorm/state";
 import { DormLink } from "./dorm/link";
 import { inviteCard } from "./dorm/ui";
 import { hall as dormHall, homeDorm, HALLS } from "./dorm/halls";
+import { CampusLife, lifeEnabled } from "./world/life";
 
 export interface ExtrasHost {
   world: World; scene: THREE.Scene; player: Player; net: Net; hud: Hud;
@@ -82,6 +83,9 @@ export function setupExtras(h: ExtrasHost) {
 
   // ── Dragon Day parade (SPECS §12) — calendar-gated NPC dragon across the Arts Quad ──
   const dragon = new DragonParade({ scene: h.scene, world: h.world, player: h.player, net: h.net, toast: (t, ms) => h.hud.toast(t, ms) });
+
+  // ── ambient campus life: pedestrians, traffic, wildlife (?life=0 disables) ──
+  const life = lifeEnabled() ? new CampusLife({ scene: h.scene, world: h.world, player: h.player }) : null;
 
   // ── cosmetics shop (SPECS §15) + Eco-Market (SPECS §14), both Phone tabs ──
   const inv = new Inventory(() => h.online());
@@ -179,7 +183,7 @@ export function setupExtras(h: ExtrasHost) {
   let lampT = 0, lampDist = 99;
   let t = 0, nearT = 0, missionT = 0, lastFac: string | null = null;
   return {
-    phone, progress, audio, inventory: inv, events,
+    phone, progress, audio, inventory: inv, events, life,
     /** Activity finished (from the runner). */
     onActivity(a: Activity, r: ActivityResult, payout: number) {
       const rep = progress.report({ activity: { key: a.key, passed: r.passed, score: r.score }, bux: payout });
@@ -202,6 +206,8 @@ export function setupExtras(h: ExtrasHost) {
       if (CONCERTS.some(([hh, mm]) => ny.getHours() === hh && ny.getMinutes() === mm) && key !== lastConcert && ny.getDay() !== 0 && ny.getDay() !== 6) { lastConcert = key; concert(); }
       trivia.update(dt); // before the indoor early return: trivia happens inside Willard Straight
       dragon.update(dt); // also before it: parade timing + toasts keep running while you're indoors
+      life?.setVisible(!h.isInside());
+      if (!h.isInside()) life?.update(dt);
       if (h.isInside()) {
         const fac = h.insideFac();
         if (fac && fac !== lastFac) { lastFac = fac; const r = progress.report({ enter: fac }); for (const d of r.done) { h.hud.toast(`✓ ${d.step.text} · +${d.step.reward} Bux`, 4500); if (!h.online()) h.hud.setBux(creditPreview(d.step.reward, "mission")); } if (r.rankUp) rankUp(r.rankUp); }
