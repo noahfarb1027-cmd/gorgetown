@@ -6,6 +6,7 @@ import { archKindOf, glazing, outline, revealOf, spandrels, surround, type KitCt
 import { column, pediment, steps } from "./features/parts";
 import { RoofField, type Barrel } from "./roof";
 import type { TowerPlan } from "./features/mass";
+import { emitPassage, setEmitPanelHook } from "./features/passage";
 
 export interface DoorInfo { x: number; y: number; z: number; nx: number; nz: number; main: boolean; width: number }
 /**
@@ -26,7 +27,9 @@ export function colBox(c: Ctx, u0: number, u1: number, d0: number, d1: number, y
   const { mb } = c, um = (u0 + u1) / 2, dm = (d0 + d1) / 2;
   c.colliders.push({ x: mb.wx(um, dm), z: mb.wz(um, dm), hx: (u1 - u0) / 2, hz: (d1 - d0) / 2, rot: Math.atan2(mb.tz, mb.tx), y0, y1 });
 }
-export interface DoorPlan { u: number; main: boolean; type: NonNullable<BuildingStyle["entrance"]>["type"]; w: number; h: number; thr: number; a: number; b: number; bays: number[]; covered: boolean }
+export interface DoorPlan { u: number; main: boolean; type: NonNullable<BuildingStyle["entrance"]>["type"]; w: number; h: number; thr: number; a: number; b: number; bays: number[]; covered: boolean;
+  /** Through-passage mouth (features/passage.ts): tunnel length, whether this is the entry mouth, far mouth floor. */
+  pass?: { len: number; first: boolean; thrB: number } }
 
 export interface Facade {
   i: number;
@@ -65,6 +68,8 @@ export interface Ctx {
   seed: number; lite: boolean; low: boolean; far: boolean;
   cx: number; cz: number; eave: number; doors: DoorInfo[]; perim: number; area: number;
   colliders: Collider[];
+  /** Walkable through-passage boxes (world OBBs like Collider): footprint walls do not collide inside them. */
+  passages: Collider[];
 }
 
 export const evalPoly = (p: number[] | number, u: number): number => {
@@ -418,7 +423,7 @@ export function layout(c: Ctx) {
   c.n = n; c.fh = fh;
   // tall plinth (≥ ~a storey): the ground storey is a different material
   const pl = style.plinth;
-  if (pl && pl.height >= 2.3 && n >= 2 && !c.far) {
+  if (pl && pl.height >= 2.3 && n >= 2) {
     const wm = style.wall.material, hc = hslOf(pl.color ?? "#8a8272");
     const pm = (pl as { material?: string }).material;
     let bk: string;
@@ -623,6 +628,7 @@ export function planDoors(c: Ctx, entrances?: { x: number; z: number; main?: boo
 }
 
 function emitDoor(c: Ctx, F: Facade, D: DoorPlan) {
+  if (D.pass) { emitPassage(c, F, D); return; }
   const { mb, style } = c, W = F.wallB;
   const colTop = minPoly(F.top, D.a, D.b);
   const y1 = c.n >= 1 ? Math.min(Math.max(rowBot(c, 1), D.thr + D.h + 0.2), colTop) : colTop;
@@ -776,3 +782,4 @@ export function emitWalls(c: Ctx) {
 }
 
 export { mulRGB };
+setEmitPanelHook(emitPanel);

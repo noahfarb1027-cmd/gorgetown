@@ -79,7 +79,7 @@ export class RoofField {
 }
 
 
-export interface Barrel { ax: number; az: number; cx: number; cz: number; wu: number; wv: number; y0: number; rise: number; glazed: boolean }
+export interface Barrel { ax: number; az: number; cx: number; cz: number; wu: number; wv: number; y0: number; rise: number; glazed: boolean; monitors?: number }
 
 /** Vault height above the spring line at cross-axis offset s. */
 const vaultY = (B: Barrel, s: number) => {
@@ -106,7 +106,7 @@ export function planBarrel(c: Ctx, roof: RoofMesh | null, skip: Uint8Array | nul
   // the vault runs along the long side
   if (V1 - V0 > U1 - U0) { const t = ax; ax = -az; az = t; [U0, U1, V0, V1] = ext(); }
   const mu = (U0 + U1) / 2, mv = (V0 + V1) / 2;
-  const B: Barrel = { ax, az, cx: mu * ax - mv * az, cz: mu * az + mv * ax, wu: U1 - U0, wv: V1 - V0, y0: c.eave, rise: 0, glazed: X.barrel.glazedEnds };
+  const B: Barrel = { ax, az, cx: mu * ax - mv * az, cz: mu * az + mv * ax, wu: U1 - U0, wv: V1 - V0, y0: c.eave, rise: 0, glazed: X.barrel.glazedEnds, monitors: X.barrel.monitors };
   // crown height: median roof height along the middle of the vault (towers at the ends don't count)
   let top = Number.isFinite(c.rec.top) ? c.rec.top : c.eave + B.wv * 0.25;
   if (roof) {
@@ -149,6 +149,26 @@ function emitBarrel(c: Ctx, B: Barrel) {
     const e = mb.v(R, hl, y1, d1, 0, nv, nd, hl, arc[i + 1]), f = mb.v(R, -hl, y1, d1, 0, nv, nd, -hl, arc[i + 1]);
     // face up/out: (u along +x, d across) → wind so the normal points up
     mb.tri(R, a, f, e); mb.tri(R, a, e, b);
+  }
+  // raised skylight monitors along the crown: long low glazed boxes with a shallow cap, broken into runs
+  if (B.monitors && !c.far) {
+    const rows = B.monitors, P = mb.bucket("plain"), T = mb.bucket("trim");
+    const mw = Math.min(3.2, B.wv * 0.05), mh = 1.4, runs = Math.max(2, Math.round(B.wu / 30)), gap = 3;
+    const runL = (B.wu * 0.84 - gap * (runs - 1)) / runs;
+    for (let r = 0; r < rows; r++) {
+      const d = rows === 1 ? 0 : (r / (rows - 1) - 0.5) * Math.min(B.wv * 0.42, rows * 7);
+      const y = B.y0 + vaultY(B, Math.min(hw, Math.abs(d) + mw / 2)) - 0.1;
+      for (let k = 0; k < runs; k++) {
+        const u0 = -B.wu * 0.42 + k * (runL + gap), u1 = u0 + runL;
+        mb.color(lin("#2e3a42"));
+        mb.box(P, u0, u1, y, y + mh, d - mw / 2, d + mw / 2, 15);
+        mb.color(c.trimC, 0.9);
+        const nm = Math.max(1, Math.round(runL / 1.6));
+        for (let i = 0; i <= nm; i++) { const u = u0 + (runL * i) / nm; mb.box(T, u - 0.06, u + 0.06, y, y + mh, d - mw / 2 - 0.02, d + mw / 2 + 0.02, 15); }
+        mb.color(c.roofC, 0.92);
+        mb.box(R, u0 - 0.2, u1 + 0.2, y + mh, y + mh + 0.25, d - mw / 2 - 0.35, d + mw / 2 + 0.35, 63);
+      }
+    }
   }
   // end lunettes (gable walls under the vault)
   for (const sg of [-1, 1]) {
@@ -340,6 +360,12 @@ export function emitEdges(c: Ctx) {
       boxes(F.wallB, 1.9, 0.95, 0.55, 1.25, -0.32, 0, 31, 0.9);
       mb.color(c.trimC);
       boxes(T, 1.9, 1.03, 1.25, 1.33, -0.36, 0.04, 63, 0.9);
+    }
+    // loose spec key roof.overhang (m): a thin flat slab projecting past the wall top (midcentury eaves, Olin Library)
+    const ov = (style.roof as { overhang?: number }).overhang;
+    if (ov && ov > 0.1 && !F.interior) {
+      mb.color(c.trimC, 0.97);
+      sweep(T, [0, -0.06, ov, -0.06, ov, 0.3, 0, 0.3], ov, [0.7, 1, 1]);
     }
   }
   void evalPoly; void mulRGB;

@@ -6,7 +6,16 @@ import type { Terrain } from "./terrain";
 // The architecture system is built by a separate workstream; load it if present.
 interface DoorInfo { x: number; y: number; z: number; nx: number; nz: number; main: boolean; width: number }
 interface Collider { x: number; z: number; r?: number; hx?: number; hz?: number; rot?: number; y0: number; y1: number }
-interface NearBuilding { group: THREE.Group; doors: DoorInfo[]; triangles: number; colliders?: Collider[] }
+interface NearBuilding { group: THREE.Group; doors: DoorInfo[]; triangles: number; colliders?: Collider[]; passages?: Collider[] }
+/** Inside one of the building's walkable through-passages (arch tunnels): its footprint walls are open there. */
+function inPassage(b: { near: NearBuilding | null }, x: number, z: number, y: number): boolean {
+  for (const p of b.near?.passages ?? []) {
+    if (y < p.y0 || y > p.y1) continue;
+    const co = Math.cos(p.rot ?? 0), si = Math.sin(p.rot ?? 0), rx = x - p.x, rz = z - p.z;
+    if (Math.abs(rx * co + rz * si) <= (p.hx ?? 0) && Math.abs(-rx * si + rz * co) <= (p.hz ?? 0)) return true;
+  }
+  return false;
+}
 interface ArchSystem {
   resolveStyle(rec: BuildingRecord, authored?: Partial<BuildingStyle> | null): BuildingStyle;
   buildNear(rec: BuildingRecord, roof: RoofMesh | null, style: BuildingStyle, entrances?: { x: number; z: number; main?: boolean }[]): NearBuilding;
@@ -299,6 +308,7 @@ export class Buildings {
     }
     for (let iter = 0; iter < 2; iter++) for (const b of this.near2d(pos.x, pos.z)) {
       if (!b.solid || pos.y > b.rec.top - 0.3) continue;
+      if (inPassage(b, pos.x, pos.z, pos.y + 0.5)) continue; // walking through an arch passage (side walls are colliders)
       const r = b.rec.ring;
       let best = Infinity, bx = 0, bz = 0;
       for (let k = 0, j = r.length - 1; k < r.length; j = k++) {
@@ -328,7 +338,7 @@ export class Buildings {
           const ex = bx - ax, ez = bz - az, den = ex * dz - ez * dx;
           if (Math.abs(den) < 1e-9) continue;
           const t = ((cx - ax) * dz - (cz - az) * dx) / den, u = ((cx - ax) * ez - (cz - az) * ex) / den;
-          if (t > 0 && t < tMin && u >= 0 && u <= 1) tMin = t;
+          if (t > 0 && t < tMin && u >= 0 && u <= 1 && !inPassage(b, ax + (bx - ax) * t, az + (bz - az) * t, y)) tMin = t;
         }
       }
     }

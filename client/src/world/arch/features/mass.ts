@@ -274,14 +274,27 @@ function tower(c: Ctx, f: F<"tower">, own: boolean, shape?: "round" | "octagonal
     if (shaftTop < c.eave + 1.5) shaftTop = c.eave + Math.max(2.5, f.w * 0.5);
   }
   if (applied) visY = Math.max(visY, c.f0);
+  const applied0 = applied;
   if (shape && !own && !applied) { roundTower(c, f, cx, cz, w / 2, baseY, visY, shaftTop, topH, shape); return; }
   if (!c.far) c.colliders.push({ x: cx, z: cz, hx: wu / 2 + 0.12, hz: wv / 2 + 0.12, rot: Math.atan2(az, ax), y0: baseY, y1: shaftTop });
   const gothic = c.style.archetype === "collegiate_gothic" || c.style.archetype === "victorian_gothic" || c.style.archetype === "tudor";
   const T = mb.bucket("trim"), W = mb.bucket(c.wallB);
   const visH = shaftTop - visY;
   const faces: [number, number, number, number][] = [[ax, az, wu, wv], [-az, ax, wv, wu], [-ax, -az, wu, wv], [az, -ax, wv, wu]]; // normal, face width, depth across
+  // a rim tower's own walls come from the footprint facades, but the LiDAR rim often covers only one or two of its
+  // faces (a gate tower rising from a range): faces with no facade under them get a full modelled wall above the eave
+  const covered = (nx: number, nz: number, fw: number, dp: number) => {
+    const y = (shaftTop + Math.max(c.eave, visY)) / 2;
+    let hit = 0;
+    for (let i = -2; i <= 2; i++) {
+      const px = cx + nx * dp / 2 + nz * (i / 2.5) * (fw / 2) * -1, pz = cz + nz * dp / 2 + nx * (i / 2.5) * (fw / 2);
+      if (c.fac.some((F) => { if (F.interior || F.nx * nx + F.nz * nz < 0.9) return false; const u = (px - F.ax) * F.tx + (pz - F.az) * F.tz, d = (px - F.ax) * F.nx + (pz - F.az) * F.nz; return Math.abs(d) < 0.9 && u > -0.3 && u < F.len + 0.3 && evalPoly(F.top, Math.max(0, Math.min(F.len, u))) > y; })) hit++;
+    }
+    return hit >= 3;
+  };
   for (const [nx, nz, fwRaw, dp] of faces) {
     const fw = fwRaw;
+    const applied = applied0 && covered(nx, nz, fwRaw, dp);
     mb.frameFacing(cx + nx * (dp / 2 + (applied ? 0.04 : 0)), 0, cz + nz * (dp / 2 + (applied ? 0.04 : 0)), nx, nz);
     mb.aoGrade = own ? () => visY : null; mb.aoTop = null; mb.aoEave = 1e4;
     if (!own) mb.extra(20, 20);
@@ -330,7 +343,7 @@ function tower(c: Ctx, f: F<"tower">, own: boolean, shape?: "round" | "octagonal
       const big = fw >= 7 && !f.clock && !f.belfry;
       const so = big ? outline("rect", Math.min(3.2, fw * 0.36), 1.6, 4) : outline(gothic ? "pointed" : "round", Math.min(0.7, fw * 0.1), 2.0, 6);
       const lim = (f.clock ? cy - clockR * 1.3 : bodyTop) - (big ? 2.4 : 3.2);
-      for (let sy = visY + (big ? 3.2 : Math.min(5, visH * 0.2)); sy < lim; sy += big ? 3.4 : Math.max(5, visH * 0.16)) {
+      for (let sy = (applied0 ? Math.max(visY, c.eave + 0.5) : visY) + (big ? 3.2 : Math.min(5, visH * 0.2)); sy < lim; sy += big ? 3.4 : Math.max(5, visH * 0.16)) {
         mb.rect(W, -hw, y, hw, sy, 0);
         archWall(c, c.wallB, -hw, hw, sy, sy + 2.6, 0, big ? 0.3 : 0.45, [0], so, sy + 0.2 + (big ? 0.4 : 0), lin("#1b2024"));
         if (big) {
@@ -379,23 +392,9 @@ function tower(c: Ctx, f: F<"tower">, own: boolean, shape?: "round" | "octagonal
     if (cr < 0) mb.quadI(R, i0, i0 + 1, i0 + 2, i0 + 3); else mb.quadI(R, i0, i0 + 3, i0 + 2, i0 + 1);
   }
   if (pointed) {
-    const o = 0.32, by = shaftTop + 0.14, apex = by + topH;
-    const p = [corner(-1, -1, o), corner(1, -1, o), corner(1, 1, o), corner(-1, 1, o)];
-    mb.color(c.roofC);
-    for (let i = 0; i < 4; i++) {
-      const a = p[i], b = p[(i + 1) % 4];
-      const ex = b[0] - a[0], ez = b[1] - a[1], el = Math.hypot(ex, ez);
-      const mx = (a[0] + b[0]) / 2 - cx, mz = (a[1] + b[1]) / 2 - cz, run = Math.hypot(mx, mz), sl = Math.hypot(run, topH);
-      let nx = (mx / run) * (topH / sl), nz = (mz / run) * (topH / sl);
-      const ny = run / sl;
-      const i0 = R.nv;
-      mb.wv(R, a[0], by, a[1], nx, ny, nz, 0, 0); mb.wv(R, b[0], by, b[1], nx, ny, nz, el, 0); mb.wv(R, cx, apex, cz, nx, ny, nz, el / 2, sl);
-      // winding: face outward
-      const cr = ex * (cz - a[1]) - ez * (cx - a[0]);
-      if (cr < 0) mb.tri(R, i0, i0 + 1, i0 + 2); else mb.tri(R, i0, i0 + 2, i0 + 1);
-      void nz; void nx;
-    }
-    if (!c.far) { mb.identity(cx, 0, cz); mb.color(lin("#3b4a44")); mb.lathe(mb.bucket("plain"), 0, 0, [0.09, apex - 0.3, 0.05, apex + 0.9, 0.16, apex + 1.0, 0.0, apex + 1.25], 6); }
+    const L = f as F<"tower"> & TowerCapKeys;
+    const form = L.cap ?? (f.top === "spire" ? "pyramid" : "pyramid");
+    capRoof(c, cx, cz, ax, az, wu, wv, shaftTop + 0.14, form === "mansard" ? Math.max(topH, w * 1.1) : topH, form, L);
   } else if (f.top === "dome" || f.top === "cupola") {
     mb.identity(cx, 0, cz);
     const r = f.top === "dome" ? w * 0.47 : w * 0.26, dh = f.top === "dome" ? 0.4 : w * 0.42, y0 = shaftTop + 0.1;
@@ -405,6 +404,99 @@ function tower(c: Ctx, f: F<"tower">, own: boolean, shape?: "round" | "octagonal
   }
 }
 
+
+/**
+ * Loose tower keys (spec `features[].tower`): the cap's shape, colour and dressing.
+ *   cap: "pyramid" (default for top pyramid/spire) | "mansard" (steep truncated pyramid, flat top) | "wedge" (steep hip
+ *        with a short ridge)
+ *   roof_color / roof_material: the cap's own finish (verdigris copper on a slate-roofed building)
+ *   roof_bands: ["#hex", "#hex", …] horizontal bands of alternating slate colours
+ *   cresting: iron cresting along the flat top / ridge;  oculus: round dormer on each face of the cap
+ */
+interface TowerCapKeys { cap?: "pyramid" | "mansard" | "wedge"; roof_color?: string; roof_material?: string; roof_bands?: string[]; cresting?: boolean; oculus?: boolean }
+
+function capRoof(c: Ctx, cx: number, cz: number, ax: number, az: number, wu: number, wv: number, by: number, topH: number, form: "pyramid" | "mansard" | "wedge", L: TowerCapKeys) {
+  const { mb } = c;
+  const R = mb.bucket(L.roof_material ? "r:" + L.roof_material : c.roofB);
+  const baseC = L.roof_color ? lin(L.roof_color) : c.roofC;
+  const bands = (L.roof_bands ?? []).map((h) => lin(h));
+  const o = 0.32, hu = wu / 2 + o, hv = wv / 2 + o, m = Math.min(hu, hv);
+  // top rectangle half-extents (along u, v) and height
+  let tu = 0, tv = 0, th = topH;
+  if (form === "mansard") { tu = Math.max(0.3, hu - m * 0.62); tv = Math.max(0.3, hv - m * 0.62); th = topH * 0.8; }
+  else if (form === "wedge") { if (hu >= hv) tu = Math.max(0.4, hu - hv * 0.9); else tv = Math.max(0.4, hv - hu * 0.9); }
+  const P = (su: number, sv: number, eu: number, ev: number, y: number): [number, number, number] => [cx + ax * su * eu - az * sv * ev, y, cz + az * su * eu + ax * sv * ev];
+  const nb = bands.length ? Math.max(4, Math.round(th / 1.1)) : 1;
+  const corners: [number, number][] = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  for (let i = 0; i < 4; i++) {
+    const [su0, sv0] = corners[i], [su1, sv1] = corners[(i + 1) % 4];
+    for (let k = 0; k < nb; k++) {
+      const t0 = k / nb, t1 = (k + 1) / nb;
+      const lerp = (t: number) => [hu + (tu - hu) * t, hv + (tv - hv) * t, by + th * t];
+      const [a0u, a0v, y0] = lerp(t0), [a1u, a1v, y1] = lerp(t1);
+      const A = P(su0, sv0, a0u, a0v, y0), B = P(su1, sv1, a0u, a0v, y0), C = P(su1, sv1, a1u, a1v, y1), D = P(su0, sv0, a1u, a1v, y1);
+      // outward normal from the face
+      const e1 = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], e2 = [D[0] - A[0], D[1] - A[1], D[2] - A[2]];
+      let nx = e1[1] * e2[2] - e1[2] * e2[1], ny = e1[2] * e2[0] - e1[0] * e2[2], nz = e1[0] * e2[1] - e1[1] * e2[0];
+      const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+      const mx = (A[0] + B[0]) / 2 - cx, mz = (A[2] + B[2]) / 2 - cz;
+      const flip = nx * mx + nz * mz < 0;
+      if (flip) { nx = -nx; ny = -ny; nz = -nz; }
+      mb.color(bands.length ? bands[k % bands.length] : baseC, i & 1 ? 0.97 : 1);
+      const el = Math.hypot(B[0] - A[0], B[2] - A[2]), sl = th / nb;
+      const i0 = R.nv;
+      mb.wv(R, A[0], A[1], A[2], nx, ny, nz, 0, k * sl); mb.wv(R, B[0], B[1], B[2], nx, ny, nz, el, k * sl);
+      mb.wv(R, C[0], C[1], C[2], nx, ny, nz, el, (k + 1) * sl); mb.wv(R, D[0], D[1], D[2], nx, ny, nz, 0, (k + 1) * sl);
+      if (flip) mb.quadI(R, i0, i0 + 3, i0 + 2, i0 + 1); else mb.quadI(R, i0, i0 + 1, i0 + 2, i0 + 3);
+    }
+  }
+  const top = by + th;
+  if (form === "mansard") {
+    // flat top (lead / dark slate) with a little rim
+    mb.color(baseC, 0.8);
+    const q = corners.map(([su, sv]) => P(su, sv, tu, tv, top));
+    const i0 = R.nv;
+    for (const p of q) mb.wv(R, p[0], p[1], p[2], 0, 1, 0, p[0], p[2]);
+    const cr = (q[1][0] - q[0][0]) * (q[2][2] - q[0][2]) - (q[1][2] - q[0][2]) * (q[2][0] - q[0][0]);
+    if (cr < 0) mb.quadI(R, i0, i0 + 1, i0 + 2, i0 + 3); else mb.quadI(R, i0, i0 + 3, i0 + 2, i0 + 1);
+  }
+  if (c.far) return;
+  const dark = lin("#26282a"), Pl = mb.bucket("plain");
+  // cresting: rail + spikes around the flat top, or along the ridge
+  if (L.cresting && form !== "pyramid") {
+    mb.color(dark);
+    const sides: [[number, number], [number, number]][] = form === "mansard" ? [[[-1, -1], [1, -1]], [[1, -1], [1, 1]], [[1, 1], [-1, 1]], [[-1, 1], [-1, -1]]] : [[[-1, -1], [1, 1]]];
+    for (const [[su0, sv0], [su1, sv1]] of sides) {
+      const a = P(su0, sv0, tu, tv, top), b = P(su1, sv1, tu, tv, top);
+      const len = Math.hypot(b[0] - a[0], b[2] - a[2]);
+      if (len < 0.3) continue;
+      mb.frame(a[0], 0, a[2], (b[0] - a[0]) / len, (b[2] - a[2]) / len);
+      mb.box(Pl, 0, len, top + 0.55, top + 0.62, -0.03, 0.03, 63);
+      const ns = Math.max(2, Math.round(len / 0.35));
+      for (let j = 0; j <= ns; j++) { const u = (len * j) / ns; mb.box(Pl, u - 0.025, u + 0.025, top, top + (j % 2 ? 0.75 : 1.05), -0.025, 0.025, 15); }
+    }
+    // corner finials
+    for (const [su, sv] of form === "mansard" ? corners : [[-1, -1], [1, 1]] as [number, number][]) { const p = P(su, sv, tu, tv, top); mb.identity(p[0], 0, p[2]); mb.lathe(Pl, 0, 0, [0.07, top, 0.05, top + 1.1, 0.12, top + 1.2, 0, top + 1.45], 6); }
+  } else if (form === "pyramid") {
+    mb.identity(cx, 0, cz); mb.color(lin("#3b4a44"));
+    mb.lathe(Pl, 0, 0, [0.09, top - 0.3, 0.05, top + 0.9, 0.16, top + 1.0, 0.0, top + 1.25], 6);
+  }
+  // round dormers (oculi) on each face of a mansard / wedge
+  if (L.oculus) {
+    const r = Math.min(0.55, m * 0.18), yo = by + th * 0.4;
+    for (const [nu, nv] of [[1, 0], [0, 1], [-1, 0], [0, -1]] as [number, number][]) {
+      const t = 0.4, ex = nu ? hu + (tu - hu) * t : hv + (tv - hv) * t, nxw = ax * nu - az * nv, nzw = az * nu + ax * nv;
+      mb.frameFacing(cx + nxw * (ex + 0.05), 0, cz + nzw * (ex + 0.05), nxw, nzw);
+      mb.color(c.trimC);
+      const T = mb.bucket("trim");
+      mb.box(T, -r - 0.18, r + 0.18, yo - r - 0.35, yo + r * 0.3, -0.6, 0.1, 13);
+      const ring: number[] = [], outer: number[] = [];
+      for (let j = 0; j < 14; j++) { const a = (j / 14) * Math.PI * 2; ring.push(Math.cos(a) * r, yo + r * 0.3 + Math.sin(a) * r); outer.push(Math.cos(a) * (r + 0.16), yo + r * 0.3 + Math.sin(a) * (r + 0.16)); }
+      mb.band(T, ring, outer, true, 0.12);
+      mb.color(dark); mb.fan(Pl, ring, 0.1);
+    }
+  }
+}
 
 /** Rooftop exhaust / fume stacks (lab buildings): a row of slim cylinders along the roof's long axis. */
 function stacks(c: Ctx, roof: RoofMesh | null) {

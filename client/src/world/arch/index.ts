@@ -12,6 +12,8 @@ import { resolveStyle } from "./infer";
 import { buildFacades, emitWalls, interiorFacades, layout, layoutFacade, planDoors, upperBlock, type Collider, type Ctx, type DoorInfo, type Facade } from "./near";
 import { emitEdges, emitRoof, planBarrel, RoofField } from "./roof";
 import { facadeFeatures } from "./features/facade";
+import { gableFeatures, gableFeaturesBeforeWalls } from "./features/gable";
+import { planPassages } from "./features/passage";
 import { isTowerBuilding, massFeatures, planTower } from "./features/mass";
 import { buildFarGeometry } from "./far";
 import { hashStr, lin, pointInRing, ringArea, shiftHex } from "./util";
@@ -21,6 +23,8 @@ export interface NearBuilding {
   group: THREE.Group; doors: DoorInfo[]; triangles: number;
   /** Solid features (columns, posts, piers, towers, bays…) for collision; mostly outside the footprint ring. */
   colliders?: Collider[];
+  /** Walkable through-passages (world OBBs, Collider box form): the footprint walls are open inside these. */
+  passages?: Collider[];
 }
 export interface ArchSystem {
   /** Fill gaps from archetype defaults; when `authored` is null, INFER a sensible style from the record. */
@@ -80,7 +84,7 @@ export function makeCtx(rec: BuildingRecord, roof: RoofMesh | null, style: Build
     mb, rec, style, fac: [], ifac: [], roofSkip: null, kit: { mb, wallB: "w:" + style.wall.material, wallC, trimC, accentC, lite: false, seed, wi: 0 },
     f0: rec.base, rowY: [rec.base], n: 0, fh: 3.5,
     wallB: "w:" + style.wall.material, wallC, trimC, accentC, roofC: lin(style.roof.color, "#6b6e73"), roofB: "r:" + style.roof.material,
-    seed, lite: low, low, far, cx, cz, eave, doors: [], colliders: [], perim: 0, area: Math.abs(ringArea(rec.ring)),
+    seed, lite: low, low, far, cx, cz, eave, doors: [], colliders: [], passages: [], perim: 0, area: Math.abs(ringArea(rec.ring)),
   };
   if (roof && roof.indices.length) c.roofField = new RoofField(roof);
   if (c.roofField) { const lr = liftRim(rec, c.roofField); if (lr) { c.rec = lr; c.eave = Math.max(c.eave, lr.eave); } }
@@ -126,7 +130,7 @@ export async function createArch(opts: { renderer: THREE.WebGLRenderer; quality:
       const own = isTowerBuilding(c);
       if (rec.kind === "bridge") { emitRoof(c, roof); }
       else {
-        if (!own) { planDoors(c, entrances); emitWalls(c); }
+        if (!own) { planPassages(c); planDoors(c, entrances); gableFeaturesBeforeWalls(c); emitWalls(c); gableFeatures(c); }
         massFeatures(c, roof, own);
         if (!own) { facadeFeatures(c); emitRoof(c, roof); emitEdges(c); }
       }
@@ -140,7 +144,7 @@ export async function createArch(opts: { renderer: THREE.WebGLRenderer; quality:
         group.add(m);
         triangles += b.ni / 3;
       }
-      return { group, doors: c.doors, triangles, colliders: c.colliders };
+      return { group, doors: c.doors, triangles, colliders: c.colliders, passages: c.passages };
     },
     buildFar(rec, roof, style) {
       const c = makeCtx(rec, roof, style, true, true);

@@ -7,14 +7,15 @@
  *   round      which `tower` features are round / octagonal (turrets, drums, stair turrets)
  *   banding    polychrome bands in the accent colour at sill and arch-spring lines (Sage Hall, Sage Chapel)
  *
- * Loose keys honoured when present on the spec: features {type:"stacks"|"barrel_roof"|"banding"|"turret"},
+ * Loose keys honoured when present on the spec: features {type:"stacks"|"barrel_roof"|"banding"|"turret"|"monitors" (rows)},
  * tower.shape = "round" | "octagonal".
  */
 import type { BuildingStyle } from "../types";
 
 export interface Extras {
   stacks: { count: number; color: string; r: number; h: number } | null;
-  barrel: { glazedEnds: boolean } | null;
+  /** monitors = rows of raised glazed skylight monitors along the crown (0 = none). */
+  barrel: { glazedEnds: boolean; monitors: number } | null;
   /** Tower feature index → shape. */
   round: Map<number, "round" | "octagonal">;
   banding: { color: string } | null;
@@ -54,7 +55,11 @@ export function extrasOf(style: BuildingStyle): Extras {
   // ── barrel vault ── (the sentence must be about the roof, not a canopy or one end / wing of the building)
   const bm = notes.match(/[^.]*(?:barrel|quonset|hoop[- ]?houses?|half-cylinder)[^.]*/i)?.[0] ?? "";
   if (feats.some((f) => f.type === "barrel_roof") || (bm && /roof|hoop|quonset/i.test(bm) && !/canop|one end|at one end|wing|porch/i.test(bm)))
-    x.barrel = { glazedEnds: /glazed (?:arched )?gable|glass(?:ed)? (?:end|gable)|glazed end|translucent/i.test(notes) };
+    x.barrel = { glazedEnds: /glazed (?:arched )?gable|glass(?:ed)? (?:end|gable)|glazed end|translucent/i.test(notes), monitors: 0 };
+  if (x.barrel) {
+    const mon = feats.find((f) => f.type === "monitors");
+    x.barrel.monitors = mon ? Math.max(1, Math.min(4, (mon.rows as number) ?? 2)) : /(?:ridge|roof) (?:skylights?|monitors?)|skylights?\/monitors|monitor roof/i.test(notes) ? 2 : 0;
+  }
 
   // ── round / octagonal towers ──
   const towers: number[] = [];

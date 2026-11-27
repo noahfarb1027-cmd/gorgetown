@@ -79,9 +79,14 @@ export interface KitCtx {
   wi: number;
 }
 
-function glassPoly(k: KitCtx, pts: ArrayLike<number>, d: number, kind: string, h: number, v0 = 0) {
+/**
+ * Glass polygon. `glow` marks stained glass lit from inside: the glass shader always lights it at night (flag carried
+ * as +10 on the reflectivity channel) and tints the glow by the vertex colour (`color`, a jewel tone).
+ */
+export function glassPoly(k: KitCtx, pts: ArrayLike<number>, d: number, kind: string, h: number, v0 = 0, glow = false, color?: string) {
   const { mb } = k, b = mb.bucket("glass");
-  const g = GLASS[kind] ?? GLASS.dark;
+  const g0 = GLASS[kind] ?? GLASS.dark;
+  const g: [string, number] = glow ? [color ?? "#6a4a5a", g0[1] + 10] : g0;
   const seed = ((k.seed % 9973) * 0.6180339 + k.wi * 0.754877) % 1;
   mb.color(lin(g[0]));
   const n = pts.length / 2, base = b.nv;

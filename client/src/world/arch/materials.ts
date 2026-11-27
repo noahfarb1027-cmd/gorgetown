@@ -138,15 +138,21 @@ export class Materials {
           sky = mix(sky * vec3(0.06, 0.08, 0.14), sky, day);
           // per-window variation (stable): reflections of sky vs trees/buildings opposite, curtains, open panes
           float wv = ahash(wid * 0.0531 + 1.7);
-          float refl = mix(0.30, 0.95, fres) * clamp(0.55 + vX.y, 0.0, 2.0) * mix(0.65, 1.35, wv);
+          // stained glass (rose windows, chapel tracery): flagged by +10 on the reflectivity channel; always lit at night
+          float stain = step(5.0, vX.y);
+          float ry = vX.y - 10.0 * stain;
+          float refl = mix(0.30, 0.95, fres) * clamp(0.55 + ry, 0.0, 2.0) * mix(0.65, 1.35, wv);
           // soft horizon band: the lower part of a pane reflects darker ground / buildings
           sky *= mix(0.72, 1.08, smoothstep(0.0, 0.85, vX.w));
           // faint interior: darker toward the top (ceiling), blinds on some windows
           float blind = step(0.72, ahash(wid * 0.00731 + 2.0)) * step(0.55, vX.w);
           vec3 inside = gt * (0.55 + 0.35 * (1.0 - vX.w)) + vec3(0.5, 0.48, 0.44) * blind * 0.5;
           diffuseColor.rgb = inside * day * 0.6;
-          float lit = step(0.52, ahash(wid * 0.0917 + 0.37)) * uLook.x;
+          float lit = max(step(0.52, ahash(wid * 0.0917 + 0.37)), stain) * uLook.x;
           vec3 warm = mix(vec3(1.0, 0.66, 0.30), vec3(1.0, 0.86, 0.60), ahash(wid * 0.0031 + 5.0));
+          // jewel-toned stained glass: the glow takes the glass colour, with warm light through the pale panes
+          warm = mix(warm, clamp(gt * 3.2 + vec3(0.18, 0.12, 0.08), 0.0, 1.2), stain * 0.75);
+          diffuseColor.rgb = mix(diffuseColor.rgb, gt * 0.9 + 0.04, stain * day);
           float fall = 0.55 + 0.45 * smoothstep(1.0, 0.0, vX.w) + 0.25 * blind;
           vec3 glassGlow = sky * refl * 0.55 + warm * lit * fall * 1.5;
         `)

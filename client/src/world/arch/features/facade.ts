@@ -150,9 +150,13 @@ export function facadeFeatures(c: Ctx) {
     if (fins && F.len > 4 && H > 4 && !F.blank) {
       const P = mb.bucket("plain");
       mb.color(lin(fins.color, style.trim?.color ?? "#b8bbbd"));
-      const sp = Math.max(0.6, fins.spacing ?? F.s ?? 1.5), n = Math.max(1, Math.round(F.len / sp)), st = F.len / n;
+      // fins stand between the window bays when the spacing matches the bay rhythm (a mullion grid), else evenly
+      const sp = Math.max(0.6, fins.spacing ?? F.s ?? 1.5);
+      const nf = Math.max(1, Math.round(F.len / sp));
+      const us: number[] = F.bays.length > 1 && Math.abs(sp - F.s) < 0.3 * F.s ? pierUs(F) : Array.from({ length: nf + 1 }, (_, i) => Math.min(F.len - 0.05, Math.max(0.05, (i * F.len) / nf)));
       const y0 = c.n > 1 ? rowBot(c, 1) : c.f0, y1 = Math.min(F.minTop, c.eave) - 0.1;
-      if (y1 - y0 > 2) for (let i = 0; i <= n; i++) { const u = Math.min(F.len - 0.05, Math.max(0.05, i * st)); mb.box(P, u - 0.05, u + 0.05, y0, y1, 0, 0.42, 13); }
+      const fd = (fins as { depth?: number }).depth ?? 0.42, fw = (fins as { width?: number }).width ?? 0.1;
+      if (y1 - y0 > 2) for (const u of us) mb.box(P, u - fw / 2, u + fw / 2, y0, y1, 0, fd, 13);
     }
   }
   mb.noAO();

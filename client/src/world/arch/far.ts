@@ -13,6 +13,7 @@ export function buildFarGeometry(c: Ctx, roof: RoofMesh | null, own: boolean): T
   const FW = mb.bucket("farwall");
   const seed = hash01(c.seed, 7);
   const n = c.n, fh = n > 0 ? (c.rowY[n] - c.f0) / n : 1;
+  const G = c.gs;
   if (!own && c.rec.kind !== "bridge") for (const F of [...c.fac, ...c.ifac]) {
     mb.frame(F.ax, 0, F.az, F.tx, F.tz);
     mb.noAO();
@@ -41,8 +42,21 @@ export function buildFarGeometry(c: Ctx, roof: RoofMesh | null, own: boolean): T
         aw2.push(wf, hf, seed, Math.min(n, Math.floor((Math.min(ya1, yb1) - c.f0) / fh + 0.3)) + sill);
         return mb.v(FW, u, y, 0, 0, 0, 1, 0, 0);
       };
+      // tall plinth: the ground storey in its own material colour (split the quad at the plinth top)
+      const gt = G && !F.interior ? G.top : -1e9;
+      if (gt > Math.max(ya0, yb0) + 0.1 && gt < Math.min(ya1, yb1) - 0.1) {
+        mb.color(G!.col, 0.95);
+        const j0 = vtx(a, ya0), j1 = vtx(b, yb0), j2 = vtx(b, gt), j3 = vtx(a, gt);
+        mb.quadI(FW, j0, j1, j2, j3);
+        mb.color(F.wallC, 0.95);
+        const k0 = vtx(a, gt), k1 = vtx(b, gt), k2 = vtx(b, yb1), k3 = vtx(a, ya1);
+        mb.quadI(FW, k0, k1, k2, k3);
+        continue;
+      }
+      if (gt >= Math.min(ya1, yb1) - 0.1) mb.color(G!.col, 0.95);
       const i0 = vtx(a, ya0), i1 = vtx(b, yb0), i2 = vtx(b, yb1), i3 = vtx(a, ya1);
       mb.quadI(FW, i0, i1, i2, i3);
+      mb.color(F.wallC, 0.95);
     }
   }
   mb.noAO();
