@@ -44,6 +44,15 @@ cent = {}
 for b in B:
     if b.get("fac") and b["fac"] not in cent:
         r = b["ring"]; cent[b["fac"]] = (sum(p[0] for p in r) / len(r), sum(p[1] for p in r) / len(r), b["h"])
+def _pip(px, pz, r):
+    c = False; j = len(r) - 1
+    for i in range(len(r)):
+        xi, zi = r[i][0], r[i][1]; xj, zj = r[j][0], r[j][1]
+        if (zi > pz) != (zj > pz) and px < (xj - xi) * (pz - zi) / (zj - zi) + xi: c = not c
+        j = i
+    return c
+def _inside(px, pz):
+    return any(b.get("kind") != "bridge" and _pip(px, pz, b["ring"]) for b in B)
 PRIORITY = ["2010T","2010","2013","2003","2002","2001","2004","2007","2008","2020","2005","2009","3002","1001","2047","1027","2033A","2087",
             "3009","3004T","2000","2086","3003","1024","2019","2014","2016","3001","2613","2611","2603B","3018","1026","1014","1028B","2021","3011","3012","3013","2018"]
 plaques = []
@@ -54,7 +63,20 @@ for fac in PRIORITY:
     else: x, z = cent[fac][0], cent[fac][1]
     # step 2.5 m out from the building toward the entrance side
     cx, cz, _ = cent[fac]; dx, dz = x - cx, z - cz; d = math.hypot(dx, dz) or 1
-    plaques.append({"id": f"pl{len(plaques)+1:02d}", "fac": fac, "x": round(x + dx / d * 2.5, 2), "z": round(z + dz / d * 2.5, 2),
+    clear = lambda qx, qz: not any(_inside(qx + ox, qz + oz) for ox, oz in ((0, 0), (3.5, 0), (-3.5, 0), (0, 3.5), (0, -3.5), (2.5, 2.5), (-2.5, 2.5), (2.5, -2.5), (-2.5, -2.5)))
+    # never inside a footprint (no main entrance → start is the centroid; attached wings; feature colliders like
+    # columns/round towers): walk outward until 3.5 m clear — along the entrance direction, else the shortest compass walk
+    dirs = ([(dx / d, dz / d)] if d > 0.5 else []) + [(math.cos(a * math.pi / 4), math.sin(a * math.pi / 4)) for a in range(8)]
+    best = None
+    for ux, uz in dirs:
+        for k in range(0, 160):
+            qx, qz = x + ux * (2.5 + k * 0.5), z + uz * (2.5 + k * 0.5)
+            if clear(qx, qz):
+                if best is None or k < best[0]: best = (k, qx, qz)
+                break
+        if best and d > 0.5 and (ux, uz) == dirs[0] and best[0] <= 6: break  # entrance direction works: keep it
+    px, pz = (best[1], best[2]) if best else (x, z)
+    plaques.append({"id": f"pl{len(plaques)+1:02d}", "fac": fac, "x": round(px, 2), "z": round(pz, 2),
                     "title": pl["name"], "built": pl.get("built"), "architect": pl.get("architect"), "text": pl["blurb"]})
     if len(plaques) >= 40: break
 json.dump({"ids": ids, "plaques": plaques, "rewards": {"id": 10, "plaque": 5, "idSet": [25, 100], "plaqueSet": [len(plaques), 250]}},

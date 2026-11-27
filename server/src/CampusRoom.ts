@@ -4,6 +4,7 @@ import { NET, type MoveMsg, DEFAULT_LOOK } from "../../shared/config.js";
 import { verify, ALLOW_GUESTS, type Identity, recordPositions } from "./auth.js";
 import { SnowballSim } from "./snowball.js";
 import { TriviaSim } from "./trivia.js";
+import { DragonBoard } from "./dragon.js";
 
 export const Player = schema(
   {
@@ -35,11 +36,13 @@ export class CampusRoom extends Room {
   private lastMove = new Map<string, number>();
   private snow!: SnowballSim;
   private trivia!: TriviaSim;
+  private dragon!: DragonBoard;
 
   onCreate() {
     this.patchRate = NET.patchRateMs;
     this.snow = new SnowballSim(this, () => this.state.players as unknown as Map<string, PlayerT>);
     this.trivia = new TriviaSim(this, () => this.state.players as unknown as Map<string, PlayerT>);
+    this.dragon = new DragonBoard(this);
     // Every 5 s, store signed-in players' positions (server-trusted) so collect() can validate proximity.
     this.clock.setInterval(() => {
       const rows: { user_id: string; x: number; z: number }[] = [];
@@ -47,6 +50,7 @@ export class CampusRoom extends Room {
       if (rows.length) recordPositions(rows).catch(() => {});
     }, 5000);
 
+    const pendingTp = new Map<string, { clear(): void }>();
     this.onMessage("move", (client, m: MoveMsg) => {
       const p = this.state.players.get(client.sessionId) as PlayerT | undefined;
       if (!p || !m || ![m.x, m.y, m.z, m.ry].every(finite)) return;
@@ -54,6 +58,7 @@ export class CampusRoom extends Room {
       const now = Date.now();
       const dt = Math.max(0.05, (now - (this.lastMove.get(client.sessionId) ?? now - 100)) / 1000);
       const dist = Math.hypot(m.x - p.x, m.z - p.z);
+      if (pendingTp.has(client.sessionId)) return; // a relocation is queued; positions until then are from the new spot
       if (dist > NET.maxSpeed * dt + 2 && !(p.x === 0 && p.z === 0)) {
         client.send("correct", { x: p.x, y: p.y, z: p.z });
         return;
@@ -68,11 +73,17 @@ export class CampusRoom extends Room {
     this.onMessage("tp", (client, m: { x: number; y: number; z: number }) => {
       const p = this.state.players.get(client.sessionId) as PlayerT | undefined;
       if (!p || !m || ![m.x, m.y, m.z].every(finite)) return;
-      const now = Date.now();
-      if (now - (lastTp.get(client.sessionId) ?? 0) < 800) return;
-      lastTp.set(client.sessionId, now);
-      p.x = m.x; p.y = m.y; p.z = m.z;
-      this.lastMove.set(client.sessionId, now);
+      const now = Date.now(), wait = 800 - (now - (lastTp.get(client.sessionId) ?? 0));
+      const apply = () => {
+        pendingTp.delete(client.sessionId);
+        const q = this.state.players.get(client.sessionId) as PlayerT | undefined; if (!q) return;
+        lastTp.set(client.sessionId, Date.now());
+        q.x = m.x; q.y = m.y; q.z = m.z;
+        this.lastMove.set(client.sessionId, Date.now());
+      };
+      // too soon: don't drop it (the client already moved and would be snapped back) — apply once the window opens
+      if (wait > 0) { pendingTp.get(client.sessionId)?.clear(); pendingTp.set(client.sessionId, this.clock.setTimeout(apply, wait)); return; }
+      apply();
     });
 
     this.onMessage("emote", (client, e: string) => {
@@ -123,5 +134,6 @@ export class CampusRoom extends Room {
     this.lastMove.delete(client.sessionId);
     this.snow.leave(client.sessionId);
     this.trivia.leave(client.sessionId);
+    this.dragon.leave(client.sessionId);
   }
 }

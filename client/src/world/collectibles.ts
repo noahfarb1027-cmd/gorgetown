@@ -66,7 +66,7 @@ export class Collectibles {
     this.idMesh.instanceMatrix.needsUpdate = true;
   }
 
-  plaqueNear(x: number, z: number, r = 2.2): Plaque | null {
+  plaqueNear(x: number, z: number, r = 5): Plaque | null {
     for (const p of this.data?.plaques ?? []) if (Math.hypot(p.x - x, p.z - z) < r) return p;
     return null;
   }

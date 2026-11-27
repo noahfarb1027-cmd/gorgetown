@@ -7,11 +7,11 @@ const out = "/tmp/claude-0/qa"; require("fs").mkdirSync(out, { recursive: true }
 (async () => {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
   const p = await b.newPage({ viewport: { width: 1000, height: 640 } });
-  const errors = []; p.on("pageerror", (e) => errors.push(e.message));
+  const errors = []; p.on("pageerror", (e) => { errors.push(e.message); console.log("[pageerror]", e.message.slice(0, 200)); }); p.on("console", (m) => { if (m.type() === "error") console.log("[console.error]", m.text().slice(0, 200)); });
   const results = {}; const ok = (k, v) => { results[k] = v; console.log((v ? "✓ " : "✗ ") + k); };
   await p.goto(base + "/?hour=14&wx=clear&q=low&intro=0", { timeout: 120000 });
   await p.evaluate(() => { localStorage.setItem("gt_look_set", "1"); });
-  await p.waitForSelector("input", { timeout: 60000 }); await p.fill("input", "Bot"); await p.keyboard.press("Enter");
+  await p.waitForSelector("input", { timeout: 60000 }); console.log("landing ok"); await p.fill("input", "Bot"); await p.keyboard.press("Enter"); console.log("submitted");
   ok("world loads", await p.waitForFunction(() => window.__gt && window.__gt.extras, null, { timeout: 200000 }).then(() => true).catch(() => false));
   await p.waitForTimeout(3000);
   // collect: teleport onto the first uncollected ID
@@ -29,7 +29,7 @@ const out = "/tmp/claude-0/qa"; require("fs").mkdirSync(out, { recursive: true }
   ok(`plaque prompt ("${prompt.trim().slice(0, 40)}")`, /plaque/i.test(prompt));
   await p.screenshot({ path: out + "/core_plaque.png" });
   // activity intro from the world
-  await p.evaluate(() => window.__gt.play("prelim"));
+  await p.evaluate(() => { window.__gt.play("prelim"); });
   await p.waitForTimeout(5000);
   const intro = await p.evaluate(() => document.body.innerText.includes("Prelim"));
   ok("activity intro card opens", intro);
