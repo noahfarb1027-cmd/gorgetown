@@ -144,7 +144,8 @@ export class Player {
     this.avatar.tick(dt, hs);
 
     // Third-person orbit camera with simple terrain clearance.
-    const p = this.input.pitch, d = this.input.dist;
+    // portrait phones: the horizontal view is narrow, so the same distance makes the avatar fill the screen — pull back
+    const p = this.input.pitch, d = this.input.dist * (this.camera.aspect < 1 ? 1.4 : 1);
     const want = new THREE.Vector3(
       this.pos.x + Math.sin(yaw) * Math.cos(p) * d,
       this.pos.y + 1.35 + Math.sin(p) * d,
