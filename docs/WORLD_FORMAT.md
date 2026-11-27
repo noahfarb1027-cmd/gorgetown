@@ -16,7 +16,7 @@ col 0 = westmost, value = game y of bare earth. **Surface definition:** each 4 m
 the diagonal from its SW corner to its NE corner; height anywhere = barycentric interpolation on those triangles.
 (Client `heightAt` implements exactly this; anything that must sit on the ground uses the same rule.)
 
-## Buildings — `buildings.json` (v2) + `shells.pos.bin` + `shells.idx.bin`   [owner: D2]
+## Buildings — `buildings2.json` (v2 — v1 `buildings.json` stays untouched until the lead switches) + `shells.pos.bin` + `shells.idx.bin`   [owner: D2]
 `BuildingsFile` / `BuildingRecord` in types.ts. Key points:
 - Cornell footprints from Facilities GIS "CU Buildings" (authoritative; `data/raw/cu_buildings.geojson`), plus non-Cornell
   buildings inside the extent from OSM (`kind:"osm"`), deduplicated against Cornell footprints.
@@ -89,5 +89,15 @@ Entrances come from Cornell's Entrance Inventory (real door locations). The arch
 | everything else in `client/src` | lead | |
 | `scripts/ground_*.py`, `scripts/shells_*.py`, `scripts/backdrop_*.py`, `data/**` (own subfolders) | data agents | |
 
+Machine is shared by ~10 parallel workstreams (4 cores, 15 GB RAM): keep heavy jobs to ≤ 2 threads, close browsers promptly,
+prefer small screenshot viewports (≤ 1280×800).
+
 Dev server: Vite is already running at http://localhost:5173 serving `client/` (do not start another, do not kill it).
 A page at `client/dev/foo.html` is reachable at `/dev/foo.html`.
+
+## Reference material (never shipped)
+- `/tmp/claude-0/ref/fac/<fac>.jpg` — Cornell's own photo of each facility (≤1200 px). `data/raw/facilities/<fac>.json` —
+  year built, architect, and Cornell's architectural description. `python3 scripts/ref_tools.py` — list buildings,
+  aerial crops (`ortho`), extra Wikimedia photos (`photo`, slow/rate-limited).
+- `/tmp/claude-0/ref/ortho_artsquad.jpg` — aerial of the Arts Quad / Libe Slope (lon −76.4885…−76.4812, lat 42.4458…42.4508).
+- `/tmp/claude-0/ref/tweet/*.jpg` — frames of the style reference (walkable Louvre).
