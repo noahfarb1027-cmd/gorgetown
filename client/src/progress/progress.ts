@@ -37,6 +37,7 @@ export interface Step { text: string; from: string; sms: string; goal: Goal; rew
 export interface Mission { id: string; title: string; steps: Step[]; available?: (d: Date) => boolean }
 
 /** First Week — the tutorial chain. Characters are invented archetypes, never real people. */
+import { isDragonWeek, dragonForce } from "../events/dragon_calendar";
 export const MISSIONS: Mission[] = [
   {
     id: "first_week", title: "First Week",
@@ -56,6 +57,34 @@ export const MISSIONS: Mission[] = [
       { from: "Campus Tours", sms: "Climb McGraw Tower — all 161 steps.", text: "Enter McGraw Tower", goal: { kind: "enter", fac: ["2010T"] }, reward: 40 },
       { from: "Campus Tours", sms: "Cross the Fall Creek suspension bridge and look down into the gorge.", text: "Cross the suspension bridge", goal: { kind: "near", x: -162, z: -564, r: 12 }, reward: 40 },
       { from: "Campus Tours", sms: "Find 5 lost student IDs around campus and turn them in.", text: "Find 5 lost IDs", goal: { kind: "collect", n: 5 }, reward: 60 },
+    ],
+  },
+  {
+    id: "game_day", title: "Big Red Game Day",
+    steps: [
+      { from: "Dev (hockey superfan)", sms: "GAME DAY. Get to Lynah early, the student section fills up fast 🏒", text: "Go into Lynah Rink", goal: { kind: "enter", fac: ["2613"] }, reward: 30 },
+      { from: "Dev (hockey superfan)", sms: "Warm-up's on. Take some shots, show me you can score.", text: "Score 3+ in the Lynah Shootout", goal: { kind: "activity", key: "lynah_shootout", pass: true }, reward: 80 },
+      { from: "Dev (hockey superfan)", sms: "Harvard's in town 🐟 You know what to do (rubber fish only).", text: "Play Fish Toss", goal: { kind: "activity", key: "fish_toss" }, reward: 60 },
+      { from: "Coach's group chat", sms: "Football's at Schoellkopf next. Check the wind and kick one through.", text: "Make a field goal at Schoellkopf", goal: { kind: "activity", key: "field_goal", pass: true }, reward: 80 },
+      { from: "Dev (hockey superfan)", sms: "We won!! Cornell Dairy Bar to celebrate, my treat (not really)", text: "Scoop at the Dairy Bar", goal: { kind: "activity", key: "dairy_scoop" }, reward: 60 },
+    ],
+  },
+  {
+    // Cornell's finals fall in early–mid December and mid May; gate loosely so the chain is there all exam season
+    id: "finals_week", title: "Finals Week", available: (d) => { const m = d.getMonth(), day = d.getDate(); return (m === 11 && day >= 3 && day <= 21) || (m === 4 && day >= 5 && day <= 22); },
+    steps: [
+      { from: "Jordan (pre-med, 3 alarms set)", sms: "finals szn 😩 Olin is the move, I saved you a carrel (I did not)", text: "Go into Olin Library", goal: { kind: "enter", fac: ["2047"] }, reward: 30 },
+      { from: "Library student job", sms: "We're short-staffed at the desk. Can you reshelve a cart? Call numbers, in order.", text: "Pass a Library Shelver shift", goal: { kind: "activity", key: "shelver", pass: true }, reward: 70 },
+      { from: "Sam (Engineering, hasn't slept)", sms: "practice exam in Barton, it's the real format. go go go", text: "Pass The Prelim", goal: { kind: "activity", key: "prelim", pass: true }, reward: 90 },
+      { from: "Priya (Hotelie)", sms: "Study break. Morrison stir-fry station, now. You need real food.", text: "Work a Stir-Fry shift", goal: { kind: "activity", key: "stir_fry" }, reward: 60 },
+      { from: "Maya (your RA)", sms: "Last exam done?! Go look at the stars from Fuertes, you earned it ✨", text: "Stargaze at Fuertes", goal: { kind: "activity", key: "stargazing" }, reward: 80 },
+    ],
+  },
+  {
+    id: "dragon_day", title: "Dragon Day Week", available: (d) => isDragonWeek(d) || dragonForce() !== null,
+    steps: [
+      { from: "Rand Hall build crew", sms: "The dragon is going up in Rand this week. Grab a hammer and build a segment!", text: "Build a dragon segment", goal: { kind: "activity", key: "dragon_build" }, reward: 60 },
+      { from: "Rand Hall build crew", sms: "Parade at 1 PM, it goes right across the Arts Quad. Get a good spot by Goldwin Smith.", text: "Watch from the Arts Quad", goal: { kind: "near", x: -35, z: -260, r: 30 }, reward: 40 },
     ],
   },
 ];
