@@ -120,4 +120,19 @@ export class AmbientAudio {
       o.connect(g).connect(lp); o.start(t); o.stop(t + dec + 0.05);
     }
   }
+
+  /**
+   * A chimes concert from McGraw Tower: plays [lane, beats] notes (lane → midi via `midi`) at `bpm`,
+   * attenuated by `distance()` (metres from the tower, re-evaluated per note so walking toward the tower gets louder).
+   */
+  concert(notes: [number, number][], midi: number[], bpm: number, distance: () => number) {
+    if (!this.ctx || this.muted) return;
+    let at = 0.2;
+    for (const [lane, beats] of notes) {
+      const when = at;
+      if (lane >= 0) setTimeout(() => this.bell(midi[lane], distance()), when * 1000);
+      at += (beats * 60) / bpm;
+    }
+    return at;
+  }
 }

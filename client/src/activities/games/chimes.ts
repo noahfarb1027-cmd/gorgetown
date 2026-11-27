@@ -558,4 +558,8 @@ const chimes: Activity = {
   },
 };
 
+/** Shared with world audio (audio/ambient.ts) so the tower plays the same encoding campus-wide. */
+export const CHIME_MIDI = MIDI;
+export const ALMA_MATER: [number, number][] = [...A1, ...A2];
+export const ALMA_BPM = 72;
 export default chimes;
