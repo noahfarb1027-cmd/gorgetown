@@ -76,12 +76,18 @@ export class Environment {
     this.sky.scale.setScalar(9000);
     this.sky.material.uniforms.uGain = { value: 0.3 };
     this.sky.material.uniforms.uNight = { value: 0 };
+    this.sky.material.uniforms.uTwi = { value: 0 };
     this.sky.material.fragmentShader = this.sky.material.fragmentShader
-      .replace("uniform float showSunDisc;", "uniform float showSunDisc;\nuniform float uGain;\nuniform float uNight;")
+      .replace("uniform float showSunDisc;", "uniform float showSunDisc;\nuniform float uGain;\nuniform float uNight;\nuniform float uTwi;")
       .replace("gl_FragColor = vec4( texColor, 1.0 );", `vec3 nd = normalize( vWorldPosition - cameraPosition );
         float hz = 1.0 - smoothstep( -0.02, 0.45, nd.y );
         vec3 night = mix( vec3( 0.006, 0.010, 0.026 ), vec3( 0.045, 0.055, 0.095 ), hz ) + vec3( 0.05, 0.032, 0.014 ) * pow( hz, 6.0 ); // deep blue + faint town glow at the horizon
-        gl_FragColor = vec4( min( texColor * uGain, vec3( 40.0 ) ) + night * uNight * 3.0, 1.0 );`);
+        // twilight (sun near the horizon): the analytic sky goes murky olive under tone mapping, so blend toward a
+        // painted gradient — deep blue zenith, peach/amber horizon, brightest toward the sun
+        float sunSide = max( 0.0, dot( normalize( nd.xz + 1e-5 ), normalize( vSunDirection.xz + 1e-5 ) ) );
+        vec3 tw = mix( vec3( 0.10, 0.16, 0.36 ), vec3( 0.62, 0.40, 0.30 ), pow( hz, 2.2 ) ) + vec3( 0.55, 0.26, 0.08 ) * pow( hz, 5.0 ) * pow( sunSide, 3.0 );
+        vec3 base = min( texColor * uGain, vec3( 40.0 ) );
+        gl_FragColor = vec4( mix( base, tw, uTwi ) + night * uNight * 3.0, 1.0 );`);
     this.sky.material.needsUpdate = true;
     this.dome.add(this.sky);
     // stars
@@ -173,6 +179,7 @@ export class Environment {
     this.scene.background = null;
 
     this.sky.material.uniforms.uNight.value = L.night * (1 - cloud * 0.4);
+    this.sky.material.uniforms.uTwi.value = 0.8 * (1 - cloud * 0.6) * THREE.MathUtils.smoothstep(alt, -0.16, -0.02) * (1 - THREE.MathUtils.smoothstep(alt, 0.06, 0.22));
     (this.stars.material as THREE.PointsMaterial).opacity = L.night * (1 - cloud) * 0.9;
 
     if (force || Math.abs(alt - this.lastEnvAlt) > 0.02) { this.lastEnvAlt = alt; this.bakeEnv(day, cloud); }
