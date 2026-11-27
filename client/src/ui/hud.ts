@@ -1,3 +1,4 @@
+import { travelLocked, TRAVEL_LOCKED_MSG } from "../story/lock";
 import { GAME } from "../../../shared/config";
 import { track } from "../analytics";
 import { ICON, $, $$, el, esc, uiRoot } from "./dom";
@@ -61,7 +62,7 @@ export function createHud(session: Session, host: HudHost, opts: HudOptions = {}
     focus: () => focus,
     open: (k, arg) => openPanel(k, arg),
     close: () => closePanel(),
-    go: (id) => { track("place_goto", { id }); closePanel(); host.goTo(id); },
+    go: (id) => { if (travelLocked()) { closePanel(); hud.toast(TRAVEL_LOCKED_MSG, 5000); return; } track("place_goto", { id }); closePanel(); host.goTo(id); },
   };
 
   function openPanel(kind: PanelKind, arg?: string) {

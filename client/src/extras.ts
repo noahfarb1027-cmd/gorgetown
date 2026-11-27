@@ -1,3 +1,4 @@
+import { travelLocked, TRAVEL_LOCKED_MSG } from "./story/lock";
 /**
  * Open-world layer wiring (docs/SPECS.md §1–8): collectibles, random events, missions + rank, the Phone,
  * avatar creator, world audio and McGraw Tower concerts. main.ts calls setupExtras(...) once and update(dt) per frame.
@@ -189,7 +190,7 @@ export function setupExtras(h: ExtrasHost) {
     wallet: () => ({ balance: h.online() ? 0 : previewBalance(), preview: !h.online(), ledger: previewLedger() }),
     rank: () => progress.rank,
     player: () => ({ x: h.player.pos.x, z: h.player.pos.z }),
-    goTo: (x, z, label) => { h.teleport(x, z); h.hud.toast(`Travelled to ${label}`); },
+    goTo: (x, z, label) => { if (travelLocked()) { h.hud.toast(TRAVEL_LOCKED_MSG, 5000); return; } h.teleport(x, z); h.hud.toast(`Travelled to ${label}`); },
     tabs: [
       { name: "Story", render: (el) => renderStoryTab(el, story, () => phone.close()) }, // STORY
       { name: "Store", render: (el) => store.render(el) },
