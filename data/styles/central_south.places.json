@@ -337,7 +337,7 @@
   "built": 1951,
   "architect": "Shreve, Lamb & Harmon (original Thurston Hall)",
   "styleLabel": "Contemporary (rebuilt 2020s)",
-  "use": "College of Engineering teaching labs and project-team space",
+  "use": "College of Engineering classrooms, labs and offices",
   "blurb": "Stands on the site of Thurston Hall, the 1951 engineering mechanics building, and was rebuilt in the 2020s as a glass-and-metal home for hands-on engineering teaching. It is named for alumnus Martin Tang and his wife Margaret.",
   "enterable": true,
   "sources": [
@@ -364,7 +364,7 @@
   "architect": "Perkins & Will",
   "styleLabel": "Late modern",
   "use": "Earth and Atmospheric Sciences; Heasley mineral collection in the atrium",
-  "blurb": "Home of geology at Cornell, named for alumnus and oilman William Snee. Its atrium displays minerals, fossils and a working seismograph.",
+  "blurb": "Home of geology at Cornell, named for alumnus and oilman William Snee. Its atrium doubles as a small museum of minerals and fossils.",
   "enterable": true,
   "sources": [
    "Cornell Facilities facility record 2049"
@@ -388,11 +388,268 @@
   "name": "Upson Automotive Lab",
   "zone": "Engineering Quad",
   "built": 1992,
-  "use": "Vehicle project-team garage and engine lab",
-  "blurb": "A small garage wing behind Upson Hall where student vehicle teams build and test their cars.",
+  "use": "Engineering garage and engine lab",
+  "blurb": "A small garage wing tucked behind Upson Hall, added in the 1990s for engine and vehicle work.",
   "enterable": false,
   "sources": [
    "Cornell Facilities facility record 2045A"
+  ]
+ },
+ "2016": {
+  "name": "Schwartz Center for the Performing Arts",
+  "short": "Schwartz Center",
+  "zone": "Collegetown",
+  "built": 1988,
+  "architect": "James Stirling, Michael Wilford & Associates",
+  "styleLabel": "Postmodern",
+  "use": "Department of Performing and Media Arts: Kiplinger Theatre, Flexible Theatre, dance and film studios",
+  "blurb": "One of the few American buildings by British architect James Stirling, arranged like a small Italian hill town with a loggia, bell tower and piazza at the Collegetown gateway to campus.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities facility record 2016"
+  ]
+ },
+ "2016A": {
+  "name": "Judith Eissner Pavilion",
+  "short": "Eissner Pavilion",
+  "zone": "Collegetown",
+  "built": 1988,
+  "architect": "James Stirling, Michael Wilford & Associates",
+  "styleLabel": "Postmodern",
+  "use": "Entrance pavilion of the Schwartz Center",
+  "blurb": "The eight-sided marble pavilion that anchors the Schwartz Center's plaza on College Avenue.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities facility record 2016A"
+  ]
+ },
+ "3001": {
+  "name": "Cascadilla Hall",
+  "zone": "Collegetown",
+  "built": 1866,
+  "architect": "Nichols & Brown",
+  "styleLabel": "Second Empire",
+  "use": "Undergraduate residence hall",
+  "blurb": "Older than the university itself: begun as a water-cure sanitarium backed by Ezra Cornell, it housed nearly all of Cornell's first students and faculty when classes opened in 1868. Its stone was quarried from the gorge below.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities facility record 3001"
+  ]
+ },
+ "3090": {
+  "name": "Sheldon Court",
+  "zone": "Collegetown",
+  "built": 1902,
+  "styleLabel": "Early 20th-century commercial",
+  "use": "Undergraduate residence hall",
+  "blurb": "Put up in 1902 as a private dormitory for men with shops on the ground floor, including owner Charles Sheldon's Triangle Bookshop. Cornell later took it over as a residence hall.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities facility record 3090"
+  ]
+ },
+ "3914": {
+  "name": "Breazzano Family Center for Business Education",
+  "short": "Breazzano Center",
+  "zone": "Collegetown",
+  "built": 2017,
+  "styleLabel": "Contemporary",
+  "use": "SC Johnson College of Business: MBA classrooms and executive education",
+  "blurb": "A six-storey glass classroom building for the Johnson School in the middle of Collegetown, opened in 2017 and named for alumnus David Breazzano.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities facility record 3914"
+  ]
+ },
+ "3928": {
+  "name": "409 College Avenue (Student Agencies)",
+  "short": "Student Agencies / eHub",
+  "zone": "Collegetown",
+  "use": "Student Agencies offices, eHub co-working space, shops and apartments",
+  "blurb": "Headquarters of Student Agencies, a student-run business that has operated in Ithaca since the 1890s.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities facility record 3928"
+  ]
+ },
+ "2500B": {
+  "name": "Eddy Gate",
+  "zone": "Collegetown",
+  "built": 1896,
+  "styleLabel": "Stone and wrought-iron gateway",
+  "use": "Historic pedestrian and carriage entrance to campus",
+  "blurb": "Given by Andrew Dickson White in the 1890s as the formal southern entrance to campus, when most students walked up from Eddy Street.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities facility record 2500B"
+  ]
+ },
+ "2044": {
+  "name": "Bill & Melinda Gates Hall",
+  "short": "Gates Hall",
+  "zone": "Engineering Quad",
+  "built": 2014,
+  "architect": "Morphosis (Thom Mayne)",
+  "styleLabel": "Contemporary",
+  "use": "Bowers College of Computing and Information Science: Computer Science and Information Science",
+  "blurb": "Home of computer science since 2014, designed by Pritzker laureate Thom Mayne and wrapped in a skin of perforated steel panels that shade the glass behind.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities facility record 2044"
+  ]
+ },
+ "2044A": {
+  "name": "Computing and Information Science Building",
+  "short": "CIS Building",
+  "zone": "Engineering Quad",
+  "built": 2024,
+  "styleLabel": "Contemporary",
+  "use": "Bowers College of Computing and Information Science",
+  "blurb": "The newest building in this part of campus, extending Gates Hall's home for computing onto the former Hoy Field baseball diamond.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities facility record 2044A"
+  ]
+ },
+ "1003": {
+  "name": "Ives Hall Faculty Wing",
+  "short": "Ives Faculty Wing",
+  "zone": "Central Campus",
+  "built": 1938,
+  "architect": "William Haugaard (NY State Architect)",
+  "styleLabel": "Collegiate Gothic",
+  "use": "ILR School faculty and administrative offices",
+  "blurb": "Built for the Veterinary College, which occupied this corner of campus until it moved east in 1957; the ILR School inherited the buildings.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities facility record 1003"
+  ]
+ },
+ "1008": {
+  "name": "Ives Hall East",
+  "short": "Ives East",
+  "zone": "Central Campus",
+  "built": 1962,
+  "architect": "Coffin & Coffin",
+  "styleLabel": "Stripped Collegiate Gothic",
+  "use": "ILR School offices, classrooms and extension programmes",
+  "blurb": "Part of the 1960s ILR complex built on the cleared site of James Law Hall, the original home of the Veterinary College.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities facility record 1008"
+  ]
+ },
+ "1008A": {
+  "name": "Ives Hall West",
+  "short": "Ives West",
+  "zone": "Central Campus",
+  "built": 1962,
+  "styleLabel": "Stripped Collegiate Gothic",
+  "use": "ILR School offices",
+  "blurb": "A low stone-faced wing of the 1960s ILR complex, linked to the rest of Ives Hall by a covered passage.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities facility record 1008A"
+  ]
+ },
+ "1007A": {
+  "name": "King-Shaw Hall",
+  "zone": "Central Campus",
+  "built": 1912,
+  "styleLabel": "Jacobean / Dutch Revival",
+  "use": "ILR School conference centre and offices",
+  "blurb": "One of the surviving buff-brick buildings of the old State Veterinary College, recognisable by the white cupola on its roof.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities facility record 1007A"
+  ]
+ },
+ "1007E": {
+  "name": "Dolgen Hall",
+  "zone": "Central Campus",
+  "built": 1912,
+  "styleLabel": "Jacobean / Dutch Revival",
+  "use": "ILR School offices and classrooms",
+  "blurb": "A small buff-brick pavilion with a stepped Dutch gable, left over from the 1912 State Veterinary College and now part of the ILR School.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities facility record 1007E"
+  ]
+ },
+ "1007R": {
+  "name": "ILR Research Building",
+  "zone": "Central Campus",
+  "built": 1912,
+  "styleLabel": "Jacobean / Dutch Revival",
+  "use": "ILR School research offices",
+  "blurb": "A small buff-brick pavilion with a stepped Dutch gable, left over from the 1912 State Veterinary College and now part of the ILR School.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities facility record 1007R"
+  ]
+ },
+ "4722": {
+  "name": "Delta Upsilon (6 South Avenue)",
+  "short": "Delta Upsilon",
+  "zone": "West Campus",
+  "built": 1890,
+  "architect": "William Henry Miller (attributed)",
+  "styleLabel": "Mediterranean / Arts and Crafts lodge",
+  "use": "Fraternity house",
+  "blurb": "Lodge of Delta Upsilon, one of the fraternities founded at Cornell in the university's first years, with a red tile roof unusual for Ithaca.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities facility record 4722"
+  ]
+ },
+ "4719": {
+  "name": "Delta Kappa Epsilon (13 South Avenue)",
+  "short": "Deke House",
+  "zone": "West Campus",
+  "built": 1893,
+  "architect": "William Henry Miller",
+  "styleLabel": "Richardsonian Romanesque",
+  "use": "Fraternity house",
+  "blurb": "A turreted lodge of rusticated grey marble by Ithaca architect William Henry Miller, lived in continuously by the same fraternity since the 1890s.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities facility record 4719"
+  ]
+ },
+ "4724": {
+  "name": "14 South Avenue",
+  "zone": "West Campus",
+  "built": 1957,
+  "architect": "Vincent C. Cerasi",
+  "styleLabel": "Mid-century chalet",
+  "use": "Greek chapter house",
+  "blurb": "A low, chalet-like chapter house from the 1950s, when Cornell encouraged new small-group housing on the West Campus slope.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities facility record 4724"
+  ]
+ },
+ "4753": {
+  "name": "Telluride House",
+  "zone": "West Campus",
+  "built": 1910,
+  "styleLabel": "Prairie School",
+  "use": "Telluride Association residential scholarship house",
+  "blurb": "Home of the Telluride Association's self-governing scholarship house since 1910, founded by electric-power pioneer L. L. Nunn. Residents have included physicist Richard Feynman.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities facility record 4753"
+  ]
+ },
+ "5326": {
+  "name": "Sage Substation",
+  "zone": "Central Campus",
+  "built": 1955,
+  "use": "Campus electrical substation",
+  "blurb": "A mostly buried electrical substation hidden behind a low stone wall next to Sage Hall.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities facility record 5326"
   ]
  }
 }

@@ -9,7 +9,7 @@ const SERIF = `"Instrument Serif", "Playfair Display", Georgia, serif`, SANS = `
 async function compose(src: ImageBitmap | HTMLImageElement, mode: Mode, caption: string | null): Promise<Blob | null> {
   const sw = src.width, sh = src.height;
   const W = mode === "story" ? 1080 : Math.min(sw, 2400), full = mode === "story" ? 1920 : Math.round((W * sh) / sw);
-  const strip = caption ? Math.round(mode === "story" ? 148 : Math.max(64, W * 0.058)) : 0;
+  const strip = caption ? Math.round(mode === "story" ? 148 : Math.max(64, W * 0.07)) : 0;
   const ih = mode === "story" ? full - strip : full, H = mode === "story" ? full : full + strip;
   const c = document.createElement("canvas"); c.width = W; c.height = H;
   const g = c.getContext("2d")!;
@@ -22,14 +22,14 @@ async function compose(src: ImageBitmap | HTMLImageElement, mode: Mode, caption:
     g.fillStyle = "#f3efe7"; g.fillRect(0, ih, W, strip);
     const pad = strip * 0.42, mid = ih + strip / 2;
     g.fillStyle = "#1d1e1a"; g.textBaseline = "middle";
-    const small = Math.round(strip * 0.15);
+    const small = Math.round(strip * 0.16);
     g.font = `500 ${small}px ${SANS}`;
     try { (g as unknown as { letterSpacing: string }).letterSpacing = `${small * 0.18}px`; } catch { /* older canvas */ }
     const tag = GAME.displayName.toUpperCase(), tw = g.measureText(tag).width;
     g.textAlign = "right"; g.fillStyle = "#6c675c"; g.fillText(tag, W - pad, mid + 1);
     try { (g as unknown as { letterSpacing: string }).letterSpacing = "0px"; } catch { /* */ }
     g.textAlign = "left"; g.fillStyle = "#1d1e1a";
-    let size = Math.round(strip * 0.42);
+    let size = Math.round(strip * 0.46);
     const room = W - pad * 3 - tw;
     do { g.font = `${size}px ${SERIF}`; } while (g.measureText(caption).width > room && --size > 12);
     g.fillText(caption, pad, mid);

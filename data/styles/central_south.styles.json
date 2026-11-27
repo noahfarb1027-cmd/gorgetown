@@ -1849,5 +1849,1095 @@
    "data/raw/facilities/2045A.json",
    "footprint + LiDAR (buildings.json)"
   ]
+ },
+ "2016": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "marble",
+   "color": "#d6dadb",
+   "accent": "#b9c0c4",
+   "coursing": "coursed"
+  },
+  "trim": {
+   "material": "concrete",
+   "color": "#e0d6cd"
+  },
+  "roof": {
+   "material": "metal_standing_seam",
+   "edge": "parapet"
+  },
+  "floors": 4,
+  "floorHeight": 4.5,
+  "windows": {
+   "type": "punched_modern",
+   "w": 1.2,
+   "h": 1.2,
+   "spacing": 6.0,
+   "sill": 1.2,
+   "frame": "#2e6b5a",
+   "glass": "dark",
+   "surround": "none"
+  },
+  "groundWindows": {
+   "type": "round_arch",
+   "w": 1.6,
+   "h": 3.4,
+   "spacing": 4.5
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "E",
+   "color": "#2e6b5a"
+  },
+  "features": [
+   {
+    "type": "arcade",
+    "side": "E",
+    "arch": "round",
+    "bays": 8
+   },
+   {
+    "type": "tower",
+    "where": "E",
+    "w": 3.5,
+    "h": 26,
+    "top": "flat",
+    "belfry": true
+   },
+   {
+    "type": "tower",
+    "where": "S",
+    "w": 11,
+    "h": 22,
+    "top": "flat"
+   }
+  ],
+  "notes": "Stirling's postmodern 'Italian hill town' on College Ave: walls of white marble with soft grey veining laid in bands (#d2dce5 measured under deep blue sky; neutral white-grey). Along the street runs a long open LOGGIA with a timber-bracketed roof on marble piers; above it a gabled marble front pierced by a big semicircular opening with a V-shaped green-framed bay; a slim square campanile (one arched opening near the top) rises behind; a plain cream STUCCO DRUM (the round tower in features, 'S') sits over an octagonal marble pavilion; green-painted steel trusses and brightly coloured banners. The second 'tower' is cylindrical \u2014 vocabulary has no round tower. Street (loggia) front faces EAST onto College Ave \u2014 side set from the footprint position relative to the College Ave bridge.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 2016.jpg",
+   "data/raw/facilities/2016.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "2016A": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "marble",
+   "color": "#d6dadb",
+   "accent": "#b9c0c4",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "metal_standing_seam",
+   "edge": "parapet"
+  },
+  "floors": 2,
+  "floorHeight": 5.5,
+  "windows": {
+   "type": "punched_modern",
+   "w": 0.9,
+   "h": 0.9,
+   "spacing": 4.0,
+   "sill": 3.0,
+   "frame": "#d6dadb",
+   "glass": "dark",
+   "surround": "none"
+  },
+  "groundWindows": {
+   "type": "round_arch",
+   "w": 1.6,
+   "h": 3.6,
+   "spacing": 4.0,
+   "sill": 0
+  },
+  "entrance": {
+   "type": "round_arch",
+   "side": "E",
+   "color": "#2a2a2a"
+  },
+  "notes": "Free-standing OCTAGONAL kiosk at the corner of the Schwartz Center plaza: banded white marble, each face with one tall round-arched opening at ground level and one small circular (porthole) window above. Shares the Schwartz Center photo.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 2016A.jpg",
+   "data/raw/facilities/2016A.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "3001": {
+  "archetype": "second_empire",
+  "wall": {
+   "material": "bluestone_ashlar",
+   "color": "#5d554a",
+   "coursing": "random_ashlar"
+  },
+  "trim": {
+   "material": "sandstone",
+   "color": "#d6d0c4"
+  },
+  "plinth": {
+   "height": 1.2,
+   "color": "#4d463d"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#a9abad",
+   "edge": "bracketed_cornice"
+  },
+  "floors": 4,
+  "floorHeight": 3.7,
+  "windows": {
+   "type": "segmental_arch",
+   "w": 0.95,
+   "h": 2.0,
+   "spacing": 3.3,
+   "sill": 0.9,
+   "frame": "#f0eee8",
+   "glass": "clear",
+   "surround": "stone"
+  },
+  "topWindows": {
+   "type": "segmental_arch",
+   "w": 0.85,
+   "h": 1.5,
+   "surround": "stone"
+  },
+  "entrance": {
+   "type": "round_arch",
+   "side": "S",
+   "color": "#b98a4a",
+   "steps": 4
+  },
+  "features": [
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 28
+   },
+   {
+    "type": "belt_courses",
+    "every": 1
+   },
+   {
+    "type": "quoins"
+   },
+   {
+    "type": "bay_windows",
+    "side": "S",
+    "count": 1
+   }
+  ],
+  "notes": "The oldest building on campus: a dark, rough brown-grey local stone block (#534a3e) of four storeys with white-painted stone window hoods and sills, light string courses at every floor, and above the cornice a tall pale-grey slate MANSARD with TWO rows of white-framed dormers. The centre bay of the long front breaks forward as a pavilion finished in cream stone/stucco through the mansard with a curved pediment, and carries a white two-storey timber ORIEL bay over a round-arched door with a golden wood door. Corner pavilions. Entrance side S (parking/court) is inferred from the photo; the north side drops to the gorge.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 3001.jpg",
+   "data/raw/facilities/3001.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "3090": {
+  "archetype": "georgian",
+  "wall": {
+   "material": "brick_brown",
+   "color": "#8a7260",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#d5ccb8"
+  },
+  "plinth": {
+   "height": 0.9,
+   "color": "#b9b09c"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "cornice"
+  },
+  "floors": 5,
+  "floorHeight": 3.3,
+  "groundFloorHeight": 4.0,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.1,
+   "h": 1.7,
+   "spacing": 3.6,
+   "group": 2,
+   "sill": 0.8,
+   "frame": "#2e2a28",
+   "glass": "clear",
+   "surround": "lintel_sill"
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "E",
+   "color": "#2e2a28",
+   "steps": 1
+  },
+  "features": [
+   {
+    "type": "bay_windows",
+    "side": "E",
+    "count": 3
+   },
+   {
+    "type": "belt_courses",
+    "every": 1
+   }
+  ],
+  "notes": "Five-storey brown-buff brick block right on the College Avenue sidewalk at the stone bridge: dark-framed windows in ones and wide pairs with limestone sills, a limestone belt above the ground floor, small decorative brick/stone diamonds, a carved limestone door surround lettered 'Sheldon Court', and shallow dark metal-roofed BAY WINDOWS with diamond-leaded transoms at street level (old shopfronts). Photo is in tree shade (#726a60 measured). Street front faces EAST (building is on the west side of College Ave, per footprint position).",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 3090.jpg",
+   "data/raw/facilities/3090.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "3914": {
+  "archetype": "contemporary_glass",
+  "wall": {
+   "material": "glass_curtain",
+   "color": "#4a5f72",
+   "accent": "#7a3f38",
+   "coursing": "panel"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#2a2c30"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "floors": 6,
+  "floorHeight": 4.2,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 1.4,
+   "h": 3.8,
+   "spacing": 1.4,
+   "frame": "#2a2c30",
+   "glass": "reflective_blue"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "W",
+   "color": "#2a2c30"
+  },
+  "features": [
+   {
+    "type": "fins",
+    "spacing": 2.8,
+    "color": "#7a3f38"
+   },
+   {
+    "type": "cantilever",
+    "side": "W",
+    "depth": 2
+   }
+  ],
+  "notes": "Six-storey blue-reflective glass curtain wall on Dryden Road in Collegetown, its upper four floors projecting slightly and scattered with irregular vertical FINS in dark red-brown and bronze tones; a tall clear-glass 2-storey lobby at street level with the name on a thin canopy line. Street-facing side given as W is a guess from the photo \u2014 check the footprint against Dryden Rd. Cornell's record lists 'built 1900' (a placeholder); the building opened in 2017.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 3914.jpg",
+   "data/raw/facilities/3914.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "3928": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#a39378",
+   "accent": "#7a3f36",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#2e2e2e"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "cornice"
+  },
+  "floors": 5,
+  "floorHeight": 3.4,
+  "groundFloorHeight": 4.2,
+  "windows": {
+   "type": "rect_casement",
+   "w": 0.9,
+   "h": 1.8,
+   "spacing": 3.2,
+   "group": 2,
+   "sill": 0.8,
+   "frame": "#2e2e2e",
+   "glass": "clear",
+   "surround": "none"
+  },
+  "groundWindows": {
+   "type": "curtain_wall",
+   "w": 2.4,
+   "h": 3.0,
+   "spacing": 3.0
+  },
+  "entrance": {
+   "type": "storefront",
+   "side": "W",
+   "color": "#2e2e2e"
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": "W",
+    "width": 18
+   }
+  ],
+  "notes": "Collegetown mixed-use block: red-brick ground floor of shopfronts, then buff/tan brick upper floors with dark-framed windows; the centre of the street front is a 2-storey dark-mullioned GLASS box (eHub co-working space) under a projecting dark steel sunshade. Street front faces WEST (footprint lies east of the College Ave bridge line).",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 3928.jpg",
+   "data/raw/facilities/3928.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "2500B": {
+  "archetype": "utility",
+  "wall": {
+   "material": "sandstone_red",
+   "color": "#7d6a5c",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "concrete",
+   "edge": "cornice"
+  },
+  "floors": 1,
+  "floorHeight": 5.0,
+  "windows": {
+   "type": "none",
+   "w": 1,
+   "h": 1,
+   "spacing": 5
+  },
+  "notes": "Not a building: a ceremonial GATEWAY at the foot of the old Eddy Street approach. Tall square piers of brown-red rock-faced sandstone in alternating projecting and recessed courses, each capped by a moulded cornice and a stone BALL finial, linked by low curved stone wing walls and spanned by an ornate wrought-iron overthrow arch with a central medallion. Heavily ivy-covered (colour measured through ivy/shade \u2014 approximate). Needs hand-modelling.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 2500B.jpg",
+   "data/raw/facilities/2500B.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "2044": {
+  "archetype": "contemporary_glass",
+  "wall": {
+   "material": "metal_panel",
+   "color": "#8d969c",
+   "accent": "#9a5a2e",
+   "coursing": "panel"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#5f666b"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "floors": 4,
+  "floorHeight": 4.5,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 1.5,
+   "h": 4.0,
+   "spacing": 1.5,
+   "frame": "#3a3f42",
+   "glass": "dark"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "W",
+   "color": "#3a3f42",
+   "steps": 8
+  },
+  "features": [
+   {
+    "type": "cantilever",
+    "side": "W",
+    "depth": 12
+   },
+   {
+    "type": "fins",
+    "spacing": 0.8,
+    "color": "#8d969c"
+   },
+   {
+    "type": "sign",
+    "text": "GATES HALL",
+    "side": "W"
+   }
+  ],
+  "notes": "Morphosis: a glass box veiled in a skin of hundreds of angled, perforated STAINLESS-STEEL panels that ripple like scales across the upper floors (#67727b measured, grey-silver), with a canted glazed roof edge. The west end lifts into a dramatic CANTILEVER over the entry plaza with a warm copper-orange soffit (#9a5a2e), above a field of tilted white concrete wedges/bollard-fins rising from a planted mound, and 'GATES HALL' cut into a concrete wall by the steps. Dark glass lobby beneath.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 2044.jpg",
+   "data/raw/facilities/2044.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "2044A": {
+  "archetype": "contemporary_glass",
+  "wall": {
+   "material": "metal_panel",
+   "color": "#c4cad0",
+   "accent": "#2e3438",
+   "coursing": "panel"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#c4cad0"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "floors": 5,
+  "floorHeight": 4.4,
+  "groundFloorHeight": 5.0,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 1.2,
+   "h": 3.8,
+   "spacing": 2.4,
+   "frame": "#2e3438",
+   "glass": "reflective_green"
+  },
+  "groundWindows": {
+   "type": "curtain_wall",
+   "w": 2.0,
+   "h": 4.4,
+   "spacing": 2.0,
+   "glass": "dark"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "W",
+   "color": "#2e3438"
+  },
+  "features": [
+   {
+    "type": "fins",
+    "spacing": 2.4,
+    "color": "#c4cad0"
+   },
+   {
+    "type": "cantilever",
+    "side": "W",
+    "depth": 5
+   }
+  ],
+  "notes": "NEW (opened mid-2020s): the LiDAR/GIS height for this code is only 2 m because the survey predates construction \u2014 the generator must NOT trust massing here. Real building: a crisp four-storey upper box striped by full-height pale silver-white vertical piers/fins alternating with green-tinted glass slots, hovering on a dark soffit over a recessed, fully glazed, dark-framed ground floor that is wider than the box. Sits just south-east of Gates Hall beside Hoy Field's old site.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 2044A.jpg",
+   "data/raw/facilities/2044A.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "1003": {
+  "archetype": "collegiate_gothic",
+  "wall": {
+   "material": "llenroc",
+   "color": "#6d6456",
+   "coursing": "random_ashlar"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#cfc6b0"
+  },
+  "plinth": {
+   "height": 0.9
+  },
+  "roof": {
+   "material": "slate",
+   "edge": "eave"
+  },
+  "floors": 3,
+  "floorHeight": 3.9,
+  "windows": {
+   "type": "mullioned_group",
+   "w": 0.65,
+   "h": 1.8,
+   "spacing": 4.2,
+   "group": 2,
+   "sill": 0.9,
+   "frame": "#e4e0d4",
+   "glass": "clear",
+   "surround": "stone"
+  },
+  "entrance": {
+   "type": "gothic_arch",
+   "side": "W",
+   "color": "#d8d2c2",
+   "steps": 2
+  },
+  "features": [
+   {
+    "type": "bay_windows",
+    "side": "W",
+    "count": 1
+   },
+   {
+    "type": "chimneys",
+    "count": 2
+   }
+  ],
+  "notes": "Three-storey 1938 collegiate Gothic (ex-Veterinary College) in grey-brown stone with full limestone window frames. The centre of the main front is a projecting GABLED pavilion: Tudor-arched door at the base, a two-storey limestone oriel/bay of mullioned windows above it with carved panels, small attic window in the gable; tall stone chimneys on the slate ridge. Only the principal facades are stone \u2014 the rear wing is plainer (brick per Cornell). Photo is nearly silhouetted (#39332c measured, unusable); colour from sibling buildings.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 1003.jpg",
+   "data/raw/facilities/1003.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "1008": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "llenroc",
+   "color": "#7a6f5c",
+   "accent": "#b5b1aa",
+   "coursing": "coursed"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#c9c5bb"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "floors": 3,
+  "floorHeight": 3.8,
+  "windows": {
+   "type": "rect_casement",
+   "w": 0.8,
+   "h": 1.7,
+   "spacing": 3.6,
+   "group": 2,
+   "sill": 0.9,
+   "frame": "#c9c5bb",
+   "glass": "clear",
+   "surround": "stone"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "W",
+   "color": "#5a6062"
+  },
+  "notes": "1962 'stripped Gothic': flat-roofed boxes of coursed warm grey-brown Ithaca stone (#6e6453) whose windows are gathered into tall VERTICAL limestone-framed strips running through two storeys (stone spandrel between), with a limestone coping and plain limestone-panelled upper blocks behind. Joined to its neighbours by an open ground-level passage with an enclosed bridge above.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 1008.jpg",
+   "data/raw/facilities/1008.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "1008A": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "llenroc",
+   "color": "#7a6f5c",
+   "accent": "#b5b1aa",
+   "coursing": "coursed"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#c9c5bb"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "floors": 2,
+  "floorHeight": 3.8,
+  "windows": {
+   "type": "rect_casement",
+   "w": 0.8,
+   "h": 1.7,
+   "spacing": 3.6,
+   "group": 2,
+   "sill": 0.9,
+   "frame": "#c9c5bb",
+   "glass": "clear",
+   "surround": "stone"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "W",
+   "color": "#5a6062"
+  },
+  "notes": "1962 'stripped Gothic': flat-roofed boxes of coursed warm grey-brown Ithaca stone (#6e6453) whose windows are gathered into tall VERTICAL limestone-framed strips running through two storeys (stone spandrel between), with a limestone coping and plain limestone-panelled upper blocks behind. Joined to its neighbours by an open ground-level passage with an enclosed bridge above. Ives West is the low two-storey piece; its only photo is dark and partly hidden, so it shares the Ives East spec.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 1008A.jpg",
+   "data/raw/facilities/1008A.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "1007A": {
+  "archetype": "georgian",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#b2a582",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#d9d3c2"
+  },
+  "plinth": {
+   "height": 1.0,
+   "color": "#c9c2ae"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#5f6f7a",
+   "edge": "cornice"
+  },
+  "floors": 3,
+  "floorHeight": 3.9,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.1,
+   "h": 2.1,
+   "spacing": 3.6,
+   "sill": 0.9,
+   "frame": "#f0eee6",
+   "glass": "clear",
+   "surround": "lintel_sill"
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "E",
+   "color": "#2f5a4a",
+   "steps": 4
+  },
+  "features": [
+   {
+    "type": "belt_courses",
+    "every": 1
+   },
+   {
+    "type": "quoins"
+   },
+   {
+    "type": "chimneys",
+    "count": 2
+   },
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 3
+   },
+   {
+    "type": "tower",
+    "where": "center",
+    "w": 2.5,
+    "h": 25,
+    "top": "cupola"
+   }
+  ],
+  "notes": "1912 State Veterinary College group, now ILR: pale YELLOW-BUFF brick (#b2a582 measured in sun) with limestone belt courses, keystones and quoin-like brick corners, white 6-over-6 sashes, blue-grey slate roofs. The end walls rise as stepped/shaped 'Dutch' GABLES crowned by a little open arch (bellcote-like) between stub chimneys; the gable face has a tall blind round arch around the centre window and a small iron balcony. King-Shaw is the long one (19 x 65 m): its symmetrical front has a centre door (dark green) under a limestone frontispiece, three small gabled wall-dormers breaking the eaves, tall end chimneys and a white octagonal louvred CUPOLA with a small dome on the ridge.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 1007A.jpg",
+   "data/raw/facilities/1007A.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "1007E": {
+  "archetype": "georgian",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#b2a582",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#d9d3c2"
+  },
+  "plinth": {
+   "height": 1.0,
+   "color": "#c9c2ae"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#5f6f7a",
+   "edge": "cornice"
+  },
+  "floors": 2,
+  "floorHeight": 3.9,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.1,
+   "h": 2.1,
+   "spacing": 3.6,
+   "sill": 0.9,
+   "frame": "#f0eee6",
+   "glass": "clear",
+   "surround": "lintel_sill"
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "E",
+   "color": "#2f5a4a",
+   "steps": 4
+  },
+  "features": [
+   {
+    "type": "belt_courses",
+    "every": 1
+   },
+   {
+    "type": "quoins"
+   },
+   {
+    "type": "chimneys",
+    "count": 2
+   }
+  ],
+  "notes": "1912 State Veterinary College group, now ILR: pale YELLOW-BUFF brick (#b2a582 measured in sun) with limestone belt courses, keystones and quoin-like brick corners, white 6-over-6 sashes, blue-grey slate roofs. The end walls rise as stepped/shaped 'Dutch' GABLES crowned by a little open arch (bellcote-like) between stub chimneys; the gable face has a tall blind round arch around the centre window and a small iron balcony. This is one of the two small matching end pavilions (23 x 14 m) with the shaped gable facing the road.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 1007E.jpg",
+   "data/raw/facilities/1007E.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "1007R": {
+  "archetype": "georgian",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#b2a582",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#d9d3c2"
+  },
+  "plinth": {
+   "height": 1.0,
+   "color": "#c9c2ae"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#5f6f7a",
+   "edge": "cornice"
+  },
+  "floors": 3,
+  "floorHeight": 3.9,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.1,
+   "h": 2.1,
+   "spacing": 3.6,
+   "sill": 0.9,
+   "frame": "#f0eee6",
+   "glass": "clear",
+   "surround": "lintel_sill"
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "E",
+   "color": "#2f5a4a",
+   "steps": 4
+  },
+  "features": [
+   {
+    "type": "belt_courses",
+    "every": 1
+   },
+   {
+    "type": "quoins"
+   },
+   {
+    "type": "chimneys",
+    "count": 2
+   }
+  ],
+  "notes": "1912 State Veterinary College group, now ILR: pale YELLOW-BUFF brick (#b2a582 measured in sun) with limestone belt courses, keystones and quoin-like brick corners, white 6-over-6 sashes, blue-grey slate roofs. The end walls rise as stepped/shaped 'Dutch' GABLES crowned by a little open arch (bellcote-like) between stub chimneys; the gable face has a tall blind round arch around the centre window and a small iron balcony. This is one of the two small matching end pavilions (23 x 14 m) with the shaped gable facing the road.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 1007R.jpg",
+   "data/raw/facilities/1007R.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "4722": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "stucco",
+   "color": "#b5ad84",
+   "accent": "#6a3f38",
+   "coursing": "panel"
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#5a3a30"
+  },
+  "plinth": {
+   "height": 3.4,
+   "color": "#6a3f38"
+  },
+  "roof": {
+   "material": "tile_red",
+   "color": "#a8706a",
+   "edge": "eave"
+  },
+  "floors": 3,
+  "floorHeight": 3.3,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.7,
+   "spacing": 3.6,
+   "sill": 0.8,
+   "frame": "#e8e4d8",
+   "glass": "clear",
+   "surround": "lintel_sill"
+  },
+  "groundWindows": {
+   "type": "rect_casement",
+   "w": 0.7,
+   "h": 1.7,
+   "group": 3
+  },
+  "entrance": {
+   "type": "porch",
+   "side": "S",
+   "color": "#4a2e26",
+   "steps": 3
+  },
+  "features": [
+   {
+    "type": "chimneys",
+    "count": 1
+   },
+   {
+    "type": "canopy",
+    "side": "S",
+    "width": 8
+   }
+  ],
+  "notes": "Big fraternity lodge: rough YELLOW-olive stucco upper two storeys over a dark red-brown brick ground floor, under low hipped roofs of RED clay tile with very deep eaves. Two square corner pavilions flank a recessed centre with a low hipped porch and a dark timber-framed window bay above it. White multi-pane windows. Front side is a guess from the photo.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 4722.jpg",
+   "data/raw/facilities/4722.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "4719": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "marble",
+   "color": "#6b7379",
+   "coursing": "rubble"
+  },
+  "trim": {
+   "material": "sandstone",
+   "color": "#8a8f92"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#454b50",
+   "edge": "eave"
+  },
+  "floors": 3,
+  "floorHeight": 3.5,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.9,
+   "spacing": 3.8,
+   "sill": 0.8,
+   "frame": "#2e2e2e",
+   "glass": "clear",
+   "surround": "stone"
+  },
+  "groundWindows": {
+   "type": "round_arch",
+   "w": 2.4,
+   "h": 2.4,
+   "spacing": 6
+  },
+  "entrance": {
+   "type": "round_arch",
+   "side": "N",
+   "color": "#3a2a22",
+   "steps": 8
+  },
+  "features": [
+   {
+    "type": "tower",
+    "where": "N",
+    "w": 5,
+    "h": 20,
+    "top": "spire"
+   },
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 3
+   },
+   {
+    "type": "chimneys",
+    "count": 2
+   }
+  ],
+  "notes": "The 'Deke House': a Romanesque castle of rock-faced GREY MARBLE blocks (#4b535b measured in shade; cool blue-grey) with a ROUND corner tower rising to an open timber belvedere under a steep CONICAL slate roof, a deep round-arched entrance porch and a big round-arched ground-floor window, steep dark slate roofs with a recessed balcony dormer. 'tower' here is cylindrical. Front side approximate.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 4719.jpg",
+   "data/raw/facilities/4719.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "4724": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#9a9072",
+   "accent": "#7d776c",
+   "coursing": "panel"
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#6a4038"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#807c78",
+   "edge": "eave"
+  },
+  "floors": 2,
+  "floorHeight": 2.9,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.1,
+   "h": 1.2,
+   "spacing": 3.4,
+   "sill": 0.9,
+   "frame": "#eeeae0",
+   "glass": "clear",
+   "surround": "none"
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "E",
+   "color": "#4a3a30",
+   "steps": 5
+  },
+  "features": [
+   {
+    "type": "chimneys",
+    "count": 1
+   }
+  ],
+  "notes": "1957 chalet-style chapter house in a grove: long low-pitched gable roofs with very DEEP overhangs at the gable ends, khaki-tan vertical board siding, panels of local stone by the entrance and a tall stone chimney; a one-storey wing with a ribbon of windows between dark red-brown posts. Cornell's records give three different fraternity names for this address, so it is labelled by address.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 4724.jpg",
+   "data/raw/facilities/4724.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "4753": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#b8a594",
+   "accent": "#7c5a56",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#a39a8c"
+  },
+  "plinth": {
+   "height": 3.2,
+   "color": "#7c5a56"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "edge": "eave"
+  },
+  "floors": 3,
+  "floorHeight": 3.4,
+  "windows": {
+   "type": "rect_casement",
+   "w": 0.9,
+   "h": 1.2,
+   "spacing": 3.4,
+   "sill": 1.0,
+   "frame": "#2e2e2e",
+   "glass": "clear",
+   "surround": "flat_band"
+  },
+  "entrance": {
+   "type": "porch",
+   "side": "E",
+   "color": "#3a2a22",
+   "steps": 6
+  },
+  "features": [
+   {
+    "type": "colonnade",
+    "side": "E",
+    "columns": 4,
+    "order": "tuscan"
+   },
+   {
+    "type": "belt_courses",
+    "every": 1
+   }
+  ],
+  "notes": "PRAIRIE-style house, strongly horizontal: dark red-brown brick base and porch piers, pale buff brick upper storey with a row of small square windows tucked under very broad flat eaves with a green edge, stone bands between. The front is a wide two-level veranda/terrace between massive square brick piers ('colonnade' = 4 square piers). Low hipped roof \u2014 roof material not visible in the photo (left generic; verify). Porch side read from the West Ave lawn view.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 4753.jpg",
+   "data/raw/facilities/4753.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "5326": {
+  "archetype": "utility",
+  "wall": {
+   "material": "llenroc",
+   "color": "#77736c",
+   "coursing": "coursed"
+  },
+  "trim": {
+   "material": "concrete",
+   "color": "#9a978f"
+  },
+  "roof": {
+   "material": "concrete",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 3.0,
+  "windows": {
+   "type": "none",
+   "w": 1,
+   "h": 1,
+   "spacing": 5
+  },
+  "notes": "Electrical substation sunk into the lawn beside Sage Hall: from the road it is just a concrete-walled pit with steel grating and a low coursed Ithaca-stone screen wall with a stone cap \u2014 no windows, almost no visible height (LiDAR says 8.7 m, which is probably trees or the Sage atrium behind). Keep it very low and plain.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 5326.jpg",
+   "data/raw/facilities/5326.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
  }
 }

@@ -69,3 +69,7 @@ McGraw belfry view, night pass (lamps, clock faces), QA sweep vs facility photos
   diapered brick, staggered windows.
 - RISK: researchers shared one scratchpad and two reported contact sheets overwritten by another agent mid-run. A few specs in
   central_north / north could describe the WRONG building. QA pass must re-check each hero spec against /tmp/claude-0/ref/fac/<fac>.jpg.
+- central_south: DONE, 50 styles (48 photo; Ho Plaza six read full-size + aerial-verified orientations). 2044A CIS no LiDAR (5 floors).
+  Cornell Store 2088 is underground (needs terrain cut + west front). 2033 = all of Statler Hall. Gaps: round towers, rose windows,
+  gabled entrance pavilion with great window, wedge tower top (Barnes), barrel roof w/ glazed gable (Barton), two-material splits.
+- ALL SIX REGIONS MERGED → client/public/campus/styles.json + places.json via scripts/merge_styles.mjs.

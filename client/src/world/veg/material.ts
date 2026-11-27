@@ -343,7 +343,7 @@ export function makeImpostorMaterial(U: VegUniforms, nVariants: number): THREE.M
         float i0 = floor(f);
         float i1 = mod(i0 + 1.0, tw.z);
         float u = mix(uImpInset / tr.z, 1.0 - uImpInset / tr.z, position.x + 0.5);
-        float v = tr.y + position.y * tr.w;
+        float v = tr.y + mix(uImpInset * 2.0 / tr.w, 1.0 - uImpInset * 2.0 / tr.w, position.y) * tr.w;
         vUvAB = vec4(tr.x + (i0 + u) * tr.z, v, tr.x + (i1 + u) * tr.z, v);
         vImp = vec4(smoothstep(0.3, 0.7, f - i0), fade, position.x * 2.0, position.y);
         vLeaf = jC;
@@ -367,13 +367,13 @@ export function makeImpostorMaterial(U: VegUniforms, nVariants: number): THREE.M
         vec4 s = mix(texture2D(uImpAtlas, vUvAB.xy), texture2D(uImpAtlas, vUvAB.zw), vImp.x);
         float leafCov = s.b * vLeaf.a;
         float cov = max(s.a - s.b, 0.0) + leafCov;
-        float impA = cov * vImp.y;
+        float impA = clamp(clamp(max(s.a - s.b, 0.0) * 2.3 - 0.04, 0.0, 1.0) + clamp((leafCov - 0.1) * 2.0, 0.0, 1.0), 0.0, 1.0) * vImp.y;
         if (impA < 0.02) discard;
-        vec3 impCol = (vBarkC * s.g + vLeaf.rgb * (s.r * vLeaf.a)) / max(cov, 0.004);
+        vec3 impCol = (vBarkC * s.g + vLeaf.rgb * (1.45 * s.r * vLeaf.a)) / max(cov, 0.004);
         float impLeaf = leafCov / max(cov, 0.004);
         float impSn = uSnow * mix(0.3, 0.55 * smoothstep(0.2, 0.9, vImp.w), impLeaf);
         impCol = mix(impCol, vec3(0.9, 0.93, 0.97), impSn);
-        diffuseColor = vec4(impCol, min(impA * mix(1.7, 1.15, impLeaf), 1.0));`)
+        diffuseColor = vec4(impCol, impA);`)
       .replace("#include <normal_fragment_begin>", /* glsl */ `#include <normal_fragment_begin>
         {
           float nx = vImp.z * 0.8;
