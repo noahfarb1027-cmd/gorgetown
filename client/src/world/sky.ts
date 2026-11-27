@@ -126,8 +126,9 @@ export class Environment {
     const L = this.look;
     L.season = seasonFor(date);
     const sp = SunCalc.getPosition(date, ITHACA.lat, ITHACA.lon);
-    const alt = sp.altitude, az = sp.azimuth; // azimuth: 0 = south, + toward west
-    L.sunDir.set(-Math.sin(az) * Math.cos(alt), Math.sin(alt), Math.cos(az) * Math.cos(alt));
+    // suncalc v2: degrees; azimuth clockwise from north
+    const D2R = Math.PI / 180, alt = sp.altitude * D2R, az = sp.azimuth * D2R;
+    L.sunDir.set(Math.sin(az) * Math.cos(alt), Math.sin(alt), -Math.cos(az) * Math.cos(alt));
     const cloud = this.weather?.cloud ?? 0.25;
     const day = THREE.MathUtils.smoothstep(alt, -0.10, 0.16);
     L.night = 1 - THREE.MathUtils.smoothstep(alt, -0.12, 0.03);
@@ -151,8 +152,8 @@ export class Environment {
     this.sun.castShadow = day > 0.05;
     // Moon: simple high moon opposite-ish the sun so nights are readable and shaped.
     const mp = SunCalc.getMoonPosition(date, ITHACA.lat, ITHACA.lon);
-    const mAlt = Math.max(mp.altitude, 0.5), mAz = mp.azimuth;
-    this.moonDir.set(-Math.sin(mAz) * Math.cos(mAlt), Math.sin(mAlt), Math.cos(mAz) * Math.cos(mAlt));
+    const mAlt = Math.max(mp.altitude * D2R, 0.5), mAz = mp.azimuth * D2R;
+    this.moonDir.set(Math.sin(mAz) * Math.cos(mAlt), Math.sin(mAlt), -Math.cos(mAz) * Math.cos(mAlt));
     this.moon.intensity = 1.1 * L.night * (1 - cloud * 0.5);
     this.hemi.intensity = 0.42 + 0.75 * day + cloud * 0.5 * day;
     this.hemi.color.set("#5b6ea8").lerp(new THREE.Color("#cfe2ff"), day).lerp(new THREE.Color("#d9dde2"), cloud * day * 0.7);

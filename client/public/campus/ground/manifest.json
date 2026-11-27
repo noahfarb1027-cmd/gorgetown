@@ -1,0 +1,517 @@
+{
+ "tileSize": 512,
+ "px": 1024,
+ "range": 4.0,
+ "tiles": [
+  {
+   "ix": 0,
+   "iz": 0,
+   "minX": -1536.0,
+   "minZ": -2048.0,
+   "a": "ground/a_0_0.png",
+   "b": "ground/b_0_0.png"
+  },
+  {
+   "ix": 1,
+   "iz": 0,
+   "minX": -1024.0,
+   "minZ": -2048.0,
+   "a": "ground/a_1_0.png",
+   "b": "ground/b_1_0.png"
+  },
+  {
+   "ix": 2,
+   "iz": 0,
+   "minX": -512.0,
+   "minZ": -2048.0,
+   "a": "ground/a_2_0.png",
+   "b": "ground/b_2_0.png"
+  },
+  {
+   "ix": 3,
+   "iz": 0,
+   "minX": 0.0,
+   "minZ": -2048.0,
+   "a": "ground/a_3_0.png",
+   "b": "ground/b_3_0.png"
+  },
+  {
+   "ix": 4,
+   "iz": 0,
+   "minX": 512.0,
+   "minZ": -2048.0,
+   "a": "ground/a_4_0.png",
+   "b": "ground/b_4_0.png"
+  },
+  {
+   "ix": 5,
+   "iz": 0,
+   "minX": 1024.0,
+   "minZ": -2048.0,
+   "a": "ground/a_5_0.png",
+   "b": "ground/b_5_0.png"
+  },
+  {
+   "ix": 6,
+   "iz": 0,
+   "minX": 1536.0,
+   "minZ": -2048.0,
+   "a": "ground/a_6_0.png",
+   "b": "ground/b_6_0.png"
+  },
+  {
+   "ix": 7,
+   "iz": 0,
+   "minX": 2048.0,
+   "minZ": -2048.0,
+   "a": "ground/a_7_0.png",
+   "b": "ground/b_7_0.png"
+  },
+  {
+   "ix": 0,
+   "iz": 1,
+   "minX": -1536.0,
+   "minZ": -1536.0,
+   "a": "ground/a_0_1.png",
+   "b": "ground/b_0_1.png"
+  },
+  {
+   "ix": 1,
+   "iz": 1,
+   "minX": -1024.0,
+   "minZ": -1536.0,
+   "a": "ground/a_1_1.png",
+   "b": "ground/b_1_1.png"
+  },
+  {
+   "ix": 2,
+   "iz": 1,
+   "minX": -512.0,
+   "minZ": -1536.0,
+   "a": "ground/a_2_1.png",
+   "b": "ground/b_2_1.png"
+  },
+  {
+   "ix": 3,
+   "iz": 1,
+   "minX": 0.0,
+   "minZ": -1536.0,
+   "a": "ground/a_3_1.png",
+   "b": "ground/b_3_1.png"
+  },
+  {
+   "ix": 4,
+   "iz": 1,
+   "minX": 512.0,
+   "minZ": -1536.0,
+   "a": "ground/a_4_1.png",
+   "b": "ground/b_4_1.png"
+  },
+  {
+   "ix": 5,
+   "iz": 1,
+   "minX": 1024.0,
+   "minZ": -1536.0,
+   "a": "ground/a_5_1.png",
+   "b": "ground/b_5_1.png"
+  },
+  {
+   "ix": 6,
+   "iz": 1,
+   "minX": 1536.0,
+   "minZ": -1536.0,
+   "a": "ground/a_6_1.png",
+   "b": "ground/b_6_1.png"
+  },
+  {
+   "ix": 7,
+   "iz": 1,
+   "minX": 2048.0,
+   "minZ": -1536.0,
+   "a": "ground/a_7_1.png",
+   "b": "ground/b_7_1.png"
+  },
+  {
+   "ix": 0,
+   "iz": 2,
+   "minX": -1536.0,
+   "minZ": -1024.0,
+   "a": "ground/a_0_2.png",
+   "b": "ground/b_0_2.png"
+  },
+  {
+   "ix": 1,
+   "iz": 2,
+   "minX": -1024.0,
+   "minZ": -1024.0,
+   "a": "ground/a_1_2.png",
+   "b": "ground/b_1_2.png"
+  },
+  {
+   "ix": 2,
+   "iz": 2,
+   "minX": -512.0,
+   "minZ": -1024.0,
+   "a": "ground/a_2_2.png",
+   "b": "ground/b_2_2.png"
+  },
+  {
+   "ix": 3,
+   "iz": 2,
+   "minX": 0.0,
+   "minZ": -1024.0,
+   "a": "ground/a_3_2.png",
+   "b": "ground/b_3_2.png"
+  },
+  {
+   "ix": 4,
+   "iz": 2,
+   "minX": 512.0,
+   "minZ": -1024.0,
+   "a": "ground/a_4_2.png",
+   "b": "ground/b_4_2.png"
+  },
+  {
+   "ix": 5,
+   "iz": 2,
+   "minX": 1024.0,
+   "minZ": -1024.0,
+   "a": "ground/a_5_2.png",
+   "b": "ground/b_5_2.png"
+  },
+  {
+   "ix": 6,
+   "iz": 2,
+   "minX": 1536.0,
+   "minZ": -1024.0,
+   "a": "ground/a_6_2.png",
+   "b": "ground/b_6_2.png"
+  },
+  {
+   "ix": 7,
+   "iz": 2,
+   "minX": 2048.0,
+   "minZ": -1024.0,
+   "a": "ground/a_7_2.png",
+   "b": "ground/b_7_2.png"
+  },
+  {
+   "ix": 0,
+   "iz": 3,
+   "minX": -1536.0,
+   "minZ": -512.0,
+   "a": "ground/a_0_3.png",
+   "b": "ground/b_0_3.png"
+  },
+  {
+   "ix": 1,
+   "iz": 3,
+   "minX": -1024.0,
+   "minZ": -512.0,
+   "a": "ground/a_1_3.png",
+   "b": "ground/b_1_3.png"
+  },
+  {
+   "ix": 2,
+   "iz": 3,
+   "minX": -512.0,
+   "minZ": -512.0,
+   "a": "ground/a_2_3.png",
+   "b": "ground/b_2_3.png"
+  },
+  {
+   "ix": 3,
+   "iz": 3,
+   "minX": 0.0,
+   "minZ": -512.0,
+   "a": "ground/a_3_3.png",
+   "b": "ground/b_3_3.png"
+  },
+  {
+   "ix": 4,
+   "iz": 3,
+   "minX": 512.0,
+   "minZ": -512.0,
+   "a": "ground/a_4_3.png",
+   "b": "ground/b_4_3.png"
+  },
+  {
+   "ix": 5,
+   "iz": 3,
+   "minX": 1024.0,
+   "minZ": -512.0,
+   "a": "ground/a_5_3.png",
+   "b": "ground/b_5_3.png"
+  },
+  {
+   "ix": 6,
+   "iz": 3,
+   "minX": 1536.0,
+   "minZ": -512.0,
+   "a": "ground/a_6_3.png",
+   "b": "ground/b_6_3.png"
+  },
+  {
+   "ix": 7,
+   "iz": 3,
+   "minX": 2048.0,
+   "minZ": -512.0,
+   "a": "ground/a_7_3.png",
+   "b": "ground/b_7_3.png"
+  },
+  {
+   "ix": 0,
+   "iz": 4,
+   "minX": -1536.0,
+   "minZ": 0.0,
+   "a": "ground/a_0_4.png",
+   "b": "ground/b_0_4.png"
+  },
+  {
+   "ix": 1,
+   "iz": 4,
+   "minX": -1024.0,
+   "minZ": 0.0,
+   "a": "ground/a_1_4.png",
+   "b": "ground/b_1_4.png"
+  },
+  {
+   "ix": 2,
+   "iz": 4,
+   "minX": -512.0,
+   "minZ": 0.0,
+   "a": "ground/a_2_4.png",
+   "b": "ground/b_2_4.png"
+  },
+  {
+   "ix": 3,
+   "iz": 4,
+   "minX": 0.0,
+   "minZ": 0.0,
+   "a": "ground/a_3_4.png",
+   "b": "ground/b_3_4.png"
+  },
+  {
+   "ix": 4,
+   "iz": 4,
+   "minX": 512.0,
+   "minZ": 0.0,
+   "a": "ground/a_4_4.png",
+   "b": "ground/b_4_4.png"
+  },
+  {
+   "ix": 5,
+   "iz": 4,
+   "minX": 1024.0,
+   "minZ": 0.0,
+   "a": "ground/a_5_4.png",
+   "b": "ground/b_5_4.png"
+  },
+  {
+   "ix": 6,
+   "iz": 4,
+   "minX": 1536.0,
+   "minZ": 0.0,
+   "a": "ground/a_6_4.png",
+   "b": "ground/b_6_4.png"
+  },
+  {
+   "ix": 7,
+   "iz": 4,
+   "minX": 2048.0,
+   "minZ": 0.0,
+   "a": "ground/a_7_4.png",
+   "b": "ground/b_7_4.png"
+  },
+  {
+   "ix": 0,
+   "iz": 5,
+   "minX": -1536.0,
+   "minZ": 512.0,
+   "a": "ground/a_0_5.png",
+   "b": "ground/b_0_5.png"
+  },
+  {
+   "ix": 1,
+   "iz": 5,
+   "minX": -1024.0,
+   "minZ": 512.0,
+   "a": "ground/a_1_5.png",
+   "b": "ground/b_1_5.png"
+  },
+  {
+   "ix": 2,
+   "iz": 5,
+   "minX": -512.0,
+   "minZ": 512.0,
+   "a": "ground/a_2_5.png",
+   "b": "ground/b_2_5.png"
+  },
+  {
+   "ix": 3,
+   "iz": 5,
+   "minX": 0.0,
+   "minZ": 512.0,
+   "a": "ground/a_3_5.png",
+   "b": "ground/b_3_5.png"
+  },
+  {
+   "ix": 4,
+   "iz": 5,
+   "minX": 512.0,
+   "minZ": 512.0,
+   "a": "ground/a_4_5.png",
+   "b": "ground/b_4_5.png"
+  },
+  {
+   "ix": 5,
+   "iz": 5,
+   "minX": 1024.0,
+   "minZ": 512.0,
+   "a": "ground/a_5_5.png",
+   "b": "ground/b_5_5.png"
+  },
+  {
+   "ix": 6,
+   "iz": 5,
+   "minX": 1536.0,
+   "minZ": 512.0,
+   "a": "ground/a_6_5.png",
+   "b": "ground/b_6_5.png"
+  },
+  {
+   "ix": 7,
+   "iz": 5,
+   "minX": 2048.0,
+   "minZ": 512.0,
+   "a": "ground/a_7_5.png",
+   "b": "ground/b_7_5.png"
+  },
+  {
+   "ix": 0,
+   "iz": 6,
+   "minX": -1536.0,
+   "minZ": 1024.0,
+   "a": "ground/a_0_6.png",
+   "b": "ground/b_0_6.png"
+  },
+  {
+   "ix": 1,
+   "iz": 6,
+   "minX": -1024.0,
+   "minZ": 1024.0,
+   "a": "ground/a_1_6.png",
+   "b": "ground/b_1_6.png"
+  },
+  {
+   "ix": 2,
+   "iz": 6,
+   "minX": -512.0,
+   "minZ": 1024.0,
+   "a": "ground/a_2_6.png",
+   "b": "ground/b_2_6.png"
+  },
+  {
+   "ix": 3,
+   "iz": 6,
+   "minX": 0.0,
+   "minZ": 1024.0,
+   "a": "ground/a_3_6.png",
+   "b": "ground/b_3_6.png"
+  },
+  {
+   "ix": 4,
+   "iz": 6,
+   "minX": 512.0,
+   "minZ": 1024.0,
+   "a": "ground/a_4_6.png",
+   "b": "ground/b_4_6.png"
+  },
+  {
+   "ix": 5,
+   "iz": 6,
+   "minX": 1024.0,
+   "minZ": 1024.0,
+   "a": "ground/a_5_6.png",
+   "b": "ground/b_5_6.png"
+  },
+  {
+   "ix": 6,
+   "iz": 6,
+   "minX": 1536.0,
+   "minZ": 1024.0,
+   "a": "ground/a_6_6.png",
+   "b": "ground/b_6_6.png"
+  },
+  {
+   "ix": 7,
+   "iz": 6,
+   "minX": 2048.0,
+   "minZ": 1024.0,
+   "a": "ground/a_7_6.png",
+   "b": "ground/b_7_6.png"
+  }
+ ],
+ "classes": {
+  "a.R": "asphalt",
+  "a.G": "concrete",
+  "a.B": "special",
+  "b.R": "athletic",
+  "b.G": "lines",
+  "b.B": "unpaved"
+ },
+ "encoding": "v = clamp(0.5 + d/(2*range), 0, 1)*255, d = signed distance in metres (+ inside); RGB 8-bit, pixel (0,0) = NW corner",
+ "grid": {
+  "originX": -1536.0,
+  "originZ": -2048.0,
+  "nx": 8,
+  "nz": 7
+ },
+ "notes": {
+  "exclusive": "asphalt / concrete / special / athletic / unpaved never overlap; neighbouring classes share their boundary",
+  "asphaltWalks": "footpaths whose surveyed material is asphalt are in the 'asphalt' channel",
+  "lines": "painted lines are encoded 0.6 m wide (a 0.5 m grid cannot hold a 0.1 m stripe); true centre-lines are in ground/lines.json. Crosswalks are continental bars (0.75 m bars every 1.5 m) placed on surveyed/striped crossings only.",
+  "bridges": "surfaces on bridge decks are painted like any other road; mask them under the deck if the terrain shows through"
+ },
+ "extras": {
+  "stairs": "ground/stairs.json",
+  "roads": "ground/roads.json",
+  "lines": "ground/lines.json",
+  "previewFull": "ground/preview_full.png",
+  "previewArtsQuad": "ground/preview_artsquad.png"
+ },
+ "coveragePct": {
+  "asphalt": 13.45,
+  "concrete": 2.716,
+  "special": 0.195,
+  "athletic": 0.249,
+  "unpaved": 0.363,
+  "lines": 0.114,
+  "grass_or_other": 83.027
+ },
+ "sourceCounts": {
+  "cu_pavement": 12,
+  "cu_parking_lots": 274,
+  "cu_pavement_maint": 464,
+  "cu_sidewalks": 309,
+  "cu_flatwork": 23,
+  "cu_stairs": 779,
+  "walk_inventory_lines": 5703,
+  "walk_inventory_uncovered_added": 335,
+  "osm_road_parts_added": 481,
+  "osm_foot_parts_added": 1104,
+  "osm_steps_added": 19,
+  "osm_parking_added": 102,
+  "osm_plazas_added": 10,
+  "osm_athletic": 41,
+  "osm_athletic_on_cu_pavement": 0,
+  "osm_sand": 118,
+  "cu_unpaved_stalls": 884,
+  "athletic_lines": 495,
+  "crosswalks_cornell": 215,
+  "crosswalks_osm": 129
+ },
+ "osmSource": "overture",
+ "attribution": "Cornell Facilities GIS; \u00a9 OpenStreetMap contributors (ODbL), via Overture Maps Foundation; NYS GPO LiDAR 2020",
+ "generated": "2026-11-27"
+}

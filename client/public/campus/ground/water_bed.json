@@ -1,0 +1,1 @@
+{"cols": 900, "rows": 872, "cellSize": 4, "minX": -1447.294, "minZ": -2023.158, "note": "Float32 LE, same layout as terrain.bin; NaN = leave terrain alone, else suggested terrain y (min with terrain) so water surfaces are not buried"}
