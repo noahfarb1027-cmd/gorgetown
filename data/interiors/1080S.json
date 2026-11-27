@@ -2,28 +2,130 @@
   "fac": "1080S",
   "name": "Kennedy Hall",
   "sources": [
-    {"url": "https://www.gwathmey-siegel.com/pdf/198401.pdf", "what": "Gwathmey Siegel project sheet: central circulation is a two-storey galleria with balcony mezzanine; 600-seat lecture auditorium; 400-seat dining hall"},
-    {"url": "https://foodservicedirector.com/food-beverage-trends/the-world-on-a-plate", "what": "Trillium food court listed with 535 seats"},
-    {"url": "https://tdx.cornell.edu/TDClient/53/Portal/KB/Article/6595/Call-Auditorium", "what": "Call Auditorium = Kennedy 116; no food/drink inside; catering outside main doors"},
-    {"url": "https://www.campusreel.org/colleges/cornell-university/videos/kennedy-hall", "what": "Student video: Trillium connects to Kennedy Hall; upstairs level quieter and leads through to Kennedy"}
+    {
+      "url": "https://www.gwathmey-siegel.com/pdf/198401.pdf",
+      "what": "Gwathmey Siegel project sheet: central circulation is a two-storey galleria with balcony mezzanine; 600-seat lecture auditorium; 400-seat dining hall"
+    },
+    {
+      "url": "https://foodservicedirector.com/food-beverage-trends/the-world-on-a-plate",
+      "what": "Trillium food court listed with 535 seats"
+    },
+    {
+      "url": "https://tdx.cornell.edu/TDClient/53/Portal/KB/Article/6595/Call-Auditorium",
+      "what": "Call Auditorium = Kennedy 116; no food/drink inside; catering outside main doors"
+    },
+    {
+      "url": "https://www.campusreel.org/colleges/cornell-university/videos/kennedy-hall",
+      "what": "Student video: Trillium connects to Kennedy Hall; upstairs level quieter and leads through to Kennedy"
+    }
   ],
   "entry": {
     "description": "Entrance into a long two-storey galleria with a balcony mezzanine running along it, connecting Call Alumni Auditorium and the Trillium food court.",
     "type": "arcade",
-    "floor": "not documented", "walls": "white (Gwathmey Siegel style; not documented)",
-    "ceiling": "two-storey galleria (~8 m estimate)", "lighting": "not documented",
-    "signature_features": ["balcony mezzanine overlooking the galleria"]
+    "floor": "not documented",
+    "walls": "white (Gwathmey Siegel style; not documented)",
+    "ceiling": "two-storey galleria (~8 m estimate)",
+    "lighting": "photo-observed: downlights light, warm, daylight share ~0.2, brightness ~0.6",
+    "signature_features": [
+      "balcony mezzanine overlooking the galleria"
+    ]
   },
   "rooms": [
-    {"name": "Call Alumni Auditorium (Kennedy 116)", "kind": "auditorium", "size_m": [28, 26, 9],
-     "floor": "raked", "walls": "not documented", "ceiling": "not documented",
-     "furniture": ["~600 fixed seats (original design)"], "signature_features": [], "colors": [], "capacity": 600, "notes": "Capacity from 1990 design sheet. Size estimate."},
-    {"name": "Trillium (food court)", "kind": "dining", "size_m": [35, 20, 6],
-     "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
-     "furniture": ["food-court serving stations", "~400-535 seats on two levels"], "signature_features": ["upper level connects into Kennedy Hall"], "colors": [], "capacity": 535, "notes": "Size estimate."}
+    {
+      "name": "Call Alumni Auditorium (Kennedy 116)",
+      "kind": "auditorium",
+      "size_m": [
+        28,
+        26,
+        9
+      ],
+      "floor": "raked",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "~600 fixed seats (original design)"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "capacity": 600,
+      "notes": "Capacity from 1990 design sheet. Size estimate.",
+      "mood": {
+        "brightness": 0.6,
+        "daylight": 0,
+        "colorTemp": "warm",
+        "kelvin": 3200,
+        "contrast": "medium",
+        "palette": [
+          "#a8693a",
+          "#f0ece4",
+          "#b5232b",
+          "#5a3a26"
+        ],
+        "feel": "grand",
+        "ceilingLight": "downlights",
+        "windowWall": 0,
+        "notes": "Warm wood-panelled stage wall, stepped white ceiling coves with concealed light, raked red seats.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=Cornell+Kennedy+Hall+Call+Alumni+Auditorium",
+            "what": "Image-search grid viewed: 'Cornell University - Gwathmey Siegel Kaufman Architects'"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Trillium (food court)",
+      "kind": "dining",
+      "size_m": [
+        35,
+        20,
+        6
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "food-court serving stations",
+        "~400-535 seats on two levels"
+      ],
+      "signature_features": [
+        "upper level connects into Kennedy Hall"
+      ],
+      "colors": [],
+      "capacity": 535,
+      "notes": "Size estimate."
+    }
   ],
-  "palette": [],
+  "palette": [
+    "#a8693a",
+    "#f0ece4",
+    "#b5232b",
+    "#c9b89a"
+  ],
   "era_style": "1990 late-modern (Gwathmey Siegel & Associates)",
   "confidence": "medium",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.6,
+    "daylight": 0.2,
+    "colorTemp": "warm",
+    "kelvin": 3200,
+    "contrast": "medium",
+    "palette": [
+      "#a8693a",
+      "#f0ece4",
+      "#b5232b",
+      "#c9b89a"
+    ],
+    "feel": "grand",
+    "ceilingLight": "downlights",
+    "windowWall": 0.2,
+    "notes": "Only the auditorium was seen (Gwathmey Siegel photo): wood-panelled stage, white stepped ceiling coves, red seats. Exterior is tan brick/limestone modernist.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Cornell+Kennedy+Hall+Call+Alumni+Auditorium",
+        "what": "Image-search grid viewed"
+      }
+    ]
+  },
+  "photo_seen": true
 }

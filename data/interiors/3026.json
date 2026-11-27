@@ -21,7 +21,7 @@
     "floor": "not documented",
     "walls": "not documented",
     "ceiling": "not documented",
-    "lighting": "not documented",
+    "lighting": "photo-observed: mixed light, neutral, daylight share ~0.65, brightness ~0.8",
     "signature_features": []
   },
   "rooms": [
@@ -45,7 +45,32 @@
       "notes": "Colours are representative of 'bright colours'; exact hues not documented.",
       "floor": "not documented",
       "ceiling": "not documented",
-      "signature_features": []
+      "signature_features": [
+        "blue and orange lounge chairs",
+        "red/yellow accent walls"
+      ],
+      "mood": {
+        "brightness": 0.8,
+        "daylight": 0.65,
+        "colorTemp": "neutral",
+        "contrast": "medium",
+        "palette": [
+          "#6c7684",
+          "#2f5fa8",
+          "#e08a2a",
+          "#c8312b"
+        ],
+        "feel": "cheerful",
+        "ceilingLight": "mixed",
+        "windowWall": 0.6,
+        "notes": "Blue/orange chairs, coloured accent walls, big windows.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=Cornell+Mary+Donlon+Hall+lounge",
+            "what": "image-search grid viewed"
+          }
+        ]
+      }
     },
     {
       "name": "Donlon library (first floor)",
@@ -67,7 +92,27 @@
         "air-conditioned"
       ],
       "colors": [],
-      "notes": "Size estimate."
+      "notes": "Size estimate.",
+      "mood": {
+        "brightness": 0.65,
+        "daylight": 0.4,
+        "colorTemp": "warm",
+        "contrast": "medium",
+        "palette": [
+          "#c49a5e",
+          "#6c7684"
+        ],
+        "feel": "cosy",
+        "ceilingLight": "troffers",
+        "windowWall": 0.3,
+        "notes": "Honey-wood shelving and tables, patterned carpet.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=Cornell+Mary+Donlon+Hall+lounge",
+            "what": "image-search grid viewed"
+          }
+        ]
+      }
     },
     {
       "name": "Floor TV/study lounge",
@@ -110,8 +155,40 @@
       "notes": "Size estimate."
     }
   ],
-  "palette": [],
+  "palette": [
+    "#6c7684",
+    "#2f5fa8",
+    "#e08a2a",
+    "#c49a5e",
+    "#c8312b",
+    "#f0eee8"
+  ],
   "era_style": "1961 modernist residence hall",
   "confidence": "medium",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.8,
+    "daylight": 0.65,
+    "colorTemp": "neutral",
+    "kelvin": 4000,
+    "contrast": "medium",
+    "palette": [
+      "#6c7684",
+      "#2f5fa8",
+      "#e08a2a",
+      "#c49a5e",
+      "#c8312b",
+      "#f0eee8"
+    ],
+    "feel": "cheerful",
+    "ceilingLight": "mixed",
+    "windowWall": 0.6,
+    "notes": "Renovated lounges: big windows, grey-blue patterned carpet tiles, blue and orange upholstered lounge chairs and pods, honey-wood built-ins and study tables, red, yellow and light-blue accent walls, linear ceiling lights; dorm rooms with white walls, wood furniture, dark carpet.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Cornell+Mary+Donlon+Hall+lounge",
+        "what": "Image-search grid viewed: Student & Campus Life 'Mary Donlon Hall' (multiple lounge, library and room photos)"
+      }
+    ]
+  },
+  "photo_seen": true
 }

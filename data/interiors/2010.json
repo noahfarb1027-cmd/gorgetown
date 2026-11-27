@@ -2,12 +2,35 @@
   "fac": "2010",
   "name": "Uris Library",
   "sources": [
-    {"url": "https://en.wikipedia.org/wiki/Uris_Library", "what": "A.D. White Library: cross-shaped room, three levels of stacks, iron-scrollwork balconies and crosswalks, corner spiral stairs; bare wood floor later carpeted deep green, then ruby red (1980s); Dean Room (former General Reading Room) with presidents' portraits; photo 'A.D. White Reading Room c.2010'"},
-    {"url": "https://exhibits.library.cornell.edu/a-d-white-library-tour/feature/architecture", "what": "Library exhibit: cruciform room, two upper levels + crosswalks, balconies and jutting corbels covered in wrought-iron scrollwork forming an open framework; spiral staircases in corners; carpet history"},
-    {"url": "https://exhibits.library.cornell.edu/a-d-white-library-tour/feature/objects", "what": "Objects: Russian bell (Moscow-cast, rung at closing until 1961-62), carved Italian folding map cabinet, two cases of plaster gem-impression casts (moved to Dean Room 2016)"},
-    {"url": "https://exhibits.library.cornell.edu/a-d-white-library-tour/feature/andrew-dickson-white", "what": "A.D. White portrait bust now in the Dean Room; Mary Outwater White bust; painted portrait of White"},
-    {"url": "https://olinuris.library.cornell.edu/use/spaces", "what": "Named spaces: A.D. White Reading Room, 'Cocktail Lounge' 24/7 group study with panoramic views of Libe Slope, Fiske Classroom, Interview Room 108"},
-    {"url": "https://www.cornellsun.com/article/2018/02/students-react-to-new-furniture-at-uris-library-cocktail-lounge-what-are-we-jail", "what": "Cocktail Lounge refurnished in 2018 with new modern furniture"}
+    {
+      "url": "https://en.wikipedia.org/wiki/Uris_Library",
+      "what": "A.D. White Library: cross-shaped room, three levels of stacks, iron-scrollwork balconies and crosswalks, corner spiral stairs; bare wood floor later carpeted deep green, then ruby red (1980s); Dean Room (former General Reading Room) with presidents' portraits; photo 'A.D. White Reading Room c.2010'"
+    },
+    {
+      "url": "https://exhibits.library.cornell.edu/a-d-white-library-tour/feature/architecture",
+      "what": "Library exhibit: cruciform room, two upper levels + crosswalks, balconies and jutting corbels covered in wrought-iron scrollwork forming an open framework; spiral staircases in corners; carpet history"
+    },
+    {
+      "url": "https://exhibits.library.cornell.edu/a-d-white-library-tour/feature/objects",
+      "what": "Objects: Russian bell (Moscow-cast, rung at closing until 1961-62), carved Italian folding map cabinet, two cases of plaster gem-impression casts (moved to Dean Room 2016)"
+    },
+    {
+      "url": "https://exhibits.library.cornell.edu/a-d-white-library-tour/feature/andrew-dickson-white",
+      "what": "A.D. White portrait bust now in the Dean Room; Mary Outwater White bust; painted portrait of White"
+    },
+    {
+      "url": "https://olinuris.library.cornell.edu/use/spaces",
+      "what": "Named spaces: A.D. White Reading Room, 'Cocktail Lounge' 24/7 group study with panoramic views of Libe Slope, Fiske Classroom, Interview Room 108"
+    },
+    {
+      "url": "https://www.cornellsun.com/article/2018/02/students-react-to-new-furniture-at-uris-library-cocktail-lounge-what-are-we-jail",
+      "what": "Cocktail Lounge refurnished in 2018 with new modern furniture"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:ADWhiteReadingRoom,_CornellUniversity.jpg",
+      "what": "Photo (eflon, 2008): A.D. White Reading Room interior",
+      "license": "CC BY 2.0"
+    }
   ],
   "entry": {
     "description": "Main entrance beneath the McGraw Tower end of the 1891 W. H. Miller building leads into the historic library; the A.D. White Library opens off it as 'a library within a library'. The Dean Room (main reading room) is nearby with portraits and busts.",
@@ -15,66 +38,203 @@
     "floor": "not documented in sources (wood floors documented for A.D. White room)",
     "walls": "not documented in sources",
     "ceiling": "not documented in sources",
-    "lighting": "not documented in sources",
-    "signature_features": ["passage from entrance directly to the cruciform A.D. White Library"]
+    "lighting": "photo-observed: mixed light, warm, daylight share ~0.25, brightness ~0.35",
+    "signature_features": [
+      "passage from entrance directly to the cruciform A.D. White Library"
+    ]
   },
   "rooms": [
     {
       "name": "A.D. White Library (President White Library of History and Political Science)",
       "kind": "stacks",
-      "size_m": [20, 20, 12],
+      "size_m": [
+        20,
+        20,
+        12
+      ],
       "floor": "wood floor covered with ruby red carpet (deep green before the 1980s)",
       "walls": "walls are bookstacks: three tiers of shelving on every arm of the cross",
       "ceiling": "high ceiling above the third stack tier (approx. 12 m, estimate)",
-      "furniture": ["reading tables on the main floor (generic; not described in sources)", "carved Italian folding map cabinet (attrib. Luigi Frullini)", "Russian bell on display"],
+      "furniture": [
+        "reading tables on the main floor (generic; not described in sources)",
+        "carved Italian folding map cabinet (attrib. Luigi Frullini)",
+        "Russian bell on display"
+      ],
       "signature_features": [
         "cross-shaped (cruciform) plan",
         "three tiers of book stacks",
         "two upper gallery levels with balconies and crosswalks spanning the room",
         "balconies, crosswalks and jutting corbels covered in wrought-iron scrollwork forming an open framework",
         "spiral staircases in each corner",
-        "Russian bell cast in Moscow (Slavonic, Latin and English lettering)"
+        "Russian bell cast in Moscow (Slavonic, Latin and English lettering)",
+        "black-shaded brass table lamps on long tables"
       ],
-      "colors": ["#9b1b30", "#2b2622", "#7a4e2d", "#c9a66b"],
-      "notes": "Size is an estimate (no dimension in sources). Holds A.D. White's ~30,000-volume personal collection. Iron = near-black; carpet ruby red; book spines warm browns."
+      "colors": [
+        "#9b1b30",
+        "#2b2622",
+        "#7a4e2d",
+        "#c9a66b"
+      ],
+      "notes": "Size is an estimate (no dimension in sources). Holds A.D. White's ~30,000-volume personal collection. Iron = near-black; carpet ruby red; book spines warm browns.",
+      "mood": {
+        "brightness": 0.3,
+        "daylight": 0.2,
+        "colorTemp": "warm",
+        "kelvin": 2700,
+        "contrast": "high",
+        "palette": [
+          "#7a1f24",
+          "#2b2622",
+          "#3a2a1e",
+          "#b08a4a"
+        ],
+        "feel": "grand",
+        "ceilingLight": "mixed",
+        "windowWall": 0.15,
+        "notes": "Six tiers of black cast-iron stacks with gilt scroll railings; red carpet; brass desk lamps with black shades; some globe pendants; light falls off into the stacks.",
+        "sources": [
+          {
+            "url": "https://commons.wikimedia.org/wiki/File:ADWhiteReadingRoom,_CornellUniversity.jpg",
+            "what": "photo viewed",
+            "license": "CC BY 2.0"
+          }
+        ]
+      }
     },
     {
       "name": "Arthur H. Dean Room (former General Reading Room)",
       "kind": "reading room",
-      "size_m": [25, 12, 7],
+      "size_m": [
+        25,
+        12,
+        7
+      ],
       "floor": "not documented",
       "walls": "hung with portraits of Ezra Cornell, Andrew Dickson White and past Cornell presidents",
       "ceiling": "not documented",
-      "furniture": ["reading tables (generic)", "A.D. White portrait bust", "two display cases of plaster casts of ancient Greek/Roman gem impressions (Eichler)"],
-      "signature_features": ["row of presidential portraits", "marble/plaster portrait busts", "gem-cast cases"],
-      "colors": ["#6b4a2e", "#d8c9a8"],
+      "furniture": [
+        "reading tables (generic)",
+        "A.D. White portrait bust",
+        "two display cases of plaster casts of ancient Greek/Roman gem impressions (Eichler)"
+      ],
+      "signature_features": [
+        "row of presidential portraits",
+        "marble/plaster portrait busts",
+        "gem-cast cases"
+      ],
+      "colors": [
+        "#6b4a2e",
+        "#d8c9a8"
+      ],
       "notes": "Size estimate."
     },
     {
       "name": "Cocktail Lounge",
       "kind": "lounge",
-      "size_m": [30, 10, 3.5],
+      "size_m": [
+        30,
+        10,
+        3.5
+      ],
       "floor": "not documented",
       "walls": "glazed wall with panoramic views over Libe Slope (west)",
       "ceiling": "not documented",
-      "furniture": ["modern lounge and study furniture installed 2018"],
-      "signature_features": ["panoramic windows over Libe Slope toward Cayuga Lake", "24/7 reservable group study space"],
-      "colors": ["#87a96b", "#d9d9d9"],
-      "notes": "In the 1962 Uris renovation/addition (below the old library, facing the slope). Size estimate."
+      "furniture": [
+        "modern lounge and study furniture installed 2018"
+      ],
+      "signature_features": [
+        "panoramic windows over Libe Slope toward Cayuga Lake",
+        "24/7 reservable group study space",
+        "curved white ceiling coves with globe pendants",
+        "panoramic windows toward the lake",
+        "red-orange feature wall"
+      ],
+      "colors": [
+        "#87a96b",
+        "#d9d9d9"
+      ],
+      "notes": "In the 1962 Uris renovation/addition (below the old library, facing the slope). Size estimate.",
+      "mood": {
+        "brightness": 0.85,
+        "daylight": 0.75,
+        "colorTemp": "neutral",
+        "kelvin": 4000,
+        "contrast": "medium",
+        "palette": [
+          "#f2f2ef",
+          "#6c7a8c",
+          "#d8452a",
+          "#e8e2d6",
+          "#8a8f96"
+        ],
+        "feel": "serene",
+        "ceilingLight": "pendants",
+        "windowWall": 0.8,
+        "notes": "Curved white ceiling coves with cove lighting and white globe pendants; continuous panoramic windows over the slope and lake; grey-blue patterned carpet; white/grey upholstered pods; one red-orange feature wall.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=%22Uris+Library%22+Cornell+cocktail+lounge+reading+room",
+            "what": "image-search grid viewed (Cornell online exhibitions and Chronicle photos of the renovated lounge)"
+          }
+        ]
+      }
     },
     {
       "name": "Fiske Classroom",
       "kind": "lecture hall",
-      "size_m": [10, 8, 3.5],
-      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
-      "furniture": ["teaching classroom seating"],
+      "size_m": [
+        10,
+        8,
+        3.5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "teaching classroom seating"
+      ],
       "signature_features": [],
       "colors": [],
       "notes": "Named teaching room; no visual description found."
     }
   ],
-  "palette": ["#9b1b30", "#2b2622", "#7a4e2d", "#c9a66b", "#87a96b"],
+  "palette": [
+    "#9b1b30",
+    "#2b2622",
+    "#7a4e2d",
+    "#c9a66b",
+    "#87a96b"
+  ],
   "era_style": "1891 Richardsonian Romanesque library (W. H. Miller) with 1962 modern addition",
   "confidence": "high",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.35,
+    "daylight": 0.25,
+    "colorTemp": "warm",
+    "kelvin": 2700,
+    "contrast": "high",
+    "palette": [
+      "#7a1f24",
+      "#3a2a1e",
+      "#2b2622",
+      "#b08a4a",
+      "#e9dcc0"
+    ],
+    "feel": "grand",
+    "ceilingLight": "mixed",
+    "windowWall": 0.2,
+    "notes": "Entry mood follows the A.D. White stack room: dark cast-iron tiers with gilt scroll railings, ruby-red carpet, brass table lamps with black shades pooling warm light on long reading tables; only a few arched windows. The 1980s Cocktail Lounge addition is the opposite (see room).",
+    "sources": [
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:ADWhiteReadingRoom,_CornellUniversity.jpg",
+        "what": "Photo viewed (Commons file page screenshot): A.D. White room, iron filigree tiers, red carpet, black-shaded brass lamps, arched window",
+        "license": "CC BY 2.0"
+      },
+      {
+        "url": "https://www.bing.com/images/search?q=%22Uris+Library%22+Cornell+cocktail+lounge+reading+room",
+        "what": "Image-search grid viewed: photos from Cornell online exhibitions ('Uris Library Cocktail Lounge'), Cornell Chronicle ('Cocktail Lounge Reopens with a New Entrance'), library 'Find a Space'"
+      }
+    ]
+  },
+  "photo_seen": true
 }

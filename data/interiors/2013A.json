@@ -2,13 +2,34 @@
   "fac": "2013A",
   "name": "Klarman Hall",
   "sources": [
-    {"url": "https://ithacavoice.org/2016/01/get-an-inside-look-at-cornells-newly-finished-klarman-hall/", "what": "7,700 sq ft glass-enclosed atrium flanked by two three-story office towers connecting to Goldwin Smith corridors on each floor; 330-seat auditorium; radiant heat floor; Temple of Zeus café opens onto atrium lower level"},
-    {"url": "https://news.cornell.edu/stories/2015/06/building-humanities-inside-look-klarman-hall", "what": "Six green roofs; insulated argon-filled translucent glass used for the atrium"},
-    {"url": "https://sustainable.cornell.edu/buildings-energy/green-buildings/klarman-hall", "what": "Former exterior wall of Goldwin Smith Hall is now encased inside the atrium"},
-    {"url": "https://www.cornellsun.com/article/2016/01/7-photos-of-klarman-hall", "what": "Atrium used for receptions, performances, informal study; large TV screen facing the Goldwin Smith wall"},
-    {"url": "https://ithacating.com/2016/01/11/klarman-hall-interior-photos/", "what": "Interior photos; atrium-facing walls were meant to match Goldwin Smith's stone colour but visibly do not"},
-    {"url": "https://www.ithacajournal.com/picture-gallery/news/2016/01/30/gallery-klarman-hall-opens-at-cornell-university/79566608/", "what": "Atrium built by excavating the embankment behind the round section of Goldwin Smith"},
-    {"url": "https://arthistory.cornell.edu/news/miniature-casts-temple-zeus-take-their-place-namesake-cafe", "what": "Temple of Zeus café: two rows of miniature plaster casts of the East and West pediments of the Temple of Zeus at Olympia watch over diners"}
+    {
+      "url": "https://ithacavoice.org/2016/01/get-an-inside-look-at-cornells-newly-finished-klarman-hall/",
+      "what": "7,700 sq ft glass-enclosed atrium flanked by two three-story office towers connecting to Goldwin Smith corridors on each floor; 330-seat auditorium; radiant heat floor; Temple of Zeus café opens onto atrium lower level"
+    },
+    {
+      "url": "https://news.cornell.edu/stories/2015/06/building-humanities-inside-look-klarman-hall",
+      "what": "Six green roofs; insulated argon-filled translucent glass used for the atrium"
+    },
+    {
+      "url": "https://sustainable.cornell.edu/buildings-energy/green-buildings/klarman-hall",
+      "what": "Former exterior wall of Goldwin Smith Hall is now encased inside the atrium"
+    },
+    {
+      "url": "https://www.cornellsun.com/article/2016/01/7-photos-of-klarman-hall",
+      "what": "Atrium used for receptions, performances, informal study; large TV screen facing the Goldwin Smith wall"
+    },
+    {
+      "url": "https://ithacating.com/2016/01/11/klarman-hall-interior-photos/",
+      "what": "Interior photos; atrium-facing walls were meant to match Goldwin Smith's stone colour but visibly do not"
+    },
+    {
+      "url": "https://www.ithacajournal.com/picture-gallery/news/2016/01/30/gallery-klarman-hall-opens-at-cornell-university/79566608/",
+      "what": "Atrium built by excavating the embankment behind the round section of Goldwin Smith"
+    },
+    {
+      "url": "https://arthistory.cornell.edu/news/miniature-casts-temple-zeus-take-their-place-namesake-cafe",
+      "what": "Temple of Zeus café: two rows of miniature plaster casts of the East and West pediments of the Temple of Zeus at Olympia watch over diners"
+    }
   ],
   "entry": {
     "description": "East Avenue entrance straight into the Groos Family Atrium: a tall light-filled glass hall whose west wall is the original rusticated stone back wall of Goldwin Smith Hall (incl. its rounded rear section). Office towers rise on each side; the Temple of Zeus café opens at the lower level.",
@@ -17,40 +38,163 @@
     "walls": "old Goldwin Smith ashlar stone wall on one side; newer stone-coloured cladding on office towers (not quite matching)",
     "ceiling": "translucent insulated argon-filled glass roof, ~16 m high (estimate, three storeys+)",
     "lighting": "diffuse daylight through translucent glass roof",
-    "signature_features": ["historic Goldwin Smith exterior wall enclosed inside", "translucent glass roof", "large screen facing the Goldwin Smith wall"]
+    "signature_features": [
+      "historic Goldwin Smith exterior wall enclosed inside",
+      "translucent glass roof",
+      "large screen facing the Goldwin Smith wall"
+    ]
   },
   "rooms": [
     {
       "name": "Groos Family Atrium",
       "kind": "atrium",
-      "size_m": [45, 16, 16],
+      "size_m": [
+        45,
+        16,
+        16
+      ],
       "floor": "radiant-heated floor",
       "walls": "rusticated stone of Goldwin Smith's former rear facade; office towers on two sides with windows onto atrium",
       "ceiling": "translucent argon-filled glass",
-      "furniture": ["movable tables and chairs for study", "large TV screen facing Goldwin Smith wall"],
-      "signature_features": ["7,700 sq ft (≈715 m²) floor", "old exterior stone wall as interior wall", "multi-level atrium with lower level café"],
-      "colors": ["#d9cfbd", "#c6b79c", "#f5f5f2", "#8d8172"],
-      "notes": "Plan dims chosen to match 715 m²; height estimate."
+      "furniture": [
+        "movable tables and chairs for study",
+        "large TV screen facing Goldwin Smith wall"
+      ],
+      "signature_features": [
+        "7,700 sq ft (≈715 m²) floor",
+        "old exterior stone wall as interior wall",
+        "multi-level atrium with lower level café",
+        "red hanging banners",
+        "white plaster cast statues on plinths",
+        "white café tables"
+      ],
+      "colors": [
+        "#d9cfbd",
+        "#c6b79c",
+        "#f5f5f2",
+        "#8d8172"
+      ],
+      "notes": "Plan dims chosen to match 715 m²; height estimate.",
+      "mood": {
+        "brightness": 0.95,
+        "daylight": 0.9,
+        "colorTemp": "cool",
+        "kelvin": 5500,
+        "contrast": "medium",
+        "palette": [
+          "#f4f5f3",
+          "#b9b3a6",
+          "#c98a4a",
+          "#9e1b32"
+        ],
+        "feel": "cheerful",
+        "ceilingLight": "skylight",
+        "windowWall": 0.85,
+        "notes": "Fully glazed roof; limestone drum; warm panelled facades; red banners.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=Klarman+Hall+Cornell+atrium",
+            "what": "image-search grid viewed"
+          }
+        ]
+      }
     },
     {
       "name": "Temple of Zeus café",
       "kind": "dining",
-      "size_m": [15, 8, 3.5],
-      "floor": "not documented", "walls": "two rows of miniature plaster casts of the Temple of Zeus (Olympia) East pediment (Zeus, Pelops, Hippodamia) and West pediment (Apollo amid Lapiths and Centaurs)", "ceiling": "not documented",
-      "furniture": ["café counter", "café tables"],
-      "signature_features": ["two rows of white plaster pediment miniatures above diners"],
-      "colors": ["#f4f0e6", "#7a5c3c"], "notes": "Opens onto atrium lower level. Size estimate."
+      "size_m": [
+        15,
+        8,
+        3.5
+      ],
+      "floor": "not documented",
+      "walls": "two rows of miniature plaster casts of the Temple of Zeus (Olympia) East pediment (Zeus, Pelops, Hippodamia) and West pediment (Apollo amid Lapiths and Centaurs)",
+      "ceiling": "not documented",
+      "furniture": [
+        "café counter",
+        "café tables"
+      ],
+      "signature_features": [
+        "two rows of white plaster pediment miniatures above diners"
+      ],
+      "colors": [
+        "#f4f0e6",
+        "#7a5c3c"
+      ],
+      "notes": "Opens onto atrium lower level. Size estimate.",
+      "mood": {
+        "brightness": 0.85,
+        "daylight": 0.6,
+        "colorTemp": "neutral",
+        "contrast": "low",
+        "palette": [
+          "#f4f2ec",
+          "#e9e2d2",
+          "#2a2a2a"
+        ],
+        "feel": "lively",
+        "ceilingLight": "mixed",
+        "windowWall": 0.3,
+        "notes": "White-walled café with white plaster casts and white tables; chalkboard menu; opens to the bright atrium.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=Cornell+Goldwin+Smith+Hall+inside+Temple+of+Zeus+cafe",
+            "what": "Image-search grid viewed: Cornell Daily Sun 'Since 1964, Temple of Zeus café dishes out atmosphere', Cornellians 'Firing the Canon', 'Seven Photos of the New Klarman Hall'"
+          }
+        ]
+      }
     },
     {
       "name": "Rhodes-Rawlings Auditorium",
       "kind": "auditorium",
-      "size_m": [22, 24, 8],
-      "floor": "raked", "walls": "not documented", "ceiling": "not documented",
-      "furniture": ["330 fixed seats"], "signature_features": [], "colors": [], "capacity": 330, "notes": "Size estimate."
+      "size_m": [
+        22,
+        24,
+        8
+      ],
+      "floor": "raked",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "330 fixed seats"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "capacity": 330,
+      "notes": "Size estimate."
     }
   ],
-  "palette": ["#d9cfbd", "#c6b79c", "#f5f5f2", "#8d8172"],
+  "palette": [
+    "#d9cfbd",
+    "#c6b79c",
+    "#f5f5f2",
+    "#8d8172"
+  ],
   "era_style": "2016 contemporary glass atrium addition (Koetter Kim & Associates)",
   "confidence": "high",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.95,
+    "daylight": 0.9,
+    "colorTemp": "cool",
+    "kelvin": 5500,
+    "contrast": "medium",
+    "palette": [
+      "#f4f5f3",
+      "#b9b3a6",
+      "#c98a4a",
+      "#9e1b32",
+      "#d9dcdf"
+    ],
+    "feel": "cheerful",
+    "ceilingLight": "skylight",
+    "windowWall": 0.85,
+    "notes": "Groos Family Atrium: whole roof is a glazed grid on slender white steel; the grey-tan rough limestone of Goldwin Smith's rear wall and the round Kaufmann drum form one side, warm orange-tan wood/terracotta-panelled office facades with white balconies the others; red banners, white plaster cast statues, white café tables and chairs on pale stone floor. Brightest interior on the Arts Quad.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Klarman+Hall+Cornell+atrium",
+        "what": "Image-search grid viewed: Cornell Chronicle 'Gallery: Klarman Hall opens', 'Photos of the Day' (2023), Cornell Daily Sun 'Seven Photos of the New Klarman Hall', Welliver project page"
+      }
+    ]
+  },
+  "photo_seen": true
 }

@@ -29,7 +29,7 @@
       "bronze doors"
     ],
     "walls": "not documented",
-    "lighting": "not documented"
+    "lighting": "photo-observed: skylight light, neutral, daylight share ~0.6, brightness ~0.8"
   },
   "rooms": [
     {
@@ -52,7 +52,27 @@
       "walls": "not documented",
       "ceiling": "not documented",
       "signature_features": [],
-      "notes": "Size estimate."
+      "notes": "Size estimate.",
+      "mood": {
+        "brightness": 0.8,
+        "daylight": 0.6,
+        "colorTemp": "neutral",
+        "contrast": "low",
+        "palette": [
+          "#f2f1ed",
+          "#c49a66"
+        ],
+        "feel": "serene",
+        "ceilingLight": "skylight",
+        "windowWall": 0.4,
+        "notes": "White vaulted ceiling, wood balcony fronts, pendant.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=Warren+Hall+Cornell+atrium",
+            "what": "image-search grid viewed"
+          }
+        ]
+      }
     },
     {
       "name": "B45 lecture hall",
@@ -80,5 +100,28 @@
   ],
   "era_style": "1933 Beaux-Arts (William Haugaard), renovated 2013-15 (FXCollaborative), LEED Platinum",
   "confidence": "medium",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.8,
+    "daylight": 0.6,
+    "colorTemp": "neutral",
+    "kelvin": 4000,
+    "contrast": "low",
+    "palette": [
+      "#f2f1ed",
+      "#c49a66",
+      "#d8d2c4",
+      "#b5232b"
+    ],
+    "feel": "serene",
+    "ceilingLight": "skylight",
+    "windowWall": 0.5,
+    "notes": "FXCollaborative renovation photos: white curved/vaulted ceiling over the atrium with a single large pendant, warm wood-clad balcony fronts, white walls; a white classroom with arched windows and red seats (Edison Price Lighting project photo).",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Warren+Hall+Cornell+atrium",
+        "what": "Image-search grid viewed: FXCollaborative 'Cornell University Warren Hall', Edison Price Lighting 'ACADEMIC'"
+      }
+    ]
+  },
+  "photo_seen": true
 }

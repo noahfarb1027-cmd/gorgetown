@@ -2,10 +2,22 @@
   "fac": "2037T",
   "name": "Martin Y. and Margaret Lee Tang Hall (formerly Thurston Hall)",
   "sources": [
-    {"url": "https://www.news.cornell.edu/stories/2022/07/thurston-hall-addition-modernize-engineering-quad", "what": "$40M addition to 1951 Thurston Hall: lab, teaching and meeting space; transforms stone-and-brick facade into contemporary glass and metallic exterior; expands Materials Science & Engineering (outgrown Thurston and adjoining Bard)"},
-    {"url": "https://news.cornell.edu/node/329391", "what": "Named Tang Hall at Sept. 20 dedication; encompasses former Thurston Hall; new teaching labs, design and experiential learning spaces, meeting rooms; connects directly to MAE in existing building"},
-    {"url": "https://www.nbbj.com/work/cornell-university-tang-hall-addition-for-biomedical-engineering", "what": "NBBJ architect; four-storey ~50,550 sf addition on the north side; LEED Gold"},
-    {"url": "data/raw/facilities/2037T.json", "what": "Original Thurston: red brick and limestone; seven tall vertical bays of three-storey windows separated by limestone panels"}
+    {
+      "url": "https://www.news.cornell.edu/stories/2022/07/thurston-hall-addition-modernize-engineering-quad",
+      "what": "$40M addition to 1951 Thurston Hall: lab, teaching and meeting space; transforms stone-and-brick facade into contemporary glass and metallic exterior; expands Materials Science & Engineering (outgrown Thurston and adjoining Bard)"
+    },
+    {
+      "url": "https://news.cornell.edu/node/329391",
+      "what": "Named Tang Hall at Sept. 20 dedication; encompasses former Thurston Hall; new teaching labs, design and experiential learning spaces, meeting rooms; connects directly to MAE in existing building"
+    },
+    {
+      "url": "https://www.nbbj.com/work/cornell-university-tang-hall-addition-for-biomedical-engineering",
+      "what": "NBBJ architect; four-storey ~50,550 sf addition on the north side; LEED Gold"
+    },
+    {
+      "url": "data/raw/facilities/2037T.json",
+      "what": "Original Thurston: red brick and limestone; seven tall vertical bays of three-storey windows separated by limestone panels"
+    }
   ],
   "entry": {
     "description": "New glass-and-metal north addition joined to the 1951 brick Thurston block; inside, teaching labs and design/experiential learning spaces open off corridors that connect straight into the older building's mechanical engineering labs.",
@@ -14,33 +26,97 @@
     "walls": "glass curtainwall and metal panels (addition exterior)",
     "ceiling": "not documented",
     "lighting": "daylight through new glazing",
-    "signature_features": ["seam between 1951 brick building and 2020s glass addition"]
+    "signature_features": [
+      "seam between 1951 brick building and 2020s glass addition"
+    ]
   },
   "rooms": [
     {
       "name": "Teaching laboratories (addition)",
       "kind": "lab",
-      "size_m": [20, 12, 4],
-      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
-      "furniture": ["lab benches"], "signature_features": [], "colors": [], "notes": "Size estimate."
+      "size_m": [
+        20,
+        12,
+        4
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "lab benches"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
     },
     {
       "name": "Design and experiential learning space",
       "kind": "studio",
-      "size_m": [18, 12, 4],
-      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
-      "furniture": ["work tables", "whiteboards"], "signature_features": [], "colors": [], "notes": "Size estimate."
+      "size_m": [
+        18,
+        12,
+        4
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "work tables",
+        "whiteboards"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
     },
     {
       "name": "Original Thurston tall-window hall",
       "kind": "lab",
-      "size_m": [25, 12, 9],
-      "floor": "not documented", "walls": "seven three-storey window bays (exterior description)", "ceiling": "not documented",
-      "furniture": ["test equipment (generic)"], "signature_features": [], "colors": [], "notes": "Interior use behind the tall windows not documented; size estimate."
+      "size_m": [
+        25,
+        12,
+        9
+      ],
+      "floor": "not documented",
+      "walls": "seven three-storey window bays (exterior description)",
+      "ceiling": "not documented",
+      "furniture": [
+        "test equipment (generic)"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Interior use behind the tall windows not documented; size estimate."
     }
   ],
-  "palette": ["#9b3f2e", "#d9d2c3", "#a9b2b8"],
+  "palette": [
+    "#9b3f2e",
+    "#d9d2c3",
+    "#a9b2b8"
+  ],
   "era_style": "1951 brick-and-limestone (Shreve, Lamb & Harmon) with 2024 glass-and-metal addition (NBBJ)",
   "confidence": "low",
+  "mood": {
+    "brightness": 0.85,
+    "daylight": 0.75,
+    "colorTemp": "neutral",
+    "kelvin": 4000,
+    "contrast": "medium",
+    "palette": [
+      "#f2f2f0",
+      "#c49a62",
+      "#d2402e",
+      "#2bb3a0",
+      "#8a8c8e"
+    ],
+    "feel": "lively",
+    "ceilingLight": "mixed",
+    "windowWall": 0.75,
+    "notes": "From architects' RENDERINGS only (Facilities and Campus Services 'Tang Hall Addition'), not photos: white multi-storey interior with glass balustrades, warm wood-slat ceilings, red/orange and teal accent furniture, full-height glazing to the Engineering Quad. Completed exterior photos (Welliver) show a grey metal-and-glass curtain wall.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Cornell+Tang+Hall+Thurston+engineering+addition",
+        "what": "Image-search grid viewed: Facilities and Campus Services 'Tang Hall Addition' renderings, Welliver 'Cornell University Tang Hall' exterior photos, Ithaca Voice construction gallery"
+      }
+    ]
+  },
   "photo_seen": false
 }

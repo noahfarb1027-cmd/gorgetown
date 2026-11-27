@@ -2,33 +2,140 @@
   "fac": "2017",
   "name": "Rand Hall",
   "sources": [
-    {"url": "https://www.architecturalrecord.com/articles/14331-mui-ho-fine-arts-library-at-cornell-university-by-stv-and-wolfgang-tschapeller", "what": "Steel shelves and catwalks suspended from the roof, hovering 4 ft above the floor slab, reached by stairs; tied to the slab with sway-control cables"},
-    {"url": "https://metropolismag.com/projects/cornell-fine-arts-library/", "what": "~100,000 volumes appear to float midair across staggered honeycomb steel mezzanines"},
-    {"url": "https://news.cornell.edu/stories/2019/08/new-mui-ho-fine-arts-library-inspires-design", "what": "Three dense stack levels for ~125,000 volumes; inspired by the A.D. White Library's three-tier iron stacks"},
-    {"url": "https://www.archpaper.com/2019/11/wolfgang-tschapeller-cornell-library/", "what": "Mui Ho Fine Arts Library on top floors of 1911 Rand Hall"},
-    {"url": "data/raw/facilities/2017.json", "what": "Many industrial sash windows flood tall interior spaces with light; exposed steel framing and I-beams inside"}
+    {
+      "url": "https://www.architecturalrecord.com/articles/14331-mui-ho-fine-arts-library-at-cornell-university-by-stv-and-wolfgang-tschapeller",
+      "what": "Steel shelves and catwalks suspended from the roof, hovering 4 ft above the floor slab, reached by stairs; tied to the slab with sway-control cables"
+    },
+    {
+      "url": "https://metropolismag.com/projects/cornell-fine-arts-library/",
+      "what": "~100,000 volumes appear to float midair across staggered honeycomb steel mezzanines"
+    },
+    {
+      "url": "https://news.cornell.edu/stories/2019/08/new-mui-ho-fine-arts-library-inspires-design",
+      "what": "Three dense stack levels for ~125,000 volumes; inspired by the A.D. White Library's three-tier iron stacks"
+    },
+    {
+      "url": "https://www.archpaper.com/2019/11/wolfgang-tschapeller-cornell-library/",
+      "what": "Mui Ho Fine Arts Library on top floors of 1911 Rand Hall"
+    },
+    {
+      "url": "data/raw/facilities/2017.json",
+      "what": "Many industrial sash windows flood tall interior spaces with light; exposed steel framing and I-beams inside"
+    }
   ],
   "entry": {
     "description": "Industrial 1911 loft building: lower floors hold AAP fabrication shops; stairs lead up to the Mui Ho Fine Arts Library where a suspended steel book-structure floats in the tall daylit volume.",
     "type": "grand stair hall",
-    "floor": "concrete slab", "walls": "brick with large industrial steel-sash windows",
-    "ceiling": "exposed steel framing; tall loft (~6 m)", "lighting": "daylight floods through many windows",
-    "signature_features": ["exposed I-beam grid", "industrial sash windows"]
+    "floor": "concrete slab",
+    "walls": "brick with large industrial steel-sash windows",
+    "ceiling": "exposed steel framing; tall loft (~6 m)",
+    "lighting": "daylight floods through many windows",
+    "signature_features": [
+      "exposed I-beam grid",
+      "industrial sash windows"
+    ]
   },
   "rooms": [
-    {"name": "Mui Ho Fine Arts Library", "kind": "stacks", "size_m": [45, 18, 9],
-     "floor": "concrete slab with stacks hovering 1.2 m above it",
-     "walls": "brick shell, large windows, open mezzanine ends looking south over campus",
-     "ceiling": "roof structure from which the stacks hang",
-     "furniture": ["suspended steel shelving on three staggered honeycomb mezzanine levels", "steel catwalks and stairs", "reading tables on the slab"],
-     "signature_features": ["~100,000-125,000 books floating on hung steel mezzanines", "sway-control cables tying stacks to floor", "homage to A.D. White Library"],
-     "colors": ["#1e1e1e", "#d9d6cf", "#a0522d"], "notes": "Size estimate."},
-    {"name": "Fabrication shops / Autodesk Design and Make Space", "kind": "studio", "size_m": [40, 18, 5],
-     "floor": "concrete", "walls": "brick and steel", "ceiling": "exposed steel",
-     "furniture": ["CNC machines, laser cutters, woodshop benches (typical; not itemised in sources)"], "signature_features": [], "colors": [], "notes": "Size estimate."}
+    {
+      "name": "Mui Ho Fine Arts Library",
+      "kind": "stacks",
+      "size_m": [
+        45,
+        18,
+        9
+      ],
+      "floor": "concrete slab with stacks hovering 1.2 m above it",
+      "walls": "brick shell, large windows, open mezzanine ends looking south over campus",
+      "ceiling": "roof structure from which the stacks hang",
+      "furniture": [
+        "suspended steel shelving on three staggered honeycomb mezzanine levels",
+        "steel catwalks and stairs",
+        "reading tables on the slab"
+      ],
+      "signature_features": [
+        "~100,000-125,000 books floating on hung steel mezzanines",
+        "sway-control cables tying stacks to floor",
+        "homage to A.D. White Library",
+        "blue and yellow bean-shaped lounge seats"
+      ],
+      "colors": [
+        "#1e1e1e",
+        "#d9d6cf",
+        "#a0522d"
+      ],
+      "notes": "Size estimate.",
+      "mood": {
+        "brightness": 0.85,
+        "daylight": 0.7,
+        "colorTemp": "cool",
+        "contrast": "medium",
+        "palette": [
+          "#f2f3f3",
+          "#b8bec3",
+          "#2c7fb8",
+          "#e3c23a"
+        ],
+        "feel": "serene",
+        "ceilingLight": "skylight",
+        "windowWall": 0.6,
+        "notes": "Suspended stacks, daylit, blue/yellow lounge seats.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=Cornell+Rand+Hall+fine+arts+library",
+            "what": "image-search grid viewed"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Fabrication shops / Autodesk Design and Make Space",
+      "kind": "studio",
+      "size_m": [
+        40,
+        18,
+        5
+      ],
+      "floor": "concrete",
+      "walls": "brick and steel",
+      "ceiling": "exposed steel",
+      "furniture": [
+        "CNC machines, laser cutters, woodshop benches (typical; not itemised in sources)"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
   ],
-  "palette": ["#1e1e1e", "#d9d6cf", "#a0522d"],
+  "palette": [
+    "#1e1e1e",
+    "#d9d6cf",
+    "#a0522d"
+  ],
   "era_style": "1911 industrial-classical loft (Gibb & Waltz), 2019 library insertion (Wolfgang Tschapeller with STV)",
   "confidence": "high",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.85,
+    "daylight": 0.7,
+    "colorTemp": "cool",
+    "kelvin": 5000,
+    "contrast": "medium",
+    "palette": [
+      "#f2f3f3",
+      "#b8bec3",
+      "#2c7fb8",
+      "#e3c23a",
+      "#5a5c5e"
+    ],
+    "feel": "serene",
+    "ceilingLight": "skylight",
+    "windowWall": 0.6,
+    "notes": "Mui Ho Fine Arts Library: tall daylit volume with steel book stacks suspended in tiers from the roof (Wolfgang Tschapeller), white/grey steel and walkways, polished grey floor, blue and yellow bean-shaped lounge seats below; bright and luminous ('Light in All Senses').",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Cornell+Rand+Hall+fine+arts+library",
+        "what": "Image-search grid viewed: Cornell Chronicle 'Rand to house luminous, voluminous fine arts library' and 'Mui Ho Fine Arts Library earns LEED Gold', 'Light in All Senses: Renovated Mui Ho Fine Arts Library Opens', Welliver, STV, METALOCUS"
+      }
+    ]
+  },
+  "photo_seen": true
 }

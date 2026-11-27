@@ -25,7 +25,7 @@
     "floor": "not documented",
     "walls": "not documented",
     "ceiling": "not documented",
-    "lighting": "not documented",
+    "lighting": "photo-observed: mixed light, cool, daylight share ~0.2, brightness ~0.85",
     "signature_features": []
   },
   "rooms": [
@@ -46,7 +46,9 @@
       ],
       "signature_features": [
         "two pool basins",
-        "deep end 14 ft"
+        "deep end 14 ft",
+        "red 'CORNELL SWIMMING' wall lettering",
+        "red/white pennant strings over pool"
       ],
       "colors": [
         "#3f8fb5",
@@ -54,7 +56,28 @@
       ],
       "notes": "Pool 25 yd = 22.9 m; room size estimate.",
       "walls": "not documented",
-      "ceiling": "not documented"
+      "ceiling": "not documented",
+      "mood": {
+        "brightness": 0.85,
+        "daylight": 0.2,
+        "colorTemp": "cool",
+        "contrast": "medium",
+        "palette": [
+          "#f2f2ef",
+          "#2bb3c0",
+          "#b31b1b"
+        ],
+        "feel": "cheerful",
+        "ceilingLight": "mixed",
+        "windowWall": 0.2,
+        "notes": "White walls, red lettering and pennants, turquoise water.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=Teagle+Hall+pool+Cornell",
+            "what": "image-search grid viewed"
+          }
+        ]
+      }
     },
     {
       "name": "Gymnastics / rowing training areas",
@@ -76,8 +99,38 @@
       "notes": "Size estimate."
     }
   ],
-  "palette": [],
+  "palette": [
+    "#f2f2ef",
+    "#2bb3c0",
+    "#b31b1b",
+    "#d9d9d6",
+    "#1d5e8c"
+  ],
   "era_style": "1951 Collegiate Gothic-revival athletic hall (Rogers & Butler)",
   "confidence": "medium",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.85,
+    "daylight": 0.2,
+    "colorTemp": "cool",
+    "kelvin": 5000,
+    "contrast": "medium",
+    "palette": [
+      "#f2f2ef",
+      "#2bb3c0",
+      "#b31b1b",
+      "#d9d9d6",
+      "#1d5e8c"
+    ],
+    "feel": "cheerful",
+    "ceilingLight": "mixed",
+    "windowWall": 0.2,
+    "notes": "Natatorium: white-painted block walls and ceiling, bright overhead lights, turquoise water with red-and-white lane ropes, big red 'CORNELL SWIMMING' wall lettering and red/white pennant strings across the pool, record boards in red.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Teagle+Hall+pool+Cornell",
+        "what": "Image-search grid viewed: Recreational Services 'Teagle Pool Amenities & Info', Cornell Review 'Teagle Pool', Cornell Daily Sun 'A Deep Dive into the State of Cornell's Pools', Cornellians 'The Swim Test'"
+      }
+    ]
+  },
+  "photo_seen": true
 }

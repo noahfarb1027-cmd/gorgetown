@@ -28,7 +28,7 @@
     ],
     "floor": "not documented",
     "walls": "not documented",
-    "lighting": "not documented"
+    "lighting": "photo-observed: mixed light, warm, daylight share ~0.55, brightness ~0.75"
   },
   "rooms": [
     {
@@ -51,7 +51,28 @@
       "walls": "not documented",
       "ceiling": "not documented",
       "colors": [],
-      "notes": "Size estimate."
+      "notes": "Size estimate.",
+      "mood": {
+        "brightness": 0.6,
+        "daylight": 0,
+        "colorTemp": "warm",
+        "contrast": "medium",
+        "palette": [
+          "#b5232b",
+          "#5a3a26",
+          "#d8c9a8"
+        ],
+        "feel": "lively",
+        "ceilingLight": "downlights",
+        "windowWall": 0,
+        "notes": "Raked red seating, wood stage wall.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=Statler+Hall+Cornell+interior",
+            "what": "image-search grid viewed"
+          }
+        ]
+      }
     },
     {
       "name": "Park Atrium",
@@ -92,8 +113,38 @@
       "notes": "Size estimate."
     }
   ],
-  "palette": [],
+  "palette": [
+    "#d9973e",
+    "#b5232b",
+    "#f2f0ea",
+    "#8a8a86",
+    "#5a3a26"
+  ],
   "era_style": "1948-49 post-war modern (Holabird & Root) + 1956 auditorium + 2004 Beck Center addition",
   "confidence": "medium",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.75,
+    "daylight": 0.55,
+    "colorTemp": "warm",
+    "kelvin": 3500,
+    "contrast": "medium",
+    "palette": [
+      "#d9973e",
+      "#b5232b",
+      "#f2f0ea",
+      "#8a8a86",
+      "#5a3a26"
+    ],
+    "feel": "lively",
+    "ceilingLight": "mixed",
+    "windowWall": 0.6,
+    "notes": "Renovated public spaces (Chronicle 'Photos of the Day' 2022) show a white-framed glass atrium with strong sun patterns, and curved orange-veneer study booths with red cushions; classrooms with curved orange wood and red seats; Alice Statler Auditorium tiered with red seats.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Statler+Hall+Cornell+interior",
+        "what": "Image-search grid viewed: Cornell Chronicle 'Photos of the Day' Feb 14 and Feb 21 2022, Cornell SC Johnson 'My favorite MMH class', 'Statler Hall | School of Hotel Administration'"
+      }
+    ]
+  },
+  "photo_seen": true
 }

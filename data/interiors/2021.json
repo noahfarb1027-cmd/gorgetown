@@ -2,30 +2,136 @@
   "fac": "2021",
   "name": "Myron Taylor Hall",
   "sources": [
-    {"url": "https://law.library.cornell.edu/the-gould-reading-room", "what": "Eleanor and Milton S. Gould Reading Room: 180 ft long, 48 ft wide, 50 ft high; Gothic vaulted ceilings; tall arched windows; north window toward Peace Tower and Lee Lawrie stone carvings; portraits of jurists and deans incl. Charles Evans Hughes"},
-    {"url": "https://kssarchitects.com/node/274", "what": "Moot court renovation kept collegiate Gothic character and integrated a new acoustic system into the grand barrel-vault ceiling"},
-    {"url": "data/raw/facilities/2021.json", "what": "Library in the east block with large elegant reading room marked by tall windows; stately moot court room; addition has atrium, library and offices"}
+    {
+      "url": "https://law.library.cornell.edu/the-gould-reading-room",
+      "what": "Eleanor and Milton S. Gould Reading Room: 180 ft long, 48 ft wide, 50 ft high; Gothic vaulted ceilings; tall arched windows; north window toward Peace Tower and Lee Lawrie stone carvings; portraits of jurists and deans incl. Charles Evans Hughes"
+    },
+    {
+      "url": "https://kssarchitects.com/node/274",
+      "what": "Moot court renovation kept collegiate Gothic character and integrated a new acoustic system into the grand barrel-vault ceiling"
+    },
+    {
+      "url": "data/raw/facilities/2021.json",
+      "what": "Library in the east block with large elegant reading room marked by tall windows; stately moot court room; addition has atrium, library and offices"
+    }
   ],
   "entry": {
     "description": "Collegiate Gothic entrance off Central Avenue into stone-lined halls; the east wing holds the vast Gould Reading Room, the main block the moot court.",
     "type": "grand stair hall",
-    "floor": "not documented", "walls": "carved stone Collegiate Gothic", "ceiling": "not documented", "lighting": "not documented",
-    "signature_features": ["Lee Lawrie stone carvings (exterior/tower)"]
+    "floor": "not documented",
+    "walls": "carved stone Collegiate Gothic",
+    "ceiling": "not documented",
+    "lighting": "photo-observed: chandeliers light, warm, daylight share ~0.5, brightness ~0.6",
+    "signature_features": [
+      "Lee Lawrie stone carvings (exterior/tower)"
+    ]
   },
   "rooms": [
-    {"name": "Eleanor and Milton S. Gould Reading Room (Law Library)", "kind": "reading room", "size_m": [54.9, 14.6, 15.2],
-     "floor": "not documented",
-     "walls": "tall arched Gothic windows; portraits of jurists and past deans",
-     "ceiling": "Gothic vaulted ceiling 50 ft high",
-     "furniture": ["long library reading tables with chairs", "bookcases along walls"],
-     "signature_features": ["180 x 48 x 50 ft cathedral-like room", "north window facing the Peace Tower"],
-     "colors": ["#6b4a2e", "#cbbd9f", "#3d2b1f"], "notes": "Dimensions from source."},
-    {"name": "Moot court room", "kind": "lecture hall", "size_m": [20, 12, 10],
-     "floor": "not documented", "walls": "Collegiate Gothic", "ceiling": "grand barrel vault with integrated acoustic system",
-     "furniture": ["judges' bench", "counsel tables", "gallery seating"], "signature_features": ["barrel-vaulted ceiling"], "colors": [], "notes": "Size estimate."}
+    {
+      "name": "Eleanor and Milton S. Gould Reading Room (Law Library)",
+      "kind": "reading room",
+      "size_m": [
+        54.9,
+        14.6,
+        15.2
+      ],
+      "floor": "not documented",
+      "walls": "tall arched Gothic windows; portraits of jurists and past deans",
+      "ceiling": "Gothic vaulted ceiling 50 ft high",
+      "furniture": [
+        "long library reading tables with chairs",
+        "bookcases along walls"
+      ],
+      "signature_features": [
+        "180 x 48 x 50 ft cathedral-like room",
+        "north window facing the Peace Tower",
+        "row of large brass chandeliers",
+        "tall leaded Gothic windows both sides",
+        "warm timber vaulted ceiling"
+      ],
+      "colors": [
+        "#6b4a2e",
+        "#cbbd9f",
+        "#3d2b1f"
+      ],
+      "notes": "Dimensions from source.",
+      "mood": {
+        "brightness": 0.6,
+        "daylight": 0.5,
+        "colorTemp": "warm",
+        "kelvin": 3000,
+        "contrast": "medium",
+        "palette": [
+          "#b8763a",
+          "#d9c29a",
+          "#8a5a2b",
+          "#a4342a"
+        ],
+        "feel": "grand",
+        "ceilingLight": "chandeliers",
+        "windowWall": 0.45,
+        "notes": "Timber-vaulted Gothic hall, brass chandeliers in a row, tall windows both sides, oak shelving with coloured spines.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=Cornell+Law+Library+reading+room",
+            "what": "image-search grid viewed"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Moot court room",
+      "kind": "lecture hall",
+      "size_m": [
+        20,
+        12,
+        10
+      ],
+      "floor": "not documented",
+      "walls": "Collegiate Gothic",
+      "ceiling": "grand barrel vault with integrated acoustic system",
+      "furniture": [
+        "judges' bench",
+        "counsel tables",
+        "gallery seating"
+      ],
+      "signature_features": [
+        "barrel-vaulted ceiling"
+      ],
+      "colors": [],
+      "notes": "Size estimate."
+    }
   ],
-  "palette": ["#6b4a2e", "#cbbd9f", "#3d2b1f"],
+  "palette": [
+    "#6b4a2e",
+    "#cbbd9f",
+    "#3d2b1f"
+  ],
   "era_style": "1932 Collegiate Gothic (Jackson, Robertson & Adams)",
   "confidence": "high",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.6,
+    "daylight": 0.5,
+    "colorTemp": "warm",
+    "kelvin": 3000,
+    "contrast": "medium",
+    "palette": [
+      "#b8763a",
+      "#d9c29a",
+      "#8a5a2b",
+      "#a4342a",
+      "#e8dcc4"
+    ],
+    "feel": "grand",
+    "ceilingLight": "chandeliers",
+    "windowWall": 0.45,
+    "notes": "Gould Reading Room: long Gothic hall with a warm-brown timber barrel/pointed ceiling, rows of tall leaded Gothic windows on both sides, a line of large brass multi-arm chandeliers, honey-oak bookcases with red/green law-reporter spines, long oak tables with green-shaded/brass lamps; daylight plus warm chandelier glow.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Cornell+Law+Library+reading+room",
+        "what": "Image-search grid viewed: Law Library 'The Gould Reading Room', Cornell Law School 'Visit', Cornell Chronicle 'Photos of the Week' (Dec 2024), Commons 'File:Cornell Law School Library'"
+      }
+    ]
+  },
+  "photo_seen": true
 }

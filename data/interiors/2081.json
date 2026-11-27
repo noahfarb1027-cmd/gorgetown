@@ -45,7 +45,7 @@
     "floor": "not documented",
     "walls": "not documented",
     "ceiling": "not documented",
-    "lighting": "not documented",
+    "lighting": "photo-observed: troffers light, cool, daylight share ~0.2, brightness ~0.65",
     "signature_features": []
   },
   "rooms": [
@@ -169,11 +169,63 @@
       "signature_features": [],
       "colors": [],
       "capacity": 80,
-      "notes": "Capacity from the Math classroom page; size estimate."
+      "notes": "Capacity from the Math classroom page; size estimate.",
+      "mood": {
+        "brightness": 0.65,
+        "daylight": 0.2,
+        "colorTemp": "cool",
+        "kelvin": 4100,
+        "contrast": "low",
+        "palette": [
+          "#e4dfd2",
+          "#2f5d4a",
+          "#b89a6a"
+        ],
+        "feel": "utilitarian",
+        "ceilingLight": "troffers",
+        "windowWall": 0.2,
+        "notes": "Typical Malott classroom per Classroom Technologies photos: troffers, chalkboards, plain cream walls.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=Malott+Hall+Cornell+interior",
+            "what": "image-search grid viewed"
+          }
+        ]
+      }
     }
   ],
-  "palette": [],
+  "palette": [
+    "#e4dfd2",
+    "#d9d6cc",
+    "#2f5d4a",
+    "#2b3f7a",
+    "#b89a6a"
+  ],
   "era_style": "1963 modernist (Warner, Burns, Toan & Lunde) with 1975 addition; former Johnson School home until 1998",
   "confidence": "medium",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.65,
+    "daylight": 0.2,
+    "colorTemp": "cool",
+    "kelvin": 4100,
+    "contrast": "low",
+    "palette": [
+      "#e4dfd2",
+      "#d9d6cc",
+      "#2f5d4a",
+      "#2b3f7a",
+      "#b89a6a"
+    ],
+    "feel": "utilitarian",
+    "ceilingLight": "troffers",
+    "windowWall": 0.2,
+    "notes": "Classrooms (photos from Cornell Classroom Technologies room pages, e.g. 2048, 2074, 1003, 2001 Malott): beige/cream block walls, recessed fluorescent troffers, green chalkboards and blue whiteboard panels, curved tiered white desks with dark task chairs or blue/tan tablet seats, small windows with blinds.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Malott+Hall+Cornell+interior",
+        "what": "Image-search grid viewed: Cornell 'Classroom Technologies' room photos for Malott 1003, 2001, 2048, 2074"
+      }
+    ]
+  },
+  "photo_seen": true
 }

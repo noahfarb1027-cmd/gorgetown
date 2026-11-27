@@ -2,31 +2,157 @@
   "fac": "2038",
   "name": "Anabel Taylor Hall",
   "sources": [
-    {"url": "https://scl.cornell.edu/belonging-support-services/centers-student-equity-empowerment-and-belonging/office-spirituality-and-meaning-making/support-resources/reserving-space", "what": "Chapel ATH 112: ~120 chairs, upright Steinway; Founders Room ATH 114: 49 people, baby grand, large fixed wooden table; One World Room ATH B21: open room for 250"},
-    {"url": "https://localwiki.org/ithaca/Anabel_Taylor_Chapel", "what": "Chapel holds a Baroque organ modelled on an 18th-century German instrument"},
-    {"url": "https://music.cornell.edu/performance-spaces", "what": "Small chapel with a Bach-style tracker organ"},
-    {"url": "data/raw/facilities/2038.json", "what": "Chapel extends to the south and Founders Room to the north; closes north side of Myron Taylor courtyard"}
+    {
+      "url": "https://scl.cornell.edu/belonging-support-services/centers-student-equity-empowerment-and-belonging/office-spirituality-and-meaning-making/support-resources/reserving-space",
+      "what": "Chapel ATH 112: ~120 chairs, upright Steinway; Founders Room ATH 114: 49 people, baby grand, large fixed wooden table; One World Room ATH B21: open room for 250"
+    },
+    {
+      "url": "https://localwiki.org/ithaca/Anabel_Taylor_Chapel",
+      "what": "Chapel holds a Baroque organ modelled on an 18th-century German instrument"
+    },
+    {
+      "url": "https://music.cornell.edu/performance-spaces",
+      "what": "Small chapel with a Bach-style tracker organ"
+    },
+    {
+      "url": "data/raw/facilities/2038.json",
+      "what": "Chapel extends to the south and Founders Room to the north; closes north side of Myron Taylor courtyard"
+    }
   ],
   "entry": {
     "description": "Collegiate Gothic entrance from the Myron Taylor courtyard; chapel wing to the south, Founders Room to the north.",
     "type": "vestibule",
-    "floor": "not documented", "walls": "not documented", "ceiling": "not documented", "lighting": "not documented",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "photo-observed: pendants light, neutral, daylight share ~0.55, brightness ~0.65",
     "signature_features": []
   },
   "rooms": [
-    {"name": "Anabel Taylor Chapel (ATH 112)", "kind": "chapel", "size_m": [12, 22, 9],
-     "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
-     "furniture": ["~120 movable chairs (non-sectarian)", "Baroque-style tracker pipe organ (18th-c. German model)", "upright Steinway piano"],
-     "signature_features": ["Bach-style tracker organ"], "colors": [], "capacity": 120, "notes": "Size estimate."},
-    {"name": "Founders Room (ATH 114)", "kind": "lounge", "size_m": [14, 8, 4],
-     "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
-     "furniture": ["large fixed wooden table", "baby grand piano", "chairs for 49"], "signature_features": [], "colors": [], "capacity": 49, "notes": "Size estimate."},
-    {"name": "One World Room (ATH B21)", "kind": "lounge", "size_m": [20, 15, 3.5],
-     "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
-     "furniture": ["stacking chairs", "few tables", "sound system"], "signature_features": ["large open basement hall"], "colors": [], "capacity": 250, "notes": "Size estimate."}
+    {
+      "name": "Anabel Taylor Chapel (ATH 112)",
+      "kind": "chapel",
+      "size_m": [
+        12,
+        22,
+        9
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "~120 movable chairs (non-sectarian)",
+        "Baroque-style tracker pipe organ (18th-c. German model)",
+        "upright Steinway piano"
+      ],
+      "signature_features": [
+        "Bach-style tracker organ",
+        "large wooden organ case",
+        "blue upholstered chairs"
+      ],
+      "colors": [],
+      "capacity": 120,
+      "notes": "Size estimate.",
+      "mood": {
+        "brightness": 0.65,
+        "daylight": 0.55,
+        "colorTemp": "neutral",
+        "contrast": "high",
+        "palette": [
+          "#f0ede6",
+          "#3a2a1c",
+          "#b0723a",
+          "#3b5a9a"
+        ],
+        "feel": "serene",
+        "ceilingLight": "pendants",
+        "windowWall": 0.4,
+        "notes": "White walls, dark trusses, wood organ, blue chairs.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=Anabel+Taylor+Hall+Cornell+chapel",
+            "what": "image-search grid viewed"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Founders Room (ATH 114)",
+      "kind": "lounge",
+      "size_m": [
+        14,
+        8,
+        4
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "large fixed wooden table",
+        "baby grand piano",
+        "chairs for 49"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "capacity": 49,
+      "notes": "Size estimate."
+    },
+    {
+      "name": "One World Room (ATH B21)",
+      "kind": "lounge",
+      "size_m": [
+        20,
+        15,
+        3.5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "stacking chairs",
+        "few tables",
+        "sound system"
+      ],
+      "signature_features": [
+        "large open basement hall"
+      ],
+      "colors": [],
+      "capacity": 250,
+      "notes": "Size estimate."
+    }
   ],
-  "palette": [],
+  "palette": [
+    "#f0ede6",
+    "#3a2a1c",
+    "#b0723a",
+    "#3b5a9a",
+    "#8a8a86"
+  ],
   "era_style": "1952 Collegiate Gothic (Starrett & Van Vleck)",
   "confidence": "medium",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.65,
+    "daylight": 0.55,
+    "colorTemp": "neutral",
+    "kelvin": 4000,
+    "contrast": "high",
+    "palette": [
+      "#f0ede6",
+      "#3a2a1c",
+      "#b0723a",
+      "#3b5a9a",
+      "#8a8a86"
+    ],
+    "feel": "serene",
+    "ceilingLight": "pendants",
+    "windowWall": 0.4,
+    "notes": "Anabel Taylor Chapel: white plaster walls, dark-stained timber roof trusses, tall clear-glazed pointed windows, large warm-wood organ case at the front, rows of blue upholstered chairs.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Anabel+Taylor+Hall+Cornell+chapel",
+        "what": "Image-search grid viewed: Conference and Event Services 'Anabel Taylor Chapel', Flickr chapel photo"
+      }
+    ]
+  },
+  "photo_seen": true
 }

@@ -2,9 +2,18 @@
   "fac": "1019A",
   "name": "Corson-Mudd Atrium (Corson and Mudd Halls)",
   "sources": [
-    {"url": "https://news.cornell.edu/node/282022", "what": "Sunlit, expansive atrium; rotating art installations (colourful acrylic-gel abstractions and coloured satellite images of Earth); collection of bird specimens from the Lab of Ornithology, insect photographs and glass invertebrate models from the Cornell Blaschka Collection"},
-    {"url": "https://news.cornell.edu/node/274511", "what": "Wildlife photographs by the building's namesake hung in the atrium from 1982; bronze Dale R. Corson plaque on the 2nd-floor atrium east wall"},
-    {"url": "https://en.wikipedia.org/wiki/List_of_Cornell_University_buildings", "what": "Hugh Stubbins design, dedicated Sept 1982 at 215 Tower Road; four-storey atrium, rooftop greenhouses, 128 research labs; Neurobiology & Behavior and Ecology & Evolutionary Biology"}
+    {
+      "url": "https://news.cornell.edu/node/282022",
+      "what": "Sunlit, expansive atrium; rotating art installations (colourful acrylic-gel abstractions and coloured satellite images of Earth); collection of bird specimens from the Lab of Ornithology, insect photographs and glass invertebrate models from the Cornell Blaschka Collection"
+    },
+    {
+      "url": "https://news.cornell.edu/node/274511",
+      "what": "Wildlife photographs by the building's namesake hung in the atrium from 1982; bronze Dale R. Corson plaque on the 2nd-floor atrium east wall"
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/List_of_Cornell_University_buildings",
+      "what": "Hugh Stubbins design, dedicated Sept 1982 at 215 Tower Road; four-storey atrium, rooftop greenhouses, 128 research labs; Neurobiology & Behavior and Ecology & Evolutionary Biology"
+    }
   ],
   "entry": {
     "description": "Entry into a four-storey sunlit atrium joining Corson Hall and Mudd Hall; balconies on upper floors overlook a floor used as gallery: bird specimens, glass invertebrate models and rotating science-inspired artworks.",
@@ -13,31 +22,88 @@
     "walls": "brick (building is purplish-red brick; interior finish not documented); art hung on atrium walls",
     "ceiling": "skylit/glazed roof (sunlit four-storey volume; glazing type not documented)",
     "lighting": "daylight-filled",
-    "signature_features": ["four-storey atrium", "Blaschka glass invertebrates", "bird specimen cases"]
+    "signature_features": [
+      "four-storey atrium",
+      "Blaschka glass invertebrates",
+      "bird specimen cases"
+    ]
   },
   "rooms": [
     {
       "name": "Corson-Mudd atrium",
       "kind": "atrium",
-      "size_m": [25, 12, 16],
+      "size_m": [
+        25,
+        12,
+        16
+      ],
       "floor": "not documented",
       "walls": "gallery walls with rotating art; bronze dedication plaque on 2nd-floor east wall",
       "ceiling": "sunlit, four storeys",
-      "furniture": ["display cases of bird specimens", "cases of Blaschka glass sea creatures", "framed photographs and paintings", "seating (generic)"],
-      "signature_features": ["natural-history displays in a working biology building"],
-      "colors": ["#7a3b3b", "#e8e4da", "#5aa0c8"],
+      "furniture": [
+        "display cases of bird specimens",
+        "cases of Blaschka glass sea creatures",
+        "framed photographs and paintings",
+        "seating (generic)"
+      ],
+      "signature_features": [
+        "natural-history displays in a working biology building"
+      ],
+      "colors": [
+        "#7a3b3b",
+        "#e8e4da",
+        "#5aa0c8"
+      ],
       "notes": "Plan dims estimate; height from 'four-storey'. Brick colour from Comstock facility record comparing it to Corson/Mudd."
     },
     {
       "name": "Rooftop greenhouses",
       "kind": "greenhouse",
-      "size_m": [20, 8, 4],
-      "floor": "not documented", "walls": "glass", "ceiling": "glass",
-      "furniture": ["plant benches"], "signature_features": [], "colors": [], "notes": "Size estimate."
+      "size_m": [
+        20,
+        8,
+        4
+      ],
+      "floor": "not documented",
+      "walls": "glass",
+      "ceiling": "glass",
+      "furniture": [
+        "plant benches"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
     }
   ],
-  "palette": ["#7a3b3b", "#e8e4da", "#5aa0c8"],
+  "palette": [
+    "#7a3b3b",
+    "#e8e4da",
+    "#5aa0c8"
+  ],
   "era_style": "1982 late-modern brick laboratory complex (Hugh Stubbins)",
   "confidence": "medium",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.85,
+    "daylight": 0.75,
+    "colorTemp": "cool",
+    "kelvin": 5000,
+    "contrast": "medium",
+    "palette": [
+      "#f3f3f1",
+      "#c8ccce",
+      "#3a3c3e",
+      "#9ab0b8"
+    ],
+    "feel": "serene",
+    "ceilingLight": "skylight",
+    "windowWall": 0.7,
+    "notes": "Single photo ('Modern Interior of Mudd Hall', Alamy): multi-storey white atrium with glass balustrades and a bridge, daylit from above.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Cornell+Corson+Mudd+Hall+atrium",
+        "what": "Image-search grid viewed: Alamy 'Modern Interior of Mudd Hall on Cornell University's Campus'"
+      }
+    ]
+  },
+  "photo_seen": true
 }

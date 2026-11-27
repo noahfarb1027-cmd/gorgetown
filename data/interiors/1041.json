@@ -66,13 +66,36 @@
       ],
       "signature_features": [
         "cow-spot graphics continuing up the stair",
-        "views to the dairy plant (see 1063A)"
+        "views to the dairy plant (see 1063A)",
+        "curved wood-slat ceiling with white drum pendants"
       ],
       "colors": [
         "#111111",
         "#f4f4f0"
       ],
-      "notes": "Atrium sits in the 2015 addition between the historic wing and the dairy (1041A/1063A); assigned here as Stocking's main entry. Size estimate."
+      "notes": "Atrium sits in the 2015 addition between the historic wing and the dairy (1041A/1063A); assigned here as Stocking's main entry. Size estimate.",
+      "mood": {
+        "brightness": 0.85,
+        "daylight": 0.75,
+        "colorTemp": "neutral",
+        "contrast": "medium",
+        "palette": [
+          "#c99a62",
+          "#f2f2f0",
+          "#c8312b",
+          "#8fc1e3"
+        ],
+        "feel": "cheerful",
+        "ceilingLight": "pendants",
+        "windowWall": 0.8,
+        "notes": "Wood-slat curved ceiling, drum pendants, glass wall, red/blue accents.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=Cornell+Stocking+Hall+atrium",
+            "what": "image-search grid viewed"
+          }
+        ]
+      }
     },
     {
       "name": "Teaching winery and wine library",
@@ -119,5 +142,29 @@
   ],
   "era_style": "1923 brick laboratory (L. F. Pilcher), fully renovated 2015 (Mitchell/Giurgola)",
   "confidence": "medium",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.85,
+    "daylight": 0.75,
+    "colorTemp": "neutral",
+    "kelvin": 4000,
+    "contrast": "medium",
+    "palette": [
+      "#c99a62",
+      "#f2f2f0",
+      "#c8312b",
+      "#8fc1e3",
+      "#3b4a8a"
+    ],
+    "feel": "cheerful",
+    "ceilingLight": "pendants",
+    "windowWall": 0.8,
+    "notes": "Renovation & addition (Mitchell Giurgola / Pike): lobby with a curved warm wood-slat ceiling and a row of white drum pendants, full glass curtain wall, glossy pale floor, red accent wall panels, sky-blue ceiling disc and pale-blue lounge seating; a lecture hall with a circular ceiling ring and green-grey tiered seats; a glazed stair tower glowing at night.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Cornell+Stocking+Hall+atrium",
+        "what": "Image-search grid viewed: 'Stocking Hall Renovation & Addition, Cornell University (Lighting ...)', Mitchell Giurgola 'Stocking Hall', Pike 'Cornell University – Stocking Hall', CVE Design"
+      }
+    ]
+  },
+  "photo_seen": true
 }

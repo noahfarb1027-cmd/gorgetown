@@ -2,50 +2,136 @@
   "fac": "3033",
   "name": "Hans Bethe House",
   "sources": [
-    {"url": "https://hansbethehouse.cornell.edu/about/house-history", "what": "Dedicated 10 Oct 2007; student-competition mobile 'Stellasynthesis' hangs in Jansen's Dining Room; outside the dining room hangs 'The Oracle', a painting by Frederick J. Brown made for the house"},
-    {"url": "https://scl.cornell.edu/residential-life/dining/eateries-menus/all-you-care-eat-dining-rooms/jansens-dining-room-bethe-house", "what": "Jansen's Dining Room: all-you-care-to-eat, first level past the lobby"},
-    {"url": "https://scl.cornell.edu/residential-life/housing/campus-housing/upperlevel-undergraduates/hans-bethe-house", "what": "Main building: House Office, dining room, library, TV lounge, laundry; pianos in the Bethe common room and in the music practice room on the ground floor of Bethe-North; dining and common areas between Bethe-South and Bethe-North open to the public"}
+    {
+      "url": "https://hansbethehouse.cornell.edu/about/house-history",
+      "what": "Dedicated 10 Oct 2007; student-competition mobile 'Stellasynthesis' hangs in Jansen's Dining Room; outside the dining room hangs 'The Oracle', a painting by Frederick J. Brown made for the house"
+    },
+    {
+      "url": "https://scl.cornell.edu/residential-life/dining/eateries-menus/all-you-care-eat-dining-rooms/jansens-dining-room-bethe-house",
+      "what": "Jansen's Dining Room: all-you-care-to-eat, first level past the lobby"
+    },
+    {
+      "url": "https://scl.cornell.edu/residential-life/housing/campus-housing/upperlevel-undergraduates/hans-bethe-house",
+      "what": "Main building: House Office, dining room, library, TV lounge, laundry; pianos in the Bethe common room and in the music practice room on the ground floor of Bethe-North; dining and common areas between Bethe-South and Bethe-North open to the public"
+    }
   ],
   "entry": {
     "description": "Lobby with the House Office; continue past it on the first level into Jansen's Dining Room, with 'The Oracle' painting hanging outside the dining room entrance.",
     "type": "lobby",
-    "floor": "not documented", "walls": "large painting 'The Oracle' (Frederick J. Brown) outside the dining room", "ceiling": "not documented", "lighting": "not documented",
-    "signature_features": ["'The Oracle' painting", "House Office"]
+    "floor": "not documented",
+    "walls": "large painting 'The Oracle' (Frederick J. Brown) outside the dining room",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": [
+      "'The Oracle' painting",
+      "House Office"
+    ]
   },
   "rooms": [
     {
       "name": "Jansen's Dining Room",
       "kind": "dining hall",
-      "size_m": [30, 18, 6],
-      "floor": "not documented", "walls": "not documented", "ceiling": "high enough to hang a large mobile",
-      "furniture": ["dining tables", "servery stations"],
-      "signature_features": ["hanging mobile 'Stellasynthesis' (student design)"],
-      "colors": [], "notes": "Size estimate; capacity not found."
+      "size_m": [
+        30,
+        18,
+        6
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "high enough to hang a large mobile",
+      "furniture": [
+        "dining tables",
+        "servery stations"
+      ],
+      "signature_features": [
+        "hanging mobile 'Stellasynthesis' (student design)"
+      ],
+      "colors": [],
+      "notes": "Size estimate; capacity not found."
     },
     {
       "name": "Bethe common room",
       "kind": "lounge",
-      "size_m": [15, 10, 4],
-      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
-      "furniture": ["piano", "soft seating"], "signature_features": [], "colors": [], "notes": "Size estimate."
+      "size_m": [
+        15,
+        10,
+        4
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "piano",
+        "soft seating"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
     },
     {
       "name": "House library",
       "kind": "reading room",
-      "size_m": [10, 8, 3.5],
-      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
-      "furniture": ["study tables", "bookshelves"], "signature_features": [], "colors": [], "notes": "Size estimate."
+      "size_m": [
+        10,
+        8,
+        3.5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "study tables",
+        "bookshelves"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
     },
     {
       "name": "Music practice room (Bethe-North ground floor)",
       "kind": "practice room",
-      "size_m": [4, 3, 3],
-      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
-      "furniture": ["piano"], "signature_features": [], "colors": [], "notes": "Size estimate."
+      "size_m": [
+        4,
+        3,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "piano"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
     }
   ],
   "palette": [],
   "era_style": "2007 contemporary West Campus residential college",
   "confidence": "medium",
+  "mood": {
+    "brightness": 0.75,
+    "daylight": 0.55,
+    "colorTemp": "warm",
+    "kelvin": 3500,
+    "contrast": "medium",
+    "palette": [
+      "#b07a45",
+      "#e8e2d6",
+      "#e07a2a",
+      "#6b5a48",
+      "#d9d4c8"
+    ],
+    "feel": "lively",
+    "ceilingLight": "mixed",
+    "windowWall": 0.55,
+    "notes": "Generic West Campus house dining (photos not tied to a specific house): tall grid-mullioned windows, warm wood tables/trim, linear and pendant lights, some rooms with orange chairs; busy and bright. Applies to Bethe House only as the house-system type.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Cornell+West+Campus+house+dining+room+Cook+Bethe+Keeton",
+        "what": "Image-search grid viewed: West Campus House System 'Dining', Conference and Event Services 'West Campus Dining and Common Rooms', Welliver 'West Campus Residential Initiative'"
+      }
+    ]
+  },
   "photo_seen": false
 }

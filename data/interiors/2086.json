@@ -2,12 +2,30 @@
   "fac": "2086",
   "name": "Herbert F. Johnson Museum of Art",
   "sources": [
-    {"url": "data/raw/facilities/2086.json", "what": "Interior space created by carving, dissecting and fragmenting what appears to be solid concrete; interior walls textured by wood formwork (board-formed concrete)"},
-    {"url": "https://alumni.cornell.edu/cornellians/johnson-museum-50th/", "what": "Fifth-floor Andrea Gottlieb Vizcarrondo 1972 Lakeview Gallery with panoramic views of campus, Ithaca and Cayuga Lake"},
-    {"url": "https://en.wikipedia.com/wiki/Johnson_Art_Museum", "what": "Fifth floor cantilevers over the open-air sculpture court; fifth floor houses the Asian collection; building designed not to block the lake view (north and west)"},
-    {"url": "https://museum.cornell.edu/exhibitions/on-view/", "what": "Mallin Sculpture Court has hosted a ceiling installation of 12,000 white LED lights"},
-    {"url": "https://www.archdaily.com/174418/johnson-museum-new-wing-pei-cobb-freed-partners/", "what": "2011 wing (Pei Cobb Freed, John L. Sullivan III): new north lobby matches the original lobby's design and materials, daylit from four sides with landscape views; 150-seat lecture room; contemporary gallery and Opatrny Gallery; Morgan (Japanese) Garden NW"},
-    {"url": "https://news.cornell.edu/node/270980", "what": "16,000 sq ft wing; fifth-floor Asian galleries expanded 50% with 400+ objects; former lecture room became visible open storage"}
+    {
+      "url": "data/raw/facilities/2086.json",
+      "what": "Interior space created by carving, dissecting and fragmenting what appears to be solid concrete; interior walls textured by wood formwork (board-formed concrete)"
+    },
+    {
+      "url": "https://alumni.cornell.edu/cornellians/johnson-museum-50th/",
+      "what": "Fifth-floor Andrea Gottlieb Vizcarrondo 1972 Lakeview Gallery with panoramic views of campus, Ithaca and Cayuga Lake"
+    },
+    {
+      "url": "https://en.wikipedia.com/wiki/Johnson_Art_Museum",
+      "what": "Fifth floor cantilevers over the open-air sculpture court; fifth floor houses the Asian collection; building designed not to block the lake view (north and west)"
+    },
+    {
+      "url": "https://museum.cornell.edu/exhibitions/on-view/",
+      "what": "Mallin Sculpture Court has hosted a ceiling installation of 12,000 white LED lights"
+    },
+    {
+      "url": "https://www.archdaily.com/174418/johnson-museum-new-wing-pei-cobb-freed-partners/",
+      "what": "2011 wing (Pei Cobb Freed, John L. Sullivan III): new north lobby matches the original lobby's design and materials, daylit from four sides with landscape views; 150-seat lecture room; contemporary gallery and Opatrny Gallery; Morgan (Japanese) Garden NW"
+    },
+    {
+      "url": "https://news.cornell.edu/node/270980",
+      "what": "16,000 sq ft wing; fifth-floor Asian galleries expanded 50% with 400+ objects; former lecture room became visible open storage"
+    }
   ],
   "entry": {
     "description": "Entrance beneath the massive concrete frame into a lobby of raw board-formed concrete; the original lobby and the 2011 north lobby share materials. Stairs and elevators rise to galleries on several levels, culminating in the fifth-floor Lakeview Gallery.",
@@ -16,46 +34,158 @@
     "walls": "board-formed concrete showing wood-grain plank impressions; light grey",
     "ceiling": "concrete, double-height lobby (~7 m estimate)",
     "lighting": "natural light from glazing on four sides (north lobby); gallery track lighting",
-    "signature_features": ["raw board-marked concrete everywhere", "concrete stairs", "glimpses of landscape through glass"]
+    "signature_features": [
+      "raw board-marked concrete everywhere",
+      "concrete stairs",
+      "glimpses of landscape through glass"
+    ]
   },
   "rooms": [
     {
       "name": "Andrea Gottlieb Vizcarrondo 1972 Lakeview Gallery (fifth floor)",
       "kind": "gallery",
-      "size_m": [30, 12, 4.5],
+      "size_m": [
+        30,
+        12,
+        4.5
+      ],
       "floor": "not documented",
       "walls": "concrete with large windows facing north and west over Cayuga Lake, Ithaca and campus",
       "ceiling": "concrete",
-      "furniture": ["benches facing the view", "Asian art display cases nearby"],
-      "signature_features": ["panoramic lake-and-valley window wall", "cantilevered floor over the sculpture court"],
-      "colors": ["#b9b6ae", "#8e8b84", "#6d8fae"],
-      "notes": "Size estimate."
+      "furniture": [
+        "benches facing the view",
+        "Asian art display cases nearby"
+      ],
+      "signature_features": [
+        "panoramic lake-and-valley window wall",
+        "cantilevered floor over the sculpture court"
+      ],
+      "colors": [
+        "#b9b6ae",
+        "#8e8b84",
+        "#6d8fae"
+      ],
+      "notes": "Size estimate.",
+      "mood": {
+        "brightness": 0.75,
+        "daylight": 0.7,
+        "colorTemp": "neutral",
+        "contrast": "high",
+        "palette": [
+          "#a8a59e",
+          "#c99a62",
+          "#2a2a2a"
+        ],
+        "feel": "serene",
+        "ceilingLight": "downlights",
+        "windowWall": 0.6,
+        "notes": "Long horizontal window band framing the lake; concrete ceiling.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=Cornell+Johnson+Museum+of+Art+interior",
+            "what": "image-search grid viewed"
+          }
+        ]
+      }
     },
     {
       "name": "Fifth-floor Asian galleries",
       "kind": "gallery",
-      "size_m": [30, 20, 4.5],
-      "floor": "not documented", "walls": "concrete and gallery partitions", "ceiling": "concrete",
-      "furniture": ["glass vitrines with 400+ Asian objects", "visible open storage cases (former lecture room)"],
-      "signature_features": ["visible storage wall"], "colors": ["#b9b6ae"], "notes": "Size estimate."
+      "size_m": [
+        30,
+        20,
+        4.5
+      ],
+      "floor": "not documented",
+      "walls": "concrete and gallery partitions",
+      "ceiling": "concrete",
+      "furniture": [
+        "glass vitrines with 400+ Asian objects",
+        "visible open storage cases (former lecture room)"
+      ],
+      "signature_features": [
+        "visible storage wall"
+      ],
+      "colors": [
+        "#b9b6ae"
+      ],
+      "notes": "Size estimate."
     },
     {
       "name": "Mallin Sculpture Court",
       "kind": "gallery",
-      "size_m": [20, 15, 10],
-      "floor": "not documented", "walls": "board-formed concrete", "ceiling": "underside of the cantilevered upper block (hosted an installation of 12,000 white LEDs)",
-      "furniture": ["sculpture plinths"], "signature_features": ["open void beneath the cantilever", "LED-dotted ceiling installation"], "colors": ["#b9b6ae", "#ffffff"], "notes": "Size estimate; open-air/covered status ambiguous across sources."
+      "size_m": [
+        20,
+        15,
+        10
+      ],
+      "floor": "not documented",
+      "walls": "board-formed concrete",
+      "ceiling": "underside of the cantilevered upper block (hosted an installation of 12,000 white LEDs)",
+      "furniture": [
+        "sculpture plinths"
+      ],
+      "signature_features": [
+        "open void beneath the cantilever",
+        "LED-dotted ceiling installation"
+      ],
+      "colors": [
+        "#b9b6ae",
+        "#ffffff"
+      ],
+      "notes": "Size estimate; open-air/covered status ambiguous across sources."
     },
     {
       "name": "Lecture room (2011 wing)",
       "kind": "lecture hall",
-      "size_m": [14, 14, 5],
-      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
-      "furniture": ["150 seats"], "signature_features": [], "colors": [], "capacity": 150, "notes": "Size estimate."
+      "size_m": [
+        14,
+        14,
+        5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "150 seats"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "capacity": 150,
+      "notes": "Size estimate."
     }
   ],
-  "palette": ["#b9b6ae", "#8e8b84", "#d8d4cb", "#6d8fae"],
+  "palette": [
+    "#b9b6ae",
+    "#8e8b84",
+    "#d8d4cb",
+    "#6d8fae"
+  ],
   "era_style": "1973 Brutalist (I. M. Pei & Partners), 2011 wing (Pei Cobb Freed)",
   "confidence": "medium",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.6,
+    "daylight": 0.35,
+    "colorTemp": "neutral",
+    "kelvin": 3800,
+    "contrast": "medium",
+    "palette": [
+      "#a8a59e",
+      "#c99a62",
+      "#f0eee9",
+      "#6e6c68",
+      "#2a2a2a"
+    ],
+    "feel": "serene",
+    "ceilingLight": "track",
+    "windowWall": 0.3,
+    "notes": "Grey board-formed concrete walls, beams and stairs; warm honey wood floors in galleries; white display walls lit by ceiling track/downlights; occasional huge window bands (Lakeview gallery's long horizontal window onto the lake); the 2011 Pei Cobb Freed wing has white walls, a slot skylight and a cantilevered concrete stair.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Cornell+Johnson+Museum+of+Art+interior",
+        "what": "Image-search grid viewed: Johnson Museum 'Homepage', Alamy 'Interior view of Herbert F. Johnson Museum of Art', 'Gallery in Herbert F. Johnson Museum', Cornellians 'Works of Art, Inside and Out: The Johnson Museum at 50', Pei Cobb Freed 'Johnson Museum of Art Addition'"
+      }
+    ]
+  },
+  "photo_seen": true
 }

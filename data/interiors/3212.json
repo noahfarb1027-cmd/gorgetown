@@ -29,7 +29,7 @@
     "floor": "not documented",
     "walls": "not documented",
     "ceiling": "not documented",
-    "lighting": "not documented",
+    "lighting": "photo-observed: downlights light, warm, daylight share ~0.3, brightness ~0.5",
     "signature_features": []
   },
   "rooms": [
@@ -108,8 +108,38 @@
       "notes": "Size estimate."
     }
   ],
-  "palette": [],
+  "palette": [
+    "#9c4a32",
+    "#4a4a4c",
+    "#5a2e2a",
+    "#d8cfc0",
+    "#b31b1b"
+  ],
   "era_style": "1975 North Campus community center",
   "confidence": "medium",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.5,
+    "daylight": 0.3,
+    "colorTemp": "warm",
+    "kelvin": 3200,
+    "contrast": "medium",
+    "palette": [
+      "#9c4a32",
+      "#4a4a4c",
+      "#5a2e2a",
+      "#d8cfc0",
+      "#b31b1b"
+    ],
+    "feel": "utilitarian",
+    "ceilingLight": "downlights",
+    "windowWall": 0.3,
+    "notes": "Exposed red-brick interior walls, dark grey carpet, low ceilings with recessed downlights/cans, dark-wood and maroon furniture, black/red 'RED' signage, steel stair rails around an open stair; meeting rooms with brick walls and dark-upholstered chairs.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Robert+Purcell+Community+Center+Cornell+interior",
+        "what": "Image-search grid viewed: Student & Campus Life 'Robert Purcell Community Center', Conference and Event Services 'Robert Purcell Community Center', Cornell Daily Sun mail-services photo"
+      }
+    ]
+  },
+  "photo_seen": true
 }

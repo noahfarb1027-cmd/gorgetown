@@ -2,10 +2,22 @@
   "fac": "2044",
   "name": "Bill & Melinda Gates Hall",
   "sources": [
-    {"url": "https://architecturalrecord.com/articles/7589-bill-melinda-gates-hall-cornell-university", "what": "Main entrance opens onto a skylit atrium 54 ft high with orange fritted glass on north and east; lounges and conference rooms ring the atrium"},
-    {"url": "https://www.iconeye.com/?p=11617", "what": "Atrium ~16 m; Thom Mayne chose orange glass to warm the campus palette"},
-    {"url": "https://www.archpaper.com/2013/10/cornell-universitys-gates-hall/", "what": "Open stairways provide views throughout the atrium; circulation concentrated in atrium"},
-    {"url": "https://www.archpaper.com/2015/01/bill-melinda-gates-hall/", "what": "Lecture hall off ground-floor entry hall, linked to first floor by a two-storey south-facing space; atrium wrapped in fritted glass exposing four levels"}
+    {
+      "url": "https://architecturalrecord.com/articles/7589-bill-melinda-gates-hall-cornell-university",
+      "what": "Main entrance opens onto a skylit atrium 54 ft high with orange fritted glass on north and east; lounges and conference rooms ring the atrium"
+    },
+    {
+      "url": "https://www.iconeye.com/?p=11617",
+      "what": "Atrium ~16 m; Thom Mayne chose orange glass to warm the campus palette"
+    },
+    {
+      "url": "https://www.archpaper.com/2013/10/cornell-universitys-gates-hall/",
+      "what": "Open stairways provide views throughout the atrium; circulation concentrated in atrium"
+    },
+    {
+      "url": "https://www.archpaper.com/2015/01/bill-melinda-gates-hall/",
+      "what": "Lecture hall off ground-floor entry hall, linked to first floor by a two-storey south-facing space; atrium wrapped in fritted glass exposing four levels"
+    }
   ],
   "entry": {
     "description": "Entry leads into a 54 ft (16 m) skylit atrium: open steel stairs zig-zag up through four levels ringed by lounges and glass-walled conference rooms; orange fritted glass tints light on the north and east sides.",
@@ -14,31 +26,119 @@
     "walls": "fritted glass (orange on N and E); white surfaces",
     "ceiling": "skylight at 16 m",
     "lighting": "skylight daylight, orange-tinted through fritted glass",
-    "signature_features": ["orange fritted glass", "open stairways crisscrossing the atrium", "lounges overlooking the void"]
+    "signature_features": [
+      "orange fritted glass",
+      "open stairways crisscrossing the atrium",
+      "lounges overlooking the void",
+      "dark perforated-metal ceilings",
+      "curving brushed-stainless cladding",
+      "red/orange lounge chairs"
+    ]
   },
   "rooms": [
     {
       "name": "Gates Hall atrium",
       "kind": "atrium",
-      "size_m": [20, 12, 16.5],
+      "size_m": [
+        20,
+        12,
+        16.5
+      ],
       "floor": "not documented",
       "walls": "fritted glass, balconies of lounges and conference rooms",
       "ceiling": "skylight",
-      "furniture": ["lounge seating on each level", "conference tables behind glass"],
-      "signature_features": ["54 ft height", "open stairs with cross-atrium views"],
-      "colors": ["#e8742c", "#f2f2f2", "#8a8f93", "#3a3d40"],
-      "notes": "Plan dims estimate; height from source."
+      "furniture": [
+        "lounge seating on each level",
+        "conference tables behind glass"
+      ],
+      "signature_features": [
+        "54 ft height",
+        "open stairs with cross-atrium views"
+      ],
+      "colors": [
+        "#e8742c",
+        "#f2f2f2",
+        "#8a8f93",
+        "#3a3d40"
+      ],
+      "notes": "Plan dims estimate; height from source.",
+      "mood": {
+        "brightness": 0.75,
+        "daylight": 0.75,
+        "colorTemp": "cool",
+        "kelvin": 5000,
+        "contrast": "high",
+        "palette": [
+          "#2a2b2d",
+          "#8d8f91",
+          "#e07a2a",
+          "#c9cbcc"
+        ],
+        "feel": "lively",
+        "ceilingLight": "skylight",
+        "windowWall": 0.8,
+        "notes": "Stainless curves, orange-glowing glass, skylit core.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=Gates+Hall+Cornell+interior",
+            "what": "image-search grid viewed"
+          }
+        ]
+      }
     },
     {
       "name": "Ground-floor lecture hall (G01)",
       "kind": "lecture hall",
-      "size_m": [18, 16, 6],
-      "floor": "raked", "walls": "not documented", "ceiling": "not documented",
-      "furniture": ["fixed lecture seating"], "signature_features": ["opens off two-storey south-facing entry hall"], "colors": [], "notes": "Size estimate; seat count not found."
+      "size_m": [
+        18,
+        16,
+        6
+      ],
+      "floor": "raked",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "fixed lecture seating"
+      ],
+      "signature_features": [
+        "opens off two-storey south-facing entry hall"
+      ],
+      "colors": [],
+      "notes": "Size estimate; seat count not found."
     }
   ],
-  "palette": ["#e8742c", "#f2f2f2", "#8a8f93", "#3a3d40"],
+  "palette": [
+    "#e8742c",
+    "#f2f2f2",
+    "#8a8f93",
+    "#3a3d40"
+  ],
   "era_style": "2014 contemporary (Morphosis / Thom Mayne), perforated stainless-steel screen facade",
   "confidence": "high",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.7,
+    "daylight": 0.7,
+    "colorTemp": "cool",
+    "kelvin": 5000,
+    "contrast": "high",
+    "palette": [
+      "#2a2b2d",
+      "#8d8f91",
+      "#e07a2a",
+      "#c9cbcc",
+      "#d2402e",
+      "#3d5fa8"
+    ],
+    "feel": "lively",
+    "ceilingLight": "downlights",
+    "windowWall": 0.85,
+    "notes": "Full-height glazing behind diagonal black steel bracing; ceilings of dark grey perforated metal panels with small downlights; polished grey concrete floors; curving brushed-stainless wall cladding around the atrium; glass rooms and stairs glowing orange through fritted glass; red/orange and blue lounge chairs, lime-green accents. Bright daylight but dark ceilings make it high-contrast.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Gates+Hall+Cornell+interior",
+        "what": "Image-search grid viewed: ArchDaily/Morphosis 'Bill & Melinda Gates Hall', Welliver, Zahner project ('Gates Hall Cornell'), Cornell General Campus Tour"
+      }
+    ]
+  },
+  "photo_seen": true
 }

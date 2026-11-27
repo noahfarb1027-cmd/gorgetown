@@ -29,7 +29,7 @@
       "antique farm implements on walls",
       "greenhouse section"
     ],
-    "lighting": "not documented"
+    "lighting": "photo-observed: pendants light, warm, daylight share ~0.35, brightness ~0.45"
   },
   "rooms": [
     {
@@ -58,8 +58,38 @@
       "notes": "Size estimate."
     }
   ],
-  "palette": [],
+  "palette": [
+    "#6a3a1e",
+    "#9a6234",
+    "#3a2416",
+    "#e8c07a",
+    "#8c2b25"
+  ],
   "era_style": "1870s carriage house (A.D. White estate), now Graduate & Professional Student Center",
   "confidence": "medium",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.45,
+    "daylight": 0.35,
+    "colorTemp": "warm",
+    "kelvin": 2700,
+    "contrast": "high",
+    "palette": [
+      "#6a3a1e",
+      "#9a6234",
+      "#3a2416",
+      "#e8c07a",
+      "#8c2b25"
+    ],
+    "feel": "cosy",
+    "ceilingLight": "pendants",
+    "windowWall": 0.3,
+    "notes": "Exposed dark timber post-and-beam frame and wood-plank walls and ceiling, diamond-shaped windows high in the gable, wooden benches, warm pendant lamps and string lights; art hung on the plank walls for events.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Big+Red+Barn+Cornell+interior",
+        "what": "Image-search grid viewed: 'Celebrate the 25th Anniversary of the Big Red Barn' (YouTube still), Big Red Barn 'Gallery' and art-opening photos, Graduate School 'Big Red Barn'"
+      }
+    ]
+  },
+  "photo_seen": true
 }

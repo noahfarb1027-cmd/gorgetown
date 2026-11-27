@@ -2,43 +2,125 @@
   "fac": "2007",
   "name": "Olive Tjaden Hall",
   "sources": [
-    {"url": "https://www.schwartzsilver.com/projects/tjaden-hall", "what": "Building gutted to its exterior stone walls and mansard roof; new steel structure erected inside; studio and gallery spaces to modern environmental standards"},
-    {"url": "https://news.cornell.edu/node/277949", "what": "1997-98 ~$7.5M renovation: 20-ton steeple rebuilt and lifted by crane; interior gutted for studio and teaching space; first major repairs since completion"},
-    {"url": "https://aap.cornell.edu/resources/art-studios", "what": "Two galleries: Experimental Gallery and Olive Tjaden Gallery; drawing and painting studios; senior BFA studios shared on 2nd-4th floors"},
-    {"url": "https://cornellsun.com/2012/02/20/covering-all-bases-and-walls-at-the-tjaden", "what": "Experimental Gallery is a converted room used as an alternative exhibition space"},
-    {"url": "data/raw/facilities/2007.json", "what": "Originally Franklin Hall; red stone Victorian Gothic; stone plaques of scientists on the facade"}
+    {
+      "url": "https://www.schwartzsilver.com/projects/tjaden-hall",
+      "what": "Building gutted to its exterior stone walls and mansard roof; new steel structure erected inside; studio and gallery spaces to modern environmental standards"
+    },
+    {
+      "url": "https://news.cornell.edu/node/277949",
+      "what": "1997-98 ~$7.5M renovation: 20-ton steeple rebuilt and lifted by crane; interior gutted for studio and teaching space; first major repairs since completion"
+    },
+    {
+      "url": "https://aap.cornell.edu/resources/art-studios",
+      "what": "Two galleries: Experimental Gallery and Olive Tjaden Gallery; drawing and painting studios; senior BFA studios shared on 2nd-4th floors"
+    },
+    {
+      "url": "https://cornellsun.com/2012/02/20/covering-all-bases-and-walls-at-the-tjaden",
+      "what": "Experimental Gallery is a converted room used as an alternative exhibition space"
+    },
+    {
+      "url": "data/raw/facilities/2007.json",
+      "what": "Originally Franklin Hall; red stone Victorian Gothic; stone plaques of scientists on the facade"
+    }
   ],
   "entry": {
     "description": "Inside a Victorian Gothic red-stone shell entirely rebuilt in steel (1997-98): ground-floor galleries (Olive Tjaden Gallery and Experimental Gallery) near the entrance, studios stacked above under the mansard.",
     "type": "gallery",
-    "floor": "not documented", "walls": "white gallery walls (typical; not stated)", "ceiling": "not documented", "lighting": "not documented",
-    "signature_features": ["new steel structure inside historic stone walls"]
+    "floor": "not documented",
+    "walls": "white gallery walls (typical; not stated)",
+    "ceiling": "not documented",
+    "lighting": "photo-observed: pendants light, warm, daylight share ~0.4, brightness ~0.5",
+    "signature_features": [
+      "new steel structure inside historic stone walls"
+    ]
   },
   "rooms": [
     {
       "name": "Olive Tjaden Gallery",
       "kind": "gallery",
-      "size_m": [15, 10, 4.5],
-      "floor": "not documented", "walls": "exhibition walls", "ceiling": "not documented",
-      "furniture": ["track lighting (generic)", "plinths"], "signature_features": [], "colors": ["#f4f4f2"], "notes": "Size estimate."
+      "size_m": [
+        15,
+        10,
+        4.5
+      ],
+      "floor": "not documented",
+      "walls": "exhibition walls",
+      "ceiling": "not documented",
+      "furniture": [
+        "track lighting (generic)",
+        "plinths"
+      ],
+      "signature_features": [],
+      "colors": [
+        "#f4f4f2"
+      ],
+      "notes": "Size estimate."
     },
     {
       "name": "Experimental Gallery",
       "kind": "gallery",
-      "size_m": [8, 6, 3.5],
-      "floor": "not documented", "walls": "converted room used for alternative exhibitions; student work covers walls", "ceiling": "not documented",
-      "furniture": [], "signature_features": [], "colors": [], "notes": "Size estimate."
+      "size_m": [
+        8,
+        6,
+        3.5
+      ],
+      "floor": "not documented",
+      "walls": "converted room used for alternative exhibitions; student work covers walls",
+      "ceiling": "not documented",
+      "furniture": [],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
     },
     {
       "name": "BFA painting/drawing studios (floors 2-4)",
       "kind": "studio",
-      "size_m": [20, 12, 4],
-      "floor": "not documented", "walls": "studio partitions", "ceiling": "top floor under mansard roof",
-      "furniture": ["easels", "work tables", "individual senior studio bays"], "signature_features": [], "colors": [], "notes": "Size estimate."
+      "size_m": [
+        20,
+        12,
+        4
+      ],
+      "floor": "not documented",
+      "walls": "studio partitions",
+      "ceiling": "top floor under mansard roof",
+      "furniture": [
+        "easels",
+        "work tables",
+        "individual senior studio bays"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
     }
   ],
-  "palette": ["#8a3c2c", "#f4f4f2"],
+  "palette": [
+    "#8a3c2c",
+    "#f4f4f2"
+  ],
   "era_style": "1883 Victorian Gothic (Charles Babcock), interior rebuilt 1997-98 (Schwartz/Silver)",
   "confidence": "medium",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.5,
+    "daylight": 0.4,
+    "colorTemp": "warm",
+    "kelvin": 3000,
+    "contrast": "high",
+    "palette": [
+      "#6a3a22",
+      "#a0623a",
+      "#2a2422",
+      "#efe6d6"
+    ],
+    "feel": "grand",
+    "ceilingLight": "pendants",
+    "windowWall": 0.35,
+    "notes": "Schwartz/Silver restoration photo: double-height room with a warm dark-wood mezzanine gallery behind a black wrought-iron railing, tall arched windows, red-brown woodwork and soft furnishings below.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Ganedago+Hall+Cornell+interior",
+        "what": "Image-search grid viewed (appeared in a related query): Schwartz/Silver Architects 'Tjaden Hall, Cornell University'"
+      }
+    ]
+  },
+  "photo_seen": true
 }

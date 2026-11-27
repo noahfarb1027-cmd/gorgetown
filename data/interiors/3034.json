@@ -2,48 +2,138 @@
   "fac": "3034",
   "name": "William Keeton House",
   "sources": [
-    {"url": "https://williamkeetonhouse.cornell.edu/living-in-keeton/facilities", "what": "Dining hall on the ground floor, open to the public in public hours; first-floor lobby has 3 individual study rooms, seminar room, conference room, library and computer lab; ground-floor north side has a Music Room with piano and drum set; ground floor also TV lounge, food pantry, laundry, vending"},
-    {"url": "https://conferenceservices.cornell.edu/node/701", "what": "Keeton: dining room, common room and breakout spaces on the lower level"},
-    {"url": "https://scl.cornell.edu/residential-life/dining/eateries-menus/dining-rooms/keeton-house-dining-room", "what": "Keeton House Dining Room (all-you-care-to-eat), West Campus"}
+    {
+      "url": "https://williamkeetonhouse.cornell.edu/living-in-keeton/facilities",
+      "what": "Dining hall on the ground floor, open to the public in public hours; first-floor lobby has 3 individual study rooms, seminar room, conference room, library and computer lab; ground-floor north side has a Music Room with piano and drum set; ground floor also TV lounge, food pantry, laundry, vending"
+    },
+    {
+      "url": "https://conferenceservices.cornell.edu/node/701",
+      "what": "Keeton: dining room, common room and breakout spaces on the lower level"
+    },
+    {
+      "url": "https://scl.cornell.edu/residential-life/dining/eateries-menus/dining-rooms/keeton-house-dining-room",
+      "what": "Keeton House Dining Room (all-you-care-to-eat), West Campus"
+    }
   ],
   "entry": {
     "description": "First-floor lobby ringed by study rooms (3 individual), a seminar room, conference room, the house library and a computer lab; stairs down to the ground/lower level with the dining room, common room, TV lounge and music room.",
     "type": "lobby",
-    "floor": "not documented", "walls": "not documented", "ceiling": "not documented", "lighting": "not documented",
-    "signature_features": ["study rooms opening off the lobby"]
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": [
+      "study rooms opening off the lobby"
+    ]
   },
   "rooms": [
     {
       "name": "Keeton House Dining Room (ground/lower level)",
       "kind": "dining hall",
-      "size_m": [30, 18, 5],
-      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
-      "furniture": ["dining tables", "servery stations"], "signature_features": ["open to campus in public hours"], "colors": [], "notes": "Size estimate; capacity not found."
+      "size_m": [
+        30,
+        18,
+        5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "dining tables",
+        "servery stations"
+      ],
+      "signature_features": [
+        "open to campus in public hours"
+      ],
+      "colors": [],
+      "notes": "Size estimate; capacity not found."
     },
     {
       "name": "Music Room",
       "kind": "practice room",
-      "size_m": [6, 5, 3],
-      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
-      "furniture": ["piano", "drum set"], "signature_features": ["drumsticks signed out from House Office"], "colors": [], "notes": "North side of ground floor. Size estimate."
+      "size_m": [
+        6,
+        5,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "piano",
+        "drum set"
+      ],
+      "signature_features": [
+        "drumsticks signed out from House Office"
+      ],
+      "colors": [],
+      "notes": "North side of ground floor. Size estimate."
     },
     {
       "name": "House library and computer lab",
       "kind": "reading room",
-      "size_m": [10, 8, 3.5],
-      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
-      "furniture": ["study tables", "computers"], "signature_features": [], "colors": [], "notes": "Size estimate."
+      "size_m": [
+        10,
+        8,
+        3.5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "study tables",
+        "computers"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
     },
     {
       "name": "TV lounge",
       "kind": "lounge",
-      "size_m": [8, 6, 3],
-      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
-      "furniture": ["TV", "sofas"], "signature_features": [], "colors": [], "notes": "Size estimate."
+      "size_m": [
+        8,
+        6,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "TV",
+        "sofas"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
     }
   ],
   "palette": [],
   "era_style": "2005 contemporary West Campus residential college",
   "confidence": "medium",
+  "mood": {
+    "brightness": 0.75,
+    "daylight": 0.55,
+    "colorTemp": "warm",
+    "kelvin": 3500,
+    "contrast": "medium",
+    "palette": [
+      "#b07a45",
+      "#e8e2d6",
+      "#e07a2a",
+      "#6b5a48",
+      "#d9d4c8"
+    ],
+    "feel": "lively",
+    "ceilingLight": "mixed",
+    "windowWall": 0.55,
+    "notes": "Generic West Campus house dining (photos not tied to a specific house): tall grid-mullioned windows, warm wood tables/trim, linear and pendant lights, some rooms with orange chairs; busy and bright. Applies to Keeton House only as the house-system type.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Cornell+West+Campus+house+dining+room+Cook+Bethe+Keeton",
+        "what": "Image-search grid viewed: West Campus House System 'Dining', Conference and Event Services 'West Campus Dining and Common Rooms', Welliver 'West Campus Residential Initiative'"
+      }
+    ]
+  },
   "photo_seen": false
 }

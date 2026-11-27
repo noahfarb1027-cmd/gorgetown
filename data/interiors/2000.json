@@ -68,14 +68,36 @@
         "raised café level usable as a stage",
         "windowed stair towers",
         "upper-level walkway bridges crossing the atrium to Phillips and Upson",
-        "windowed staircases"
+        "windowed staircases",
+        "dark grey Vermont slate floor"
       ],
       "colors": [
         "#e8e6e0",
         "#9aa3a8",
         "#c19a6b"
       ],
-      "notes": "Size estimate."
+      "notes": "Size estimate.",
+      "mood": {
+        "brightness": 0.85,
+        "daylight": 0.8,
+        "colorTemp": "cool",
+        "contrast": "medium",
+        "palette": [
+          "#f2f2f0",
+          "#5c6266",
+          "#b31b1b"
+        ],
+        "feel": "cheerful",
+        "ceilingLight": "skylight",
+        "windowWall": 0.6,
+        "notes": "Glass roof, white galleries, grey slate floor.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=White+Hall+Cornell+atrium+interior",
+            "what": "image-search grid viewed"
+          }
+        ]
+      }
     },
     {
       "name": "Cornell NanoScale Facility cleanroom (viewed from corridors)",
@@ -103,5 +125,29 @@
   ],
   "era_style": "2004 contemporary glass-and-steel research building (Zimmer Gunsul Frasca)",
   "confidence": "medium",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.85,
+    "daylight": 0.8,
+    "colorTemp": "cool",
+    "kelvin": 5000,
+    "contrast": "medium",
+    "palette": [
+      "#f2f2f0",
+      "#5c6266",
+      "#b31b1b",
+      "#c9cccd",
+      "#2c2f33"
+    ],
+    "feel": "cheerful",
+    "ceilingLight": "skylight",
+    "windowWall": 0.6,
+    "notes": "Baum Atrium: glass roof on white steel trusses; white-painted multistorey galleries/balconies; dark grey Vermont slate floor; red banners/accents; café tables. Bright and cool.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=White+Hall+Cornell+atrium+interior",
+        "what": "Image-search grid viewed (query returned Duffield photos): Vermont Structural Slate 'Cornell University Duffield Hall', 'Scene inside Duffield Atrium'"
+      }
+    ]
+  },
+  "photo_seen": true
 }

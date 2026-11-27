@@ -2,11 +2,26 @@
   "fac": "2047",
   "name": "Olin Library",
   "sources": [
-    {"url": "https://www.goodyclancy.com/project/olin-library-renewal/", "what": "2023-25 renewal by Goody Clancy (34,250 GSF, first floor + lower level): original concrete waffle slab ceiling revealed with acoustic panels in each coffer (5,000+), suspended wood ceiling with uplighting, limestone columns wrapped with wayfinding signage, single merged service desk visible from every corner, new entrance to Arts Quad; before photo: low ceiling tiles, dim"},
-    {"url": "https://www.library.cornell.edu/about/news/new-era-new-olin-library-unveils-sweeping-interior-renovations/", "what": "First floor panoramic view of the Arts Quad, new entrance, combined circulation/help desk, open layout"},
-    {"url": "https://asia.library.cornell.edu/directions/", "what": "Severinghaus Reading Room (reference) is the first door on the left from the main entrance"},
-    {"url": "https://rare.library.cornell.edu/the-carl-a-kroch-library/", "what": "Kroch Library: three-story underground building attached to Olin, Asia Collections and Rare & Manuscript Collections"},
-    {"url": "https://olinuris.library.cornell.edu/use/spaces", "what": "Amit Bhatia Libe Café; Olin 501 graduate reading suite"}
+    {
+      "url": "https://www.goodyclancy.com/project/olin-library-renewal/",
+      "what": "2023-25 renewal by Goody Clancy (34,250 GSF, first floor + lower level): original concrete waffle slab ceiling revealed with acoustic panels in each coffer (5,000+), suspended wood ceiling with uplighting, limestone columns wrapped with wayfinding signage, single merged service desk visible from every corner, new entrance to Arts Quad; before photo: low ceiling tiles, dim"
+    },
+    {
+      "url": "https://www.library.cornell.edu/about/news/new-era-new-olin-library-unveils-sweeping-interior-renovations/",
+      "what": "First floor panoramic view of the Arts Quad, new entrance, combined circulation/help desk, open layout"
+    },
+    {
+      "url": "https://asia.library.cornell.edu/directions/",
+      "what": "Severinghaus Reading Room (reference) is the first door on the left from the main entrance"
+    },
+    {
+      "url": "https://rare.library.cornell.edu/the-carl-a-kroch-library/",
+      "what": "Kroch Library: three-story underground building attached to Olin, Asia Collections and Rare & Manuscript Collections"
+    },
+    {
+      "url": "https://olinuris.library.cornell.edu/use/spaces",
+      "what": "Amit Bhatia Libe Café; Olin 501 graduate reading suite"
+    }
   ],
   "entry": {
     "description": "Main entrance into a wide, open first floor: one central service desk visible from every corner, open study furniture, square limestone-clad columns with wrapped signage, and glazing looking out across the Arts Quad. Severinghaus Reading Room is the first door on the left.",
@@ -15,49 +30,137 @@
     "walls": "limestone-clad columns; glass toward the Arts Quad",
     "ceiling": "exposed concrete waffle slab, every coffer fitted with an acoustic panel; ~3.5-4 m (estimate); sections of suspended wood ceiling with uplighting",
     "lighting": "uplighting off suspended wood ceiling panels, bright even light",
-    "signature_features": ["exposed concrete waffle-slab ceiling with acoustic coffers", "single central service desk", "panoramic Arts Quad view", "limestone columns with wrap-around wayfinding signs"]
+    "signature_features": [
+      "exposed concrete waffle-slab ceiling with acoustic coffers",
+      "single central service desk",
+      "panoramic Arts Quad view",
+      "limestone columns with wrap-around wayfinding signs",
+      "wood-slat ceiling with linear LED strips",
+      "orange lounge furniture"
+    ]
   },
   "rooms": [
     {
       "name": "Olin first floor (renewed open study and service area)",
       "kind": "reading room",
-      "size_m": [60, 30, 4],
+      "size_m": [
+        60,
+        30,
+        4
+      ],
       "floor": "not documented",
       "walls": "limestone columns, glass to Arts Quad",
       "ceiling": "exposed concrete waffle slab with acoustic panels in coffers; suspended wood ceiling sections",
-      "furniture": ["central merged service desk", "modern lounge and table seating (student sit-tested)", "three private research consultation rooms"],
-      "signature_features": ["waffle slab grid ceiling", "wood ceiling 'clouds' with uplight"],
-      "colors": ["#cfc8bb", "#b07a45", "#e9e4da", "#6d6a64"],
+      "furniture": [
+        "central merged service desk",
+        "modern lounge and table seating (student sit-tested)",
+        "three private research consultation rooms"
+      ],
+      "signature_features": [
+        "waffle slab grid ceiling",
+        "wood ceiling 'clouds' with uplight"
+      ],
+      "colors": [
+        "#cfc8bb",
+        "#b07a45",
+        "#e9e4da",
+        "#6d6a64"
+      ],
       "notes": "Area of renovation 34,250 GSF across first floor and lower level; plan size estimate."
     },
     {
       "name": "Severinghaus Reading Room (Asia reference)",
       "kind": "reading room",
-      "size_m": [20, 12, 4],
-      "floor": "not documented", "walls": "reference shelving", "ceiling": "not documented",
-      "furniture": ["reference shelving", "reading tables"],
-      "signature_features": ["first door on the left from the main entrance"],
-      "colors": [], "notes": "Size estimate."
+      "size_m": [
+        20,
+        12,
+        4
+      ],
+      "floor": "not documented",
+      "walls": "reference shelving",
+      "ceiling": "not documented",
+      "furniture": [
+        "reference shelving",
+        "reading tables"
+      ],
+      "signature_features": [
+        "first door on the left from the main entrance"
+      ],
+      "colors": [],
+      "notes": "Size estimate."
     },
     {
       "name": "Amit Bhatia Libe Café",
       "kind": "dining",
-      "size_m": [15, 10, 3.5],
-      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
-      "furniture": ["café counter", "café tables"], "signature_features": [], "colors": [], "notes": "Size estimate."
+      "size_m": [
+        15,
+        10,
+        3.5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "café counter",
+        "café tables"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
     },
     {
       "name": "Kroch Library (underground)",
       "kind": "stacks",
-      "size_m": [50, 30, 3.5],
-      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
-      "furniture": ["stacks of the Asia Collections", "Rare & Manuscript reading room"],
-      "signature_features": ["three stories entirely below ground, reached from Olin"],
-      "colors": [], "notes": "See fac 2047A. Size estimate."
+      "size_m": [
+        50,
+        30,
+        3.5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "stacks of the Asia Collections",
+        "Rare & Manuscript reading room"
+      ],
+      "signature_features": [
+        "three stories entirely below ground, reached from Olin"
+      ],
+      "colors": [],
+      "notes": "See fac 2047A. Size estimate."
     }
   ],
-  "palette": ["#cfc8bb", "#b07a45", "#e9e4da", "#6d6a64"],
+  "palette": [
+    "#cfc8bb",
+    "#b07a45",
+    "#e9e4da",
+    "#6d6a64"
+  ],
   "era_style": "1961 modernist library (Warner, Burns, Toan & Lunde), interior renewed 2025 (Goody Clancy)",
   "confidence": "medium",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.8,
+    "daylight": 0.45,
+    "colorTemp": "warm",
+    "kelvin": 3500,
+    "contrast": "medium",
+    "palette": [
+      "#c98a4b",
+      "#e8e4dc",
+      "#e07a2e",
+      "#8a8580",
+      "#b07a45"
+    ],
+    "feel": "lively",
+    "ceilingLight": "mixed",
+    "windowWall": 0.45,
+    "notes": "Renewed (2025) first floor: warm wood-slat ceilings with long linear LED strips, white square columns, grey carpet, clusters of bright orange lounge chairs and curved settees, wood-fronted service desk, ribbon windows; evenly and brightly lit.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Olin+Library+Cornell+interior",
+        "what": "Image-search grid viewed: photos from Cornell Chronicle 'New era, new Olin: Library unveils sweeping interior renovations' and Goody Clancy 'Olin Library Renewal'"
+      }
+    ]
+  },
+  "photo_seen": true
 }

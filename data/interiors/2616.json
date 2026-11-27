@@ -21,7 +21,7 @@
     "floor": "not documented",
     "walls": "not documented",
     "ceiling": "not documented",
-    "lighting": "not documented",
+    "lighting": "photo-observed: troffers light, cool, daylight share ~0.1, brightness ~0.7",
     "signature_features": []
   },
   "rooms": [
@@ -42,7 +42,8 @@
       ],
       "signature_features": [
         "16 lanes",
-        "Rock-n-Bowl lighting nights"
+        "Rock-n-Bowl lighting nights",
+        "red painted 'CORNELL' mural"
       ],
       "colors": [
         "#c8a06a",
@@ -50,7 +51,29 @@
       ],
       "walls": "not documented",
       "ceiling": "not documented",
-      "notes": "Size estimate."
+      "notes": "Size estimate.",
+      "mood": {
+        "brightness": 0.65,
+        "daylight": 0,
+        "colorTemp": "cool",
+        "contrast": "medium",
+        "palette": [
+          "#c9a06a",
+          "#f0f0ee",
+          "#2a5fa8",
+          "#b31b1b"
+        ],
+        "feel": "lively",
+        "ceilingLight": "troffers",
+        "windowWall": 0,
+        "notes": "Maple lanes, blue gutters, red CORNELL mural; LED glow nights.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=Helen+Newman+Hall+Cornell+bowling",
+            "what": "image-search grid viewed"
+          }
+        ]
+      }
     },
     {
       "name": "Helen Newman pool",
@@ -69,7 +92,28 @@
       "ceiling": "not documented",
       "signature_features": [],
       "colors": [],
-      "notes": "Size estimate."
+      "notes": "Size estimate.",
+      "mood": {
+        "brightness": 0.8,
+        "daylight": 0.2,
+        "colorTemp": "cool",
+        "contrast": "medium",
+        "palette": [
+          "#f2f2ef",
+          "#2bb3c0",
+          "#b31b1b"
+        ],
+        "feel": "cheerful",
+        "ceilingLight": "mixed",
+        "windowWall": 0.2,
+        "notes": "White walls, red 'CORNELL SWIMMING' lettering, red/white pennants, turquoise lanes.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=Teagle+Hall+pool+Cornell",
+            "what": "Image-search grid viewed: Recreational Services 'Helen Newman Pool Amenities & Info'"
+          }
+        ]
+      }
     },
     {
       "name": "Gymnasium",
@@ -106,8 +150,38 @@
       "notes": "Size estimate."
     }
   ],
-  "palette": [],
+  "palette": [
+    "#c9a06a",
+    "#f0f0ee",
+    "#2a5fa8",
+    "#b31b1b",
+    "#7a4ab0"
+  ],
   "era_style": "1963 modernist recreation hall overlooking Beebe Lake",
   "confidence": "medium",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.7,
+    "daylight": 0.1,
+    "colorTemp": "cool",
+    "kelvin": 4500,
+    "contrast": "medium",
+    "palette": [
+      "#c9a06a",
+      "#f0f0ee",
+      "#2a5fa8",
+      "#b31b1b",
+      "#7a4ab0"
+    ],
+    "feel": "lively",
+    "ceilingLight": "troffers",
+    "windowWall": 0.1,
+    "notes": "Helen Newman Lanes: maple lanes with blue gutters under a dropped ceiling with fluorescent lights; a painted red 'CORNELL' splash mural with ball racks; glow-bowl nights switch to purple/blue LED lighting. Pool: white walls and red lettering.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Helen+Newman+Hall+Cornell+bowling",
+        "what": "Image-search grid viewed: Recreational Services 'Bowling', 'Jazz+ Best Ball Bowling at Helen Newman Bowling Center', Cornell Chronicle 'Employee Celebration'"
+      }
+    ]
+  },
+  "photo_seen": true
 }

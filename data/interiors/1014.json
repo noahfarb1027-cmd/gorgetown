@@ -53,7 +53,28 @@
         "#9aa0a4"
       ],
       "floor": "not documented",
-      "notes": "Size estimate."
+      "notes": "Size estimate.",
+      "mood": {
+        "brightness": 0.9,
+        "daylight": 0.8,
+        "colorTemp": "cool",
+        "contrast": "low",
+        "palette": [
+          "#f5f5f3",
+          "#e6e8e9",
+          "#c8cbcc"
+        ],
+        "feel": "serene",
+        "ceilingLight": "skylight",
+        "windowWall": 0.7,
+        "notes": "White balconies under skylight.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=White+Hall+Cornell+atrium+interior",
+            "what": "image-search grid viewed"
+          }
+        ]
+      }
     },
     {
       "name": "Central floor lounges",
@@ -87,5 +108,28 @@
   ],
   "era_style": "2008 white modernist (Richard Meier & Partners)",
   "confidence": "high",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.9,
+    "daylight": 0.8,
+    "colorTemp": "cool",
+    "kelvin": 5500,
+    "contrast": "low",
+    "palette": [
+      "#f5f5f3",
+      "#e6e8e9",
+      "#c8cbcc",
+      "#9aa0a3"
+    ],
+    "feel": "serene",
+    "ceilingLight": "skylight",
+    "windowWall": 0.7,
+    "notes": "Atrium: stacked white balconies and white walls under a long skylight; pale floors; very bright and white (Chronicle headline 'Clean, white, open spaces and lots of light').",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=White+Hall+Cornell+atrium+interior",
+        "what": "Image-search grid viewed (query returned Weill photos): Cornell Chronicle 'Clean, white, open spaces and lots of light: Weill Hall opens', Modulo.net 'Cornell University, Weill Hall'"
+      }
+    ]
+  },
+  "photo_seen": true
 }

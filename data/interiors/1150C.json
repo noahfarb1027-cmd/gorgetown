@@ -86,5 +86,29 @@
   ],
   "era_style": "2018 contemporary vet college expansion (Weiss/Manfredi) inside older Schurman Hall",
   "confidence": "high",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.8,
+    "daylight": 0.7,
+    "colorTemp": "warm",
+    "kelvin": 4000,
+    "contrast": "medium",
+    "palette": [
+      "#c99a5e",
+      "#e8e2d4",
+      "#e3c23a",
+      "#7a9a3a",
+      "#4a4a48"
+    ],
+    "feel": "cheerful",
+    "ceilingLight": "skylight",
+    "windowWall": 0.6,
+    "notes": "Takoda's Run atrium: tall wall of vertical blond-wood fins/slats, broad wood stair-seating, glazed roof; yellow/chartreuse lounge seating on green carpet; warm and bright.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=White+Hall+Cornell+atrium+interior",
+        "what": "Image-search grid viewed (query returned CVM photos): Cornell CVM 'Doctor of Veterinary Medicine', 'Construction projects earn LEED gold, silver honors | Cornell', 'Atrium design architecture'"
+      }
+    ]
+  },
+  "photo_seen": true
 }

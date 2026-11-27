@@ -28,7 +28,7 @@
     ],
     "floor": "not documented",
     "walls": "not documented",
-    "lighting": "not documented"
+    "lighting": "photo-observed: skylight light, neutral, daylight share ~0.55, brightness ~0.65"
   },
   "rooms": [
     {
@@ -46,7 +46,9 @@
       ],
       "signature_features": [
         "gold nugget specimen",
-        "cases set into top of atrium"
+        "cases set into top of atrium",
+        "internally lit mineral display cases",
+        "angled skylight roof"
       ],
       "colors": [
         "#e6e2da",
@@ -56,11 +58,62 @@
       "floor": "not documented",
       "walls": "not documented",
       "ceiling": "not documented",
-      "notes": "Size estimate."
+      "notes": "Size estimate.",
+      "mood": {
+        "brightness": 0.65,
+        "daylight": 0.55,
+        "colorTemp": "neutral",
+        "contrast": "high",
+        "palette": [
+          "#d8d2c4",
+          "#5a3a26",
+          "#8a8a86"
+        ],
+        "feel": "serene",
+        "ceilingLight": "skylight",
+        "windowWall": 0.35,
+        "notes": "Skylit atrium, backlit mineral cases.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=Cornell+Snee+Hall+Heasley+mineral+museum",
+            "what": "image-search grid viewed"
+          }
+        ]
+      }
     }
   ],
-  "palette": [],
+  "palette": [
+    "#d8d2c4",
+    "#5a3a26",
+    "#9e1b32",
+    "#8a8a86",
+    "#e8e4dc"
+  ],
   "era_style": "1984 late-modern (Perkins & Will)",
   "confidence": "medium",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.65,
+    "daylight": 0.55,
+    "colorTemp": "neutral",
+    "kelvin": 4000,
+    "contrast": "high",
+    "palette": [
+      "#d8d2c4",
+      "#5a3a26",
+      "#9e1b32",
+      "#8a8a86",
+      "#e8e4dc"
+    ],
+    "feel": "serene",
+    "ceilingLight": "skylight",
+    "windowWall": 0.35,
+    "notes": "Long atrium under an angled glazed skylight roof; walls lined with dark-wood, internally lit glass display cases of minerals and fossils glowing against the room; patterned carpet/terrazzo floor, a red banner; study tables along the atrium.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Cornell+Snee+Hall+Heasley+mineral+museum",
+        "what": "Image-search grid viewed: Cornell Engineering 'Snee Hall Atrium - 3D model', Chiang O'Brien 'Snee Hall | Space Study and Consolidation', Department of Earth and Atmospheric Sciences 'Heasley Mineralogy Museum', Cornell Daily Sun 'Students Explore Bones, Fossils in Snee Hall', Chronicle 'Photos of the Day, Feb 27 2023'"
+      }
+    ]
+  },
+  "photo_seen": true
 }

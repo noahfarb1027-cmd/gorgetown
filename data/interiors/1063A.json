@@ -33,7 +33,7 @@
     ],
     "floor": "not documented",
     "ceiling": "not documented",
-    "lighting": "not documented"
+    "lighting": "photo-observed: mixed light, cool, daylight share ~0.5, brightness ~0.9"
   },
   "rooms": [
     {
@@ -51,7 +51,10 @@
       ],
       "signature_features": [
         "Cornell Dairy ice cream counter",
-        "cow-spot graphics"
+        "cow-spot graphics",
+        "black-and-white cow-spot graphics",
+        "TV menu boards",
+        "ice-cream display cases"
       ],
       "colors": [
         "#ffffff",
@@ -62,7 +65,28 @@
       "floor": "not documented",
       "walls": "not documented",
       "ceiling": "not documented",
-      "notes": "Size estimate."
+      "notes": "Size estimate.",
+      "mood": {
+        "brightness": 0.9,
+        "daylight": 0.5,
+        "colorTemp": "cool",
+        "contrast": "high",
+        "palette": [
+          "#f6f6f4",
+          "#111111",
+          "#b8bcbf"
+        ],
+        "feel": "cheerful",
+        "ceilingLight": "mixed",
+        "windowWall": 0.5,
+        "notes": "Cow-spot graphics, white and stainless.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=Cornell+Dairy+Bar+Stocking+Hall",
+            "what": "image-search grid viewed"
+          }
+        ]
+      }
     },
     {
       "name": "Dairy plant (viewed from gallery)",
@@ -91,8 +115,38 @@
       "notes": "Size estimate."
     }
   ],
-  "palette": [],
+  "palette": [
+    "#f6f6f4",
+    "#111111",
+    "#b8bcbf",
+    "#7d8287",
+    "#b31b1b"
+  ],
   "era_style": "2013 food-science addition (Mitchell/Giurgola)",
   "confidence": "medium",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.9,
+    "daylight": 0.5,
+    "colorTemp": "cool",
+    "kelvin": 5000,
+    "contrast": "high",
+    "palette": [
+      "#f6f6f4",
+      "#111111",
+      "#b8bcbf",
+      "#7d8287",
+      "#b31b1b"
+    ],
+    "feel": "cheerful",
+    "ceilingLight": "mixed",
+    "windowWall": 0.5,
+    "notes": "Dairy Bar (CVE Design): bold black-and-white cow-spot graphics on soffits, walls and the entry 'Dairy Bar' panel; white counters and walls, stainless and glass freezer/ice-cream cases, wall-mounted TV menu boards, grey floor and columns, bright even light plus glazing to the street.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Cornell+Dairy+Bar+Stocking+Hall",
+        "what": "Image-search grid viewed: CVE Design 'Entro | Cornell University Stocking Hall', CALS 'Cornell Dairy Bar', Chronicle 'It's back! The iconic Cornell Dairy Bar officially reopens'"
+      }
+    ]
+  },
+  "photo_seen": true
 }

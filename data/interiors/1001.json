@@ -55,7 +55,9 @@
       "signature_features": [
         "~8,100 m² clear floor",
         "flat 200 m track",
-        "glass curtain wall end"
+        "glass curtain wall end",
+        "red running track around green infield",
+        "glowing gable-end windows"
       ],
       "colors": [
         "#8c1b1b",
@@ -63,7 +65,29 @@
         "#bfb8ab",
         "#3b3b3b"
       ],
-      "notes": "Plan size chosen to approximate 8,100 m²; height estimate. Track surface colour not documented."
+      "notes": "Plan size chosen to approximate 8,100 m²; height estimate. Track surface colour not documented.",
+      "mood": {
+        "brightness": 0.5,
+        "daylight": 0.35,
+        "colorTemp": "cool",
+        "contrast": "high",
+        "palette": [
+          "#2a2a2c",
+          "#b5232b",
+          "#3f7a4a",
+          "#d9d9d6"
+        ],
+        "feel": "grand",
+        "ceilingLight": "pendants",
+        "windowWall": 0.3,
+        "notes": "Dark trusses, glowing end windows, red track, green infield.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=Barton+Hall+Cornell+inside",
+            "what": "image-search grid viewed"
+          }
+        ]
+      }
     },
     {
       "name": "Wortham Military Museum / Hart Memorial Library / Major Richard Gannon Memorial Room",
@@ -93,5 +117,29 @@
   ],
   "era_style": "1915 Collegiate Gothic/Norman armory drill hall (L. F. Pilcher)",
   "confidence": "medium",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.5,
+    "daylight": 0.35,
+    "colorTemp": "cool",
+    "kelvin": 4500,
+    "contrast": "high",
+    "palette": [
+      "#2a2a2c",
+      "#b5232b",
+      "#3f7a4a",
+      "#d9d9d6",
+      "#6a6a68"
+    ],
+    "feel": "grand",
+    "ceilingLight": "pendants",
+    "windowWall": 0.3,
+    "notes": "Vast drill shed: dark steel arched roof trusses vanishing into shadow, huge multi-pane gable/clerestory windows glowing white at the ends, red running track around a green infield, rows of hanging high-bay lamps. Dim roof, bright floor and windows.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Barton+Hall+Cornell+inside",
+        "what": "Image-search grid viewed: Alamy 'Barton Hall, Interior View, Cornell University', Cornell Daily Sun 'Hundreds Flock to Barton Hall for In-Person Prelims', Cornell General Campus Tour, alumni historic photos"
+      }
+    ]
+  },
+  "photo_seen": true
 }

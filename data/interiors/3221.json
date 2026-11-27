@@ -28,7 +28,7 @@
     "floor": "not documented",
     "walls": "not documented",
     "ceiling": "not documented",
-    "lighting": "not documented"
+    "lighting": "photo-observed: pendants light, warm, daylight share ~0.85, brightness ~0.9"
   },
   "rooms": [
     {
@@ -48,7 +48,10 @@
       ],
       "signature_features": [
         "two-level food hall",
-        "city-street layout of stations"
+        "city-street layout of stations",
+        "full-height glass walls",
+        "warm wood-slat ceiling",
+        "red entrance wall"
       ],
       "colors": [
         "#c9a57a",
@@ -58,11 +61,62 @@
       "floor": "not documented",
       "walls": "not documented",
       "ceiling": "not documented",
-      "notes": "Size estimate."
+      "notes": "Size estimate.",
+      "mood": {
+        "brightness": 0.9,
+        "daylight": 0.85,
+        "colorTemp": "warm",
+        "contrast": "medium",
+        "palette": [
+          "#c98a4a",
+          "#1f2224",
+          "#e9e6e0"
+        ],
+        "feel": "lively",
+        "ceilingLight": "pendants",
+        "windowWall": 0.9,
+        "notes": "Glass walls, wood-slat ceiling, black steel, pendants.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=Morrison+Dining+Cornell",
+            "what": "image-search grid viewed"
+          }
+        ]
+      }
     }
   ],
-  "palette": [],
+  "palette": [
+    "#c98a4a",
+    "#1f2224",
+    "#e9e6e0",
+    "#8f9496",
+    "#b31b1b"
+  ],
   "era_style": "2021 contemporary residence (ikon.5 architects); dining interiors by Champalimaud Design",
   "confidence": "medium",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.9,
+    "daylight": 0.85,
+    "colorTemp": "warm",
+    "kelvin": 4000,
+    "contrast": "medium",
+    "palette": [
+      "#c98a4a",
+      "#1f2224",
+      "#e9e6e0",
+      "#8f9496",
+      "#b31b1b"
+    ],
+    "feel": "lively",
+    "ceilingLight": "pendants",
+    "windowWall": 0.9,
+    "notes": "Morrison Dining: double-height hall with full glass curtain walls, warm wood-slat ceilings, exposed black steel, long rows of pendants, grey floors, open serveries ('Lakeside Market'), red feature wall at the entrance with a light-wood desk.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Morrison+Dining+Cornell",
+        "what": "Image-search grid viewed: FoodService Director 'Cornell University's newest dining hall embraces the present and the future', FE&S 'Facility Design Project of the Year Honorable Mention: Morrison', Cornell Chronicle 'Move-In Day 2022', Cornell Daily Sun 'Eating Lavish on North'"
+      }
+    ]
+  },
+  "photo_seen": true
 }

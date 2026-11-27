@@ -28,7 +28,7 @@
     ],
     "floor": "not documented",
     "ceiling": "not documented",
-    "lighting": "not documented"
+    "lighting": "photo-observed: skylight light, neutral, daylight share ~0.5, brightness ~0.8"
   },
   "rooms": [
     {
@@ -47,8 +47,32 @@
       "notes": "Seat count not confirmed (a 500-seat chemistry auditorium is cited by a contractor page). Size estimate.",
       "walls": "new windows (renovation)",
       "ceiling": "not documented",
-      "signature_features": [],
-      "colors": []
+      "signature_features": [
+        "coffered ceiling with central grid skylight",
+        "red upholstered seats"
+      ],
+      "colors": [],
+      "mood": {
+        "brightness": 0.8,
+        "daylight": 0.5,
+        "colorTemp": "neutral",
+        "contrast": "medium",
+        "palette": [
+          "#f0ede4",
+          "#b5232b",
+          "#d9cfb8"
+        ],
+        "feel": "grand",
+        "ceilingLight": "skylight",
+        "windowWall": 0.45,
+        "notes": "Coffered skylit ceiling, arched windows, red seats.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=Cornell+Baker+Laboratory+lecture+hall+200",
+            "what": "image-search grid viewed"
+          }
+        ]
+      }
     },
     {
       "name": "Connector to Clark Hall (rear east wings)",
@@ -74,5 +98,29 @@
   ],
   "era_style": "1923 neoclassical laboratory (Gibb & Day)",
   "confidence": "medium",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.8,
+    "daylight": 0.5,
+    "colorTemp": "neutral",
+    "kelvin": 4000,
+    "contrast": "medium",
+    "palette": [
+      "#f0ede4",
+      "#b5232b",
+      "#d9cfb8",
+      "#3a5a4a",
+      "#c99a62"
+    ],
+    "feel": "grand",
+    "ceilingLight": "skylight",
+    "windowWall": 0.45,
+    "notes": "Restored Baker 200 (Meshri Family Auditorium): white coffered plaster ceiling with a central grid skylight, tall round-arched windows along the side walls, cream walls, curved tiers of red upholstered seats, wood lecture bench and chalkboards. Pre-restoration photos show tan wooden seats and green boards.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Cornell+Baker+Laboratory+lecture+hall+200",
+        "what": "Image-search grid viewed: Cornell Chronicle 'Meshri family funds Baker 200 restoration project', '02_Cornell Baker Lecture Hall', Facilities and Campus Services 'Future Projects'"
+      }
+    ]
+  },
+  "photo_seen": true
 }

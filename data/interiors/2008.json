@@ -2,31 +2,152 @@
   "fac": "2008",
   "name": "Lincoln Hall",
   "sources": [
-    {"url": "https://music.cornell.edu/lincoln-hall", "what": "18,640 sq ft east addition with four levels and a new main entrance/atrium"},
-    {"url": "https://news.cornell.edu/node/279557", "what": "$19M renovation (2000) funded by alumni; many named spaces; Neylan Rehearsal Hall two-storey 2,850 sq ft; two-storey gamelan room"},
-    {"url": "https://music.library.cornell.edu/about/", "what": "Sidney Cox Library of Music and Dance on second and third floors; listening/viewing facilities; open stacks; space +70%"},
-    {"url": "https://music.cornell.edu/performance-spaces", "what": "Neylan Rehearsal Hall Lincoln B20 seats up to 100"}
+    {
+      "url": "https://music.cornell.edu/lincoln-hall",
+      "what": "18,640 sq ft east addition with four levels and a new main entrance/atrium"
+    },
+    {
+      "url": "https://news.cornell.edu/node/279557",
+      "what": "$19M renovation (2000) funded by alumni; many named spaces; Neylan Rehearsal Hall two-storey 2,850 sq ft; two-storey gamelan room"
+    },
+    {
+      "url": "https://music.library.cornell.edu/about/",
+      "what": "Sidney Cox Library of Music and Dance on second and third floors; listening/viewing facilities; open stacks; space +70%"
+    },
+    {
+      "url": "https://music.cornell.edu/performance-spaces",
+      "what": "Neylan Rehearsal Hall Lincoln B20 seats up to 100"
+    }
   ],
   "entry": {
     "description": "New east-side main entrance (2000) into a multi-level atrium joining the 1888 red-stone building to its four-level addition.",
     "type": "atrium",
-    "floor": "not documented", "walls": "old red sandstone exterior wall meets new addition (inferred; not documented)",
-    "ceiling": "multi-storey atrium (~12 m estimate)", "lighting": "not documented",
-    "signature_features": ["atrium linking 1888 building and 2000 addition"]
+    "floor": "not documented",
+    "walls": "old red sandstone exterior wall meets new addition (inferred; not documented)",
+    "ceiling": "multi-storey atrium (~12 m estimate)",
+    "lighting": "photo-observed: pendants light, warm, daylight share ~0.65, brightness ~0.75",
+    "signature_features": [
+      "atrium linking 1888 building and 2000 addition"
+    ]
   },
   "rooms": [
-    {"name": "Sidney Cox Library of Music and Dance", "kind": "reading room", "size_m": [30, 15, 4],
-     "floor": "not documented", "walls": "open stacks of scores and books", "ceiling": "not documented",
-     "furniture": ["listening and viewing stations", "workstations", "study tables"], "signature_features": ["two floors (2nd and 3rd)"], "colors": [], "notes": "Size estimate."},
-    {"name": "Neylan Rehearsal Hall (B20)", "kind": "studio", "size_m": [18, 15, 7],
-     "floor": "not documented", "walls": "not documented", "ceiling": "two storeys",
-     "furniture": ["orchestra chairs and music stands", "up to 100 seats"], "signature_features": ["2,850 sq ft double-height rehearsal room"], "colors": [], "capacity": 100, "notes": "Dims match 2,850 sq ft (265 m²)."},
-    {"name": "Gamelan room", "kind": "studio", "size_m": [10, 8, 7],
-     "floor": "not documented", "walls": "not documented", "ceiling": "two storeys",
-     "furniture": ["Indonesian gamelan ensemble instruments (gongs, metallophones)"], "signature_features": ["two-storey room for the gamelan"], "colors": ["#b8862b", "#7a1f1f"], "notes": "Size estimate."}
+    {
+      "name": "Sidney Cox Library of Music and Dance",
+      "kind": "reading room",
+      "size_m": [
+        30,
+        15,
+        4
+      ],
+      "floor": "not documented",
+      "walls": "open stacks of scores and books",
+      "ceiling": "not documented",
+      "furniture": [
+        "listening and viewing stations",
+        "workstations",
+        "study tables"
+      ],
+      "signature_features": [
+        "two floors (2nd and 3rd)"
+      ],
+      "colors": [],
+      "notes": "Size estimate.",
+      "mood": {
+        "brightness": 0.75,
+        "daylight": 0.65,
+        "colorTemp": "warm",
+        "contrast": "medium",
+        "palette": [
+          "#c9a06a",
+          "#f0ece2",
+          "#6a8a4a"
+        ],
+        "feel": "serene",
+        "ceilingLight": "pendants",
+        "windowWall": 0.6,
+        "notes": "Large windows, light wood counters, plants.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=Cornell+Lincoln+Hall+Sidney+Cox+library+Neylan",
+            "what": "image-search grid viewed"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Neylan Rehearsal Hall (B20)",
+      "kind": "studio",
+      "size_m": [
+        18,
+        15,
+        7
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "two storeys",
+      "furniture": [
+        "orchestra chairs and music stands",
+        "up to 100 seats"
+      ],
+      "signature_features": [
+        "2,850 sq ft double-height rehearsal room"
+      ],
+      "colors": [],
+      "capacity": 100,
+      "notes": "Dims match 2,850 sq ft (265 m²)."
+    },
+    {
+      "name": "Gamelan room",
+      "kind": "studio",
+      "size_m": [
+        10,
+        8,
+        7
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "two storeys",
+      "furniture": [
+        "Indonesian gamelan ensemble instruments (gongs, metallophones)"
+      ],
+      "signature_features": [
+        "two-storey room for the gamelan"
+      ],
+      "colors": [
+        "#b8862b",
+        "#7a1f1f"
+      ],
+      "notes": "Size estimate."
+    }
   ],
-  "palette": ["#8a3b2b", "#b8862b"],
+  "palette": [
+    "#8a3b2b",
+    "#b8862b"
+  ],
   "era_style": "1888 Richardsonian Romanesque red stone (Charles Babcock) + 2000 addition",
   "confidence": "medium",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.75,
+    "daylight": 0.65,
+    "colorTemp": "warm",
+    "kelvin": 3500,
+    "contrast": "medium",
+    "palette": [
+      "#c9a06a",
+      "#f0ece2",
+      "#6a8a4a",
+      "#9c4a32"
+    ],
+    "feel": "serene",
+    "ceilingLight": "pendants",
+    "windowWall": 0.6,
+    "notes": "Sidney Cox Library (Chronicle 'Cox Library hums with the sound -- and study -- of music'): bright room with a wall of large multi-pane windows, light-wood service counter and shelving, plants; a top-down view of a radial timber stair/lattice in warm honey wood. Exterior is red brick Victorian Gothic.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Cornell+Lincoln+Hall+Sidney+Cox+library+Neylan",
+        "what": "Image-search grid viewed: Cornell Chronicle 'Cox Library hums with the sound -- and study -- of music', Music Library Facilities presentation, Wikimedia Commons 'File:Cornell Lincoln Hall 1.jpg' (exterior)"
+      }
+    ]
+  },
+  "photo_seen": true
 }

@@ -33,7 +33,7 @@
     "floor": "not documented",
     "walls": "not documented",
     "ceiling": "not documented",
-    "lighting": "not documented",
+    "lighting": "photo-observed: troffers light, neutral, daylight share ~0.35, brightness ~0.55",
     "signature_features": []
   },
   "rooms": [
@@ -102,8 +102,36 @@
       "notes": "Size estimate."
     }
   ],
-  "palette": [],
+  "palette": [
+    "#b9a37c",
+    "#a3232a",
+    "#e6e1d6",
+    "#8c8c88"
+  ],
   "era_style": "1956 modernist (Perkins & Will)",
   "confidence": "medium",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.55,
+    "daylight": 0.35,
+    "colorTemp": "neutral",
+    "kelvin": 3800,
+    "contrast": "low",
+    "palette": [
+      "#b9a37c",
+      "#a3232a",
+      "#e6e1d6",
+      "#8c8c88"
+    ],
+    "feel": "utilitarian",
+    "ceilingLight": "troffers",
+    "windowWall": 0.4,
+    "notes": "Former Engineering Library floor: low acoustic-tile ceiling with troffers, beige patterned carpet with red accents, cream round columns, ribbon windows, task chairs and wood study tables; plain and evenly lit.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Carpenter+Hall+Cornell+engineering+library+interior",
+        "what": "Image-search grid viewed: CUL 'Engineering 1st Floor Open Study', 'Engineering Library Tour - LibGuides', 'Celebrating 130 Years of Cornell University Engineering Libraries'"
+      }
+    ]
+  },
+  "photo_seen": true
 }

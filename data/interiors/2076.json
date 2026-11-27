@@ -62,7 +62,28 @@
       ],
       "floor": "not documented",
       "ceiling": "not documented",
-      "notes": "Size estimate."
+      "notes": "Size estimate.",
+      "mood": {
+        "brightness": 0.9,
+        "daylight": 0.85,
+        "colorTemp": "cool",
+        "contrast": "medium",
+        "palette": [
+          "#f4f5f5",
+          "#d8d2c2",
+          "#9aa3a8"
+        ],
+        "feel": "cheerful",
+        "ceilingLight": "skylight",
+        "windowWall": 0.85,
+        "notes": "Glass roof, white steel, limestone Baker facade.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=Cornell+Physical+Sciences+Building+atrium",
+            "what": "image-search grid viewed"
+          }
+        ]
+      }
     }
   ],
   "palette": [
@@ -72,5 +93,29 @@
   ],
   "era_style": "2010 contemporary glass laboratory building (Koetter Kim & Associates)",
   "confidence": "medium",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.9,
+    "daylight": 0.85,
+    "colorTemp": "cool",
+    "kelvin": 5500,
+    "contrast": "medium",
+    "palette": [
+      "#f4f5f5",
+      "#d8d2c2",
+      "#9aa3a8",
+      "#c79a5e",
+      "#2a2a2a"
+    ],
+    "feel": "cheerful",
+    "ceilingLight": "skylight",
+    "windowWall": 0.85,
+    "notes": "Clark Atrium (between PSB, Baker and Clark): tall glass roof and walls on white steel with diagonal braces, white balconies and bridges, the restored limestone columns/facade of Baker Lab as one wall, globe pendants; bright and cool.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Cornell+Physical+Sciences+Building+atrium",
+        "what": "Image-search grid viewed: INI Design Studio 'Cornell University' photos, Cornell 'The James McConnell Clark Atrium between the Physical Sciences Building and Baker', Sladen Feinstein, 'Looking up from within Clark Atrium'"
+      }
+    ]
+  },
+  "photo_seen": true
 }

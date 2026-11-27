@@ -2,36 +2,149 @@
   "fac": "3003",
   "name": "Prudence Risley Residential College",
   "sources": [
-    {"url": "https://en.wikipedia.org/wiki/Risley_Residential_College", "what": "Great Hall dining room modelled (at A.D. White's request) as a smaller replica of Christ Church, Oxford dining hall; stained-glass window depicting Elizabeth Fry; Risley Theatre: 81-seat black box in a former ballroom, converted 1974, student-run"},
-    {"url": "https://alumni.cornell.edu/cornellians/fascinating-facts-risley", "what": "Portrait of Prudence Risley hangs over the dining room"},
-    {"url": "https://cornell.campusgroups.com/rrc/risley-theater/", "what": "History of Risley Theatre (converted 1974)"},
-    {"url": "https://cornellsun.com/2013/10/29/the-castle-on-the-hill-risley-halls-100th-anniversary/", "what": "Tudor Gothic 'castle' building"},
-    {"url": "https://scl.cornell.edu/sub/risley-dining-room", "what": "Risley Dining Room is an active dining location"}
+    {
+      "url": "https://en.wikipedia.org/wiki/Risley_Residential_College",
+      "what": "Great Hall dining room modelled (at A.D. White's request) as a smaller replica of Christ Church, Oxford dining hall; stained-glass window depicting Elizabeth Fry; Risley Theatre: 81-seat black box in a former ballroom, converted 1974, student-run"
+    },
+    {
+      "url": "https://alumni.cornell.edu/cornellians/fascinating-facts-risley",
+      "what": "Portrait of Prudence Risley hangs over the dining room"
+    },
+    {
+      "url": "https://cornell.campusgroups.com/rrc/risley-theater/",
+      "what": "History of Risley Theatre (converted 1974)"
+    },
+    {
+      "url": "https://cornellsun.com/2013/10/29/the-castle-on-the-hill-risley-halls-100th-anniversary/",
+      "what": "Tudor Gothic 'castle' building"
+    },
+    {
+      "url": "https://scl.cornell.edu/sub/risley-dining-room",
+      "what": "Risley Dining Room is an active dining location"
+    }
   ],
   "entry": {
     "description": "Gothic arched entrance into the 'castle'; corridors lead to the Great Hall dining room and the theatre.",
     "type": "vestibule",
-    "floor": "not documented", "walls": "not documented", "ceiling": "not documented", "lighting": "not documented",
-    "signature_features": ["Tudor Gothic detailing"]
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "photo-observed: chandeliers light, warm, daylight share ~0.45, brightness ~0.55",
+    "signature_features": [
+      "Tudor Gothic detailing"
+    ]
   },
   "rooms": [
     {
-      "name": "Risley Great Hall (Risley Dining Room)", "kind": "dining", "size_m": [24, 10, 10],
+      "name": "Risley Great Hall (Risley Dining Room)",
+      "kind": "dining",
+      "size_m": [
+        24,
+        10,
+        10
+      ],
       "floor": "not documented",
       "walls": "Gothic hall with stained-glass window depicting Elizabeth Fry; portrait of Prudence Risley over the room",
       "ceiling": "high open Gothic hall ceiling (Christ Church Oxford model; timber roof likely, unverified)",
-      "furniture": ["long refectory dining tables and benches/chairs (Oxford-hall model)", "serving line"],
-      "signature_features": ["small replica of Christ Church Oxford hall", "Elizabeth Fry stained-glass window", "founder portrait at head of hall"],
-      "colors": ["#5c3b22", "#8c2f2f", "#d8c7a3"], "notes": "Also hosts live Rocky Horror and operas. Size estimate."
+      "furniture": [
+        "long refectory dining tables and benches/chairs (Oxford-hall model)",
+        "serving line"
+      ],
+      "signature_features": [
+        "small replica of Christ Church Oxford hall",
+        "Elizabeth Fry stained-glass window",
+        "founder portrait at head of hall",
+        "rows of brass multi-arm chandeliers",
+        "dark oak panelling with portraits",
+        "dark hammerbeam roof"
+      ],
+      "colors": [
+        "#5c3b22",
+        "#8c2f2f",
+        "#d8c7a3"
+      ],
+      "notes": "Also hosts live Rocky Horror and operas. Size estimate.",
+      "mood": {
+        "brightness": 0.55,
+        "daylight": 0.45,
+        "colorTemp": "warm",
+        "kelvin": 2900,
+        "contrast": "high",
+        "palette": [
+          "#5a3a22",
+          "#f0eadc",
+          "#7a2e24",
+          "#b8862e"
+        ],
+        "feel": "grand",
+        "ceilingLight": "chandeliers",
+        "windowWall": 0.4,
+        "notes": "Oak panelling, hammerbeam roof, brass chandeliers.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=Risley+Hall+Cornell+dining+hall",
+            "what": "image-search grid viewed"
+          }
+        ]
+      }
     },
     {
-      "name": "Risley Theatre", "kind": "auditorium", "size_m": [14, 10, 5],
-      "floor": "flat black-box floor", "walls": "black (black box) in former ballroom", "ceiling": "not documented",
-      "furniture": ["81 movable seats", "lighting grid"], "signature_features": ["former ballroom", "student-run"], "colors": ["#111111"], "capacity": 81, "notes": "Size estimate."
+      "name": "Risley Theatre",
+      "kind": "auditorium",
+      "size_m": [
+        14,
+        10,
+        5
+      ],
+      "floor": "flat black-box floor",
+      "walls": "black (black box) in former ballroom",
+      "ceiling": "not documented",
+      "furniture": [
+        "81 movable seats",
+        "lighting grid"
+      ],
+      "signature_features": [
+        "former ballroom",
+        "student-run"
+      ],
+      "colors": [
+        "#111111"
+      ],
+      "capacity": 81,
+      "notes": "Size estimate."
     }
   ],
-  "palette": ["#5c3b22", "#8c2f2f", "#d8c7a3", "#111111"],
+  "palette": [
+    "#5c3b22",
+    "#8c2f2f",
+    "#d8c7a3",
+    "#111111"
+  ],
   "era_style": "1913 Tudor Gothic residence (W. H. Miller)",
   "confidence": "medium",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.55,
+    "daylight": 0.45,
+    "colorTemp": "warm",
+    "kelvin": 2900,
+    "contrast": "high",
+    "palette": [
+      "#5a3a22",
+      "#f0eadc",
+      "#7a2e24",
+      "#b8862e",
+      "#2a3f7a"
+    ],
+    "feel": "grand",
+    "ceilingLight": "chandeliers",
+    "windowWall": 0.4,
+    "notes": "Risley Great Hall / dining room: dark oak panelling to about two-thirds height with portraits, white plaster above, dark timber hammerbeam roof, rows of brass multi-arm chandeliers, tall leaded windows, deep red-brown floor, round tables (red or blue cloths in some photos). Called 'Hogwarts' in Cornell coverage.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Risley+Hall+Cornell+dining+hall",
+        "what": "Image-search grid viewed: Cornell Dining / Chronicle 'Spend A Night at Hogwarts', 'Cornell Dining Prepares to Launch New Locations', Student & Campus Life 'Risley Program House', Cornellians 'Gothic Castle on the Hill', Cornell Daily Sun 'Risley Reopens as Completely Gluten-Free'"
+      }
+    ]
+  },
+  "photo_seen": true
 }

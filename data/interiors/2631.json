@@ -2,12 +2,30 @@
   "fac": "2631",
   "name": "Bartels Hall (Newman Arena)",
   "sources": [
-    {"url": "https://www.gwathmey-siegel.com/2013/08/cornell-university/", "what": "Two major volumes: basketball arena with three regulation courts and roll-out seating for 5,000 that merge into a single exhibition court when the two-tiered bleachers are extended; and the field house 'cage', a large naturally lit multipurpose practice space with a climbing wall; ~152,000 sf"},
-    {"url": "https://en.wikipedia.org/wiki/Newman_Arena", "what": "Newman Arena: 4,473-seat multipurpose arena inside Bartels Hall; telescoping bleachers convert to three practice courts"},
-    {"url": "https://cornellbigred.com/facilities/bartels-hall/69", "what": "Bartels houses Newman Arena, Richard Ramin Multipurpose Room, Andrew P. Stifel Fencing Salle, Lindseth Climbing Wall, Phillips Outdoor Program Center, Class of '44 Memorial Classroom, Kaplan Family Room, ticket office, coaches' offices, Friedman Strength and Conditioning Center; concourse outside the arena hung with a banner for each of the 36 varsity sports"},
-    {"url": "https://news.cornell.edu/node/286672", "what": "Lindseth Climbing Center 2016 renovation: climbing area 4,800 -> 8,000 sq ft, new bouldering wall and Sklar Lead Wall"},
-    {"url": "https://scl.cornell.edu/coe/lindseth-climbing-center", "what": "Top-rope routes 28 ft to 40 ft tall; bouldering under 14 ft; original wall 160 ft wide x 30 ft high"},
-    {"url": "data/raw/facilities/2631.json", "what": "Exterior: grey limestone, pink granite loggias N and S; south loggia with glass block and skylight; north loggia with two intersecting stairs"}
+    {
+      "url": "https://www.gwathmey-siegel.com/2013/08/cornell-university/",
+      "what": "Two major volumes: basketball arena with three regulation courts and roll-out seating for 5,000 that merge into a single exhibition court when the two-tiered bleachers are extended; and the field house 'cage', a large naturally lit multipurpose practice space with a climbing wall; ~152,000 sf"
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Newman_Arena",
+      "what": "Newman Arena: 4,473-seat multipurpose arena inside Bartels Hall; telescoping bleachers convert to three practice courts"
+    },
+    {
+      "url": "https://cornellbigred.com/facilities/bartels-hall/69",
+      "what": "Bartels houses Newman Arena, Richard Ramin Multipurpose Room, Andrew P. Stifel Fencing Salle, Lindseth Climbing Wall, Phillips Outdoor Program Center, Class of '44 Memorial Classroom, Kaplan Family Room, ticket office, coaches' offices, Friedman Strength and Conditioning Center; concourse outside the arena hung with a banner for each of the 36 varsity sports"
+    },
+    {
+      "url": "https://news.cornell.edu/node/286672",
+      "what": "Lindseth Climbing Center 2016 renovation: climbing area 4,800 -> 8,000 sq ft, new bouldering wall and Sklar Lead Wall"
+    },
+    {
+      "url": "https://scl.cornell.edu/coe/lindseth-climbing-center",
+      "what": "Top-rope routes 28 ft to 40 ft tall; bouldering under 14 ft; original wall 160 ft wide x 30 ft high"
+    },
+    {
+      "url": "data/raw/facilities/2631.json",
+      "what": "Exterior: grey limestone, pink granite loggias N and S; south loggia with glass block and skylight; north loggia with two intersecting stairs"
+    }
   ],
   "entry": {
     "description": "Through the glass-transomed doors of a limestone-and-pink-granite loggia into the concourse that runs outside Newman Arena; the concourse is hung with banners for each of Cornell's 36 varsity sports, with the ticket office off it.",
@@ -16,58 +34,161 @@
     "walls": "not documented (glass-block windows in the loggias)",
     "ceiling": "not documented; skylight over south loggia",
     "lighting": "daylight through glass block and loggia skylight",
-    "signature_features": ["36 varsity sport banners", "intersecting stairs in north loggia", "ticket office window"]
+    "signature_features": [
+      "36 varsity sport banners",
+      "intersecting stairs in north loggia",
+      "ticket office window"
+    ]
   },
   "rooms": [
     {
       "name": "Newman Arena",
       "kind": "arena",
-      "size_m": [60, 45, 15],
+      "size_m": [
+        60,
+        45,
+        15
+      ],
       "floor": "hardwood basketball court(s): three regulation courts merge into one exhibition court (wood not stated by source)",
       "walls": "two-tiered telescoping bleachers on the sides",
       "ceiling": "long-span roof (not described)",
-      "furniture": ["two-tiered telescoping bleachers", "baskets for 3 practice courts / 1 main court"],
-      "signature_features": ["bleachers retract to reveal three practice courts", "4,473 seats (5,000 per architect)"],
-      "colors": ["#b31b1b", "#c8a165"],
+      "furniture": [
+        "two-tiered telescoping bleachers",
+        "baskets for 3 practice courts / 1 main court"
+      ],
+      "signature_features": [
+        "bleachers retract to reveal three practice courts",
+        "4,473 seats (5,000 per architect)",
+        "'HOME OF THE BIG RED' wall lettering"
+      ],
+      "colors": [
+        "#b31b1b",
+        "#c8a165"
+      ],
       "capacity": 4473,
-      "notes": "Capacity sources: 4,473 (athletics/Wikipedia), 5,000 (architect), 3,500 (older Cornell page). Dimensions estimate."
+      "notes": "Capacity sources: 4,473 (athletics/Wikipedia), 5,000 (architect), 3,500 (older Cornell page). Dimensions estimate.",
+      "mood": {
+        "brightness": 0.8,
+        "daylight": 0.1,
+        "colorTemp": "neutral",
+        "contrast": "medium",
+        "palette": [
+          "#d9b077",
+          "#b31b1b",
+          "#f2f2ef"
+        ],
+        "feel": "lively",
+        "ceilingLight": "mixed",
+        "windowWall": 0.1,
+        "notes": "Maple court, red lettering, red/white stands.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=Cornell+Bartels+Hall+arena",
+            "what": "image-search grid viewed"
+          }
+        ]
+      }
     },
     {
       "name": "Richard Ramin Multipurpose Room (field house 'cage') with Lindseth Climbing Center",
       "kind": "gym",
-      "size_m": [70, 40, 15],
+      "size_m": [
+        70,
+        40,
+        15
+      ],
       "floor": "not documented",
       "walls": "one long wall is the Lindseth climbing wall: textured artificial 'natural rock' surface, originally 160 ft x 30 ft, expanded 2016 to 8,000 sq ft incl. Sklar Lead Wall and a separate bouldering wall",
       "ceiling": "naturally lit (skylights/clerestory per architect)",
-      "furniture": ["climbing ropes and belay stations", "bouldering pads (walls under 14 ft)"],
-      "signature_features": ["described as the largest natural-rock-style indoor climbing wall in North America", "top-rope routes 28-40 ft", "large naturally lit practice space"],
-      "colors": ["#8c7f70", "#b8ad9c"],
+      "furniture": [
+        "climbing ropes and belay stations",
+        "bouldering pads (walls under 14 ft)"
+      ],
+      "signature_features": [
+        "described as the largest natural-rock-style indoor climbing wall in North America",
+        "top-rope routes 28-40 ft",
+        "large naturally lit practice space"
+      ],
+      "colors": [
+        "#8c7f70",
+        "#b8ad9c"
+      ],
       "notes": "Size estimate; wall 160 ft (49 m) long from source."
     },
     {
       "name": "Andrew P. Stifel Fencing Salle",
       "kind": "gym",
-      "size_m": [25, 17, 5],
+      "size_m": [
+        25,
+        17,
+        5
+      ],
       "floor": "Bio-Tech III suspension floor finished in polished maple",
-      "walls": "not documented", "ceiling": "not documented",
-      "furniture": ["fencing strips", "individual lockers", "coach's office"],
-      "signature_features": ["~4,600 sq ft fencing space"],
-      "colors": ["#d9b27c"],
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "fencing strips",
+        "individual lockers",
+        "coach's office"
+      ],
+      "signature_features": [
+        "~4,600 sq ft fencing space"
+      ],
+      "colors": [
+        "#d9b27c"
+      ],
       "notes": "Area from source (~427 m2); proportions estimated."
     },
     {
       "name": "Friedman Strength and Conditioning Center",
       "kind": "gym",
-      "size_m": [35, 20, 5],
-      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
-      "furniture": ["weight racks and lifting platforms (generic)"],
+      "size_m": [
+        35,
+        20,
+        5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "weight racks and lifting platforms (generic)"
+      ],
       "signature_features": [],
       "colors": [],
       "notes": "Separate fac 2631A (1997). No interior description found; size estimate."
     }
   ],
-  "palette": ["#b31b1b", "#c8a165", "#8c7f70", "#d9b27c", "#bfb8ad"],
+  "palette": [
+    "#b31b1b",
+    "#c8a165",
+    "#8c7f70",
+    "#d9b27c",
+    "#bfb8ad"
+  ],
   "era_style": "1990 late-modern athletic complex (Gwathmey Siegel), limestone and pink granite",
   "confidence": "medium",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.8,
+    "daylight": 0.1,
+    "colorTemp": "neutral",
+    "kelvin": 4500,
+    "contrast": "medium",
+    "palette": [
+      "#d9b077",
+      "#b31b1b",
+      "#f2f2ef",
+      "#5a5a58"
+    ],
+    "feel": "lively",
+    "ceilingLight": "mixed",
+    "windowWall": 0.1,
+    "notes": "Newman Arena: maple court with red borders, red 'HOME OF THE BIG RED' / 'BIG RED' lettering on white walls, red-and-white bleachers, brightly lit under a steel-truss roof.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Cornell+Bartels+Hall+arena",
+        "what": "Image-search grid viewed: Cornell Chronicle 'Photos of the Week, Jan 13 2025', Cornell Daily Sun basketball/volleyball coverage, 'Bartels Hall Volunteers Sew Over 3,000 Surgical Masks'"
+      }
+    ]
+  },
+  "photo_seen": true
 }

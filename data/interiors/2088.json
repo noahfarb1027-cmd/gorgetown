@@ -2,11 +2,26 @@
   "fac": "2088",
   "name": "The Cornell Store",
   "sources": [
-    {"url": "data/raw/facilities/2088.json", "what": "Facility record: underground 'mall' with concrete-faced entrances opposite Wee Stinky Glen and Willard Straight; grassy roof preserves open landscape between Sage Chapel and Barnes; interior remodelled 1989; floor slab raised to cut rock excavation; 1969 Progressive Architecture design award"},
-    {"url": "https://www.architectmagazine.com/design/buildings/below-ground-books_o", "what": "Original design: store burrows into hill across from the student union, roof grassed over; an open courtyard brings light to the centre of the store and marks where stairs lead up to a mezzanine and a back entrance; triangular stepped-down courtyard lights the two below-ground levels"},
-    {"url": "https://cornellsun.com/2012/11/01/the-cornell-store-gets-a-redesign/", "what": "2012-13 renovation in three phases: better organisation, additional in-store seating, full-service cafe, improved upper-level accessible entrance; lower-level entrance on Ho Plaza"},
-    {"url": "https://www.cornellsun.com/article/2013/01/cornell-store-features-big-red-changes", "what": "New layout: art and school supplies on first floor, clothing and gifts on second floor; expanded technology area; a 'tower' positioned beneath a new skylight"},
-    {"url": "https://cornellsun.com/2014/08/26/cornell-store-debuts-new-academic-materials-department", "what": "New academic materials (textbooks) department, 2014"}
+    {
+      "url": "data/raw/facilities/2088.json",
+      "what": "Facility record: underground 'mall' with concrete-faced entrances opposite Wee Stinky Glen and Willard Straight; grassy roof preserves open landscape between Sage Chapel and Barnes; interior remodelled 1989; floor slab raised to cut rock excavation; 1969 Progressive Architecture design award"
+    },
+    {
+      "url": "https://www.architectmagazine.com/design/buildings/below-ground-books_o",
+      "what": "Original design: store burrows into hill across from the student union, roof grassed over; an open courtyard brings light to the centre of the store and marks where stairs lead up to a mezzanine and a back entrance; triangular stepped-down courtyard lights the two below-ground levels"
+    },
+    {
+      "url": "https://cornellsun.com/2012/11/01/the-cornell-store-gets-a-redesign/",
+      "what": "2012-13 renovation in three phases: better organisation, additional in-store seating, full-service cafe, improved upper-level accessible entrance; lower-level entrance on Ho Plaza"
+    },
+    {
+      "url": "https://www.cornellsun.com/article/2013/01/cornell-store-features-big-red-changes",
+      "what": "New layout: art and school supplies on first floor, clothing and gifts on second floor; expanded technology area; a 'tower' positioned beneath a new skylight"
+    },
+    {
+      "url": "https://cornellsun.com/2014/08/26/cornell-store-debuts-new-academic-materials-department",
+      "what": "New academic materials (textbooks) department, 2014"
+    }
   ],
   "entry": {
     "description": "Two entrances at different levels: an upper accessible entrance near the grassed roof and a lower-level entrance on Ho Plaza, both faced in concrete. Inside, a stepped triangular courtyard/lightwell brings daylight down into the centre of the two below-grade sales floors, with stairs up to a mezzanine.",
@@ -15,42 +30,113 @@
     "walls": "board-formed/plain concrete at entrances (exterior); interior finishes not documented",
     "ceiling": "low sales-floor ceilings typical of a below-grade building (not documented); skylight added 2013",
     "lighting": "daylight from central courtyard lightwell and 2013 skylight; otherwise artificial",
-    "signature_features": ["building buried under a grassed roof", "central stepped triangular courtyard of daylight", "stairs to a mezzanine"]
+    "signature_features": [
+      "building buried under a grassed roof",
+      "central stepped triangular courtyard of daylight",
+      "stairs to a mezzanine"
+    ]
   },
   "rooms": [
     {
       "name": "Upper sales floor: clothing and gifts",
       "kind": "store floor",
-      "size_m": [50, 30, 3.5],
-      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
-      "furniture": ["apparel racks and tables (Cornell-branded clothing, gifts)", "in-store seating (added 2012-13)"],
-      "signature_features": ["Big Red merchandise", "display 'tower' beneath the new skylight (2013)"],
-      "colors": ["#b31b1b", "#ffffff"],
+      "size_m": [
+        50,
+        30,
+        3.5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "apparel racks and tables (Cornell-branded clothing, gifts)",
+        "in-store seating (added 2012-13)"
+      ],
+      "signature_features": [
+        "Big Red merchandise",
+        "display 'tower' beneath the new skylight (2013)"
+      ],
+      "colors": [
+        "#b31b1b",
+        "#ffffff"
+      ],
       "notes": "Sun 2013 puts clothing/gifts on 'second floor'; 2012 article and 2013 article disagree on which level holds what. Size estimate from 38,720 gsf over two levels."
     },
     {
       "name": "Lower sales floor: supplies, art supplies, technology, textbooks",
       "kind": "store floor",
-      "size_m": [50, 30, 3.5],
-      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
-      "furniture": ["shelving for textbooks/course materials", "technology counter", "checkout counters"],
-      "signature_features": ["academic materials department (2014)", "direct entrance from Ho Plaza"],
+      "size_m": [
+        50,
+        30,
+        3.5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "shelving for textbooks/course materials",
+        "technology counter",
+        "checkout counters"
+      ],
+      "signature_features": [
+        "academic materials department (2014)",
+        "direct entrance from Ho Plaza"
+      ],
       "colors": [],
       "notes": "Size estimate."
     },
     {
       "name": "Cafe",
       "kind": "cafe",
-      "size_m": [10, 8, 3.5],
-      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
-      "furniture": ["cafe counter", "small tables"],
-      "signature_features": ["full-service cafe added in 2012-13 renovation"],
+      "size_m": [
+        10,
+        8,
+        3.5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "cafe counter",
+        "small tables"
+      ],
+      "signature_features": [
+        "full-service cafe added in 2012-13 renovation"
+      ],
       "colors": [],
       "notes": "Size estimate. Location in store not documented."
     }
   ],
-  "palette": ["#b31b1b", "#ffffff", "#9a9a96"],
+  "palette": [
+    "#b31b1b",
+    "#ffffff",
+    "#9a9a96"
+  ],
   "era_style": "1970 earth-sheltered modernist (Earl R. Flansburgh), interior remodelled 1989 and 2012-13",
   "confidence": "medium",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.85,
+    "daylight": 0.3,
+    "colorTemp": "neutral",
+    "kelvin": 4000,
+    "contrast": "medium",
+    "palette": [
+      "#f2f1ee",
+      "#b31b1b",
+      "#c49a6a",
+      "#5a5a58",
+      "#2a2a2a"
+    ],
+    "feel": "cheerful",
+    "ceilingLight": "track",
+    "windowWall": 0.3,
+    "notes": "Bright retail floors: white walls and columns with Cornell-red accent walls, red stair railings and red 'Welcome Students!' banners, warm wood floor on the upper level, open dark-painted ceiling with track spots and pendants, racks of red/white apparel; clerestory glazing toward Ho Plaza.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=The+Cornell+Store+interior",
+        "what": "Image-search grid viewed: Cornell General Campus Tour 'Cornell Store', Cornell Store 'Our newly remodeled space', Cornell Daily Sun 'The Centerpiece of Campus', Flickr, Alamy"
+      }
+    ]
+  },
+  "photo_seen": true
 }

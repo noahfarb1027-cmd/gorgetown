@@ -17,7 +17,7 @@
     "floor": "not documented",
     "walls": "not documented",
     "ceiling": "not documented",
-    "lighting": "not documented",
+    "lighting": "photo-observed: troffers light, warm, daylight share ~0.55, brightness ~0.7",
     "signature_features": [
       "semicircular Lund Lounge"
     ]
@@ -101,8 +101,38 @@
       "notes": "Size estimate."
     }
   ],
-  "palette": [],
+  "palette": [
+    "#e3c23a",
+    "#5c6a7a",
+    "#c49a5e",
+    "#5a3a5a",
+    "#f0ece4"
+  ],
   "era_style": "2000 North Campus residence hall",
   "confidence": "medium",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.7,
+    "daylight": 0.55,
+    "colorTemp": "warm",
+    "kelvin": 3500,
+    "contrast": "medium",
+    "palette": [
+      "#e3c23a",
+      "#5c6a7a",
+      "#c49a5e",
+      "#5a3a5a",
+      "#f0ece4"
+    ],
+    "feel": "cheerful",
+    "ceilingLight": "troffers",
+    "windowWall": 0.5,
+    "notes": "Lounges: saturated mustard-yellow walls, blue-grey carpet, honey-wood tables and chair frames, plum/grey upholstered sofas and armchairs, large windows, whiteboard.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Cornell+Mews+Hall+Court+Kay+Bauer+lounge",
+        "what": "Image-search grid viewed: Student & Campus Life 'Mews Hall' lounge photos"
+      }
+    ]
+  },
+  "photo_seen": true
 }

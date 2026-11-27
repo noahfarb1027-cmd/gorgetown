@@ -21,7 +21,7 @@
     "floor": "not documented",
     "walls": "not documented",
     "ceiling": "not documented",
-    "lighting": "not documented",
+    "lighting": "photo-observed: chandeliers light, warm, daylight share ~0.35, brightness ~0.4",
     "signature_features": []
   },
   "rooms": [
@@ -71,11 +71,62 @@
       "floor": "not documented",
       "walls": "not documented",
       "ceiling": "not documented",
-      "notes": "Size estimate."
+      "notes": "Size estimate.",
+      "mood": {
+        "brightness": 0.35,
+        "daylight": 0.3,
+        "colorTemp": "warm",
+        "contrast": "high",
+        "palette": [
+          "#4a2c1c",
+          "#7a4a2a",
+          "#c9a35a"
+        ],
+        "feel": "grand",
+        "ceilingLight": "chandeliers",
+        "windowWall": 0.3,
+        "notes": "Dark coffered wood ceiling, carved panelling, chandelier, rug.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=Cornell+A.D.+White+House+interior",
+            "what": "image-search grid viewed"
+          }
+        ]
+      }
     }
   ],
-  "palette": [],
+  "palette": [
+    "#4a2c1c",
+    "#7a4a2a",
+    "#8c2b25",
+    "#c9a35a",
+    "#efe6d2"
+  ],
   "era_style": "1871 Gothic Revival residence (W. H. Miller / Charles Babcock)",
   "confidence": "medium",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.4,
+    "daylight": 0.35,
+    "colorTemp": "warm",
+    "kelvin": 2800,
+    "contrast": "high",
+    "palette": [
+      "#4a2c1c",
+      "#7a4a2a",
+      "#8c2b25",
+      "#c9a35a",
+      "#efe6d2"
+    ],
+    "feel": "grand",
+    "ceilingLight": "chandeliers",
+    "windowWall": 0.3,
+    "notes": "Victorian rooms with dark carved walnut/oak panelling and coffered dark-wood ceilings, brass chandeliers, oriental rugs, a book-lined library with carved doorcases; some rooms repurposed as white-walled galleries with pale wood floors.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Cornell+A.D.+White+House+interior",
+        "what": "Image-search grid viewed: Cornellians 'The A.D. White House: Andrew's Abode Is a Campus Gem', Society for the Humanities 'A.D. White House Venue Rental Specifics', Conference and Event Services 'A.D. White House'"
+      }
+    ]
+  },
+  "photo_seen": true
 }

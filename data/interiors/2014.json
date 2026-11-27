@@ -37,7 +37,7 @@
     "floor": "not documented",
     "walls": "not documented",
     "ceiling": "not documented",
-    "lighting": "not documented",
+    "lighting": "photo-observed: troffers light, warm, daylight share ~0.4, brightness ~0.55",
     "signature_features": [
       "American Physical Society plaque marking the birth of the Physical Review (location within the building not documented)"
     ]
@@ -81,8 +81,36 @@
       "notes": "Room numbering from A&S; specific hall, seating layout and seat count not confirmed; size estimate."
     }
   ],
-  "palette": [],
+  "palette": [
+    "#e6dcc4",
+    "#2f5d4a",
+    "#a8723e",
+    "#6a6a68"
+  ],
   "era_style": "1904-06 brick physics hall (Carrère & Hastings), 1980 Levatich & Hoffman renovation",
   "confidence": "low",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.55,
+    "daylight": 0.4,
+    "colorTemp": "warm",
+    "kelvin": 3500,
+    "contrast": "medium",
+    "palette": [
+      "#e6dcc4",
+      "#2f5d4a",
+      "#a8723e",
+      "#6a6a68"
+    ],
+    "feel": "utilitarian",
+    "ceilingLight": "troffers",
+    "windowWall": 0.35,
+    "notes": "Classrooms: cream walls, green chalkboards across the front, wooden floors and wood fixed/tablet seats, tall sash windows, fluorescent fixtures; plain and old-fashioned.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Rockefeller+Hall+Cornell+classroom",
+        "what": "Image-search grid viewed: 'Rockefeller Hall (VC)' classroom photo, Cornell Daily Sun 'Frozen Pipe Bursts in Rockefeller Hall Attic, Flooding Classrooms'"
+      }
+    ]
+  },
+  "photo_seen": true
 }

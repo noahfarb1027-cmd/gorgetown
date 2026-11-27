@@ -2,10 +2,22 @@
   "fac": "2003",
   "name": "McGraw Hall",
   "sources": [
-    {"url": "https://news.cornell.edu/stories/2026/05/mcgraw-construction-melds-modern-historical", "what": "2025- gut renovation: interior demolished and rebuilt as 'a modern building within the historic building' in steel and concrete; original Ithaca-stone walls shored with engineered lumber; old framing was wood with cast-iron columns stamped 'Treman, Valentine and Green'; tower and centre wing structure retained; salvaged cast-iron columns and carved wood mouldings may be displayed in the entrance; dormers/window frames restored; 1872 stonemason signatures"},
-    {"url": "https://cornellsun.com/2022/11/03/mcgraw-hall-slated-for-interior-renovation/", "what": "Interior reconstruction while exterior stays the same"},
-    {"url": "https://www.collegetownmagazine.com/articles/saudade-on-mary-ann-wood-drive", "what": "Pre-renovation 'old McGraw Hall': ancient elevator with buttons that didn't light up"},
-    {"url": "https://fcs.cornell.edu/projects/mcgraw-hall-renovation", "what": "Facilities project page: complete renovation of the 1868-72 structure housing History and Anthropology"}
+    {
+      "url": "https://news.cornell.edu/stories/2026/05/mcgraw-construction-melds-modern-historical",
+      "what": "2025- gut renovation: interior demolished and rebuilt as 'a modern building within the historic building' in steel and concrete; original Ithaca-stone walls shored with engineered lumber; old framing was wood with cast-iron columns stamped 'Treman, Valentine and Green'; tower and centre wing structure retained; salvaged cast-iron columns and carved wood mouldings may be displayed in the entrance; dormers/window frames restored; 1872 stonemason signatures"
+    },
+    {
+      "url": "https://cornellsun.com/2022/11/03/mcgraw-hall-slated-for-interior-renovation/",
+      "what": "Interior reconstruction while exterior stays the same"
+    },
+    {
+      "url": "https://www.collegetownmagazine.com/articles/saudade-on-mary-ann-wood-drive",
+      "what": "Pre-renovation 'old McGraw Hall': ancient elevator with buttons that didn't light up"
+    },
+    {
+      "url": "https://fcs.cornell.edu/projects/mcgraw-hall-renovation",
+      "what": "Facilities project page: complete renovation of the 1868-72 structure housing History and Anthropology"
+    }
   ],
   "entry": {
     "description": "As of 2026 the building is gutted inside and under reconstruction: original rough stone walls stand braced by timber shoring while new steel and concrete floors go in. When complete the entrance is planned to display salvaged cast-iron columns and carved wooden mouldings from the 1872 building.",
@@ -14,24 +26,70 @@
     "walls": "exposed inner face of the original Ithaca stone walls, braced with engineered-lumber shoring",
     "ceiling": "open steel framing (construction state)",
     "lighting": "temporary work lights; daylight from restored window frames and dormers",
-    "signature_features": ["salvaged cast-iron columns stamped 'Treman, Valentine and Green'", "carved wood mouldings on display (planned)", "1872 stonemason signatures in the stone"]
+    "signature_features": [
+      "salvaged cast-iron columns stamped 'Treman, Valentine and Green'",
+      "carved wood mouldings on display (planned)",
+      "1872 stonemason signatures in the stone"
+    ]
   },
   "rooms": [
     {
       "name": "Interior under reconstruction (four storeys, north/centre/south wings, tower)",
       "kind": "office corridor",
-      "size_m": [60, 15, 4],
+      "size_m": [
+        60,
+        15,
+        4
+      ],
       "floor": "new concrete deck on steel (replacing old wood floors)",
       "walls": "rough grey-buff Ithaca stone, timber shoring",
       "ceiling": "exposed steel beams",
-      "furniture": ["construction scaffolding", "shoring frames"],
-      "signature_features": ["'modern building within the historic building'", "retained original framing in tower and centre wing"],
-      "colors": ["#8c8577", "#b59a6a", "#6e6e6e"],
+      "furniture": [
+        "construction scaffolding",
+        "shoring frames"
+      ],
+      "signature_features": [
+        "'modern building within the historic building'",
+        "retained original framing in tower and centre wing"
+      ],
+      "colors": [
+        "#8c8577",
+        "#b59a6a",
+        "#6e6e6e"
+      ],
       "notes": "Future programme: modern classrooms, offices, research space for History/Anthropology. Size estimate."
     }
   ],
-  "palette": ["#8c8577", "#b59a6a", "#6e6e6e"],
+  "palette": [
+    "#8c8577",
+    "#b59a6a",
+    "#6e6e6e"
+  ],
   "era_style": "1872 Second Empire-era Ithaca stone hall (A. N. Russell), interior rebuilt 2025-",
   "confidence": "medium",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.5,
+    "daylight": 0.8,
+    "colorTemp": "neutral",
+    "kelvin": 5000,
+    "contrast": "high",
+    "palette": [
+      "#9a8f7c",
+      "#bfb29a",
+      "#6e665a",
+      "#d8c9a8",
+      "#7a6a50"
+    ],
+    "feel": "austere",
+    "ceilingLight": "skylight",
+    "windowWall": 0.2,
+    "notes": "Construction state (Chronicle photo, 2026): gutted multi-storey shell of rough grey-buff Ithaca stone, an old arched timber door, horizontal timber bracing, daylight pouring in from high windows onto a bare earth/concrete floor; no finishes or fixtures.",
+    "sources": [
+      {
+        "url": "https://news.cornell.edu/stories/2026/05/mcgraw-construction-melds-modern-historical",
+        "what": "Photo viewed (downloaded from story): interior of the gutted McGraw shell, stone walls, arched door, high windows"
+      }
+    ]
+  },
+  "photo_seen": true
 }

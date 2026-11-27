@@ -37,10 +37,13 @@
     "floor": "not documented",
     "walls": "not documented",
     "ceiling": "not documented",
-    "lighting": "not documented",
+    "lighting": "photo-observed: mixed light, cool, daylight share ~0.75, brightness ~0.85",
     "signature_features": [
       "vertical voids carved through the old concrete frame",
-      "glass-walled labs visible from corridors (transparency per architects)"
+      "glass-walled labs visible from corridors (transparency per architects)",
+      "dark linear metal baffle ceilings",
+      "yellow glass stair balustrade",
+      "wood wall with red-lit niches"
     ]
   },
   "rooms": [
@@ -112,8 +115,40 @@
       "notes": "Size estimate."
     }
   ],
-  "palette": [],
+  "palette": [
+    "#3c3e40",
+    "#f0f0ee",
+    "#a86e3c",
+    "#e3b22a",
+    "#b5232b",
+    "#8f9496"
+  ],
   "era_style": "1956 modernist (Perkins & Will), gut-renovated 2017 (LTL Architects + Perkins&Will)",
   "confidence": "medium",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.85,
+    "daylight": 0.75,
+    "colorTemp": "cool",
+    "kelvin": 4500,
+    "contrast": "medium",
+    "palette": [
+      "#3c3e40",
+      "#f0f0ee",
+      "#a86e3c",
+      "#e3b22a",
+      "#b5232b",
+      "#8f9496"
+    ],
+    "feel": "lively",
+    "ceilingLight": "mixed",
+    "windowWall": 0.85,
+    "notes": "Renovated (Perkins&Will / LTL / Pike): long daylit corridors with floor-to-ceiling windows, ceilings of dark linear metal baffles with LED strips, warm wood wall panelling with red-lit display niches, yellow glass stair balustrades, ochre-yellow lounge chairs, grey floors, white walls, potted trees.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Upson+Hall+Cornell+interior",
+        "what": "Image-search grid viewed: Pike 'Cornell University - Upson Hall', Perkins&Will, LTL Architects, Thornton Tomasetti 'Upson Hall Renovation', Cornell Chronicle 'Upson Hall makeover achieves LEED platinum', Sustainable Cornell"
+      }
+    ]
+  },
+  "photo_seen": true
 }

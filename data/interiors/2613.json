@@ -40,7 +40,7 @@
     "floor": "not documented",
     "walls": "not documented",
     "ceiling": "not documented",
-    "lighting": "not documented"
+    "lighting": "photo-observed: mixed light, cool, daylight share ~0.05, brightness ~0.65"
   },
   "rooms": [
     {
@@ -62,7 +62,8 @@
       "signature_features": [
         "4,267 capacity",
         "steep close-to-ice stands",
-        "Quonset arch roof"
+        "Quonset arch roof",
+        "red-and-white banners hanging from roof trusses"
       ],
       "colors": [
         "#b31b1b",
@@ -70,7 +71,28 @@
         "#8b6b46"
       ],
       "capacity": 4267,
-      "notes": "Size estimate."
+      "notes": "Size estimate.",
+      "mood": {
+        "brightness": 0.65,
+        "daylight": 0.05,
+        "colorTemp": "cool",
+        "contrast": "high",
+        "palette": [
+          "#f2f5f7",
+          "#2a2a2c",
+          "#b31b1b"
+        ],
+        "feel": "lively",
+        "ceilingLight": "mixed",
+        "windowWall": 0.05,
+        "notes": "Dark low trusses, banners, white ice, red crowd.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=Lynah+Rink+hockey+crowd",
+            "what": "image-search grid viewed"
+          }
+        ]
+      }
     },
     {
       "name": "Mezzanine (2006)",
@@ -116,8 +138,38 @@
       "notes": "Size estimate."
     }
   ],
-  "palette": [],
+  "palette": [
+    "#f2f5f7",
+    "#2a2a2c",
+    "#b31b1b",
+    "#6a6a68",
+    "#e8e2d6"
+  ],
   "era_style": "1957 Quonset-shaped arena (Von Storch, Evans & Burkavage)",
   "confidence": "high",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.65,
+    "daylight": 0.05,
+    "colorTemp": "cool",
+    "kelvin": 5000,
+    "contrast": "high",
+    "palette": [
+      "#f2f5f7",
+      "#2a2a2c",
+      "#b31b1b",
+      "#6a6a68",
+      "#e8e2d6"
+    ],
+    "feel": "lively",
+    "ceilingLight": "mixed",
+    "windowWall": 0.05,
+    "notes": "Low, dark steel-truss roof close over the stands, rows of red-and-white championship banners hanging from the rafters, brilliant white ice under arena floodlights, steep bleachers packed with red-clad crowd; dark above, bright below.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Lynah+Rink+hockey+crowd",
+        "what": "Image-search grid viewed: Cornell Daily Sun hockey coverage, 'Fascinating Facts About Lynah Rink, Big Red Hockey's Chilly Abode' (Cornellians), Oldest.org, 'Long Live Lynah', Lynah Rink YouTube stills"
+      }
+    ]
+  },
+  "photo_seen": true
 }

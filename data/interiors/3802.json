@@ -58,7 +58,28 @@
         "#9a9a9a",
         "#d6d0c4"
       ],
-      "notes": "Plan dims approximate 25,000 sq ft (~2,300 m²)."
+      "notes": "Plan dims approximate 25,000 sq ft (~2,300 m²).",
+      "mood": {
+        "brightness": 0.85,
+        "daylight": 0.7,
+        "colorTemp": "cool",
+        "contrast": "medium",
+        "palette": [
+          "#eef0f0",
+          "#d9d8d4",
+          "#8a8a86"
+        ],
+        "feel": "lively",
+        "ceilingLight": "skylight",
+        "windowWall": 0.8,
+        "notes": "Long open studio, glass walls, round skylights and strip lights.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=Milstein+Hall+Cornell+interior",
+            "what": "image-search grid viewed"
+          }
+        ]
+      }
     },
     {
       "name": "Crit room (under the dome)",
@@ -77,12 +98,33 @@
       ],
       "signature_features": [
         "~5,000 sq ft circular two-storey review space",
-        "concrete bridge >20 m span"
+        "concrete bridge >20 m span",
+        "concrete ceiling with grid of circular light openings"
       ],
       "colors": [
         "#b5b1a8"
       ],
-      "notes": "Dims match 5,000 sq ft."
+      "notes": "Dims match 5,000 sq ft.",
+      "mood": {
+        "brightness": 0.65,
+        "daylight": 0.3,
+        "colorTemp": "cool",
+        "contrast": "high",
+        "palette": [
+          "#a8a59f",
+          "#d9d8d4"
+        ],
+        "feel": "austere",
+        "ceilingLight": "downlights",
+        "windowWall": 0.3,
+        "notes": "Curved concrete dome ceiling punched with round lights; curved concrete stair.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=Milstein+Hall+Cornell+interior",
+            "what": "image-search grid viewed"
+          }
+        ]
+      }
     },
     {
       "name": "Milstein auditorium (on 'the bump')",
@@ -106,7 +148,27 @@
         "#b5b1a8"
       ],
       "capacity": 253,
-      "notes": "Capacity reported 253 (some sources 275 incl. balcony). Seat colour not documented."
+      "notes": "Capacity reported 253 (some sources 275 incl. balcony). Seat colour not documented.",
+      "mood": {
+        "brightness": 0.55,
+        "daylight": 0.4,
+        "colorTemp": "cool",
+        "contrast": "high",
+        "palette": [
+          "#9c9a95",
+          "#1c1c1c"
+        ],
+        "feel": "austere",
+        "ceilingLight": "downlights",
+        "windowWall": 0.5,
+        "notes": "Concrete stepped seating with loose black chairs; glass wall at one side.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=Milstein+Hall+Cornell+interior",
+            "what": "image-search grid viewed"
+          }
+        ]
+      }
     }
   ],
   "palette": [
@@ -116,5 +178,29 @@
   ],
   "era_style": "2011 contemporary (OMA / Rem Koolhaas)",
   "confidence": "high",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.7,
+    "daylight": 0.55,
+    "colorTemp": "cool",
+    "kelvin": 5000,
+    "contrast": "high",
+    "palette": [
+      "#a8a59f",
+      "#d9d8d4",
+      "#1c1c1c",
+      "#7f8a92",
+      "#eef0f0"
+    ],
+    "feel": "austere",
+    "ceilingLight": "downlights",
+    "windowWall": 0.7,
+    "notes": "Bare grey board-formed concrete: the 'dome' below the crit room has a curved concrete ceiling pierced by a grid of round recessed lights; a sweeping concrete stair; the upper plate is a long open studio floor with skylights and strip lights over white tables; floor-to-ceiling glass on the long sides; black chairs in the concrete-stepped auditorium.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Milstein+Hall+Cornell+interior",
+        "what": "Image-search grid viewed: Architectural Record (2012), ArchDaily/OMA, Kendall/Heaton, Architizer, modlar photos"
+      }
+    ]
+  },
+  "photo_seen": true
 }

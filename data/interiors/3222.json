@@ -2,11 +2,26 @@
   "fac": "3222",
   "name": "Ganędagǫ: Hall",
   "sources": [
-    {"url": "https://scl.cornell.edu/residential-life/housing/campus-housing/upperlevel-undergraduates/residence-halls/ganedago-hall", "what": "Lounges, study areas, shared kitchen spaces, music practice room, laundry; suites of 5 rooms share a floor kitchen; designed to draw students out into common areas"},
-    {"url": "https://www.architectmagazine.com/project-gallery/north-campus-residential-expansion", "what": "ikon.5 architects; upper-level residential lounges at building ends and corners, heavily glazed to capture campus views and act as beacons of activity; precast facades as a modern interpretation of brick/stone masonry; wood ceilings in project materials"},
-    {"url": "https://www.bdcnetwork.com/cornell-university-builds-massive-student-housing-complex-accommodate-planned-enrollment-growth?page=2", "what": "577 beds on Site 1 with Toni Morrison Hall; NCRE five buildings, 776,000 sf"},
-    {"url": "https://cals.cornell.edu/american-indian-indigenous-studies/ganedago", "what": "Name is Gayogo̱hó:nǫ' (Cayuga) for 'it's in the hill', ancestral name of the land Cornell is on"},
-    {"url": "https://cornellsun.com/2021/09/06/class-of-2025-becomes-first-to-experience-morrison-ganedag%C7%AB-halls/", "what": "Numerous lounges, study spaces, shared kitchen areas and a music practice room"}
+    {
+      "url": "https://scl.cornell.edu/residential-life/housing/campus-housing/upperlevel-undergraduates/residence-halls/ganedago-hall",
+      "what": "Lounges, study areas, shared kitchen spaces, music practice room, laundry; suites of 5 rooms share a floor kitchen; designed to draw students out into common areas"
+    },
+    {
+      "url": "https://www.architectmagazine.com/project-gallery/north-campus-residential-expansion",
+      "what": "ikon.5 architects; upper-level residential lounges at building ends and corners, heavily glazed to capture campus views and act as beacons of activity; precast facades as a modern interpretation of brick/stone masonry; wood ceilings in project materials"
+    },
+    {
+      "url": "https://www.bdcnetwork.com/cornell-university-builds-massive-student-housing-complex-accommodate-planned-enrollment-growth?page=2",
+      "what": "577 beds on Site 1 with Toni Morrison Hall; NCRE five buildings, 776,000 sf"
+    },
+    {
+      "url": "https://cals.cornell.edu/american-indian-indigenous-studies/ganedago",
+      "what": "Name is Gayogo̱hó:nǫ' (Cayuga) for 'it's in the hill', ancestral name of the land Cornell is on"
+    },
+    {
+      "url": "https://cornellsun.com/2021/09/06/class-of-2025-becomes-first-to-experience-morrison-ganedag%C7%AB-halls/",
+      "what": "Numerous lounges, study spaces, shared kitchen areas and a music practice room"
+    }
   ],
   "entry": {
     "description": "Contemporary residence hall (opened 2021) organised around shared spaces: corridors of suites lead to corner and end lounges with floor-to-ceiling glazing; shared floor kitchens.",
@@ -15,34 +30,103 @@
     "walls": "not documented",
     "ceiling": "not documented (wood ceilings listed among NCRE materials, location unspecified)",
     "lighting": "daylight in heavily glazed corner lounges",
-    "signature_features": ["glass corner lounges that glow at night"]
+    "signature_features": [
+      "glass corner lounges that glow at night",
+      "saffron-yellow illuminated text wall (Ben Maracle installation)"
+    ]
   },
   "rooms": [
     {
       "name": "Corner/end lounge (upper floors)",
       "kind": "lounge",
-      "size_m": [9, 7, 3],
-      "floor": "not documented", "walls": "heavily glazed on two sides (corner)", "ceiling": "not documented",
-      "furniture": ["soft seating", "study tables"],
-      "signature_features": ["panoramic campus views", "'beacon' glazing"], "colors": [], "notes": "Size estimate."
+      "size_m": [
+        9,
+        7,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "heavily glazed on two sides (corner)",
+      "ceiling": "not documented",
+      "furniture": [
+        "soft seating",
+        "study tables"
+      ],
+      "signature_features": [
+        "panoramic campus views",
+        "'beacon' glazing"
+      ],
+      "colors": [],
+      "notes": "Size estimate."
     },
     {
       "name": "Floor kitchen",
       "kind": "kitchen",
-      "size_m": [6, 4, 3],
-      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
-      "furniture": ["counters, range, sink"], "signature_features": ["shared by the 5-room suites on the floor"], "colors": [], "notes": "Size estimate."
+      "size_m": [
+        6,
+        4,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "counters, range, sink"
+      ],
+      "signature_features": [
+        "shared by the 5-room suites on the floor"
+      ],
+      "colors": [],
+      "notes": "Size estimate."
     },
     {
       "name": "Music practice room",
       "kind": "practice room",
-      "size_m": [4, 3, 3],
-      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
-      "furniture": ["piano (assumed, not stated)"], "signature_features": [], "colors": [], "notes": "Location and size not documented."
+      "size_m": [
+        4,
+        3,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "piano (assumed, not stated)"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Location and size not documented."
     }
   ],
-  "palette": ["#9b3b2b", "#8a8c8e", "#c8a57a"],
+  "palette": [
+    "#9b3b2b",
+    "#8a8c8e",
+    "#c8a57a"
+  ],
   "era_style": "2021 contemporary residence hall (ikon.5 architects), precast facades echoing brick and stone",
   "confidence": "medium",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.75,
+    "daylight": 0.5,
+    "colorTemp": "neutral",
+    "kelvin": 4000,
+    "contrast": "medium",
+    "palette": [
+      "#f2f1ee",
+      "#8a8a88",
+      "#e8b51e",
+      "#b0763e",
+      "#c5d1c8"
+    ],
+    "feel": "utilitarian",
+    "ceilingLight": "troffers",
+    "windowWall": 0.4,
+    "notes": "New-build dorm: white walls, grey plank/concrete-look floors, light-wood doors and built-ins, large windows in rooms; a corridor with a glowing saffron-yellow feature wall carrying text (Ben Maracle installation) lit by a linear cove; music room with pale green walls.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Ganedago+Hall+Cornell+interior",
+        "what": "Image-search grid viewed: Student & Campus Life 'Ganędagǫ: Hall', Ben Maracle 'Installations', Cornell Daily Sun music-room photo, Cornell Chronicle 'New residence halls save energy'"
+      }
+    ]
+  },
+  "photo_seen": true
 }

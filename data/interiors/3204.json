@@ -41,7 +41,7 @@
     "floor": "not documented",
     "walls": "not documented",
     "ceiling": "not documented",
-    "lighting": "not documented",
+    "lighting": "photo-observed: pendants light, warm, daylight share ~0.7, brightness ~0.85",
     "signature_features": []
   },
   "rooms": [
@@ -58,13 +58,36 @@
         "dining tables and chairs"
       ],
       "signature_features": [
-        "open kitchen concept"
+        "open kitchen concept",
+        "wood-slat ceiling",
+        "station lettering over serveries"
       ],
       "floor": "not documented",
       "walls": "not documented",
       "ceiling": "not documented",
       "colors": [],
-      "notes": "Size estimate."
+      "notes": "Size estimate.",
+      "mood": {
+        "brightness": 0.85,
+        "daylight": 0.7,
+        "colorTemp": "warm",
+        "contrast": "medium",
+        "palette": [
+          "#c48a4e",
+          "#f1eee8",
+          "#7d7d7a"
+        ],
+        "feel": "lively",
+        "ceilingLight": "pendants",
+        "windowWall": 0.75,
+        "notes": "Wood-slat ceiling, linear pendants, glass walls, lettered stations.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=North+Star+Dining+Appel+Commons+Cornell",
+            "what": "image-search grid viewed"
+          }
+        ]
+      }
     },
     {
       "name": "Friedman Center (Appel fitness / group-exercise room)",
@@ -106,8 +129,38 @@
       "notes": "Size estimate."
     }
   ],
-  "palette": [],
+  "palette": [
+    "#c48a4e",
+    "#f1eee8",
+    "#7d7d7a",
+    "#2b2b2b",
+    "#b31b1b"
+  ],
   "era_style": "2000 North Campus commons",
   "confidence": "medium",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.85,
+    "daylight": 0.7,
+    "colorTemp": "warm",
+    "kelvin": 3500,
+    "contrast": "medium",
+    "palette": [
+      "#c48a4e",
+      "#f1eee8",
+      "#7d7d7a",
+      "#2b2b2b",
+      "#b31b1b"
+    ],
+    "feel": "lively",
+    "ceilingLight": "pendants",
+    "windowWall": 0.75,
+    "notes": "Renovated North Star (Richard McElhiney Architects): warm wood-slat ceilings with long linear pendants, floor-to-ceiling glazing, grey floors, white serveries with large station lettering ('GREENS', 'AL FORNO', 'Chef's Table'), black bistro chairs.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=North+Star+Dining+Appel+Commons+Cornell",
+        "what": "Image-search grid viewed: Richard McElhiney 'Appel Commons Dining Renovation', Cornell 'Expands with Full Range of New Dining Options', 'A Day in the Life at Cornell'"
+      }
+    ]
+  },
+  "photo_seen": true
 }

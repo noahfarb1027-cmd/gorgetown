@@ -2,12 +2,30 @@
   "fac": "2087",
   "name": "Uris Hall",
   "sources": [
-    {"url": "https://ithacating.com/2014/09/16/a-building-cornell-regrets/", "what": "Completed 1972; Cor-Ten exterior steel corroded"},
-    {"url": "data/raw/facilities/2087.json", "what": "Cor-Ten box on eight granite-faced pylons cantilevered over a glass-skinned, thin-mullioned ground floor"},
-    {"url": "https://www.cs.cornell.edu/~edward/architecture.html", "what": "Critique: interior is a maze of corridors and windowless offices, with no legible relation between interior and exterior form (contrast with Bunshaft's Beinecke)"},
-    {"url": "https://as.cornell.edu/registrar/classroom-scheduling-policies-and-guidelines", "what": "Uris Auditorium URH G01 capacity 441; Uris basement classrooms G20-G88; upper rooms e.g. 202, 262, 498"},
-    {"url": "https://cornelluniversity.tumblr.com/post/46870558510/uris-hall-is-the-social-science-building-for-the", "what": "Social-science building for Economics, Sociology, FGSS and Psychology; 428-seat auditorium used for classes"},
-    {"url": "https://ithacavoice.org/2014/09/cornell-building-regret/", "what": "Exposed Cor-Ten beams with glass infill; high maintenance costs"}
+    {
+      "url": "https://ithacating.com/2014/09/16/a-building-cornell-regrets/",
+      "what": "Completed 1972; Cor-Ten exterior steel corroded"
+    },
+    {
+      "url": "data/raw/facilities/2087.json",
+      "what": "Cor-Ten box on eight granite-faced pylons cantilevered over a glass-skinned, thin-mullioned ground floor"
+    },
+    {
+      "url": "https://www.cs.cornell.edu/~edward/architecture.html",
+      "what": "Critique: interior is a maze of corridors and windowless offices, with no legible relation between interior and exterior form (contrast with Bunshaft's Beinecke)"
+    },
+    {
+      "url": "https://as.cornell.edu/registrar/classroom-scheduling-policies-and-guidelines",
+      "what": "Uris Auditorium URH G01 capacity 441; Uris basement classrooms G20-G88; upper rooms e.g. 202, 262, 498"
+    },
+    {
+      "url": "https://cornelluniversity.tumblr.com/post/46870558510/uris-hall-is-the-social-science-building-for-the",
+      "what": "Social-science building for Economics, Sociology, FGSS and Psychology; 428-seat auditorium used for classes"
+    },
+    {
+      "url": "https://ithacavoice.org/2014/09/cornell-building-regret/",
+      "what": "Exposed Cor-Ten beams with glass infill; high maintenance costs"
+    }
   ],
   "entry": {
     "description": "Glass-walled, thin-mullioned ground-floor lobby beneath the cantilevered Cor-Ten box (granite-faced pylons visible); stairs lead down to the G-level auditorium and basement classrooms. Upper floors are a maze of corridors lined with windowless offices.",
@@ -16,39 +34,168 @@
     "walls": "floor-to-ceiling glass with thin mullions; granite-faced pylons",
     "ceiling": "not documented",
     "lighting": "daylight at the glass ground floor only; artificial in upper corridors",
-    "signature_features": ["glass ground floor under rusty steel box", "maze-like upper corridors"]
+    "signature_features": [
+      "glass ground floor under rusty steel box",
+      "maze-like upper corridors"
+    ]
   },
   "rooms": [
     {
       "name": "Uris Auditorium (G01)",
       "kind": "lecture hall",
-      "size_m": [24, 22, 7],
+      "size_m": [
+        24,
+        22,
+        7
+      ],
       "floor": "raked",
       "walls": "not documented",
       "ceiling": "not documented",
-      "furniture": ["fixed tiered seats", "stage"],
-      "signature_features": ["one of Arts & Sciences' largest auditoriums"],
+      "furniture": [
+        "fixed tiered seats",
+        "stage"
+      ],
+      "signature_features": [
+        "one of Arts & Sciences' largest auditoriums"
+      ],
       "colors": [],
       "capacity": 441,
-      "notes": "Capacity 441 per A&S scheduling (older Cornell page says 428). Size estimate."
+      "notes": "Capacity 441 per A&S scheduling (older Cornell page says 428). Size estimate.",
+      "mood": {
+        "brightness": 0.6,
+        "daylight": 0,
+        "colorTemp": "cool",
+        "kelvin": 4100,
+        "contrast": "low",
+        "palette": [
+          "#e6e3dc",
+          "#b98a52",
+          "#2b2b2b"
+        ],
+        "feel": "utilitarian",
+        "ceilingLight": "troffers",
+        "windowWall": 0,
+        "notes": "Tiered rows of light-wood desks with black chairs, troffers, wood panel bands on white walls.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=Uris+Hall+Cornell+interior+hallway+classroom",
+            "what": "image-search grid viewed"
+          }
+        ]
+      }
     },
     {
       "name": "Upper-floor office corridor",
       "kind": "office corridor",
-      "size_m": [45, 2.2, 2.8],
-      "floor": "not documented", "walls": "doors to windowless offices", "ceiling": "not documented",
-      "furniture": [], "signature_features": ["labyrinthine plan"], "colors": [], "notes": "Size estimate."
+      "size_m": [
+        45,
+        2.2,
+        2.8
+      ],
+      "floor": "not documented",
+      "walls": "doors to windowless offices",
+      "ceiling": "not documented",
+      "furniture": [],
+      "signature_features": [
+        "labyrinthine plan"
+      ],
+      "colors": [],
+      "notes": "Size estimate.",
+      "mood": {
+        "brightness": 0.35,
+        "daylight": 0.05,
+        "colorTemp": "cool",
+        "kelvin": 4100,
+        "contrast": "low",
+        "palette": [
+          "#d8d4cc",
+          "#8a8a86"
+        ],
+        "feel": "grim",
+        "ceilingLight": "troffers",
+        "windowWall": 0.05,
+        "notes": "From text only (no photo): labyrinth of corridors with windowless offices.",
+        "sources": [
+          {
+            "url": "https://www.cs.cornell.edu/~edward/architecture.html",
+            "what": "text"
+          }
+        ]
+      }
     },
     {
       "name": "Basement seminar/classrooms (G20-G88)",
       "kind": "classroom",
-      "size_m": [9, 7, 3],
-      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
-      "furniture": ["seminar tables"], "signature_features": [], "colors": [], "notes": "Size estimate."
+      "size_m": [
+        9,
+        7,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "seminar tables"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate.",
+      "mood": {
+        "brightness": 0.6,
+        "daylight": 0.05,
+        "colorTemp": "cool",
+        "contrast": "low",
+        "palette": [
+          "#e6e3dc",
+          "#c26a2e",
+          "#2b2b2b"
+        ],
+        "feel": "utilitarian",
+        "ceilingLight": "troffers",
+        "windowWall": 0.05,
+        "notes": "Registrar photos: flat-floored rooms, troffers, white walls, wood/orange panels.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=Uris+Hall+Cornell+interior+hallway+classroom",
+            "what": "image-search grid viewed"
+          }
+        ]
+      }
     }
   ],
-  "palette": ["#7a3e1d", "#9a9a96"],
+  "palette": [
+    "#7a3e1d",
+    "#9a9a96"
+  ],
   "era_style": "1973 weathering-steel modernist (Gordon Bunshaft / SOM)",
   "confidence": "medium",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.45,
+    "daylight": 0.15,
+    "colorTemp": "cool",
+    "kelvin": 4100,
+    "contrast": "low",
+    "palette": [
+      "#e6e3dc",
+      "#b98a52",
+      "#c26a2e",
+      "#2b2b2b",
+      "#8a8a86"
+    ],
+    "feel": "grim",
+    "ceilingLight": "troffers",
+    "windowWall": 0.1,
+    "notes": "Photos are classrooms only: windowless or near-windowless rooms under low acoustic-tile ceilings with rows of fluorescent troffers, off-white walls with warm wood/orange-veneer panel bands, tiered light-wood or white desks, black task chairs. Evenly but flatly lit. 'Grim' applies to the windowless upper-floor office corridors described in sources (no photo seen); the ground-floor lobby is the only daylit zone.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Uris+Hall+Cornell+interior+hallway+classroom",
+        "what": "Image-search grid viewed: Cornell University Registrar 'Uris Classroom Information and Photos' (tiered classrooms, auditorium G01)"
+      },
+      {
+        "url": "https://www.cs.cornell.edu/~edward/architecture.html",
+        "what": "text: maze of corridors and windowless offices"
+      }
+    ]
+  },
+  "photo_seen": true
 }

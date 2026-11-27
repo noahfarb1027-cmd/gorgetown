@@ -89,7 +89,29 @@
       "walls": "not documented",
       "ceiling": "not documented",
       "colors": [],
-      "notes": "Size estimate."
+      "notes": "Size estimate.",
+      "mood": {
+        "brightness": 0.3,
+        "daylight": 0,
+        "colorTemp": "warm",
+        "kelvin": 3000,
+        "contrast": "high",
+        "palette": [
+          "#8a3a24",
+          "#2a2220",
+          "#d8c7a8"
+        ],
+        "feel": "grand",
+        "ceilingLight": "track",
+        "windowWall": 0,
+        "notes": "Exhibition gallery entrance: circular dark ceiling with warm rim light and 'RARE BOOKS ARCHIVES MANUSCRIPTS' lettering; dim, spot-lit cases.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=Kroch+Library+Cornell+interior",
+            "what": "image-search grid viewed"
+          }
+        ]
+      }
     },
     {
       "name": "RMC reading room (Level 2B)",
@@ -172,8 +194,36 @@
       "notes": "Size estimate."
     }
   ],
-  "palette": [],
+  "palette": [
+    "#f1ede4",
+    "#c9a878",
+    "#9a9a96",
+    "#e6dccb"
+  ],
   "era_style": "1992 underground library (three storeys below grade)",
   "confidence": "high",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.7,
+    "daylight": 0.35,
+    "colorTemp": "neutral",
+    "kelvin": 3500,
+    "contrast": "medium",
+    "palette": [
+      "#f1ede4",
+      "#c9a878",
+      "#9a9a96",
+      "#e6dccb"
+    ],
+    "feel": "serene",
+    "ceilingLight": "skylight",
+    "windowWall": 0.2,
+    "notes": "Underground atrium: white/cream barrel-vaulted arches with round oculus openings stacked over several tiers, skylit from above, light oak trim; stack levels below are lit by long fluorescent rows between grey steel shelving.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Kroch+Library+Cornell+interior",
+        "what": "Image-search grid viewed: RMC 'The Carl A. Kroch Library', 'History of Kroch Library - Kroch Library Asia Collections', 'bookporn #33: kroch library' (stacks)"
+      }
+    ]
+  },
+  "photo_seen": true
 }

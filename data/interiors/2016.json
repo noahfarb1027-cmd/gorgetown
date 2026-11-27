@@ -28,7 +28,7 @@
     "floor": "not documented",
     "walls": "not documented",
     "ceiling": "not documented",
-    "lighting": "not documented"
+    "lighting": "photo-observed: mixed light, warm, daylight share ~0, brightness ~0.35"
   },
   "rooms": [
     {
@@ -49,15 +49,66 @@
       ],
       "signature_features": [
         "Italian opera-house form",
-        "proscenium arch"
+        "proscenium arch",
+        "red seats in horseshoe tiers",
+        "lamp-lit balcony fronts on slender columns"
       ],
       "capacity": 471,
       "colors": [],
-      "notes": "Size estimate."
+      "notes": "Size estimate.",
+      "mood": {
+        "brightness": 0.35,
+        "daylight": 0,
+        "colorTemp": "warm",
+        "contrast": "high",
+        "palette": [
+          "#1c1a1a",
+          "#9e1b22",
+          "#d9b77a"
+        ],
+        "feel": "grand",
+        "ceilingLight": "mixed",
+        "windowWall": 0,
+        "notes": "Red seats, dark house, warm-lit balcony fronts.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=Schwartz+Center+Performing+Arts+Cornell+Kiplinger+Theatre",
+            "what": "image-search grid viewed"
+          }
+        ]
+      }
     }
   ],
-  "palette": [],
+  "palette": [
+    "#1c1a1a",
+    "#9e1b22",
+    "#d9b77a",
+    "#6a4a2e"
+  ],
   "era_style": "1989 post-modern performing arts centre (James Stirling, Michael Wilford & Associates)",
   "confidence": "medium",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.35,
+    "daylight": 0,
+    "colorTemp": "warm",
+    "kelvin": 2800,
+    "contrast": "high",
+    "palette": [
+      "#1c1a1a",
+      "#9e1b22",
+      "#d9b77a",
+      "#6a4a2e"
+    ],
+    "feel": "grand",
+    "ceilingLight": "mixed",
+    "windowWall": 0,
+    "notes": "Kiplinger Theatre: horseshoe of steep tiers and balconies with red upholstered seats, dark walls, cream/gold balcony fronts lit from small lamps on slender columns; dark house with warm glow. Black-box studio theatre with exposed grid also shown.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Schwartz+Center+Performing+Arts+Cornell+Kiplinger+Theatre",
+        "what": "Image-search grid viewed: Cornell Chronicle 'Photos of the Day, Nov 27 2023', Flickr 'Theater in Schwartz Center (Stirling)', PMA 'Virtual Tour of the Schwartz Center'"
+      }
+    ]
+  },
+  "photo_seen": true
 }

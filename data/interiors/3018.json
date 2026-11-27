@@ -2,9 +2,18 @@
   "fac": "3018",
   "name": "Clara Dickson Hall",
   "sources": [
-    {"url": "https://en.wikipedia.org/wiki/Clara_Dickson_Hall", "what": "1946 North Campus residence hall (Georgian/Colonial Revival); named for the mother of Cornell's first president; had its own dining hall when it was an all-women's hall; lounges have TVs"},
-    {"url": "https://issuu.com/cornellsun/docs/07-19-12_frosh_entire_issue/58", "what": "2012 Sun freshman guide: many rooms on long hallways with lounges in the middle"},
-    {"url": "https://scl.cornell.edu/residential-life/housing/campus-housing/new-undergraduates/clara-dickson-hall", "what": "Houses all four class years from 2024-25"}
+    {
+      "url": "https://en.wikipedia.org/wiki/Clara_Dickson_Hall",
+      "what": "1946 North Campus residence hall (Georgian/Colonial Revival); named for the mother of Cornell's first president; had its own dining hall when it was an all-women's hall; lounges have TVs"
+    },
+    {
+      "url": "https://issuu.com/cornellsun/docs/07-19-12_frosh_entire_issue/58",
+      "what": "2012 Sun freshman guide: many rooms on long hallways with lounges in the middle"
+    },
+    {
+      "url": "https://scl.cornell.edu/residential-life/housing/campus-housing/new-undergraduates/clara-dickson-hall",
+      "what": "Houses all four class years from 2024-25"
+    }
   ],
   "entry": {
     "description": "Brick Georgian residence hall; interior is long double-loaded corridors of student rooms with a lounge at the middle of each floor.",
@@ -12,29 +21,103 @@
     "floor": "not documented",
     "walls": "not documented",
     "ceiling": "not documented",
-    "lighting": "not documented",
-    "signature_features": ["very long corridors"]
+    "lighting": "photo-observed: downlights light, warm, daylight share ~0.45, brightness ~0.6",
+    "signature_features": [
+      "very long corridors"
+    ]
   },
   "rooms": [
     {
       "name": "Floor lounge (mid-corridor)",
       "kind": "lounge",
-      "size_m": [8, 6, 2.8],
-      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
-      "furniture": ["TV (no cable)", "soft seating (generic)"],
-      "signature_features": ["sits midway along the long corridor"],
-      "colors": [], "notes": "Size estimate."
+      "size_m": [
+        8,
+        6,
+        2.8
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "TV (no cable)",
+        "soft seating (generic)"
+      ],
+      "signature_features": [
+        "sits midway along the long corridor"
+      ],
+      "colors": [],
+      "notes": "Size estimate.",
+      "mood": {
+        "brightness": 0.6,
+        "daylight": 0.4,
+        "colorTemp": "warm",
+        "contrast": "medium",
+        "palette": [
+          "#b52a22",
+          "#2a4a8a",
+          "#f0ece4"
+        ],
+        "feel": "cosy",
+        "ceilingLight": "mixed",
+        "windowWall": 0.35,
+        "notes": "Red walls, sconces, navy sofas.",
+        "sources": [
+          {
+            "url": "https://www.bing.com/images/search?q=Cornell+Clara+Dickson+Hall+interior",
+            "what": "image-search grid viewed"
+          }
+        ]
+      }
     },
     {
       "name": "Typical corridor",
       "kind": "corridor",
-      "size_m": [80, 2.2, 2.7],
-      "floor": "not documented", "walls": "doors to doubles/singles both sides", "ceiling": "not documented",
-      "furniture": [], "signature_features": [], "colors": [], "notes": "Length estimate."
+      "size_m": [
+        80,
+        2.2,
+        2.7
+      ],
+      "floor": "not documented",
+      "walls": "doors to doubles/singles both sides",
+      "ceiling": "not documented",
+      "furniture": [],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Length estimate."
     }
   ],
-  "palette": [],
+  "palette": [
+    "#e8dcc2",
+    "#c4904e",
+    "#6a6c70",
+    "#b52a22",
+    "#2a4a8a"
+  ],
   "era_style": "1946 Georgian / Colonial Revival residence hall",
   "confidence": "low",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.6,
+    "daylight": 0.45,
+    "colorTemp": "warm",
+    "kelvin": 3300,
+    "contrast": "low",
+    "palette": [
+      "#e8dcc2",
+      "#c4904e",
+      "#6a6c70",
+      "#b52a22",
+      "#2a4a8a"
+    ],
+    "feel": "utilitarian",
+    "ceilingLight": "downlights",
+    "windowWall": 0.35,
+    "notes": "Rooms: cream walls, honey-wood bunk/desk furniture, grey carpet, double-hung windows with blinds. Lounges: red-painted walls with wall sconces, white wainscot, navy-blue sofas, wall TV; one lounge in lilac with patterned sofas.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Cornell+Clara+Dickson+Hall+interior",
+        "what": "Image-search grid viewed: Student & Campus Life 'Clara Dickson Hall' (rooms and lounges)"
+      }
+    ]
+  },
+  "photo_seen": true
 }

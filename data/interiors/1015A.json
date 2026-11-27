@@ -75,8 +75,40 @@
       "notes": "Size estimate."
     }
   ],
-  "palette": [],
+  "palette": [
+    "#1e1f21",
+    "#f2f1ee",
+    "#d9d6cf",
+    "#b31b1b"
+  ],
   "era_style": "1931-33 Georgian Revival, renovated in three phases to 2023",
   "confidence": "medium",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.8,
+    "daylight": 0.7,
+    "colorTemp": "neutral",
+    "kelvin": 4000,
+    "contrast": "high",
+    "palette": [
+      "#1e1f21",
+      "#f2f1ee",
+      "#d9d6cf",
+      "#b31b1b"
+    ],
+    "feel": "lively",
+    "ceilingLight": "downlights",
+    "windowWall": 0.7,
+    "notes": "Renovated MVR (Daily Sun 'A Tribute to Lo-Fi'): long hall with a black ceiling studded with a grid of small point downlights, a run of tall windows, white floor and white tables; Chronicle calendar photo looks down a white spiral stair. Renovation credited for inclusive lighting design.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Martha+Van+Rensselaer+Hall+Cornell+interior",
+        "what": "Image-search grid viewed: Cornell Daily Sun 'A Tribute to Lo-Fi', Cornell Chronicle '2017-18 Cornell Calendar', 'Photos of the Day, Feb 8 2021'"
+      },
+      {
+        "url": "https://news.cornell.edu/stories/2022/06/lighting-furnishings-mvr-credited-inclusive-design",
+        "what": "text: lighting and furnishings credited for inclusive design"
+      }
+    ]
+  },
+  "photo_seen": true
 }

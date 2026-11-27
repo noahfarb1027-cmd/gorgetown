@@ -33,8 +33,11 @@
     "floor": "not documented",
     "walls": "not documented",
     "ceiling": "not documented",
-    "lighting": "not documented",
-    "signature_features": []
+    "lighting": "photo-observed: mixed light, neutral, daylight share ~0.5, brightness ~0.7",
+    "signature_features": [
+      "wood-slat wall cladding at stair",
+      "bright red stair enclosure"
+    ]
   },
   "rooms": [
     {
@@ -96,8 +99,36 @@
       "notes": "Size estimate."
     }
   ],
-  "palette": [],
+  "palette": [
+    "#c79a62",
+    "#d8322b",
+    "#e9e7e2",
+    "#7d7d7a"
+  ],
   "era_style": "1990s ILR complex (Catherwood Library dedicated 1997)",
   "confidence": "medium",
-  "photo_seen": false
+  "mood": {
+    "brightness": 0.7,
+    "daylight": 0.5,
+    "colorTemp": "neutral",
+    "kelvin": 3800,
+    "contrast": "medium",
+    "palette": [
+      "#c79a62",
+      "#d8322b",
+      "#e9e7e2",
+      "#7d7d7a"
+    ],
+    "feel": "lively",
+    "ceilingLight": "mixed",
+    "windowWall": 0.45,
+    "notes": "Photos captioned 'Ives Hall Renovation' show warm wood-slat wall cladding along a black steel stair and a stair enclosure in bright red glass/panels; otherwise grey limestone-and-glass connectors. Only renovated circulation is shown; Catherwood itself not seen.",
+    "sources": [
+      {
+        "url": "https://www.bing.com/images/search?q=Ives+Hall+Cornell+interior",
+        "what": "Image-search grid viewed: 'Ives Hall Renovation' project photos (wood-slat stair, red stair enclosure)"
+      }
+    ]
+  },
+  "photo_seen": true
 }
