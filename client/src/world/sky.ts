@@ -224,7 +224,7 @@ export class Environment {
   }
 
   tick(dt: number, center: THREE.Vector3) {
-    this.look.time += dt; this.sky.material.uniforms.time.value = this.look.time * 1000;
+    this.look.time += dt; this.sky.material.uniforms.time.value = this.look.time % 100000; // seconds: the cloud shader's drift/evolve rates are per second — passing ms made the clouds boil ~1000× too fast (visible flashing)
     if (!this.precip) return;
     const snow = this.precip.userData.snow as boolean;
     this.precip.position.set(center.x, center.y - 8, center.z);
