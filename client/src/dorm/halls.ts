@@ -9,7 +9,7 @@ export interface Hall { fac: string; name: string; campus: "North" | "West" | "C
 export const HALLS: Hall[] = [
   // North Campus
   { fac: "3009", name: "Balch Hall", campus: "North", t: "gothic" },
-  { fac: "3003", name: "Risley Hall", campus: "North", t: "gothic" },
+  { fac: "3003", name: "Risley Hall (Prudence Risley Residential College)", campus: "North", t: "gothic" },
   { fac: "3018", name: "Clara Dickson Hall", campus: "North", t: "midcentury" },
   { fac: "3026", name: "Mary Donlon Hall", campus: "North", t: "midcentury" },
   { fac: "3206", name: "Low Rise 6", campus: "North", t: "midcentury" },
@@ -20,6 +20,16 @@ export const HALLS: Hall[] = [
   { fac: "3202A", name: "Bauer Hall (Court-Kay-Bauer)", campus: "North", t: "modern" },
   { fac: "3221", name: "Toni Morrison Hall", campus: "North", t: "modern" },
   { fac: "3222", name: "Ganędagǫ: Hall", campus: "North", t: "modern" },
+  { fac: "3223", name: "Hu Shih Hall", campus: "North", t: "modern" },
+  { fac: "3224", name: "Ruth Bader Ginsburg Hall", campus: "North", t: "modern" },
+  { fac: "3225", name: "Barbara McClintock Hall", campus: "North", t: "modern" },
+  { fac: "3201", name: "George Jameson Hall", campus: "North", t: "modern" },
+  { fac: "3203", name: "Mews Hall", campus: "North", t: "modern" },
+  { fac: "3208", name: "Holland International Living Center (Low Rise 8)", campus: "North", t: "midcentury" },
+  { fac: "3209", name: "Just About Music (Low Rise 9)", campus: "North", t: "midcentury" },
+  { fac: "3210", name: "Ujamaa Residential College (Low Rise 10)", campus: "North", t: "midcentury" },
+  { fac: "3091", name: "Akwe:kon", campus: "North", t: "modern" },
+  { fac: "3007", name: "Anna Comstock House (Latino Living Center)", campus: "North", t: "westhouse" },
   // West Campus — the Gothics + the five houses
   { fac: "3005", name: "Founders Hall", campus: "West", t: "gothic" },
   { fac: "3012", name: "McFaddin Hall", campus: "West", t: "gothic" },

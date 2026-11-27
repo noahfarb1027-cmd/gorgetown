@@ -126,7 +126,7 @@ export function choiceCard(c: ChoiceDef, kicker = "DECISION"): Promise<string | 
 
 // ── dorm picker: type, pick, or random ──
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
-const ALIAS: Record<string, string> = { mlc: "3003", risley: "3003", dickson: "3018", cd: "3018", donlon: "3026", hr5: "3205", lr6: "3206", lr7: "3207", ckb: "3202", court: "3202", kay: "3202K", bauer: "3202A", morrison: "3221", tmh: "3221", ganedago: "3222", balch: "3009", becker: "3032", bethe: "3033", keeton: "3034", rose: "3035", cook: "3031", "alice cook": "3031", cascadilla: "3001", sheldon: "3090", baker: "3004T" };
+const ALIAS: Record<string, string> = { mlc: "3003", risley: "3003", dickson: "3018", cd: "3018", donlon: "3026", hr5: "3205", lr6: "3206", lr7: "3207", ckb: "3202", court: "3202", kay: "3202K", bauer: "3202A", morrison: "3221", tmh: "3221", ganedago: "3222", rbg: "3224", ginsburg: "3224", "ruth bader ginsburg": "3224", mcclintock: "3225", "barbara mcclintock": "3225", hu: "3223", "hu shih": "3223", shih: "3223", jameson: "3201", mews: "3203", holland: "3208", hilc: "3208", lr8: "3208", jam: "3209", lr9: "3209", ujamaa: "3210", lr10: "3210", akwekon: "3091", "akwe:kon": "3091", llc: "3007", comstock: "3007", balch: "3009", becker: "3032", bethe: "3033", keeton: "3034", rose: "3035", cook: "3031", "alice cook": "3031", cascadilla: "3001", sheldon: "3090", baker: "3004T" };
 export function matchHall(text: string, halls: Hall[]): Hall | null {
   const t = norm(text); if (!t) return null;
   const al = ALIAS[t]; if (al) { const h = halls.find((x) => x.fac === al); if (h) return h; }
