@@ -1,6 +1,11 @@
 # Noah's TODO (things only you can do)
 The highest-impact items come first. I keep building while these are open.
 
+## 0. GitHub repo — MOST URGENT (~2 min)
+All the code exists only inside this cloud container. If the container is reclaimed, it's gone.
+1. Create an empty private repo on GitHub (e.g. `gorgetown`), no README.
+2. Tell me its name in chat. I'll attach it to this session and push the full history (≈40 commits).
+
 ## 1. Fly.io for the multiplayer server (~5 min, ~$2–5/month)
 1. Sign up at fly.io and add a card.
 2. Create a deploy token in Dashboard → Tokens.
@@ -12,6 +17,7 @@ The highest-impact items come first. I keep building while these are open.
 3. In Authentication → Email Templates → "Magic Link", replace the body with:
    `Your Gorge Town code is {{ .Token }}. It expires in 10 minutes.`
    This makes it send a **6-digit code** instead of a link, which matters because Cornell's mail filter pre-clicks links.
+4. I'll apply `supabase/migrations/0001`–`0008` in order (economy, world, snowball, trivia, Dragon Day, cosmetics + market, dorm rooms, missions).
 
 ## 3. Email sending: Resend (~15 min, free for 3k emails/month)
 1. Buy **gorgetown.io** (Namecheap/Porkbun, ~$30–40/year for .io). You need it anyway.
