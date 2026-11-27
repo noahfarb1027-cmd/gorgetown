@@ -19,8 +19,9 @@ const pct = () => (progress ? Math.max(0, Math.min(100, progress().pct)) : 100);
 
 function mount() {
   if (root?.isConnected) return root;
-  root = el("div", "landing");
-  uiRoot().appendChild(root);
+  // index.html paints a static copy of this card before any JS runs: adopt it so nothing flashes or re-animates
+  const boot = document.getElementById("gt-boot");
+  if (boot) { root = boot; boot.removeAttribute("id"); } else { root = el("div", "landing"); uiRoot().appendChild(root); }
   clearInterval(timer);
   timer = window.setInterval(paintProgress, 150);
   return root;
@@ -39,7 +40,16 @@ function paintProgress() {
 function card(html: string, step = 0) {
   const r = mount();
   const date = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "America/New_York" });
-  const steps = step ? `<ol class="gt-steps" aria-label="Sign-in steps">${["Email", "Code", "Profile"].map((s, i) => `<li class="${i + 1 === step ? "on" : i + 1 < step ? "done" : ""}"><span>${i + 1}</span>${s}</li>`).join("")}</ol>` : "";
+  const steps = !step ? "" : `<ol class="gt-steps" aria-label="Sign-in steps">${["Email", "Code", "Profile"].map((s, i) => `<li class="${i + 1 === step ? "on" : i + 1 < step ? "done" : ""}"><span>${i + 1}</span>${s}</li>`).join("")}</ol>`;
+  // keep the masthead and footer (and their entrance animation) across steps; only the steps and form change
+  const slot = r.querySelector<HTMLElement>(".gt-steps-slot"), form = r.querySelector<HTMLElement>(".gt-form");
+  if (slot && form) {
+    slot.innerHTML = steps; form.innerHTML = html;
+    paintProgress();
+    const f = r.querySelector<HTMLInputElement>("input:not([value]), input");
+    if (f && !matchMedia("(pointer: coarse)").matches) f.focus({ preventScroll: true });
+    return;
+  }
   r.innerHTML = `
   <main class="landing-card" role="dialog" aria-label="${esc(GAME.displayName)}">
     <header class="masthead">
@@ -48,7 +58,7 @@ function card(html: string, step = 0) {
       <div class="masthead-rule"><span class="kicker">The whole campus, online</span></div>
       <p class="dek">Walk the real campus, building for building, with everyone else who's on right now.</p>
     </header>
-    ${steps}
+    <div class="gt-steps-slot">${steps}</div>
     <div class="gt-form">${html}</div>
     <footer class="landing-foot">
       <div class="gt-load" aria-live="polite"><div class="gt-load-bar"><i></i></div><span class="gt-load-label"></span></div>

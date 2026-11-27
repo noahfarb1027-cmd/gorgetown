@@ -185,24 +185,73 @@ export class Avatar {
     this.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).castShadow = true; });
   }
 
-  /** anim: 0 idle, 1 walk, 2 run, 3 jump/air */
+  /** anim: 0 idle, 1 walk/jog, 2 sprint, 3 jump/air, 4 kick scooter.
+   *  `speed` (m/s) drives the stride: cadence scales so the planted foot moves with the ground (no foot sliding).
+   *  Callers that don't know it (remote players, NPCs) pass 0: it is then measured from how far the root moved. */
   tick(dt: number, speed: number) {
-    const a = this.anim;
-    const rate = a === 2 ? 13 : a === 1 ? 9 : 2;
-    this.phase += dt * rate;
-    const amp = a === 2 ? 0.95 : a === 1 ? 0.6 : 0;
+    const a = this.anim, p = this.root.position;
+    if (dt > 0 && Number.isFinite(this.lastX)) {
+      const m = Math.hypot(p.x - this.lastX, p.z - this.lastZ) / dt;
+      if (m < 40) this.measured += (m - this.measured) * Math.min(1, dt * 8);
+    }
+    this.lastX = p.x; this.lastZ = p.z;
+    let v = Math.max(speed, this.measured);
+    if ((a === 1 || a === 2) && v < 0.5) v = a === 2 ? 9 : 3.6; // moving gait with no motion info (games posing an avatar)
+    this.setScooter(a === 4);
+    if (a === 4) { this.scootPose(dt, v); return this.after(dt); }
+    // Stride: leg (hip→sole ≈ 0.58 m) swings ±A rad; mid-stance foot speed = L·A·ω, so ω = v / (L·A).
+    // Above ~11 m/s cadence caps and a flight phase (body lift) hides the remainder.
+    const moving = a === 1 || a === 2;
+    const A = moving ? THREE.MathUtils.clamp(0.32 + v * 0.07, 0.4, 1.08) : 0;
+    const w = moving ? Math.min(23, v / (0.58 * A)) : 2;
+    this.phase += dt * w;
+    this.gaitA += (A - this.gaitA) * Math.min(1, dt * 10);
+    const amp = this.gaitA;
     const s = Math.sin(this.phase) * amp;
     this.legL.rotation.x = s; this.legR.rotation.x = -s;
-    this.armL.rotation.x = -s * 0.8; this.armR.rotation.x = s * 0.8;
-    this.body.position.y = Avatar.SCALE * (0.95) + Avatar.SCALE * (a === 0 ? Math.sin(this.phase) * 0.012 : Math.abs(Math.cos(this.phase)) * 0.06 * amp);
-    this.body.rotation.x = a === 2 ? -0.12 : 0;
+    this.armL.rotation.x = -s * (0.75 + amp * 0.15); this.armR.rotation.x = s * (0.75 + amp * 0.15);
+    const flight = moving ? THREE.MathUtils.clamp((v - 6) / 10, 0, 1) : 0;
+    this.body.position.y = Avatar.SCALE * 0.95 + Avatar.SCALE * (a === 0 ? Math.sin(this.phase) * 0.012 : Math.abs(Math.cos(this.phase)) * (0.06 + flight * 0.1) * amp);
+    const lean = moving ? -Math.min(0.26, v * 0.017) : 0;
+    this.body.rotation.x += (lean - this.body.rotation.x) * Math.min(1, dt * 8);
     if (a === 3) { this.legL.rotation.x = 0.5; this.legR.rotation.x = -0.3; this.armL.rotation.z = -0.6; this.armR.rotation.z = 0.6; }
     else { this.armL.rotation.z = 0; this.armR.rotation.z = 0; }
     if (this.emote === "wave") { this.armR.rotation.z = 2.6 + Math.sin(this.phase * 6) * 0.3; this.armR.rotation.x = 0; }
     if (this.emote === "cheer") { this.armL.rotation.z = -2.7; this.armR.rotation.z = 2.7; this.body.position.y += Math.abs(Math.sin(this.phase * 3)) * 0.25; }
     if (this.emote === "dance") { this.body.rotation.y = Math.sin(this.phase * 2) * 0.6; this.armL.rotation.z = -1.4 + s; this.armR.rotation.z = 1.4 - s; }
     else this.body.rotation.y = 0;
-    void speed;
+    this.after(dt);
+  }
+
+  private lastX = NaN; private lastZ = NaN; private measured = 0; private gaitA = 0;
+  private scooter: THREE.Group | null = null; private wheels: THREE.Mesh[] = []; private kickT = 0;
+  private setScooter(on: boolean) {
+    if (on && !this.scooter) {
+      const g = new THREE.Group(), deck = toon("#2a2d33"), metal = toon("#b8bcc4"), red = toon("#b31b1b"), tyre = toon("#16171a");
+      const d = new THREE.Mesh(roundedBox(0.16, 0.05, 0.86, 0.02), deck); d.position.set(0, 0.11, 0.02); g.add(d);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.98, 8), red); stem.position.set(0, 0.6, -0.42); stem.rotation.x = 0.12; g.add(stem);
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.5, 8), metal); bar.rotation.z = Math.PI / 2; bar.position.set(0, 1.08, -0.48); g.add(bar);
+      for (const z of [-0.42, 0.4]) {
+        const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.05, 14), tyre); wh.rotation.z = Math.PI / 2; wh.position.set(0, 0.09, z); g.add(wh); this.wheels.push(wh);
+      }
+      g.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).castShadow = true; });
+      this.scooter = g; this.root.add(g);
+    }
+    if (this.scooter) this.scooter.visible = on;
+    if (!on) this.body.position.z = 0;
+  }
+  /** Standing on the deck, hands on the bar; the back foot kicks when slow, then rides. */
+  private scootPose(dt: number, v: number) {
+    for (const wh of this.wheels) wh.rotation.x -= (v * dt) / 0.09;
+    this.kickT = v < 14 ? this.kickT + dt * 6.5 : Math.max(0, this.kickT - dt * 4) * 0.9;
+    const kick = v < 14 ? Math.max(0, Math.sin(this.kickT)) : 0;
+    this.body.position.set(0, Avatar.SCALE * 0.95 + 0.13 - kick * 0.03, 0.05);
+    this.body.rotation.x += (-0.1 - this.body.rotation.x) * Math.min(1, dt * 8);
+    this.body.rotation.y = 0.18; // sideways-ish stance
+    this.legL.rotation.x = 0.05; this.legR.rotation.x = -0.12 - kick * 0.7;
+    this.armL.rotation.x = 1.05; this.armR.rotation.x = 1.05; this.armL.rotation.z = 0.18; this.armR.rotation.z = -0.18;
+  }
+  private after(dt: number) {
     if (this.bubble && (this.bubbleT -= dt) <= 0) { this.root.remove(this.bubble); this.bubble = null; }
   }
 }

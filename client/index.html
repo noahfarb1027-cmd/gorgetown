@@ -9,11 +9,43 @@
   <meta property="og:title" content="Gorge Town" />
   <meta property="og:description" content="The whole campus, online. Cornell emails only." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Instrument+Serif&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <!-- fonts never block first paint: the card paints in Georgia/system-ui and swaps when they land -->
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Instrument+Serif&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Instrument+Serif&display=swap" rel="stylesheet" /></noscript>
+  <style>
+    /* Boot card critical CSS: paints before the 1.8 MB game bundle arrives (styles.css takes over, same values). */
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #0e1424; }
+    #gt-boot { position: fixed; inset: 0; display: grid; place-items: center; padding: 16px; z-index: 10;
+      background: radial-gradient(120% 90% at 50% 45%, rgba(14, 16, 14, .12), rgba(14, 16, 14, .62)); color: #1e1f1b;
+      font-family: "DM Sans", Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+    #gt-boot .landing-card { width: min(432px, 100%); box-sizing: border-box; background: #f3efe7; border-radius: 4px; padding: 20px 26px 16px; border-top: 3px solid #b31b1b; box-shadow: 0 30px 80px rgba(0, 0, 0, .45); }
+    #gt-boot .masthead { text-align: center; }
+    #gt-boot .masthead-top { display: flex; justify-content: space-between; font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: #6c675c; padding-bottom: 9px; border-bottom: 1px solid #1e1f1b; }
+    #gt-boot h1 { font-family: "Instrument Serif", Georgia, serif; font-weight: 400; font-size: clamp(54px, 17vw, 72px); line-height: .96; margin: 14px 0 12px; }
+    #gt-boot .masthead-rule { border-top: 3px double #1e1f1b; border-bottom: 1px solid #1e1f1b; padding: 7px 0 6px; font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; font-weight: 600; }
+    #gt-boot .dek { margin: 16px auto 0; max-width: 30ch; font-family: "Instrument Serif", Georgia, serif; font-size: 21px; line-height: 1.22; color: #35362f; }
+    #gt-boot .gt-load { display: flex; align-items: center; gap: 10px; height: 14px; }
+    #gt-boot .gt-load-bar { flex: 1; height: 2px; background: #d9d3c5; overflow: hidden; position: relative; }
+  </style>
 </head>
-<body>
+<body class="gt-booting">
   <canvas id="game"></canvas>
-  <div id="ui"></div>
+  <div id="ui"><div class="landing" id="gt-boot"><main class="landing-card" role="dialog" aria-label="Gorge Town">
+    <header class="masthead">
+      <div class="masthead-top"><span>Ithaca, N.Y.</span><span id="gt-boot-date">&nbsp;</span></div>
+      <h1>Gorge Town</h1>
+      <div class="masthead-rule"><span class="kicker">The whole campus, online</span></div>
+      <p class="dek">Walk the real campus, building for building, with everyone else who's on right now.</p>
+    </header>
+    <div class="gt-steps-slot"></div>
+    <div class="gt-form"><div class="gt-skel" aria-hidden="true"><i class="l"></i><i class="f"></i><i class="b"></i></div></div>
+    <footer class="landing-foot">
+      <div class="gt-load" aria-live="polite"><div class="gt-load-bar"><i></i></div><span class="gt-load-label">Loading the game</span></div>
+      <p class="fine">An unofficial student project. Not affiliated with or endorsed by Cornell University. <a href="/privacy.html" target="_blank" rel="noopener">Privacy</a></p>
+    </footer>
+  </main></div></div>
+  <script>try { document.getElementById("gt-boot-date").textContent = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "America/New_York" }); } catch (e) {}</script>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

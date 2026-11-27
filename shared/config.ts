@@ -13,7 +13,7 @@ export const NET = {
   roomName: "campus",
   patchRateMs: 50, // 20 Hz
   maxClientsPerZone: 150,
-  maxSpeed: 14, // m/s, generous (sprint ~8, scooter later ~12)
+  maxSpeed: 26, // m/s: client top speed is the 20 m/s scooter (jog 7, boost 14.5; client/src/player.ts SPEED) + margin
 } as const;
 
 /** Wire format of a movement update (client -> server). */

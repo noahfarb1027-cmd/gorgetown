@@ -1,10 +1,11 @@
 import * as THREE from "three";
 import { World } from "./world/world";
 import { gameNow } from "./world/sky";
-import type { Building } from "./world/buildings";
+import type { Building, Door } from "./world/buildings";
 import { makeRenderer, Pipeline, pickQuality } from "./post";
 import { Avatar } from "./avatar";
-import { Input, Player, type WalkSpace } from "./player";
+import { Input, Player, SPEED, type WalkSpace } from "./player";
+import { Fade, RoomBackdrop, RoomCamera } from "./doorway";
 import { Net } from "./net";
 import { runLanding, createHud, type Hud, type HudHost, type PlaceEntry, type Session } from "./ui/index";
 import { initAnalytics, track } from "./analytics";
@@ -51,10 +52,13 @@ const ZONES: [string, string, string[]][] = [
 ];
 
 async function boot() {
-  let pct = 0, label = "Arriving";
-  const loadP = world.load("/campus", (p, l) => { pct = p * 100; label = l; });
+  // Honest staged progress: world stages fill 0–88 %, then shader compile + first frame (hidden) fill the rest;
+  // the card says "Campus ready" only when the first visible frame will not hitch.
+  let pct = 1, label = "Reading the land";
   const sessionP = runLanding({ progress: () => ({ pct, label }) });
-  await loadP;
+  performance.mark("gt:load-start");
+  await world.load("/campus", (p, l) => { pct = Math.max(pct, p * 88); label = p >= 1 ? "Warming up the view" : l; });
+  performance.mark("gt:world-loaded");
 
   const B = world.buildings;
   const zones = ZONES.map(([a, b, facs]) => {
@@ -66,20 +70,39 @@ async function boot() {
   // ── attract camera: slow orbit of McGraw Tower while signing in ──
   const tower = B.byFac.get("2010T")?.[0];
   const tx = tower?.cx ?? 0, tz = tower?.cz ?? 0, ty = world.terrain.heightAt(tx, tz);
-  let attract = true; const t0 = performance.now();
+  let attract = true, t0 = performance.now(), lastA = 0;
   const focus = new THREE.Vector3(tx, ty, tz);
-  const attractLoop = () => {
-    if (!attract) return;
+  const attractPose = () => {
     const t = (performance.now() - t0) / 1000, a = 3.6 + t * 0.045;
     camera.position.set(tx + Math.cos(a) * 190, ty + 70, tz + Math.sin(a) * 190);
     camera.lookAt(tx, ty + 28, tz);
     focus.set(tx + Math.cos(a) * 80, ty, tz + Math.sin(a) * 80);
-    world.update(1 / 60, focus, camera);
-    pipe.setNight(world.look.night);
-    pipe.render(scene, camera, 1 / 60);
-    requestAnimationFrame(attractLoop);
   };
-  attractLoop();
+  const attractLoop = (now = performance.now()) => {
+    if (!attract) return;
+    requestAnimationFrame(attractLoop);
+    // ~30 fps is plenty for a slow orbit and leaves the main thread free for typing on the card
+    if (now - lastA < 30) return;
+    const dt = Math.min(0.05, (now - lastA) / 1000); lastA = now;
+    attractPose();
+    world.update(dt, focus, camera);
+    pipe.setNight(world.look.night);
+    pipe.render(scene, camera, dt);
+  };
+  // Behind the card, before the 3D is shown: compile every material in parallel (KHR_parallel_shader_compile),
+  // then draw one frame while the canvas is still transparent so its GPU uploads don't stall a visible frame.
+  const frame = () => new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+  attractPose(); world.update(1 / 60, focus, camera); pipe.setNight(world.look.night);
+  pct = 90; await frame();
+  try { await renderer.compileAsync(scene, camera); } catch (e) { console.warn("compileAsync", e); }
+  performance.mark("gt:shaders");
+  pct = 95; await frame();
+  pipe.render(scene, camera, 1 / 60);
+  await frame();
+  performance.mark("gt:first-frame");
+  document.body.classList.remove("gt-booting");
+  pct = 100; label = "Ready";
+  t0 = performance.now(); attractLoop();
 
   const session: Session = await sessionP;
   attract = false;
@@ -110,7 +133,7 @@ async function boot() {
   let interiors: Interiors | null = null;
   const imod = Object.values(interiorMods)[0];
   if (imod) imod().then((m: any) => { interiors = m.createInteriors({ renderer, quality }); }).catch((e) => console.warn("interiors unavailable", e));
-  let inside: { h: InteriorHandle; b: Building; outPos: THREE.Vector3; outRy: number } | null = null;
+  let inside: { h: InteriorHandle; b: Building; outPos: THREE.Vector3; outRy: number; door: Door | null; cam: RoomCamera; back: RoomBackdrop } | null = null;
   let activeScene: THREE.Scene = scene;
 
   const places: PlaceEntry[] = B.list.filter((b) => b.facts && b.rec.kind !== "outline").map((b) => ({
@@ -192,50 +215,140 @@ async function boot() {
     .then(() => { track("world_joined"); hud.toast("You're on campus. Everyone you see is a real player."); })
     .catch(() => hud.toast("Multiplayer is offline right now — exploring solo."));
 
-  async function enterBuilding(b: Building, room?: string) {
-    if (!interiors || inside) return;
+  // ── doors: walk in, walk out (E still works). A short fade covers the cut; position, facing and speed carry over. ──
+  const fade = new Fade();
+  const wrapA = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+  const fwd = (ry: number, k: number) => new THREE.Vector3(-Math.sin(ry) * k, 0, -Math.cos(ry) * k);
+  let lastPlace = "";
+  let transit = false;      // a door transition is running
+  let doorArmed = false;    // a door only fires after you've stepped clear of one (no in/out loops)
+  let exitArmed = false;
+  let outdoorDist = input.dist;
+  const CAM_NEAR = camera.near, CAM_FAR = camera.far;
+
+  async function enterBuilding(b: Building, room?: string, door?: Door | null) {
+    if (!interiors || inside || transit) return;
+    transit = true;
     hud.setPrompt(null);
+    const name = b.facts?.short ?? b.facts?.name ?? prettify(b.rec.name);
+    const rel = door ? wrapA(input.yaw - player.ry) : 0, carry = door ? Math.max(3, Math.min(player.speed, SPEED.IN_JOG)) : 0;
+    const outPos = player.pos.clone(), outRy = player.ry;
+    if (door) player.auto = new THREE.Vector3(-door.nx, 0, -door.nz).multiplyScalar(Math.max(3, Math.min(player.speed, 7)));
     try {
+      await fade.to(1, door ? 170 : 220, name);
+      // the veil is down: hold still while the room bakes (the first entry also fetches material photos)
+      player.auto = null; player.frozen = true; player.vel.set(0, 0, 0);
       const h = await interiors.enter(b.rec, b.style, b.facts, room);
-      inside = { h, b, outPos: player.pos.clone(), outRy: player.ry };
+      player.frozen = false;
+      const cam = new RoomCamera(h.scene, h.space as WalkSpace & { has?(x: number, z: number): boolean }, h.spawn.pos);
+      const back = new RoomBackdrop(h.scene);
+      inside = { h, b, outPos, outRy, door: door ?? null, cam, back };
       net.holdAt = inside.outPos;
       activeScene = h.scene;
       scene.remove(avatar.root); h.scene.add(avatar.root);
-      player.space = h.space;
-      player.pos.copy(h.spawn.pos); player.vel.set(0, 0, 0); player.ry = h.spawn.ry; input.yaw = h.spawn.ry;
-      input.dist = Math.min(input.dist, 3.2); input.pitch = 0.22;
+      player.space = h.space; player.indoor = true; player.camClip = cam.clip;
+      camera.near = 0.08; camera.far = 4000; camera.updateProjectionMatrix();
+      outdoorDist = input.dist;
+      input.setZoomRange(cam.min, cam.max, Math.min(outdoorDist, cam.max * 0.85), 0.8);
+      input.pitch = Math.min(input.pitch, 0.42);
+      player.pos.copy(h.spawn.pos); player.ry = h.spawn.ry; player.vel.copy(fwd(h.spawn.ry, carry)); input.yaw = h.spawn.ry + rel;
+      player.snapCamera();
+      exitArmed = false;
       hud.setPlace(h.crumbs, h.title);
-      track("interior_enter", { place: h.title });
-    } catch (e) { console.error("enter failed", e); hud.toast("That door's locked for now."); }
+      track("interior_enter", { place: h.title, via: door ? "door" : "prompt" });
+    } catch (e) { console.error("enter failed", e); player.auto = null; player.frozen = false; hud.toast("That door's locked for now."); }
+    await fade.to(0, 240);
+    transit = false;
   }
   async function goRoom(to: string) {
-    if (!inside || !interiors) return;
-    const old = inside.h;
-    const h = await interiors.enter(inside.b.rec, inside.b.style, inside.b.facts, to);
-    old.scene.remove(avatar.root); h.scene.add(avatar.root); old.dispose();
-    inside.h = h; activeScene = h.scene; player.space = h.space;
-    player.pos.copy(h.spawn.pos); player.vel.set(0, 0, 0); player.ry = h.spawn.ry; input.yaw = h.spawn.ry;
-    hud.setPlace(h.crumbs, h.title);
+    if (!inside || !interiors || transit) return;
+    transit = true;
+    await fade.to(1, 180);
+    player.frozen = true;
+    try {
+      const old = inside.h;
+      const h = await interiors.enter(inside.b.rec, inside.b.style, inside.b.facts, to);
+      old.scene.remove(avatar.root); h.scene.add(avatar.root); inside.cam.dispose(); inside.back.dispose(); old.dispose();
+      const cam = new RoomCamera(h.scene, h.space as WalkSpace & { has?(x: number, z: number): boolean }, h.spawn.pos);
+      inside.h = h; inside.cam = cam; inside.back = new RoomBackdrop(h.scene);
+      activeScene = h.scene; player.space = h.space; player.camClip = cam.clip;
+      input.setZoomRange(cam.min, cam.max, Math.min(input.dist, cam.max * 0.85), 0.8);
+      player.pos.copy(h.spawn.pos); player.vel.set(0, 0, 0); player.ry = h.spawn.ry; input.yaw = h.spawn.ry;
+      player.snapCamera(); exitArmed = false;
+      hud.setPlace(h.crumbs, h.title);
+    } catch (e) { console.error("room failed", e); }
+    player.frozen = false;
+    await fade.to(0, 220);
+    transit = false;
   }
-  function exitInterior() {
+  /** Back outside at once (map travel, teleports): on the doorstep you came in by, facing out. */
+  function exitInterior(carry = 0, rel = 0) {
     if (!inside) return;
-    const { h, outPos, outRy } = inside;
-    h.scene.remove(avatar.root); scene.add(avatar.root); h.dispose();
-    activeScene = scene; player.space = world;
-    player.pos.copy(outPos); player.vel.set(0, 0, 0); player.ry = outRy + Math.PI; input.yaw = outRy + Math.PI;
-    inside = null;
+    const { h, outPos, outRy, cam, back } = inside;
+    const d = inside.door ?? B.doorNear(outPos.x, outPos.z, 6);
+    h.scene.remove(avatar.root); scene.add(avatar.root); cam.dispose(); back.dispose(); h.dispose();
+    activeScene = scene; player.space = world; player.indoor = false; player.camClip = null; player.auto = null;
+    camera.near = CAM_NEAR; camera.far = CAM_FAR; camera.updateProjectionMatrix();
+    input.setZoomRange(3, 40, outdoorDist);
+    if (d) {
+      const x = d.x + d.nx * 1.05, z = d.z + d.nz * 1.05;
+      player.pos.set(x, world.floorAt(x, z, d.y + 1.5), z); player.ry = Math.atan2(-d.nx, -d.nz);
+    } else { player.pos.copy(outPos); player.ry = outRy + Math.PI; }
+    player.vel.copy(fwd(player.ry, carry)); input.yaw = player.ry + rel;
+    player.snapCamera();
+    doorArmed = false;
+    inside = null; lastPlace = "";
     net.holdAt = null;
     net.teleport(player.pos.x, player.pos.y, player.pos.z);
+  }
+  /** Walk out through an exit: keep walking, fade, appear on the doorstep still walking. */
+  async function walkOut(e?: { pos: THREE.Vector3 }) {
+    if (!inside || transit) return;
+    transit = true;
+    hud.setPrompt(null);
+    const rel = wrapA(input.yaw - player.ry), carry = Math.max(3, Math.min(player.speed, SPEED.JOG));
+    if (e) { const v = new THREE.Vector3(e.pos.x - player.pos.x, 0, e.pos.z - player.pos.z); if (v.lengthSq() > 0.04) player.auto = v.setLength(Math.max(3, Math.min(player.speed, 5))); }
+    await fade.to(1, e ? 170 : 220);
+    exitInterior(e ? carry : 0, e ? rel : 0);
+    await fade.to(0, 240);
+    transit = false;
+  }
+  /** Per-frame door triggers: walk into a real doorway → in; walk into the way out → out. */
+  function doorway() {
+    if (transit || runner.busy || !interiors || player.frozen) return;
+    const P = player.pos, v = player.vel;
+    if (!inside) {
+      const d = B.doorNear(P.x, P.z, 2.4);
+      if (!d) { doorArmed = true; return; }
+      const rx = P.x - d.x, rz = P.z - d.z, along = rx * d.nx + rz * d.nz, lat = Math.abs(-rx * d.nz + rz * d.nx);
+      const zone = along < 0.85 && along > -0.7 && lat < d.width / 2 + 0.3 && Math.abs(P.y - d.y) < 1.3;
+      if (!zone) { if (Math.hypot(rx, rz) > 1.7) doorArmed = true; return; }
+      const into = -(v.x * d.nx + v.z * d.nz);
+      if (doorArmed && into > 1.5 && d.b.rec.kind !== "bridge") enterBuilding(d.b, undefined, d);
+      return;
+    }
+    let hit: { pos: THREE.Vector3; radius: number } | null = null, clear = true;
+    for (const e of inside.h.exits) {
+      if (e.to !== "outside") continue;
+      const dist = Math.hypot(e.pos.x - P.x, e.pos.z - P.z);
+      if (dist < e.radius + 0.25) clear = false;
+      if (dist < e.radius && Math.abs(e.pos.y - P.y) < 2) hit = e;
+    }
+    if (clear) { exitArmed = true; return; }
+    if (!hit || !exitArmed) return;
+    const dx = hit.pos.x - P.x, dz = hit.pos.z - P.z, l = Math.hypot(dx, dz);
+    const toward = l > 0.45 ? (v.x * dx + v.z * dz) / l : player.speed;
+    if (toward > 1.5) walkOut(hit);
   }
 
   // ── main loop ──
   let last = performance.now(), slowT = 0, envT = 15;
   const loop = () => {
     const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now;
-    if (!runner.busy) player.tick(dt);
+    if (!runner.busy) { player.tick(dt); doorway(); }
     net.tick(dt);
     if (!runner.active || runner.usesWorld) world.update(dt, inside ? inside.outPos : player.pos, camera);
-    if (inside && !runner.active) inside.h.update(dt, world.look);
+    if (inside && !runner.active) { inside.h.update(dt, world.look); inside.back.update(world.look.night); }
     if (!inside) markers?.update(dt, player.pos, world.look.night);
     if (!runner.busy) extras.update(dt);
     pipe.setNight(inside || (runner.active && !runner.usesWorld) ? 0 : world.look.night);
@@ -246,13 +359,12 @@ async function boot() {
     requestAnimationFrame(loop);
   };
 
-  let lastPlace = "";
   function updateContext() {
     const x = player.pos.x, z = player.pos.z;
     if (inside) {
       const h = inside.h;
       const ex = h.exits.find((e) => player.pos.distanceTo(e.pos) < e.radius);
-      if (ex) return hud.setPrompt(ex.label, () => (ex.to === "outside" ? exitInterior() : goRoom(ex.to)));
+      if (ex) return hud.setPrompt(ex.label, () => (ex.to === "outside" ? walkOut() : goRoom(ex.to)));
       const hs = h.hotspots.find((s) => player.pos.distanceTo(s.pos) < s.radius);
       if (hs) {
         const key = activityForHotspot(hs.id);
@@ -281,7 +393,7 @@ async function boot() {
     else hud.setPrompt(null);
   }
   loop();
-  (window as any).__gt = { world, player, net, hud, hasInteriors: () => !!interiors, tp: (x: number, z: number) => { player.pos.set(x, world.floorAt(x, z, 999), z); player.vel.set(0, 0, 0); net.teleport(player.pos.x, player.pos.y, player.pos.z); }, enter: (fac: string) => { const b = B.byFac.get(fac)?.[0]; if (b) return enterBuilding(b); }, exit: () => exitInterior(), runner, hotspots: () => inside?.h.hotspots ?? [], play: (key: string) => loadActivity(key).then(playActivity), extras };
+  (window as any).__gt = { world, player, net, hud, hasInteriors: () => !!interiors, tp: (x: number, z: number) => { player.pos.set(x, world.floorAt(x, z, 999), z); player.vel.set(0, 0, 0); net.teleport(player.pos.x, player.pos.y, player.pos.z); }, enter: (fac: string) => { const b = B.byFac.get(fac)?.[0]; if (b) return enterBuilding(b); }, exit: () => walkOut(), doors: () => ({ transit, doorArmed, exitArmed }), runner, hotspots: () => inside?.h.hotspots ?? [], play: (key: string) => loadActivity(key).then(playActivity), extras };
 }
 
 function kindOf(b: Building): string {

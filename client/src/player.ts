@@ -5,26 +5,45 @@ import type { Space } from "./world/types";
 export interface WalkSpace extends Space { clipCamera?(head: THREE.Vector3, cam: THREE.Vector3): void }
 import { Avatar } from "./avatar";
 
-const WALK = 3.6, RUN = 7.0, JUMP = 5.4, GRAV = 20; // real human scale (1.75 m)
+/**
+ * Speeds (m/s). Campus is ~3 km across, so the default gait is a brisk jog; Shift (or the touch boost button) is a
+ * sprint boost, and B toggles a kick scooter. Indoors everything is scaled down so small rooms stay walkable.
+ * NET.maxSpeed (shared/config.ts) must stay above SCOOT plus margin: the server rejects faster moves.
+ */
+export const SPEED = { JOG: 7.0, BOOST: 14.5, SCOOT: 20, IN_JOG: 4.6, IN_BOOST: 7.0 } as const;
+const JUMP = 5.4, GRAV = 20; // real human scale (1.75 m)
+const RADIUS = 0.32, SUBSTEP = 0.2; // substep < radius: no tunnelling through walls, trunks or lamp posts
+const FOV = 58;
 
 export class Input {
   keys = new Set<string>();
   joy = new THREE.Vector2(); // -1..1, y forward
-  joyRun = false;
+  /** Touch boost button held. */
+  touchBoost = false;
+  /** Scooter on (B key / touch button). */
+  scooter = false;
   jumpPressed = false;
   yaw = 0;
   pitch = 0.32;
   dist = 5.2;
+  /** Zoom range: outdoors 3..40 m; interiors narrow it to fit the room. */
+  distMin = 3;
+  distMax = 40;
+  /** Highest look-down angle: indoors it stays below the ceiling's view (no straight-down floor shots). */
+  pitchMax = 1.25;
+  onScooter?: (on: boolean) => void;
   private drag: { id: number; x: number; y: number } | null = null;
+  private scootBtn: HTMLButtonElement | null = null;
 
   constructor(private el: HTMLElement) {
     addEventListener("keydown", (e) => {
-      if ((e.target as HTMLElement)?.tagName === "INPUT") return;
+      if ((e.target as HTMLElement)?.tagName === "INPUT" || (e.target as HTMLElement)?.tagName === "TEXTAREA") return;
       this.keys.add(e.code);
       if (e.code === "Space") this.jumpPressed = true;
+      if (e.code === "KeyB" && !e.repeat) this.setScooter(!this.scooter);
     });
     addEventListener("keyup", (e) => this.keys.delete(e.code));
-    addEventListener("blur", () => this.keys.clear());
+    addEventListener("blur", () => { this.keys.clear(); this.touchBoost = false; });
     el.addEventListener("pointerdown", (e) => {
       if (this.drag) return;
       this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
@@ -33,14 +52,27 @@ export class Input {
     el.addEventListener("pointermove", (e) => {
       if (!this.drag || this.drag.id !== e.pointerId) return;
       this.yaw -= (e.clientX - this.drag.x) * 0.006;
-      this.pitch = THREE.MathUtils.clamp(this.pitch + (e.clientY - this.drag.y) * 0.004, -0.15, 1.25);
+      this.pitch = THREE.MathUtils.clamp(this.pitch + (e.clientY - this.drag.y) * 0.004, -0.15, this.pitchMax);
       this.drag.x = e.clientX; this.drag.y = e.clientY;
     });
     const end = (e: PointerEvent) => { if (this.drag?.id === e.pointerId) this.drag = null; };
     el.addEventListener("pointerup", end);
     el.addEventListener("pointercancel", end);
-    el.addEventListener("wheel", (e) => { this.dist = THREE.MathUtils.clamp(this.dist + e.deltaY * 0.01, 3, 40); }, { passive: true });
+    el.addEventListener("wheel", (e) => { this.dist = THREE.MathUtils.clamp(this.dist + e.deltaY * 0.01 * Math.max(0.35, this.dist / 8), this.distMin, this.distMax); }, { passive: true });
     this.mountJoystick();
+  }
+
+  setScooter(on: boolean) {
+    if (on === this.scooter) return;
+    this.scooter = on;
+    this.scootBtn?.classList.toggle("on", on);
+    this.onScooter?.(on);
+  }
+
+  /** Clamp zoom to a new range (entering / leaving a building). */
+  setZoomRange(min: number, max: number, dist?: number, pitchMax = 1.25) {
+    this.distMin = min; this.distMax = max; this.pitchMax = pitchMax; this.pitch = Math.min(this.pitch, pitchMax);
+    this.dist = THREE.MathUtils.clamp(dist ?? this.dist, min, max);
   }
 
   private mountJoystick() {
@@ -52,9 +84,24 @@ export class Input {
     base.appendChild(knob);
     document.body.appendChild(base);
     const jump = document.createElement("button");
-    jump.className = "jump-btn"; jump.textContent = "⤒";
+    jump.className = "jump-btn"; jump.textContent = "⤒"; jump.setAttribute("aria-label", "Jump");
     jump.addEventListener("pointerdown", (e) => { e.stopPropagation(); this.jumpPressed = true; });
     document.body.appendChild(jump);
+    // hold to sprint
+    const boost = document.createElement("button");
+    boost.className = "boost-btn"; boost.textContent = "»"; boost.setAttribute("aria-label", "Sprint (hold)");
+    const bOn = (e: PointerEvent) => { e.stopPropagation(); e.preventDefault(); this.touchBoost = true; boost.classList.add("on"); try { boost.setPointerCapture(e.pointerId); } catch { /* ignore */ } };
+    const bOff = () => { this.touchBoost = false; boost.classList.remove("on"); };
+    boost.addEventListener("pointerdown", bOn);
+    boost.addEventListener("pointerup", bOff); boost.addEventListener("pointercancel", bOff); boost.addEventListener("lostpointercapture", bOff);
+    document.body.appendChild(boost);
+    // scooter toggle
+    const sc = document.createElement("button");
+    sc.className = "scoot-btn"; sc.setAttribute("aria-label", "Scooter");
+    sc.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="2.5"/><circle cx="18.5" cy="17.5" r="2.5"/><path d="M8 17.5h7.5L17 5h3"/></svg>`;
+    sc.addEventListener("pointerdown", (e) => { e.stopPropagation(); this.setScooter(!this.scooter); });
+    document.body.appendChild(sc);
+    this.scootBtn = sc;
     let id = -1;
     const R = 56;
     const set = (e: PointerEvent) => {
@@ -62,27 +109,68 @@ export class Input {
       const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
       const l = Math.min(R, Math.hypot(dx, dy)), a = Math.atan2(dy, dx);
       knob.style.transform = `translate(${Math.cos(a) * l}px, ${Math.sin(a) * l}px)`;
-      this.joy.set((Math.cos(a) * l) / R, (-Math.sin(a) * l) / R);
-      this.joyRun = l > R * 0.92;
+      // full speed from ~85% tilt (thumbs rarely hit the rim); a small dead zone in the middle
+      const k = THREE.MathUtils.clamp((l / R - 0.12) / 0.73, 0, 1);
+      this.joy.set(Math.cos(a) * k, -Math.sin(a) * k);
     };
     base.addEventListener("pointerdown", (e) => { e.stopPropagation(); id = e.pointerId; base.setPointerCapture(id); set(e); });
     base.addEventListener("pointermove", (e) => { if (e.pointerId === id) set(e); });
-    const up = (e: PointerEvent) => { if (e.pointerId !== id) return; id = -1; this.joy.set(0, 0); this.joyRun = false; knob.style.transform = ""; };
+    const up = (e: PointerEvent) => { if (e.pointerId !== id) return; id = -1; this.joy.set(0, 0); knob.style.transform = ""; };
     base.addEventListener("pointerup", up);
     base.addEventListener("pointercancel", up);
   }
 
-  move(): { x: number; y: number; run: boolean } {
+  move(): { x: number; y: number; boost: boolean } {
     let x = 0, y = 0;
     if (this.keys.has("KeyW") || this.keys.has("ArrowUp")) y += 1;
     if (this.keys.has("KeyS") || this.keys.has("ArrowDown")) y -= 1;
     if (this.keys.has("KeyA") || this.keys.has("ArrowLeft")) x -= 1;
     if (this.keys.has("KeyD") || this.keys.has("ArrowRight")) x += 1;
+    const boost = this.touchBoost || this.keys.has("ShiftLeft") || this.keys.has("ShiftRight");
     if (x || y) {
       const l = Math.hypot(x, y);
-      return { x: x / l, y: y / l, run: this.keys.has("ShiftLeft") || this.keys.has("ShiftRight") };
+      return { x: x / l, y: y / l, boost };
     }
-    return { x: this.joy.x, y: this.joy.y, run: this.joyRun };
+    return { x: this.joy.x, y: this.joy.y, boost };
+  }
+}
+
+/** A few soft dust puffs kicked up at the feet (boost start, sprint footfalls, scooter skids). */
+class Dust {
+  group = new THREE.Group();
+  private parts: { m: THREE.Sprite; v: THREE.Vector3; t: number; life: number; s: number }[] = [];
+  private mat: THREE.SpriteMaterial;
+  private next = 0;
+  constructor() {
+    const c = document.createElement("canvas"); c.width = c.height = 64;
+    const g = c.getContext("2d")!, gr = g.createRadialGradient(32, 32, 2, 32, 32, 30);
+    gr.addColorStop(0, "rgba(236,226,206,0.9)"); gr.addColorStop(0.5, "rgba(214,200,176,0.45)"); gr.addColorStop(1, "rgba(200,186,160,0)");
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    this.mat = new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, opacity: 0.7 });
+    for (let i = 0; i < 28; i++) {
+      const m = new THREE.Sprite(this.mat.clone()); m.visible = false; m.renderOrder = 2; m.name = "decal:dust";
+      this.group.add(m); this.parts.push({ m, v: new THREE.Vector3(), t: 0, life: 0, s: 0 });
+    }
+  }
+  emit(p: THREE.Vector3, back: THREE.Vector3, n: number, spread = 1) {
+    for (let k = 0; k < n; k++) {
+      const q = this.parts[this.next = (this.next + 1) % this.parts.length];
+      q.m.position.set(p.x + (Math.random() - 0.5) * 0.3, p.y + 0.08, p.z + (Math.random() - 0.5) * 0.3);
+      q.v.set(back.x * (0.6 + Math.random()) + (Math.random() - 0.5) * 1.6 * spread, 0.5 + Math.random() * 0.9, back.z * (0.6 + Math.random()) + (Math.random() - 0.5) * 1.6 * spread);
+      q.t = 0; q.life = 0.45 + Math.random() * 0.35; q.s = 0.25 + Math.random() * 0.25; q.m.visible = true;
+    }
+  }
+  tick(dt: number) {
+    for (const q of this.parts) {
+      if (!q.m.visible) continue;
+      q.t += dt;
+      if (q.t >= q.life) { q.m.visible = false; continue; }
+      const k = q.t / q.life;
+      q.m.position.addScaledVector(q.v, dt); q.v.multiplyScalar(Math.max(0, 1 - dt * 3)); q.v.y -= dt * 0.6;
+      q.m.scale.setScalar(q.s * (1 + k * 2.2));
+      (q.m.material as THREE.SpriteMaterial).opacity = 0.55 * (1 - k) * (1 - k);
+    }
   }
 }
 
@@ -93,7 +181,22 @@ export class Player {
   grounded = true;
   avatar: Avatar;
   frozen = false;
-  private camPos = new THREE.Vector3();
+  /** Indoors: slower gaits, no scooter. */
+  indoor = false;
+  /** Scripted walk (door transitions): target horizontal velocity; collisions are skipped while set. */
+  auto: THREE.Vector3 | null = null;
+  /** Camera clipper that overrides the space's (interiors: ray casts against the room's own geometry). */
+  camClip: ((head: THREE.Vector3, cam: THREE.Vector3) => void) | null = null;
+  /** Current horizontal speed (m/s). */
+  speed = 0;
+  private groundSpeed = 0;
+  private camOff = new THREE.Vector3(); // smoothed camera offset from the head (no lag at speed)
+  private headY = 0;
+  private camInit = false;
+  private dust = new Dust();
+  private wasBoost = false;
+  private stepT = 0;
+  private fov = FOV;
 
   space: WalkSpace;
   constructor(space: WalkSpace, private input: Input, private camera: THREE.PerspectiveCamera, avatar: Avatar) {
@@ -103,61 +206,114 @@ export class Player {
 
   spawn(x: number, z: number, y?: number) {
     this.pos.set(x, this.space.floorAt(x, z, y ?? 1e4), z);
-    this.camPos.set(x, this.pos.y + 4, z + 8);
+    this.snapCamera();
   }
 
+  /** Put the camera straight at its resting spot next frame (after a cut / teleport). */
+  snapCamera() { this.camInit = false; }
+
+  private get scooting() { return this.input.scooter && !this.indoor; }
+
   tick(dt: number) {
-    const m = this.frozen ? { x: 0, y: 0, run: false } : this.input.move();
+    const m = this.frozen ? { x: 0, y: 0, boost: false } : this.input.move();
     const yaw = this.input.yaw;
     // Camera-relative: forward = -z rotated by yaw.
     const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
     const rx = -fz, rz = fx;
     const dx = fx * m.y + rx * m.x, dz = fz * m.y + rz * m.x;
     const mag = Math.min(1, Math.hypot(m.x, m.y));
-    const speed = (m.run ? RUN : WALK) * mag;
-    const target = new THREE.Vector3(dx, 0, dz).normalize().multiplyScalar(speed);
-    const accel = this.grounded ? 14 : 4;
+    const scoot = this.scooting;
+    const top = scoot ? SPEED.SCOOT : this.indoor ? (m.boost ? SPEED.IN_BOOST : SPEED.IN_JOG) : m.boost ? SPEED.BOOST : SPEED.JOG;
+    const target = new THREE.Vector3(dx, 0, dz);
+    if (target.lengthSq() > 1e-8) target.normalize().multiplyScalar(top * mag); else target.set(0, 0, 0);
+    if (this.auto) target.copy(this.auto);
+    const hs0 = Math.hypot(this.vel.x, this.vel.z), ts = target.length();
+    // Ramp: snappy up to a jog, a short build-up into the boost / scooter (so it reads as acceleration, not a cut),
+    // quick to stop. Air control is weak.
+    const jog = this.indoor ? SPEED.IN_JOG : SPEED.JOG;
+    const accel = !this.grounded ? 3 : ts < hs0 - 0.3 ? (scoot ? 4 : 11) : hs0 < jog - 0.5 ? (scoot ? 4 : 13) : scoot ? 2.6 : 4.5;
     this.vel.x += (target.x - this.vel.x) * Math.min(1, accel * dt);
     this.vel.z += (target.z - this.vel.z) * Math.min(1, accel * dt);
 
-    if (this.input.jumpPressed && this.grounded && !this.frozen) { this.vel.y = JUMP; this.grounded = false; }
+    if (this.input.jumpPressed && this.grounded && !this.frozen && !this.auto) { this.vel.y = JUMP; this.grounded = false; }
     this.input.jumpPressed = false;
     this.vel.y -= GRAV * dt;
 
-    this.pos.addScaledVector(this.vel, dt);
-    this.space.collide(this.pos, 0.32);
-    const floor = this.space.floorAt(this.pos.x, this.pos.z, this.pos.y);
-    if (this.pos.y <= floor) { this.pos.y = floor; this.vel.y = 0; this.grounded = true; }
-    else if (this.pos.y - floor > 0.25) this.grounded = false;
-    if (this.grounded && this.pos.y - floor < 0.25) this.pos.y = floor; // stick to slopes
+    // Substep so a fast mover can't skip through a wall, trunk or lamp post in one frame.
+    const travel = Math.hypot(this.vel.x, this.vel.z) * dt;
+    const n = Math.min(16, Math.max(1, Math.ceil(travel / SUBSTEP)));
+    const h = dt / n, sx = this.pos.x, sz = this.pos.z;
+    for (let i = 0; i < n; i++) {
+      this.pos.x += this.vel.x * h; this.pos.z += this.vel.z * h; this.pos.y += this.vel.y * h;
+      if (!this.auto) this.space.collide(this.pos, RADIUS);
+      const floor = this.space.floorAt(this.pos.x, this.pos.z, this.pos.y);
+      if (this.pos.y <= floor) { this.pos.y = floor; if (this.vel.y < 0) this.vel.y = 0; this.grounded = true; }
+      else if (this.pos.y - floor > 0.25) this.grounded = false;
+      if (this.grounded && this.vel.y <= 0 && this.pos.y - floor < 0.25) this.pos.y = floor; // stick to slopes
+    }
 
     const hs = Math.hypot(this.vel.x, this.vel.z);
+    this.speed = hs;
+    // what the legs see: real ground speed (pressing into a wall doesn't sprint on the spot)
+    const moved = dt > 0 ? Math.hypot(this.pos.x - sx, this.pos.z - sz) / dt : 0;
+    this.groundSpeed += (Math.min(moved, hs + 0.5) - this.groundSpeed) * Math.min(1, dt * 12);
+    const gs = this.groundSpeed;
     if (hs > 0.3) {
       const want = Math.atan2(-this.vel.x, -this.vel.z);
       let d = want - this.ry;
       d = Math.atan2(Math.sin(d), Math.cos(d));
-      this.ry += d * Math.min(1, dt * 12);
+      this.ry += d * Math.min(1, dt * (scoot ? 7 : 12));
     }
-    this.avatar.anim = !this.grounded ? 3 : hs > 6 ? 2 : hs > 0.4 ? 1 : 0;
+    this.avatar.anim = !this.grounded && !scoot ? 3 : scoot ? 4 : gs > 9.5 ? 2 : gs > 0.4 ? 1 : 0;
     this.avatar.root.position.copy(this.pos);
     this.avatar.root.rotation.y = this.ry;
-    this.avatar.tick(dt, hs);
+    this.avatar.tick(dt, Math.max(0.01, gs));
 
-    // Third-person orbit camera with simple terrain clearance.
+    // dust: a kick when the boost bites, then a puff on footfalls while sprinting; scooter skids on hard turns
+    const par = this.avatar.root.parent;
+    if (par && this.dust.group.parent !== par) par.add(this.dust.group);
+    const back = new THREE.Vector3(-this.vel.x, 0, -this.vel.z).multiplyScalar(hs > 0.1 ? 1 / hs : 0);
+    const boosting = !scoot && m.boost && mag > 0.2 && this.grounded;
+    if (boosting && !this.wasBoost && !this.indoor) this.dust.emit(this.pos, back.clone().multiplyScalar(2.2), 9, 1.3);
+    this.wasBoost = boosting;
+    if (this.grounded && !this.indoor && gs > 9 && (this.stepT -= dt) <= 0) { this.dust.emit(this.pos, back, scoot ? 1 : 2, 0.6); this.stepT = scoot ? 0.16 : 0.13; }
+    this.dust.tick(dt);
+
+    this.updateCamera(dt, gs);
+  }
+
+  private updateCamera(dt: number, hs: number) {
+    const yaw = this.input.yaw;
+    // Head height eased a touch so stairs and kerbs don't jolt the view; horizontal follow is rigid (no lag at 20 m/s).
+    if (!this.camInit || Math.abs(this.pos.y - this.headY) > 3) this.headY = this.pos.y;
+    else this.headY += (this.pos.y - this.headY) * Math.min(1, dt * 14);
+    const head = new THREE.Vector3(this.pos.x, this.headY + 1.35, this.pos.z);
     // portrait phones: the horizontal view is narrow, so the same distance makes the avatar fill the screen — pull back
-    const p = this.input.pitch, d = this.input.dist * (this.camera.aspect < 1 ? 1.4 : 1);
+    const p = this.input.pitch, d = this.input.dist * (this.camera.aspect < 1 && !this.indoor ? 1.4 : 1);
     const want = new THREE.Vector3(
-      this.pos.x + Math.sin(yaw) * Math.cos(p) * d,
-      this.pos.y + 1.35 + Math.sin(p) * d,
-      this.pos.z + Math.cos(yaw) * Math.cos(p) * d,
+      head.x + Math.sin(yaw) * Math.cos(p) * d,
+      head.y + Math.sin(p) * d,
+      head.z + Math.cos(yaw) * Math.cos(p) * d,
     );
-    const head = new THREE.Vector3(this.pos.x, this.pos.y + 1.35, this.pos.z);
-    if (this.space.clipCamera) this.space.clipCamera(head, want);
+    if (this.camClip) this.camClip(head, want);
+    else if (this.space.clipCamera) this.space.clipCamera(head, want);
     else { const g = this.space.floorAt(want.x, want.z, want.y) + 0.4; if (want.y < g) want.y = g; }
+    const off = want.sub(head);
+    if (!this.camInit) { this.camOff.copy(off); this.camInit = true; }
+    else {
+      // pull in at once when something gets between camera and head (never see through a wall), ease back out
+      const cur = this.camOff.length(), tgt = off.length();
+      if (tgt < cur - 0.02) { this.camOff.lerp(off, Math.min(1, dt * 30)); if (this.camOff.length() > tgt) this.camOff.setLength(tgt); }
+      else this.camOff.lerp(off, Math.min(1, dt * 9));
+    }
     // No room to pull back (wall behind): go first person rather than staring at the back of the head.
-    this.avatar.root.visible = want.distanceTo(head) > 1.0;
-    this.camPos.lerp(want, Math.min(1, dt * 10));
-    this.camera.position.copy(this.camPos);
-    this.camera.lookAt(this.pos.x, this.pos.y + 1.3, this.pos.z);
+    this.avatar.root.visible = this.camOff.length() > 1.0;
+    this.camera.position.copy(head).add(this.camOff);
+    this.camera.lookAt(this.pos.x, this.headY + 1.3, this.pos.z);
+    // speed → a slightly wider lens (boost / scooter)
+    const k = THREE.MathUtils.clamp((hs - SPEED.JOG - 0.5) / (SPEED.BOOST - SPEED.JOG), 0, 1.4);
+    const fovT = FOV + (this.indoor ? 0 : k * 7);
+    this.fov += (fovT - this.fov) * Math.min(1, dt * 3.5);
+    if (Math.abs(this.camera.fov - this.fov) > 0.01) { this.camera.fov = this.fov; this.camera.updateProjectionMatrix(); }
   }
 }
