@@ -106,6 +106,18 @@ class SurfaceTiles {
 
   private key(i: number, j: number) { return `${i},${j}`; }
 
+  /** Surface class under (x,z) from the resident SDF tiles (CPU copy), for footsteps etc. */
+  classAt(x: number, z: number): "asphalt" | "concrete" | "pavers" | "turf" | "dirt" | "grass" {
+    const m = this.manifest; if (!m) return "grass";
+    const fi = (x - this.grid.x) / m.tileSize, fj = (z - this.grid.y) / m.tileSize, i = Math.floor(fi), j = Math.floor(fj);
+    const layer = this.slot.get(this.key(i, j)); if (layer === undefined) return "grass";
+    const px = Math.min(this.px - 1, Math.floor((fi - i) * this.px)), py = Math.min(this.px - 1, Math.floor((fj - j) * this.px));
+    const o = (layer * this.px * this.px + py * this.px + px) * 4, A = this.texA.image.data as Uint8Array, B = this.texB.image.data as Uint8Array;
+    const inside = (v: number) => v > 128;
+    if (inside(A[o + 2])) return "pavers"; if (inside(A[o + 1])) return "concrete"; if (inside(A[o])) return "asphalt";
+    if (inside(B[o])) return "turf"; if (inside(B[o + 2])) return "dirt"; return "grass";
+  }
+
   /** Keep the tiles around the player resident. */
   update(px: number, pz: number) {
     const m = this.manifest;
@@ -231,6 +243,8 @@ export class Ground {
   setLook(look: WorldLook) {
     this.uniforms.uSnow.value = look.snow; this.uniforms.uWet.value = look.wet; this.uniforms.uSeason.value = look.season;
   }
+
+  surfaceAt(x: number, z: number) { return this.tiles.classAt(x, z); }
 
   update(px: number, pz: number) {
     this.tiles.update(px, pz);
