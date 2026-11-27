@@ -65,7 +65,7 @@ export const MISSIONS: Mission[] = [
       { from: "Dev (hockey superfan)", sms: "GAME DAY. Get to Lynah early, the student section fills up fast 🏒", text: "Go into Lynah Rink", goal: { kind: "enter", fac: ["2613"] }, reward: 30 },
       { from: "Dev (hockey superfan)", sms: "Warm-up's on. Take some shots, show me you can score.", text: "Score 3+ in the Lynah Shootout", goal: { kind: "activity", key: "lynah_shootout", pass: true }, reward: 80 },
       { from: "Dev (hockey superfan)", sms: "Harvard's in town 🐟 You know what to do (rubber fish only).", text: "Play Fish Toss", goal: { kind: "activity", key: "fish_toss" }, reward: 60 },
-      { from: "Coach's group chat", sms: "Football's at Schoellkopf next. Check the wind and kick one through.", text: "Make a field goal at Schoellkopf", goal: { kind: "activity", key: "field_goal", pass: true }, reward: 80 },
+      { from: "Coach's group chat", sms: "Football's at Schoellkopf next. Check the wind and hit 6 of 10.", text: "Make 6 of 10 field goals at Schoellkopf", goal: { kind: "activity", key: "field_goal", pass: true }, reward: 80 },
       { from: "Dev (hockey superfan)", sms: "We won!! Cornell Dairy Bar to celebrate, my treat (not really)", text: "Scoop at the Dairy Bar", goal: { kind: "activity", key: "dairy_scoop" }, reward: 60 },
     ],
   },
