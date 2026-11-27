@@ -294,7 +294,18 @@ function kindOf(b: Building): string {
   return "academic";
 }
 function titleCase(s: string) { return s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()); }
-function prettify(s: string | null | undefined) { return s ? titleCase(s.replace(/\s+/g, " ").trim()) : "Campus building"; }
+// Facilities names are terse inventory labels ("Bridge Olin Hall Foot", "Bridge Rr Over Cascadilla Crk"): expand
+// abbreviations and turn "Bridge X …" into a readable "X Bridge"/"X Footbridge".
+const ABBR: [RegExp, string][] = [[/\bCrk\b/gi, "Creek"], [/\bFt\b/gi, "Foot"], [/\bStne\b/gi, "Stone"], [/\bRr\b/gi, "Railroad"], [/\bTrngl\b/gi, "Triangle"],
+  [/\bU Ave\b/gi, "University Ave"], [/Underpss\b/gi, " Underpass"], [/\bWt\b/gi, "Water"], [/\bHEB\b/g, "HEB"], [/\bBldg\b/gi, "Building"], [/\bLab\b/g, "Lab"]];
+function prettify(s: string | null | undefined) {
+  if (!s) return "Campus building";
+  let t = s.replace(/\s+/g, " ").trim();
+  for (const [re, r] of ABBR) t = t.replace(re, r);
+  const m = /^Bridge (.+?)( Foot| Pedestrian)?$/i.exec(t);
+  if (m) t = `${m[1].replace(/\s+/g, " ").trim()} ${m[2] ? "Footbridge" : "Bridge"}`;
+  return titleCase(t.replace(/\s+/g, " "));
+}
 
 boot().catch((e) => {
   console.error(e);
