@@ -37,6 +37,15 @@ const out = "/tmp/claude-0/qa"; require("fs").mkdirSync(out, { recursive: true }
   await p.screenshot({ path: out + "/core_intro.png" });
   await p.keyboard.press("Escape"); await p.waitForTimeout(1500); await p.keyboard.press("Escape"); await p.waitForTimeout(1500);
   ok("runner releases after cancel", await p.evaluate(() => !window.__gt.runner.busy));
+  // interiors: enter a spec-driven building and a bespoke one, then come back out
+  for (const fac of ["2004", "2005"]) {
+    await p.evaluate((f) => { window.__gt.enter(f); }, fac);
+    const inside = await p.waitForFunction(() => window.__gt.hotspots && document.body.innerText.length > 0 && window.__gt.player.space && window.__gt.player.space !== window.__gt.world, null, { timeout: 60000 }).then(() => true).catch(() => false);
+    await p.waitForTimeout(2500); await p.screenshot({ path: out + `/core_inside_${fac}.png` });
+    ok(`enter building ${fac}`, inside);
+    await p.evaluate(() => window.__gt.exit()); await p.waitForTimeout(2500);
+    ok(`exit building ${fac}`, await p.evaluate(() => window.__gt.player.space === window.__gt.world));
+  }
   ok(`no page errors (${errors.length})`, errors.length === 0);
   if (errors.length) console.log(errors.slice(0, 5).join("\n"));
   await b.close();
