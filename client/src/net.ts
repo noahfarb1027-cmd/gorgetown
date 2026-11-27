@@ -1,0 +1,111 @@
+import * as THREE from "three";
+import { Client, type Room } from "@colyseus/sdk";
+import { NET, DEFAULT_LOOK, type Look } from "../../shared/config";
+import { Avatar } from "./avatar";
+import type { Player } from "./player";
+
+interface Remote {
+  avatar: Avatar;
+  target: THREE.Vector3;
+  ry: number;
+  name: string;
+  lookStr: string;
+}
+
+export function serverUrl() {
+  const env = import.meta.env.VITE_GAME_SERVER_URL as string | undefined;
+  if (env) return env;
+  if (location.hostname === "localhost" || location.hostname.startsWith("192.168.")) return `ws://${location.hostname}:2567`;
+  return "";
+}
+
+export class Net {
+  room: Room | null = null;
+  remotes = new Map<string, Remote>();
+  online = 0;
+  onCount?: (n: number) => void;
+  onSay?: (name: string, text: string) => void;
+  private acc = 0;
+  private last = { x: NaN, z: NaN, ry: NaN, a: -1, y: NaN };
+
+  constructor(private scene: THREE.Scene, private me: Player) {}
+
+  async connect(opts: { token?: string; guestName?: string; look: Look }) {
+    const url = serverUrl();
+    if (!url) throw new Error("No game server configured");
+    const client = new Client(url);
+    this.room = await client.joinOrCreate(NET.roomName, {
+      token: opts.token, guestName: opts.guestName, look: opts.look, x: this.me.pos.x, z: this.me.pos.z,
+    });
+    this.room.onMessage("correct", (p: { x: number; y: number; z: number }) => { this.me.pos.set(p.x, p.y, p.z); });
+    this.room.onMessage("say", (m: { id: string; text: string }) => {
+      const r = this.remotes.get(m.id);
+      if (r) { r.avatar.say(m.text); this.onSay?.(r.name, m.text); }
+      else if (m.id === this.room?.sessionId) this.me.avatar.say(m.text);
+    });
+    this.room.onLeave(() => { for (const id of [...this.remotes.keys()]) this.drop(id); this.room = null; });
+  }
+
+  send(type: string, payload: unknown) { this.room?.send(type, payload); }
+
+  private drop(id: string) {
+    const r = this.remotes.get(id);
+    if (r) this.scene.remove(r.avatar.root);
+    this.remotes.delete(id);
+  }
+
+  tick(dt: number) {
+    const room = this.room;
+    if (!room) return;
+    // Outbound: 20 Hz, only when something changed.
+    this.acc += dt;
+    if (this.acc >= NET.patchRateMs / 1000) {
+      this.acc = 0;
+      const p = this.me.pos, a = this.me.avatar.anim, ry = this.me.ry;
+      const L = this.last;
+      if (Math.abs(p.x - L.x) > 0.02 || Math.abs(p.z - L.z) > 0.02 || Math.abs(p.y - L.y) > 0.02 || Math.abs(ry - L.ry) > 0.02 || a !== L.a) {
+        room.send("move", { x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), ry: +ry.toFixed(3), a });
+        Object.assign(L, { x: p.x, y: p.y, z: p.z, ry, a });
+      }
+    }
+    // Inbound: diff state map against remotes, then interpolate.
+    const players = (room.state as { players?: Map<string, any> }).players;
+    if (!players) return;
+    const seen = new Set<string>();
+    players.forEach((s: any, id: string) => {
+      if (id === room.sessionId) return;
+      seen.add(id);
+      let r = this.remotes.get(id);
+      if (!r) {
+        let look: Look = DEFAULT_LOOK;
+        try { look = { ...DEFAULT_LOOK, ...JSON.parse(s.look || "{}") }; } catch { /* default */ }
+        const avatar = new Avatar(look, s.name, s.guest);
+        avatar.root.position.set(s.x, s.y, s.z);
+        this.scene.add(avatar.root);
+        r = { avatar, target: new THREE.Vector3(s.x, s.y, s.z), ry: s.ry, name: s.name, lookStr: s.look };
+        this.remotes.set(id, r);
+      }
+      if (s.look !== r.lookStr) {
+        r.lookStr = s.look;
+        try { r.avatar.setLook({ ...DEFAULT_LOOK, ...JSON.parse(s.look) }); } catch { /* ignore */ }
+      }
+      r.target.set(s.x, s.y, s.z);
+      r.ry = s.ry;
+      r.avatar.anim = s.a;
+      r.avatar.emote = s.emote;
+    });
+    for (const id of [...this.remotes.keys()]) if (!seen.has(id)) this.drop(id);
+    const k = Math.min(1, dt * 12);
+    for (const r of this.remotes.values()) {
+      const root = r.avatar.root;
+      if (root.position.distanceToSquared(r.target) > 400) root.position.copy(r.target);
+      else root.position.lerp(r.target, k);
+      let d = r.ry - root.rotation.y;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      root.rotation.y += d * k;
+      r.avatar.tick(dt, 0);
+    }
+    const n = this.remotes.size + 1;
+    if (n !== this.online) { this.online = n; this.onCount?.(n); }
+  }
+}

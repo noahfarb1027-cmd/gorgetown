@@ -1,0 +1,1 @@
+{"name":"@gorgetown/server","private":true,"type":"module","scripts":{"dev":"tsx watch src/index.ts","build":"tsc","start":"node dist/server/src/index.js"},"dependencies":{"@colyseus/schema":"^5.0.52","@colyseus/ws-transport":"^0.18.5","colyseus":"^0.18.12","jose":"^6.2.18"},"devDependencies":{"@types/node":"^26.6.11","tsx":"^4.23.15","typescript":"^7.0.2"}}

@@ -1,0 +1,61 @@
+// Single source of truth for names/constants shared by client and server.
+export const GAME = {
+  displayName: "Gorge Town",
+  domain: "gorgetown.io",
+  currency: "Big Red Bux",
+  currencyShort: "Bux",
+  disclaimer:
+    "An unofficial student project. Not affiliated with or endorsed by Cornell University.",
+  allowedEmailDomain: "cornell.edu",
+} as const;
+
+export const NET = {
+  roomName: "campus",
+  patchRateMs: 50, // 20 Hz
+  maxClientsPerZone: 150,
+  maxSpeed: 14, // m/s, generous (sprint ~8, scooter later ~12)
+} as const;
+
+/** Wire format of a movement update (client -> server). */
+export interface MoveMsg {
+  x: number;
+  y: number;
+  z: number;
+  ry: number;
+  a: number; // anim state: 0 idle, 1 walk, 2 run, 3 jump
+}
+
+export interface Look {
+  hoodie: string;
+  pants: string;
+  skin: string;
+  hat: number; // 0 none, 1 beanie, 2 cap
+  goose: boolean; // Canada Goose-style puffer
+  jersey: number; // 0 = none, else number on back
+}
+
+export const DEFAULT_LOOK: Look = {
+  hoodie: "#b31b1b",
+  pants: "#2b2f3a",
+  skin: "#e0ac69",
+  hat: 1,
+  goose: false,
+  jersey: 0,
+};
+
+/** "nf123" -> "F": last letter of the leading letter prefix of a NetID. */
+export function lastInitialFromNetId(netid: string): string {
+  const m = netid.toLowerCase().match(/^[a-z]+/);
+  if (!m) return "";
+  return m[0].slice(-1).toUpperCase();
+}
+
+export function displayName(first: string, lastInitial: string): string {
+  const f = first.trim().replace(/\s+/g, " ").slice(0, 20);
+  const li = lastInitial.trim().slice(0, 1).toUpperCase();
+  return li ? `${f} ${li}` : f;
+}
+
+export function isCornellEmail(email: string): boolean {
+  return /^[a-z0-9._%+-]+@cornell\.edu$/i.test(email.trim());
+}

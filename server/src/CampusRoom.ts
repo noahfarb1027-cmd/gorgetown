@@ -1,0 +1,100 @@
+import { Room, Client } from "colyseus";
+import { schema, t, MapSchema } from "@colyseus/schema";
+import { NET, type MoveMsg, DEFAULT_LOOK } from "../../shared/config.js";
+import { verify, ALLOW_GUESTS, type Identity } from "./auth.js";
+
+export const Player = schema(
+  {
+    name: t.string(),
+    guest: t.boolean(),
+    look: t.string(), // JSON-encoded Look
+    x: t.float32(),
+    y: t.float32(),
+    z: t.float32(),
+    ry: t.float32(),
+    a: t.uint8(),
+    emote: t.string(),
+  },
+  "Player",
+);
+export const CampusState = schema({ players: t.map(Player) }, "CampusState");
+
+type PlayerT = InstanceType<typeof Player>;
+
+const finite = (n: unknown) => typeof n === "number" && Number.isFinite(n);
+const EMOTES = new Set(["wave", "dance", "cheer", "shrug", "point", "sit", ""]);
+const PHRASES = new Set([
+  "Hi!", "Go Big Red!", "Race you!", "Nice!", "GG", "Follow me", "Brb", "Help?", "LOL", "Thanks!",
+]);
+
+export class CampusRoom extends Room {
+  maxClients = NET.maxClientsPerZone;
+  state = new CampusState();
+  private lastMove = new Map<string, number>();
+
+  onCreate() {
+    this.patchRate = NET.patchRateMs;
+
+    this.onMessage("move", (client, m: MoveMsg) => {
+      const p = this.state.players.get(client.sessionId) as PlayerT | undefined;
+      if (!p || !m || ![m.x, m.y, m.z, m.ry].every(finite)) return;
+      // Server-side speed sanity check: reject teleports.
+      const now = Date.now();
+      const dt = Math.max(0.05, (now - (this.lastMove.get(client.sessionId) ?? now - 100)) / 1000);
+      const dist = Math.hypot(m.x - p.x, m.z - p.z);
+      if (dist > NET.maxSpeed * dt + 2 && !(p.x === 0 && p.z === 0)) {
+        client.send("correct", { x: p.x, y: p.y, z: p.z });
+        return;
+      }
+      this.lastMove.set(client.sessionId, now);
+      p.x = m.x; p.y = m.y; p.z = m.z; p.ry = m.ry; p.a = (m.a | 0) & 7;
+    });
+
+    this.onMessage("emote", (client, e: string) => {
+      const p = this.state.players.get(client.sessionId) as PlayerT | undefined;
+      if (!p || !EMOTES.has(e)) return;
+      p.emote = e;
+      this.clock.setTimeout(() => { if (p.emote === e) p.emote = ""; }, 3000);
+    });
+
+    this.onMessage("say", (client, phrase: string) => {
+      if (!PHRASES.has(phrase)) return; // preset phrases only at launch
+      this.broadcast("say", { id: client.sessionId, text: phrase });
+    });
+
+    this.onMessage("look", (client, look: unknown) => {
+      const p = this.state.players.get(client.sessionId) as PlayerT | undefined;
+      if (!p) return;
+      const s = JSON.stringify(look ?? {});
+      if (s.length < 400) p.look = s;
+    });
+  }
+
+  async onAuth(_client: Client, options: { token?: string; guestName?: string }) {
+    const id = await verify(options?.token);
+    if (id) return id;
+    if (ALLOW_GUESTS) {
+      const n = String(options?.guestName ?? "").replace(/[^A-Za-z .'-]/g, "").slice(0, 22).trim();
+      return { userId: "", name: (n || "Visitor") + " (guest)", guest: true } satisfies Identity;
+    }
+    throw new Error("Sign in with your cornell.edu email to play.");
+  }
+
+  onJoin(client: Client, options: { x?: number; z?: number; look?: unknown }) {
+    const id = client.auth as Identity;
+    const p = new Player();
+    p.name = id.name;
+    p.guest = id.guest;
+    p.look = JSON.stringify(options?.look ?? DEFAULT_LOOK).slice(0, 400);
+    p.x = finite(options?.x) ? options.x! : 0;
+    p.z = finite(options?.z) ? options.z! : 0;
+    p.y = 0;
+    this.state.players.set(client.sessionId, p);
+    console.log(`[join] ${p.name} (${this.clients.length} in ${this.roomId})`);
+  }
+
+  onLeave(client: Client) {
+    this.state.players.delete(client.sessionId);
+    this.lastMove.delete(client.sessionId);
+  }
+}
