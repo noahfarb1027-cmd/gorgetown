@@ -50,3 +50,6 @@ McGraw belfry view, night pass (lamps, clock faces), QA sweep vs facility photos
   tops look like trees; 4705 part 2 is a windowless pavilion; Llenroc villa has no footprint/code; West Gothic stone measures #857a65, slate #93979a.
   Chi Psi (4717) has no photo. West also specced a few buildings just east of x=-330 (Founders, Lyon, McFaddin, War Memorial…): on merge,
   prefer the region whose bbox contains the centroid unless confidence is higher.
+- far_east: DONE, 100 styles/places (94 photo). Gaps: per-storey wall material (limestone ground floors), rooftop stacks/vents feature,
+  one footprint = multiple building types (1068B lab+greenhouse, 1164), hoop-house film, clerestory monitors, curved facades. Dairy Bar
+  (1041A/1063A) specced from memory — needs a real photo. 1043 = Livestock Pavilion (GIS name wrong). Hues measured, lightness estimated.

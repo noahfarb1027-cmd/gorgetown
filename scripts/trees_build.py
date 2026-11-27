@@ -194,7 +194,7 @@ def render_preview(G, rgb, T, bbox_ll, mpp, path, labels=True):
     c0, c1 = int(e0 - G.X0), int(e1 - G.X0); r0, r1 = int(G.Y1 - n1), int(G.Y1 - n0)
     c0, r0 = max(c0, 0), max(r0, 0); c1, r1 = min(c1, G.W), min(r1, G.H)
     s = 1.0 / mpp
-    im = Image.fromarray(rgb[r0:r1, c0:c1]).resize((int((c1 - c0) * s), int((r1 - r0) * s)), Image.BICUBIC)
+    im = Image.fromarray(rgb[r0:r1, c0:c1] if s >= 1 else (rgb[r0:r1, c0:c1] * 0.45).astype(np.uint8)).resize((int((c1 - c0) * s), int((r1 - r0) * s)), Image.BICUBIC)
     d = ImageDraw.Draw(im)
     col = (G.col(T["x"]) - c0) * s; row = (G.row(T["z"]) - r0) * s
     ok = (col > -20) & (col < im.size[0] + 20) & (row > -20) & (row < im.size[1] + 20)
@@ -207,7 +207,7 @@ def render_preview(G, rgb, T, bbox_ll, mpp, path, labels=True):
             else:
                 d.point([(cx, cy), (cx + 1, cy), (cx, cy + 1), (cx + 1, cy + 1)], fill=(0, 0, 0))
         else:
-            d.point([(cx, cy)], fill=KIND_RGB[k])
+            d.rectangle([cx - 1, cy - 1, cx, cy], fill=KIND_RGB[k])
     im.save(path)
     log(f"  preview {os.path.relpath(path, L.ROOT)} {im.size}")
 
@@ -227,13 +227,18 @@ def main():
     split = (U(G.nfm) + U(G.nsub)) / (U(G.nf) + U(G.nsub) + 0.04)
     pen = U(G.nsub) / (U(G.nf) + 0.04)                               # under-canopy returns per first return
     inten = U(G.isum) / (U(G.nf) + 0.04)
-    veg = (split > VEG_T) & ~bld & (chm >= 2.0)
+    cir = load_ortho(G, "cir")
+    c0, c1 = cir[..., 0].astype(np.float32), cir[..., 1].astype(np.float32)
+    ndvi5 = ndi.uniform_filter((c0 - c1) / (c0 + c1 + 1), 5)
+    has_img = ndi.uniform_filter((c0 + c1 > 0).astype(np.float32), 5) > 0.99
+    # crowns split pulses (roofs: median 0.06, trees: p3 0.68) and are not grey in leaf-off CIR (roofs: NDVI ≈ 0.06)
+    veg = (split > VEG_T) & ~bld & (chm >= 2.0) & ((ndvi5 > NDVI_T) | ~has_img)
     veg = ndi.binary_opening(veg, structure=np.ones((3, 3), bool))   # wires, poles, roof edges
     chm_t = np.where(veg, chm, 0).astype(np.float32)
     log(f"canopy ≥ 2 m: {veg.mean() * 100:.1f} % of the grid; split fraction on roofs p90 = "
         f"{np.percentile(split[bld & (chm > 3)], 90):.2f}, on canopy p10 = {np.percentile(split[veg], 10):.2f}")
 
-    rgb = load_ortho(G, "rgb"); cir = load_ortho(G, "cir")
+    rgb = load_ortho(G, "rgb")
     S = lambda a: ndi.uniform_filter(a.astype(np.float32), 3)
     R, Gr, B = (S(rgb[..., i]) for i in range(3))
     NIR, Rc = S(cir[..., 0]), S(cir[..., 1])
@@ -271,7 +276,7 @@ def main():
     ir, ic, h, r_inv, h_l = ir[keep], ic[keep], h[keep], r_inv[keep], h_l[keep]
 
     # ── crown detection ──
-    sm = ndi.gaussian_filter(chm_t, 1.5)
+    sm = ndi.gaussian_filter(chm_t, SIGMA)
     rr_, cc_ = np.mgrid[0:G.H, 0:G.W]
     sm = sm + (((rr_ * 73856093) ^ (cc_ * 19349663)) % 1000).astype(np.float32) * 1e-6      # deterministic tie-break
     del rr_, cc_
@@ -388,8 +393,10 @@ def main():
     render_preview(G, rgb, T, (-76.5030, 42.4330, -76.4565, 42.4660), 2.0, os.path.join(L.OUT, "trees_preview.png"))
 
 
-VEG_T = 0.30      # split-pulse share above which a ≥ 2 m cell is vegetation
-WIN_A, WIN_B = 1.3, 0.11   # local-maximum window radius (m) = A + B · smoothed height
+VEG_T = 0.60      # split-pulse share above which a ≥ 2 m cell is vegetation
+NDVI_T = 0.09
+SIGMA = 1.2
+WIN_A, WIN_B = 1.0, 0.09   # local-maximum window radius (m) = A + B · smoothed height
 P_EVER = 0.5
 
 if __name__ == "__main__":

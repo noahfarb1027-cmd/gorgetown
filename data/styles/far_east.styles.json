@@ -1,0 +1,4450 @@
+{
+ "1164": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "concrete",
+   "color": "#c4b8a2",
+   "accent": "#7d3038",
+   "coursing": "panel"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#7d3038"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 4,
+  "floorHeight": 4.4,
+  "windows": {
+   "type": "punched_modern",
+   "w": 1.5,
+   "h": 1.5,
+   "spacing": 3.3,
+   "sill": 1.0,
+   "frame": "#6e2f33",
+   "glass": "dark",
+   "surround": "none"
+  },
+  "entrance": {
+   "type": "modern_canopy",
+   "side": 162,
+   "color": "#7d3038"
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": 162,
+    "width": 10
+   },
+   {
+    "type": "belt_courses",
+    "every": 1
+   }
+  ],
+  "notes": "Long 4-storey cream precast-panel hospital/lab block: rows of square dark windows in dark-red frames (about 19 bays on the south front), two full-height dark glass curtain-wall bays with red mullions, a dark-red railing band along the cornice, and a ROW OF ~14 SILVER CYLINDRICAL EXHAUST STACKS on the roof (the signature). Red metal entrance canopies at ground level face the south car parks. The east end of the footprint is the large-animal barns: low gabled sheds with RED standing-seam metal roofs (salmon-red in the aerial) - needs a different roof material than the main dark membrane.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1164.jpg",
+   "data/raw/facilities/1164.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1140": {
+  "archetype": "brutalist",
+  "wall": {
+   "material": "brick_brown",
+   "color": "#7a6a60",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 9,
+  "floorHeight": 4.2,
+  "windows": {
+   "type": "slit",
+   "w": 0.7,
+   "h": 2.6,
+   "spacing": 7.0,
+   "frame": "#2a2c30",
+   "glass": "dark",
+   "surround": "none"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": 342
+  },
+  "features": [
+   {
+    "type": "colonnade",
+    "side": 342,
+    "columns": 5,
+    "order": "tuscan"
+   },
+   {
+    "type": "stair_tower",
+    "where": "E"
+   },
+   {
+    "type": "stair_tower",
+    "where": "W"
+   }
+  ],
+  "sides": {
+   "N": {
+    "wall": {
+     "material": "glass_curtain",
+     "color": "#5f7186",
+     "coursing": "panel"
+    },
+    "windows": {
+     "type": "curtain_wall",
+     "w": 1.5,
+     "h": 4.2,
+     "spacing": 1.5,
+     "frame": "#59616a",
+     "glass": "reflective_blue"
+    }
+   },
+   "S": {
+    "blank": true
+   }
+  },
+  "notes": "Nine-storey brown-brick slab tower, tallest thing on east campus. North face is a gently CURVED full-height glass curtain wall (black glass in the 2005 facility photo; the 2017-18 CVM Center photos show it reglazed blue-grey with vertical fins on the lowest three floors) over a ground loggia of plain cylindrical columns. East and west ends are blank brick with projecting brick circulation shafts and stacked vertical strip windows. Roofline steps up in brick blocks to TWO LARGE RIBBED CYLINDRICAL EXHAUST STACKS. South side: projecting brick panels and exposed ventilation, no regular windows.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1140.jpg",
+   "data/raw/facilities/1140.json",
+   "NYS orthoimagery",
+   "Cornell facility photo /tmp/claude-0/ref/fac/1170.jpg",
+   "Cornell facility photo /tmp/claude-0/ref/fac/1150C.jpg"
+  ]
+ },
+ "1170": {
+  "archetype": "contemporary_glass",
+  "wall": {
+   "material": "glass_curtain",
+   "color": "#6f8fa6",
+   "accent": "#a4aeb6",
+   "coursing": "panel"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#a4aeb6"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "windows": {
+   "type": "curtain_wall",
+   "w": 1.2,
+   "h": 5.0,
+   "spacing": 1.2,
+   "frame": "#d5dadb",
+   "glass": "reflective_blue"
+  },
+  "groundWindows": {
+   "glass": "reflective_green",
+   "frame": "#3f5156"
+  },
+  "floors": 2,
+  "groundFloorHeight": 6.5,
+  "floorHeight": 6.0,
+  "entrance": {
+   "type": "recessed_glass",
+   "side": 343
+  },
+  "features": [
+   {
+    "type": "fins",
+    "spacing": 1.2,
+    "color": "#dfe5e6"
+   },
+   {
+    "type": "cantilever",
+    "side": 343,
+    "depth": 2
+   }
+  ],
+  "notes": "2017-18 glass front door of the Vet College (atrium, lecture halls, library). Two tall glazed bands: ground level of green-tinted glass behind dark-green vertical fins; upper level a slightly projecting box of blue-reflective glass striped with closely spaced white/silver vertical fins. Entrance doors are in the low glass link facing the paved entry court (Lefty's Plaza) on the north-west, which has long dark-grey stone benches carved COLLEGE OF VETERINARY MEDICINE. East and south sides butt against older buildings and the Vet Research Tower. White membrane roof.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1170.jpg",
+   "data/raw/facilities/1170.json",
+   "NYS orthoimagery",
+   "Cornell facility photo /tmp/claude-0/ref/fac/1150C.jpg"
+  ]
+ },
+ "1150C": {
+  "archetype": "contemporary_glass",
+  "wall": {
+   "material": "glass_curtain",
+   "color": "#6f8fa6",
+   "accent": "#a4aeb6",
+   "coursing": "panel"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#a4aeb6"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "windows": {
+   "type": "curtain_wall",
+   "w": 1.2,
+   "h": 5.0,
+   "spacing": 1.2,
+   "frame": "#d5dadb",
+   "glass": "reflective_blue"
+  },
+  "groundWindows": {
+   "glass": "reflective_green",
+   "frame": "#3f5156"
+  },
+  "floors": 3,
+  "floorHeight": 3.9,
+  "features": [
+   {
+    "type": "fins",
+    "spacing": 1.2,
+    "color": "#dfe5e6"
+   }
+  ],
+  "sides": {
+   "N": {
+    "wall": {
+     "material": "metal_panel",
+     "color": "#a4aeb6",
+     "coursing": "panel"
+    },
+    "blank": true
+   }
+  },
+  "notes": "Originally a 1957 three-storey red-and-buff brick bar; the facility photo (2018) shows its plaza (west) side re-clad as part of the CVM expansion: lower band of green-tinted glass with dark-green vertical fins, upper band of glass striped with white vertical fins, roofline rising toward the north end, and a blank grey zinc/metal-panel north end wall. Rear (east) side joins Moore Laboratory and was not seen - probably still buff brick.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1150C.jpg",
+   "data/raw/facilities/1150C.json",
+   "NYS orthoimagery",
+   "Cornell facility photo /tmp/claude-0/ref/fac/1170.jpg"
+  ]
+ },
+ "1150D": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#b9b09a",
+   "accent": "#7b4a42",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#6d2f33"
+  },
+  "plinth": {
+   "height": 1.2,
+   "color": "#7b4a42"
+  },
+  "roof": {
+   "material": "gravel",
+   "color": "#8a8480",
+   "edge": "parapet"
+  },
+  "floorHeight": 3.9,
+  "windows": {
+   "type": "ribbon",
+   "w": 1.3,
+   "h": 1.9,
+   "spacing": 6.2,
+   "group": 4,
+   "sill": 1.0,
+   "frame": "#6d2f33",
+   "glass": "clear",
+   "surround": "flat_band"
+  },
+  "notes": "1957 Vet College complex scheme by Isadore Rosenfield: RED brick base (lower storey / up to the first sills), pale BUFF brick above, flat gravel roofs, and strip windows in maroon-painted steel frames grouped four to a bay with yellow-buff panels between groups. Rooftop ductwork and stacks are prominent. 100 m north range; the photo (from the tower) shows a one-storey wing with red brick base and maroon-framed strip windows.",
+  "floors": 3,
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1150D.jpg",
+   "data/raw/facilities/1150D.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1150E": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#b9b09a",
+   "accent": "#7b4a42",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#6d2f33"
+  },
+  "plinth": {
+   "height": 1.2,
+   "color": "#7b4a42"
+  },
+  "roof": {
+   "material": "gravel",
+   "color": "#8a8480",
+   "edge": "parapet"
+  },
+  "floorHeight": 3.9,
+  "windows": {
+   "type": "ribbon",
+   "w": 1.3,
+   "h": 1.9,
+   "spacing": 6.2,
+   "group": 4,
+   "sill": 1.0,
+   "frame": "#6d2f33",
+   "glass": "clear",
+   "surround": "flat_band"
+  },
+  "notes": "1957 Vet College complex scheme by Isadore Rosenfield: RED brick base (lower storey / up to the first sills), pale BUFF brick above, flat gravel roofs, and strip windows in maroon-painted steel frames grouped four to a bay with yellow-buff panels between groups. Rooftop ductwork and stacks are prominent. Three storeys; loading dock with flat canopy on the south yard; two dark stacks on the penthouse and galvanised exhaust ducts running up the facade.",
+  "floors": 3,
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1150E.jpg",
+   "data/raw/facilities/1150E.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1152": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#b9b09a",
+   "accent": "#7b4a42",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#6d2f33"
+  },
+  "plinth": {
+   "height": 1.2,
+   "color": "#7b4a42"
+  },
+  "roof": {
+   "material": "gravel",
+   "color": "#8a8480",
+   "edge": "parapet"
+  },
+  "floorHeight": 3.9,
+  "windows": {
+   "type": "ribbon",
+   "w": 1.3,
+   "h": 1.9,
+   "spacing": 6.2,
+   "group": 4,
+   "sill": 1.0,
+   "frame": "#6d2f33",
+   "glass": "clear",
+   "surround": "flat_band"
+  },
+  "notes": "1957 Vet College complex scheme by Isadore Rosenfield: RED brick base (lower storey / up to the first sills), pale BUFF brick above, flat gravel roofs, and strip windows in maroon-painted steel frames grouped four to a bay with yellow-buff panels between groups. Rooftop ductwork and stacks are prominent. Two storeys of strip windows; blank buff-brick stair block at the west end with a ramp and red railings.",
+  "floors": 2,
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1152.jpg",
+   "data/raw/facilities/1152.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1151": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#b9b09a",
+   "accent": "#7b4a42",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#6d2f33"
+  },
+  "plinth": {
+   "height": 1.2,
+   "color": "#7b4a42"
+  },
+  "roof": {
+   "material": "gravel",
+   "color": "#8a8480",
+   "edge": "parapet"
+  },
+  "floorHeight": 3.9,
+  "windows": {
+   "type": "ribbon",
+   "w": 1.3,
+   "h": 1.9,
+   "spacing": 6.2,
+   "group": 4,
+   "sill": 1.0,
+   "frame": "#6d2f33",
+   "glass": "clear",
+   "surround": "flat_band"
+  },
+  "notes": "1957 Vet College complex scheme by Isadore Rosenfield: RED brick base (lower storey / up to the first sills), pale BUFF brick above, flat gravel roofs, and strip windows in maroon-painted steel frames grouped four to a bay with yellow-buff panels between groups. Rooftop ductwork and stacks are prominent. Mostly one storey (centre block two storeys with red brick quoins); red brick up to the sills with strip windows, buff band above.",
+  "floors": 1,
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1151.jpg",
+   "data/raw/facilities/1151.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1150F": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#b9b09a",
+   "accent": "#7b4a42",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#6d2f33"
+  },
+  "plinth": {
+   "height": 1.2,
+   "color": "#7b4a42"
+  },
+  "roof": {
+   "material": "gravel",
+   "color": "#8a8480",
+   "edge": "parapet"
+  },
+  "floorHeight": 3.9,
+  "windows": {
+   "type": "ribbon",
+   "w": 1.3,
+   "h": 1.9,
+   "spacing": 6.2,
+   "group": 4,
+   "sill": 1.0,
+   "frame": "#6d2f33",
+   "glass": "clear",
+   "surround": "flat_band"
+  },
+  "notes": "1957 Vet College complex scheme by Isadore Rosenfield: RED brick base (lower storey / up to the first sills), pale BUFF brick above, flat gravel roofs, and strip windows in maroon-painted steel frames grouped four to a bay with yellow-buff panels between groups. Rooftop ductwork and stacks are prominent. Red brick lower walls; upper level has an open concrete-columned porch and a blank cream panel block (photo is mostly hidden by a tree).",
+  "floors": 2,
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1150F.jpg",
+   "data/raw/facilities/1150F.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1163": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "concrete",
+   "color": "#dcd2ba",
+   "accent": "#b09a76",
+   "coursing": "panel"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#8a3b34"
+  },
+  "plinth": {
+   "height": 3.6,
+   "color": "#b09a76"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 2,
+  "floorHeight": 4.2,
+  "windows": {
+   "type": "punched_modern",
+   "w": 1.2,
+   "h": 1.2,
+   "spacing": 3.6,
+   "sill": 1.0,
+   "frame": "#8a3b34",
+   "glass": "dark"
+  },
+  "entrance": {
+   "type": "double_door",
+   "color": "#e6e6e2"
+  },
+  "notes": "Two-storey link at the foot of the Vet Research Tower: cream precast panels (same as the Vet Medical Center) on the upper storey over a TAN BRICK lower storey (expressed here as a storey-high plinth), square windows in red frames, and a glazed corner bay with red mullions. Photo shows the service-yard side.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1163.jpg",
+   "data/raw/facilities/1163.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1166": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_red",
+   "color": "#c08a70",
+   "accent": "#a5a7a6",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#b9bfc2"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "floors": 5,
+  "floorHeight": 4.3,
+  "windows": {
+   "type": "punched_modern",
+   "w": 1.3,
+   "h": 1.7,
+   "spacing": 6.0,
+   "sill": 1.0,
+   "frame": "#aeb4b8",
+   "glass": "reflective_blue",
+   "surround": "flat_band"
+  },
+  "groundWindows": {
+   "type": "ribbon",
+   "w": 3.0,
+   "h": 2.6,
+   "spacing": 3.2,
+   "sill": 0.5
+  },
+  "topWindows": {
+   "type": "none"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": 162
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": 162,
+    "width": 8
+   }
+  ],
+  "notes": "2010 lab building in salmon-red blend brick. Sparse single windows, each with a projecting aluminium sunshade hood, sit in horizontal bands of GREY brick that jog across the facade; the ground floor is a continuous glazed band and the top storey is a blank brick mechanical level. Entrance at an inside corner on the south side: glass lobby under a three-storey stair bay screened in translucent ribbed glass/metal with a thin projecting metal roof. Silver cylindrical tank/stack on the white roof. The 120 m north side faces the Fall Creek woods.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1166.jpg",
+   "data/raw/facilities/1166.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1165": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#b8926c",
+   "accent": "#8d9296",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#8d9296"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 4,
+  "floorHeight": 5.2,
+  "windows": {
+   "type": "ribbon",
+   "w": 4.0,
+   "h": 2.0,
+   "spacing": 4.6,
+   "frame": "#7a8086",
+   "glass": "reflective_green"
+  },
+  "topWindows": {
+   "type": "none"
+  },
+  "sides": {
+   "W": {
+    "wall": {
+     "material": "metal_panel",
+     "color": "#8d9296",
+     "coursing": "panel"
+    },
+    "windows": {
+     "type": "none"
+    }
+   }
+  },
+  "notes": "Nearly windowless research building: tall slabs of ORANGE-BUFF brick stand proud like bookends, with infill walls of grey metal panels in a small grid and a band of horizontal metal louvres across the top storey. Glazed stair/office bays at the corners show three levels of ribbon glass separated by grey metal spandrels. West face follows the curve of Tower Road.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1165.jpg",
+   "data/raw/facilities/1165.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1168": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "metal_panel",
+   "color": "#f0f1ee",
+   "accent": "#7a5a3c",
+   "coursing": "panel"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#e6e7e4"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 5.5,
+  "windows": {
+   "type": "punched_modern",
+   "w": 2.4,
+   "h": 2.2,
+   "spacing": 4.2,
+   "sill": 0.8,
+   "frame": "#e6e7e4",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": 154
+  },
+  "features": [
+   {
+    "type": "sign",
+    "text": "SMALL ANIMAL COMMUNITY PRACTICE",
+    "side": 154
+   }
+  ],
+  "notes": "Low white building of vertical ribbed metal panels with a folded roofline that rises to the corners; big gridded aluminium windows set in recessed bays lined with brown wood-look panels; name in thin letters on the white fascia.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1168.jpg",
+   "data/raw/facilities/1168.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1153J": {
+  "archetype": "utility",
+  "wall": {
+   "material": "concrete",
+   "color": "#c2b891",
+   "coursing": "coursed"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#7a2f33"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 5.5,
+  "windows": {
+   "type": "none",
+   "w": 1,
+   "h": 1,
+   "spacing": 4
+  },
+  "entrance": {
+   "type": "double_door",
+   "color": "#7a3038"
+  },
+  "notes": "Vet College large-animal barn row: one-storey tan-painted concrete block with flat roof and a rhythm of MAROON roll-up doors; small stacks on the roof.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1153J.jpg",
+   "data/raw/facilities/1153J.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1153K": {
+  "archetype": "utility",
+  "wall": {
+   "material": "concrete",
+   "color": "#c2b891",
+   "coursing": "coursed"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#7a2f33"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 5.5,
+  "windows": {
+   "type": "none",
+   "w": 1,
+   "h": 1,
+   "spacing": 4
+  },
+  "entrance": {
+   "type": "double_door",
+   "color": "#7a3038"
+  },
+  "notes": "Vet College large-animal barn row: one-storey tan-painted concrete block with flat roof and a rhythm of MAROON roll-up doors; small stacks on the roof.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1153K.jpg",
+   "data/raw/facilities/1153K.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1153L": {
+  "archetype": "utility",
+  "wall": {
+   "material": "concrete",
+   "color": "#c2b891",
+   "coursing": "coursed"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#7a2f33"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 5.5,
+  "windows": {
+   "type": "none",
+   "w": 1,
+   "h": 1,
+   "spacing": 4
+  },
+  "entrance": {
+   "type": "double_door",
+   "color": "#7a3038"
+  },
+  "notes": "Vet College large-animal barn row: one-storey tan-painted concrete block with flat roof and a rhythm of MAROON roll-up doors; small stacks on the roof.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1153L.jpg",
+   "data/raw/facilities/1153L.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1153M": {
+  "archetype": "utility",
+  "wall": {
+   "material": "concrete",
+   "color": "#c2b891",
+   "coursing": "coursed"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#7a2f33"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 5.5,
+  "windows": {
+   "type": "none",
+   "w": 1,
+   "h": 1,
+   "spacing": 4
+  },
+  "entrance": {
+   "type": "double_door",
+   "color": "#7a3038"
+  },
+  "notes": "Vet College large-animal barn row: one-storey tan-painted concrete block with flat roof and a rhythm of MAROON roll-up doors; small stacks on the roof.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1153M.jpg",
+   "data/raw/facilities/1153M.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1153I": {
+  "archetype": "utility",
+  "wall": {
+   "material": "concrete",
+   "color": "#c2b891",
+   "coursing": "coursed",
+   "accent": "#8a3038"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#7a2f33"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 6.0,
+  "windows": {
+   "type": "industrial_grid",
+   "w": 5.0,
+   "h": 3.0,
+   "spacing": 7.0,
+   "sill": 2.0,
+   "frame": "#b9bcb4",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "double_door",
+   "color": "#7a3038"
+  },
+  "notes": "Signature: a SEMICIRCULAR drum end wall with large glass-block panels between maroon piers under a deep maroon-red fascia band, on a tan block base; rest is plain tan panelled wall with two pink-red doors.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1153I.jpg",
+   "data/raw/facilities/1153I.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1153H": {
+  "archetype": "industrial",
+  "wall": {
+   "material": "brick_red",
+   "color": "#8a4f44",
+   "accent": "#cfc79a",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#7a3038"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 6.0,
+  "windows": {
+   "type": "industrial_grid",
+   "w": 1.4,
+   "h": 1.3,
+   "spacing": 1.6,
+   "sill": 3.6,
+   "frame": "#7a3038",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "double_door",
+   "color": "#8a3a44"
+  },
+  "notes": "Covered service spine through the barns. End wall is a red-brick frame around a tall maroon roll-up door and two rows of maroon-framed multi-pane windows, ivy-covered; side walls cream-painted block with glass-block windows.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1153H.jpg",
+   "data/raw/facilities/1153H.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1160": {
+  "archetype": "utility",
+  "wall": {
+   "material": "concrete",
+   "color": "#c2b891",
+   "coursing": "coursed"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#7a2f33"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 5.5,
+  "windows": {
+   "type": "industrial_grid",
+   "w": 3.0,
+   "h": 0.9,
+   "spacing": 6.5,
+   "sill": 3.6,
+   "frame": "#9a9684",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "double_door",
+   "color": "#7a3038"
+  },
+  "notes": "Plain tan-painted block shed with flat roof; high horizontal glass-block window panels along the long side, overhead doors with multi-pane glazing on the end.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1160.jpg",
+   "data/raw/facilities/1160.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1159": {
+  "archetype": "utility",
+  "wall": {
+   "material": "concrete",
+   "color": "#c2b891",
+   "coursing": "coursed"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#7a2f33"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 5.5,
+  "windows": {
+   "type": "none",
+   "w": 1,
+   "h": 1,
+   "spacing": 4
+  },
+  "entrance": {
+   "type": "double_door",
+   "color": "#7a3038"
+  },
+  "notes": "Square tan-painted block storage shed, flat roof, maroon overhead doors on the service-yard side; otherwise blank.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1159.jpg",
+   "data/raw/facilities/1159.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1162B": {
+  "archetype": "utility",
+  "wall": {
+   "material": "concrete",
+   "color": "#c9bd96",
+   "accent": "#6e2f2c",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 4.0,
+  "windows": {
+   "type": "none",
+   "w": 1,
+   "h": 1,
+   "spacing": 4
+  },
+  "entrance": {
+   "type": "double_door",
+   "color": "#7a3530"
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": "N"
+   },
+   {
+    "type": "canopy",
+    "side": "S"
+   }
+  ],
+  "notes": "Low tan concrete-block isolation unit with flat overhanging roof, maroon doors, and a big maroon corrugated-metal mechanical penthouse box on the roof; fenced.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1162B.jpg",
+   "data/raw/facilities/1162B.json",
+   "NYS orthoimagery",
+   "Cornell description"
+  ]
+ },
+ "1076": {
+  "archetype": "brutalist",
+  "wall": {
+   "material": "brick_brown",
+   "color": "#6f6058",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 4,
+  "floorHeight": 4.4,
+  "windows": {
+   "type": "ribbon",
+   "w": 6.0,
+   "h": 1.5,
+   "spacing": 12.0,
+   "sill": 1.2,
+   "frame": "#2a2a2c",
+   "glass": "dark",
+   "surround": "none"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "N"
+  },
+  "sides": {
+   "S": {
+    "blank": true
+   }
+  },
+  "notes": "Massive, mostly blank brown-brick block (common bond) paired with the Vet Research Tower: rounded corners, recessed wall planes, projecting angled brick panels and only occasional strips of black glass. Main entrance on Tower Road (north) inside a semi-enclosed loggia; similar entrance on the east. South side has sculpted ventilation shafts, a one-storey wing and an attached glass research greenhouse on a concrete base. Facility photo is dark and tree-screened - window positions are approximate.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1076.jpg",
+   "data/raw/facilities/1076.json",
+   "NYS orthoimagery",
+   "Cornell description"
+  ]
+ },
+ "1064": {
+  "archetype": "art_deco",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#c6ad86",
+   "accent": "#cfc6b0",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#cfc6b0"
+  },
+  "plinth": {
+   "height": 1.0,
+   "color": "#8b8580"
+  },
+  "roof": {
+   "material": "gravel",
+   "edge": "parapet"
+  },
+  "floors": 4,
+  "floorHeight": 4.4,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.2,
+   "h": 2.0,
+   "spacing": 3.6,
+   "sill": 0.9,
+   "frame": "#c9cac6",
+   "glass": "clear",
+   "surround": "lintel_sill"
+  },
+  "entrance": {
+   "type": "modern_canopy",
+   "side": "N",
+   "steps": 5,
+   "color": "#b9bcbd"
+  },
+  "features": [
+   {
+    "type": "belt_courses",
+    "every": 1
+   },
+   {
+    "type": "canopy",
+    "side": "N",
+    "width": 8
+   }
+  ],
+  "notes": "Plain stripped-classical slab matched to Riley-Robb: granite base and steps, the whole FIRST STOREY faced in limestone, three storeys of yellow-buff brick above with evenly spaced one-over-one windows under limestone lintels (many with window AC units), some glass-block windows. Glass-enclosed main entrance with a flat projecting roof. Long north bar on Tower Road plus a wing running south along Judd Falls Road that steps down the slope; corrugated-metal rooftop penthouse. Photo is overcast, brick colour lifted toward Riley-Robb's.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1064.jpg",
+   "data/raw/facilities/1064.json",
+   "NYS orthoimagery",
+   "Cornell description"
+  ]
+ },
+ "1062": {
+  "archetype": "art_deco",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#cdb28a",
+   "accent": "#4a4a48",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#d6ccb4"
+  },
+  "plinth": {
+   "height": 1.2,
+   "color": "#8a5248"
+  },
+  "roof": {
+   "material": "gravel",
+   "edge": "parapet"
+  },
+  "floors": 4,
+  "floorHeight": 4.4,
+  "windows": {
+   "type": "rect_casement",
+   "w": 1.7,
+   "h": 2.6,
+   "spacing": 4.7,
+   "sill": 0.8,
+   "frame": "#b9bcbd",
+   "glass": "clear",
+   "surround": "stone"
+  },
+  "groundWindows": {
+   "h": 1.6
+  },
+  "topWindows": {
+   "h": 1.9
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "W",
+   "steps": 8,
+   "color": "#b9bcbd"
+  },
+  "features": [
+   {
+    "type": "belt_courses",
+    "every": 3
+   }
+  ],
+  "notes": "Symmetrical stripped-classical front on Wing Drive (west, 53 m): seven bays between slightly projecting end pavilions. Red granite base and steps, LIMESTONE ground storey, bright yellow brick above. Second- and third-floor windows are joined into tall vertical strips by DARK VEINED MARBLE spandrel panels; a limestone stringcourse runs below the fourth-floor windows; the centre rises in two stepped penthouse blocks (cell antennas on top). Aluminium doors in a dark marble frame; limestone bas-relief heads of Ceres and Pomona flank the stairs. Three plainer yellow-brick wings extend east.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1062.jpg",
+   "data/raw/facilities/1062.json",
+   "NYS orthoimagery",
+   "Cornell description"
+  ]
+ },
+ "1041": {
+  "archetype": "neoclassical",
+  "wall": {
+   "material": "brick_brown",
+   "color": "#9a8467",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#cfc5ae"
+  },
+  "plinth": {
+   "height": 1.0,
+   "color": "#cfc5ae"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#7c7f88",
+   "edge": "cornice"
+  },
+  "floors": 3,
+  "floorHeight": 4.5,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.2,
+   "h": 2.2,
+   "spacing": 3.6,
+   "sill": 0.9,
+   "frame": "#e4e0d4",
+   "glass": "clear",
+   "surround": "lintel_sill"
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "W",
+   "steps": 4
+  },
+  "features": [
+   {
+    "type": "pilasters",
+    "spacing": 3.6
+   },
+   {
+    "type": "belt_courses",
+    "every": 1
+   },
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 7
+   }
+  ],
+  "notes": "1923 Beaux-Arts block facing Wing Drive: tan-brown brick, limestone trim, fifteen bays with projecting end pavilions. Limestone stringcourses above the first and second floors; brick pilasters with stone bases and capitals tie the second and third storeys; plain cornice; grey slate MANSARD with seven dormers (four triangular, three segmental pediments).",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1041.jpg",
+   "data/raw/facilities/1041.json",
+   "NYS orthoimagery",
+   "Cornell description"
+  ]
+ },
+ "1041A": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_brown",
+   "color": "#a48d6e",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#6a6e72"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "floors": 4,
+  "floorHeight": 4.5,
+  "windows": {
+   "type": "punched_modern",
+   "w": 1.6,
+   "h": 2.2,
+   "spacing": 3.6,
+   "sill": 0.9,
+   "frame": "#6a6e72",
+   "glass": "clear"
+  },
+  "sides": {
+   "N": {
+    "windows": {
+     "type": "curtain_wall",
+     "w": 1.5,
+     "h": 3.8,
+     "spacing": 1.5,
+     "glass": "clear"
+    }
+   }
+  },
+  "notes": "NO PHOTO (facility image missing, Wikimedia blocked). From memory only: the 2010s rebuild of Stocking Hall's centre and east end is tan brick to match the 1923 wing with large areas of glass toward Tower Road, behind which the Cornell Dairy plant's stainless tanks are visible, and the Dairy Bar at the Judd Falls corner. White roof in the aerial. Keep plain; needs a real photo before hand-detailing.",
+  "confidence": "memory",
+  "sources": [
+   "no usable photo",
+   "data/raw/facilities/1041A.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1063A": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_brown",
+   "color": "#a48d6e",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#6a6e72"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "floors": 3,
+  "floorHeight": 4.5,
+  "windows": {
+   "type": "punched_modern",
+   "w": 1.6,
+   "h": 2.2,
+   "spacing": 3.6,
+   "sill": 0.9,
+   "frame": "#6a6e72",
+   "glass": "clear"
+  },
+  "sides": {
+   "N": {
+    "windows": {
+     "type": "curtain_wall",
+     "w": 1.5,
+     "h": 3.8,
+     "spacing": 1.5,
+     "glass": "clear"
+    }
+   }
+  },
+  "notes": "NO PHOTO (facility image missing, Wikimedia blocked). From memory only: the 2010s rebuild of Stocking Hall's centre and east end is tan brick to match the 1923 wing with large areas of glass toward Tower Road, behind which the Cornell Dairy plant's stainless tanks are visible, and the Dairy Bar at the Judd Falls corner. White roof in the aerial. Keep plain; needs a real photo before hand-detailing.",
+  "confidence": "memory",
+  "sources": [
+   "no usable photo",
+   "data/raw/facilities/1063A.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1063": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_brown",
+   "color": "#a08768",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#3a2e26"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "floors": 3,
+  "floorHeight": 4.2,
+  "windows": {
+   "type": "ribbon",
+   "w": 3.0,
+   "h": 1.2,
+   "spacing": 5.0,
+   "sill": 1.2,
+   "frame": "#3a2e26",
+   "glass": "dark",
+   "surround": "none"
+  },
+  "notes": "1988 Dairy Building: tan brick a shade lighter than old Stocking, ROUNDED corners, deeply recessed dark strip windows and dark-brown metal flashing. The facility photo predates the 2010s renovation, which wrapped its north and east sides with the East Addition (1063A), so little of this may still show.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1063.jpg",
+   "data/raw/facilities/1063.json",
+   "NYS orthoimagery",
+   "Cornell description"
+  ]
+ },
+ "1043": {
+  "archetype": "arena",
+  "wall": {
+   "material": "brick_brown",
+   "color": "#957f60",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#cbc3ad"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#62646a",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 5.0,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.7,
+   "spacing": 5.2,
+   "group": 3,
+   "sill": 1.6,
+   "frame": "#d9d2bd",
+   "glass": "clear",
+   "surround": "lintel_sill"
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "S",
+   "color": "#e6e6de"
+  },
+  "notes": "1913 stock-judging pavilion: low brown-brick walls with triple wood-framed windows resting on a limestone stringcourse, a broad grey SLATE hip roof with exposed wooden rafter tails, and above it a FULL-LENGTH CLERESTORY MONITOR of cream-painted wood with continuous small-pane windows under its own low hip roof. South projection has a white overhead door and the name in applied letters.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1043.jpg",
+   "data/raw/facilities/1043.json",
+   "NYS orthoimagery",
+   "Cornell description"
+  ]
+ },
+ "1042A": {
+  "archetype": "neoclassical",
+  "wall": {
+   "material": "brick_brown",
+   "color": "#a8937a",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#cdbfa9"
+  },
+  "plinth": {
+   "height": 1.6,
+   "color": "#cdbfa9"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#5f6368",
+   "edge": "bracketed_cornice"
+  },
+  "floors": 3,
+  "floorHeight": 4.6,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.3,
+   "h": 2.3,
+   "spacing": 4.0,
+   "sill": 0.9,
+   "frame": "#f0eee6",
+   "glass": "clear",
+   "surround": "lintel_sill"
+  },
+  "topWindows": {
+   "h": 0.9,
+   "sill": 0.6
+  },
+  "entrance": {
+   "type": "portico",
+   "side": "W",
+   "steps": 10
+  },
+  "features": [
+   {
+    "type": "portico",
+    "side": "W",
+    "columns": 6,
+    "order": "ionic",
+    "pediment": false,
+    "width": 20,
+    "depth": 3,
+    "height": 9.5,
+    "steps": 10
+   },
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 3
+   },
+   {
+    "type": "belt_courses",
+    "every": 2
+   }
+  ],
+  "notes": "1913 Beaux-Arts front on Wing Drive: SIX colossal limestone IONIC columns standing in a recessed two-storey loggia between brick end bays, flat entablature (no pediment), a low attic storey of small windows above it, then a deep bracketed wooden cornice and slate hip roof with dormers. Tan-brown brick, white sashes, limestone water table, broad stone stair with iron handrails.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1042A.jpg",
+   "data/raw/facilities/1042A.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1042W": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#b3a68c",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "concrete",
+   "color": "#cbc4b3"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 4,
+  "floorHeight": 3.8,
+  "windows": {
+   "type": "slit",
+   "w": 0.9,
+   "h": 3.0,
+   "spacing": 5.0,
+   "frame": "#3a3f44",
+   "glass": "dark",
+   "surround": "none"
+  },
+  "notes": "Blank four-storey box of mottled tan/grey iron-spot brick behind Wing Hall. Its only openings are narrow full-height VERTICAL STRIPS of alternating glass and white spandrel panels (four strips per face), under a thin pale concrete cap; low dark-brick entry block on one side.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1042W.jpg",
+   "data/raw/facilities/1042W.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "2725": {
+  "archetype": "georgian",
+  "wall": {
+   "material": "brick_red",
+   "color": "#8a5a4a",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#e2ded2"
+  },
+  "plinth": {
+   "height": 0.8,
+   "color": "#cfc8b8"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#7f8686",
+   "edge": "cornice"
+  },
+  "floors": 3,
+  "floorHeight": 3.9,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.1,
+   "h": 1.9,
+   "spacing": 3.3,
+   "sill": 0.9,
+   "frame": "#f0efe8",
+   "glass": "clear",
+   "surround": "lintel_sill"
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "S",
+   "color": "#f0efe8",
+   "steps": 3
+  },
+  "features": [
+   {
+    "type": "chimneys",
+    "count": 4
+   }
+  ],
+  "notes": "Federal (USDA) lab in Georgian Revival red brick. U-plan open to Tower Road (south): two gabled end pavilions whose brick gable walls rise into SHOULDERED PARAPETS with chimney-like corner blocks and a round-arched attic window, flanking a recessed centre with a white classical door surround. Regular white multi-pane sashes, light grey-green roof.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/2725.jpg",
+   "data/raw/facilities/2725.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1047": {
+  "archetype": "utility",
+  "wall": {
+   "material": "clapboard",
+   "color": "#a9bdb6"
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#dfe6e2"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#3a3b40",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 3.2,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.1,
+   "spacing": 4.0,
+   "sill": 1.2,
+   "frame": "#dfe6e2",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "double_door",
+   "color": "#a04030"
+  },
+  "notes": "Cluster of low gabled sheds painted PALE SEA-GREEN under big oaks on Tower Road, with small square windows and a red door; Cornell describes metal-framed buildings plus one wood structure. Photo heavily tree-shaded.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1047.jpg",
+   "data/raw/facilities/1047.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1058": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#c2b9a3"
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#d8d2c0"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#454244",
+   "edge": "eave"
+  },
+  "floors": 2,
+  "floorHeight": 3.2,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.4,
+   "spacing": 4.5,
+   "sill": 1.0,
+   "frame": "#d8d2c0",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "double_door",
+   "color": "#6b2f25"
+  },
+  "features": [
+   {
+    "type": "dormers",
+    "kind": "shed",
+    "count": 2
+   },
+   {
+    "type": "chimneys",
+    "count": 1
+   }
+  ],
+  "notes": "1932 two-storey GAMBREL-roofed barn in tan-painted horizontal boards with 6/6 windows, shed dormers, a brick chimney and a square roof ventilator; dark-red sliding doors. Long one-storey gabled wings with small square windows and overhead doors extend from it; paddock on the south-east.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1058.jpg",
+   "data/raw/facilities/1058.json",
+   "NYS orthoimagery",
+   "Cornell description"
+  ]
+ },
+ "1084B": {
+  "archetype": "utility",
+  "wall": {
+   "material": "metal_panel",
+   "color": "#d5dad4",
+   "accent": "#6f6448",
+   "coursing": "panel"
+  },
+  "plinth": {
+   "height": 1.4,
+   "color": "#6f6448"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 4.5,
+  "windows": {
+   "type": "none",
+   "w": 1,
+   "h": 1,
+   "spacing": 4
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "W"
+  },
+  "notes": "White vertical board-and-batten metal sheds banked into the slope on concrete, with a brown-brick base/wing with metal cap at the north end and a galvanised roof vent.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1084B.jpg",
+   "data/raw/facilities/1084B.json",
+   "NYS orthoimagery",
+   "Cornell description"
+  ]
+ },
+ "5160": {
+  "archetype": "utility",
+  "wall": {
+   "material": "concrete",
+   "color": "#a9a290",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 7.0,
+  "windows": {
+   "type": "ribbon",
+   "w": 3.0,
+   "h": 0.9,
+   "spacing": 6.0,
+   "sill": 4.5,
+   "frame": "#2a2a2a",
+   "glass": "dark"
+  },
+  "notes": "Squat plant of large tan concrete blocks with recessed black strip windows high on the wall; a big corrugated-metal cooling tower with dark louvres sits on the roof; pale-blue tanks behind a black iron fence on the north-west.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/5160.jpg",
+   "data/raw/facilities/5160.json",
+   "NYS orthoimagery",
+   "Cornell description"
+  ]
+ },
+ "1045B": {
+  "archetype": "greenhouse",
+  "wall": {
+   "material": "glass_curtain",
+   "color": "#d2d8d8"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#e6e8e8"
+  },
+  "plinth": {
+   "height": 0.9,
+   "color": "#9c9d98"
+  },
+  "roof": {
+   "material": "glass",
+   "color": "#dfe3e4",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 3.0,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 0.6,
+   "h": 2.0,
+   "spacing": 0.6,
+   "frame": "#e6e8e8",
+   "glass": "clear"
+  },
+  "notes": "Even-span gabled glass greenhouse range on a grey concrete knee wall: white/aluminium glazing bars, whitewashed (shaded) glass, ridge vents, and big exhaust fans with orange-pink shrouds on the gable ends.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1045B.jpg",
+   "data/raw/facilities/1045B.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1045M": {
+  "archetype": "greenhouse",
+  "wall": {
+   "material": "glass_curtain",
+   "color": "#d2d8d8"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#e6e8e8"
+  },
+  "plinth": {
+   "height": 0.9,
+   "color": "#9c9d98"
+  },
+  "roof": {
+   "material": "glass",
+   "color": "#dfe3e4",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 3.0,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 0.6,
+   "h": 2.0,
+   "spacing": 0.6,
+   "frame": "#e6e8e8",
+   "glass": "clear"
+  },
+  "notes": "Even-span gabled glass greenhouse range on a grey concrete knee wall: white/aluminium glazing bars, whitewashed (shaded) glass, ridge vents, and big exhaust fans with orange-pink shrouds on the gable ends.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1045M.jpg",
+   "data/raw/facilities/1045M.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1045P": {
+  "archetype": "greenhouse",
+  "wall": {
+   "material": "glass_curtain",
+   "color": "#d2d8d8"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#e6e8e8"
+  },
+  "plinth": {
+   "height": 0.9,
+   "color": "#9c9d98"
+  },
+  "roof": {
+   "material": "glass",
+   "color": "#dfe3e4",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 3.0,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 0.6,
+   "h": 2.0,
+   "spacing": 0.6,
+   "frame": "#e6e8e8",
+   "glass": "clear"
+  },
+  "notes": "Even-span gabled glass greenhouse range on a grey concrete knee wall: white/aluminium glazing bars, whitewashed (shaded) glass, ridge vents, and big exhaust fans with orange-pink shrouds on the gable ends.",
+  "confidence": "inferred",
+  "sources": [
+   "no usable photo",
+   "data/raw/facilities/1045P.json",
+   "NYS orthoimagery",
+   "Cornell facility photo /tmp/claude-0/ref/fac/1045B.jpg"
+  ]
+ },
+ "1060D": {
+  "archetype": "greenhouse",
+  "wall": {
+   "material": "glass_curtain",
+   "color": "#d2d8d8"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#e6e8e8"
+  },
+  "plinth": {
+   "height": 0.9,
+   "color": "#9c9d98"
+  },
+  "roof": {
+   "material": "glass",
+   "color": "#dfe3e4",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 3.0,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 0.6,
+   "h": 2.0,
+   "spacing": 0.6,
+   "frame": "#e6e8e8",
+   "glass": "clear"
+  },
+  "notes": "Even-span gabled glass greenhouse range on a grey concrete knee wall: white/aluminium glazing bars, whitewashed (shaded) glass, ridge vents, and big exhaust fans with orange-pink shrouds on the gable ends.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1060D.jpg",
+   "data/raw/facilities/1060D.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1060A": {
+  "archetype": "greenhouse",
+  "wall": {
+   "material": "glass_curtain",
+   "color": "#d2d8d8"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#e6e8e8"
+  },
+  "plinth": {
+   "height": 0.9,
+   "color": "#9c9d98"
+  },
+  "roof": {
+   "material": "glass",
+   "color": "#dfe3e4",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 3.0,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 0.6,
+   "h": 2.0,
+   "spacing": 0.6,
+   "frame": "#e6e8e8",
+   "glass": "clear"
+  },
+  "notes": "Even-span gabled glass greenhouse range on a grey concrete knee wall: white/aluminium glazing bars, whitewashed (shaded) glass, ridge vents, and big exhaust fans with orange-pink shrouds on the gable ends.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1060A.jpg",
+   "data/raw/facilities/1060A.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1061C": {
+  "archetype": "greenhouse",
+  "wall": {
+   "material": "glass_curtain",
+   "color": "#d2d8d8"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#e6e8e8"
+  },
+  "plinth": {
+   "height": 0.9,
+   "color": "#9c9d98"
+  },
+  "roof": {
+   "material": "glass",
+   "color": "#dfe3e4",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 3.0,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 0.6,
+   "h": 2.0,
+   "spacing": 0.6,
+   "frame": "#e6e8e8",
+   "glass": "clear"
+  },
+  "notes": "Even-span gabled glass greenhouse range on a grey concrete knee wall: white/aluminium glazing bars, whitewashed (shaded) glass, ridge vents, and big exhaust fans with orange-pink shrouds on the gable ends.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1061C.jpg",
+   "data/raw/facilities/1061C.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1061A": {
+  "archetype": "greenhouse",
+  "wall": {
+   "material": "glass_curtain",
+   "color": "#d2d8d8"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#e6e8e8"
+  },
+  "plinth": {
+   "height": 0.9,
+   "color": "#9c9d98"
+  },
+  "roof": {
+   "material": "glass",
+   "color": "#dfe3e4",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 3.0,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 0.6,
+   "h": 2.0,
+   "spacing": 0.6,
+   "frame": "#e6e8e8",
+   "glass": "clear"
+  },
+  "notes": "Even-span gabled glass greenhouse range on a grey concrete knee wall: white/aluminium glazing bars, whitewashed (shaded) glass, ridge vents, and big exhaust fans with orange-pink shrouds on the gable ends.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1061A.jpg",
+   "data/raw/facilities/1061A.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1134A": {
+  "archetype": "greenhouse",
+  "wall": {
+   "material": "glass_curtain",
+   "color": "#d2d8d8"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#e6e8e8"
+  },
+  "plinth": {
+   "height": 0.9,
+   "color": "#9c9d98"
+  },
+  "roof": {
+   "material": "glass",
+   "color": "#dfe3e4",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 3.0,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 0.6,
+   "h": 2.0,
+   "spacing": 0.6,
+   "frame": "#e6e8e8",
+   "glass": "clear"
+  },
+  "notes": "Even-span gabled glass greenhouse range on a grey concrete knee wall: white/aluminium glazing bars, whitewashed (shaded) glass, ridge vents, and big exhaust fans with orange-pink shrouds on the gable ends. East end is a white-painted concrete-block headhouse/garage with a flat overhanging roof (that is what the facility photo shows).",
+  "sides": {
+   "E": {
+    "wall": {
+     "material": "brick_painted",
+     "color": "#d8d5c7"
+    },
+    "blank": true
+   }
+  },
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1134A.jpg",
+   "data/raw/facilities/1134A.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "2726": {
+  "archetype": "greenhouse",
+  "wall": {
+   "material": "glass_curtain",
+   "color": "#d2d8d8"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#e6e8e8"
+  },
+  "plinth": {
+   "height": 0.9,
+   "color": "#9c9d98"
+  },
+  "roof": {
+   "material": "glass",
+   "color": "#dfe3e4",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 3.0,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 0.6,
+   "h": 2.0,
+   "spacing": 0.6,
+   "frame": "#e6e8e8",
+   "glass": "clear"
+  },
+  "notes": "Even-span gabled glass greenhouse range on a grey concrete knee wall: white/aluminium glazing bars, whitewashed (shaded) glass, ridge vents, and big exhaust fans with orange-pink shrouds on the gable ends. North end is a small white-painted gabled headhouse with red-brick corner quoins.",
+  "sides": {
+   "N": {
+    "wall": {
+     "material": "brick_painted",
+     "color": "#e2e2dc"
+    },
+    "blank": true
+   }
+  },
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/2726.jpg",
+   "data/raw/facilities/2726.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "2729": {
+  "archetype": "greenhouse",
+  "wall": {
+   "material": "glass_curtain",
+   "color": "#d2d8d8"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#e6e8e8"
+  },
+  "plinth": {
+   "height": 0.9,
+   "color": "#9c9d98"
+  },
+  "roof": {
+   "material": "glass",
+   "color": "#dfe3e4",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 3.0,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 0.6,
+   "h": 2.0,
+   "spacing": 0.6,
+   "frame": "#e6e8e8",
+   "glass": "clear"
+  },
+  "notes": "Even-span gabled glass greenhouse range on a grey concrete knee wall: white/aluminium glazing bars, whitewashed (shaded) glass, ridge vents, and big exhaust fans with orange-pink shrouds on the gable ends.",
+  "confidence": "inferred",
+  "sources": [
+   "no usable photo",
+   "data/raw/facilities/2729.json",
+   "NYS orthoimagery",
+   "Cornell facility photo /tmp/claude-0/ref/fac/1045B.jpg"
+  ]
+ },
+ "1068K": {
+  "archetype": "greenhouse",
+  "wall": {
+   "material": "glass_curtain",
+   "color": "#d2d8d8"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#e6e8e8"
+  },
+  "plinth": {
+   "height": 0.9,
+   "color": "#9c9d98"
+  },
+  "roof": {
+   "material": "glass",
+   "color": "#dfe3e4",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 3.0,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 0.6,
+   "h": 2.0,
+   "spacing": 0.6,
+   "frame": "#e6e8e8",
+   "glass": "clear"
+  },
+  "notes": "Even-span gabled glass greenhouse range on a grey concrete knee wall: white/aluminium glazing bars, whitewashed (shaded) glass, ridge vents, and big exhaust fans with orange-pink shrouds on the gable ends. Grey block headhouse at one end.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1068K.jpg",
+   "data/raw/facilities/1068K.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1068B": {
+  "archetype": "greenhouse",
+  "wall": {
+   "material": "glass_curtain",
+   "color": "#d2d8d8"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#e6e8e8"
+  },
+  "plinth": {
+   "height": 0.9,
+   "color": "#9c9d98"
+  },
+  "roof": {
+   "material": "glass",
+   "color": "#dfe3e4",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 3.0,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 0.6,
+   "h": 2.0,
+   "spacing": 0.6,
+   "frame": "#e6e8e8",
+   "glass": "clear"
+  },
+  "notes": "ONE footprint covers two very different things: (1) on the south, a low windowless BROWN-BRICK laboratory block (~50 x 45 m, flat grey roof, stepped recessed entrances, name in white letters on the brick, boxy rooftop intake) - this is what you see from Caldwell Road and Route 366; (2) north and east of it, about 6,000 m2 of gabled GLASS greenhouse ranges linked by corridors. Spec is glass greenhouse with the south side overridden to blank brown brick; the lab block's roof should really be flat gravel.",
+  "sides": {
+   "S": {
+    "wall": {
+     "material": "brick_brown",
+     "color": "#8a7868",
+     "coursing": "running_bond"
+    },
+    "windows": {
+     "type": "none"
+    },
+    "blank": true
+   }
+  },
+  "features": [
+   {
+    "type": "sign",
+    "text": "GUTERMAN BIOCLIMATIC LABORATORIES",
+    "side": "S"
+   }
+  ],
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1068B.jpg",
+   "data/raw/facilities/1068B.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1916": {
+  "archetype": "greenhouse",
+  "wall": {
+   "material": "glass_curtain",
+   "color": "#d9dcd8"
+  },
+  "roof": {
+   "material": "glass",
+   "color": "#e2e4e0",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 3.0,
+  "windows": {
+   "type": "none",
+   "w": 1,
+   "h": 1,
+   "spacing": 4
+  },
+  "notes": "Quonset HOOP HOUSES: half-cylinder steel hoops covered in translucent white plastic film (one is draped in black shade cloth), flat end walls of yellowed fibreglass panels with a door, louvres and a fan. Not glass - roof/wall should read as milky plastic.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1916.jpg",
+   "data/raw/facilities/1916.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1917": {
+  "archetype": "greenhouse",
+  "wall": {
+   "material": "glass_curtain",
+   "color": "#d9dcd8"
+  },
+  "roof": {
+   "material": "glass",
+   "color": "#e2e4e0",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 3.0,
+  "windows": {
+   "type": "none",
+   "w": 1,
+   "h": 1,
+   "spacing": 4
+  },
+  "notes": "Quonset HOOP HOUSES: half-cylinder steel hoops covered in translucent white plastic film (one is draped in black shade cloth), flat end walls of yellowed fibreglass panels with a door, louvres and a fan. Not glass - roof/wall should read as milky plastic.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1917.jpg",
+   "data/raw/facilities/1917.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1913": {
+  "archetype": "greenhouse",
+  "wall": {
+   "material": "glass_curtain",
+   "color": "#d9dcd8"
+  },
+  "roof": {
+   "material": "glass",
+   "color": "#e2e4e0",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 3.0,
+  "windows": {
+   "type": "none",
+   "w": 1,
+   "h": 1,
+   "spacing": 4
+  },
+  "notes": "Quonset HOOP HOUSES: half-cylinder steel hoops covered in translucent white plastic film (one is draped in black shade cloth), flat end walls of yellowed fibreglass panels with a door, louvres and a fan. Not glass - roof/wall should read as milky plastic. 1913: three parallel hoop houses behind a long weathered grey corrugated-panel headhouse shed with a metal flue.",
+  "sides": {
+   "N": {
+    "wall": {
+     "material": "metal_panel",
+     "color": "#b9b8b0"
+    },
+    "blank": true
+   }
+  },
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1913.jpg",
+   "data/raw/facilities/1913.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1909": {
+  "archetype": "greenhouse",
+  "wall": {
+   "material": "metal_panel",
+   "color": "#c9c8a8"
+  },
+  "roof": {
+   "material": "glass",
+   "color": "#d8d6b8",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 3.0,
+  "windows": {
+   "type": "none",
+   "w": 1,
+   "h": 1,
+   "spacing": 4
+  },
+  "notes": "OPEN-SIDED gabled shelter: steel posts carrying a yellowed translucent corrugated-fibreglass roof and gable, chain-link mesh instead of walls, soil tanks inside.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1909.jpg",
+   "data/raw/facilities/1909.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1045A": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#b7a37d",
+   "accent": "#d8d4c4",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "concrete",
+   "color": "#d8d4c4"
+  },
+  "plinth": {
+   "height": 1.2,
+   "color": "#c9c4b0"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 4.5,
+  "windows": {
+   "type": "rect_casement",
+   "w": 0.9,
+   "h": 1.6,
+   "spacing": 4.5,
+   "sill": 1.4,
+   "frame": "#d8d4c4",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "modern_canopy",
+   "side": "S"
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": "S",
+    "width": 4
+   }
+  ],
+  "notes": "1961 one-storey flat-roofed lab by Charles Kavecki: concrete lower wall, tan brick above, and a distinctive row of small white CONCRETE BRACKET-BUTTRESSES like dentils along the junction and under the roofline; recessed entrance under a flat canopy with a three-part window above.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1045A.jpg",
+   "data/raw/facilities/1045A.json",
+   "NYS orthoimagery",
+   "Cornell description"
+  ]
+ },
+ "1061D": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "concrete",
+   "color": "#bdb38f",
+   "accent": "#d8d4c4",
+   "coursing": "coursed"
+  },
+  "trim": {
+   "material": "concrete",
+   "color": "#d8d4c4"
+  },
+  "plinth": {
+   "height": 1.2,
+   "color": "#c9c4b0"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 4.5,
+  "windows": {
+   "type": "rect_casement",
+   "w": 0.9,
+   "h": 1.6,
+   "spacing": 4.5,
+   "sill": 1.4,
+   "frame": "#d8d4c4",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "modern_canopy",
+   "side": "S"
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": "S",
+    "width": 4
+   }
+  ],
+  "notes": "1961 one-storey flat-roofed lab by Charles Kavecki: tan-painted concrete block, and a distinctive row of small white CONCRETE BRACKET-BUTTRESSES like dentils along the junction and under the roofline; recessed entrance under a flat canopy with a three-part window above.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1061D.jpg",
+   "data/raw/facilities/1061D.json",
+   "NYS orthoimagery",
+   "Cornell description"
+  ]
+ },
+ "1060F": {
+  "archetype": "utility",
+  "wall": {
+   "material": "brick_painted",
+   "color": "#dedcd2",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 4.2,
+  "windows": {
+   "type": "rect_casement",
+   "w": 0.9,
+   "h": 1.8,
+   "spacing": 3.4,
+   "sill": 1.0,
+   "frame": "#c9c8c0",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "W",
+   "color": "#b9b9b2"
+  },
+  "notes": "One-storey WHITE-PAINTED concrete-block lab/headhouse with flat roof; windows set in recessed wall panels. Dimock: a row of exposed concrete beam-ends (buttress brackets) under the roofline along the long side, and a thin flat canopy on pipe columns over the west door.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1060F.jpg",
+   "data/raw/facilities/1060F.json",
+   "NYS orthoimagery",
+   "Cornell description"
+  ]
+ },
+ "1135A": {
+  "archetype": "utility",
+  "wall": {
+   "material": "brick_painted",
+   "color": "#dedcd2",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 4.2,
+  "windows": {
+   "type": "rect_casement",
+   "w": 0.9,
+   "h": 1.5,
+   "spacing": 3.4,
+   "sill": 1.0,
+   "frame": "#c9c8c0",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "W",
+   "color": "#b9b9b2"
+  },
+  "notes": "One-storey WHITE-PAINTED concrete-block lab/headhouse with flat roof; windows set in recessed wall panels. No photo: Cornell describes concrete block, flat roof with overhanging metal cap, recessed one-over-one windows, west entrance with stairs below grade; colour assumed to match neighbours.",
+  "confidence": "description",
+  "sources": [
+   "no usable photo",
+   "data/raw/facilities/1135A.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1045G": {
+  "archetype": "utility",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#b7a37d",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 4.2,
+  "windows": {
+   "type": "rect_casement",
+   "w": 0.9,
+   "h": 1.8,
+   "spacing": 3.4,
+   "sill": 1.0,
+   "frame": "#c9c8c0",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "W",
+   "color": "#b9b9b2"
+  },
+  "notes": "Long flat-roofed 1937 headhouse spine of the Green range (dark roof in the aerial), linking the glass ranges. Not directly photographed (facility photo shows the adjoining greenhouses); a buff-brick end is visible beside the glass in that photo, so walls may be buff brick rather than white block.",
+  "confidence": "inferred",
+  "sources": [
+   "no usable photo",
+   "data/raw/facilities/1045G.json",
+   "NYS orthoimagery",
+   "Cornell facility photo /tmp/claude-0/ref/fac/1045G.jpg"
+  ]
+ },
+ "1061F": {
+  "archetype": "utility",
+  "wall": {
+   "material": "brick_painted",
+   "color": "#dedcd2",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 2,
+  "floorHeight": 3.0,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.5,
+   "spacing": 3.2,
+   "sill": 0.9,
+   "frame": "#d0cfc6",
+   "glass": "clear",
+   "surround": "lintel_sill"
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "W",
+   "color": "#b9b9b2"
+  },
+  "notes": "Two-storey white-painted concrete-block box (paint peeling) with flat overhanging roof, 6/6 sash windows with window AC units, and an exterior black steel stair to the upper door.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1061F.jpg",
+   "data/raw/facilities/1061F.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1136": {
+  "archetype": "utility",
+  "wall": {
+   "material": "brick_painted",
+   "color": "#dedcd2",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4a4c",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 3.0,
+  "windows": {
+   "type": "industrial_grid",
+   "w": 2.4,
+   "h": 0.8,
+   "spacing": 4.0,
+   "sill": 1.6,
+   "frame": "#e6e4da",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "double_door",
+   "color": "#e6e4da"
+  },
+  "notes": "Long white-painted block garage under a dark asphalt gable roof: a row of cream overhead doors, each topped by a multi-pane window band.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1136.jpg",
+   "data/raw/facilities/1136.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1901": {
+  "archetype": "utility",
+  "wall": {
+   "material": "concrete",
+   "color": "#c9c7b6",
+   "accent": "#a9afb3",
+   "coursing": "coursed"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#a9afb3"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 5.0,
+  "windows": {
+   "type": "ribbon",
+   "w": 2.4,
+   "h": 1.0,
+   "spacing": 5.0,
+   "sill": 3.0,
+   "frame": "#262626",
+   "glass": "dark"
+  },
+  "notes": "Ulrich Franzen field lab (1969-70) related to Guterman: cream-painted concrete block, flat roof. Lower west office wing has parapet walls with windows in recessed panels; taller east workroom block has concrete piers/buttresses at intervals and corners, black glass between them, and a continuous band of light grey CORRUGATED METAL between pier tops and roofline. A glazed corridor links the two.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1901.jpg",
+   "data/raw/facilities/1901.json",
+   "NYS orthoimagery",
+   "Cornell description"
+  ]
+ },
+ "1902": {
+  "archetype": "utility",
+  "wall": {
+   "material": "concrete",
+   "color": "#c9c7b6",
+   "accent": "#a9afb3",
+   "coursing": "coursed"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#a9afb3"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 5.0,
+  "windows": {
+   "type": "ribbon",
+   "w": 2.4,
+   "h": 1.0,
+   "spacing": 5.0,
+   "sill": 3.0,
+   "frame": "#262626",
+   "glass": "dark"
+  },
+  "notes": "Ulrich Franzen field lab (1969-70) related to Guterman: cream-painted concrete block, flat roof. Lower west office wing has parapet walls with windows in recessed panels; taller east workroom block has concrete piers/buttresses at intervals and corners, black glass between them, and a continuous band of light grey CORRUGATED METAL between pier tops and roofline. A glazed corridor links the two.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1902.jpg",
+   "data/raw/facilities/1902.json",
+   "NYS orthoimagery",
+   "Cornell description"
+  ]
+ },
+ "1905": {
+  "archetype": "utility",
+  "wall": {
+   "material": "brick_painted",
+   "color": "#dedcd2",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 4.2,
+  "windows": {
+   "type": "none",
+   "w": 1,
+   "h": 1,
+   "spacing": 4
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "W",
+   "color": "#b9b9b2"
+  },
+  "notes": "Plain white-painted concrete-block boxes with flat roofs and almost no windows, a single metal door under a small pedimented hood; a sunken glass greenhouse is attached.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1905.jpg",
+   "data/raw/facilities/1905.json",
+   "NYS orthoimagery",
+   "Cornell description"
+  ]
+ },
+ "1904": {
+  "archetype": "utility",
+  "wall": {
+   "material": "metal_panel",
+   "color": "#4a515c",
+   "coursing": "panel"
+  },
+  "roof": {
+   "material": "metal_standing_seam",
+   "color": "#c9d3d6",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 4.5,
+  "windows": {
+   "type": "none",
+   "w": 1,
+   "h": 1,
+   "spacing": 4
+  },
+  "entrance": {
+   "type": "double_door",
+   "color": "#d8d8d2"
+  },
+  "notes": "Metal-sided pole barn with a low gable roof and large sliding/overhead doors. 66 m long: DARK SLATE-BLUE vertical metal siding, pale galvanised roof, a row of white overhead doors along the east side.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1904.jpg",
+   "data/raw/facilities/1904.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1906": {
+  "archetype": "utility",
+  "wall": {
+   "material": "metal_panel",
+   "color": "#d9d6c2",
+   "coursing": "panel"
+  },
+  "roof": {
+   "material": "metal_standing_seam",
+   "color": "#eceeed",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 4.5,
+  "windows": {
+   "type": "none",
+   "w": 1,
+   "h": 1,
+   "spacing": 4
+  },
+  "entrance": {
+   "type": "double_door",
+   "color": "#d8d8d2"
+  },
+  "notes": "Metal-sided pole barn with a low gable roof and large sliding/overhead doors. Cream metal siding, white roof, grey-blue lower band with three white overhead doors.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1906.jpg",
+   "data/raw/facilities/1906.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1102": {
+  "archetype": "utility",
+  "wall": {
+   "material": "metal_panel",
+   "color": "#d8d4bc",
+   "coursing": "panel"
+  },
+  "roof": {
+   "material": "metal_standing_seam",
+   "color": "#d8d4bc",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 4.5,
+  "windows": {
+   "type": "none",
+   "w": 1,
+   "h": 1,
+   "spacing": 4
+  },
+  "entrance": {
+   "type": "double_door",
+   "color": "#d8d8d2"
+  },
+  "notes": "Metal-sided pole barn with a low gable roof and large sliding/overhead doors. All cream/tan ribbed metal, big sliding doors on the gable end.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1102.jpg",
+   "data/raw/facilities/1102.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1101F": {
+  "archetype": "utility",
+  "wall": {
+   "material": "metal_panel",
+   "color": "#a8402e",
+   "coursing": "panel"
+  },
+  "roof": {
+   "material": "metal_standing_seam",
+   "color": "#cfcaa4",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 4.5,
+  "windows": {
+   "type": "none",
+   "w": 1,
+   "h": 1,
+   "spacing": 4
+  },
+  "entrance": {
+   "type": "double_door",
+   "color": "#d8d8d2"
+  },
+  "notes": "Metal-sided pole barn with a low gable roof and large sliding/overhead doors. BARN-RED metal siding with white trim, cream metal roof and gable, tall sliding doors and a small red lean-to.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1101F.jpg",
+   "data/raw/facilities/1101F.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1048": {
+  "archetype": "utility",
+  "wall": {
+   "material": "metal_panel",
+   "color": "#d9d2ae",
+   "coursing": "panel"
+  },
+  "roof": {
+   "material": "metal_standing_seam",
+   "color": "#a8483a",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 4.5,
+  "windows": {
+   "type": "none",
+   "w": 1,
+   "h": 1,
+   "spacing": 4
+  },
+  "entrance": {
+   "type": "double_door",
+   "color": "#d8d8d2"
+  },
+  "notes": "Metal-sided pole barn with a low gable roof and large sliding/overhead doors. Cream siding, RED metal gable roof with a small red ridge cupola, row of small windows, wooden paddock fences in front.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1048.jpg",
+   "data/raw/facilities/1048.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "2633A": {
+  "archetype": "utility",
+  "wall": {
+   "material": "metal_panel",
+   "color": "#e2dfd2",
+   "coursing": "panel"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#8a8c8e",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 4.5,
+  "windows": {
+   "type": "none",
+   "w": 1,
+   "h": 1,
+   "spacing": 4
+  },
+  "entrance": {
+   "type": "double_door",
+   "color": "#d8d8d2"
+  },
+  "notes": "Metal-sided pole barn with a low gable roof and large sliding/overhead doors. Small cream shed with grey roof and white garage doors beside the golf course car park.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/2633A.jpg",
+   "data/raw/facilities/2633A.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "2060": {
+  "archetype": "utility",
+  "wall": {
+   "material": "metal_panel",
+   "color": "#5a3028",
+   "coursing": "panel"
+  },
+  "roof": {
+   "material": "metal_standing_seam",
+   "color": "#8a8f86",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 4.5,
+  "windows": {
+   "type": "none",
+   "w": 1,
+   "h": 1,
+   "spacing": 4
+  },
+  "entrance": {
+   "type": "double_door",
+   "color": "#d8d8d2"
+  },
+  "notes": "Metal-sided pole barn with a low gable roof and large sliding/overhead doors. Group of gabled sheds in dark RED-BROWN corrugated siding with a white overhead door and loading dock; galvanised roof.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/2060.jpg",
+   "data/raw/facilities/2060.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1084A": {
+  "archetype": "utility",
+  "wall": {
+   "material": "metal_panel",
+   "color": "#c9ad8a",
+   "coursing": "panel"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#8a8a80",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 4.5,
+  "windows": {
+   "type": "none",
+   "w": 1,
+   "h": 1,
+   "spacing": 4
+  },
+  "entrance": {
+   "type": "double_door",
+   "color": "#d8d8d2"
+  },
+  "notes": "Metal-sided pole barn with a low gable roof and large sliding/overhead doors. Two gabled sheds in peach-tan siding with a tall equipment door; grey roof.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1084A.jpg",
+   "data/raw/facilities/1084A.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1911B": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#e4e2d2"
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#f0efe6"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4f8a5c",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 3.0,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.8,
+   "h": 1.3,
+   "spacing": 4.0,
+   "sill": 0.9,
+   "frame": "#f0efe6",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "double_door",
+   "color": "#f0efe6"
+  },
+  "notes": "1941 one-storey cream-white sheds with bright GREEN asphalt-shingle gable roofs, white-trimmed sash windows and white panelled garage doors, joined in an L/T.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1911B.jpg",
+   "data/raw/facilities/1911B.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1911C": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#e4e2d2"
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#f0efe6"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4f8a5c",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 3.0,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.8,
+   "h": 1.3,
+   "spacing": 4.0,
+   "sill": 0.9,
+   "frame": "#f0efe6",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "double_door",
+   "color": "#f0efe6"
+  },
+  "notes": "1941 one-storey cream-white sheds with bright GREEN asphalt-shingle gable roofs, white-trimmed sash windows and white panelled garage doors, joined in an L/T.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1911C.jpg",
+   "data/raw/facilities/1911C.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1908": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#c8d2c0"
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#f0efe6"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#9a9c9a",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 3.0,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.8,
+   "h": 1.3,
+   "spacing": 4.0,
+   "sill": 0.9,
+   "frame": "#f0efe6",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "double_door",
+   "color": "#f0efe6"
+  },
+  "notes": "Low gabled sheds, one pale green and one white with a tall garage door, grey shingle roofs.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1908.jpg",
+   "data/raw/facilities/1908.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "2540B": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#d6d0be"
+  },
+  "roof": {
+   "material": "metal_standing_seam",
+   "color": "#8a6a4a",
+   "edge": "eave"
+  },
+  "floors": 2,
+  "floorHeight": 3.5,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.7,
+   "h": 1.0,
+   "spacing": 6.0,
+   "sill": 1.2,
+   "frame": "#d6d0be",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "double_door",
+   "color": "#d6d0be"
+  },
+  "notes": "1908 timber farm barn: cream-white vertical boards, tall gable with a small loft window, brown metal roof, big white sliding doors; smaller brown-roofed outbuildings beside it in overgrown fields.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/2540B.jpg",
+   "data/raw/facilities/2540B.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1068P": {
+  "archetype": "utility",
+  "wall": {
+   "material": "metal_panel",
+   "color": "#3f6660",
+   "accent": "#d8dad6",
+   "coursing": "panel"
+  },
+  "plinth": {
+   "height": 0.9,
+   "color": "#b9b7ae"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 5.5,
+  "windows": {
+   "type": "industrial_grid",
+   "w": 5.0,
+   "h": 3.4,
+   "spacing": 12.0,
+   "sill": 0.3,
+   "frame": "#e8e8e6",
+   "glass": "clear"
+  },
+  "topWindows": {
+   "type": "ribbon",
+   "w": 1.2,
+   "h": 0.9,
+   "spacing": 1.6
+  },
+  "entrance": {
+   "type": "double_door",
+   "color": "#e8e8e6"
+  },
+  "notes": "2023 headhouse in DARK GREEN vertical metal panels on a split-face block base: two large glazed sectional doors, and a raised white clerestory band of small windows and louvres under a white overhanging flat roof; rooftop fan unit.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1068P.jpg",
+   "data/raw/facilities/1068P.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "5210": {
+  "archetype": "industrial",
+  "wall": {
+   "material": "brick_red",
+   "color": "#6e4238",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "brick",
+   "color": "#5e382f"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 8.0,
+  "windows": {
+   "type": "round_arch",
+   "w": 1.1,
+   "h": 4.5,
+   "spacing": 3.6,
+   "sill": 1.5,
+   "frame": "#2a2c2a",
+   "glass": "dark",
+   "surround": "brick_arch"
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "W",
+   "color": "#2a2c2a"
+  },
+  "features": [
+   {
+    "type": "pilasters",
+    "spacing": 3.6
+   },
+   {
+    "type": "chimneys",
+    "count": 1
+   }
+  ],
+  "notes": "1928 water filtration plant in dark red-brown brick: a taller square head block with a brick chimney and a lower long filter hall, both with flat parapets, brick piers and TALL NARROW ROUND-ARCHED windows. Sits on a lawn among trees above Fall Creek.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/5210.jpg",
+   "data/raw/facilities/5210.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "2598": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#8a6a4c"
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#6e5a44"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#8a8c80",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 3.5,
+  "windows": {
+   "type": "rect_casement",
+   "w": 0.9,
+   "h": 1.2,
+   "spacing": 3.5,
+   "sill": 1.0,
+   "frame": "#5a4a38",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "porch",
+   "color": "#6e5a44"
+  },
+  "features": [
+   {
+    "type": "tower",
+    "where": "center",
+    "w": 1.5,
+    "h": 1.5,
+    "top": "cupola"
+   }
+  ],
+  "notes": "Rustic service building in natural brown stained wood (board-and-batten with horizontal boards), broad grey shingle gable roofs with jerkinhead ends, a small ridge cupola, tan garage doors and a gabled entry porch; set in woods. LiDAR height is inflated by trees.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/2598.jpg",
+   "data/raw/facilities/2598.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "2609": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "llenroc",
+   "color": "#8a8478",
+   "coursing": "rubble"
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#f0f0ea"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#3a3d40",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 3.0,
+  "windows": {
+   "type": "rect_casement",
+   "w": 1.2,
+   "h": 2.0,
+   "spacing": 1.5,
+   "group": 1,
+   "sill": 0.4,
+   "frame": "#f0f0ea",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "double_door",
+   "color": "#f0f0ea"
+  },
+  "features": [
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 4
+   },
+   {
+    "type": "chimneys",
+    "count": 1
+   }
+  ],
+  "notes": "Golf clubhouse: a MASSIVE dark shingled roof sweeping low over a ground floor of grouped white-framed windows between rough fieldstone piers; tall stone chimney at one end; four white gabled dormers with triple windows on the lower wing; patio with umbrellas facing the putting green. Stone type is local fieldstone (llenroc used as nearest match).",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/2609.jpg",
+   "data/raw/facilities/2609.json",
+   "NYS orthoimagery",
+   "Cornell description"
+  ]
+ },
+ "3131": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_red",
+   "color": "#8a4f44",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#2f5a48"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4543",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 3.8,
+  "windows": {
+   "type": "rect_casement",
+   "w": 1.8,
+   "h": 1.5,
+   "spacing": 4.0,
+   "sill": 0.9,
+   "frame": "#2f5a48",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "porch",
+   "side": "E",
+   "color": "#2f5a48"
+  },
+  "notes": "Single-storey red-brick community centre with dark GREEN fabric awnings over each window and a taller green-trimmed gabled glass entrance bay in the middle. The Hasbrouck apartments behind are cream-sided with dormered grey roofs. Entrance side assumed (faces the access drive).",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/3131.jpg",
+   "data/raw/facilities/3131.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1100": {
+  "archetype": "utility",
+  "wall": {
+   "material": "concrete",
+   "color": "#cdc8ad",
+   "coursing": "coursed"
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#8e3a34"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#8e4f47",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 4.5,
+  "windows": {
+   "type": "industrial_grid",
+   "w": 1.6,
+   "h": 1.2,
+   "spacing": 7.0,
+   "sill": 1.2,
+   "frame": "#3a3a38",
+   "glass": "dark"
+  },
+  "entrance": {
+   "type": "storefront",
+   "side": "W",
+   "color": "#8e3a34"
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": "W",
+    "width": 8
+   },
+   {
+    "type": "chimneys",
+    "count": 1
+   }
+  ],
+  "notes": "Cornell Orchards store: low cream block cold-storage building under a wide RED-BROWN hipped/gabled roof with round metal ventilators and a red brick chimney; red awning and cream gable over the shop entrance at the west end; a big painted RED APPLE on the long wall facing the car park.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1100.jpg",
+   "data/raw/facilities/1100.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "2101": {
+  "archetype": "utility",
+  "wall": {
+   "material": "stucco",
+   "color": "#c2bba8",
+   "accent": "#8a4f44"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#8a4f44"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 4.5,
+  "windows": {
+   "type": "punched_modern",
+   "w": 0.9,
+   "h": 0.9,
+   "spacing": 6.0,
+   "sill": 1.2,
+   "frame": "#4a4a48",
+   "glass": "dark"
+  },
+  "entrance": {
+   "type": "recessed_glass"
+  },
+  "notes": "One-storey tan box with a red-brown fascia band at the roofline, few small windows, a recessed entry with square piers, garage bays at one end, flagpole in front.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/2101.jpg",
+   "data/raw/facilities/2101.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "2048": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "brick_red",
+   "color": "#7e5644",
+   "accent": "#8a8684",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "concrete",
+   "color": "#8a8684"
+  },
+  "roof": {
+   "material": "metal_standing_seam",
+   "color": "#b9c2c8",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 4.2,
+  "windows": {
+   "type": "ribbon",
+   "w": 2.0,
+   "h": 1.9,
+   "spacing": 2.2,
+   "sill": 0.9,
+   "frame": "#d8d8d4",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": 206
+  },
+  "features": [
+   {
+    "type": "sign",
+    "text": "CORNELL PRINT SERVICES",
+    "side": 206
+   },
+   {
+    "type": "canopy",
+    "side": 206,
+    "width": 4
+   }
+  ],
+  "notes": "1960 one-storey shop: bands of large aluminium windows under a grey concrete fascia, low-slope light metal roof with deep eave, and a projecting RED-BRICK slab wall carrying the name in white letters beside a recessed entrance. Photo is backlit so the brick colour is approximate.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/2048.jpg",
+   "data/raw/facilities/2048.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "1013B": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#d5dbd6"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#55585a",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 3.2,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.3,
+   "spacing": 3.5,
+   "sill": 0.9,
+   "frame": "#e6e8e4",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "double_door",
+   "color": "#e6e8e4"
+  },
+  "notes": "String of small pale grey-white buildings: a hip-roofed one-storey cottage with sash windows and window AC units, joined to a taller flat-roofed white block garage with blue trim.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/1013B.jpg",
+   "data/raw/facilities/1013B.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "4501": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "stucco",
+   "color": "#c2ccd2"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "floors": 2,
+  "floorHeight": 3.4,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.4,
+   "spacing": 3.0,
+   "sill": 0.9,
+   "frame": "#e6e8e8",
+   "glass": "dark"
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "W"
+  },
+  "notes": "Long plain two-storey block facing Pine Tree Road behind a hedge, pale blue-white walls and two even rows of windows. Photo is taken into the sun, so the wall colour and material are uncertain.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/4501.jpg",
+   "data/raw/facilities/4501.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "2921": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_red",
+   "color": "#9a6e5e",
+   "accent": "#c9c8bc",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#6e717c"
+  },
+  "plinth": {
+   "height": 1.2,
+   "color": "#c9c8bc"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "cornice"
+  },
+  "floors": 3,
+  "floorHeight": 4.4,
+  "windows": {
+   "type": "ribbon",
+   "w": 5.2,
+   "h": 2.2,
+   "spacing": 6.4,
+   "sill": 0.9,
+   "frame": "#5a6468",
+   "glass": "reflective_green"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "W"
+  },
+  "features": [
+   {
+    "type": "cantilever",
+    "side": "W",
+    "depth": 1.5
+   }
+  ],
+  "notes": "Suburban three-storey office block: red brick piers and spandrels framing wide bands of blue-green tinted glass (ten bays on the 64 m long sides), cream ground-floor base, a full-height glass curtain-wall entrance bay in the middle of the west side, and a thin flat roof slab with grey fascia that OVERHANGS all round, upturned at the corners.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/2921.jpg",
+   "data/raw/facilities/2921.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "2583M": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_painted",
+   "color": "#dcdad2",
+   "accent": "#7c3242",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#7c3242"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 5.5,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 1.5,
+   "h": 2.6,
+   "spacing": 1.6,
+   "sill": 0.5,
+   "frame": "#8a8c8c",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "storefront",
+   "side": "S",
+   "color": "#8a8c8c"
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": "S"
+   },
+   {
+    "type": "colonnade",
+    "side": "S"
+   }
+  ],
+  "sides": {
+   "N": {
+    "wall": {
+     "material": "brick_painted",
+     "color": "#dcd8cc",
+     "accent": "#7c3242"
+    },
+    "windows": {
+     "type": "punched_modern",
+     "w": 2.4,
+     "h": 1.6,
+     "spacing": 8
+    }
+   }
+  },
+  "notes": "1972 strip mall. South (car park) side: covered walkway on slim taupe posts; white-painted brick below aluminium shopfront glazing; above it a BURGUNDY fascia band, a black sign band with white shop lettering, then tan upper wall or a dark standing-seam mansard; white square pylons with a small burgundy square mark each unit. North side (Cornell office entrances): cream-painted block with grey and burgundy horizontal stripes and small grey standing-seam awnings over aluminium doors.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/2583M.jpg",
+   "data/raw/facilities/2583M.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "6583D": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_painted",
+   "color": "#dcdad2",
+   "accent": "#7c3242",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#7c3242"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 5.5,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 1.5,
+   "h": 2.6,
+   "spacing": 1.6,
+   "sill": 0.5,
+   "frame": "#8a8c8c",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "storefront",
+   "side": "S",
+   "color": "#8a8c8c"
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": "S"
+   },
+   {
+    "type": "colonnade",
+    "side": "S"
+   }
+  ],
+  "sides": {
+   "N": {
+    "wall": {
+     "material": "brick_painted",
+     "color": "#dcd8cc",
+     "accent": "#7c3242"
+    },
+    "windows": {
+     "type": "punched_modern",
+     "w": 2.4,
+     "h": 1.6,
+     "spacing": 8
+    }
+   }
+  },
+  "notes": "1972 strip mall. South (car park) side: covered walkway on slim taupe posts; white-painted brick below aluminium shopfront glazing; above it a BURGUNDY fascia band, a black sign band with white shop lettering, then tan upper wall or a dark standing-seam mansard; white square pylons with a small burgundy square mark each unit. North side (Cornell office entrances): cream-painted block with grey and burgundy horizontal stripes and small grey standing-seam awnings over aluminium doors.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/6583D.jpg",
+   "data/raw/facilities/6583D.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "2583K": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_painted",
+   "color": "#dcdad2",
+   "accent": "#7c3242",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#7c3242"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 5.5,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 1.5,
+   "h": 2.6,
+   "spacing": 1.6,
+   "sill": 0.5,
+   "frame": "#8a8c8c",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "storefront",
+   "side": "S",
+   "color": "#8a8c8c"
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": "S"
+   },
+   {
+    "type": "colonnade",
+    "side": "S"
+   }
+  ],
+  "sides": {
+   "N": {
+    "wall": {
+     "material": "brick_painted",
+     "color": "#dcd8cc",
+     "accent": "#7c3242"
+    },
+    "windows": {
+     "type": "punched_modern",
+     "w": 2.4,
+     "h": 1.6,
+     "spacing": 8
+    }
+   }
+  },
+  "notes": "1972 strip mall. South (car park) side: covered walkway on slim taupe posts; white-painted brick below aluminium shopfront glazing; above it a BURGUNDY fascia band, a black sign band with white shop lettering, then tan upper wall or a dark standing-seam mansard; white square pylons with a small burgundy square mark each unit. North side (Cornell office entrances): cream-painted block with grey and burgundy horizontal stripes and small grey standing-seam awnings over aluminium doors.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/2583K.jpg",
+   "data/raw/facilities/2583K.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "2583N": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_painted",
+   "color": "#dcdad2",
+   "accent": "#7c3242",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#7c3242"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 5.5,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 1.5,
+   "h": 2.6,
+   "spacing": 1.6,
+   "sill": 0.5,
+   "frame": "#8a8c8c",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "storefront",
+   "side": "S",
+   "color": "#8a8c8c"
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": "S"
+   },
+   {
+    "type": "colonnade",
+    "side": "S"
+   }
+  ],
+  "sides": {
+   "N": {
+    "wall": {
+     "material": "brick_painted",
+     "color": "#dcd8cc",
+     "accent": "#7c3242"
+    },
+    "windows": {
+     "type": "punched_modern",
+     "w": 2.4,
+     "h": 1.6,
+     "spacing": 8
+    }
+   }
+  },
+  "notes": "1972 strip mall. South (car park) side: covered walkway on slim taupe posts; white-painted brick below aluminium shopfront glazing; above it a BURGUNDY fascia band, a black sign band with white shop lettering, then tan upper wall or a dark standing-seam mansard; white square pylons with a small burgundy square mark each unit. North side (Cornell office entrances): cream-painted block with grey and burgundy horizontal stripes and small grey standing-seam awnings over aluminium doors.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/2583N.jpg",
+   "data/raw/facilities/2583N.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "2583D": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_painted",
+   "color": "#dcdad2",
+   "accent": "#7c3242",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#7c3242"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 5.5,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 1.5,
+   "h": 2.6,
+   "spacing": 1.6,
+   "sill": 0.5,
+   "frame": "#8a8c8c",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "storefront",
+   "side": "S",
+   "color": "#8a8c8c"
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": "S"
+   },
+   {
+    "type": "colonnade",
+    "side": "S"
+   }
+  ],
+  "sides": {
+   "N": {
+    "wall": {
+     "material": "brick_painted",
+     "color": "#dcd8cc",
+     "accent": "#7c3242"
+    },
+    "windows": {
+     "type": "punched_modern",
+     "w": 2.4,
+     "h": 1.6,
+     "spacing": 8
+    }
+   }
+  },
+  "notes": "1972 strip mall. South (car park) side: covered walkway on slim taupe posts; white-painted brick below aluminium shopfront glazing; above it a BURGUNDY fascia band, a black sign band with white shop lettering, then tan upper wall or a dark standing-seam mansard; white square pylons with a small burgundy square mark each unit. North side (Cornell office entrances): cream-painted block with grey and burgundy horizontal stripes and small grey standing-seam awnings over aluminium doors.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/2583D.jpg",
+   "data/raw/facilities/2583D.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "2583F": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_painted",
+   "color": "#dcdad2",
+   "accent": "#7c3242",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#7c3242"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 5.5,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 1.5,
+   "h": 2.6,
+   "spacing": 1.6,
+   "sill": 0.5,
+   "frame": "#8a8c8c",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "storefront",
+   "side": "S",
+   "color": "#8a8c8c"
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": "S"
+   },
+   {
+    "type": "colonnade",
+    "side": "S"
+   }
+  ],
+  "sides": {
+   "N": {
+    "wall": {
+     "material": "brick_painted",
+     "color": "#dcd8cc",
+     "accent": "#7c3242"
+    },
+    "windows": {
+     "type": "punched_modern",
+     "w": 2.4,
+     "h": 1.6,
+     "spacing": 8
+    }
+   }
+  },
+  "notes": "1972 strip mall. South (car park) side: covered walkway on slim taupe posts; white-painted brick below aluminium shopfront glazing; above it a BURGUNDY fascia band, a black sign band with white shop lettering, then tan upper wall or a dark standing-seam mansard; white square pylons with a small burgundy square mark each unit. North side (Cornell office entrances): cream-painted block with grey and burgundy horizontal stripes and small grey standing-seam awnings over aluminium doors.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/2583F.jpg",
+   "data/raw/facilities/2583F.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "6583H": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_painted",
+   "color": "#dcdad2",
+   "accent": "#7c3242",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#7c3242"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 5.5,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 1.5,
+   "h": 2.6,
+   "spacing": 1.6,
+   "sill": 0.5,
+   "frame": "#8a8c8c",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "storefront",
+   "side": "S",
+   "color": "#8a8c8c"
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": "S"
+   },
+   {
+    "type": "colonnade",
+    "side": "S"
+   }
+  ],
+  "sides": {
+   "N": {
+    "wall": {
+     "material": "brick_painted",
+     "color": "#dcd8cc",
+     "accent": "#7c3242"
+    },
+    "windows": {
+     "type": "punched_modern",
+     "w": 2.4,
+     "h": 1.6,
+     "spacing": 8
+    }
+   }
+  },
+  "notes": "1972 strip mall. South (car park) side: covered walkway on slim taupe posts; white-painted brick below aluminium shopfront glazing; above it a BURGUNDY fascia band, a black sign band with white shop lettering, then tan upper wall or a dark standing-seam mansard; white square pylons with a small burgundy square mark each unit. North side (Cornell office entrances): cream-painted block with grey and burgundy horizontal stripes and small grey standing-seam awnings over aluminium doors.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/6583H.jpg",
+   "data/raw/facilities/6583H.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "6583L": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_painted",
+   "color": "#dcdad2",
+   "accent": "#7c3242",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#7c3242"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 5.5,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 1.5,
+   "h": 2.6,
+   "spacing": 1.6,
+   "sill": 0.5,
+   "frame": "#8a8c8c",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "storefront",
+   "side": "S",
+   "color": "#8a8c8c"
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": "S"
+   },
+   {
+    "type": "colonnade",
+    "side": "S"
+   }
+  ],
+  "sides": {
+   "N": {
+    "wall": {
+     "material": "brick_painted",
+     "color": "#dcd8cc",
+     "accent": "#7c3242"
+    },
+    "windows": {
+     "type": "punched_modern",
+     "w": 2.4,
+     "h": 1.6,
+     "spacing": 8
+    }
+   }
+  },
+  "notes": "1972 strip mall. South (car park) side: covered walkway on slim taupe posts; white-painted brick below aluminium shopfront glazing; above it a BURGUNDY fascia band, a black sign band with white shop lettering, then tan upper wall or a dark standing-seam mansard; white square pylons with a small burgundy square mark each unit. North side (Cornell office entrances): cream-painted block with grey and burgundy horizontal stripes and small grey standing-seam awnings over aluminium doors.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/6583L.jpg",
+   "data/raw/facilities/6583L.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "6583J": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_painted",
+   "color": "#dcdad2",
+   "accent": "#7c3242",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#7c3242"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 5.5,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 1.5,
+   "h": 2.6,
+   "spacing": 1.6,
+   "sill": 0.5,
+   "frame": "#8a8c8c",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "storefront",
+   "side": "S",
+   "color": "#8a8c8c"
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": "S"
+   },
+   {
+    "type": "colonnade",
+    "side": "S"
+   }
+  ],
+  "sides": {
+   "N": {
+    "wall": {
+     "material": "brick_painted",
+     "color": "#dcd8cc",
+     "accent": "#7c3242"
+    },
+    "windows": {
+     "type": "punched_modern",
+     "w": 2.4,
+     "h": 1.6,
+     "spacing": 8
+    }
+   }
+  },
+  "notes": "1972 strip mall. South (car park) side: covered walkway on slim taupe posts; white-painted brick below aluminium shopfront glazing; above it a BURGUNDY fascia band, a black sign band with white shop lettering, then tan upper wall or a dark standing-seam mansard; white square pylons with a small burgundy square mark each unit. North side (Cornell office entrances): cream-painted block with grey and burgundy horizontal stripes and small grey standing-seam awnings over aluminium doors.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/6583J.jpg",
+   "data/raw/facilities/6583J.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "2583J": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_painted",
+   "color": "#dcdad2",
+   "accent": "#7c3242",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#7c3242"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 5.5,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 1.5,
+   "h": 2.6,
+   "spacing": 1.6,
+   "sill": 0.5,
+   "frame": "#8a8c8c",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "storefront",
+   "side": "S",
+   "color": "#8a8c8c"
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": "S"
+   },
+   {
+    "type": "colonnade",
+    "side": "S"
+   }
+  ],
+  "sides": {
+   "N": {
+    "wall": {
+     "material": "brick_painted",
+     "color": "#dcd8cc",
+     "accent": "#7c3242"
+    },
+    "windows": {
+     "type": "punched_modern",
+     "w": 2.4,
+     "h": 1.6,
+     "spacing": 8
+    }
+   }
+  },
+  "notes": "1972 strip mall. South (car park) side: covered walkway on slim taupe posts; white-painted brick below aluminium shopfront glazing; above it a BURGUNDY fascia band, a black sign band with white shop lettering, then tan upper wall or a dark standing-seam mansard; white square pylons with a small burgundy square mark each unit. North side (Cornell office entrances): cream-painted block with grey and burgundy horizontal stripes and small grey standing-seam awnings over aluminium doors.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/2583J.jpg",
+   "data/raw/facilities/2583J.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "2583G": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_painted",
+   "color": "#dcdad2",
+   "accent": "#7c3242",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#7c3242"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 5.5,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 1.5,
+   "h": 2.6,
+   "spacing": 1.6,
+   "sill": 0.5,
+   "frame": "#8a8c8c",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "storefront",
+   "side": "S",
+   "color": "#8a8c8c"
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": "S"
+   },
+   {
+    "type": "colonnade",
+    "side": "S"
+   }
+  ],
+  "sides": {
+   "N": {
+    "wall": {
+     "material": "brick_painted",
+     "color": "#dcd8cc",
+     "accent": "#7c3242"
+    },
+    "windows": {
+     "type": "punched_modern",
+     "w": 2.4,
+     "h": 1.6,
+     "spacing": 8
+    }
+   }
+  },
+  "notes": "1972 strip mall. South (car park) side: covered walkway on slim taupe posts; white-painted brick below aluminium shopfront glazing; above it a BURGUNDY fascia band, a black sign band with white shop lettering, then tan upper wall or a dark standing-seam mansard; white square pylons with a small burgundy square mark each unit. North side (Cornell office entrances): cream-painted block with grey and burgundy horizontal stripes and small grey standing-seam awnings over aluminium doors.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/2583G.jpg",
+   "data/raw/facilities/2583G.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "2583H": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_painted",
+   "color": "#dcdad2",
+   "accent": "#7c3242",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#7c3242"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 5.5,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 1.5,
+   "h": 2.6,
+   "spacing": 1.6,
+   "sill": 0.5,
+   "frame": "#8a8c8c",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "storefront",
+   "side": "S",
+   "color": "#8a8c8c"
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": "S"
+   },
+   {
+    "type": "colonnade",
+    "side": "S"
+   }
+  ],
+  "sides": {
+   "N": {
+    "wall": {
+     "material": "brick_painted",
+     "color": "#dcd8cc",
+     "accent": "#7c3242"
+    },
+    "windows": {
+     "type": "punched_modern",
+     "w": 2.4,
+     "h": 1.6,
+     "spacing": 8
+    }
+   }
+  },
+  "notes": "1972 strip mall. South (car park) side: covered walkway on slim taupe posts; white-painted brick below aluminium shopfront glazing; above it a BURGUNDY fascia band, a black sign band with white shop lettering, then tan upper wall or a dark standing-seam mansard; white square pylons with a small burgundy square mark each unit. North side (Cornell office entrances): cream-painted block with grey and burgundy horizontal stripes and small grey standing-seam awnings over aluminium doors.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/2583H.jpg",
+   "data/raw/facilities/2583H.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "6583B": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_painted",
+   "color": "#dcdad2",
+   "accent": "#7c3242",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#7c3242"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 5.5,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 1.5,
+   "h": 2.6,
+   "spacing": 1.6,
+   "sill": 0.5,
+   "frame": "#8a8c8c",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "storefront",
+   "side": "S",
+   "color": "#8a8c8c"
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": "S"
+   },
+   {
+    "type": "colonnade",
+    "side": "S"
+   }
+  ],
+  "sides": {
+   "N": {
+    "wall": {
+     "material": "brick_painted",
+     "color": "#dcd8cc",
+     "accent": "#7c3242"
+    },
+    "windows": {
+     "type": "punched_modern",
+     "w": 2.4,
+     "h": 1.6,
+     "spacing": 8
+    }
+   }
+  },
+  "notes": "1972 strip mall. South (car park) side: covered walkway on slim taupe posts; white-painted brick below aluminium shopfront glazing; above it a BURGUNDY fascia band, a black sign band with white shop lettering, then tan upper wall or a dark standing-seam mansard; white square pylons with a small burgundy square mark each unit. North side (Cornell office entrances): cream-painted block with grey and burgundy horizontal stripes and small grey standing-seam awnings over aluminium doors.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/6583B.jpg",
+   "data/raw/facilities/6583B.json",
+   "NYS orthoimagery"
+  ]
+ },
+ "6583A": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "stucco",
+   "color": "#a8946f",
+   "accent": "#7a1f2b"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#7c3242"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 7.0,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 1.5,
+   "h": 2.6,
+   "spacing": 1.6,
+   "sill": 0.5,
+   "frame": "#8a8c8c",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "storefront",
+   "side": "S",
+   "color": "#8a8c8c"
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": "S",
+    "width": 40
+   }
+  ],
+  "notes": "Supermarket anchor at the west end: tan stucco box whose entrance is a tall GABLED bay filled with a big gridded glass window, sliding doors below; burgundy awning band and dark standing-seam mansard run along the rest of the front; white-painted brick base. Sides and rear blank.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facility photo /tmp/claude-0/ref/fac/6583A.jpg",
+   "data/raw/facilities/6583A.json",
+   "NYS orthoimagery"
+  ]
+ }
+}

@@ -1,0 +1,1194 @@
+{
+ "1164": {
+  "name": "Veterinary Medical Center",
+  "zone": "Vet College",
+  "use": "Cornell University Hospital for Animals: companion-animal, equine and farm-animal hospitals; teaching and research labs",
+  "blurb": "Home of the Cornell University Hospital for Animals, where pets, horses and farm animals are treated around the clock by faculty and vet students. A long row of steel exhaust stacks lines the roof above the labs.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 1164"
+  ],
+  "built": 1995,
+  "styleLabel": "Late-modern institutional",
+  "short": "Vet Medical Center"
+ },
+ "1140": {
+  "name": "Veterinary Research Tower",
+  "zone": "Vet College",
+  "use": "Biomedical research laboratories of the College of Veterinary Medicine",
+  "blurb": "At nine storeys the Vet Research Tower is the tallest building on the east end of campus. Ulrich Franzen designed it as a pair with the Boyce Thompson Institute across the road: brown brick slabs, a curved glass north face and twin exhaust stacks on top.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1140"
+  ],
+  "built": 1974,
+  "architect": "Ulrich Franzen",
+  "styleLabel": "Late Modern / Brutalist",
+  "short": "Vet Tower"
+ },
+ "1170": {
+  "name": "CVM Center",
+  "zone": "Vet College",
+  "use": "Vet College atrium, lecture halls, dining and library",
+  "blurb": "The glass front door of the College of Veterinary Medicine, opened in 2017-18 as part of an expansion that let the college enlarge each class. Its entry court, Lefty's Plaza, has long stone benches carved with the college's name.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 1170"
+  ],
+  "built": 2017,
+  "architect": "Weiss/Manfredi",
+  "styleLabel": "Contemporary",
+  "short": "CVM Center"
+ },
+ "1150C": {
+  "name": "Schurman Hall",
+  "zone": "Vet College",
+  "use": "Vet College offices and teaching space",
+  "blurb": "Named for Jacob Gould Schurman, Cornell's third president, this was the front building of the Vet College when it moved to the east end of Tower Road in 1957. The 2017 expansion wrapped its plaza side in glass.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 1150C"
+  ],
+  "built": 1957,
+  "architect": "Isadore Rosenfield",
+  "styleLabel": "Mid-century modern, re-clad 2017"
+ },
+ "1150D": {
+  "name": "Basic Science Building",
+  "zone": "Vet College",
+  "use": "Vet College teaching and research labs",
+  "blurb": "The north range of the original 1957 Vet College, built in the same red-brick-below, buff-brick-above scheme as Schurman Hall. Cornell says the colours were chosen to echo the red barns and white farmhouses of upstate New York.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1150D"
+  ],
+  "built": 1957,
+  "architect": "Isadore Rosenfield",
+  "styleLabel": "Mid-century modern"
+ },
+ "1150E": {
+  "name": "Moore Laboratory",
+  "zone": "Vet College",
+  "use": "Vet College research laboratories",
+  "blurb": "Part of the 1957 complex by hospital architect Isadore Rosenfield, attached to the east side of Schurman Hall. Its roof bristles with lab exhaust ducts.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1150E"
+  ],
+  "built": 1957,
+  "architect": "Isadore Rosenfield",
+  "styleLabel": "Mid-century modern"
+ },
+ "1152": {
+  "name": "Clinical Programs Center (Multipurpose Wing)",
+  "zone": "Vet College",
+  "use": "Vet College clinical teaching and offices",
+  "blurb": "A two-storey wing of the 1957 veterinary complex with long bands of maroon-framed windows, now wedged between the newer hospital and the CVM Center.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1152"
+  ],
+  "built": 1957,
+  "architect": "Isadore Rosenfield",
+  "styleLabel": "Mid-century modern"
+ },
+ "1151": {
+  "name": "Clinical Programs Center (Surgery Wing)",
+  "zone": "Vet College",
+  "use": "Veterinary surgery and clinical teaching",
+  "blurb": "Built in 1957 as the surgery wing of the veterinary clinics; a low red-and-buff brick building with strip windows facing a quiet lawn.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1151"
+  ],
+  "built": 1957,
+  "architect": "Isadore Rosenfield",
+  "styleLabel": "Mid-century modern"
+ },
+ "1150F": {
+  "name": "Necropsy Wing",
+  "zone": "Vet College",
+  "use": "Veterinary pathology and necropsy teaching",
+  "blurb": "A service wing of the 1957 Vet College where pathology and necropsy are taught, tucked into the middle of the complex.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1150F"
+  ],
+  "built": 1957,
+  "styleLabel": "Mid-century modern"
+ },
+ "1163": {
+  "name": "Veterinary Education Center",
+  "zone": "Vet College",
+  "use": "Vet College lecture halls and teaching space",
+  "blurb": "A 1990s teaching link between the Vet Research Tower and the animal hospital, finished in the same cream panels and red window frames as the hospital next door.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 1163"
+  ],
+  "built": 1993,
+  "styleLabel": "Late-modern institutional",
+  "short": "Vet Education Center"
+ },
+ "1166": {
+  "name": "Animal Health Diagnostic Center",
+  "zone": "Vet College",
+  "use": "New York State Veterinary Diagnostic Laboratory",
+  "blurb": "New York State's veterinary diagnostic laboratory, which tests samples from farms, pets and wildlife for vets across the Northeast. The red-brick lab building opened in 2010 on the wooded northern edge of the Vet College.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1166"
+  ],
+  "built": 2010,
+  "styleLabel": "Contemporary",
+  "short": "Diagnostic Center"
+ },
+ "1165": {
+  "name": "East Campus Research Facility",
+  "zone": "Vet College",
+  "use": "Biomedical research facility",
+  "blurb": "A largely windowless research building opened in 2007 beside the Vet Research Tower; its orange brick slabs and grey metal panels hide tightly controlled laboratory space.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1165"
+  ],
+  "built": 2007,
+  "styleLabel": "Contemporary",
+  "short": "ECRF"
+ },
+ "1168": {
+  "name": "Small Animal Community Practice",
+  "zone": "Vet College",
+  "use": "Primary-care veterinary clinic for local pets, staffed with vet students",
+  "blurb": "A neighbourhood vet clinic opened in 2018 where Ithaca pet owners bring dogs and cats for routine care and veterinary students learn general practice.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 1168"
+  ],
+  "built": 2018,
+  "styleLabel": "Contemporary"
+ },
+ "1153J": {
+  "name": "Clinical Programs Ambulatory Barn",
+  "zone": "Vet College",
+  "use": "Large-animal housing and ambulatory clinic garages",
+  "blurb": "One of a row of tan block barns behind the animal hospital, each with maroon roll-up doors, used for large-animal patients and the ambulatory vets' trucks.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1153J"
+  ],
+  "built": 1957
+ },
+ "1153K": {
+  "name": "Clinical Programs K Barn",
+  "zone": "Vet College",
+  "use": "Large-animal housing and ambulatory clinic garages",
+  "blurb": "One of a row of tan block barns behind the animal hospital, each with maroon roll-up doors, used for large-animal patients and the ambulatory vets' trucks.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1153K"
+  ],
+  "built": 1957
+ },
+ "1153L": {
+  "name": "Clinical Programs L Barn",
+  "zone": "Vet College",
+  "use": "Large-animal housing and ambulatory clinic garages",
+  "blurb": "One of a row of tan block barns behind the animal hospital, each with maroon roll-up doors, used for large-animal patients and the ambulatory vets' trucks.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1153L"
+  ],
+  "built": 1957
+ },
+ "1153M": {
+  "name": "Clinical Programs M Barn",
+  "zone": "Vet College",
+  "use": "Large-animal housing and ambulatory clinic garages",
+  "blurb": "One of a row of tan block barns behind the animal hospital, each with maroon roll-up doors, used for large-animal patients and the ambulatory vets' trucks.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1153M"
+  ],
+  "built": 1957
+ },
+ "1153I": {
+  "name": "Clinical Programs Arena",
+  "zone": "Vet College",
+  "use": "Indoor exercise and examination arena for large animals",
+  "blurb": "A round-ended indoor arena where horses can be trotted out for lameness exams; its curved wall of glass block under a red band is easy to spot behind the hospital.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1153I"
+  ],
+  "built": 1957
+ },
+ "1153H": {
+  "name": "Clinical Programs Breezeway",
+  "zone": "Vet College",
+  "use": "Covered service corridor linking the large-animal barns",
+  "blurb": "The covered drive-through spine that ties the large-animal barns to the hospital, so patients and feed can move under cover.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1153H"
+  ],
+  "built": 1957
+ },
+ "1160": {
+  "name": "Vet Center for Mobility",
+  "zone": "Vet College",
+  "use": "Veterinary support facility",
+  "blurb": "A plain tan block shed in the Vet College service yard, lit by a strip of glass block under the eaves.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1160"
+  ],
+  "built": 1957
+ },
+ "1159": {
+  "name": "Feed Storage",
+  "zone": "Vet College",
+  "use": "Feed and bedding storage for the animal hospital",
+  "blurb": "Feed and bedding for the hospital's large-animal patients are kept in this blank tan shed in the service yard.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1159"
+  ],
+  "built": 1957
+ },
+ "1162B": {
+  "name": "Large Animal Isolation Facility",
+  "zone": "Vet College",
+  "use": "Isolation stalls for contagious large-animal patients",
+  "blurb": "Horses and cattle with contagious diseases are kept apart from the main hospital here; the big red box on the roof is its dedicated ventilation system.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1162B"
+  ],
+  "built": 1981,
+  "architect": "Anton J. Egner"
+ },
+ "1076": {
+  "name": "Boyce Thompson Institute",
+  "zone": "Tower Road East",
+  "use": "Independent plant-science research institute affiliated with Cornell",
+  "blurb": "An independent plant research institute founded in Yonkers in the 1920s by mining magnate William Boyce Thompson. It moved to this brown-brick laboratory on Tower Road in 1978, with research greenhouses on the south side.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1076"
+  ],
+  "built": 1978,
+  "architect": "Ulrich Franzen",
+  "styleLabel": "Late Modern / Brutalist",
+  "short": "BTI"
+ },
+ "1064": {
+  "name": "Morrison Hall",
+  "zone": "Tower Road East",
+  "use": "Department of Animal Science",
+  "blurb": "Home of Animal Science, named for Frank B. Morrison, the Cornell professor whose 'Feeds and Feeding' was the standard livestock-nutrition handbook for decades.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 1064"
+  ],
+  "built": 1961,
+  "architect": "James MacKenzie",
+  "styleLabel": "Stripped Classical"
+ },
+ "1062": {
+  "name": "Riley-Robb Hall",
+  "zone": "Tower Road East",
+  "use": "Department of Biological & Environmental Engineering",
+  "blurb": "Built for agricultural engineering and named for two of its early professors, Howard W. Riley and Byron B. Robb. Limestone heads of Ceres and Pomona flank the front steps on Wing Drive.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 1062"
+  ],
+  "built": 1956,
+  "architect": "Coffin & Coffin",
+  "styleLabel": "Stripped Classical",
+  "short": "Riley-Robb"
+ },
+ "1041": {
+  "name": "Stocking Hall",
+  "zone": "Tower Road East",
+  "use": "Department of Food Science",
+  "blurb": "Cornell's dairy and food-science building since 1923, named for dairy bacteriologist William A. Stocking. The Cornell Dairy plant and the Dairy Bar are in the newer wings to the east.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 1041"
+  ],
+  "built": 1923,
+  "architect": "L. F. Pilcher",
+  "styleLabel": "Beaux-Arts",
+  "short": "Stocking"
+ },
+ "1041A": {
+  "name": "Stocking Hall (Food Science Laboratories)",
+  "zone": "Tower Road East",
+  "use": "Food Science teaching and research labs",
+  "blurb": "The modern heart of Stocking Hall, built in the 2010s between the 1923 wing and the dairy plant to give Food Science new laboratories.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 1041A"
+  ],
+  "built": 2010,
+  "styleLabel": "Contemporary",
+  "short": "Stocking"
+ },
+ "1063A": {
+  "name": "Stocking Hall (Cornell Dairy & Dairy Bar)",
+  "zone": "Tower Road East",
+  "use": "Cornell Dairy processing plant; Dairy Bar ice cream counter and cafe",
+  "blurb": "Milk from Cornell's own herd is turned into ice cream, yogurt and cheese in the Cornell Dairy plant here, and sold a few steps away at the Dairy Bar.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 1063A"
+  ],
+  "built": 2010,
+  "styleLabel": "Contemporary",
+  "short": "Dairy Bar"
+ },
+ "1063": {
+  "name": "Stocking Hall (Dairy Building)",
+  "zone": "Tower Road East",
+  "use": "Cornell Dairy plant and food-processing pilot plant",
+  "blurb": "The 1988 dairy wing of Stocking Hall, where Cornell has long processed milk from its own herd; it is now wrapped by the newer addition that houses the Dairy Bar.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1063"
+  ],
+  "built": 1988,
+  "styleLabel": "Late Modern",
+  "short": "Stocking"
+ },
+ "1043": {
+  "name": "Livestock Pavilion",
+  "zone": "Tower Road East",
+  "use": "Animal Science teaching arena and classes",
+  "blurb": "Built in 1913 as an indoor show ring where students learned to judge cattle, sheep and horses. The clerestory running the length of its slate roof lights the arena below.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 1043"
+  ],
+  "built": 1913,
+  "architect": "Green & Wicks",
+  "styleLabel": "Arts & Crafts"
+ },
+ "1042A": {
+  "name": "Wing Hall",
+  "zone": "Tower Road East",
+  "use": "Animal Science and molecular biology & genetics labs and offices",
+  "blurb": "Opened in 1913 for animal husbandry and named for Henry H. Wing, Cornell's first professor of the subject. Its row of six Ionic columns faces Wing Drive.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 1042A"
+  ],
+  "built": 1913,
+  "architect": "Green & Wicks",
+  "styleLabel": "Beaux-Arts"
+ },
+ "1042W": {
+  "name": "Wing Hall Wing",
+  "zone": "Tower Road East",
+  "use": "Research laboratories",
+  "blurb": "A nearly windowless 1960s lab block added behind Wing Hall, lit only by a few floor-to-roof slots of glass.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1042W"
+  ],
+  "built": 1967,
+  "styleLabel": "Mid-century modern"
+ },
+ "2725": {
+  "name": "Robert W. Holley Center for Agriculture and Health",
+  "zone": "Tower Road East",
+  "use": "USDA Agricultural Research Service laboratory (plant, soil and nutrition research)",
+  "blurb": "A federal USDA laboratory on Cornell's campus. It is named for Robert W. Holley, who worked out the structure of transfer RNA while based here and shared the 1968 Nobel Prize in Physiology or Medicine.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 2725"
+  ],
+  "styleLabel": "Georgian Revival",
+  "short": "Holley Center"
+ },
+ "1047": {
+  "name": "CALS Surge Facility",
+  "zone": "Tower Road East",
+  "use": "Temporary lab and office space for the College of Agriculture and Life Sciences",
+  "blurb": "A huddle of pale green sheds dating from 1930, credited to the U.S. Army Corps of Engineers and later used as a toxic-chemical and nematode laboratory.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1047"
+  ],
+  "built": 1930,
+  "architect": "U.S. Army Corps of Engineers"
+ },
+ "1058": {
+  "name": "Teaching and Research Barn",
+  "zone": "Farm Services",
+  "use": "Animal Science teaching barn",
+  "blurb": "A 1932 gambrel-roofed barn where Animal Science students get hands-on time with livestock, a short walk from their classrooms in Morrison Hall.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1058"
+  ],
+  "built": 1932,
+  "architect": "Cornelius J. White",
+  "styleLabel": "Gambrel barn",
+  "short": "Teaching Barn"
+ },
+ "1084B": {
+  "name": "Large Animal Research and Teaching Unit",
+  "zone": "Farm Services",
+  "use": "Animal Science large-animal research and teaching",
+  "blurb": "White metal sheds banked into the hillside below Morrison Hall, housing cattle and other large animals used in teaching and research.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1084B"
+  ],
+  "built": 1978,
+  "architect": "Fred H. Thomas"
+ },
+ "5160": {
+  "name": "Chilled Water Plant 2",
+  "zone": "Farm Services",
+  "use": "Campus chilled-water plant",
+  "blurb": "One of the plants that chills water for air-conditioning campus labs. Even this utility box was designed by Ulrich Franzen, architect of the Vet Research Tower.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 5160"
+  ],
+  "built": 1972,
+  "architect": "Ulrich Franzen"
+ },
+ "1045B": {
+  "name": "Tower Road Greenhouses (Green Range 1045B)",
+  "zone": "Tower Road East",
+  "use": "Plant-science research greenhouse",
+  "blurb": "One of the glass research greenhouses where Cornell plant scientists grow experimental crops and flowers year-round; the ranges are colour-coded by zone.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1045B"
+  ],
+  "built": 1961
+ },
+ "1045M": {
+  "name": "Tower Road Greenhouses (Green Range 1045M)",
+  "zone": "Tower Road East",
+  "use": "Plant-science research greenhouse",
+  "blurb": "One of the glass research greenhouses where Cornell plant scientists grow experimental crops and flowers year-round; the ranges are colour-coded by zone.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1045M"
+  ],
+  "built": 2000
+ },
+ "1045P": {
+  "name": "Tower Road Greenhouses (Green Range 1045P)",
+  "zone": "Tower Road East",
+  "use": "Plant-science research greenhouse",
+  "blurb": "One of the glass research greenhouses where Cornell plant scientists grow experimental crops and flowers year-round; the ranges are colour-coded by zone.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1045P"
+  ],
+  "built": 2006
+ },
+ "1060D": {
+  "name": "Tower Road Greenhouses (Yellow Range 1060D)",
+  "zone": "Tower Road East",
+  "use": "Plant-science research greenhouse",
+  "blurb": "One of the glass research greenhouses where Cornell plant scientists grow experimental crops and flowers year-round; the ranges are colour-coded by zone.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1060D"
+  ],
+  "built": 1962
+ },
+ "1060A": {
+  "name": "Tower Road Greenhouses (Yellow Range 1060A)",
+  "zone": "Tower Road East",
+  "use": "Plant-science research greenhouse",
+  "blurb": "One of the glass research greenhouses where Cornell plant scientists grow experimental crops and flowers year-round; the ranges are colour-coded by zone.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1060A"
+  ],
+  "built": 1936
+ },
+ "1061C": {
+  "name": "Tower Road Greenhouses (Blue Range 1061C)",
+  "zone": "Tower Road East",
+  "use": "Plant-science research greenhouse",
+  "blurb": "One of the glass research greenhouses where Cornell plant scientists grow experimental crops and flowers year-round; the ranges are colour-coded by zone.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1061C"
+  ],
+  "built": 1961
+ },
+ "1061A": {
+  "name": "Tower Road Greenhouses (Blue Range 1061A)",
+  "zone": "Tower Road East",
+  "use": "Plant-science research greenhouse",
+  "blurb": "One of the glass research greenhouses where Cornell plant scientists grow experimental crops and flowers year-round; the ranges are colour-coded by zone.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1061A"
+  ],
+  "built": 1938
+ },
+ "1134A": {
+  "name": "Horton Laboratory Greenhouse",
+  "zone": "Tower Road East",
+  "use": "Plant-science research greenhouse",
+  "blurb": "One of the glass research greenhouses where Cornell plant scientists grow experimental crops and flowers year-round; the ranges are colour-coded by zone.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1134A"
+  ],
+  "built": 1960
+ },
+ "2726": {
+  "name": "Holley Center Greenhouse I",
+  "zone": "Tower Road East",
+  "use": "Plant-science research greenhouse",
+  "blurb": "One of the glass research greenhouses where Cornell plant scientists grow experimental crops and flowers year-round; the ranges are colour-coded by zone.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 2726"
+  ]
+ },
+ "2729": {
+  "name": "Holley Center Greenhouse II",
+  "zone": "Tower Road East",
+  "use": "Plant-science research greenhouse",
+  "blurb": "One of the glass research greenhouses where Cornell plant scientists grow experimental crops and flowers year-round; the ranges are colour-coded by zone.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 2729"
+  ]
+ },
+ "1068K": {
+  "name": "Caldwell Road Greenhouse (Red Range)",
+  "zone": "Caldwell Road",
+  "use": "Plant-science research greenhouse",
+  "blurb": "One of the glass research greenhouses where Cornell plant scientists grow experimental crops and flowers year-round; the ranges are colour-coded by zone.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1068K"
+  ],
+  "built": 1999
+ },
+ "1068B": {
+  "name": "Guterman Bioclimatic Laboratory",
+  "zone": "Caldwell Road",
+  "use": "Controlled-environment plant research labs and greenhouses",
+  "blurb": "A windowless brown-brick lab wrapped in greenhouses, built in 1968 so plant scientists could control light, temperature and humidity precisely.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1068B"
+  ],
+  "built": 1968,
+  "styleLabel": "Mid-century laboratory",
+  "short": "Guterman Lab"
+ },
+ "1916": {
+  "name": "Caldwell Road Hoop House",
+  "zone": "Caldwell Road",
+  "use": "Plastic-covered research greenhouse",
+  "blurb": "A plastic-skinned hoop house, the cheap and cheerful cousin of the glass research greenhouses nearby.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1916"
+  ],
+  "built": 1962
+ },
+ "1917": {
+  "name": "Caldwell Road Hoop House",
+  "zone": "Caldwell Road",
+  "use": "Plastic-covered research greenhouse",
+  "blurb": "A plastic-skinned hoop house, the cheap and cheerful cousin of the glass research greenhouses nearby.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1917"
+  ],
+  "built": 1977
+ },
+ "1913": {
+  "name": "Caldwell Road Greenhouse (Orange Range)",
+  "zone": "Caldwell Road",
+  "use": "Research hoop houses and headhouse",
+  "blurb": "Three hoop houses share one long corrugated headhouse here at the edge of the research fields.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1913"
+  ],
+  "built": 1968
+ },
+ "1909": {
+  "name": "Plant Breeding Soil Tank Building",
+  "zone": "Caldwell Road",
+  "use": "Covered outdoor soil tanks for plant-breeding trials",
+  "blurb": "An open shelter over rows of soil tanks used in plant-breeding experiments.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1909"
+  ],
+  "built": 1992
+ },
+ "1045A": {
+  "name": "Kenneth Post Laboratory",
+  "zone": "Tower Road East",
+  "use": "Floriculture and ornamental horticulture labs; headhouse for the greenhouses behind",
+  "blurb": "Named for Kenneth Post, the Cornell floriculturist whose work on day length and temperature shaped the commercial flower industry. The greenhouse ranges stretch out behind it.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1045A"
+  ],
+  "built": 1961,
+  "architect": "Charles S. Kavecki",
+  "styleLabel": "Mid-century modern",
+  "short": "Post Lab"
+ },
+ "1061D": {
+  "name": "Insectary",
+  "zone": "Tower Road East",
+  "use": "Entomology insect-rearing laboratory",
+  "blurb": "Entomologists rear insect colonies for research in this low 1961 building at the corner of the greenhouse complex.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1061D"
+  ],
+  "built": 1961,
+  "architect": "Charles S. Kavecki",
+  "styleLabel": "Mid-century modern"
+ },
+ "1060F": {
+  "name": "Dimock Environmental Control Laboratory",
+  "zone": "Tower Road East",
+  "use": "Plant pathology controlled-environment lab",
+  "blurb": "A small white block laboratory among the Tower Road greenhouses, named for plant pathologist A. W. Dimock.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1060F"
+  ],
+  "built": 1962,
+  "architect": "Charles S. Kavecki"
+ },
+ "1135A": {
+  "name": "Plant Virology and Nematology Laboratory",
+  "zone": "Tower Road East",
+  "use": "Plant pathology laboratory",
+  "blurb": "A one-storey 1963 lab for the study of plant viruses and nematodes, set among the greenhouse ranges.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1135A"
+  ],
+  "built": 1963,
+  "architect": "Carl W. Larson"
+ },
+ "1045G": {
+  "name": "Tower Road Greenhouses Headhouse",
+  "zone": "Tower Road East",
+  "use": "Potting and work rooms serving the greenhouses",
+  "blurb": "The work corridor behind the glass: potting benches, soil and storage for the Green range of greenhouses.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1045G"
+  ],
+  "built": 1937
+ },
+ "1061F": {
+  "name": "Old Insectary",
+  "zone": "Tower Road East",
+  "use": "Entomology labs and storage",
+  "blurb": "A plain two-storey block building from 1938 that served as the entomologists' insectary before the newer one was built down the lane.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1061F"
+  ],
+  "built": 1938
+ },
+ "1136": {
+  "name": "Greenhouse Garage Building",
+  "zone": "Tower Road East",
+  "use": "Garages and storage for greenhouse operations",
+  "blurb": "A row of garage bays from 1938 that keeps the greenhouse crews' equipment under cover.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1136"
+  ],
+  "built": 1938
+ },
+ "1901": {
+  "name": "Leland Laboratory",
+  "zone": "Caldwell Road",
+  "use": "Soil and crop sciences field laboratory",
+  "blurb": "A low concrete-block field lab designed by Ulrich Franzen in 1970, where crop and soil scientists process what comes in from the research plots next door.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1901"
+  ],
+  "built": 1970,
+  "architect": "Ulrich Franzen",
+  "styleLabel": "Late Modern"
+ },
+ "1902": {
+  "name": "Love Laboratory",
+  "zone": "Caldwell Road",
+  "use": "Plant breeding field laboratory",
+  "blurb": "Plant breeders thresh, sort and store seed from the research fields in this 1969 Franzen-designed lab, named for breeder Harry H. Love.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1902"
+  ],
+  "built": 1969,
+  "architect": "Ulrich Franzen",
+  "styleLabel": "Late Modern"
+ },
+ "1905": {
+  "name": "Muenscher Laboratory",
+  "zone": "Caldwell Road",
+  "use": "Weed-science laboratory",
+  "blurb": "A small white block lab by Ulrich Franzen with a sunken greenhouse, named for Cornell weed scientist Walter C. Muenscher.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1905"
+  ],
+  "built": 1970,
+  "architect": "Ulrich Franzen"
+ },
+ "1904": {
+  "name": "Plant Breeding Pole Barn",
+  "zone": "Caldwell Road",
+  "use": "Field equipment and seed storage",
+  "blurb": "The biggest shed in the field-research yard: tractors, planters and plot combines for the plant-breeding programme live here.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1904"
+  ],
+  "built": 1969
+ },
+ "1906": {
+  "name": "Agronomy Pole Barn",
+  "zone": "Caldwell Road",
+  "use": "Field equipment storage",
+  "blurb": "Machinery for the soil and crop research plots is parked in this cream-coloured pole barn.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1906"
+  ],
+  "built": 1970
+ },
+ "1102": {
+  "name": "Orchard Barn",
+  "zone": "Cornell Orchards",
+  "use": "Orchard equipment storage",
+  "blurb": "Sprayers, bins and tractors for Cornell Orchards are kept in this plain tan pole barn.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1102"
+  ],
+  "built": 1990
+ },
+ "1101F": {
+  "name": "Pomology Pole Barn",
+  "zone": "Cornell Orchards",
+  "use": "Orchard equipment and bin storage",
+  "blurb": "A classic red barn in modern sheet metal, holding apple bins and machinery for Cornell Orchards.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1101F"
+  ],
+  "built": 1990
+ },
+ "1048": {
+  "name": "Equine Metabolism Unit",
+  "zone": "Farm Services",
+  "use": "Equine nutrition research barn",
+  "blurb": "A small red-roofed barn with paddocks where horses take part in nutrition and metabolism studies.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1048"
+  ],
+  "built": 1987
+ },
+ "2633A": {
+  "name": "Golf Cart Storage",
+  "zone": "Golf Course",
+  "use": "Golf cart garage",
+  "blurb": "Where the carts for the Robert Trent Jones Golf Course spend the night.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 2633A"
+  ],
+  "built": 2004
+ },
+ "2060": {
+  "name": "Machine Laboratory",
+  "zone": "Farm Services",
+  "use": "Workshops and equipment storage",
+  "blurb": "A cluster of rust-red metal sheds in the service yard off Dryden Road.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 2060"
+  ],
+  "built": 1960
+ },
+ "1084A": {
+  "name": "Ruminant Nutrition Laboratory",
+  "zone": "Farm Services",
+  "use": "Animal Science research barn",
+  "blurb": "Tan sheds below Morrison Hall where Animal Science studies how cattle and sheep digest their feed.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1084A"
+  ],
+  "built": 1959
+ },
+ "1911B": {
+  "name": "Agronomy Storage Shed B",
+  "zone": "Caldwell Road",
+  "use": "Field-research storage",
+  "blurb": "One of a pair of 1941 white sheds with green roofs at the back of the field-research yard.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1911B"
+  ],
+  "built": 1941
+ },
+ "1911C": {
+  "name": "Agronomy Storage Shed C",
+  "zone": "Caldwell Road",
+  "use": "Field-research storage",
+  "blurb": "One of a pair of 1941 white sheds with green roofs at the back of the field-research yard.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1911C"
+  ],
+  "built": 1941
+ },
+ "1908": {
+  "name": "Plant Breeding Pesticide Building",
+  "zone": "Caldwell Road",
+  "use": "Pesticide storage and mixing",
+  "blurb": "A small shed where crop-protection materials for the research plots are stored safely.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1908"
+  ],
+  "built": 1992
+ },
+ "2540B": {
+  "name": "Blair Farm Barn",
+  "zone": "Farm Services",
+  "use": "Farm storage",
+  "blurb": "A 1908 wooden barn surviving from one of the farms Cornell absorbed along Dryden Road.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 2540B"
+  ],
+  "built": 1908,
+  "styleLabel": "Vernacular barn"
+ },
+ "1068P": {
+  "name": "Caldwell Plant Growth Facility Headhouse",
+  "zone": "Caldwell Road",
+  "use": "Work and potting space for the Caldwell Road greenhouses",
+  "blurb": "The newest building in the greenhouse complex, a green metal headhouse finished in 2023.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1068P"
+  ],
+  "built": 2023,
+  "styleLabel": "Contemporary"
+ },
+ "5210": {
+  "name": "Water Filtration Plant",
+  "zone": "Caldwell Road",
+  "use": "Cornell's drinking-water treatment plant",
+  "blurb": "Cornell runs its own water system: water drawn from Fall Creek is filtered in this 1928 brick plant before it reaches campus taps.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 5210"
+  ],
+  "built": 1928,
+  "styleLabel": "Industrial classical",
+  "short": "Filter Plant"
+ },
+ "2598": {
+  "name": "Botanic Gardens Horticultural Center",
+  "zone": "Cornell Botanic Gardens",
+  "use": "Workshops, garages and staff base for Botanic Gardens horticulturists",
+  "blurb": "The working yard of Cornell Botanic Gardens, where gardeners keep their trucks, tools and potting benches.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 2598"
+  ],
+  "built": 1989,
+  "styleLabel": "Rustic"
+ },
+ "2609": {
+  "name": "Moakley House",
+  "zone": "Golf Course",
+  "use": "Clubhouse of the Robert Trent Jones Golf Course",
+  "blurb": "The clubhouse of Cornell's golf course is named for Jack Moakley, who coached Cornell track and cross country for half a century.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 2609"
+  ],
+  "built": 1953,
+  "architect": "Carl and Robert Tallman",
+  "styleLabel": "Mid-century lodge"
+ },
+ "3131": {
+  "name": "Hasbrouck Community Center",
+  "zone": "Hasbrouck",
+  "use": "Community centre for Hasbrouck graduate and family housing",
+  "blurb": "The social hub of Hasbrouck Apartments, where graduate students and their families meet, do laundry and hold events.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 3131"
+  ],
+  "built": 1961
+ },
+ "1100": {
+  "name": "Cornell Orchards Store",
+  "zone": "Cornell Orchards",
+  "use": "Farm store selling Cornell-grown apples, cider and produce; apple cold storage",
+  "blurb": "Every autumn students queue here for apples and fresh cider from the orchard next door, where Cornell breeds and tests new apple varieties.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 1100"
+  ],
+  "built": 1953,
+  "short": "Orchards Store"
+ },
+ "2101": {
+  "name": "Environmental Health & Safety",
+  "zone": "East Campus",
+  "use": "Cornell Environmental Health and Safety offices",
+  "blurb": "The base of the staff who handle lab safety, fire protection and hazardous-waste pickup across campus.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 2101"
+  ],
+  "built": 1989
+ },
+ "2048": {
+  "name": "Cornell Print Services",
+  "zone": "Farm Services",
+  "use": "University print shop",
+  "blurb": "Posters, course packets and banners for campus are printed in this low 1960 building in the service area off Dryden Road.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 2048"
+  ],
+  "built": 1960
+ },
+ "1013B": {
+  "name": "Resource Ecology and Management Laboratory",
+  "zone": "Farm Services",
+  "use": "Natural-resources field laboratory",
+  "blurb": "A modest field lab dating from 1920, used by Cornell's natural-resources researchers.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1013B"
+  ],
+  "built": 1920
+ },
+ "4501": {
+  "name": "391 Pine Tree Road",
+  "zone": "East Hill Plaza",
+  "use": "Cornell administrative offices",
+  "blurb": "A plain two-storey office block on Pine Tree Road housing Cornell administrative staff.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 4501"
+  ],
+  "built": 1975
+ },
+ "2921": {
+  "name": "East Hill Office Building",
+  "zone": "East Hill Plaza",
+  "use": "Cornell administrative offices",
+  "blurb": "Built in 2007 to move Cornell back-office departments off the central campus; it looks over the East Hill Plaza car parks.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 2921"
+  ],
+  "built": 2007,
+  "styleLabel": "Contemporary office"
+ },
+ "2583M": {
+  "name": "East Hill Plaza",
+  "zone": "East Hill Plaza",
+  "use": "Shops, restaurants and Cornell offices",
+  "blurb": "East Hill Plaza is the Cornell-owned shopping strip east of campus: groceries, a bagel shop and takeaway on the car-park side, university offices tucked in behind.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 2583M"
+  ],
+  "built": 1972,
+  "styleLabel": "Strip mall"
+ },
+ "6583D": {
+  "name": "East Hill Plaza",
+  "zone": "East Hill Plaza",
+  "use": "Shops, restaurants and Cornell offices",
+  "blurb": "East Hill Plaza is the Cornell-owned shopping strip east of campus: groceries, a bagel shop and takeaway on the car-park side, university offices tucked in behind.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 6583D"
+  ],
+  "built": 1972,
+  "styleLabel": "Strip mall"
+ },
+ "2583K": {
+  "name": "East Hill Plaza",
+  "zone": "East Hill Plaza",
+  "use": "Shops, restaurants and Cornell offices",
+  "blurb": "East Hill Plaza is the Cornell-owned shopping strip east of campus: groceries, a bagel shop and takeaway on the car-park side, university offices tucked in behind.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 2583K"
+  ],
+  "built": 1972,
+  "styleLabel": "Strip mall"
+ },
+ "2583N": {
+  "name": "East Hill Plaza",
+  "zone": "East Hill Plaza",
+  "use": "Shops, restaurants and Cornell offices",
+  "blurb": "East Hill Plaza is the Cornell-owned shopping strip east of campus: groceries, a bagel shop and takeaway on the car-park side, university offices tucked in behind.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 2583N"
+  ],
+  "built": 1972,
+  "styleLabel": "Strip mall"
+ },
+ "2583D": {
+  "name": "East Hill Plaza",
+  "zone": "East Hill Plaza",
+  "use": "Shops, restaurants and Cornell offices",
+  "blurb": "East Hill Plaza is the Cornell-owned shopping strip east of campus: groceries, a bagel shop and takeaway on the car-park side, university offices tucked in behind.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 2583D"
+  ],
+  "built": 1972,
+  "styleLabel": "Strip mall"
+ },
+ "2583F": {
+  "name": "East Hill Plaza",
+  "zone": "East Hill Plaza",
+  "use": "Shops, restaurants and Cornell offices",
+  "blurb": "East Hill Plaza is the Cornell-owned shopping strip east of campus: groceries, a bagel shop and takeaway on the car-park side, university offices tucked in behind.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 2583F"
+  ],
+  "built": 1972,
+  "styleLabel": "Strip mall"
+ },
+ "6583H": {
+  "name": "East Hill Plaza",
+  "zone": "East Hill Plaza",
+  "use": "Shops, restaurants and Cornell offices",
+  "blurb": "East Hill Plaza is the Cornell-owned shopping strip east of campus: groceries, a bagel shop and takeaway on the car-park side, university offices tucked in behind.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 6583H"
+  ],
+  "built": 1972,
+  "styleLabel": "Strip mall"
+ },
+ "6583L": {
+  "name": "East Hill Plaza",
+  "zone": "East Hill Plaza",
+  "use": "Shops, restaurants and Cornell offices",
+  "blurb": "East Hill Plaza is the Cornell-owned shopping strip east of campus: groceries, a bagel shop and takeaway on the car-park side, university offices tucked in behind.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 6583L"
+  ],
+  "built": 1972,
+  "styleLabel": "Strip mall"
+ },
+ "6583J": {
+  "name": "East Hill Plaza",
+  "zone": "East Hill Plaza",
+  "use": "Shops, restaurants and Cornell offices",
+  "blurb": "East Hill Plaza is the Cornell-owned shopping strip east of campus: groceries, a bagel shop and takeaway on the car-park side, university offices tucked in behind.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 6583J"
+  ],
+  "built": 1972,
+  "styleLabel": "Strip mall"
+ },
+ "2583J": {
+  "name": "East Hill Plaza",
+  "zone": "East Hill Plaza",
+  "use": "Shops, restaurants and Cornell offices",
+  "blurb": "East Hill Plaza is the Cornell-owned shopping strip east of campus: groceries, a bagel shop and takeaway on the car-park side, university offices tucked in behind.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 2583J"
+  ],
+  "built": 1972,
+  "styleLabel": "Strip mall"
+ },
+ "2583G": {
+  "name": "East Hill Plaza",
+  "zone": "East Hill Plaza",
+  "use": "Shops, restaurants and Cornell offices",
+  "blurb": "East Hill Plaza is the Cornell-owned shopping strip east of campus: groceries, a bagel shop and takeaway on the car-park side, university offices tucked in behind.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 2583G"
+  ],
+  "built": 1972,
+  "styleLabel": "Strip mall"
+ },
+ "2583H": {
+  "name": "East Hill Plaza",
+  "zone": "East Hill Plaza",
+  "use": "Shops, restaurants and Cornell offices",
+  "blurb": "East Hill Plaza is the Cornell-owned shopping strip east of campus: groceries, a bagel shop and takeaway on the car-park side, university offices tucked in behind.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 2583H"
+  ],
+  "built": 1972,
+  "styleLabel": "Strip mall"
+ },
+ "6583B": {
+  "name": "East Hill Plaza",
+  "zone": "East Hill Plaza",
+  "use": "Shops, restaurants and Cornell offices",
+  "blurb": "East Hill Plaza is the Cornell-owned shopping strip east of campus: groceries, a bagel shop and takeaway on the car-park side, university offices tucked in behind.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 6583B"
+  ],
+  "built": 1972,
+  "styleLabel": "Strip mall"
+ },
+ "6583A": {
+  "name": "East Hill Plaza Supermarket",
+  "zone": "East Hill Plaza",
+  "use": "Supermarket",
+  "blurb": "The supermarket at the end of East Hill Plaza is the closest full grocery store to the east side of campus.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 6583A"
+  ],
+  "built": 1972,
+  "styleLabel": "Strip mall",
+  "short": "Supermarket"
+ }
+}

@@ -1,0 +1,709 @@
+{
+ "2010T": {
+  "archetype": "romanesque",
+  "wall": {
+   "material": "llenroc",
+   "color": "#b9a58d",
+   "coursing": "coursed"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#cfc2a8"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#8f98a6",
+   "edge": "cornice"
+  },
+  "floors": 8,
+  "floorHeight": 5.0,
+  "windows": {
+   "type": "slit",
+   "w": 0.4,
+   "h": 1.6,
+   "spacing": 4.0,
+   "sill": 1.5,
+   "glass": "dark",
+   "surround": "stone"
+  },
+  "topWindows": {
+   "type": "round_arch",
+   "w": 1.0,
+   "h": 4.5,
+   "group": 3,
+   "spacing": 7.5,
+   "surround": "stone",
+   "glass": "dark"
+  },
+  "features": [
+   {
+    "type": "tower",
+    "where": "center",
+    "w": 8,
+    "h": 49,
+    "top": "pyramid",
+    "clock": true,
+    "belfry": true
+   },
+   {
+    "type": "belt_courses",
+    "every": 2
+   }
+  ],
+  "notes": "THE campus landmark: a slender square campanile (8 m square, ~52 m to the tip) of pale warm buff-grey Ithaca stone in rough coursed ashlar, almost blank shaft with a few tiny slit windows. Near the top: a big white clock face with dark numerals on each of the four sides, then an open belfry of THREE tall narrow round-arched openings per side (dark, louvred), a corbelled cornice, and a steep four-sided pyramidal slate roof (blue-grey with a faint lighter chevron/diaper pattern in the slates). No spire finial of note. Attached to the NE corner of Uris Library. Wall colour measured from sunlit photo.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2010T.jpg)",
+   "Cornell Facilities record data/raw/facilities/2010T.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "2010": {
+  "archetype": "romanesque",
+  "wall": {
+   "material": "llenroc",
+   "color": "#b3a088",
+   "coursing": "coursed"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#cbbfa6"
+  },
+  "plinth": {
+   "height": 1.5,
+   "color": "#9c8d78"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#8e9396",
+   "edge": "eave"
+  },
+  "floors": 3,
+  "floorHeight": 4.6,
+  "windows": {
+   "type": "round_arch",
+   "w": 1.3,
+   "h": 3.4,
+   "spacing": 3.6,
+   "group": 1,
+   "sill": 1.0,
+   "glass": "dark",
+   "surround": "stone"
+  },
+  "groundWindows": {
+   "type": "rect_sash",
+   "w": 1.1,
+   "h": 1.8,
+   "sill": 1.0
+  },
+  "entrance": {
+   "type": "round_arch",
+   "side": "N",
+   "color": "#5a3d2c",
+   "steps": 4
+  },
+  "features": [
+   {
+    "type": "chimneys",
+    "count": 3
+   },
+   {
+    "type": "belt_courses",
+    "every": 1
+   },
+   {
+    "type": "buttresses",
+    "spacing": 7
+   }
+  ],
+  "notes": "Same pale buff-grey coursed stone as McGraw Tower (which stands at its NE corner, code 2010T). Irregular cruciform Romanesque mass with steep slate gable roofs and big gable ends; tall round-arched windows, some stacked in tall vertical strips (the old iron book-stack wing on the west/downhill side shows many narrow windows between pier-buttresses, four-plus levels tall). Round-arched entrance porch beside the tower facing the Arts Quad (side from memory). On the west, dug into Libe Slope below the building, is the 1982 underground reading room (the 'Cocktail Lounge'): a low curved band of glass under a grass roof with a curved concrete rim. The Cornell photo is in orange sunset light, so colour is taken from the tower photo.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2010.jpg)",
+   "Cornell Facilities record data/raw/facilities/2010.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "2047": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "limestone",
+   "color": "#c9c5b8",
+   "coursing": "panel"
+  },
+  "trim": {
+   "material": "concrete",
+   "color": "#b9b6ab"
+  },
+  "roof": {
+   "material": "metal_standing_seam",
+   "color": "#9fb0bd",
+   "edge": "cornice"
+  },
+  "floors": 7,
+  "floorHeight": 3.2,
+  "groundFloorHeight": 4.6,
+  "windows": {
+   "type": "rect_casement",
+   "w": 0.8,
+   "h": 2.3,
+   "spacing": 3.6,
+   "group": 3,
+   "sill": 0.5,
+   "frame": "#8c8f8c",
+   "glass": "clear",
+   "surround": "flat_band"
+  },
+  "groundWindows": {
+   "type": "curtain_wall",
+   "w": 3.0,
+   "h": 3.6,
+   "group": 1,
+   "sill": 0.2,
+   "frame": "#6f6a5c",
+   "glass": "dark"
+  },
+  "topWindows": {
+   "type": "none"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "N",
+   "color": "#5c5546",
+   "steps": 2
+  },
+  "features": [
+   {
+    "type": "cantilever",
+    "side": "N",
+    "depth": 2.5
+   },
+   {
+    "type": "sign",
+    "text": "JOHN M. OLIN LIBRARY",
+    "side": "N"
+   }
+  ],
+  "notes": "Big pale 1961 box on the south side of the Arts Quad. Ground floor is set back and mostly glass between piers of rough yellow-buff stone (#857456, reused from Boardman Hall), under a flat concrete fascia carrying the incised name. Above, the five-storey stack block overhangs slightly: a tight regular grid of slim concrete mullions and floor bands, each bay holding narrow vertical windows (about 3 per bay), smooth limestone panels at the corners. The top is a low sloping 'mansard' of pale blue-grey folded/ribbed metal with a zig-zag (chevron) edge, set behind a thin projecting slab. Photo is in shade; wall colour lightened to match smooth limestone.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2047.jpg)",
+   "Cornell Facilities record data/raw/facilities/2047.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "2047A": {
+  "archetype": "contemporary_glass",
+  "wall": {
+   "material": "glass_curtain",
+   "color": "#5b6064",
+   "coursing": "panel"
+  },
+  "roof": {
+   "material": "glass",
+   "color": "#6a6f72"
+  },
+  "floors": 1,
+  "windows": {
+   "type": "none",
+   "w": 1,
+   "h": 1,
+   "spacing": 2
+  },
+  "notes": "Kroch Library is entirely UNDERGROUND (three levels below the lawn between Olin Library and Stimson Hall, entered from inside Olin). The only things above ground are four small square skylights: low dark-grey metal-framed glass pyramids, each about 3-4 m across and 1-2 m tall, sitting in beds of low evergreen shrubs. Do not build walls; model each little footprint as a low glazed pyramid.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2047A.jpg)",
+   "Cornell Facilities record data/raw/facilities/2047A.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "2001": {
+  "archetype": "second_empire",
+  "wall": {
+   "material": "bluestone_ashlar",
+   "color": "#8f8e86",
+   "coursing": "random_ashlar"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#cfc9b8"
+  },
+  "plinth": {
+   "height": 1.8,
+   "color": "#85847c"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#6f6b68",
+   "edge": "bracketed_cornice"
+  },
+  "floors": 3,
+  "floorHeight": 4.1,
+  "windows": {
+   "type": "round_arch",
+   "w": 1.1,
+   "h": 2.5,
+   "spacing": 3.2,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#d8d4c6",
+   "glass": "dark",
+   "surround": "quoined"
+  },
+  "groundWindows": {
+   "type": "segmental_arch",
+   "h": 2.3
+  },
+  "entrance": {
+   "type": "round_arch",
+   "side": "E",
+   "color": "#5b3a2a",
+   "steps": 8
+  },
+  "features": [
+   {
+    "type": "quoins"
+   },
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 16
+   },
+   {
+    "type": "chimneys",
+    "count": 4
+   },
+   {
+    "type": "belt_courses",
+    "every": 1
+   }
+  ],
+  "notes": "Stone Row, south building. Long narrow three-storey block (54 x 18 m) of grey rough-cut Ithaca bluestone on a raised basement, with pale limestone quoins at every corner and around the tall, narrow arched windows (pale voussoirs and sills). Three-part facade: a slightly projecting centre pavilion and two wings, each third with its own doorway up a flight of stone steps on the east (quad) side; the west side repeats it. Dark slate mansard with a row of small round-headed (bull's-eye) dormers with pale ornamental surrounds, an ochre bracketed cornice, and several stone chimneys. About 16-17 window bays per long side (estimate). The Cornell photo is in warm low sun; wall colour taken from the White Hall photo (identical stone).",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2001.jpg)",
+   "Cornell Facilities record data/raw/facilities/2001.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "2002": {
+  "archetype": "second_empire",
+  "wall": {
+   "material": "bluestone_ashlar",
+   "color": "#96958d",
+   "coursing": "random_ashlar"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#cfc9b8"
+  },
+  "plinth": {
+   "height": 1.8,
+   "color": "#85847c"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#6f6b68",
+   "edge": "bracketed_cornice"
+  },
+  "floors": 3,
+  "floorHeight": 4.1,
+  "windows": {
+   "type": "round_arch",
+   "w": 1.1,
+   "h": 2.5,
+   "spacing": 3.2,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#d8d4c6",
+   "glass": "dark",
+   "surround": "quoined"
+  },
+  "groundWindows": {
+   "type": "segmental_arch",
+   "h": 2.3
+  },
+  "entrance": {
+   "type": "round_arch",
+   "side": "E",
+   "color": "#5b3a2a",
+   "steps": 8
+  },
+  "features": [
+   {
+    "type": "quoins"
+   },
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 16
+   },
+   {
+    "type": "chimneys",
+    "count": 4
+   },
+   {
+    "type": "belt_courses",
+    "every": 1
+   }
+  ],
+  "notes": "Stone Row, north building, a near-twin of Morrill: three storeys of grey rough-cut Ithaca bluestone (measured #97968f-#a5a49b in sun) on a high basement, pale limestone quoins and arched window surrounds, three doorways with stone stoops on the quad (east) side, grey slate mansard with small arched dormers and two-plus tall stone chimneys. Windows are grouped in twos and threes between the quoined pavilion edges.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2002.jpg)",
+   "Cornell Facilities record data/raw/facilities/2002.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "2003": {
+  "archetype": "second_empire",
+  "wall": {
+   "material": "bluestone_ashlar",
+   "color": "#8f8a80",
+   "coursing": "random_ashlar"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#d6d1c2"
+  },
+  "plinth": {
+   "height": 1.8,
+   "color": "#85847c"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#3a3f4c",
+   "edge": "bracketed_cornice"
+  },
+  "floors": 3,
+  "floorHeight": 4.3,
+  "windows": {
+   "type": "round_arch",
+   "w": 1.1,
+   "h": 2.6,
+   "spacing": 3.3,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#d8d4c6",
+   "glass": "dark",
+   "surround": "quoined"
+  },
+  "entrance": {
+   "type": "round_arch",
+   "side": "E",
+   "color": "#5b3a2a",
+   "steps": 8
+  },
+  "features": [
+   {
+    "type": "tower",
+    "where": [
+     -120,
+     -274
+    ],
+    "w": 7,
+    "h": 38,
+    "top": "pyramid",
+    "belfry": true
+   },
+   {
+    "type": "quoins"
+   },
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 14
+   },
+   {
+    "type": "chimneys",
+    "count": 4
+   },
+   {
+    "type": "belt_courses",
+    "every": 1
+   }
+  ],
+  "notes": "Centre of Stone Row and the only one with a tower. Five-part facade: a four-storey centre pavilion flanked by three-storey wings and end pavilions, every break marked by strong white limestone quoins; arched windows with pale voussoirs, often paired. Very dark slate mansard roofs with horizontal lighter bands, round bull's-eye dormers with white surrounds, iron cresting. The square stone tower rises from the centre (footprint shows its base on the west side) to ~38 m: paired arched belfry openings, then a tall steep truncated-pyramid (mansard) slate roof with a white-trimmed round dormer on each face and spiky iron cresting on the flat top. Stone steps to arched doors on the quad (east) side.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2003.jpg)",
+   "Cornell Facilities record data/raw/facilities/2003.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "2004": {
+  "archetype": "second_empire",
+  "wall": {
+   "material": "bluestone_ashlar",
+   "color": "#97958a",
+   "coursing": "random_ashlar"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#d4cdb8"
+  },
+  "plinth": {
+   "height": 1.5,
+   "color": "#8a887e"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#6c6f76",
+   "edge": "bracketed_cornice"
+  },
+  "floors": 3,
+  "floorHeight": 4.4,
+  "windows": {
+   "type": "round_arch",
+   "w": 1.1,
+   "h": 2.9,
+   "spacing": 3.4,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#e4e0d2",
+   "glass": "dark",
+   "surround": "quoined"
+  },
+  "entrance": {
+   "type": "round_arch",
+   "side": "S",
+   "color": "#4d3a2c",
+   "steps": 6
+  },
+  "features": [
+   {
+    "type": "dome",
+    "where": "center",
+    "radius": 9,
+    "color": "#f4f4f0",
+    "lantern": true
+   },
+   {
+    "type": "quoins"
+   },
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 20
+   },
+   {
+    "type": "belt_courses",
+    "every": 1
+   },
+   {
+    "type": "pilasters",
+    "spacing": 4
+   }
+  ],
+  "notes": "Closes the north end of the Arts Quad: a 123 m long, shallow range facing SOUTH. East and West Sibley are grey bluestone mansard wings like Stone Row (tall narrow arched windows, pale quoins, pedimented dormers). They are joined by the 1902 centre block, which is different: smooth pale buff-grey stone/brick (#9b9883), two storeys of large windows between pilasters with a row of round oculus windows above, tall round-arched doorways at each end of it, a projecting cornice, and on top a broad, low, brilliant WHITE dome on a drum, capped by a small flat lantern. The white dome is the signature. `pilasters` applies to the centre block only.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2004.jpg)",
+   "Cornell Facilities record data/raw/facilities/2004.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "2013": {
+  "archetype": "neoclassical",
+  "wall": {
+   "material": "bluestone_ashlar",
+   "color": "#9b8c77",
+   "coursing": "random_ashlar"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#cdb594"
+  },
+  "plinth": {
+   "height": 1.0,
+   "color": "#b9a587"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#8a9299",
+   "edge": "cornice"
+  },
+  "floors": 3,
+  "floorHeight": 5.0,
+  "groundFloorHeight": 2.6,
+  "windows": {
+   "type": "round_arch",
+   "w": 2.3,
+   "h": 3.3,
+   "spacing": 5.6,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#e3dcc6",
+   "glass": "clear",
+   "surround": "stone"
+  },
+  "groundWindows": {
+   "type": "rect_sash",
+   "w": 1.3,
+   "h": 1.3,
+   "sill": 0.6,
+   "surround": "lintel_sill"
+  },
+  "topWindows": {
+   "type": "rect_sash",
+   "w": 1.5,
+   "h": 2.3,
+   "sill": 0.9,
+   "surround": "lintel_sill"
+  },
+  "entrance": {
+   "type": "portico",
+   "side": "W",
+   "color": "#d9d2b4",
+   "steps": 6
+  },
+  "features": [
+   {
+    "type": "portico",
+    "side": "W",
+    "columns": 4,
+    "order": "doric",
+    "pediment": true,
+    "width": 21,
+    "depth": 5,
+    "height": 11,
+    "steps": 6
+   },
+   {
+    "type": "quoins"
+   },
+   {
+    "type": "sign",
+    "text": "GOLDWIN SMITH HALL",
+    "side": "W"
+   }
+  ],
+  "notes": "East side of the Arts Quad, 119 m long, front faces WEST. Warm grey-tan rough-cut ashlar (measured #9b8c77) with smooth buff limestone trim. Signature: a freestanding temple portico in the middle of the west front: four giant plain-shafted (unfluted, Doric/Tuscan-like) limestone columns carrying a plain entablature with the incised name and a low triangular pediment; behind it three cream-painted double doors under fanlights. A bronze seated statue of Andrew Dickson White sits on a pedestal in front. Each side: low basement windows, a main floor of big round-arched windows in smooth limestone surrounds, and plain rectangular sashes above; blue-grey slate hip roof with a simple dentilled eave. End pavilions project west at the north and south ends (the north one is the older Dairy Building with its own arched, gabled porch). The east side now opens into Klarman Hall's atrium (2013A).",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2013.jpg)",
+   "Cornell Facilities record data/raw/facilities/2013.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "2013A": {
+  "archetype": "contemporary_glass",
+  "wall": {
+   "material": "glass_curtain",
+   "color": "#6d7b80",
+   "coursing": "panel"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#e6e7e6"
+  },
+  "plinth": {
+   "height": 0.8,
+   "color": "#b9b6ae"
+  },
+  "roof": {
+   "material": "glass",
+   "color": "#9aa5a8",
+   "edge": "parapet"
+  },
+  "floors": 2,
+  "floorHeight": 4.2,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 1.5,
+   "h": 3.8,
+   "spacing": 1.5,
+   "sill": 0.1,
+   "frame": "#e6e7e6",
+   "glass": "reflective_green"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "E",
+   "color": "#d9dadb",
+   "steps": 0
+  },
+  "features": [
+   {
+    "type": "sign",
+    "text": "KLARMAN HALL",
+    "side": "E"
+   }
+  ],
+  "notes": "Low glass building tucked between the two east wings of Goldwin Smith, facing EAST onto East Avenue. A straight one-storey band of clear glass with white metal mullions at street level with a small projecting glass entrance vestibule; above and behind it a taller CURVED (bowed-out) glass wall with slim white horizontal sunshade bands, enclosing a sky-lit atrium whose west wall is Goldwin Smith's old stone rear facade. Flat roof, partly planted. Reads white-and-glass against the stone and slate behind it.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2013A.jpg)",
+   "Cornell Facilities record data/raw/facilities/2013A.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "2011": {
+  "archetype": "neoclassical",
+  "wall": {
+   "material": "limestone",
+   "color": "#bfbab2",
+   "coursing": "coursed"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#c9c4ba"
+  },
+  "plinth": {
+   "height": 1.0,
+   "color": "#a3a29d"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#7a8085",
+   "edge": "cornice"
+  },
+  "floors": 3,
+  "floorHeight": 4.6,
+  "windows": {
+   "type": "rect_sash",
+   "w": 2.0,
+   "h": 3.2,
+   "spacing": 4.2,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#6f95a3",
+   "glass": "clear",
+   "surround": "stone"
+  },
+  "groundWindows": {
+   "w": 1.8,
+   "h": 2.2,
+   "surround": "none"
+  },
+  "entrance": {
+   "type": "round_arch",
+   "side": "N",
+   "color": "#3d4a4c",
+   "steps": 5
+  },
+  "features": [
+   {
+    "type": "belt_courses",
+    "every": 1
+   },
+   {
+    "type": "pilasters",
+    "spacing": 4.2
+   },
+   {
+    "type": "sign",
+    "text": "STIMSON HALL",
+    "side": "N"
+   }
+  ],
+  "notes": "Pale grey stone block between Olin Library and East Avenue. Ground storey is heavily rusticated rough grey stone (#a9a8a3) with smaller plain openings; a strong string course; then two storeys of smooth pale stone with very large, wide rectangular windows separated by flat stone piers with moulded caps. Window frames are a distinctive pale blue-green/teal (aged copper colour), and blue-green copper downpipes run down the facade. Low slate hip roof behind a cornice. Front (north) has a central arched entry; the photographed door is a small side entrance with an ornamental iron grille beside it.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2011.jpg)",
+   "Cornell Facilities record data/raw/facilities/2011.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ }
+}

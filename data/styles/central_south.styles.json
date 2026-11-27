@@ -1,0 +1,543 @@
+{
+ "2020": {
+  "archetype": "collegiate_gothic",
+  "wall": {
+   "material": "llenroc",
+   "color": "#766c5c",
+   "accent": "#8b7a5e",
+   "coursing": "random_ashlar"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#cfc6b2"
+  },
+  "plinth": {
+   "height": 0.9,
+   "color": "#6a6257"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#565960",
+   "edge": "eave"
+  },
+  "floors": 3,
+  "floorHeight": 4.2,
+  "groundFloorHeight": 4.4,
+  "windows": {
+   "type": "mullioned_group",
+   "w": 0.65,
+   "h": 2.3,
+   "spacing": 5.2,
+   "group": 3,
+   "sill": 0.9,
+   "frame": "#3b3a38",
+   "glass": "leaded",
+   "surround": "stone"
+  },
+  "topWindows": {
+   "type": "rect_casement",
+   "w": 0.6,
+   "h": 1.1,
+   "group": 2,
+   "surround": "none"
+  },
+  "entrance": {
+   "type": "gothic_arch",
+   "side": "E",
+   "color": "#4a3526",
+   "steps": 6
+  },
+  "features": [
+   {
+    "type": "tower",
+    "where": "E",
+    "w": 13,
+    "h": 26,
+    "top": "flat"
+   },
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 9
+   },
+   {
+    "type": "chimneys",
+    "count": 3
+   },
+   {
+    "type": "bay_windows",
+    "side": "E",
+    "count": 1
+   },
+   {
+    "type": "buttresses",
+    "spacing": 13
+   }
+  ],
+  "notes": "East front on Ho Plaza: a long slate-roofed range (c.7 bays, 2 storeys + a row of small gabled dormers, two tall stone chimneys on the ridge) between two gabled pavilions. The NORTH pavilion is the signature: a tall stone gable (not a real tower \u2014 'tower' here stands for a 13 m wide gabled entrance block with stepped corner buttresses and a small chimney-like finial at the apex) holding one huge pointed-arch traceried Memorial Room window (c.5 m wide x 9 m tall, limestone surround) directly above a low Tudor-arched doorway reached by a stone terrace and steps. The SOUTH end has a smaller gable with a 2-storey flat-roofed limestone bay window. Building steps down the slope to the west (4-5 storeys on the downhill side). Wall colour sanity-adjusted: the facility photo is in flat overcast (#5a534c measured). Entrance side read from the photo plus campus layout.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 2020.jpg",
+   "data/raw/facilities/2020.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "2005": {
+  "archetype": "victorian_gothic",
+  "wall": {
+   "material": "brick_red",
+   "color": "#b0604a",
+   "accent": "#3a3340",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "sandstone",
+   "color": "#b9a57f"
+  },
+  "plinth": {
+   "height": 0.8,
+   "color": "#8a7a62"
+  },
+  "roof": {
+   "material": "slate",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 7.5,
+  "windows": {
+   "type": "pointed_arch",
+   "w": 1.1,
+   "h": 3.4,
+   "spacing": 3.2,
+   "group": 2,
+   "sill": 1.6,
+   "frame": "#2e2e30",
+   "glass": "leaded",
+   "surround": "brick_arch",
+   "tracery": true
+  },
+  "entrance": {
+   "type": "gothic_arch",
+   "side": "N",
+   "color": "#4e6d76",
+   "steps": 1
+  },
+  "features": [
+   {
+    "type": "buttresses",
+    "spacing": 6.4
+   },
+   {
+    "type": "belt_courses",
+    "every": 3
+   }
+  ],
+  "notes": "Low, rambling, many-gabled red-brick chapel. Every gable end carries a big round ROSE WINDOW in a ring of dark-and-buff banded brick; below, paired lancet stained-glass windows under polychrome arches (alternating dark blue-black and buff voussoirs) linked by a dark brick band at the springing line. Entrances are small gabled brick porches with a pointed arch on short stone colonnettes and TEAL-BLUE plank double doors (#4e6d76 measured). Brick in the photo reads salmon-orange (#daa58a in sun; spec uses a mid value). No tall tower in the reference photo \u2014 do not add one. Entrance side (N) is from memory, the photo does not show orientation.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 2005.jpg",
+   "data/raw/facilities/2005.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "2009": {
+  "archetype": "romanesque",
+  "wall": {
+   "material": "brick_red",
+   "color": "#a2573f",
+   "accent": "#8a6a55",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "sandstone",
+   "color": "#9a6a55"
+  },
+  "plinth": {
+   "height": 1.0,
+   "color": "#7a5a4c"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#3f4455",
+   "edge": "eave"
+  },
+  "floors": 3,
+  "floorHeight": 4.3,
+  "windows": {
+   "type": "round_arch",
+   "w": 0.9,
+   "h": 2.2,
+   "spacing": 2.6,
+   "sill": 1.0,
+   "frame": "#d8d2c4",
+   "glass": "clear",
+   "surround": "brick_arch"
+  },
+  "entrance": {
+   "type": "round_arch",
+   "side": "W",
+   "color": "#4a2e22",
+   "steps": 5
+  },
+  "features": [
+   {
+    "type": "tower",
+    "where": "W",
+    "w": 6.5,
+    "h": 27,
+    "top": "pyramid",
+    "belfry": true
+   },
+   {
+    "type": "tower",
+    "where": "N",
+    "w": 3,
+    "h": 24,
+    "top": "spire"
+   },
+   {
+    "type": "belt_courses",
+    "every": 1
+   },
+   {
+    "type": "chimneys",
+    "count": 1
+   }
+  ],
+  "notes": "Red-brick Romanesque with a square brick tower set in the angle of the L: open belfry of paired round arches on each face, then a tall WEDGE-shaped (steep hipped, ridge-topped) roof in verdigris copper (#a6b9a0 measured) with iron cresting on the ridge. A second, slimmer turret has a conical pale-slate spire with a red band. Main block has a big dark slate hipped roof and a rounded (apsidal) end ringed by a continuous arcade of round-arched windows on the top floor and segmental ones below. Tower positions (W / N) are approximate \u2014 read from one photo; check against the aerial.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 2009.jpg",
+   "data/raw/facilities/2009.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "2088": {
+  "archetype": "brutalist",
+  "wall": {
+   "material": "concrete",
+   "color": "#8f8c84",
+   "coursing": "panel"
+  },
+  "roof": {
+   "material": "concrete",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 4.5,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 1.5,
+   "h": 2.6,
+   "spacing": 1.6,
+   "frame": "#2a2a2a",
+   "glass": "dark"
+  },
+  "entrance": {
+   "type": "storefront",
+   "side": "W",
+   "color": "#2a2a2a"
+  },
+  "features": [
+   {
+    "type": "sign",
+    "text": "THE CORNELL STORE",
+    "side": "W"
+   }
+  ],
+  "sides": {
+   "N": {
+    "blank": true
+   },
+   "S": {
+    "blank": true
+   },
+   "E": {
+    "blank": true
+   }
+  },
+  "notes": "The store is UNDERGROUND: the mapped footprint (11 x 11 m, 2 m high) is only a marker. What you see from Ho Plaza is a wide, low exposed-concrete front cut into the grass bank between Sage Chapel and Barnes Hall \u2014 a row of glass doors under a deep concrete fascia hung with banners, flanked by splayed concrete retaining walls; the roof is LAWN that continues the hillside. Needs hand-modelling as terrain cut + facade. Concrete colour estimated (photo is backlit, measured #232323 unusable).",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 2088.jpg",
+   "data/raw/facilities/2088.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "2704": {
+  "archetype": "contemporary_glass",
+  "wall": {
+   "material": "llenroc",
+   "color": "#8c8d7b",
+   "accent": "#c9cdcc",
+   "coursing": "coursed"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#d6d8d6"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "floors": 4,
+  "floorHeight": 4.0,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 1.4,
+   "h": 3.2,
+   "spacing": 1.5,
+   "frame": "#aeb4b2",
+   "glass": "reflective_green"
+  },
+  "entrance": {
+   "type": "modern_canopy",
+   "side": "E",
+   "color": "#9aa3a0",
+   "steps": 4
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": "E",
+    "width": 14
+   },
+   {
+    "type": "sign",
+    "text": "Cornell Health",
+    "side": "E"
+   }
+  ],
+  "sides": {
+   "W": {
+    "wall": {
+     "material": "llenroc",
+     "color": "#8c8d7b",
+     "coursing": "coursed"
+    },
+    "windows": {
+     "type": "rect_casement",
+     "w": 1.2,
+     "h": 1.6,
+     "spacing": 3.2
+    }
+   },
+   "S": {
+    "wall": {
+     "material": "metal_panel",
+     "color": "#c9cdcc",
+     "coursing": "panel"
+    },
+    "windows": {
+     "type": "punched_modern",
+     "w": 1.0,
+     "h": 2.6,
+     "spacing": 5
+    }
+   }
+  },
+  "notes": "Ho Plaza (east) front: slabs of coursed grey-green Ithaca stone (#7c8071-#9c9f89 measured) framing a 3-storey green-tinted glass curtain wall, with two stacked white horizontal canopies/balconies projecting over the entrance, and to the south a taller block of pale grey metal/stone panels with a few slim vertical windows. The original 1955 stone-faced block and 1979 wing sit behind (west), plainer, with punched windows.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 2704.jpg",
+   "data/raw/facilities/2704.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "2024": {
+  "archetype": "art_deco",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#bca588",
+   "accent": "#a1947d",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#d7cdb8"
+  },
+  "plinth": {
+   "height": 2.2,
+   "color": "#a1947d"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 4,
+  "floorHeight": 4.0,
+  "windows": {
+   "type": "industrial_grid",
+   "w": 1.9,
+   "h": 2.3,
+   "spacing": 4.2,
+   "sill": 1.0,
+   "frame": "#e8e6df",
+   "glass": "clear",
+   "surround": "lintel_sill"
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "W",
+   "color": "#3c2f28",
+   "steps": 10
+  },
+  "features": [
+   {
+    "type": "stair_tower",
+    "where": "W"
+   },
+   {
+    "type": "belt_courses",
+    "every": 4
+   },
+   {
+    "type": "sign",
+    "text": "OLIN HALL",
+    "side": "W"
+   }
+  ],
+  "notes": "Stripped-deco L-plan lab block in pinkish TAN brick (#bca588) on a tall base of coursed Ithaca stone (#a1947d) that also climbs the stair-tower as a full-height stone panel. The entrance bay steps up above the roofline as a brick tower with two vertical carved limestone ornaments near the top; the door sits in a limestone surround with square carved relief panels either side, up a broad flight of steps with black rails. White steel multi-pane sash windows. Entrances are on the two roads (Central Ave/Ho Plaza side = W, Campus Rd = S); which one the photo shows is not certain.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 2024.jpg",
+   "data/raw/facilities/2024.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "2026": {
+  "archetype": "art_deco",
+  "wall": {
+   "material": "limestone",
+   "color": "#cbbfa6",
+   "coursing": "coursed"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#d8cfb8"
+  },
+  "plinth": {
+   "height": 0.8,
+   "color": "#b8ad96"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "crenellated"
+  },
+  "floors": 5,
+  "floorHeight": 3.5,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.1,
+   "h": 1.9,
+   "spacing": 3.2,
+   "group": 2,
+   "sill": 0.9,
+   "frame": "#4a4a48",
+   "glass": "clear",
+   "surround": "flat_band"
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "E",
+   "color": "#4a3a2c",
+   "steps": 4
+  },
+  "features": [
+   {
+    "type": "pilasters",
+    "spacing": 6.4
+   }
+  ],
+  "notes": "All-limestone stripped-Gothic/deco block: five masses of different heights (2 to 5 storeys) around a court, tallest on East Ave. Flat roofs with a NOTCHED (battlement-like) parapet and shallow full-height pier strips between window bays. Two flagpoles on the top. Limestone colour set from the material: the only photo is a dark winter-dusk shot (#403633 measured, unusable).",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 2026.jpg",
+   "data/raw/facilities/2026.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "3002": {
+  "archetype": "victorian_gothic",
+  "wall": {
+   "material": "brick_red",
+   "color": "#a9482f",
+   "accent": "#d8c27a",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "sandstone",
+   "color": "#cdbf9f"
+  },
+  "plinth": {
+   "height": 1.0,
+   "color": "#8d6a55"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#a4a9b0",
+   "edge": "bracketed_cornice"
+  },
+  "floors": 3,
+  "floorHeight": 4.3,
+  "windows": {
+   "type": "segmental_arch",
+   "w": 1.0,
+   "h": 2.3,
+   "spacing": 3.4,
+   "sill": 0.9,
+   "frame": "#2b2b2d",
+   "glass": "clear",
+   "surround": "brick_arch"
+  },
+  "topWindows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.5,
+   "surround": "lintel_sill"
+  },
+  "entrance": {
+   "type": "porch",
+   "side": "W",
+   "color": "#3a2a24",
+   "steps": 5
+  },
+  "features": [
+   {
+    "type": "dormers",
+    "kind": "gothic",
+    "count": 24
+   },
+   {
+    "type": "tower",
+    "where": "W",
+    "w": 7,
+    "h": 30,
+    "top": "spire"
+   },
+   {
+    "type": "belt_courses",
+    "every": 1
+   },
+   {
+    "type": "quoins"
+   },
+   {
+    "type": "chimneys",
+    "count": 4
+   },
+   {
+    "type": "colonnade",
+    "side": "E",
+    "columns": 6
+   }
+  ],
+  "notes": "Bright orange-red brick with cream and black brick bands at every sill/arch line, three storeys under a steep pale-grey slate MANSARD studded with tall pointed (triangular-hooded) dormers. Corner pavilions rise a storey higher. Round/segmental polychrome arches on the middle floor; one pavilion has a recessed loggia of slim stone columns. A slender slate spire marks the main tower. The 1998 Johnson School renovation added a dark purple-brown brick wing with steep triangular gables and metal roofs, and a curved glass-roofed atrium/conservatory on the east (East Ave) side \u2014 hand detail. Tower/entrance side W (toward Ho Plaza/Central Ave lawn) is from memory; the photo shows the east side.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 3002.jpg",
+   "data/raw/facilities/3002.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ }
+}

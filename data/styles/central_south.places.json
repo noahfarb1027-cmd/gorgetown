@@ -1,0 +1,108 @@
+{
+ "2020": {
+  "name": "Willard Straight Hall",
+  "short": "The Straight",
+  "zone": "Central Campus",
+  "built": 1925,
+  "architect": "Delano & Aldrich",
+  "styleLabel": "Collegiate Gothic",
+  "use": "Student union: Memorial Room, Okenshields dining, Cornell Cinema, student organisations",
+  "blurb": "One of the first purpose-built student unions in the United States, given by Dorothy Whitney Straight in memory of her husband Willard Straight, class of 1901. Its 1969 occupation by Black students became a turning point in the university's history.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities facility record 2020"
+  ]
+ },
+ "2005": {
+  "name": "Sage Chapel",
+  "zone": "Central Campus",
+  "built": 1875,
+  "architect": "Charles Babcock",
+  "styleLabel": "High Victorian Gothic",
+  "use": "Non-denominational university chapel; concerts and the Cornell Chorus and Glee Club",
+  "blurb": "Cornell's non-sectarian chapel, begun in the 1870s with a gift from Henry W. Sage and enlarged several times. Ezra Cornell and Andrew Dickson White are both entombed in its memorial antechapel.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities facility record 2005"
+  ]
+ },
+ "2009": {
+  "name": "Barnes Hall",
+  "zone": "Central Campus",
+  "built": 1887,
+  "architect": "William Henry Miller",
+  "styleLabel": "Romanesque Revival",
+  "use": "Auditorium and recital space; Career Services offices",
+  "blurb": "Built for the Cornell University Christian Association with a gift from publisher Alfred S. Barnes, it was the campus's social centre until Willard Straight opened across the path. Its top floor hides a hammer-beamed hall.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities facility record 2009"
+  ]
+ },
+ "2088": {
+  "name": "The Cornell Store",
+  "zone": "Central Campus",
+  "built": 1970,
+  "architect": "Earl R. Flansburgh",
+  "styleLabel": "Modern (earth-sheltered)",
+  "use": "Campus bookstore, Cornell gear, caf\u00e9",
+  "blurb": "Built almost entirely below ground in 1970 so that the lawn between Sage Chapel and Barnes Hall could stay open; only its concrete entrance front shows on Ho Plaza.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities facility record 2088"
+  ]
+ },
+ "2704": {
+  "name": "Cornell Health",
+  "short": "Cornell Health",
+  "zone": "Central Campus",
+  "built": 1955,
+  "architect": "Conway L. Todd (1955); later additions",
+  "styleLabel": "Modern with Ithaca stone",
+  "use": "Student medical, counselling and pharmacy services",
+  "blurb": "The campus health centre, long known as Gannett. The 1950s building was deliberately faced in local stone to sit beside its Gothic neighbours, and a glassy expansion later gave it a new front on Ho Plaza.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities facility record 2704"
+  ]
+ },
+ "2024": {
+  "name": "Olin Hall",
+  "zone": "Engineering Quad",
+  "built": 1942,
+  "architect": "Shreve, Lamb & Harmon",
+  "styleLabel": "Stripped Art Deco",
+  "use": "Smith School of Chemical and Biomolecular Engineering",
+  "blurb": "The first building of the 'new' engineering campus at the south end of Central Avenue, designed by the architects of the Empire State Building. Its deans argued against Gothic, and it set the modern tone for the quad that followed.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities facility record 2024"
+  ]
+ },
+ "2026": {
+  "name": "Day Hall",
+  "zone": "Central Campus",
+  "built": 1947,
+  "architect": "Frederick L. Ackerman",
+  "styleLabel": "Stripped Gothic / Art Deco",
+  "use": "University administration: President, Provost, Registrar, Bursar",
+  "blurb": "Cornell's administration building, named for president Edmund Ezra Day. It is broken into five limestone blocks around a courtyard so nearly every office gets daylight.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities facility record 2026"
+  ]
+ },
+ "3002": {
+  "name": "Sage Hall",
+  "zone": "Central Campus",
+  "built": 1875,
+  "architect": "Charles Babcock",
+  "styleLabel": "High Victorian Gothic",
+  "use": "SC Johnson Graduate School of Management",
+  "blurb": "Opened as Sage College, the residence that let Cornell admit women on equal terms with men, paid for by Henry W. Sage. Its shell was kept and the interior rebuilt around a glass atrium for the business school in the 1990s.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities facility record 3002"
+  ]
+ }
+}

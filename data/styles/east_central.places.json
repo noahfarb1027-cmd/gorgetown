@@ -503,5 +503,292 @@
   "sources": [
    "Cornell Facilities record data/raw/facilities/2610.json"
   ]
+ },
+ "2085": {
+  "name": "Wilson Synchrotron Laboratory",
+  "short": "Wilson Lab",
+  "zone": "Athletics",
+  "built": 1967,
+  "styleLabel": "Brutalist",
+  "use": "Particle accelerator laboratory: Cornell Electron Storage Ring and the CHESS X-ray source",
+  "blurb": "Named for Robert R. Wilson, the physicist who built Cornell's synchrotron before going on to found Fermilab. The accelerator ring runs in a tunnel about half a mile around, beneath the athletic fields next door.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/2085.json"
+  ]
+ },
+ "2085C": {
+  "name": "Wilson West",
+  "short": "Wilson West",
+  "zone": "Athletics",
+  "built": 2023,
+  "styleLabel": "Contemporary industrial",
+  "use": "X-ray beamline hall for the CHESS synchrotron source",
+  "blurb": "The newest wing of Wilson Lab adds experimental stations where researchers use intense X-rays from the storage ring.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/2085C.json"
+  ]
+ },
+ "6095": {
+  "name": "Wilson Lab East Modular Unit",
+  "short": "Wilson East Modular",
+  "zone": "Athletics",
+  "built": 2001,
+  "styleLabel": "Modular",
+  "use": "Offices for Wilson Laboratory staff",
+  "blurb": "Prefabricated office units beside Wilson Laboratory.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/6095.json"
+  ]
+ },
+ "6040": {
+  "name": "Wilson Lab Center Modular Unit",
+  "short": "Wilson Center Modular",
+  "zone": "Athletics",
+  "styleLabel": "Modular",
+  "use": "Offices for Wilson Laboratory staff",
+  "blurb": "Prefabricated office units beside Wilson Laboratory.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/6040.json"
+  ]
+ },
+ "5510B": {
+  "name": "Central Energy Plant",
+  "short": "Heating Plant",
+  "zone": "Central Campus",
+  "built": 1922,
+  "styleLabel": "Industrial",
+  "use": "Combined heat and power plant supplying steam and electricity to campus",
+  "blurb": "The twin brick smokestacks mark the plant that heats nearly every campus building through miles of underground steam lines. It burned coal for most of a century, switched to natural gas turbines around 2010, and Cornell's facilities record dates the present plant building to 2001.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/5510B.json"
+  ]
+ },
+ "2023": {
+  "name": "Humphreys Service Building",
+  "short": "Humphreys",
+  "zone": "Central Campus",
+  "built": 1940,
+  "styleLabel": "Industrial",
+  "use": "Facilities and Campus Services offices and trade shops",
+  "blurb": "Headquarters of the crews who maintain the campus: planners, engineers and the trade shops all work out of this brick building next to the heating plant.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/2023.json"
+  ]
+ },
+ "5111": {
+  "name": "Chilled Water Plant 3",
+  "short": "Chilled Water Plant",
+  "zone": "Central Campus",
+  "built": 1973,
+  "styleLabel": "Utility",
+  "use": "Chillers and cooling towers for the campus cooling loop",
+  "blurb": "Part of the district cooling system; since 2000 most campus cooling has come from deep, cold Cayuga Lake water, with plants like this as backup.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/5111.json"
+  ]
+ },
+ "Tank": {
+  "name": "Thermal Storage Tank",
+  "short": "Tank",
+  "zone": "Central Campus",
+  "use": "Utility storage tank at the energy plant",
+  "enterable": false
+ },
+ "5510E": {
+  "name": "Fuel Oil Tank",
+  "short": "Fuel Tank",
+  "zone": "Central Campus",
+  "use": "Back-up fuel storage for the energy plant",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/5510E.json"
+  ]
+ },
+ "1037": {
+  "name": "Atkinson Hall",
+  "short": "Atkinson",
+  "zone": "Ag Quad",
+  "built": 2025,
+  "styleLabel": "Contemporary",
+  "use": "Cornell Atkinson Center for Sustainability and interdisciplinary research on health, climate and computing",
+  "blurb": "One of the newest buildings on campus, wrapped in copper-coloured metal on Tower Road. It is named for David and Patricia Atkinson, whose gifts created Cornell's sustainability centre.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/1037.json"
+  ]
+ },
+ "1033": {
+  "name": "Beebe Hall",
+  "short": "Beebe",
+  "zone": "Ag Quad",
+  "built": 1910,
+  "styleLabel": "Remodelled early-1900s brick",
+  "use": "Offices for social science research and survey units",
+  "blurb": "Tucked under the hill by Beebe Lake, both named for Jeremiah Beebe, the mill owner who dammed Fall Creek here in the 1830s.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/1033.json"
+  ]
+ },
+ "1070": {
+  "name": "Bruckner Laboratory",
+  "short": "Bruckner",
+  "zone": "Ag Quad",
+  "built": 1960,
+  "architect": "Carl & Robert Tallman; Carl Larson",
+  "styleLabel": "Mid-century modern",
+  "use": "Plant science research labs",
+  "blurb": "A modest 1960 lab behind Rice Hall, originally built for poultry research and named for poultry scientist Jacob Bruckner.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/1070.json"
+  ]
+ },
+ "1023H": {
+  "name": "Tower Road Greenhouses (Purple range)",
+  "short": "Purple Greenhouses",
+  "zone": "Ag Quad",
+  "built": 2001,
+  "styleLabel": "Glasshouse",
+  "use": "Research greenhouses for plant science",
+  "blurb": "Research greenhouses along Tower Road whose grow-lights glow through winter evenings.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/1023H.json"
+  ]
+ },
+ "1023K": {
+  "name": "Tower Road Greenhouses (Purple range, K)",
+  "short": "Purple Greenhouse K",
+  "zone": "Ag Quad",
+  "styleLabel": "Glasshouse",
+  "use": "Research greenhouse",
+  "blurb": "Part of the Tower Road research greenhouse range behind Plant Science.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/1023K.json"
+  ]
+ },
+ "6127": {
+  "name": "Academic Surge Facility A",
+  "short": "Surge A",
+  "zone": "Ag Quad",
+  "built": 2011,
+  "styleLabel": "Modular",
+  "use": "Temporary offices and classrooms used during building renovations",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/6127.json"
+  ]
+ },
+ "6129": {
+  "name": "Academic Surge Facility B",
+  "short": "Surge B",
+  "zone": "Ag Quad",
+  "built": 2011,
+  "styleLabel": "Modular",
+  "use": "Temporary offices and classrooms used during building renovations",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/6129.json"
+  ]
+ },
+ "2444": {
+  "name": "Nevin Welcome Center",
+  "short": "Nevin Center",
+  "zone": "Botanic Gardens",
+  "built": 2010,
+  "styleLabel": "Contemporary",
+  "use": "Visitor centre for Cornell Botanic Gardens: exhibits, shop, classrooms",
+  "blurb": "The front door to Cornell Botanic Gardens, built into the slope with a planted roof so it nearly disappears from above.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/2444.json"
+  ]
+ },
+ "2036": {
+  "name": "High Voltage Laboratory",
+  "short": "High Voltage Lab",
+  "zone": "East Hill",
+  "built": 1953,
+  "styleLabel": "Industrial",
+  "use": "Former electrical engineering high-voltage test hall; storage",
+  "blurb": "Built for experiments with million-volt artificial lightning, which needed a hall tall enough for the sparks.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/2036.json"
+  ]
+ },
+ "2031": {
+  "name": "High Voltage Lab Butler Building",
+  "short": "HV Lab Shed",
+  "zone": "East Hill",
+  "use": "Storage",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/2031.json"
+  ]
+ },
+ "3010B": {
+  "name": "120 Maple Avenue",
+  "short": "120 Maple",
+  "zone": "East Hill",
+  "built": 1940,
+  "styleLabel": "Industrial",
+  "use": "University administrative offices",
+  "blurb": "A converted brick warehouse on the old East Ithaca rail spur, now offices.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/3010B.json"
+  ]
+ },
+ "3010A": {
+  "name": "116 Maple Avenue",
+  "short": "116 Maple",
+  "zone": "East Hill",
+  "styleLabel": "Utilitarian",
+  "use": "University offices",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/3010A.json"
+  ]
+ },
+ "2580B": {
+  "name": "110 Maple Avenue",
+  "short": "110 Maple",
+  "zone": "East Hill",
+  "styleLabel": "Vernacular",
+  "use": "University offices",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/2580B.json"
+  ]
+ },
+ "3016": {
+  "name": "Facilities Shops Annex",
+  "short": "FM Shops Annex",
+  "zone": "East Hill",
+  "use": "Maintenance trade shops",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/3016.json"
+  ]
+ },
+ "2080C": {
+  "name": "Maple Avenue Pipe Welding Shop",
+  "short": "Pipe Shop",
+  "zone": "East Hill",
+  "use": "Maintenance pipe and welding shop",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/2080C.json"
+  ]
  }
 }

@@ -2113,5 +2113,983 @@
    "Cornell Facilities record data/raw/facilities/2610.json",
    "footprint client/public/campus/buildings.json"
   ]
+ },
+ "2085": {
+  "archetype": "brutalist",
+  "wall": {
+   "material": "brick_brown",
+   "color": "#8a7069",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "concrete",
+   "color": "#8f9698"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 4,
+  "floorHeight": 4.5,
+  "windows": {
+   "type": "slit",
+   "w": 2.4,
+   "h": 12,
+   "spacing": 14,
+   "sill": 2.0,
+   "frame": "#7d8688",
+   "glass": "dark",
+   "surround": "none"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "N"
+  },
+  "sides": {
+   "S": {
+    "blank": true
+   },
+   "E": {
+    "blank": true
+   }
+  },
+  "notes": "Windowless purplish-brown brick blocks at the foot of the slope east of the track and Friedman Wrestling Center. From the north-west it reads as a row of five tall plain brick boxes stepping slightly, each separated by a full-height grey louvred/glazed slot, plus one free-standing brick tower block to the east and a low brick wing with notched parapet beyond. Thin dark coping, no ornament. The half-mile accelerator ring itself is in a tunnel under the playing fields, invisible from above; steam often rises from the roof.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2085.jpg)",
+   "Cornell Facilities record data/raw/facilities/2085.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "2085C": {
+  "archetype": "industrial",
+  "wall": {
+   "material": "metal_panel",
+   "color": "#6b7078",
+   "accent": "#3d4046",
+   "coursing": "panel"
+  },
+  "plinth": {
+   "height": 1.2,
+   "color": "#d2c6ad"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 2,
+  "floorHeight": 5.5,
+  "windows": {
+   "type": "punched_modern",
+   "w": 2.4,
+   "h": 2.4,
+   "spacing": 7.0,
+   "sill": 1.2,
+   "frame": "#3d4046",
+   "glass": "reflective_green",
+   "surround": "none"
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "N",
+   "color": "#7a7f86"
+  },
+  "notes": "2023 experimental hall added on the west side of Wilson Lab. Mid-grey corrugated (vertical ribbed) metal walls over a cream concrete base, with tall charcoal-grey brick blocks at the corners, a band of large grey louvre panels along the top, a few green-tinted windows and grey service doors.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2085C.jpg)",
+   "Cornell Facilities record data/raw/facilities/2085C.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "6095": {
+  "archetype": "utility",
+  "wall": {
+   "material": "metal_panel",
+   "color": "#d9c9a0",
+   "accent": "#4a3a30",
+   "coursing": "panel"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 3.6,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.3,
+   "spacing": 3.0,
+   "sill": 1.0,
+   "frame": "#4a3a30",
+   "glass": "dark",
+   "surround": "none"
+  },
+  "entrance": {
+   "type": "porch",
+   "side": "W",
+   "steps": 4
+  },
+  "notes": "Single-storey modular office units: cream-yellow panel walls with a dark brown band at the roof edge and at the skirt, small dark-framed windows, timber access ramps and stairs with a lean-to canopy. (6040 shares the spec with 6095; only 6095 was photographed.)",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/6095.jpg)",
+   "Cornell Facilities record data/raw/facilities/6095.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "6040": {
+  "archetype": "utility",
+  "wall": {
+   "material": "metal_panel",
+   "color": "#d9c9a0",
+   "accent": "#4a3a30",
+   "coursing": "panel"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 3.6,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.3,
+   "spacing": 3.0,
+   "sill": 1.0,
+   "frame": "#4a3a30",
+   "glass": "dark",
+   "surround": "none"
+  },
+  "entrance": {
+   "type": "porch",
+   "side": "W",
+   "steps": 4
+  },
+  "notes": "Single-storey modular office units: cream-yellow panel walls with a dark brown band at the roof edge and at the skirt, small dark-framed windows, timber access ramps and stairs with a lean-to canopy. (6040 shares the spec with 6095; only 6095 was photographed.)",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/6095.jpg)",
+   "Cornell Facilities record data/raw/facilities/6095.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "5510B": {
+  "archetype": "industrial",
+  "wall": {
+   "material": "brick_red",
+   "color": "#b77b63",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "concrete",
+   "color": "#b9a492"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 4,
+  "floorHeight": 5.5,
+  "windows": {
+   "type": "round_arch",
+   "w": 2.4,
+   "h": 5.0,
+   "spacing": 7.0,
+   "sill": 2.0,
+   "frame": "#2b2b2b",
+   "glass": "dark",
+   "surround": "brick_arch"
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "N"
+  },
+  "features": [
+   {
+    "type": "chimneys",
+    "count": 2
+   },
+   {
+    "type": "tower",
+    "where": [
+     748,
+     470
+    ],
+    "w": 4.5,
+    "h": 68,
+    "top": "flat"
+   },
+   {
+    "type": "tower",
+    "where": [
+     768,
+     478
+    ],
+    "w": 4.5,
+    "h": 62,
+    "top": "flat"
+   }
+  ],
+  "notes": "Cornell's power plant on Dryden Road (Route 366), visible from all over east campus because of TWO tall round red-brick SMOKESTACKS (roughly 65-70 m and 60 m), each with a steel platform ring a third of the way up, plus two thinner silver steel flues between them. Orange-red brick boiler house with tall round-arched windows, brick silos/tanks, exposed pipework and platforms; lower red-brick office wing with rows of square windows to the east; grey metal-clad sheds and a coal conveyor gallery to the west. Stack heights are estimates from the photo (LiDAR roof height is 24 m).",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/5510B.jpg)",
+   "Cornell Facilities record data/raw/facilities/5510B.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "2023": {
+  "archetype": "industrial",
+  "wall": {
+   "material": "brick_red",
+   "color": "#8f4f45",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "concrete",
+   "color": "#b9b2a6"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 2,
+  "floorHeight": 4.2,
+  "windows": {
+   "type": "industrial_grid",
+   "w": 4.2,
+   "h": 2.2,
+   "spacing": 6.5,
+   "sill": 1.0,
+   "frame": "#55605c",
+   "glass": "reflective_green",
+   "surround": "lintel_sill"
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "N",
+   "color": "#f0f0ee",
+   "steps": 6
+  },
+  "features": [
+   {
+    "type": "sign",
+    "text": "SERVICE BUILDING",
+    "side": "N"
+   }
+  ],
+  "notes": "Plain two-storey red-brick 1940 shop/office block beside the heating plant: wide steel-sash windows partly infilled with GLASS BLOCK around small clear panes, white door up a concrete stair and loading dock with pipe railings, metal letters on the wall. The plant's brick stacks rise right behind it.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2023.jpg)",
+   "Cornell Facilities record data/raw/facilities/2023.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "5111": {
+  "archetype": "utility",
+  "wall": {
+   "material": "brick_red",
+   "color": "#7a4a40",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 8,
+  "windows": {
+   "type": "none",
+   "w": 1,
+   "h": 1,
+   "spacing": 4
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "N",
+   "color": "#5a5a58"
+  },
+  "notes": "Windowless dark red-brick box with roll-up service doors; on the roof a long bank of grey louvred cooling towers topped by four big round fan cowls with railings - that rooftop machinery is the recognisable part.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/5111.jpg)",
+   "Cornell Facilities record data/raw/facilities/5111.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "Tank": {
+  "archetype": "utility",
+  "wall": {
+   "material": "metal_panel",
+   "color": "#c9ccc9",
+   "coursing": "panel"
+  },
+  "roof": {
+   "material": "metal_standing_seam",
+   "color": "#c9ccc9",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "none",
+   "w": 1,
+   "h": 1,
+   "spacing": 4
+  },
+  "notes": "Cylindrical steel storage tank at the energy plant (thermal storage / fuel oil). No photo: plain pale painted steel drum with a shallow cone or flat top, ladder and rail. Colour is an assumption.",
+  "confidence": "inferred",
+  "sources": [
+   "footprint client/public/campus/buildings.json",
+   "Cornell Facilities record data/raw/facilities/5510E.json"
+  ]
+ },
+ "5510E": {
+  "archetype": "utility",
+  "wall": {
+   "material": "metal_panel",
+   "color": "#c9ccc9",
+   "coursing": "panel"
+  },
+  "roof": {
+   "material": "metal_standing_seam",
+   "color": "#c9ccc9",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "none",
+   "w": 1,
+   "h": 1,
+   "spacing": 4
+  },
+  "notes": "Cylindrical steel storage tank at the energy plant (thermal storage / fuel oil). No photo: plain pale painted steel drum with a shallow cone or flat top, ladder and rail. Colour is an assumption.",
+  "confidence": "inferred",
+  "sources": [
+   "footprint client/public/campus/buildings.json",
+   "Cornell Facilities record data/raw/facilities/5510E.json"
+  ]
+ },
+ "1037": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "metal_panel",
+   "color": "#9a5f44",
+   "accent": "#d8d4cc",
+   "coursing": "panel"
+  },
+  "plinth": {
+   "height": 3.6,
+   "color": "#a89a8c"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#e6e4de"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "eave"
+  },
+  "floors": 4,
+  "floorHeight": 4.4,
+  "windows": {
+   "type": "punched_modern",
+   "w": 0.9,
+   "h": 3.2,
+   "spacing": 3.0,
+   "sill": 0.5,
+   "frame": "#2b2f33",
+   "glass": "dark",
+   "surround": "none"
+  },
+  "groundWindows": {
+   "type": "punched_modern",
+   "w": 1.1,
+   "h": 2.6,
+   "spacing": 2.6,
+   "sill": 0.5
+  },
+  "topWindows": {
+   "type": "curtain_wall",
+   "w": 1.5,
+   "h": 3.0,
+   "spacing": 1.6,
+   "sill": 0.3,
+   "glass": "reflective_blue"
+  },
+  "entrance": {
+   "type": "modern_canopy",
+   "side": "S",
+   "color": "#9a5f44"
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": "S",
+    "width": 14
+   },
+   {
+    "type": "cantilever",
+    "side": "S",
+    "depth": 2
+   }
+  ],
+  "notes": "New (2025) building on Tower Road east of Rice Hall, clad in bright COPPER-coloured vertical standing-seam metal, still shiny orange-brown. Ground floor is mottled grey-brown brick with tall narrow windows; the copper upper floors have irregular tall slot windows and two long horizontal window bands with white panels; a glassy set-back top floor sits under a thin, wide-overhanging white flat roof; a copper-edged flat canopy on round columns marks the SE entrance. LiDAR predates construction (height 2 m in data; real height about 19 m, four storeys).",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/1037.jpg)",
+   "Cornell Facilities record data/raw/facilities/1037.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "1033": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#b3a084",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "concrete",
+   "color": "#cfc9b8"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 2,
+  "floorHeight": 4.0,
+  "windows": {
+   "type": "rect_casement",
+   "w": 3.0,
+   "h": 1.7,
+   "spacing": 4.8,
+   "sill": 0.9,
+   "frame": "#2a2a2a",
+   "glass": "dark",
+   "surround": "lintel_sill"
+  },
+  "topWindows": {
+   "type": "segmental_arch",
+   "w": 3.0,
+   "h": 2.1,
+   "surround": "brick_arch"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "S"
+  },
+  "notes": "Small two-storey buff-brick building below the Ag Quad slope near Beebe Lake, heavily remodelled: wide dark-glass windows, the upper ones under shallow arched pale panels, brick piers between bays, a taller centre-left bay with a big arched window breaking the flat parapet, recessed entry at the right. Bradfield tower looms on the hill behind.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/1033.jpg)",
+   "Cornell Facilities record data/raw/facilities/1033.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "1070": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#a8957c",
+   "accent": "#7a6652",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#c9ccc9"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 2,
+  "floorHeight": 3.8,
+  "windows": {
+   "type": "rect_casement",
+   "w": 1.0,
+   "h": 1.9,
+   "spacing": 3.6,
+   "sill": 0.9,
+   "frame": "#e4dfc8",
+   "glass": "clear",
+   "surround": "lintel_sill"
+  },
+  "entrance": {
+   "type": "modern_canopy",
+   "side": "S",
+   "color": "#3a3a3a",
+   "steps": 2
+  },
+  "sides": {
+   "S": {
+    "blank": true
+   }
+  },
+  "features": [
+   {
+    "type": "sign",
+    "text": "BRUCKNER HALL",
+    "side": "S"
+   }
+  ],
+  "notes": "1960 two-storey flat-roofed lab in tan brick with umber bricks scattered through it. Two end blocks present completely BLANK brick walls to the south (only low vent louvres and the name in metal letters); the recessed centre has the entrance under a small flat canopy. Side walls have five bays of narrow cream-framed windows. Thin galvanised coping.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/1070.jpg)",
+   "Cornell Facilities record data/raw/facilities/1070.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "1023H": {
+  "archetype": "greenhouse",
+  "wall": {
+   "material": "glass_curtain",
+   "color": "#c9d4d0"
+  },
+  "plinth": {
+   "height": 0.9,
+   "color": "#a8957c"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#dfe3e3"
+  },
+  "roof": {
+   "material": "glass",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 3.0,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 0.8,
+   "h": 2.4,
+   "spacing": 0.8,
+   "sill": 0.9,
+   "frame": "#dfe3e3",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "S",
+   "color": "#dfe3e3"
+  },
+  "notes": "Tower Road greenhouse range between Plant Science and Bradfield: aluminium-framed glasshouses with pitched gable roofs on a low buff-brick knee wall, a small gabled glass vestibule on the south side; at dusk the grow-lights make the whole range glow orange-yellow - a well-known sight from Tower Road. 1023K is the attached headhouse/conservatory section (shares this spec).",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/1023H.jpg)",
+   "Cornell Facilities record data/raw/facilities/1023H.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "1023K": {
+  "archetype": "greenhouse",
+  "wall": {
+   "material": "glass_curtain",
+   "color": "#c9d4d0"
+  },
+  "plinth": {
+   "height": 0.9,
+   "color": "#a8957c"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#dfe3e3"
+  },
+  "roof": {
+   "material": "glass",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 3.0,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 0.8,
+   "h": 2.4,
+   "spacing": 0.8,
+   "sill": 0.9,
+   "frame": "#dfe3e3",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "S",
+   "color": "#dfe3e3"
+  },
+  "notes": "Tower Road greenhouse range between Plant Science and Bradfield: aluminium-framed glasshouses with pitched gable roofs on a low buff-brick knee wall, a small gabled glass vestibule on the south side; at dusk the grow-lights make the whole range glow orange-yellow - a well-known sight from Tower Road. 1023K is the attached headhouse/conservatory section (shares this spec).",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/1023H.jpg)",
+   "Cornell Facilities record data/raw/facilities/1023H.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "6127": {
+  "archetype": "utility",
+  "wall": {
+   "material": "metal_panel",
+   "color": "#b9b6ad",
+   "coursing": "panel"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 4.0,
+  "windows": {
+   "type": "rect_casement",
+   "w": 1.2,
+   "h": 1.4,
+   "spacing": 3.6,
+   "sill": 1.0,
+   "frame": "#4a4a48",
+   "glass": "dark",
+   "surround": "none"
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "N"
+  },
+  "notes": "No photo available (Cornell has none). Two identical single-storey 40 x 19 m temporary 'surge' buildings (2011) side by side on the lawn between Kennedy Hall and Plant Science. Kept deliberately plain; colour and windows are assumptions.",
+  "confidence": "inferred",
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/6127.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "6129": {
+  "archetype": "utility",
+  "wall": {
+   "material": "metal_panel",
+   "color": "#b9b6ad",
+   "coursing": "panel"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 4.0,
+  "windows": {
+   "type": "rect_casement",
+   "w": 1.2,
+   "h": 1.4,
+   "spacing": 3.6,
+   "sill": 1.0,
+   "frame": "#4a4a48",
+   "glass": "dark",
+   "surround": "none"
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "N"
+  },
+  "notes": "No photo available (Cornell has none). Two identical single-storey 40 x 19 m temporary 'surge' buildings (2011) side by side on the lawn between Kennedy Hall and Plant Science. Kept deliberately plain; colour and windows are assumptions.",
+  "confidence": "inferred",
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/6127.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "2444": {
+  "archetype": "contemporary_glass",
+  "wall": {
+   "material": "glass_curtain",
+   "color": "#8a9a94",
+   "accent": "#9a7a55"
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#9a7a55"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "eave"
+  },
+  "floors": 2,
+  "floorHeight": 3.6,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 1.4,
+   "h": 3.0,
+   "spacing": 1.5,
+   "sill": 0.2,
+   "frame": "#3a3a38",
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "S"
+  },
+  "notes": "No Cornell photo available; from memory only, keep plain. Low curved two-storey visitor centre set into the hillside of the botanic gardens: mostly glass facing the garden bowl with wood louvres/sunshades and a planted green roof.",
+  "confidence": "memory",
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/2444.json"
+  ]
+ },
+ "2036": {
+  "archetype": "industrial",
+  "wall": {
+   "material": "metal_panel",
+   "color": "#5a2f2a",
+   "accent": "#e9e9e6",
+   "coursing": "panel"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#b9bdbd"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 18,
+  "windows": {
+   "type": "none",
+   "w": 1,
+   "h": 1,
+   "spacing": 4
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "N",
+   "color": "#3a3028"
+  },
+  "notes": "Huge windowless box (about 20 m high) on Mitchell Street: dark maroon-brown ribbed metal siding with a pale corrugated band at the top, standing on a white-painted masonry base that includes one enormous white equipment door on the north face. A white two-storey flat-roofed office wing with small sash windows is attached at the NE.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2036.jpg)",
+   "Cornell Facilities record data/raw/facilities/2036.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "2031": {
+  "archetype": "utility",
+  "wall": {
+   "material": "metal_panel",
+   "color": "#9c9484",
+   "coursing": "panel"
+  },
+  "roof": {
+   "material": "metal_standing_seam",
+   "color": "#8d9196",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 4.5,
+  "windows": {
+   "type": "none",
+   "w": 1,
+   "h": 1,
+   "spacing": 4
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "N"
+  },
+  "notes": "Pre-engineered ('Butler') metal shed beside the High Voltage Lab; seen only at the edge of the lab's photo as a low grey-tan gabled metal building.",
+  "confidence": "inferred",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2036.jpg)",
+   "Cornell Facilities record data/raw/facilities/2031.json"
+  ]
+ },
+ "3010B": {
+  "archetype": "industrial",
+  "wall": {
+   "material": "brick_red",
+   "color": "#a8705a",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#eceae4"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 2,
+  "floorHeight": 4.2,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.3,
+   "h": 1.6,
+   "spacing": 4.5,
+   "sill": 1.0,
+   "frame": "#eceae4",
+   "glass": "clear",
+   "surround": "lintel_sill"
+  },
+  "entrance": {
+   "type": "modern_canopy",
+   "side": "N",
+   "color": "#3a3a3a",
+   "steps": 4
+  },
+  "notes": "Orange-red brick former warehouse on Maple Avenue: a two-storey block with a broad white metal fascia and white entrance canopy, and a long one-storey wing with white-framed window groups; white rooftop equipment screen.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/3010B.jpg)",
+   "Cornell Facilities record data/raw/facilities/3010B.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "3010A": {
+  "archetype": "industrial",
+  "wall": {
+   "material": "metal_panel",
+   "color": "#e6e7e3",
+   "accent": "#a8705a",
+   "coursing": "panel"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 2,
+  "floorHeight": 4.0,
+  "windows": {
+   "type": "punched_modern",
+   "w": 0.9,
+   "h": 1.1,
+   "spacing": 2.6,
+   "sill": 1.2,
+   "frame": "#6a6a66",
+   "glass": "dark",
+   "surround": "none"
+  },
+  "entrance": {
+   "type": "modern_canopy",
+   "side": "W",
+   "color": "#7a2a2a",
+   "steps": 6
+  },
+  "notes": "White metal-panel two-storey office block joined to the red-brick 120 Maple building: a row of small square windows under the roofline, a tan sign box reading '116 MAPLE AVENUE' with a small dark-red awning, concrete entrance stairs and ramp.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/3010A.jpg)",
+   "Cornell Facilities record data/raw/facilities/3010A.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "2580B": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#e9e9e4"
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#f4f4f0"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#5c5d63",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 3.0,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.3,
+   "spacing": 3.5,
+   "sill": 0.9,
+   "frame": "#3a3a3a",
+   "glass": "clear",
+   "surround": "none"
+  },
+  "entrance": {
+   "type": "porch",
+   "side": "N",
+   "color": "#f4f4f0",
+   "steps": 1
+  },
+  "notes": "Long, low one-storey white clapboard building with a grey asphalt-shingle gable roof and several white doors with tiny porch hoods - looks like a row of joined cottages.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2580B.jpg)",
+   "Cornell Facilities record data/raw/facilities/2580B.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "3016": {
+  "archetype": "utility",
+  "wall": {
+   "material": "concrete",
+   "color": "#8f8a70",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "metal_standing_seam",
+   "color": "#6a5550",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 4.5,
+  "windows": {
+   "type": "rect_casement",
+   "w": 1.0,
+   "h": 1.2,
+   "spacing": 5.0,
+   "sill": 1.2,
+   "frame": "#4a4a44",
+   "glass": "dark",
+   "surround": "none"
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "S",
+   "color": "#a8322a"
+  },
+  "notes": "Low olive-tan painted concrete-block shop with a shallow single-pitch (shed) roof, a small metal awning and a bright red door. 2080C (pipe welding shop) had no separate look and shares this spec.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/3016.jpg)",
+   "Cornell Facilities record data/raw/facilities/3016.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "2080C": {
+  "archetype": "utility",
+  "wall": {
+   "material": "concrete",
+   "color": "#8f8a70",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "metal_standing_seam",
+   "color": "#6a5550",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 4.5,
+  "windows": {
+   "type": "rect_casement",
+   "w": 1.0,
+   "h": 1.2,
+   "spacing": 5.0,
+   "sill": 1.2,
+   "frame": "#4a4a44",
+   "glass": "dark",
+   "surround": "none"
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "S",
+   "color": "#a8322a"
+  },
+  "notes": "Low olive-tan painted concrete-block shop with a shallow single-pitch (shed) roof, a small metal awning and a bright red door. 2080C (pipe welding shop) had no separate look and shares this spec.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/3016.jpg)",
+   "Cornell Facilities record data/raw/facilities/3016.json",
+   "footprint client/public/campus/buildings.json"
+  ]
  }
 }
