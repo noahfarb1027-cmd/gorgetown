@@ -612,7 +612,7 @@ const swimTest: Activity = {
       camera.fov = portrait ? 62 : 46;
       if (phase === "ready" || phase === "jump") { tmpP.set(-8.6, 2.6, PZ0 + 4.4); tmpL.set(LANE_X + 1.6, 0.3, PZ0 - 0.6); }
       else if (phase === "tread") { tmpP.set(-8.4, 3.0, z + 7.2); tmpL.set(x + 1.0, -0.2, z + 0.4); }
-      else if (phase === "done" || phase === "fail") { tmpP.set(-8.2, 3.4, PZ0 + 10); tmpL.set(2.2, 0.4, PZ0 + 1.5); }
+      else if (phase === "done" || phase === "fail") { if (portrait) { tmpP.set(-5.2, 1.6, PZ0 + 8.5); tmpL.set(LANE_X + 2.2, 0.2, PZ0 + 0.5); } else { tmpP.set(-8.2, 3.4, PZ0 + 10); tmpL.set(2.2, 0.4, PZ0 + 1.5); } }
       else { const d = phase === "turn" ? turnFrom : dir; tmpP.set(-8.8, 3.6, z - d * 4.2); tmpL.set(x + 2.0, -0.4, z + d * 3.4); }
       if (portrait) { tmpP.x -= 1.5; tmpP.y += 1.6; }
       const k = 1 - Math.exp(-dt * (phase === "swim" ? 3.2 : 1.8));
