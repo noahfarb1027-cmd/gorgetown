@@ -3,7 +3,7 @@ import * as THREE from "three";
 import type { InteriorHandle } from "../index";
 import type { Ctx } from "../ctx";
 import { Room } from "../kit/room";
-import { rect, put, door, win, plaque, segL, railing, bookcase, bench, board, pendant, archHead, beams, table, type Opening, type Surf } from "../kit/parts";
+import { rect, put, door, win, plaque, segL, boxL, railing, bookcase, bench, board, pendant, archHead, beams, table, type Opening, type Surf } from "../kit/parts";
 
 const CR = ["CENTRAL CAMPUS", "MCGRAW TOWER"];
 const STEPS = 161, RISE = 0.19, RUN = 0.25, PER = 12, FH = PER * RISE, TOPY = STEPS * RISE;
@@ -94,7 +94,7 @@ export function playingCabin(c: Ctx): InteriorHandle {
   R.b.at(1.2, 0, 2.3, Math.PI, () => bench(R, 1.6, "#5a3d28"));
   // steep stair up to the bells (north-west corner) and the door back to the stair shaft (south wall)
   b.at(-2.2, 0, 1.6, 0, () => { b.color("#6e4b2e"); for (let i = 0; i < 12; i++) b.box(R.mat("grain"), -0.4, (i + 1) * 0.29 - 0.05, -(i + 1) * 0.2, 0.4, (i + 1) * 0.29, -i * 0.2 + 0.04, "xXyYZ");
-    b.box(f, 0.4, 0, -2.4, 0.46, 0.2, 0, "xXYZ"); b.occ = false; b.color("#3a2a1e"); b.tube(f, [0.45, 1.0, 0], [0.45, 4.4, -2.35], 0.03, 6); b.occ = true; segL(R, -0.4, -0.15, 0.5, -0.15, 0.3, 0, 3); segL(R, 0.5, 0, 0.5, -2.4, 0.2, 0, 3); });
+    b.box(f, 0.4, 0, -2.4, 0.46, 0.2, 0, "xXYZ"); b.occ = false; b.color("#3a2a1e"); b.tube(f, [0.45, 1.0, 0], [0.45, 4.4, -2.35], 0.03, 6); b.occ = true; segL(R, -0.4, -0.15, 0.5, -0.15, 0.3, 0, 3); segL(R, 0.5, 0, 0.5, -2.4, 0.2, 0, 3); boxL(R, -0.05, -1.25, 1.1, 2.5, 0, 3); });
   b.color("#15110d"); b.box(f, -2.7, H - 0.02, -1.0, -1.7, H - 0.01, 0.4, "y");
   put(R, S, "w", 2.0, () => plaque(R, "To the bells ↑", 0, 2.0, 0.17, { px: 34, ink: "#e9dfc6", bg: "#3a2a1e" }, null));
   R.exit([-1.9, 0, 1.9], "Climb to the bells", "belfry", 1.0);

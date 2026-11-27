@@ -6,7 +6,7 @@ import type { MatDef, RGB, V3 } from "./builder";
 export type Col = number | string;
 export interface Surf { mat: string; color: Col }
 /** Opening in a wall: `u` = centre along the wall, `w` wide, from `y0` (default floor) to `y1`. */
-export interface Opening { u: number; w: number; y0?: number; y1: number; /** reveal depth override */ r?: number }
+export interface Opening { u: number; w: number; y0?: number; y1: number; /** reveal depth override */ r?: number; /** walk-through: always cut from the wall's collider */ walk?: boolean }
 
 export const SKY_DAY: RGB = [1.55, 1.75, 2.05], SKY_NIGHT: RGB = [0.035, 0.05, 0.1];
 export const WARM: RGB = [2.6, 2.0, 1.25];
@@ -71,8 +71,10 @@ export function wallRun(R: Room, s: Surf, len: number, yb: number, yt: number, o
   if (o.collide ?? yb < 0.5) {
     const t = o.thick ?? 0.3; let c = 0;
     for (const p of ops.slice().sort((p, q2) => p.u - q2.u)) {
-      if ((p.y0 ?? 0) > 0.45) continue;
+      if ((p.y0 ?? 0) > 0.01 && !p.walk) continue; // windows (any sill) keep the wall solid; doorways cut it
       if (p.u - p.w / 2 > c) segL(R, c, -t / 2, p.u - p.w / 2, -t / 2, t);
+      segL(R, p.u - p.w / 2, -t / 2, p.u + p.w / 2, -t / 2, t, p.y1 + 0.05, 1e9); // wall above the doorway (galleries)
+      if ((p.y0 ?? 0) > 0.6) segL(R, p.u - p.w / 2, -t / 2, p.u + p.w / 2, -t / 2, t, -1e9 + 1, (p.y0 ?? 0) - 0.5); // below a raised doorway
       c = p.u + p.w / 2;
     }
     if (len > c) segL(R, c, -t / 2, len, -t / 2, t);
@@ -126,7 +128,8 @@ export function door(R: Room, w: number, h: number, o: { color?: Col; frame?: Co
       else b.box(f, x0 + 0.14, h * 0.45 + 0.12, z, x1 - 0.14, h - 0.16, z + 0.012, "Z");
       b.color("#c9a35a"); b.cbox(f, i === 0 && n === 2 ? x1 - 0.08 : x0 + (n === 2 ? 0.08 : lw - 0.09), 1.02, z + 0.04, 0.03, 0.16, 0.05);
     }
-    segL(R, -w / 2, z - 0.1, w / 2, z - 0.1, 0.2, 0, h);
+    if (o.exit) segL(R, -w / 2 - 0.1, -0.1, w / 2 + 0.1, -0.1, 0.2, 0, h); // keep walkers out of the exterior door reveal
+    else segL(R, -w / 2, z - 0.1, w / 2, z - 0.1, 0.2, 0, h);
   }
   if (o.exit) {
     const lb = R.label("EXIT", { font: "sans", bold: true, px: 40, ink: "#ffffff", bg: "#1f7a46", pad: 14 });
@@ -192,6 +195,7 @@ export function chair(R: Room, color: Col = "#6a4a30", seat?: Col) {
   b.color(seat ?? color); b.box(f, -0.22, 0.42, -0.22, 0.22, 0.47, 0.22);
   b.color(color); b.box(f, -0.22, 0.47, -0.22, 0.22, 0.92, -0.18, "xXYzZ");
   b.color(color, 0.8); for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.cbox(f, sx * 0.19, 0.21, sz * 0.19, 0.04, 0.42, 0.04, "xXzZ");
+  boxL(R, 0, 0, 0.46, 0.46, 0, 0.92);
 }
 export function bench(R: Room, w: number, color: Col = "#6a4a30", back = true) {
   const b = R.b, f = R.flat;
@@ -264,6 +268,7 @@ export function stair(R: Room, w: number, rise: number, run: number, o: { color?
   const a = b.world(0, 0, sd * 0.5), c = b.world(0, rise, -run + sd * 0.5);
   R.space.ramp(a[0], a[2], a[1], c[0], c[2], c[1], w / 2);
   { const p = b.world(-w / 2, rise, -run - 0.35), q2 = b.world(w / 2, rise, -run + sd); R.space.floor(p[0], p[2], q2[0], q2[2], p[1]); }
+  segL(R, -w / 2, -run - 0.05, w / 2, -run - 0.05, 0.1, -1, rise - 0.45); // solid underneath the top end
   const sides = o.sides ?? "lr";
   for (const s of sides) {
     const x = s === "l" ? -w / 2 : w / 2;
@@ -330,7 +335,7 @@ export function fireplace(R: Room, w: number, h: number, s: Surf = { mat: "limes
   b.color("#3a2a1e"); b.cbox(f, 0, 0.14, 0.3, ow * 0.6, 0.1, 0.12); b.cbox(f, 0.05, 0.24, 0.26, ow * 0.5, 0.1, 0.1);
   b.glow([1.2, 0.5, 0.15], [2.2, 0.9, 0.25]); b.cbox(f, 0, 0.09, 0.3, ow * 0.5, 0.03, 0.2, "YZ"); b.glow(null);
   R.lamp([0, 0.4, 0.9], "#ff9a4a", 1.4, 6, { day: 0.5, size: 0.5 });
-  boxL(R, 0, d / 2, w, d, 0, h);
+  boxL(R, 0, (d + 0.12) / 2, w + 0.24, d + 0.12, 0, h + 0.14);
 }
 /** Notice board with coloured sheets (local wall frame). */
 export function board(R: Room, x: number, y: number, w: number, h: number, kind: "cork" | "chalk" | "white" = "cork", seed = 1) {

@@ -1,29 +1,19 @@
-/** Generic interiors: every building without a bespoke room gets one of these, themed by its architecture. */
+/**
+ * Generic interiors, generated per building from its real record: footprint → plan size and room count, storeys →
+ * ceiling heights / galleries / directory, archetype + built year → era materials and fittings, places.json use →
+ * room programme, wall/trim colours from styles.json. Layout templates (corridor, central hall, L, grand stair hall,
+ * atrium, open hall, gallery enfilade) are chosen deterministically per building.
+ */
 import type { InteriorHandle } from "../index";
 import type { Ctx } from "../ctx";
 import { Room } from "../kit/room";
-import { rect, put, door, win, table, chair, bench, sofa, bookcase, pendant, sconce, deskLamp, stair, railing, column, plaque, rug, beams, fireplace, board, counter, sill, boxL, type Surf, type Col, type Opening } from "../kit/parts";
+import { put, plaque, board, rug, bench, sofa as _sofa, table as _t } from "../kit/parts";
+import { cafeCounter, cafeTable, plant, painting, lectern, screen } from "../kit/furniture";
+import { Plan, T, signage, stairUp, colm, type Cell, type Box, type Side } from "./plan";
+import { furnish, rake, frameFor, type Fx } from "./furnish";
+import { makeProfile, type Profile, type Use, type Template } from "./profile";
 
 export type GenericKind = "academic" | "library" | "lab" | "residence" | "dining" | "gym" | "chapel" | "house" | "utility";
-
-interface Theme {
-  key: "gothic" | "classic" | "midcentury" | "modern" | "house";
-  wall: Surf; dado?: { h: number; mat: string; color: Col }; floor: Surf; ceil: Surf;
-  wood: Col; trim: Col; metal: Col; lamp: string; h: number; beams: boolean; arch: number; leaded: boolean; accent: Col; seat: Col;
-  sign: { font: "serif" | "sans"; ink: string; bg: string };
-}
-const THEMES: Record<Theme["key"], Theme> = {
-  gothic: { key: "gothic", wall: { mat: "concrete", color: "#e3dac6" }, dado: { h: 1.5, mat: "grain", color: "#6e4b2e" }, floor: { mat: "chevron", color: "#a98052" }, ceil: { mat: "flat", color: "#e9e2d0" },
-    wood: "#5e3f27", trim: "#d8cfb8", metal: "#2b2622", lamp: "lantern", h: 4.4, beams: true, arch: 0.75, leaded: true, accent: "#7a2e26", seat: "#6b3027", sign: { font: "serif", ink: "#2a2118", bg: "#d9c9a0" } },
-  classic: { key: "classic", wall: { mat: "concrete", color: "#e9e3d2" }, dado: { h: 1.1, mat: "flat", color: "#b7ab92" }, floor: { mat: "terrazzo", color: "#cfc6b4" }, ceil: { mat: "flat", color: "#f1ede2" },
-    wood: "#6f4d31", trim: "#efe9da", metal: "#8a6f3c", lamp: "globe", h: 4.4, beams: false, arch: 0, leaded: false, accent: "#2f4a5e", seat: "#3d5a4c", sign: { font: "serif", ink: "#2a2118", bg: "#e6dcc0" } },
-  midcentury: { key: "midcentury", wall: { mat: "cmu", color: "#e6e2d6" }, floor: { mat: "terrazzo", color: "#bfb9a8" }, ceil: { mat: "flat", color: "#ecebe4" },
-    wood: "#9a7046", trim: "#8f9499", metal: "#6f7478", lamp: "disc", h: 3.5, beams: false, arch: 0, leaded: false, accent: "#c46a2c", seat: "#c46a2c", sign: { font: "sans", ink: "#f2efe6", bg: "#33383c" } },
-  modern: { key: "modern", wall: { mat: "flat", color: "#f1f0ec" }, floor: { mat: "tileBig", color: "#b9b8b2" }, ceil: { mat: "flat", color: "#f6f5f1" },
-    wood: "#c9a271", trim: "#3a3d40", metal: "#9a9da0", lamp: "bar", h: 3.8, beams: false, arch: 0, leaded: false, accent: "#b5332e", seat: "#39566b", sign: { font: "sans", ink: "#ffffff", bg: "#2b2e31" } },
-  house: { key: "house", wall: { mat: "flat", color: "#e6dcc4" }, dado: { h: 0.95, mat: "flat", color: "#f1ece0" }, floor: { mat: "planks", color: "#9a6c42" }, ceil: { mat: "flat", color: "#f2eee4" },
-    wood: "#5e3f27", trim: "#f1ece0", metal: "#8a6f3c", lamp: "shade", h: 2.9, beams: false, arch: 0, leaded: false, accent: "#7a3b2c", seat: "#55624a", sign: { font: "serif", ink: "#2a2118", bg: "#e6dcc0" } },
-};
 
 export function pickKind(c: Ctx): GenericKind {
   const n = (c.name + " " + (c.facts?.use ?? "")).toLowerCase(), a = c.style?.archetype ?? "";
@@ -42,275 +32,300 @@ export function pickKind(c: Ctx): GenericKind {
 }
 function area(r: [number, number][]) { let s = 0; for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length]; s += a[0] * b[1] - b[0] * a[1]; } return Math.abs(s) / 2; }
 
-function pickTheme(c: Ctx, kind: GenericKind): Theme {
-  const a = c.style?.archetype ?? "", y = c.year ?? 0;
-  if (kind === "house") return THEMES.house;
-  if (/gothic|tudor|romanesque/.test(a)) return THEMES.gothic;
-  if (/contemporary/.test(a)) return THEMES.modern;
-  if (/brutalist|modern|international|industrial|utility|arena|stadium|parking/.test(a)) return THEMES.midcentury;
-  if (/house/.test(a)) return THEMES.house;
-  if (a) return THEMES.classic;
-  if (y >= 1990) return THEMES.modern;
-  if (y >= 1945) return THEMES.midcentury;
-  if (y && y < 1935) return /chapel|sage|barnes|risley|balch|baker|lyon|boldt|founders|mcfaddin|myron|anabel|straight/.test(c.name.toLowerCase()) ? THEMES.gothic : THEMES.classic;
-  let h = 0; for (const ch of c.rec.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return [THEMES.classic, THEMES.midcentury, THEMES.modern, THEMES.gothic][h % 4];
-}
-
 export const KIND_TITLE: Record<GenericKind, string> = { academic: "Main Lobby", library: "Reading Room", lab: "Laboratory Wing", residence: "Lounge", dining: "Dining Room", gym: "Gymnasium", chapel: "Chapel", house: "Front Room", utility: "Plant Room" };
+export const USE_NAME: Record<Use, string> = { lobby: "Lobby", classroom: "Classroom", lecture: "Lecture Hall", seminar: "Seminar Room", lab: "Teaching Lab", computer: "Computer Lab", studio: "Design Studio", artstudio: "Studio", library: "Library", reading: "Reading Room", stacks: "Stacks", office: "Office", lounge: "Lounge", dorm: "Student Room", dining: "Dining Hall", cafe: "Café", gallery: "Gallery", chapel: "Chapel", gym: "Gymnasium", theatre: "Theatre", music: "Practice Room", store: "Store", clinic: "Reception", plant: "Plant Room", greenhouse: "Greenhouse" };
+const TEMPLATES: Template[] = ["corridor", "hall", "atrium", "ell", "stairhall", "open", "enfilade"];
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+const BIG = new Set<Use>(["dining", "gym", "chapel", "theatre", "plant", "greenhouse"]);
 
-interface G { R: Room; t: Theme; c: Ctx; lit: (x: number, y: number, z: number, k?: number, range?: number) => void; nameLines: (string | [string, number])[] }
+export interface Out { spawn: [number, number, number]; title: string; after: () => void }
+type Tpl = (pl: Plan) => Out;
+
+/** Ceiling height of an ordinary storey (floor-to-floor minus structure). */
+const ceilH = (P: Profile) => clamp(P.storeyH - 0.35, P.era === "house" ? 2.6 : 2.8, 5.2);
+const grand = (P: Profile) => /gothic|beaux|victorian|deco|georgian|romanesque|tudor/.test(P.era);
+const lobbyName = (P: Profile) => (/contemporary|brutalist|midcentury/.test(P.era) ? "Lobby" : P.era === "house" ? "Front Hall" : "Entrance Hall");
 
 export function buildGeneric(c: Ctx, forced?: string): InteriorHandle {
-  const kind = (forced && forced in KIND_TITLE ? forced : pickKind(c)) as GenericKind, t = pickTheme(c, kind);
-  const R = new Room({ id: `${c.rec.id}:${kind}`, title: KIND_TITLE[kind], crumbs: [c.zone.toUpperCase(), c.name.toUpperCase()], quality: c.quality, bg: "#14110d",
-    ambDay: kind === "utility" ? [0.2, 0.21, 0.22] : [0.36, 0.35, 0.33], ambNight: [0.05, 0.05, 0.065], exposure: 1, tess: kind === "gym" ? 1.2 : 0.7 });
-  const g: G = { R, t, c, nameLines: [[c.name, 1.25], c.year ? `Built ${c.year}` : "Cornell University campus"],
-    lit: (x, y, z, k = 2.4, range = 10) => pendant(R, x, y, z, t.lamp === "bar" ? 1.6 : t.lamp === "disc" ? 0 : Math.min(1.4, y - 3), t.lamp, k, range, "#ffdcae", t.metal) };
-  const spawn = BUILD[kind](g);
-  if (c.year || c.facts?.blurb) R.fact(c.name, [c.year ? `Built ${c.year}.` : "", c.facts?.architect ? `Architect: ${c.facts.architect}.` : "", c.facts?.blurb ?? ""].filter(Boolean).join(" "));
-  return R.finish(spawn ?? { pos: [0, 0, -2.4], ry: 0 });
+  const kind = (forced && forced in KIND_TITLE ? forced : pickKind(c)) as GenericKind, P = makeProfile(c, kind);
+  if (forced && (TEMPLATES as string[]).includes(forced)) P.template = forced as Template;
+  const R = new Room({ id: `${c.rec.id}:${P.template}`, title: "", crumbs: [c.zone.toUpperCase(), c.name.toUpperCase()], quality: c.quality, bg: "#14110d",
+    ambDay: P.primary === "plant" ? [0.22, 0.23, 0.24] : [0.36, 0.35, 0.33], ambNight: [0.05, 0.05, 0.065], exposure: 1, tess: 0.75, aoDist: 1.6 });
+  roomNo = 0;
+  const pl = new Plan(R, P), o = TPL[P.template](pl);
+  pl.exterior(P.W, P.D);
+  pl.render();
+  o.after();
+  R.o.title = o.title;
+  const yr = P.year ? `Built ${P.year}.` : "";
+  if (yr || c.facts?.blurb || c.facts?.use) R.fact(c.name, [yr, c.facts?.architect ? `Architect: ${c.facts.architect}.` : "", c.facts?.use ? `Today: ${c.facts.use}.` : "", c.facts?.blurb ?? ""].filter(Boolean).join(" "));
+  const h = R.finish({ pos: o.spawn, ry: 0 });
+  h.title = o.title;
+  return h;
 }
 
-/** Entrance door on the south wall at x, plus the exit trigger. */
-function entrance(g: G, r: { x0: number; z0: number; x1: number; z1: number }, x = 0) {
-  put(g.R, r, "s", x, () => door(g.R, 1.9, 2.4, { exit: true, color: g.t.wood, frame: g.t.trim }));
-  g.R.exit([x, 0, r.z1 - 0.8], "Exit to campus");
-}
-const DOOR: Opening = { u: 0, w: 1.9, y1: 2.4 };
-function wn(g: G, r: any, side: string, v: number, w: number, h: number, sillY: number, k = 1) {
-  put(g.R, r, side, v, () => win(g.R, w, h, sillY, { arch: g.t.arch ? Math.min(g.t.arch * w, h * 0.4) : 0, leaded: g.t.leaded, frame: g.t.key === "modern" || g.t.key === "midcentury" ? g.t.trim : "#efe9da", wall: g.t.wall, k }));
-}
-const wo = (u: number, w: number, h: number, sillY: number): Opening => ({ u, w, y0: sillY, y1: sillY + h });
-function nameplate(g: G, r: any, side: string, v: number, y = 1.9, h = 0.5) {
-  put(g.R, r, side, v, () => plaque(g.R, g.nameLines, 0, y, h, { ...g.t.sign, px: 46, border: g.t.sign.ink }, g.t.key === "modern" ? null : "#8a6a3a"));
-}
-function seats(g: G, x: number, z: number, w: number, d: number, n = 2) {
-  const { R, t } = g;
-  R.b.at(x, 0, z, 0, () => table(R, w, d, 0.74, t.wood));
-  for (let i = 0; i < n; i++) { const cx = x - w / 2 + ((i + 0.5) * w) / n; R.b.at(cx, 0, z - d / 2 - 0.3, 0, () => chair(R, t.wood, t.seat)); R.b.at(cx, 0, z + d / 2 + 0.3, Math.PI, () => chair(R, t.wood, t.seat)); }
+/** Title of the first room a generated interior opens into (cheap: no geometry). */
+export function genericTitle(c: Ctx): string {
+  const P = makeProfile(c, pickKind(c)), t = P.template;
+  return t === "atrium" ? "Atrium" : t === "stairhall" ? "Stair Hall" : t === "open" ? USE_NAME[P.primary] : t === "enfilade" ? "Lobby" : t === "hall" ? (P.era === "house" || P.area < 260 ? "Front Hall" : P.era === "gothic" || P.era === "tudor" ? "Great Hall" : "Central Hall") : lobbyName(P);
 }
 
-const BUILD: Record<GenericKind, (g: G) => { pos: [number, number, number]; ry: number } | void> = {
-  // ── academic hall: double-height lobby with gallery + stair, corridor of classrooms, one open lecture room ──
-  academic(g) {
-    const { R, t, c } = g, H = 7.2, GY = 3.6, L = { x0: -7, z0: -10, x1: 7, z1: 0 };
-    rect(R, { ...L, h: H, wall: t.wall, dado: t.dado, floor: t.floor, ceil: t.ceil,
-      s: [DOOR, wo(-4, 1.6, 3, 3.4), wo(4, 1.6, 3, 3.4), wo(0, 1.6, 3, 3.4)], w: [wo(-5, 1.8, 4.6, 1.3)], n: [{ u: 0, w: 2.6, y1: 2.7, r: 0.15 }] });
-    entrance(g, L);
-    for (const x of [-4, 0, 4]) wn(g, L, "s", x, 1.6, 3, 3.4, 0.8);
-    wn(g, L, "w", -5, 1.8, 4.6, 1.3);
-    if (t.beams) beams(R, -7, -10, 7, 0, H, 5, "x", 0.3, 0.24, t.wood);
-    // gallery along the north wall + stair on the east wall
-    R.b.color(t.wood); R.b.box(R.mat("grain"), -7, GY - 0.25, -10, 7, GY, -7.8, "yYZ"); R.space.floor(-7, -10, 7, -7.8, GY);
-    R.b.color(t.floor.color); R.b.box(R.mat(t.floor.mat), -7, GY, -10, 7, GY + 0.004, -7.8, "Y");
-    R.b.at(0, 0, -7.85, 0, () => railing(R, -7, 5.3, GY, { color: t.metal }));
-    R.b.at(6.15, 0, -1.3, 0, () => stair(R, 1.6, GY, 6.5, { color: t.key === "gothic" ? "#8d6a45" : "#b9b3a6", rail: t.metal, sides: "l" }));
-    for (const x of [-4.5, -1, 2.5]) put(R, { ...L, y: GY }, "n", x, () => door(R, 1.0, 2.1, { color: t.wood, frame: t.trim, label: `${200 + Math.round(x + 5) * 2}` }));
-    nameplate(g, L, "n", -4.2, 1.85, 0.55);
-    put(R, L, "n", 3.9, () => plaque(R, [["DIRECTORY", 0.8], "101  Lecture Room", "103 – 108  Classrooms", "200  Department Office", "210  Seminar Room", "Lower level  ·  Study Lounge"], 0, 1.75, 1.25, { ...t.sign, px: 34, align: "left", gap: 0.5 }));
-    put(R, L, "w", -1.5, () => board(R, 0, 1.6, 2.2, 1.1, "cork", 3)); R.b.at(-6.6, 0, -8.2, Math.PI / 2, () => bench(R, 2, t.wood));
-    put(R, L, "e", -8.9, () => sconce(R, 0, GY + 1.9)); put(R, L, "w", -8.9, () => sconce(R, 0, GY + 1.9));
-    g.lit(-3, H, -4.2, 3.2, 12); g.lit(3, H, -4.2, 3.2, 12); if (t.lamp !== "bar") { R.lamp([0, 2.4, -9], "#ffd9a8", 1.2, 6); }
-    // corridor
-    const C = { x0: -1.7, z0: -24, x1: 1.7, z1: -10.3 };
-    sill(R, -1.3, -10.3, 1.3, -10, t.floor);
-    rect(R, { ...C, h: 3.2, wall: t.wall, dado: t.dado, floor: t.floor, ceil: t.ceil, s: [{ u: 0, w: 2.6, y1: 2.7, r: 0.15 }], w: [{ u: -20.5, w: 1.3, y1: 2.2, r: 0.15 }], n: [wo(0, 1.4, 1.6, 1.0)] });
-    wn(g, C, "n", 0, 1.4, 1.6, 1.0, 0.7);
-    let rn = 103;
-    for (const z of [-13, -16.5]) { put(R, C, "w", z, () => door(R, 1.0, 2.1, { color: t.wood, frame: t.trim, label: `${rn++}` })); }
-    for (const z of [-13, -16.5, -20.5]) put(R, C, "e", z, () => door(R, 1.0, 2.1, { color: t.wood, frame: t.trim, label: `${rn++}` }));
-    put(R, C, "w", -20.5, () => plaque(R, "101  Lecture Room", 1.25, 1.6, 0.16, { ...t.sign, px: 30 }, null));
-    for (const z of [-13.5, -17.5, -21.5]) pendant(R, 0, 3.2, z, t.lamp === "bar" ? 1.4 : 0.3, t.lamp === "bar" ? "bar" : "disc", 1.5, 7);
-    // lecture room
-    const Q = { x0: -13, z0: -24, x1: -2, z1: -14 };
-    sill(R, -2, -21.15, -1.7, -19.85, t.floor);
-    rect(R, { ...Q, h: 3.6, wall: t.wall, dado: t.dado, floor: { mat: "planks", color: "#a57c50" }, ceil: t.ceil, e: [{ u: -20.5, w: 1.3, y1: 2.2, r: 0.15 }], n: [wo(-10, 1.7, 2, 1), wo(-6.5, 1.7, 2, 1)] });
-    wn(g, Q, "n", -10, 1.7, 2, 1); wn(g, Q, "n", -6.5, 1.7, 2, 1);
-    put(R, Q, "w", -19, () => { board(R, 0, 1.7, 5, 1.4, "chalk"); });
-    R.b.at(-11.4, 0, -21.6, Math.PI / 2, () => table(R, 0.7, 0.55, 1.1, t.wood, { solid: true }));
-    for (let i = 0; i < 4; i++) for (const z of [-22.3, -19.6, -16.9]) { const x = -9.3 + i * 1.75; R.b.at(x, 0, z, Math.PI / 2, () => { table(R, 1.9, 0.5, 0.74, t.wood); for (const s of [-0.5, 0.5]) R.b.at(s, 0, -0.55, 0, () => chair(R, t.wood, t.seat)); }); }
-    for (const x of [-10.5, -5]) for (const z of [-21.5, -16.5]) pendant(R, x, 3.6, z, t.lamp === "bar" ? 1.6 : 0.5, t.lamp === "bar" ? "bar" : t.lamp === "disc" ? "disc" : "globe", 1.8, 8);
-    void c;
+// ───────────────────────── helpers ─────────────────────────
+/** Room-scale uses for enterable rooms, primary first. */
+function programme(P: Profile): Use[] {
+  const u = P.uses.filter((x) => !BIG.has(x) && x !== "library" && x !== "gallery" && x !== "lobby");
+  if (P.uses.includes("library")) u.unshift("reading", "stacks");
+  if (P.uses.includes("gallery")) u.unshift("gallery");
+  if (P.uses.includes("dorm")) { const i = u.indexOf("lounge"); if (i >= 0) u.splice(i, 1); u.unshift("dorm"); u.push("lounge"); }
+  return u.length ? u : ["office", "classroom"];
+}
+let roomNo = 0;
+function rooms(pl: Plan, boxes: Box[], h: number, first = 0): Cell[] {
+  const prog = programme(pl.P), out: Cell[] = [];
+  boxes.forEach((b, i) => {
+    const use = prog[(i + first) % prog.length], name = pl.P.uses.includes("dorm") && use === "dorm" ? "Student Room" : USE_NAME[use];
+    out.push(pl.cell(b, "room", use, h, { name, num: `1${String(10 + 2 * roomNo++).padStart(2, "0")}` }));
+  });
+  return out;
+}
+/** Link a room from a hall/corridor; lecture/theatre rooms become sunken rakes entered at the top. */
+function enter(pl: Plan, from: Cell, room: Cell, u: number, w = 1.2, h = 2.25) {
+  if (room.use === "lecture") {
+    const sideV = Math.abs(room.z1 + T - from.z0) < 0.1 || Math.abs(from.z1 + T - room.z0) < 0.1, depth = sideV ? room.z1 - room.z0 : room.x1 - room.x0, width = sideV ? room.x1 - room.x0 : room.z1 - room.z0;
+    const rows = clamp(Math.floor((depth - 1.6 - 3.4) / 0.95), 0, 8);
+    if (rows >= 3 && width >= 6) { room.y = -(rows + 0) * 0.3; room.h += -room.y; (room as any).rows = rows;
+      // door near a corner so the screen wall stays clear
+      const [a, b] = sideV ? [room.x0, room.x1] : [room.z0, room.z1]; u = Math.min(b - 1.2, Math.max(a + 1.2, u < (a + b) / 2 ? a + 1.3 : b - 1.3));
+      void width;
+    } else room.use = "classroom", room.name = USE_NAME.classroom;
+  }
+  return pl.link(from, room, u, w, h, "door");
+}
+function furnishRooms(pl: Plan, cells: Cell[]) {
+  for (const c of cells) {
+    if ((c as any).rows) lectureHall(pl, c);
+    else furnish(pl.R, pl.P, c);
+    pl.lights(c);
+  }
+}
+function lectureHall(pl: Plan, c: Cell) {
+  const { R, P } = pl, F = frameFor(R, c), x: Fx = furnish(R, P, c, "none", F);
+  const rows = (c as any).rows as number, rk = rake(x, rows, 0.3, { tablet: true, seat: P.theme.seat });
+  F.wall("back", 0, () => screen(R, Math.min(5, F.w * 0.5), Math.min(2.4, c.h - 2.4), 1.6, "screen"));
+  F.wall("back", F.w * 0.36, () => screen(R, 2.2, 1.2, 0.95, "chalk")); F.wall("back", -F.w * 0.36, () => screen(R, 2.2, 1.2, 0.95, "chalk"));
+  F.put(-F.w * 0.18, -F.d + 1.6, 0.8, 0.7, 0, () => lectern(R, P.theme.wood), 0.1);
+  F.put(F.w * 0.12, -F.d + 1.8, 2.4, 0.9, 0, () => _t(R, 2.2, 0.75, 0.9, P.theme.wood, { solid: true }), 0.1);
+  F.seal();
+  void rk;
+}
+/** Bays along a run [a,b] of width ~bw: returns [start,end] pairs separated by T. */
+function bays(a: number, b: number, bw: number): [number, number][] {
+  const n = Math.max(1, Math.round((b - a + T) / (bw + T))), w = (b - a - (n - 1) * T) / n, out: [number, number][] = [];
+  for (let i = 0; i < n; i++) out.push([a + i * (w + T), a + i * (w + T) + w]);
+  return out;
+}
+const mid = (p: [number, number]) => (p[0] + p[1]) / 2;
+function lobbyDress(pl: Plan, L: Cell, o: { nameSide?: Side; dirSide?: Side } = {}) {
+  const res = pl.P.uses.includes("dorm");
+  furnish(pl.R, pl.P, L, res ? "lounge" : "lobby");
+  signage(pl, L, o);
+  pl.lights(L);
+}
+
+// ───────────────────────── templates ─────────────────────────
+export const TPL: Record<Template, Tpl> = {
+  /** Double-loaded corridor behind a central lobby. */
+  corridor(pl) {
+    const P = pl.P, W = P.W, sh = ceilH(P), lw = clamp(W * 0.3, 6.5, 12), ld = clamp(P.D * 0.38, 5.5, 9), cw = /midcentury|contemporary|brutalist/.test(P.era) ? 2.6 : 3.0;
+    const rd = clamp(P.D - ld - cw - 2 * T, 5.5, 10), D = ld + cw + 2 * T + rd; P.D = D;
+    const L = pl.cell({ x0: -lw / 2, z0: -ld, x1: lw / 2, z1: 0 }, "lobby", "lobby", grand(P) ? Math.min(sh * 1.45, 7.5) : sh + 0.4, { name: lobbyName(P) });
+    const C = pl.cell({ x0: -W / 2, z0: -ld - T - cw, x1: W / 2, z1: -ld - T }, "corridor", "lobby", sh, { name: "Corridor" });
+    pl.entry(L, 0);
+    pl.link(L, C, 0, Math.min(lw - 2.4, 3.0), Math.min(sh - 0.3, 3.0), P.theme.arch !== "none" ? "arch" : "open");
+    const back = bays(-W / 2, W / 2, clamp(rd * 1.05, 5.5, 9)), zb: [number, number] = [-D, C.z0 - T];
+    const order = back.map((b, i) => i).sort((i, j) => Math.abs(mid(back[i])) - Math.abs(mid(back[j])));
+    const nBuilt = clamp(Math.round(P.area / 900) + 1, 2, 3);
+    const built = order.slice(0, nBuilt), boxes: Box[] = built.map((i) => ({ x0: back[i][0], x1: back[i][1], z0: zb[0], z1: zb[1] }));
+    const fw = W / 2 - lw / 2 - T, front: Box[] = fw >= 3.6 ? [{ x0: -W / 2, x1: -lw / 2 - T, z0: -ld, z1: 0 }, { x0: lw / 2 + T, x1: W / 2, z0: -ld, z1: 0 }] : [];
+    const R1 = rooms(pl, [...boxes, ...front], sh);
+    R1.forEach((r) => enter(pl, C, r, (r.x0 + r.x1) / 2));
+    back.forEach((b, i) => { if (!built.includes(i)) pl.closed(C, "n", mid(b), i === 0 || i === back.length - 1 ? (i === 0 ? "Stair A" : "Stair B") : `1${30 + i * 2}`); });
+    return { spawn: [0, 0, -2.6], title: lobbyName(P), after: () => { lobbyDress(pl, L); furnish(pl.R, P, C, "corridor"); pl.lights(C, undefined, 2.0, 4.5); furnishRooms(pl, R1); } };
   },
 
-  library(g) {
-    const { R, t } = g, H = 6.4, L = { x0: -9, z0: -22, x1: 9, z1: 0 };
-    const side = [-18.5, -14, -9.5, -5].map((z) => wo(z, 1.7, 2.6, 3));
-    rect(R, { ...L, h: H, wall: t.wall, dado: t.dado, floor: t.floor, ceil: t.ceil, s: [DOOR], w: side, e: side, n: [wo(0, 3.4, 4.2, 1.4)] });
-    entrance(g, L);
-    for (const z of [-18.5, -14, -9.5, -5]) { wn(g, L, "w", z, 1.7, 2.6, 3); wn(g, L, "e", z, 1.7, 2.6, 3); put(R, L, "w", z, () => bookcase(R, 3.9, 2.5, 0.34, t.wood)); put(R, L, "e", z, () => bookcase(R, 3.9, 2.5, 0.34, t.wood)); }
-    wn(g, L, "n", 0, 3.4, 4.2, 1.4, 0.8);
-    for (const x of [-6, 6]) put(R, L, "n", x, () => bookcase(R, 4.4, 3.2, 0.34, t.wood));
-    if (t.beams) beams(R, -9, -22, 9, 0, H, 7, "x", 0.32, 0.24, t.wood);
-    rug(R, -1.3, -19, 1.3, -3.4, t.accent, "#d9c9a0");
-    for (const z of [-17, -12.5, -8]) for (const x of [-4.4, 4.4]) { seats(g, x, z, 3.2, 1.1, 3); R.b.at(x, 0, z, 0, () => { deskLamp(R, -0.8, 0.74, 0); deskLamp(R, 0.8, 0.74, 0); }); }
-    R.b.at(5.6, 0, -3, 0, () => counter(R, 4, 0.8, 1.05, t.wood, "#d8cdb6", "grain"));
-    put(R, L, "s", 5.6, () => plaque(R, ["Circulation", ["Borrow · Return · Ask", 0.6]], 0, 2.2, 0.42, { ...t.sign, px: 44 }));
-    nameplate(g, L, "s", -5.2, 2.0, 0.55);
-    put(R, L, "s", -5.2, () => bench(R, 2.4, t.wood));
-    for (const z of [-17, -10.5, -4]) for (const x of [-4.4, 4.4]) g.lit(x, H, z, 3, 12);
+  /** Tall central hall with rooms off both sides, gallery + stair at the far end. */
+  hall(pl) {
+    const P = pl.P, sh = ceilH(P), small = P.era === "house" || P.area < 260;
+    const hw = small ? 3.4 : clamp(P.W * 0.36, 8, 13), zw = clamp((P.W - hw) / 2 - T, small ? 3.6 : 4.5, 9), W = hw + 2 * (zw + T); P.W = W;
+    const D = Math.max(P.D, small ? 8 : 12); P.D = D;
+    const hh = small ? sh * 2 + 0.3 : Math.min(sh * 2 + 0.3, 11);
+    const H = pl.cell({ x0: -hw / 2, z0: -D, x1: hw / 2, z1: 0 }, "hall", "lobby", hh, { name: small ? "Front Hall" : P.era === "gothic" || P.era === "tudor" ? "Great Hall" : "Central Hall" });
+    pl.entry(H, 0, small ? 1.3 : 1.9, small ? 2.2 : 2.4);
+    const zs: [number, number][] = [[-D, -D / 2 - T / 2], [-D / 2 + T / 2, 0]];
+    const boxes: Box[] = [];
+    for (const s of [-1, 1]) for (const z of zs) boxes.push(s < 0 ? { x0: -W / 2, x1: -hw / 2 - T, z0: z[0], z1: z[1] } : { x0: hw / 2 + T, x1: W / 2, z0: z[0], z1: z[1] });
+    const R1 = rooms(pl, boxes, sh);
+    // stair on the west side of the hall rising to a gallery across the back
+    const gd = small ? 1.6 : 2.4, rise = sh + 0.3, run = rise * 1.62, sw = small ? 1.1 : 1.6, zStart = -D + gd + run;
+    const stairOk = zStart < -1.2;
+    R1.forEach((r) => { const zc = (r.z0 + r.z1) / 2, west = r.x1 < 0; let u = zc; if (west && stairOk) u = Math.max(zc, zStart + 1.8); if (west && u > r.z1 - 0.8) { pl.closed(H, "w", zc, `${r.num}`); r.built = false; return; } enter(pl, H, r, Math.min(r.z1 - 0.9, u), small ? 0.95 : 1.2); });
+    const live = R1.filter((r) => r.built !== false);
+    pl.cells = pl.cells.filter((c) => c.built !== false);
+    return { spawn: [0, 0, -2.6], title: H.name, after: () => {
+      if (stairOk) {
+        const sx = -hw / 2 + sw / 2 + 0.05; stairUp(pl, H, sx, zStart, sw, rise);
+        pl.gallery({ x0: -hw / 2, z0: -D, x1: hw / 2, z1: -D + gd }, rise, [[-hw / 2 + sw + 0.1, -D + gd, hw / 2, -D + gd]], small ? [] : [[hw / 2 - 0.4, -D + gd - 0.3], [0, -D + gd - 0.3]]);
+        for (const u of small ? [hw / 4] : [-hw / 4, hw / 4]) pl.closed(H, "n", u, small ? "Private" : `2${10 + Math.round(u + 9)}`, rise);
+      }
+      if (!small && P.theme.columns !== "none") for (let z = -gd - 4; z > -D + gd + 1; z -= 4.2) for (const s of [-1, 1]) if (!(s < 0 && z > zStart - run - 1 && z < zStart + 1)) colm(pl.R, P, s * (hw / 2 - 1.3), z, hh - 0.3);
+      lobbyDress(pl, H, { nameSide: "n", dirSide: "e" });
+      furnishRooms(pl, live);
+    } };
   },
 
-  lab(g) {
-    const { R, t } = g, L = { x0: -5, z0: -7, x1: 5, z1: 0 }, Q = { x0: -9, z0: -20.3, x1: 9, z1: -7.3 }, fl: Surf = { mat: "tile", color: "#c9cdc9" };
-    rect(R, { ...L, h: 3.6, wall: t.wall, dado: t.dado, floor: t.floor, ceil: t.ceil, s: [DOOR, wo(-3.3, 1.4, 1.7, 1), wo(3.3, 1.4, 1.7, 1)], n: [{ u: 0, w: 2.2, y1: 2.5, r: 0.15 }] });
-    entrance(g, L); wn(g, L, "s", -3.3, 1.4, 1.7, 1); wn(g, L, "s", 3.3, 1.4, 1.7, 1);
-    nameplate(g, L, "n", -3, 1.85, 0.5);
-    put(R, L, "n", 3, () => plaque(R, [["LABORATORIES", 0.8], "Safety glasses beyond this point", "Teaching Lab 110"], 0, 1.8, 0.7, { ...t.sign, px: 34, gap: 0.5 }));
-    put(R, L, "w", -3.5, () => board(R, 0, 1.6, 2.4, 1.1, "cork", 5)); R.b.at(4.6, 0, -3.5, -Math.PI / 2, () => bench(R, 2.2, t.wood));
-    g.lit(0, 3.6, -3.5, 2.6, 9);
-    sill(R, -1.1, -7.3, 1.1, -7, t.floor);
-    rect(R, { ...Q, h: 3.6, wall: { mat: "flat", color: "#ecece6" }, floor: fl, ceil: { mat: "flat", color: "#f4f4f0" }, s: [{ u: 0, w: 2.2, y1: 2.5, r: 0.15 }], w: [wo(-11, 2.2, 1.8, 1.1), wo(-16.5, 2.2, 1.8, 1.1)], e: [wo(-11, 2.2, 1.8, 1.1), wo(-16.5, 2.2, 1.8, 1.1)] });
-    for (const s of "we") for (const z of [-11, -16.5]) put(R, Q, s, z, () => win(R, 2.2, 1.8, 1.1, { frame: "#8f9499" }));
-    for (const x of [-5.4, 0, 5.4]) {
-      R.b.at(x, 0, -13.2, 0, () => { counter(R, 1.5, 6.6, 0.92, "#5f6b70", "#2b2d2f");
-        R.b.color("#d9dcd8"); R.b.box(R.flat, -0.08, 0.92, -3, 0.08, 1.45, 3, "xXY"); R.b.box(R.flat, -0.3, 1.45, -3, 0.3, 1.48, 3);
-        const cols = ["#3b7fb0", "#b8862c", "#4a9a68", "#a04a3c", "#d8dbd8"];
-        for (let i = 0; i < 12; i++) { R.b.color(cols[i % 5]); R.b.cyl(R.flat, (i % 2 ? 0.22 : -0.2), 1.48, -2.8 + i * 0.5, 0.045, 0.14 + (i % 3) * 0.05, 8); }
-        R.b.color("#2f3336"); for (let i = 0; i < 4; i++) for (const sx of [-1.05, 1.05]) { R.b.cyl(R.flat, sx, 0, -2.4 + i * 1.6, 0.17, 0.62, 10, { r1: 0.17 }); } });
-    }
-    // fume hoods + whiteboard on the north wall
-    for (const x of [-6.5, -4.3, 4.3, 6.5]) put(R, Q, "n", x, () => { R.b.color("#e3e5e2"); R.b.box(R.flat, -1, 0, 0, 1, 0.9, 0.8, "xXYZ"); R.b.box(R.flat, -1, 0.9, 0, -0.9, 2.4, 0.8, "xXZ"); R.b.box(R.flat, 0.9, 0.9, 0, 1, 2.4, 0.8, "xXZ"); R.b.box(R.flat, -1, 2.1, 0, 1, 2.6, 0.8, "xXyYZ");
-      R.b.glow([0.9, 0.95, 0.9], [1.3, 1.35, 1.2]); R.b.box(R.flat, -0.9, 0.9, 0.05, 0.9, 2.1, 0.06, "Z"); R.b.glow(null); boxL(R, 0, 0.4, 2, 0.8, 0, 2.4); });
-    put(R, Q, "n", 0, () => board(R, 0, 1.6, 4.2, 1.3, "white"));
-    for (const x of [-5.4, 0, 5.4]) for (const z of [-16, -10.5]) pendant(R, x, 3.6, z, 2.2, "bar", 2.0, 8);
+  /** L-plan: lobby at the corner, corridor back along the west wing then east along the rear wing. */
+  ell(pl) {
+    const P = pl.P, sh = ceilH(P), cw = 2.8, lw = clamp(P.W * 0.32, 7, 11), ld = clamp(P.D * 0.35, 5.5, 8);
+    const W = Math.max(P.W, lw + 14), D = Math.max(P.D, ld + 16); P.W = W; P.D = D;
+    const L = pl.cell({ x0: -W / 2, z0: -ld, x1: -W / 2 + lw, z1: 0 }, "lobby", "lobby", grand(P) ? sh * 1.4 : sh + 0.4, { name: lobbyName(P) });
+    const cx = -W / 2 + lw / 2, C1 = pl.cell({ x0: cx - cw / 2, z0: -D, x1: cx + cw / 2, z1: -ld - T }, "corridor", "lobby", sh, { name: "Corridor" });
+    const C2 = pl.cell({ x0: cx + cw / 2 + T, z0: -D, x1: W / 2, z1: -D + cw }, "corridor", "lobby", sh, { name: "Corridor" });
+    pl.entry(L, cx);
+    pl.link(L, C1, cx, cw - 0.4, sh - 0.4, P.theme.arch !== "none" ? "arch" : "open");
+    pl.link(C1, C2, -D + cw / 2, cw - 0.4, sh - 0.4, "open");
+    const rd = clamp(D * 0.3, 5.5, 8.5);
+    const wing = bays(C2.x0, W / 2, 7);
+    const boxes: Box[] = [];
+    const r2 = wing.slice(0, 2).map((b) => ({ x0: b[0], x1: b[1], z0: C2.z1 + T, z1: C2.z1 + T + rd }));
+    boxes.push(...r2);
+    const westW = C1.x0 - T - (-W / 2), r1: Box[] = westW >= 3.6 ? [{ x0: -W / 2, x1: C1.x0 - T, z0: -D + cw + T, z1: -ld - T - 0.0 }] : [];
+    boxes.push(...r1);
+    const eastBox: Box = { x0: C1.x1 + T, x1: C1.x1 + T + clamp(rd, 5, 7), z0: C2.z1 + T + rd + T, z1: -ld - T };
+    if (eastBox.z1 - eastBox.z0 > 4) boxes.push(eastBox);
+    const R1 = rooms(pl, boxes, sh);
+    R1.forEach((r) => { if (r.z0 > C2.z1) { if (Math.abs(r.z0 - (C2.z1 + T)) < 0.05) enter(pl, C2, r, (r.x0 + r.x1) / 2); else enter(pl, C1, r, (r.z0 + r.z1) / 2); } else enter(pl, C1, r, (r.z0 + r.z1) / 2); });
+    wing.slice(2).forEach((b, i) => pl.closed(C2, "s", mid(b), i === wing.length - 3 ? "Stair B" : `1${50 + i * 2}`));
+    return { spawn: [cx, 0, -2.6], title: lobbyName(P), after: () => { lobbyDress(pl, L, { nameSide: "n", dirSide: "e" }); for (const C of [C1, C2]) { furnish(pl.R, P, C, "corridor"); pl.lights(C, undefined, 2.0, 4.5); } furnishRooms(pl, R1); } };
   },
 
-  residence(g) {
-    const { R, t } = g, L = { x0: -7, z0: -9, x1: 7, z1: 0 }, H = t.key === "gothic" || t.key === "classic" ? 3.8 : 3.2;
-    rect(R, { ...L, h: H, wall: t.wall, dado: t.dado, floor: t.floor, ceil: t.ceil, s: [DOOR, wo(-4.4, 1.6, 1.8, 0.9), wo(4.4, 1.6, 1.8, 0.9)], w: [wo(-6, 1.6, 1.8, 0.9)], n: [{ u: 4.5, w: 1.6, y1: 2.3, r: 0.15 }] });
-    entrance(g, L); wn(g, L, "s", -4.4, 1.6, 1.8, 0.9); wn(g, L, "s", 4.4, 1.6, 1.8, 0.9); wn(g, L, "w", -6, 1.6, 1.8, 0.9);
-    if (t.beams) beams(R, -7, -9, 7, 0, H, 4, "x", 0.22, 0.2, t.wood);
-    rug(R, -5.6, -6.3, -0.8, -2.3, t.accent, "#d9c9a0");
-    if (t.key === "gothic" || t.key === "classic" || t.key === "house") put(R, L, "w", -3, () => fireplace(R, 2.2, 1.5));
-    R.b.at(-3.2, 0, -6, 0, () => sofa(R, 2.2, t.seat)); R.b.at(-1.3, 0, -4.2, -Math.PI / 2, () => sofa(R, 1.0, t.seat)); R.b.at(-3.2, 0, -4.2, 0, () => table(R, 1.2, 0.6, 0.42, t.wood));
-    // desk + mailboxes on the east side
-    R.b.at(4.6, 0, -2.6, 0, () => counter(R, 3, 0.7, 1.05, t.wood, "#d8cdb6", "grain"));
-    put(R, L, "e", -5.5, () => { R.b.color("#3a342c"); R.b.box(R.flat, -1.5, 0.9, 0, 1.5, 2.0, 0.06, "xXyYZ"); for (let i = 0; i < 12; i++) for (let j = 0; j < 5; j++) { R.b.color((i + j) % 2 ? "#b89655" : "#a98848"); R.b.box(R.flat, -1.44 + i * 0.24, 0.95 + j * 0.2, 0.06, -1.44 + i * 0.24 + 0.22, 0.95 + j * 0.2 + 0.18, 0.07, "Z"); } plaque(R, "Mail", 0, 2.25, 0.2, { ...t.sign, px: 34 }, null); });
-    nameplate(g, L, "n", -2, 1.9, 0.5); put(R, L, "n", 1.6, () => board(R, 0, 1.6, 1.8, 1.1, "cork", 9));
-    g.lit(-3, H, -4.5, 2.6, 9); g.lit(3.5, H, -4.5, 2.6, 9);
-    // corridor + one open room
-    const C = { x0: 3.4, z0: -19, x1: 5.6, z1: -9.3 }, D = { x0: -1.2, z0: -18.6, x1: 3.1, z1: -13.4 };
-    sill(R, 3.7, -9.3, 5.3, -9, t.floor);
-    rect(R, { ...C, h: 2.8, wall: t.wall, floor: { mat: "weave", color: "#7d7466" }, ceil: t.ceil, s: [{ u: 4.5, w: 1.6, y1: 2.3, r: 0.15 }], w: [{ u: -16, w: 1.0, y1: 2.1, r: 0.15 }] });
-    let n = 112; for (const z of [-11.5, -16]) put(R, C, "e", z, () => door(R, 0.95, 2.05, { color: t.wood, frame: t.trim, label: `${n++}` }));
-    put(R, C, "w", -11.5, () => door(R, 0.95, 2.05, { color: t.wood, frame: t.trim, label: "115" })); put(R, C, "n", 4.5, () => door(R, 0.95, 2.05, { color: t.wood, frame: t.trim, label: "Stair" }));
-    put(R, C, "w", -16, () => plaque(R, "117", 0.9, 1.6, 0.14, { ...t.sign, px: 30 }, null));
-    for (const z of [-11, -14.5, -17.5]) pendant(R, 4.5, 2.8, z, 0, "disc", 1.2, 6);
-    sill(R, 3.1, -16.5, 3.4, -15.5, { mat: "weave", color: "#7d7466" });
-    rect(R, { ...D, h: 2.7, wall: { mat: "flat", color: "#ebe6d8" }, floor: { mat: "planks", color: "#a57c50" }, ceil: t.ceil, e: [{ u: -16, w: 1.0, y1: 2.1, r: 0.15 }], w: [wo(-16, 1.5, 1.5, 0.95)] });
-    put(R, D, "w", -16, () => win(R, 1.5, 1.5, 0.95, { frame: "#efe9da" }));
-    for (const s of [0, 1]) {
-      const z = s ? -14.0 : -18.0;
-      R.b.color(t.wood); R.b.box(R.flat, -1.1, 0, z - 0.5, 0.95, 0.45, z + 0.5, "xXzZ"); R.b.color(s ? "#3d5a78" : "#8a3b34"); R.b.box(R.flat, -1.1, 0.45, z - 0.5, 0.95, 0.62, z + 0.5); R.b.color("#f1eee6"); R.b.box(R.flat, -1.05, 0.62, z - 0.38, -0.5, 0.72, z + 0.38);
-      R.space.box(-1.1, z - 0.5, 0.95, z + 0.5, 0, 0.6);
-      put(R, D, s ? "s" : "n", 2.1, () => { R.b.at(0, 0, 0.32, 0, () => table(R, 1.2, 0.6, 0.74, t.wood)); R.b.at(0, 0, 0.95, Math.PI, () => chair(R, t.wood, t.seat)); deskLamp(R, 0.3, 0.74, 0.25, 0.4); bookcase(R, 1.2, 0.75, 0.22, t.wood, { y: 1.25, collide: false }); });
-    }
-    rug(R, 0.2, -17.2, 2.4, -14.8, t.accent);
-    pendant(R, 1, 2.7, -16, 0, "disc", 1.6, 6);
+  /** Grand stair hall: central flight to a landing gallery, side galleries, rooms under them. */
+  stairhall(pl) {
+    const P = pl.P, sh = ceilH(P), rise = sh + 0.3, run = rise * 1.62, sw = clamp(P.W * 0.42, 10, 15), sd = Math.max(clamp(P.D * 0.62, 11, 16), run + 2.6 + 3.2);
+    const zw = clamp((P.W - sw) / 2 - T, 4.5, 8), W = sw + 2 * (zw + T), D = Math.max(P.D, sd + 6.5); P.W = W; P.D = D;
+    const S = pl.cell({ x0: -sw / 2, z0: -sd, x1: sw / 2, z1: 0 }, "hall", "lobby", rise + sh + 0.6, { name: "Stair Hall" });
+    pl.entry(S, 0);
+    const zs: [number, number][] = [[-sd, -sd / 2 - T / 2], [-sd / 2 + T / 2, 0]], boxes: Box[] = [];
+    for (const s of [-1, 1]) for (const z of zs) boxes.push(s < 0 ? { x0: -W / 2, x1: -sw / 2 - T, z0: z[0], z1: z[1] } : { x0: sw / 2 + T, x1: W / 2, z0: z[0], z1: z[1] });
+    const backBays = bays(-sw / 2, sw / 2, 7).map((b) => ({ x0: b[0], x1: b[1], z0: -D, z1: -sd - T }));
+    const R1 = rooms(pl, [...boxes, backBays[0]], sh);
+    R1.forEach((r) => { if (r.z1 <= -sd) enter(pl, S, r, Math.max(r.x0 + 1, -sw / 2 + 1.2), 1.3, 2.4); else enter(pl, S, r, (r.z0 + r.z1) / 2, 1.3, 2.4); });
+    const gd = 2.4, gs = 2.0, fw = 3.0;
+    return { spawn: [0, 0, -2.6], title: "Stair Hall", after: () => {
+      stairUp(pl, S, 0, -sd + gd + run, fw, rise);
+      pl.gallery({ x0: -sw / 2, z0: -sd, x1: sw / 2, z1: -sd + gd }, rise, [[-sw / 2 + gs, -sd + gd, -fw / 2 - 0.05, -sd + gd], [fw / 2 + 0.05, -sd + gd, sw / 2 - gs, -sd + gd]], [[-fw / 2 - 1.5, -sd + gd - 0.3], [fw / 2 + 1.5, -sd + gd - 0.3]]);
+      for (const s of [-1, 1]) { const x0 = s < 0 ? -sw / 2 : sw / 2 - gs, x1 = x0 + gs, xe = s < 0 ? x1 : x0;
+        pl.gallery({ x0, z0: -sd + gd, x1, z1: -2.0 }, rise, [[xe, -sd + gd, xe, -2.0], [x0, -2.0, x1, -2.0]], [[xe - s * 0.3, -sd / 2], [xe - s * 0.3, -2.3]]);
+        pl.closed(S, s < 0 ? "w" : "e", -sd * 0.45, `2${s < 0 ? 12 : 14}`, rise); }
+      pl.closed(S, "n", sw / 2 - 2.2, "220", rise); pl.closed(S, "n", -sw / 2 + 2.2, "218", rise);
+      lobbyDress(pl, S, { nameSide: "s", dirSide: "s" });
+      // skylight / lantern over the stair
+      const R = pl.R, y = S.h; R.b.glow([1.5, 1.7, 2.0], [0.04, 0.05, 0.1]); R.b.box(R.flat, -2.2, y - 0.02, -sd / 2 - 2.2, 2.2, y - 0.01, -sd / 2 + 2.2, "y"); R.b.glow(null); R.daylight([0, y - 0.1, -sd / 2], [0, -1, 0], 4.4, 4.4, 0.9, false);
+      R.b.color(P.theme.trim); for (let i = 0; i <= 4; i++) { R.b.box(R.flat, -2.2 + i * 1.1 - 0.04, y - 0.12, -sd / 2 - 2.2, -2.2 + i * 1.1 + 0.04, y - 0.02, -sd / 2 + 2.2, "yxX"); }
+      furnishRooms(pl, R1);
+    } };
   },
 
-  dining(g) {
-    const { R, t } = g, H = 5.4, L = { x0: -11, z0: -22, x1: 11, z1: 0 };
-    const side = [-18, -13.5, -9, -4.5].map((z) => wo(z, 3, 3.4, 0.8));
-    rect(R, { ...L, h: H, wall: t.wall, dado: t.dado, floor: t.floor, ceil: t.ceil, s: [DOOR], w: side, e: side.slice(2) });
-    entrance(g, L);
-    for (const z of [-18, -13.5, -9, -4.5]) wn(g, L, "w", z, 3, 3.4, 0.8); for (const z of [-9, -4.5]) wn(g, L, "e", z, 3, 3.4, 0.8);
-    if (t.beams) beams(R, -11, -22, 11, 0, H, 7, "x", 0.3, 0.24, t.wood);
-    // servery along the north wall
-    R.b.at(0, 0, -19.6, 0, () => { counter(R, 16, 0.9, 0.95, t.key === "modern" ? "#e9e7e1" : t.wood, "#c9c5bb", t.key === "modern" ? "flat" : "grain");
-      R.b.color("#b9bcc0"); R.b.box(R.flat, -8, 0.82, 0.48, 8, 0.85, 0.8, "yYZ"); R.b.occ = false;
-      R.b.color("#9a9da0"); for (let i = 0; i <= 8; i++) R.b.box(R.flat, -8 + i * 2 - 0.02, 0.95, -0.02, -8 + i * 2 + 0.02, 1.45, 0.02, "xXzZ"); R.b.box(R.flat, -8, 1.43, -0.2, 8, 1.46, 0.3);
-      const food = ["#c8782a", "#6a9a3a", "#d9c070", "#a8402a", "#e6dcc0", "#7a4a2a", "#c9a23a", "#5a8a4a"];
-      for (let i = 0; i < 8; i++) { R.b.color("#d6d8da"); R.b.box(R.flat, -7.7 + i * 2, 0.95, -0.3, -6.3 + i * 2, 0.97, 0.3, "Y"); R.b.color(food[i]); R.b.box(R.flat, -7.6 + i * 2, 0.97, -0.24, -6.4 + i * 2, 1.0, 0.24, "Y"); }
-      R.b.occ = true; });
-    put(R, L, "n", -4, () => plaque(R, [["TODAY", 0.75], "Soup of the day  ·  Fresh pasta", "Stir-fry made to order", "Salad bar  ·  Grill  ·  Bakery"], 0, 2.9, 1.0, { font: "sans", px: 36, ink: "#f4efe2", bg: "#2c2a27", gap: 0.5 }, null));
-    put(R, L, "n", 4.5, () => plaque(R, [["DRINKS", 0.75], "Water  ·  Milk  ·  Juice", "Coffee  ·  Tea  ·  Cocoa"], 0, 2.9, 0.8, { font: "sans", px: 36, ink: "#f4efe2", bg: "#2c2a27", gap: 0.5 }, null));
-    for (const x of [-6, -2, 2, 6]) pendant(R, x, H, -19.4, H - 2.6, "shade", 1.6, 7, "#ffd9a8", t.metal);
-    for (const z of [-15.5, -12, -8.5, -5]) for (const x of [-7.5, -2.5, 2.5, 7.5]) { if (z > -6 && Math.abs(x) < 3) continue; seats(g, x, z, 1.8, 0.9, 2); }
-    nameplate(g, L, "s", -5, 2.0, 0.55); put(R, L, "e", -16.5, () => board(R, 0, 1.7, 2.4, 1.2, "cork", 4));
-    for (const z of [-15, -10, -5]) for (const x of [-5.5, 5.5]) g.lit(x, H, z, 3, 12);
+  /** Atrium: tall glass-roofed space with galleries, a bridge and an open stair; café on the floor. */
+  atrium(pl) {
+    const P = pl.P, sh = clamp(ceilH(P), 3.4, 4.6), levels = clamp(P.floors, 2, 4), aw = clamp(P.W * 0.58, 13, 24), run = sh * 1.62, ad = Math.max(clamp(P.D * 0.72, 13, 24), run + 2.6 + 4);
+    const zw = clamp((P.W - aw) / 2 - T, 4.5, 9), W = aw + 2 * (zw + T), D = Math.max(P.D, ad + 6.5); P.W = W; P.D = D;
+    const A = pl.cell({ x0: -aw / 2, z0: -ad, x1: aw / 2, z1: 0 }, "atrium", "lobby", levels * sh + 0.6, { name: "Atrium", ceil: null, ceilFeature: "glass" });
+    pl.entry(A, 0, 2.4, 2.6);
+    const zs: [number, number][] = [[-ad, -ad / 2 - T / 2], [-ad / 2 + T / 2, 0]], boxes: Box[] = [];
+    for (const z of zs) boxes.push({ x0: aw / 2 + T, x1: W / 2, z0: z[0], z1: z[1] });
+    boxes.push({ x0: -W / 2, x1: -aw / 2 - T, z0: zs[0][0], z1: zs[0][1] });
+    const backB = bays(-aw / 2, aw / 2, 8); boxes.push({ x0: backB[0][0], x1: backB[0][1], z0: -D, z1: -ad - T });
+    const R1 = rooms(pl, boxes, sh);
+    R1.forEach((r) => { if (r.z1 <= -ad) enter(pl, A, r, (r.x0 + r.x1) / 2, 1.8, 2.5); else enter(pl, A, r, (r.z0 + r.z1) / 2, 1.8, 2.5); });
+    for (const L of R1) (L as any).glass = true;
+    pl.links.forEach((L) => { if (L.a === A || L.b === A) L.kind = "glass"; });
+    return { spawn: [0, 0, -2.8], title: "Atrium", after: () => {
+      const R = pl.R, gd = 2.6, gs = 2.4, sx = aw / 2 - gs - 1.1, zStart = -ad + gd + run;
+      stairUp(pl, A, sx, zStart, 1.7, sh);
+      for (let k = 1; k < levels; k++) {
+        const y = k * sh;
+        pl.gallery({ x0: -aw / 2, z0: -ad, x1: aw / 2, z1: -ad + gd }, y, k === 1 ? [[-aw / 2 + gs, -ad + gd, sx - 0.9, -ad + gd], [sx + 0.9, -ad + gd, aw / 2 - gs, -ad + gd]] : [[-aw / 2, -ad + gd, aw / 2, -ad + gd]], k === 1 ? [[-aw / 4, -ad + gd - 0.3], [aw / 4, -ad + gd - 0.3]] : []);
+        for (let u = -aw / 2 + 2; u < aw / 2 - 1.5; u += 4.2) pl.closed(A, "n", u, `${k + 1}${10 + Math.round(u + aw)}`, y);
+      }
+      // side galleries at level 1 joined by a bridge
+      const y = sh, zb = Math.min(-2.8 - 1.2, zStart + 2.2);
+      for (const s of [-1, 1]) { const x0 = s < 0 ? -aw / 2 : aw / 2 - gs, x1 = x0 + gs, xe = s < 0 ? x1 : x0;
+        const rails: [number, number, number, number][] = zb < -3 ? [[xe, -ad + gd, xe, zb - 1.1], [xe, zb + 1.1, xe, -2.4]] : [[xe, -ad + gd, xe, -2.4]]; rails.push([x0, -2.4, x1, -2.4]);
+        pl.gallery({ x0, z0: -ad + gd, x1, z1: -2.4 }, y, rails, [[xe - s * 0.3, (-ad + gd - 2.4) / 2]]); }
+      if (zb < -3) pl.gallery({ x0: -aw / 2 + gs, z0: zb - 1.1, x1: aw / 2 - gs, z1: zb + 1.1 }, y, [[-aw / 2 + gs, zb - 1.1, aw / 2 - gs, zb - 1.1], [-aw / 2 + gs, zb + 1.1, aw / 2 - gs, zb + 1.1]]);
+      // glass roof
+      const yr = A.h; R.b.glow([1.45, 1.62, 1.9], [0.035, 0.05, 0.1]); R.b.box(R.flat, -aw / 2, yr - 0.01, -ad, aw / 2, yr, 0, "y"); R.b.glow(null);
+      R.b.color(P.theme.era === "contemporary" ? "#e9e9e6" : "#8f8b83"); for (let x = -aw / 2; x <= aw / 2 + 0.01; x += aw / 6) R.b.box(R.flat, x - 0.08, yr - 0.5, -ad, x + 0.08, yr, 0, "yxX"); for (let z = -ad; z <= 0.01; z += ad / 5) R.b.box(R.flat, -aw / 2, yr - 0.3, z - 0.06, aw / 2, yr, z + 0.06, "yzZ");
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) R.daylight([-aw / 3 + (i * aw) / 3, yr - 0.2, -ad * 0.25 - (j * ad) / 2], [0, -1, 0], aw / 3, ad / 2, 0.55, false);
+      signage(pl, A, { nameSide: "s", dirSide: "w" });
+      // café + seating on the atrium floor
+      const F = frameFor(R, A), x = furnish(R, P, A, "none", F);
+      F.put(-F.w / 2 + 3.4, -F.d + gd + 2.2, 4.4, 2.0, 0, () => cafeCounter(R, 4.2, P.cafe ?? "Café", ["Coffee  ·  Tea  ·  Pastries", "Soup  ·  Salads  ·  Sandwiches"], { body: P.theme.wood as string }), 0.6);
+      for (let zz = -F.d + gd + 5; zz < -3.5; zz += 2.1) for (let xx = -F.w / 2 + 1.6; xx < 0; xx += 2.1) F.put(xx, zz, 1.75, 1.75, 0, () => cafeTable(R, "#e9e4d8", P.theme.seat, 2 + ((x.r() * 2) | 0), xx * 3 + zz), 0);
+      for (const [px, pz] of [[1.2, -3.5], [F.w * 0.18, -F.d * 0.45]] as [number, number][]) F.put(px, pz, 2.4, 0.9, 0, () => _sofa(R, 2.2, P.theme.seat), 0.5);
+      for (const [px, pz] of [[-F.w / 2 + 0.7, -1.2], [F.w / 2 - 0.7, -1.2], [2.6, -F.d * 0.3]] as [number, number][]) F.put(px, pz, 0.8, 0.8, 0, () => plant(R, 1.6 + x.r() * 0.8, x.seed + px), 0.2);
+      F.seal();
+      pl.lights(A, "disc", 2.2, 6);
+      furnishRooms(pl, R1);
+    } };
   },
 
-  gym(g) {
-    const { R, t } = g, H = 9.5, L = { x0: -13, z0: -34, x1: 13, z1: 0 };
-    const hi = [-29, -23, -17, -11, -5].map((z) => wo(z, 3.2, 2.4, 5.6));
-    rect(R, { ...L, h: H, wall: { mat: t.key === "gothic" ? "brick" : "cmu", color: t.key === "gothic" ? "#b9694a" : "#e4e1d6" }, floor: { mat: "planks", color: "#c99a5e" }, ceil: { mat: "flat", color: "#d9d6cc" }, s: [DOOR], w: hi, e: hi });
-    entrance(g, L);
-    for (const s of "we") for (const z of [-29, -23, -17, -11, -5]) put(R, L, s, z, () => win(R, 3.2, 2.4, 5.6, { frame: "#8f9499", nx: 4, ny: 2 }));
-    beams(R, -13, -34, 13, 0, H, 6, "z", 0.5, 0.25, "#6f7478"); beams(R, -13, -34, 13, 0, H - 0.5, 9, "x", 0.5, 0.18, "#6f7478");
-    // court markings (15 × 28 m)
-    const ln = (x0: number, z0: number, x1: number, z1: number, c: Col = "#f4f1e8") => rug(R, x0, z0, x1, z1, c, undefined, 0, "decal");
-    const cx0 = -7.5, cx1 = 7.5, cz0 = -31.5, cz1 = -3.5;
-    ln(cx0, cz0, cx1, cz0 + 0.08); ln(cx0, cz1 - 0.08, cx1, cz1); ln(cx0, cz0, cx0 + 0.08, cz1); ln(cx1 - 0.08, cz0, cx1, cz1); ln(cx0, -17.54, cx1, -17.46);
-    for (const s of [0, 1]) { const z = s ? cz1 : cz0, d = s ? -1 : 1; rug(R, -2.45, Math.min(z, z + d * 5.8), 2.45, Math.max(z, z + d * 5.8), t.accent, "#f4f1e8", 0, "decal");
-      R.b.at(0, 0, z - d * 1.2, s ? Math.PI : 0, () => { R.b.occ = false; R.b.color("#6f7478"); R.b.box(R.flat, -0.08, 3.4, -1.4, 0.08, 3.56, 1.2); R.b.box(R.flat, -0.08, 3.5, -1.4, 0.08, H, -1.24, "xXzZ");
-        R.b.color("#f4f4f0"); R.b.box(R.flat, -0.9, 2.9, 1.2, 0.9, 3.95, 1.24); R.b.color("#d9541e"); R.b.at(0, 3.05, 1.47, 0, () => R.b.cyl(R.flat, 0, 0, 0, 0.23, 0.02, 12, { top: false, inside: false })); R.b.box(R.flat, -0.3, 3.05, 1.24, 0.3, 3.5, 1.245, "Z"); R.b.occ = true; }); }
-    // bleachers on the east side
-    for (let i = 0; i < 5; i++) { R.b.color(i % 2 ? "#8a6a45" : "#9a7650"); R.b.box(R.mat("grain"), 8.6 + i * 0.85, 0, -30, 9.45 + i * 0.85, 0.45 + i * 0.42, -4, "xYzZ"); R.space.floor(8.6 + i * 0.85, -30, 9.45 + i * 0.85, -4, 0.45 + i * 0.42); }
-    put(R, L, "n", 0, () => { R.b.color("#22262a"); R.b.box(R.flat, -2.2, 5.2, 0, 2.2, 7, 0.2, "xXyYZ"); plaque(R, [["HOME        GUEST", 0.6], ["00    12:00    00", 1.3]], 0, 6.1, 1.3, { font: "sans", bold: true, px: 50, ink: "#ffb43a", bg: "#15181b" }, null); });
-    nameplate(g, L, "s", -5.5, 2.1, 0.6); put(R, L, "s", 5.5, () => bench(R, 3, t.wood));
-    for (const z of [-28, -17.5, -7]) for (const x of [-6.5, 6.5]) pendant(R, x, H - 0.6, z, 0.6, "shade", 9, 20, "#fff1dc", "#6f7478");
+  /** One large hall (dining, gym, chapel, theatre, studio, library, plant…) behind a vestibule. */
+  open(pl) {
+    const P = pl.P, sh = ceilH(P), u = P.primary, W = P.W, vw = clamp(W * 0.32, 6, 10), vd = 4.2;
+    const D = Math.max(P.D, u === "gym" ? 34 : u === "chapel" ? 22 : 16); P.D = D;
+    const hh: Partial<Record<Use, number>> = { gym: 9, dining: clamp(sh * 1.7, 5, 8.5), chapel: clamp(W * 0.55, 8, 12), theatre: 8, studio: clamp(sh * 1.6, 5, 7), artstudio: clamp(sh * 1.5, 4.5, 6.5), library: clamp(sh * 1.7, 5.5, 9), reading: clamp(sh * 1.7, 5.5, 9), store: clamp(sh, 3.6, 5), plant: 6, greenhouse: 5 };
+    const Vh = sh;
+    const V = pl.cell({ x0: -vw / 2, z0: -vd, x1: vw / 2, z1: 0 }, "vestibule", "lobby", Vh, { name: "Vestibule" });
+    const M = pl.cell({ x0: -W / 2, z0: -D, x1: W / 2, z1: -vd - T }, "hall", u, hh[u] ?? clamp(sh * 1.6, 5, 8), { name: USE_NAME[u], noWin: "s" });
+    if (u === "chapel") { (M as any).stained = true; M.ceilFeature = /gothic|victorian|romanesque|tudor/.test(P.era) ? "trusses" : M.ceilFeature; }
+    if (u === "plant" || u === "greenhouse") { M.wall = P.theme.hallWall; M.dado = null; }
+    if (u === "gym") { M.floor = { mat: "planks", color: "#c99a5e" }; M.wall = { mat: /gothic|victorian/.test(P.era) ? "brick" : "cmu", color: /gothic|victorian/.test(P.era) ? "#b9694a" : "#e4e1d6" }; M.dado = null; M.ceilFeature = "plain"; }
+    if (u === "studio" || u === "artstudio") { M.ceilFeature = "skylights"; M.floor = { mat: "concrete", color: "#a9a69e" }; }
+    if (u === "dining" && grand(P)) M.ceilFeature = /gothic|tudor/.test(P.era) ? "trusses" : "coffers";
+    pl.entry(V, 0);
+    let rows = 0;
+    if (u === "theatre") { rows = clamp(Math.floor((D - vd - 1.6 - 7.5) / 0.95), 4, 12); M.y = -rows * 0.32; M.h += -M.y; }
+    pl.link(V, M, 0, Math.min(vw - 2, 3.2), Math.min(Vh - 0.3, 3.0), P.theme.arch !== "none" ? "arch" : "open");
+    return { spawn: [0, 0, -2.6], title: USE_NAME[u], after: () => {
+      const R = pl.R;
+      furnish(R, P, V, "lobby"); signage(pl, V, { nameSide: "w", dirSide: "e" }); pl.lights(V);
+      if (u === "theatre") { const F = frameFor(R, M), x = furnish(R, P, M, "theatre", F); rake(x, rows, 0.32, { seat: "#7a1f22" }); }
+      else furnish(R, P, M, u === "library" ? "reading" : u);
+      if (M.ceilFeature === "skylights") { const y = M.y + M.h; for (let z = M.z0 + 2; z < M.z1 - 1.5; z += 4) { R.b.glow([1.4, 1.55, 1.8], [0.04, 0.05, 0.1]); R.b.box(R.flat, -W / 2 + 1.5, y - 0.01, z, W / 2 - 1.5, y, z + 1.4, "y"); R.b.glow(null); R.b.color("#8f9499"); R.b.box(R.flat, -W / 2 + 1.5, y - 0.4, z - 0.1, W / 2 - 1.5, y, z, "yzZ"); R.daylight([0, y - 0.1, z + 0.7], [0, -1, 0], W - 3, 1.4, 0.6, false); } }
+      const kd = u === "gym" || u === "plant" ? "shade" : u === "studio" || u === "artstudio" || u === "store" ? "bar" : undefined;
+      pl.lights(M, kd, u === "gym" ? 6 : 2.8, u === "gym" ? 7 : 4.8);
+    } };
   },
 
-  chapel(g) {
-    const { R } = g, t = { ...g.t, arch: 0.8, leaded: true }, H = 9, L = { x0: -6.5, z0: -26, x1: 6.5, z1: 0 }, gg = { ...g, t };
-    const zs = [-21.5, -17, -12.5, -8, -3.5], side = zs.map((z) => wo(z, 1.5, 4.4, 2.2));
-    rect(R, { ...L, h: H, wall: { mat: "concrete", color: "#e6dcc8" }, dado: { h: 1.6, mat: "grain", color: "#5e3f27" }, floor: { mat: "tile", color: "#a8695a" }, ceil: { mat: "grain", color: "#6b4a30" }, s: [DOOR], w: side, e: side, n: [wo(0, 3.2, 5.4, 2.4)] });
-    entrance(gg, L);
-    const tints: [number, number, number][] = [[1, 0.75, 0.5], [0.6, 0.8, 1.1], [1, 0.9, 0.55], [0.75, 1, 0.7], [1.05, 0.65, 0.6]];
-    zs.forEach((z, i) => { for (const s of "we") put(R, L, s, z, () => win(R, 1.5, 4.4, 2.2, { arch: 1.1, leaded: true, wall: { mat: "concrete", color: "#e6dcc8" }, tint: tints[(i + (s === "w" ? 0 : 2)) % 5], frame: "#8a8272", k: 0.8 })); });
-    put(R, L, "n", 0, () => win(R, 3.2, 5.4, 2.4, { arch: 2.2, leaded: true, wall: { mat: "concrete", color: "#e6dcc8" }, tint: [1, 0.85, 0.7], frame: "#8a8272", nx: 3, k: 0.8 }));
-    beams(R, -6.5, -26, 6.5, 0, H, 6, "x", 0.5, 0.3, "#3f2b1c");
-    rug(R, -0.9, -21, 0.9, -1.5, "#7a2e26", "#c9a35a");
-    for (let i = 0; i < 9; i++) for (const sx of [-1, 1]) R.b.at(sx * 3.5, 0, -4.5 - i * 1.7, 0, () => bench(R, 4.6, "#5e3f27"));
-    // chancel dais
-    R.b.color("#8a7a66"); R.b.box(R.mat("limestone"), -6.5, 0, -26, 6.5, 0.3, -22, "YZ"); R.b.box(R.flat, -3, 0, -22, 3, 0.15, -21.6, "YZxX"); R.space.floor(-6.5, -26, 6.5, -22, 0.3); R.space.floor(-3, -22, 3, -21.6, 0.15);
-    R.b.at(0, 0.3, -24.2, 0, () => table(R, 2.4, 0.9, 0.95, "#5e3f27", { solid: true, top: "#efe9da" })); R.b.at(-3.6, 0.3, -22.8, 0, () => table(R, 0.6, 0.5, 1.15, "#5e3f27", { solid: true }));
-    nameplate(gg, L, "s", -4, 2.0, 0.5);
-    for (const z of [-19, -12, -5]) for (const x of [-3.4, 3.4]) pendant(R, x, H, z, 3.6, "lantern", 3.2, 12);
-  },
-
-  house(g) {
-    const { R, t } = g, H = 2.9, L = { x0: -5, z0: -9, x1: 5, z1: 0 }, S = { x0: 5.3, z0: -9, x1: 6.7, z1: 0 };
-    rect(R, { ...L, h: H, wall: t.wall, dado: t.dado, floor: t.floor, ceil: t.ceil, s: [{ u: 0, w: 1.3, y1: 2.2 }, wo(-3, 1.4, 1.5, 0.9), wo(3, 1.4, 1.5, 0.9)], n: [wo(-2.5, 1.4, 1.5, 0.9), wo(2.5, 1.4, 1.5, 0.9)], e: [{ u: -1.4, w: 1.3, y1: 2.2, r: 0.15 }] });
-    put(R, L, "s", 0, () => door(R, 1.3, 2.2, { exit: true, color: "#3d5a4c", frame: t.trim })); R.exit([0, 0, -0.8], "Exit to campus");
-    for (const x of [-3, 3]) put(R, L, "s", x, () => win(R, 1.4, 1.5, 0.9, { ny: 2 })); for (const x of [-2.5, 2.5]) put(R, L, "n", x, () => win(R, 1.4, 1.5, 0.9, { ny: 2 }));
-    put(R, L, "w", -3.2, () => fireplace(R, 1.9, 1.3, { mat: "brick", color: "#a85a40" }));
-    rug(R, -4, -5.2, -0.6, -1.3, t.accent, "#d9c9a0");
-    R.b.at(-0.9, 0, -3.2, -Math.PI / 2, () => sofa(R, 2.1, t.seat)); R.b.at(-3, 0, -5.4, 0, () => sofa(R, 1, t.seat)); R.b.at(-2.6, 0, -3.2, 0, () => table(R, 0.7, 1.1, 0.42, t.wood));
-    put(R, L, "w", -7.3, () => bookcase(R, 2.2, 2.1, 0.3, t.wood));
-    seats(g, 1.8, -6.8, 2, 1, 2);
-    put(R, L, "n", 0, () => plaque(R, g.nameLines, 0, 1.75, 0.42, { ...t.sign, px: 44, border: t.sign.ink }));
-    put(R, L, "e", -5.5, () => board(R, 0, 1.6, 1.6, 1.0, "cork", 2));
-    pendant(R, -2.4, H, -3.3, 0.5, "shade", 1.9, 7); pendant(R, 1.8, H, -6.8, 0.6, "shade", 1.9, 7);
-    R.b.at(-4.4, 0, -0.8, 0, () => { table(R, 0.5, 0.5, 0.6, t.wood); deskLamp(R, 0, 0.6, 0, 0.6, "#d9c9a0"); });
-    // stair hall
-    sill(R, 5, -2.05, 5.3, -0.75, t.floor);
-    rect(R, { ...S, h: 5.7, wall: t.wall, floor: t.floor, ceil: t.ceil, w: [{ u: -1.4, w: 1.3, y1: 2.2, r: 0.15 }], s: [wo(6, 0.8, 1.4, 3.2)] });
-    put(R, S, "s", 6, () => win(R, 0.8, 1.4, 3.2, {}));
-    R.b.at(6, 0, -2.3, 0, () => stair(R, 1.4, 2.9, 4.6, { color: "#8a5f3a", mat: "grain", rail: "#f1ece0", sides: "" }));
-    R.b.color("#8a5f3a"); R.b.box(R.mat("grain"), 5.3, 2.7, -9, 6.7, 2.9, -6.9, "yYZ"); R.space.floor(5.3, -9, 6.7, -6.9, 2.9);
-    put(R, { ...S, y: 2.9 }, "n", 6, () => door(R, 0.9, 2.05, { color: "#f1ece0", frame: t.trim, label: "Private" }));
-    pendant(R, 6, 5.7, -4.5, 1.2, "globe", 1.6, 7);
-  },
-
-  utility(g) {
-    const { R } = g, H = 5.2, L = { x0: -8, z0: -14, x1: 8, z1: 0 };
-    rect(R, { ...L, h: H, wall: { mat: "cmu", color: "#cfd0c8" }, dado: { h: 1.2, mat: "cmu", color: "#7d8a86" }, floor: { mat: "concrete", color: "#8f908a" }, ceil: { mat: "flat", color: "#b9bab4" }, s: [{ u: 0, w: 1.9, y1: 2.4 }], w: [wo(-7, 2.4, 1.2, 3.4)], e: [wo(-7, 2.4, 1.2, 3.4)] });
-    put(R, L, "s", 0, () => door(R, 1.9, 2.4, { exit: true, color: "#56606a", frame: "#3a3f44" })); R.exit([0, 0, -0.8], "Exit to campus");
-    for (const s of "we") put(R, L, s, -7, () => win(R, 2.4, 1.2, 3.4, { frame: "#56606a", nx: 4, ny: 2 }));
-    rug(R, -1.2, -12, -1.05, -1, "#d9b12a", undefined, 0, "decal"); rug(R, 1.05, -12, 1.2, -1, "#d9b12a", undefined, 0, "decal");
-    // tanks, pipes, switchgear
-    for (const [x, z, c] of [[-5, -10.5, "#3f7d6a"], [-5, -6.5, "#3f7d6a"], [-5, -2.8, "#b8862c"]] as [number, number, string][]) { R.b.color(c); R.b.cyl(R.flat, x, 0.3, z, 1.3, 2.6, 18); R.b.at(x, 2.9, z, 0, () => R.b.lathe(R.flat, [[1.3, 0], [1.1, 0.3], [0.6, 0.5], [0.02, 0.56]], 18)); R.b.color("#3a3f44"); R.b.cyl(R.flat, x, 0, z, 1.1, 0.3, 12, { top: false }); R.space.circle(x, z, 1.3, 0, 3.4);
-      R.b.color("#9aa0a4"); R.b.tube(R.flat, [x, 3.4, z], [x, 4.3, z], 0.12, 8); }
-    R.b.color("#9aa0a4"); R.b.tube(R.flat, [-5, 4.3, -13.9], [-5, 4.3, -0.1], 0.14, 8); R.b.color("#b5332e"); R.b.tube(R.flat, [-7.6, 4.6, -13.9], [-7.6, 4.6, -0.1], 0.09, 8); R.b.color("#2f6aa0"); R.b.tube(R.flat, [-7.9, 4.0, -7], [7.9, 4.0, -7], 0.11, 8); R.b.color("#d9b12a"); R.b.tube(R.flat, [-7.9, 4.5, -11], [7.9, 4.5, -11], 0.08, 8);
-    for (let i = 0; i < 5; i++) put(R, L, "e", -3 - i * 1.3, () => { R.b.color("#7d8a86"); R.b.box(R.flat, -0.6, 0, 0, 0.6, 2.2, 0.7, "xXYZ"); R.b.color("#56606a"); R.b.box(R.flat, -0.5, 0.2, 0.7, 0.5, 2.0, 0.71, "Z");
-      for (let k = 0; k < 3; k++) { R.b.glow(k === i % 3 ? [0.2, 1.6, 0.4] : [1.6, 0.9, 0.1]); R.b.box(R.flat, -0.3 + k * 0.25, 1.7, 0.71, -0.2 + k * 0.25, 1.8, 0.72, "Z"); R.b.glow(null); } });
-    R.space.box(7.3, -8.9, 8, -2.3, 0, 2.2);
-    R.b.at(4, 0, -12.6, 0, () => { counter(R, 2.4, 0.8, 0.9, "#56606a", "#8a6a45"); });
-    put(R, L, "n", 0, () => plaque(R, [...g.nameLines, ["Plant room  ·  Authorized staff", 0.7]], 0, 2.1, 0.75, { font: "sans", px: 44, ink: "#1d1f21", bg: "#d9b12a", border: "#1d1f21" }, null));
-    for (const z of [-11, -7, -3]) for (const x of [-2.5, 3.5]) pendant(R, x, H, z, 1.2, "shade", 2.6, 10, "#fff1dc", "#3a3f44");
+  /** Museum: lobby then a chain of top-lit galleries with side rooms. */
+  enfilade(pl) {
+    const P = pl.P, sh = ceilH(P), lw = clamp(P.W * 0.4, 8, 14), ld = 6.5, gw = clamp(P.W * 0.42, 8, 13), gh = clamp(sh * 1.3, 4.5, 6);
+    const D = Math.max(P.D, ld + 2 * (9 + T) + T); P.D = D; const W = Math.max(P.W, gw + 2 * (7 + T)); P.W = W;
+    const L = pl.cell({ x0: -lw / 2, z0: -ld, x1: lw / 2, z1: 0 }, "lobby", "lobby", gh + 1, { name: "Lobby" });
+    pl.entry(L, 0);
+    const g1 = pl.cell({ x0: -gw / 2, z0: -ld - T - 9, x1: gw / 2, z1: -ld - T }, "room", "gallery", gh, { name: "Gallery 1", num: "G1", ceilFeature: "skylights" });
+    const g2 = pl.cell({ x0: -gw / 2 + 1, z0: -D, x1: gw / 2 - 1, z1: g1.z0 - T }, "room", "gallery", gh, { name: "Gallery 2", num: "G2", ceilFeature: "skylights" });
+    const s1 = pl.cell({ x0: -W / 2, z0: g1.z0, x1: g1.x0 - T, z1: g1.z1 }, "room", "gallery", gh - 0.6, { name: "Gallery 3", num: "G3" });
+    const s2 = pl.cell({ x0: g1.x1 + T, z0: g1.z0, x1: W / 2, z1: g1.z1 }, "room", "gallery", gh - 0.6, { name: "Gallery 4", num: "G4" });
+    pl.link(L, g1, 0, 2.6, 3.2, "open"); pl.link(g1, g2, 0, 2.6, 3.2, "open"); pl.link(g1, s1, (g1.z0 + g1.z1) / 2, 2.2, 3.0, "open"); pl.link(g1, s2, (g1.z0 + g1.z1) / 2, 2.2, 3.0, "open");
+    const G = [g1, g2, s1, s2];
+    return { spawn: [0, 0, -2.6], title: "Lobby", after: () => {
+      const R = pl.R;
+      lobbyDress(pl, L, { nameSide: "n", dirSide: "w" });
+      for (const g of G) { furnish(R, P, g, "gallery"); if (g.ceilFeature === "skylights") { const y = g.h; R.b.glow([1.35, 1.45, 1.6], [0.04, 0.05, 0.1]); R.b.box(R.flat, g.x0 + 1.4, y - 0.01, g.z0 + 1.4, g.x1 - 1.4, y, g.z1 - 1.4, "y"); R.b.glow(null); R.daylight([(g.x0 + g.x1) / 2, y - 0.1, (g.z0 + g.z1) / 2], [0, -1, 0], g.x1 - g.x0 - 2.8, g.z1 - g.z0 - 2.8, 0.6, false); } pl.lights(g, "disc", 1.4, 4.5); }
+      for (const g of G) put(R, g, "s", g.x0 + 1.3 > (g.x0 + g.x1) / 2 - 2 ? g.x0 + 0.9 : (g.x0 + g.x1) / 2 - 2.4, () => plaque(R, [g.name, [P.short, 0.6]], 0, 1.5, 0.22, { font: "sans", px: 34, ink: "#2a2a28", bg: "#f2f0ea" }, null));
+    } };
   },
 };
+void rug; void bench; void board; void painting;

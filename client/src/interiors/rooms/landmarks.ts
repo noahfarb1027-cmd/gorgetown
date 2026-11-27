@@ -1,0 +1,406 @@
+/**
+ * Bespoke interiors for high-traffic buildings, built with the plan kit + era themes, each with its signature space:
+ * Goldwin Smith (Temple of Zeus + Kaufmann Auditorium), Olin Library, Sage Chapel, Duffield atrium, Klarman atrium,
+ * Statler lobby, Johnson Museum (galleries + view gallery), Mann Library reading room, Barnes Hall, Balch, Risley.
+ * Fact cards only repeat data/raw/facilities/<fac>.json and places.json (see data/raw/SOURCES.interiors.md).
+ */
+import type { InteriorHandle } from "../index";
+import type { Ctx } from "../ctx";
+import { Room } from "../kit/room";
+import { put, door, plaque, table, chair, bench, sofa, bookcase, counter, pendant, sconce, rug, fireplace, board, boxL } from "../kit/parts";
+import { cafeCounter, cafeTable, plant, painting, plinth, sculpture, vitrine, lectern, piano, stage, organ, pew, elevator, desk } from "../kit/furniture";
+import { Plan, signage, stairUp, colm, type Cell } from "./plan";
+import { furnish, frameFor } from "./furnish";
+import { makeProfile, themeOf, type Era, type Profile } from "./profile";
+import { TPL } from "./generic";
+
+interface Setup { P: Profile; R: Room; pl: Plan }
+function setup(c: Ctx, id: string, title: string, era: Era, kind: string, o: { storeyH?: number; win?: Partial<Profile["win"]>; cafe?: string; amb?: [number, number, number]; floors?: number } = {}): Setup {
+  const P = makeProfile(c, kind); P.era = era; P.theme = themeOf(c, era, P.r);
+  if (o.storeyH) P.storeyH = o.storeyH; P.theme.storeyH = P.storeyH; if (o.win) Object.assign(P.win, o.win); if (o.cafe) P.cafe = o.cafe; if (o.floors) P.floors = o.floors;
+  const R = new Room({ id, title, crumbs: [c.zone.toUpperCase(), c.name.toUpperCase()], quality: c.quality, bg: "#14110d", ambDay: o.amb ?? [0.36, 0.35, 0.33], ambNight: [0.05, 0.05, 0.065], tess: 0.75, aoDist: 1.6 });
+  return { P, R, pl: new Plan(R, P) };
+}
+const fin = (s: Setup, spawn: [number, number, number], ry = 0) => s.R.finish({ pos: spawn, ry });
+
+// ───────────────────────── Goldwin Smith Hall (2013) ─────────────────────────
+const GS_FACT = "Beaux-Arts hall by Carrère & Hastings, grown out of Charles Osborne's 1893 Dairy Building — the first state-financed agriculture building. Rough-cut ashlar walls, a freestanding four-column portico facing the western view between Morrill and McGraw, and a processional sequence ending in the rear-rounded auditorium.";
+export function goldwinHall(c: Ctx): InteriorHandle {
+  const s = setup(c, "2013:hall", "Entrance Hall", "beaux", "academic", { storeyH: 4.8, cafe: "Temple of Zeus" }), { P, R, pl } = s, t = P.theme;
+  const E = pl.cell({ x0: -6, z0: -9, x1: 6, z1: 0 }, "lobby", "lobby", 6.4, { name: "Entrance Hall", ext: "s", ceilFeature: "coffers" });
+  const C = pl.cell({ x0: -24, z0: -12.4, x1: 24, z1: -9.3 }, "corridor", "lobby", 4.4, { name: "Corridor", ext: "we", floor: { mat: "marble", color: "#d9d2c2" } });
+  const Z = pl.cell({ x0: -22, z0: -23.5, x1: -7.5, z1: -12.7 }, "room", "cafe", 4.4, { name: "Temple of Zeus", ext: "wn", floor: { mat: "checker", color: "#ffffff" }, wall: { mat: "concrete", color: "#d8c9a6" } });
+  pl.entry(E, 0, 2.2, 3.0); pl.link(E, C, 0, 3.0, 3.4, "open"); pl.link(C, Z, -14.5, 2.4, 2.7, "open");
+  for (const [u, l] of [[-18, "120"], [-3, "124"], [16, "132"], [21, "134"]] as [number, string][]) pl.closed(C, "s", u, l);
+  for (const [u, l] of [[2.5, "141"], [17, "147"]] as [number, string][]) pl.closed(C, "n", u, l);
+  pl.render();
+  // Kaufmann Auditorium doors
+  put(R, C, "n", 9, () => { door(R, 2.0, 2.6, { color: t.wood, frame: t.trim, double: true }); plaque(R, "Kaufmann Auditorium", 0, 3.05, 0.22, { font: "serif", px: 40, ink: "#2a2118", bg: "#e6dcc0" }, "#8a6a3a"); });
+  R.exit([9, 0, -11.6], "Enter Kaufmann Auditorium", "kaufmann", 1.4);
+  for (const x of [-3.6, 3.6]) for (const z of [-2.8, -6.4]) colm(R, P, x, z, 6.4, true);
+  signage(pl, E, { nameSide: "n", dirSide: "w" }); furnish(R, P, E, "lobby"); pl.lights(E, "globe", 2.4, 5);
+  furnish(R, P, C, "corridor"); pl.lights(C, "globe", 1.8, 5);
+  // Temple of Zeus: café among plaster casts
+  const F = frameFor(R, Z);
+  F.put(F.w / 2 - 3.2, -F.d + 1.9, 4.6, 2.0, 0, () => cafeCounter(R, 4.4, "Temple of Zeus", ["Soup  ·  Sandwiches  ·  Baked goods", "Coffee  ·  Tea"], { body: "#6f4d31", top: "#e8e2d6" }), 0.4);
+  for (let i = 0; i < 6; i++) F.wall(i < 3 ? "left" : "right", -1.8 - (i % 3) * 2.6, () => { R.b.color("#e8e2d6"); R.b.box(R.flat, -0.35, 1.55, 0, 0.35, 1.62, 0.32, "xXyYZ"); R.b.at(0, 1.62, 0.16, Math.PI, () => sculpture(R, "bust", i)); boxL(R, 0, 0.17, 0.75, 0.34, 0, 2.2); });
+  F.wall("back", -F.w / 2 + 3.2, () => painting(R, 0, 3.0, 0.8, 7, { kind: "relief", aspect: 3, frame: "#d8cfb8" }));
+  for (const [px, pz] of [[-F.w / 2 + 1.0, -F.d + 1.0], [-F.w * 0.1, -F.d * 0.55]] as [number, number][]) F.put(px, pz, 0.9, 0.9, 0, () => plinth(R, 0.75, 1.0, "bust", 3 + px), 0.3);
+  for (let z = -F.d + 4.2; z < -1.6; z += 1.9) for (let x = -F.w / 2 + 1.8; x < F.w / 2 - 1.3; x += 2.1) F.put(x, z, 1.75, 1.75, 0, () => cafeTable(R, "#efe9dc", "#3d5a4c", 3, x * 5 + z), 0.0);
+  F.seal(); pl.lights(Z, "globe", 2.0, 4.2);
+  R.fact("Goldwin Smith Hall", GS_FACT);
+  R.fact("Temple of Zeus", "The café in Goldwin Smith Hall, named for the plaster casts of classical sculpture that surround it.");
+  return fin(s, [0, 0, -2.4]);
+}
+/** Kaufmann Auditorium: the rear-rounded hall — fan of curved rows stepping down to the stage. */
+export function kaufmann(c: Ctx): InteriorHandle {
+  const s = setup(c, "2013:kaufmann", "Kaufmann Auditorium", "beaux", "academic"), { R, P } = s, b = R.b, t = P.theme;
+  const N = 10, RISE = 0.3, r0 = 3.2, DR = 0.95, rT = r0 + N * DR, rW = rT + 1.8, OZ = -rW, W1 = rW * Math.sin((55 * Math.PI) / 180), zArc = OZ + rW * Math.cos((55 * Math.PI) / 180), zF = OZ - 6.5, H = 7.2, pit = -N * RISE;
+  const wall = R.mat("flat"), wc = "#e6dcc6", g = R.mat("grain");
+  const P2 = (r: number, a: number): [number, number] => [r * Math.sin(a), OZ + r * Math.cos(a)];
+  const tmax = (r: number) => (r <= W1 ? Math.PI / 2 : Math.asin(W1 / r));
+  // walls: arc (cross-aisle level up), sides and front (from the pit)
+  const NA = 28, A = (55 * Math.PI) / 180;
+  for (let i = 0; i < NA; i++) {
+    const a0 = -A + (2 * A * i) / NA, a1 = -A + (2 * A * (i + 1)) / NA, [x0, z0] = P2(rW, a0), [x1, z1] = P2(rW, a1);
+    b.color(wc); b.quad(wall, [x1, 1.3, z1], [x0, 1.3, z0], [x0, H, z0], [x1, H, z1]); b.color("#6f4d31"); b.quad(g, [x1, 0, z1], [x0, 0, z0], [x0, 1.3, z0], [x1, 1.3, z1]);
+    const [ox0, oz0] = P2(rW + 0.15, a0), [ox1, oz1] = P2(rW + 0.15, a1); R.space.seg(ox0, oz0, ox1, oz1, 0.3);
+  }
+  b.color(wc); b.quad(wall, [W1, pit, zF], [W1, pit, zArc], [W1, H, zArc], [W1, H, zF]); b.quad(wall, [-W1, pit, zArc], [-W1, pit, zF], [-W1, H, zF], [-W1, H, zArc]); b.quad(wall, [-W1, pit, zF], [W1, pit, zF], [W1, H, zF], [-W1, H, zF]);
+  R.space.box(W1, zF - 1, W1 + 1, zArc + 0.5); R.space.box(-W1 - 1, zF - 1, -W1, zArc + 0.5); R.space.box(-W1 - 1, zF - 1, W1 + 1, zF);
+  // ceiling (fan of triangles) with a moulded ring
+  const ring: [number, number][] = [[-W1, zF], [W1, zF], [W1, zArc]]; for (let i = 0; i <= NA; i++) ring.push(P2(rW, A - (2 * A * i) / NA)); ring.push([-W1, zArc]);
+  b.color("#f3efe4"); for (let i = 0; i < ring.length; i++) { const p = ring[i], q = ring[(i + 1) % ring.length]; b.tri(R.flat, [0, H, OZ], [p[0], H, p[1]], [q[0], H, q[1]]); }
+  b.color(t.trim); for (let i = 0; i < 24; i++) { const a0 = (i / 24) * Math.PI * 2, a1 = ((i + 1) / 24) * Math.PI * 2; b.beam(R.flat, [Math.sin(a0) * 6.5, H - 0.15, OZ + Math.cos(a0) * 6.5], [Math.sin(a1) * 6.5, H - 0.15, OZ + Math.cos(a1) * 6.5], 0.35, 0.3); }
+  // pit floor + stage
+  b.color(t.roomFloor.color); b.quad(R.mat("planks"), [-W1, pit, OZ + r0], [W1, pit, OZ + r0], [W1, pit, zF], [-W1, pit, zF]); R.space.floor(-W1, zF, W1, OZ + r0 + 0.2, pit);
+  b.at(0, pit, OZ - 1.4, 0, () => stage(R, 2 * W1, zF - (OZ - 1.4) < 0 ? OZ - 1.4 - zF : 4, 0.9, { mat: "planks", color: "#6a4a30" }));
+  b.at(-2.2, pit + 0.9, OZ - 3.0, 0, () => lectern(R, t.wood)); b.at(3.5, pit + 0.9, zF, 0, () => piano(R));
+  for (const x of [-W1 + 2, W1 - 2]) b.at(x, pit + 0.9, zF, 0, () => painting(R, 0, 3.4, 1.6, 40 + x, { kind: "portrait", aspect: 0.78 }));
+  // rows: top surfaces, risers, seats; floors + colliders
+  const rows: number[] = []; for (let k = 0; k < N; k++) rows.push(k);
+  const tread = R.mat("carpet");
+  for (const k of [...rows, N]) {
+    const ri = r0 + k * DR, ro = k === N ? rW : ri + DR, y = pit + (k + 1) * RISE - (k === N ? RISE : 0) * 0 , yy = k === N ? 0 : pit + (k + 1) * RISE, yPrev = k === 0 ? pit : pit + k * RISE;
+    void y;
+    b.color(k === N ? "#8a6a55" : "#7a5a48");
+    b.grid(tread, 26, 1, (u, v) => { const r = ri + (ro - ri) * v, a = (u * 2 - 1) * tmax(r) * 0.999, [x, z] = P2(r, a); return [x, yy, z, 0, 1, 0]; }, true);
+    b.color("#5e4334"); b.grid(R.flat, 26, 1, (u, v) => { const a = (u * 2 - 1) * tmax(ri) * 0.999, [x, z] = P2(ri, a); return [x, yPrev + (yy - yPrev) * v, z, -Math.sin(a), 0, -Math.cos(a)]; });
+    R.space.patch(-W1, OZ - 1, W1, 0.1, () => yy, (x, z) => { const r = Math.hypot(x, z - OZ); return r >= ri && r < ro && z >= OZ - 0.01 && Math.abs(x) <= W1; });
+    // solid under this row for walkers more than a step below
+    const n = 30;
+    for (let i = 0; i < n; i++) { const a0 = (-1 + (2 * i) / n) * tmax(ri + DR / 2), a1 = (-1 + (2 * (i + 1)) / n) * tmax(ri + DR / 2), am = (a0 + a1) / 2, rm = ri + (ro - ri) / 2, [x, z] = P2(rm, am), len = (a1 - a0) * ro + 0.12;
+      R.space.obox(x, z, len, ro - ri + 0.12, am, -10, yy - 0.42); }
+    if (k === N) continue;
+    // seats: two radial aisles at ±0.42 rad
+    const ns = 18, rs = ri + 0.62;
+    for (let i = 0; i < ns; i++) {
+      const tm = tmax(rs) * 0.97, a0 = -tm + (2 * tm * i) / ns, a1 = -tm + (2 * tm * (i + 1)) / ns, am = (a0 + a1) / 2;
+      if (Math.abs(Math.abs(am) - 0.42) * rs < ((a1 - a0) * rs) / 2 + 0.6) continue; // radial aisles
+      const len = (a1 - a0) * rs, [x, z] = P2(rs, am);
+      if (Math.abs(x) + (len / 2) * Math.abs(Math.cos(am)) + 0.75 > W1) continue; // chord would run into the side wall
+      b.at(x, yy, z, am, () => { b.color(t.seat); b.box(R.flat, -len / 2, 0.4, -0.22, len / 2, 0.47, 0.22); b.box(R.flat, -len / 2, 0.47, 0.16, len / 2, 0.95, 0.26, "xXYzZ"); b.color("#2b2622"); b.box(R.flat, -len / 2, 0, -0.18, -len / 2 + 0.05, 0.66, 0.22, "xXYz"); });
+      { const rc = (ri + rs + 0.27) / 2, [cx, cz] = P2(rc, am); R.space.obox(cx, cz, len, rs + 0.27 - ri, am, yy, yy + 0.95); } // seat + legroom: solid
+    }
+  }
+  // rail along the cross aisle edge (gaps at the aisles)
+  const aEnd = Math.asin(Math.min(1, (W1 - 0.8) / rT));
+  for (const [a0, a1] of [[-aEnd, -0.52], [-0.32, 0.32], [0.52, aEnd]]) { const m = 10; b.occ = false; b.color("#8a6f3c");
+    for (let i = 0; i < m; i++) { const p = P2(rT, a0 + ((a1 - a0) * i) / m), q = P2(rT, a0 + ((a1 - a0) * (i + 1)) / m); b.beam(R.flat, [p[0], 0.95, p[1]], [q[0], 0.95, q[1]], 0.05, 0.05); b.box(R.flat, p[0] - 0.02, 0, p[1] - 0.02, p[0] + 0.02, 0.95, p[1] + 0.02, "xXzZ"); R.space.seg(p[0], p[1], q[0], q[1], 0.08, -0.3, 1.0); } b.occ = true; }
+  // lights: pendants over the rows, stage spots, sconces on the arc
+  for (const [r, a] of [[6, 0], [6, 0.9], [6, -0.9], [10.5, 0.4], [10.5, -0.4], [10.5, 1.1], [10.5, -1.1], [2, 0]] as [number, number][]) { const [x, z] = P2(r, a); pendant(R, x, H, z, 2.2, "globe", 3.0, 11, "#ffdcae", t.metal); }
+  for (const a of [-0.8, -0.3, 0.3, 0.8]) { const [x, z] = P2(rW - 0.02, a); b.at(x, 0, z, Math.PI + a, () => sconce(R, 0, 2.6, 0.9, 5, "#8a6f3c")); }
+  R.lamp([0, H - 0.5, OZ - 3], "#fff0d8", 4, 12, { dir: [0, -1, 0], cone: 0.4 });
+  b.at(0, 0, 0, Math.PI, () => door(R, 2.0, 2.5, { exit: true, color: t.wood, frame: t.trim, depth: 0, double: true }));
+  R.exit([0, 0, -1.1], "Back to the corridor", "hall", 1.4);
+  R.space.box(-1.2, -0.2, 1.2, 0.5); // keep clear of the door leaves
+  R.fact("Kaufmann Auditorium", "The facility record singles out Goldwin Smith's graceful entry and spatial sequence leading to its rear-rounded auditorium.");
+  return fin(s, [0, 0, -1.5]);
+}
+
+// ───────────────────────── Olin Library (2047) ─────────────────────────
+const OLIN_FACT = "Built 1960–61 by Warner, Burns, Toan & Lunde on the site of Boardman Hall, the old Law School. Yellow limestone masonry and sculpture from Boardman were set into the first floor; the stacks rise in the setback block above.";
+export function olinLobby(c: Ctx): InteriorHandle {
+  const s = setup(c, "2047:lobby", "First Floor", "midcentury", "library", { storeyH: 3.9, cafe: "Libe Café" }), { P, R, pl } = s, t = P.theme;
+  const L = pl.cell({ x0: -15, z0: -20, x1: 15, z1: 0 }, "lobby", "lobby", 3.6, { name: "First Floor", ext: "swe", ceilFeature: "acoustic", ceil: { mat: "acoustic", color: "#ecebe4" } });
+  pl.entry(L, 0, 2.4, 2.6); pl.closed(L, "n", 9, "Stacks · Stairs"); pl.closed(L, "n", 4, "Reference"); pl.render();
+  R.exit([9, 0, -18.9], "Stairs to the stacks", "stacks", 1.4);
+  // limestone wall with carved stone from Boardman Hall
+  put(R, L, "n", -7, () => { R.b.color("#d8c896"); R.b.box(R.mat("limestone"), -5.5, 0, 0, 5.5, 3.6, 0.08, "xXYZ"); R.b.at(0, 0, 0.08, 0, () => { painting(R, 0, 2.2, 1.1, 11, { kind: "relief", aspect: 3.2, frame: "#cdbb8a" }); plaque(R, ["Stone and sculpture from Boardman Hall,", "which stood on this site, set into the first floor"], 0, 1.05, 0.3, { font: "serif", px: 32, ink: "#2a2118", bg: "#e6dcc0" }, null); }); });
+  put(R, L, "n", -7, () => boxL(R, 0, 0.05, 11, 0.12, 0, 3));
+  for (const x of [-10, -4, 4, 10]) for (const z of [-7, -14]) colm(R, P, x, z, 3.6);
+  signage(pl, L, { nameSide: "s", dirSide: "e" });
+  const F = frameFor(R, L);
+  F.put(8.5, -6.5, 7.2, 1.2, 0, () => { counter(R, 7, 0.9, 1.05, "#8a6a48", "#d9d4c8", "grain"); for (const x of [-2.5, 0, 2.5]) R.b.at(x, 1.05, -0.2, 0, () => { /* terminals */ R.b.color("#2a2c2e"); R.b.box(R.flat, -0.25, 0.1, -0.02, 0.25, 0.42, 0.02); }); }, 0.6);
+  F.wall("back", 8.5, () => plaque(R, "Circulation", 0, 2.6, 0.26, { font: "sans", px: 40, ink: "#f2efe6", bg: "#33383c" }, null));
+  F.put(-10.5, -16.6, 5, 2.2, 0, () => cafeCounter(R, 4.6, "Libe Café", ["Coffee  ·  Espresso  ·  Tea", "Pastries  ·  Sandwiches"], { body: "#4a3a2c" }), 0.6);
+  for (let z = -12.5; z < -2; z += 2.1) for (let x = -13.5; x < -3.5; x += 2.2) F.put(x, z, 1.75, 1.75, 0, () => cafeTable(R, "#e9e4d8", t.seat, 2 + ((x * z) % 2 === 0 ? 1 : 0), x + z), 0);
+  for (const [x, z] of [[4, -16], [13.5, -16]] as [number, number][]) F.put(x, z, 2.4, 0.9, 0, () => sofa(R, 2.2, t.seat), 0.4);
+  F.seal(); pl.lights(L, "bar", 2.2, 4.6);
+  R.fact("Olin Library", OLIN_FACT);
+  return fin(s, [0, 0, -2.4]);
+}
+export function olinStacks(c: Ctx): InteriorHandle {
+  const s = setup(c, "2047:stacks", "The Stacks", "midcentury", "library", { storeyH: 3.0, win: { w: 1.4, h: 1.5, sill: 0.95, spacing: 1.7 } }), { P, R, pl } = s, t = P.theme;
+  const S = pl.cell({ x0: -16, z0: -22, x1: 16, z1: 0 }, "hall", "stacks", 2.75, { name: "Stacks", ext: "nwe", floor: { mat: "carpet", color: "#6e7a72" }, ceil: { mat: "acoustic", color: "#ecebe4" }, ceilFeature: "acoustic", dado: null, wall: { mat: "flat", color: "#e8e6de" } });
+  pl.closed(S, "s", -10, "Stairs"); pl.closed(S, "s", 10, "Elevator"); pl.render();
+  R.exit([-10, 0, -1.0], "Stairs down to the first floor", "lobby", 1.4);
+  const F = frameFor(R, S);
+  for (let z = -3.4; z > -F.d + 2.6; z -= 1.8) for (const x of [-6.5, 5.5]) F.put(x, z, 8.2, 0.7, 0, () => { R.b.at(0, 0, 0, 0, () => { bookcase(R, 8, 2.2, 0.3, "#8a8f8a", { collide: false }); }); R.b.at(0, 0, 0, Math.PI, () => bookcase(R, 8, 2.2, 0.3, "#8a8f8a", { collide: false })); R.b.color("#5f6b70"); for (const s2 of [-1, 1]) R.b.box(R.flat, s2 * 4 - 0.04, 0, -0.33, s2 * 4 + 0.04, 2.2, 0.33, "xXzZY"); boxL(R, 0, 0, 8.1, 0.66, 0, 2.2); }, 0.05);
+  // carrels along the window walls
+  for (const wh of ["left", "right"] as const) for (let z = -2.2; z > -F.d + 1.2; z -= 1.7) F.put(wh === "left" ? -F.w / 2 + 0.55 : F.w / 2 - 0.55, z, 1.1, 1.45, wh === "left" ? Math.PI / 2 : -Math.PI / 2, () => { desk(R, 1.0, 0.65, "#9a7046", { lamp: true, chair: "#5d6b5c" }); R.b.color("#8a8f86"); R.b.box(R.flat, -0.5, 0.74, -0.33, 0.5, 1.3, -0.29, "xXYzZ"); for (const q of [-1, 1]) R.b.box(R.flat, q * 0.5 - 0.02, 0.74, -0.33, q * 0.5 + 0.02, 1.25, 0.25, "xXYZ"); }, 0.02);
+  for (const x of [-4, 4]) F.put(x, -F.d + 1.3, 3.4, 2.0, 0, () => { table(R, 3, 1.1, 0.75, "#9a7046"); for (const q of [-1, 0, 1]) { R.b.at(q, 0, -0.85, 0, () => chair(R, "#9a7046", t.seat)); R.b.at(q, 0, 0.85, Math.PI, () => chair(R, "#9a7046", t.seat)); } }, 0.3);
+  F.wall("entry", 0, () => plaque(R, ["Olin Library", ["Stacks · quiet study", 0.6]], 0, 2.0, 0.42, { font: "sans", px: 40, ink: "#f2efe6", bg: "#33383c" }, null));
+  F.seal(); pl.lights(S, "bar", 1.8, 3.6);
+  R.fact("Olin Library", OLIN_FACT);
+  return fin(s, [-0.4, 0, -1.6]);
+}
+
+// ───────────────────────── Sage Chapel (2005) ─────────────────────────
+export function sageNave(c: Ctx): InteriorHandle {
+  const s = setup(c, "2005:nave", "Sage Chapel", "victorian", "chapel", { storeyH: 9 }), { P, R, pl } = s, t = P.theme, b = R.b;
+  Object.assign(t, { arch: "pointed", leaded: true, winFrame: "#7a6a58", ceilFeature: "trusses", columns: "none", crown: false });
+  const walls = { mat: "concrete", color: "#cdb48c" }, dado = { h: 1.8, mat: "brick", color: "#a8644a" };
+  const N = pl.cell({ x0: -6.5, z0: -30, x1: 6.5, z1: 0 }, "hall", "chapel", 8.5, { name: "Nave", ext: "swe", wall: walls, dado, floor: { mat: "tile", color: "#a8695a" } });
+  const TW = pl.cell({ x0: -12.5, z0: -27, x1: -6.8, z1: -20 }, "hall", "chapel", 8.5, { name: "Transept", ext: "wns", wall: walls, dado, floor: { mat: "tile", color: "#a8695a" } });
+  const TE = pl.cell({ x0: 6.8, z0: -27, x1: 12.5, z1: -20 }, "hall", "chapel", 8.5, { name: "Transept", ext: "ens", wall: walls, dado, floor: { mat: "tile", color: "#a8695a" } });
+  const CH = pl.cell({ x0: -5, z0: -36, x1: 5, z1: -30.3 }, "hall", "chapel", 8.5, { name: "Chancel", ext: "wen", wall: walls, dado, floor: { mat: "marble", color: "#d9cfbf" }, y: 0.45, h: 8.05 } as Partial<Cell>);
+  const M = pl.cell({ x0: -13, z0: -12, x1: -6.8, z1: -5 }, "room", "chapel", 5.2, { name: "Memorial Antechapel", ext: "wns", wall: { mat: "limestone", color: "#e0d6c2" }, dado: null, floor: { mat: "marble", color: "#e2dccf" }, ceilFeature: "coffers" });
+  for (const x of [N, TW, TE, CH, M]) (x as any).stained = true;
+  N.ceilFeature = "trusses"; TW.ceilFeature = "trusses"; TE.ceilFeature = "trusses"; CH.ceilFeature = "plain";
+  pl.entry(N, 0, 2.0, 3.0);
+  pl.link(N, TW, -23.5, 5.0, 6.8, "arch"); pl.link(N, TE, -23.5, 5.0, 6.8, "arch"); pl.link(N, CH, 0, 8.4, 7.0, "arch"); pl.link(N, M, -8.5, 2.6, 3.8, "arch");
+  pl.render();
+  // pews in two blocks, carpet aisle
+  const F = frameFor(R, N);
+  F.run(() => rug(R, -0.8, -29.5, 0.8, -1.6, "#7a2e26", "#c9a35a"));
+  for (let z = -3.4; z > -19; z -= 1.15) for (const sx of [-1, 1]) F.put(sx * 3.4, z, 4.6, 0.72, 0, () => pew(R, 4.4, "#5e3f27"), -0.3);
+  for (const T of [TW, TE]) { const G = frameFor(R, T); for (let z = -1.6; z > -G.d + 1.2; z -= 1.15) G.put(0, z, Math.min(4.4, G.w - 1.6), 0.72, 0, () => pew(R, Math.min(4.2, G.w - 1.8), "#5e3f27"), -0.3); G.seal(); }
+  F.seal();
+  // chancel: altar, lectern, organ
+  const K = frameFor(R, CH);
+  K.put(0, -K.d + 1.2, 2.6, 1.1, 0, () => table(R, 2.4, 0.9, 1.0, "#5e3f27", { solid: true, top: "#efe9da" }), 0.3);
+  K.put(-3.2, -1.4, 0.8, 0.7, 0, () => lectern(R, "#5e3f27"), 0.2);
+  K.wall("right", -K.d * 0.5, () => organ(R, 4.2, 7.2, "#4a3323", "#c9b98c", 0.9));
+  K.wall("left", -K.d * 0.55, () => { R.b.color("#5e3f27"); for (let i = 0; i < 3; i++) R.b.box(R.flat, -1.6, 0, 0.1 + i * 0.6, 1.6, 0.45 + i * 0.25, 0.6 + i * 0.6, "xXYZ"); boxL(R, 0, 1.0, 3.2, 1.9, 0, 1.0); });
+  K.seal();
+  // memorial antechapel: marble tomb chests
+  const A = frameFor(R, M);
+  for (const x of [-1.4, 1.4]) A.put(x, -A.d * 0.55, 1.2, 2.4, 0, () => { R.b.color("#ece6d8"); R.b.box(R.mat("marble"), -0.55, 0, -1.1, 0.55, 0.95, 1.1, "xXYzZ"); R.b.color("#d9d0bf"); R.b.box(R.mat("marble"), -0.6, 0.95, -1.15, 0.6, 1.05, 1.15); boxL(R, 0, 0, 1.2, 2.3, 0, 1.05); }, 0.4);
+  A.wall("back", 0, () => plaque(R, ["Memorial Antechapel", ["added 1882", 0.6]], 0, 2.2, 0.4, { font: "serif", px: 40, ink: "#2a2118", bg: "#e6dcc0" }, "#8a6a3a"));
+  A.seal();
+  put(R, N, "s", -4, () => plaque(R, [["Sage Chapel", 1.2], `Erected ${P.year ?? 1875}`], 0, 2.0, 0.5, { font: "serif", px: 44, ink: "#2a2118", bg: "#d9c9a0", border: "#2a2118" }, "#8a6a3a"));
+  for (const z of [-5, -12, -19]) for (const x of [-3.6, 3.6]) pendant(R, x, 8.5, z, 4.2, "lantern", 3.0, 12);
+  for (const T of [TW, TE]) pl.lights(T, "lantern", 2.6, 6); pl.lights(CH, "lantern", 2.6, 6); pl.lights(M, "globe", 1.6, 4);
+  R.fact("Sage Chapel", "Designed by Charles Babcock, the university's first professor of architecture, on the model of an English parish church, with a high hammer-beam roof. The founders' Memorial Chapel was added on the north side in 1882 with funds from the estate of Jennie McGraw Fiske; the apse and transepts followed in 1898 and the elaborate decoration five years later.");
+  void b;
+  return fin(s, [0, 0, -2.4]);
+}
+
+// ───────────────────────── Duffield Hall (2000) / Klarman Hall (2013A) ─────────────────────────
+export function duffieldAtrium(c: Ctx): InteriorHandle {
+  const s = setup(c, "2000:atrium", "Duffield Atrium", "contemporary", "lab", { storeyH: 4.4, cafe: "Mattin's Café", floors: 3 }), { P, R, pl } = s;
+  P.W = 38; P.D = 30; P.uses = ["lab", "office", "seminar", "computer"]; P.depts = ["Cornell NanoScale Facility", "Atrium study space", "Mattin's Café"];
+  const o = TPL.atrium(pl); pl.exterior(P.W, P.D); pl.render(); o.after();
+  const A = pl.cells[0];
+  put(R, A, "n", -A.x1 + 3.4, () => plaque(R, [["Cornell NanoScale Facility", 1], ["Cleanroom labs", 0.7]], 0, 2.2, 0.34, { font: "sans", px: 40, ink: "#ffffff", bg: "#2b2e31" }, null));
+  R.fact("Duffield Hall", "Opened 2004 as the home of Cornell's nanoscale science and engineering labs, including the Cornell NanoScale Facility; its glass atrium doubles as study space and Mattin's Café.");
+  const h = fin(s, o.spawn); h.title = "Duffield Atrium"; return h;
+}
+export function klarmanAtrium(c: Ctx): InteriorHandle {
+  const s = setup(c, "2013A:atrium", "Groos Family Atrium", "contemporary", "academic", { storeyH: 4.2 }), { P, R, pl } = s, b = R.b, t = P.theme;
+  const A = pl.cell({ x0: -11, z0: -28, x1: 11, z1: 0 }, "atrium", "lobby", 13.0, { name: "Groos Family Atrium", ext: "sn", ceil: null, ceilFeature: "glass", floor: { mat: "tileBig", color: "#cfc9bd" } });
+  pl.entry(A, 3, 2.4, 2.8);
+  pl.closed(A, "e", -6, "Rhodes-Rawlings Auditorium"); pl.closed(A, "e", -14, "G22"); pl.closed(A, "e", -22, "G26");
+  pl.render();
+  // west wall: the rough-cut stone face of the older neighbour, with deep window openings
+  b.color("#9b8c77"); b.box(R.mat("sandstone"), -11, 0, -28, -10.6, 13, 0, "X");
+  for (let z = -25; z < -2; z += 4.2) for (const y of [1.2, 5.6]) { b.color("#2f3336"); b.box(R.flat, -10.62, y, z - 0.75, -10.6, y + 2.8, z + 0.75, "X"); b.color("#cdb594"); b.box(R.flat, -10.6, y - 0.15, z - 0.95, -10.45, y, z + 0.95, "XyY"); }
+  R.space.box(-12, -29, -10.6, 1);
+  // galleries on the east side at two levels, stair up from the floor
+  const sh = 4.2, gx = 11 - 2.6;
+  const zTop = -7 - sh * 1.62;
+  stairUp(pl, A, gx - 1.1, -7, 1.7, sh);
+  pl.gallery({ x0: gx - 2.0, z0: zTop - 1.8, x1: gx, z1: zTop }, sh, [[gx - 2.0, zTop - 1.8, gx - 2.0, zTop], [gx - 2.0, zTop - 1.8, gx, zTop - 1.8], [gx - 2.0, zTop, gx - 1.95, zTop]]);
+  for (const k of [1, 2]) { const y = k * sh; pl.gallery({ x0: gx, z0: -28, x1: 11, z1: -1.5 }, y, k === 1 ? [[gx, -28, gx, zTop - 1.8], [gx, zTop, gx, -1.5], [gx, -1.5, 11, -1.5]] : [[gx, -28, gx, -1.5], [gx, -1.5, 11, -1.5]], k === 1 ? [[gx + 0.3, -22], [gx + 0.3, -6]] : []);
+    for (let z = -25; z < -4; z += 5) pl.closed(A, "e", z, `${k + 1}${10 + Math.round(-z)}`, y); }
+  // glass roof on slender steel
+  const yr = 13; b.glow([1.5, 1.66, 1.95], [0.035, 0.05, 0.1]); b.box(R.flat, -11, yr - 0.01, -28, 11, yr, 0, "y"); b.glow(null);
+  b.color("#dcdcd8"); for (let x = -11; x <= 11.01; x += 2.2) b.box(R.flat, x - 0.05, yr - 0.6, -28, x + 0.05, yr, 0, "yxX"); for (let z = -28; z <= 0.01; z += 4) b.box(R.flat, -11, yr - 0.35, z - 0.05, 11, yr, z + 0.05, "yzZ");
+  for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) R.daylight([-5.5 + i * 11, yr - 0.2, -4.6 - j * 9.3], [0, -1, 0], 11, 9.3, 0.55, false);
+  signage(pl, A, { nameSide: "s", dirSide: "s" });
+  const F = frameFor(R, A);
+  for (let z = -5; z > -24; z -= 2.6) F.put(-4.5, z, 3.4, 2.0, 0, () => { table(R, 3.0, 1.0, 0.75, "#c9a271"); for (const q of [-1, 0, 1]) { b.at(q, 0, -0.8, 0, () => chair(R, "#c9a271", t.seat)); b.at(q, 0, 0.8, Math.PI, () => chair(R, "#c9a271", t.seat)); } }, 0.4);
+  for (const z of [-8, -16, -24]) F.put(2.6, z, 2.4, 0.9, Math.PI / 2, () => sofa(R, 2.2, "#39566b"), 0.5);
+  for (const z of [-4, -12, -20]) F.put(-9.6, z, 0.9, 0.9, 0, () => plant(R, 2.0, z | 0), 0.3);
+  F.seal(); pl.lights(A, "disc", 2.0, 6);
+  R.fact("Klarman Hall", "Opened in 2016 for Arts & Sciences humanities offices, with the glass-roofed Groos Family Atrium and the Rhodes-Rawlings Auditorium.");
+  return fin(s, [3, 0, -2.4]);
+}
+
+// ───────────────────────── Statler Hall (2033) ─────────────────────────
+export function statlerLobby(c: Ctx): InteriorHandle {
+  const s = setup(c, "2033:lobby", "Statler Lobby", "deco", "academic", { storeyH: 6.5, cafe: "Mac's Café" }), { P, R, pl } = s, t = P.theme;
+  Object.assign(t, { floor: { mat: "marble", color: "#e4dccb" }, columns: "round", crown: true });
+  const L = pl.cell({ x0: -13, z0: -20, x1: 13, z1: 0 }, "lobby", "lobby", 6.2, { name: "Statler Lobby", ext: "s", ceilFeature: "coffers", wall: { mat: "limestone", color: "#e2d7c6" } });
+  pl.entry(L, 0, 2.6, 2.8); pl.closed(L, "e", -14, "Statler Auditorium"); pl.closed(L, "w", -6, "Mac's Café");
+  pl.render();
+  for (const x of [-6, 6]) for (const z of [-6, -13]) colm(R, P, x, z, 6.2, true);
+  const F = frameFor(R, L);
+  F.put(0, -F.d + 1.2, 9.2, 1.1, 0, () => { counter(R, 9, 0.9, 1.1, "#5a3a26", "#e8e2d6", "grain"); }, 0.6);
+  F.wall("back", 0, () => { R.b.color("#5a3a26"); R.b.box(R.mat("grain"), -5, 0, 0, 5, 3.4, 0.06, "xXYZ"); plaque(R, [["The Statler Hotel", 1.1], ["Front Desk", 0.7]], 0, 2.6, 0.52, { font: "serif", px: 46, ink: "#efe6cf", bg: "#3a3027" }, "#b8924e"); });
+  for (const [x, z] of [[-9, -8], [9, -8], [0, -9.5]] as [number, number][]) {
+    F.run(() => rug(R, x - 2.2, z - 1.8, x + 2.2, z + 1.8, "#6b2a3a", "#c9a35a"));
+    F.put(x, z - 1.25, 2.3, 0.85, 0, () => sofa(R, 2.2, "#3d5a4c"), 0.05); F.put(x, z, 1.1, 0.6, 0, () => table(R, 1.1, 0.6, 0.42, "#5a3a26"), 0.3);
+    for (const q of [-1, 1]) F.put(x + q * 1.65, z + 0.3, 0.95, 0.85, -q * Math.PI / 2, () => sofa(R, 0.95, "#7a5a2c"), 0.05);
+  }
+  F.put(-F.w / 2 + 3.4, -2.4, 4.8, 2.0, -Math.PI / 2 * 0, () => cafeCounter(R, 4.4, "Mac's Café", ["Coffee  ·  Pastries  ·  Grab-and-go"], { body: "#5a3a26" }), 0.5);
+  F.wall("right", -6, () => { elevator(R, -1.2, "#b8924e"); elevator(R, 1.2, "#b8924e"); });
+  for (const [x, z] of [[-11.5, -1.2], [11.5, -1.2]] as [number, number][]) F.put(x, z, 0.9, 0.9, 0, () => plant(R, 1.8, x | 0), 0.2);
+  F.wall("left", -13, () => painting(R, 0, 2.6, 1.4, 21, { kind: "landscape", aspect: 1.5, light: true }));
+  F.seal();
+  for (const [x, z] of [[0, -4], [-9, -9], [9, -9], [0, -14]] as [number, number][]) { pendant(R, x, 6.2, z, 2.4, "globe", 3.4, 12, "#ffdcae", "#b8924e"); for (const a of [0, 2.1, 4.2]) pendant(R, x + Math.cos(a) * 0.55, 6.2, z + Math.sin(a) * 0.55, 2.7, "globe", 0.6, 4, "#ffdcae", "#b8924e"); }
+  signage(pl, L, { nameSide: "s", dirSide: "s" });
+  R.fact("Statler Hall", "Begun in 1948 as one of the earliest post-war modern buildings at Cornell: three storeys of creamy striated limestone under two of red-pink brick, with original aluminium window frames. The Alice Statler Auditorium was added in 1956 and the hotel at the north end was rebuilt in 1987.");
+  return fin(s, [0, 0, -2.4]);
+}
+
+// ───────────────────────── Johnson Museum (2086) ─────────────────────────
+const JM_FACT = "Designed by I. M. Pei and sited to capture the western vista. Its interiors are carved out of what reads as solid concrete; the walls carry the texture of the wood formwork, and windows frame views of campus and landscape alongside the art.";
+export function johnsonGalleries(c: Ctx): InteriorHandle {
+  const s = setup(c, "2086:galleries", "Galleries", "brutalist", "academic", { storeyH: 4.8 }), { P, R, pl } = s, t = P.theme;
+  Object.assign(t, { floor: { mat: "flags", color: "#9c968c" }, roomFloor: { mat: "planks", color: "#a07a52" } });
+  const L = pl.cell({ x0: -9, z0: -11, x1: 9, z1: 0 }, "lobby", "lobby", 8.5, { name: "Lobby", ext: "swe", ceilFeature: "waffle" });
+  const G = pl.cell({ x0: -13, z0: -28, x1: 13, z1: -11.3 }, "room", "gallery", 5.0, { name: "Gallery", ext: "wen", wall: { mat: "boardform", color: "#dcd8d0" }, ceilFeature: "plain", dado: null });
+  pl.entry(L, 0, 2.4, 2.8); pl.link(L, G, 0, 4.2, 3.6, "open"); pl.closed(L, "e", -4, "Elevator"); pl.render();
+  R.exit([7.9, 0, -4], "Elevator to the fifth-floor gallery", "view", 1.4);
+  put(R, L, "e", -4, () => elevator(R, 0, "#8f8b83"));
+  signage(pl, L, { nameSide: "n", dirSide: "w" }); furnish(R, P, L, "lobby"); pl.lights(L, "disc", 2.4, 5);
+  const F = frameFor(R, G); furnish(R, P, G, "gallery", F);
+  // free-standing white partitions hung with pictures
+  for (const x of [-6.5, 6.5]) F.put(x, -F.d * 0.5, 0.4, 6, 0, () => { R.b.color("#f2f0ea"); R.b.box(R.flat, -0.15, 0, -3, 0.15, 3.4, 3, "xXYzZ"); for (const q of [-1, 1]) R.b.at(q * 0.15, 0, 0, q * Math.PI / 2, () => painting(R, 0, 1.6, 1.0, 70 + x * q, { aspect: 1.2, light: true, frame: "#2b2622" })); boxL(R, 0, 0, 0.3, 6, 0, 3.4); }, 1.0);
+  F.seal(); pl.lights(G, "disc", 1.6, 4.5);
+  R.fact("Herbert F. Johnson Museum of Art", JM_FACT);
+  return fin(s, [0, 0, -2.4]);
+}
+export function johnsonView(c: Ctx): InteriorHandle {
+  const s = setup(c, "2086:view", "Fifth-Floor Gallery", "brutalist", "academic", { storeyH: 4.4 }), { P, R, pl } = s, b = R.b;
+  const V = pl.cell({ x0: -14, z0: -13, x1: 14, z1: 0 }, "room", "gallery", 4.3, { name: "Fifth-Floor Gallery", ext: "", wall: { mat: "boardform", color: "#d6d2ca" }, floor: { mat: "planks", color: "#8a6a4a" }, ceilFeature: "waffle", ceil: { mat: "concrete", color: "#cfcbc3" }, dado: null });
+  V.ops.n.push({ u: 0, w: 25, y0: 0.5, y1: 3.8, r: 0.5 });
+  pl.closed(V, "s", 9, "Elevator"); pl.render();
+  R.exit([9, 0, -1.0], "Elevator down to the galleries", "galleries", 1.4);
+  // the view: an original painted panorama behind the glass (lake between hills), glowing like daylight
+  const lb = R.art(4242, 25 / 3.3, "lake", 300);
+  b.tint = [1, 1, 1]; R.b.at(0, 0, -13.45, 0, () => R.sign(lb, 0, 2.15, 0, 3.3, [[1.25, 1.25, 1.25], [0.08, 0.09, 0.14]]));
+  b.color("#3a3d40"); for (let x = -12.5; x <= 12.51; x += 2.5) b.box(R.flat, x - 0.04, 0.5, -13.42, x + 0.04, 3.8, -13.36, "xXZ");
+  b.box(R.flat, -12.5, 0.45, -13.45, 12.5, 0.5, -13.0, "Y");
+  R.daylight([0, 2.2, -13.3], [0, 0, 1], 25, 3.3, 0.9, true);
+  R.space.box(-14, -14, 14, -13);
+  const F = frameFor(R, V);
+  for (const [i, x] of [-10.5, -4.5, 4.5, 10.5].entries()) F.put(x, -3.4, 1.3, 0.8, 0, () => vitrine(R, 1.2, 0.7, i + 3), 0.6);
+  for (const x of [-6, 0, 6]) F.put(x, -F.d + 3.0, 2.4, 0.8, 0, () => { b.color("#4a4a48"); b.box(R.flat, -1.1, 0, -0.35, 1.1, 0.45, 0.35, "xXYzZ"); boxL(R, 0, 0, 2.2, 0.7, 0, 0.45); }, 0.8);
+  for (const wh of ["left", "right"] as const) for (const z of [-3.5, -8.5]) F.wall(wh, z, () => painting(R, 0, 1.7, 1.2, 90 + z * 3 + wh.length, { kind: "landscape", aspect: 0.45, frame: "#2b2622", light: true }));
+  F.seal(); pl.lights(V, "disc", 1.4, 4.6);
+  R.fact("Herbert F. Johnson Museum of Art", JM_FACT);
+  return fin(s, [0, 0, -1.6]);
+}
+
+// ───────────────────────── Mann Library (1027) ─────────────────────────
+export function mannReading(c: Ctx): InteriorHandle {
+  const s = setup(c, "1027:reading", "Reading Room", "deco", "library", { storeyH: 7.6, win: { w: 2.0, h: 5.0, sill: 1.4, spacing: 3.2 } }), { P, R, pl } = s, t = P.theme;
+  const L = pl.cell({ x0: -15, z0: -18, x1: 15, z1: 0 }, "hall", "reading", 7.6, { name: "Reading Room", ext: "sn", ceilFeature: "coffers", floor: { mat: "terrazzo", color: "#cdbfa6" } });
+  pl.entry(L, 0, 2.2, 2.8); pl.render();
+  const F = frameFor(R, L); furnish(R, P, L, "reading", F);
+  F.put(0, -3.0, 5.2, 1.1, 0, () => counter(R, 5, 0.8, 1.05, "#7a5232", "#e4dccb", "grain"), 0.8);
+  F.seal();
+  signage(pl, L, { nameSide: "s", dirSide: "s" });
+  pl.lights(L, "shade", 3.0, 5);
+  R.fact("Mann Library", "Built 1953 to a design by Cornelius White as the end point of the Ag Quad: a long block with a rusticated base and engraved pilasters, Art Deco details inside and out, and tall centre windows lighting the reading rooms.");
+  void t;
+  return fin(s, [0, 0, -2.4]);
+}
+
+// ───────────────────────── Barnes Hall (2009) ─────────────────────────
+const BARNES_FACT = "William Henry Miller's Romanesque red-brick hall (1887), the first building in the country built for a college Christian Association and Cornell's first student union until Willard Straight Hall opened in 1925. Its lower floors were open public and meeting rooms; the upper floor is a magnificent hammer-beamed room, lit by fine stained glass.";
+export function barnesHall(c: Ctx): InteriorHandle {
+  const s = setup(c, "2009:hall", "Ground Floor", "romanesque", "academic", { storeyH: 4.4 }), { P, R, pl } = s, t = P.theme;
+  const H = pl.cell({ x0: -9, z0: -14, x1: 9, z1: 0 }, "lobby", "office", 4.2, { name: "Ground Floor", ext: "swe", wall: { mat: "concrete", color: "#e2d6c0" }, dado: { h: 1.2, mat: "brick", color: "#a85a40" }, floor: { mat: "planks", color: "#8a5f3a" }, ceilFeature: "beams" });
+  pl.entry(H, -3, 1.8, 2.6); pl.closed(H, "n", 6, "Stairs · Auditorium"); pl.closed(H, "n", -4, "Career Services"); pl.closed(H, "e", -9, "Interview rooms");
+  pl.render(); R.exit([6, 0, -12.9], "Stairs up to the auditorium", "auditorium", 1.4);
+  signage(pl, H, { nameSide: "w", dirSide: "n" });
+  const F = frameFor(R, H);
+  F.put(3.5, -6, 4.0, 1.0, 0, () => counter(R, 3.6, 0.8, 1.05, t.wood, "#d8cdb6", "grain"), 0.6);
+  F.wall("back", -4, () => plaque(R, "Career Services", 0, 3.1, 0.22, { font: "serif", px: 40, ink: "#2a2118", bg: "#e6dcc0" }, "#8a6a3a"));
+  for (let i = 0; i < 4; i++) F.put(-6.2, -4 - i * 1.1, 0.6, 0.6, Math.PI / 2, () => chair(R, t.wood, t.seat), 0.4);
+  F.put(-3, -10.5, 2.6, 2.0, 0, () => { table(R, 2.2, 1.1, 0.75, t.wood); for (const q of [-0.6, 0.6]) { R.b.at(q, 0, -0.8, 0, () => chair(R, t.wood, t.seat)); R.b.at(q, 0, 0.8, Math.PI, () => chair(R, t.wood, t.seat)); } }, 0.4);
+  F.wall("right", -3.5, () => board(R, 0, 1.6, 2.2, 1.1, "cork", 31));
+  F.seal(); pl.lights(H, "globe", 2.4, 4.5);
+  R.fact("Barnes Hall", BARNES_FACT);
+  return fin(s, [-3, 0, -2.4]);
+}
+export function barnesAuditorium(c: Ctx): InteriorHandle {
+  const s = setup(c, "2009:auditorium", "Barnes Hall Auditorium", "romanesque", "academic", { storeyH: 5.6, win: { w: 1.5, h: 3.4, sill: 1.6, spacing: 3.6 } }), { P, R, pl } = s, t = P.theme;
+  Object.assign(t, { arch: "round", leaded: true });
+  const A = pl.cell({ x0: -9, z0: -22, x1: 9, z1: 0 }, "hall", "music", 5.6, { name: "Auditorium", ext: "we", wall: { mat: "concrete", color: "#d9c7a6" }, dado: { h: 1.4, mat: "grain", color: "#5a3a26" }, floor: { mat: "planks", color: "#7a5232" }, ceilFeature: "trusses" });
+  (A as any).stained = true;
+  pl.closed(A, "s", 6, "Stairs"); pl.render(); R.exit([6, 0, -1.0], "Stairs down", "hall", 1.4);
+  const F = frameFor(R, A);
+  F.run(() => R.b.at(0, 0, -F.d + 4.0, 0, () => stage(R, 17.9, 4.0, 0.75, { mat: "planks", color: "#5a4030" })));
+  F.run(() => R.b.at(4.5, 0.75, -F.d, 0, () => piano(R)));
+  F.run(() => R.b.at(-3, 0.75, -F.d + 2.4, 0, () => lectern(R, t.wood)));
+  for (let z = -F.d + 5.6; z < -3; z += 1.0) for (let x = -7; x <= 7.01; x += 0.62) { if (Math.abs(x) < 0.9) continue; F.put(x, z, 0.5, 0.5, Math.PI, () => chair(R, "#5a3a26", "#7a2e26"), 0.0); }
+  F.seal();
+  for (const z of [-5, -11, -17]) for (const x of [-4, 4]) pendant(R, x, 5.6, z, 1.4, "lantern", 2.6, 10);
+  R.fact("Barnes Hall", BARNES_FACT);
+  return fin(s, [6, 0, -1.8], Math.PI * 0.1);
+}
+
+// ───────────────────────── Balch Hall (3009) ─────────────────────────
+const BALCH_FACT = "Collegiate Gothic residence hall, built 1929 — historically all-women — arranged as four units around courtyards.";
+export function balchLounge(c: Ctx): InteriorHandle {
+  const s = setup(c, "3009:lounge", "Balch Lounge", "gothic", "residence", { storeyH: 4.0 }), { P, R, pl } = s;
+  const L = pl.cell({ x0: -8, z0: -12, x1: 8, z1: 0 }, "lobby", "lounge", 3.9, { name: "Lounge", ext: "swn", dado: { h: 2.3, mat: "grain", color: "#6e4b2e" }, floor: { mat: "planks", color: "#8a5f3a" }, ceilFeature: "beams", wall: { mat: "concrete", color: "#e8dfca" } });
+  pl.entry(L, -4, 1.6, 2.4); pl.closed(L, "e", -9, "Unit 2 · Rooms"); pl.render();
+  R.exit([7, 0, -9], "To a student room", "room", 1.3);
+  furnish(R, P, L, "lounge"); signage(pl, L, { nameSide: "e", dirSide: "s" }); pl.lights(L, "lantern", 2.4, 4.4);
+  R.fact("Balch Hall", BALCH_FACT);
+  return fin(s, [-4, 0, -2.2]);
+}
+export function balchRoom(c: Ctx): InteriorHandle {
+  const s = setup(c, "3009:room", "Student Room", "gothic", "residence", { storeyH: 3.2, win: { w: 1.3, h: 1.7, sill: 0.8, spacing: 2.0 } }), { P, R, pl } = s;
+  const D = pl.cell({ x0: -2, z0: -5, x1: 2, z1: 0 }, "room", "dorm", 3.0, { name: "Student Room", ext: "n", floor: { mat: "planks", color: "#9a7048" }, ceilFeature: "plain", dado: null, wall: { mat: "flat", color: "#ece4d2" } });
+  pl.closed(D, "s", 0.9, "Room"); pl.render(); R.exit([0.9, 0, -0.9], "Back to the lounge", "lounge", 1.1);
+  D.clear.push({ x0: 0.1, x1: 1.7, z0: -1.4, z1: 0 });
+  furnish(R, P, D, "dorm"); pl.lights(D, "shade", 1.6, 4);
+  R.fact("Balch Hall", BALCH_FACT);
+  return fin(s, [0.9, 0, -1.2]);
+}
+
+// ───────────────────────── Risley (3003) ─────────────────────────
+const RISLEY_FACT = "Prudence Risley Residential College (1913) is home to the residential programme for the creative and performing arts, with its own theatre, studios and dining hall.";
+export function risleyDining(c: Ctx): InteriorHandle {
+  const s = setup(c, "3003:dining", "Risley Dining Hall", "gothic", "residence", { storeyH: 6.4, win: { w: 1.6, h: 4.0, sill: 1.6, spacing: 3.4 } }), { P, R, pl } = s, t = P.theme;
+  Object.assign(t, { arch: "pointed" });
+  const D = pl.cell({ x0: -7.5, z0: -28, x1: 7.5, z1: 0 }, "hall", "dining", 6.4, { name: "Dining Hall", ext: "we", dado: { h: 2.4, mat: "grain", color: "#5a3a24" }, wall: { mat: "concrete", color: "#e3d8c0" }, floor: { mat: "flags", color: "#a89c86" }, ceilFeature: "trusses" });
+  pl.entry(D, -4.5, 1.6, 2.4); pl.closed(D, "s", 4.5, "Lounge"); pl.closed(D, "n", -5.2, "Servery"); pl.render();
+  R.exit([4.5, 0, -0.9], "To the lounge", "lounge", 1.3);
+  const F = frameFor(R, D);
+  F.wall("back", 0, () => { fireplace(R, 2.8, 1.8, { mat: "limestone", color: "#d8cfb8" }, 1.4); painting(R, 0, 4.4, 1.3, 77, { kind: "portrait", aspect: 0.8 }); });
+  for (const x of [-4.4, 0, 4.4]) F.put(x, -F.d * 0.5 + 0.8, 2.2, 19.5, 0, () => { table(R, 1.0, 18, 0.76, "#5a3a24"); for (const q of [-1, 1]) R.b.at(q * 0.75, 0, 0, -q * Math.PI / 2, () => bench(R, 17.6, "#5a3a24", false)); }, 0.25);
+  F.seal();
+  for (let z = -4; z > -26; z -= 5.5) pendant(R, 0, 6.4, z, 2.6, "lantern", 3.2, 12);
+  R.fact("Risley Hall", RISLEY_FACT);
+  void P;
+  return fin(s, [-4.5, 0, -2.0]);
+}
+export function risleyLounge(c: Ctx): InteriorHandle {
+  const s = setup(c, "3003:lounge", "Risley Lounge", "tudor", "residence", { storeyH: 3.8 }), { P, R, pl } = s;
+  const L = pl.cell({ x0: -7, z0: -11, x1: 7, z1: 0 }, "lobby", "lounge", 3.7, { name: "Lounge", ext: "sw", ceilFeature: "beams", floor: { mat: "planks", color: "#7a5232" } });
+  pl.entry(L, -3.5, 1.6, 2.3); pl.closed(L, "e", -3, "Dining Hall"); pl.closed(L, "n", 4, "Risley Theatre"); pl.render();
+  R.exit([6, 0, -3], "To the dining hall", "dining", 1.3);
+  furnish(R, P, L, "lounge"); signage(pl, L, { nameSide: "n", dirSide: "s" });
+  put(R, L, "n", 4, () => plaque(R, ["Risley Theatre", ["performances & rehearsals", 0.6]], 1.6, 1.7, 0.3, { font: "serif", px: 36, ink: "#2a2118", bg: "#e6dcc0" }, "#8a6a3a"));
+  pl.lights(L, "lantern", 2.2, 4.4);
+  R.fact("Risley Hall", RISLEY_FACT);
+  return fin(s, [-3.5, 0, -2.0]);
+}

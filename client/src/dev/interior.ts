@@ -1,8 +1,13 @@
-// Interior preview: /dev/interior.html?fac=2010T&room=stair | ?fac=<any> | ?name=Goldwin | ?kind=library   (+ night=1, x,y,z,yaw,pitch,fov, q=low, arch=<archetype>)
+// Interior preview: /dev/interior.html?fac=2010T&room=stair | ?fac=<any> | ?name=Goldwin | ?kind=library | ?tpl=atrium
+//   (+ night=1, x,y,z,yaw,pitch,fov, q=low, arch=<archetype>, built=<year>, nostyle=1 to ignore styles/places data)
+// Walk test: ?walktest=1 (default room list) | ?walktest=2013,2047:stacks,kind:lab,tpl:atrium@3003 — random-walk bots per room;
+//   reports positions inside furniture (geometry within the walker's body), outside the floor, or over a void. Result in window.__walk.
 // WASD / arrows walk, drag to look, E uses the nearest exit/hotspot.
 import * as THREE from "three";
+import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast } from "three-mesh-bvh";
 import { createInteriors, type InteriorHandle } from "../interiors";
-import type { BuildingRecord, BuildingStyle, WorldLook } from "../world/types";
+import { BESPOKE } from "../interiors/rooms/bespoke";
+import type { BuildingRecord, BuildingStyle, PlaceFacts, WorldLook } from "../world/types";
 
 const p = new URLSearchParams(location.search);
 const num = (k: string, d: number) => (p.has(k) ? Number(p.get(k)) : d);
@@ -13,25 +18,34 @@ renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.A
 const camera = new THREE.PerspectiveCamera(num("fov", 70), innerWidth / innerHeight, 0.08, 600);
 const interiors = createInteriors({ renderer, quality: p.get("q") === "low" ? "low" : "high" });
 const look: WorldLook = { night: num("night", 0), sunDir: new THREE.Vector3(0.45, 0.62, 0.64).normalize(), snow: 0, wet: 0, season: 2, time: 0 };
+const RADIUS = 0.3;
 
+async function json(u: string): Promise<any> { try { const r = await fetch(u); if (!r.ok || !(r.headers.get("content-type") ?? "").includes("json")) return null; return await r.json(); } catch { return null; } }
 async function records(): Promise<BuildingRecord[]> {
   for (const u of ["/campus/buildings2.json", "/campus/buildings.json"]) {
-    try {
-      const r = await fetch(u); if (!r.ok || !(r.headers.get("content-type") ?? "").includes("json")) continue;
-      const d = await r.json(), list = (Array.isArray(d) ? d : d.buildings) as any[];
-      return list.map((b) => ({ ...b, id: String(b.id), fac: b.fac ?? b.code, name: b.name ?? null, ring: b.ring ?? [], h: b.h ?? 10 })) as BuildingRecord[];
-    } catch { /* next */ }
+    const d = await json(u); if (!d) continue; const list = (Array.isArray(d) ? d : d.buildings) as any[];
+    return list.map((b) => ({ ...b, id: String(b.id), fac: b.fac ?? b.code, name: b.name ?? null, ring: b.ring ?? [], h: b.h ?? 10 })) as BuildingRecord[];
   }
   return [];
 }
 
 (async () => {
-  const recs = await records(), fac = p.get("fac"), nm = p.get("name")?.toLowerCase();
-  let rec = recs.find((b) => (fac ? b.fac === fac : nm ? (b.name ?? "").toLowerCase().includes(nm) : false));
-  if (!rec) rec = { id: "dev", fac: fac ?? undefined, name: p.get("name") ?? "Example Hall", kind: "cu", ring: [[0, 0], [30, 0], [30, 20], [0, 20]], h: 12 } as unknown as BuildingRecord;
-  const style = p.has("arch") ? ({ archetype: p.get("arch") } as unknown as BuildingStyle) : null;
-  const facts = p.has("built") ? { name: rec.name ?? "Example Hall", built: num("built", 1900) } : null;
-  let h: InteriorHandle = await interiors.enter(rec, style, facts, p.get("room") ?? p.get("kind") ?? undefined);
+  const [recs, styles, places] = await Promise.all([records(), json("/campus/styles.json"), json("/campus/places.json")]);
+  const data = (rec: BuildingRecord) => {
+    const f = rec.fac ?? "", noData = p.has("nostyle");
+    let style = (!noData && styles?.[f]) || null, facts: PlaceFacts | null = (!noData && places?.[f]) || null;
+    if (p.has("arch")) style = { ...(style ?? {}), archetype: p.get("arch") } as unknown as BuildingStyle;
+    if (p.has("built")) facts = { ...(facts ?? { name: rec.name ?? "Example Hall" }), built: num("built", 1900) };
+    return { style: style as BuildingStyle | null, facts };
+  };
+  const find = (fac: string | null, nm?: string) => {
+    let rec = recs.find((b) => (fac ? b.fac === fac : nm ? (b.name ?? "").toLowerCase().includes(nm) : false));
+    if (rec && fac) { const parts = recs.filter((b) => b.fac === fac); rec = parts.sort((a, b) => area(b.ring) - area(a.ring))[0]; }
+    return rec ?? ({ id: "dev", fac: fac ?? undefined, name: p.get("name") ?? "Example Hall", kind: "cu", ring: [[0, 0], [30, 0], [30, 20], [0, 20]], h: 12 } as unknown as BuildingRecord);
+  };
+  if (p.has("walktest")) { await walkTest(p.get("walktest")!, find, data, places); return; }
+  const rec = find(p.get("fac"), p.get("name")?.toLowerCase()), { style, facts } = data(rec);
+  let h: InteriorHandle = await interiors.enter(rec, style, facts, p.get("room") ?? p.get("tpl") ?? p.get("kind") ?? undefined);
   const pos = new THREE.Vector3(), vel = new THREE.Vector3(); let yaw = 0, pitch = 0;
   const place = (first: boolean) => {
     pos.copy(h.spawn.pos); yaw = h.spawn.ry; pitch = 0;
@@ -48,11 +62,11 @@ async function records(): Promise<BuildingRecord[]> {
   let near: { label: string; to?: string; id?: string } | null = null, busy = false;
   async function use() {
     if (!near || busy) return;
-    if (near.to && near.to !== "outside") { busy = true; const old = h; h = await interiors.enter(rec!, style, facts, near.to); old.dispose(); place(false); busy = false; }
+    if (near.to && near.to !== "outside") { busy = true; const old = h; h = await interiors.enter(rec, style, facts, near.to); old.dispose(); place(false); busy = false; }
     else info.textContent = near.to ? "→ outside" : `hotspot: ${near.id}`;
   }
   (window as any).__walk = (x: number, z: number, steps = 600) => { // scripted walk toward a point (for tests)
-    for (let i = 0; i < steps; i++) { const dx = x - pos.x, dz = z - pos.z, d = Math.hypot(dx, dz); if (d < 0.1) break; pos.x += (dx / d) * 0.07; pos.z += (dz / d) * 0.07; h.space.collide(pos, 0.45); pos.y = h.space.floorAt(pos.x, pos.z, pos.y); }
+    for (let i = 0; i < steps; i++) { const dx = x - pos.x, dz = z - pos.z, d = Math.hypot(dx, dz); if (d < 0.1) break; pos.x += (dx / d) * 0.07; pos.z += (dz / d) * 0.07; h.space.collide(pos, RADIUS); pos.y = h.space.floorAt(pos.x, pos.z, pos.y); }
     return [pos.x, pos.y, pos.z].map((v) => Math.round(v * 100) / 100);
   };
   (window as any).__handle = () => h;
@@ -64,7 +78,7 @@ async function records(): Promise<BuildingRecord[]> {
     if (f || s) {
       fly = false; const sp = keys.has("ShiftLeft") ? 7 : 3.6;
       vel.set((-Math.sin(yaw) * f + Math.cos(yaw) * s) * sp, 0, (-Math.cos(yaw) * f - Math.sin(yaw) * s) * sp);
-      pos.addScaledVector(vel, dt); h.space.collide(pos, 0.45);
+      pos.addScaledVector(vel, dt); h.space.collide(pos, RADIUS);
     }
     if (!fly) { const fy = h.space.floorAt(pos.x, pos.z, pos.y); pos.y += (fy - pos.y) * Math.min(1, dt * 14); }
     camera.position.set(pos.x, pos.y + (fly ? 0 : 1.62), pos.z); camera.rotation.set(pitch, yaw, 0, "YXZ");
@@ -74,9 +88,70 @@ async function records(): Promise<BuildingRecord[]> {
     for (const e of h.hotspots) { const d = Math.hypot(e.pos.x - pos.x, e.pos.z - pos.z) + Math.abs(e.pos.y - pos.y) * 0.5; if (d < e.radius && d < bd) { bd = d; near = e; } }
     prompt.style.display = near ? "block" : "none"; if (near) prompt.textContent = `E — ${near.label}`;
     renderer.render(h.scene, camera);
-    if (++frames % 20 === 0) { const st = h.scene.userData.stats ?? {}; info.textContent = `${h.crumbs.join(" › ")} › ${h.title}   [${h.id}]\ntris ${st.tris}  draws ${renderer.info.render.calls}  bake ${st.bakeMs} ms   pos ${pos.x.toFixed(1)} ${pos.y.toFixed(1)} ${pos.z.toFixed(1)}  yaw ${Math.round(THREE.MathUtils.radToDeg(yaw))}`; }
+    if (++frames % 20 === 0 && !p.has("clean")) { const st = h.scene.userData.stats ?? {}; info.textContent = `${h.crumbs.join(" › ")} › ${h.title}   [${h.id}]\ntris ${st.tris}  draws ${renderer.info.render.calls}  bake ${st.bakeMs} ms   pos ${pos.x.toFixed(1)} ${pos.y.toFixed(1)} ${pos.z.toFixed(1)}  yaw ${Math.round(THREE.MathUtils.radToDeg(yaw))}`; }
+    if (p.has("clean")) info.style.display = "none";
     if (frames === 6) (window as any).__ready = true;
     requestAnimationFrame(loop);
   };
   loop();
 })();
+
+function area(r: [number, number][]) { let s = 0; for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length]; s += a[0] * b[1] - b[0] * a[1]; } return Math.abs(s) / 2; }
+
+// ───────────────────────── walk test ─────────────────────────
+const DEFAULT_FACS = ["2001", "2004", "2008", "2014", "2016", "2019", "2021", "2026", "2044", "2049", "2081", "2087", "2088", "3001", "3002", "3018", "3026", "1022", "1024", "1062", "1076", "2015", "2040", "2702", "2611", "1170", "1043", "2707"];
+interface Viol { kind: string; at: number[]; what?: string }
+async function walkTest(spec: string, find: (fac: string | null, nm?: string) => BuildingRecord, data: (r: BuildingRecord) => { style: BuildingStyle | null; facts: PlaceFacts | null }, places: Record<string, unknown> | null) {
+  (THREE.BufferGeometry.prototype as any).computeBoundsTree = computeBoundsTree; (THREE.BufferGeometry.prototype as any).disposeBoundsTree = disposeBoundsTree; THREE.Mesh.prototype.raycast = acceleratedRaycast;
+  const jobs: { label: string; rec: BuildingRecord; room?: string }[] = [];
+  const add = (fac: string, room?: string) => { const rec = find(fac); jobs.push({ label: fac + (room ? ":" + room : ""), rec, room }); };
+  if (spec === "1" || spec === "all") {
+    for (const [fac, b] of Object.entries(BESPOKE)) for (const room of Object.keys(b.rooms)) add(fac, room);
+    for (const f of DEFAULT_FACS) if (!BESPOKE[f] && (!places || places[f])) add(f);
+    for (const t of ["corridor", "hall", "atrium", "ell", "stairhall", "open", "enfilade"]) add("2016", t);
+    for (const k of ["residence", "dining", "gym", "chapel", "house", "utility", "library", "lab"]) jobs.push({ label: "kind:" + k, rec: find(null, "zzz-none"), room: k });
+  } else for (const s of spec.split(",")) { const [a, b] = s.split(":"); if (a === "kind" || a === "tpl") { const [k, f] = b.split("@"); jobs.push({ label: s, rec: f ? find(f) : find(null, "zzz-none"), room: k }); } else add(a, b); }
+  if (p.has("parts")) { const n = num("parts", 1), k = num("part", 0), per = Math.ceil(jobs.length / n); jobs.splice(0, jobs.length, ...jobs.slice(k * per, (k + 1) * per)); }
+  const out: any[] = []; (window as any).__walk = out;
+  const raycaster = new THREE.Raycaster(); (raycaster as any).firstHitOnly = true;
+  const dirs = Array.from({ length: 10 }, (_, i) => new THREE.Vector3(Math.cos((i / 10) * Math.PI * 2), 0, Math.sin((i / 10) * Math.PI * 2)));
+  for (const job of jobs) {
+    const t0 = performance.now(); let h: InteriorHandle;
+    try { const { style, facts } = data(job.rec); h = await interiors.enter(job.rec, style, facts, job.room); } catch (e) { out.push({ room: job.label, error: String(e) }); continue; }
+    const meshes: THREE.Mesh[] = [];
+    h.scene.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || !m.geometry.index && !m.geometry.getAttribute("position")) return; if (/decal|water|text/.test(m.name) || !m.name) return; (m.material as THREE.Material).side = THREE.DoubleSide; (m.geometry as any).computeBoundsTree(); m.updateMatrixWorld(true); meshes.push(m); });
+    const S = h.space as any, viol = new Map<string, Viol>(), seen = new Set<string>();
+    const hit = (o: THREE.Vector3, d: THREE.Vector3, far: number) => { raycaster.set(o, d); raycaster.far = far; const r = raycaster.intersectObjects(meshes, false); return r.length ? r[0] : null; };
+    const flag = (kind: string, pos: THREE.Vector3, what?: string) => { const k = `${kind}:${Math.round(pos.x * 2)}:${Math.round(pos.z * 2)}:${Math.round(pos.y)}`; if (!viol.has(k)) viol.set(k, { kind, at: [pos.x, pos.y, pos.z].map((v) => Math.round(v * 100) / 100), what }); };
+    const check = (pos: THREE.Vector3) => {
+      if (S.has && !S.has(pos.x, pos.z)) { flag("outside", pos); return; }
+      for (const hy of [0.45, 1.0, 1.5]) for (const d of dirs) { const r = hit(new THREE.Vector3(pos.x, pos.y + hy, pos.z), d, RADIUS - 0.09); if (r) { flag("inside", pos, `${(r.object as THREE.Mesh).name}@${hy} d${r.distance.toFixed(2)} n${r.face ? [r.face.normal.x, r.face.normal.z].map((v) => v.toFixed(1)).join("/") : ""}`); return; } }
+      const up = hit(new THREE.Vector3(pos.x, pos.y + 1.75, pos.z), new THREE.Vector3(0, -1, 0), 1.45); if (up) { flag("under", pos, `${(up.object as THREE.Mesh).name}@${(up.point.y - pos.y).toFixed(2)}`); return; }
+      const fl = hit(new THREE.Vector3(pos.x, pos.y + 0.5, pos.z), new THREE.Vector3(0, -1, 0), 0.75); if (!fl) flag("void", pos);
+    };
+    let rs = 12345; const rnd = () => ((rs = (rs * 16807) % 2147483647) / 2147483647);
+    let steps = 0;
+    const bots = [[0.08, 2600], [0.08, 2600], [0.22, 1400], [0.14, 2000]];
+    for (const [step, n] of bots) {
+      const pos = h.spawn.pos.clone(); let a = h.spawn.ry + Math.PI + (rnd() - 0.5) * 2, stuck = 0;
+      for (let i = 0; i < n; i++) {
+        const px = pos.x, pz = pos.z;
+        pos.x += -Math.sin(a) * step; pos.z += -Math.cos(a) * step;
+        h.space.collide(pos, RADIUS); pos.y = h.space.floorAt(pos.x, pos.z, pos.y);
+        steps++; seen.add(`${Math.round(pos.x * 2)},${Math.round(pos.z * 2)},${Math.round(pos.y)}`);
+        check(pos);
+        if (Math.hypot(pos.x - px, pos.z - pz) < step * 0.3) { stuck++; if (stuck > 2) { a += Math.PI * (0.5 + rnd()); stuck = 0; } } else stuck = 0;
+        if (rnd() < 0.02) a += (rnd() - 0.5) * 2.5;
+      }
+    }
+    const vs = [...viol.values()], st = h.scene.userData.stats ?? {};
+    renderer.render(h.scene, camera); const draws = renderer.info.render.calls;
+    out.push({ room: job.label, id: h.id, title: h.title, tris: st.tris, draws, bake: st.bakeMs, steps, cells: seen.size, inside: vs.filter((v) => v.kind === "inside").length, under: vs.filter((v) => v.kind === "under").length, outside: vs.filter((v) => v.kind === "outside").length, void: vs.filter((v) => v.kind === "void").length, sample: [...vs.filter((v) => v.kind === "inside").slice(0, 8), ...vs.filter((v) => v.kind !== "inside").slice(0, 4)], ms: Math.round(performance.now() - t0) });
+    info.textContent = out.map((o) => `${o.room.padEnd(16)} ${o.error ?? `in ${o.inside} under ${o.under} out ${o.outside} void ${o.void}  cells ${o.cells}  tris ${o.tris} draws ${o.draws}`}`).join("\n");
+    for (const m of meshes) (m.geometry as any).disposeBoundsTree();
+    h.dispose();
+    await new Promise((r) => setTimeout(r, 0));
+  }
+  (window as any).__walkDone = true;
+  const d = document.createElement("div"); d.id = "walkdone"; document.body.appendChild(d);
+}

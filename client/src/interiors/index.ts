@@ -9,7 +9,7 @@
 import * as THREE from "three";
 import type { BuildingRecord, BuildingStyle, PlaceFacts, Space, WorldLook } from "../world/types";
 import type { Ctx } from "./ctx";
-import { buildGeneric, pickKind, KIND_TITLE } from "./rooms/generic";
+import { buildGeneric, pickKind, genericTitle } from "./rooms/generic";
 import { BESPOKE } from "./rooms/bespoke";
 
 export interface Hotspot { id: string; pos: THREE.Vector3; radius: number; label: string }
@@ -44,7 +44,7 @@ export function createInteriors(opts: { renderer: THREE.WebGLRenderer; quality: 
       const b = BESPOKE[fac(rec)];
       if (b) return { kind: b.kind, bespoke: true, title: b.title };
       const c = ctx(rec, style, facts), k = pickKind(c);
-      return { kind: k, bespoke: false, title: `${c.name} · ${KIND_TITLE[k]}` };
+      return { kind: k, bespoke: false, title: `${c.name} · ${genericTitle(c)}` };
     },
     async enter(rec, style, facts, room) {
       await new Promise((r) => setTimeout(r, 0)); // let the host paint a transition before the bake

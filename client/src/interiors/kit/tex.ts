@@ -101,6 +101,61 @@ const P: Record<string, { size: number; paint: Painter; alpha?: boolean }> = {
     for (let i = 0; i < w * h; i++) { const v = 232 + ((i % w) + ((i / w) | 0)) % 2 * 6 + r() * 12; im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = 255; }
     g.putImageData(im, 0, 0);
   } },
+  // Polished marble: soft cloudy ground with thin veins, laid as 0.6 m slabs. Tile = 2.4 m.
+  marble: { size: 1024, paint: (g, w, h, r) => {
+    g.fillStyle = "#f1eee8"; g.fillRect(0, 0, w, h); mottle(g, w, h, r, 0.08, 7); mottle(g, w, h, r, 0.05, 19);
+    for (let v = 0; v < 9; v++) {
+      let x = r() * w, y = r() * h, a = r() * 6.28; g.strokeStyle = `rgba(110,100,95,${0.07 + r() * 0.1})`; g.lineWidth = 0.6 + r() * 1.4; g.beginPath(); g.moveTo(x, y);
+      for (let k = 0; k < 40; k++) { a += (r() - 0.5) * 0.7; x += Math.cos(a) * 18; y += Math.sin(a) * 18; g.lineTo(x, y); } g.stroke();
+    }
+    g.fillStyle = "rgba(80,70,60,0.18)"; for (let i = 0; i < 4; i++) { g.fillRect((i * w) / 4 - 0.6, 0, 1.2, h); g.fillRect(0, (i * h) / 4 - 0.6, w, 1.2); }
+  } },
+  // Suspended acoustic ceiling: 0.6 m tiles with fissured dots and a T-bar grid. Tile = 2.4 m.
+  acoustic: { size: 512, paint: (g, w, h, r) => {
+    g.fillStyle = "#f2f1ec"; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(90,90,85,${0.08 + r() * 0.12})`; g.fillRect(r() * w, r() * h, 1 + r() * 1.5, 1 + r()); }
+    g.fillStyle = "rgba(150,150,145,0.7)"; for (let i = 0; i < 4; i++) { g.fillRect((i * w) / 4 - 2, 0, 4, h); g.fillRect(0, (i * h) / 4 - 2, w, 4); }
+  } },
+  // Board-formed concrete: vertical board imprints. Tile = 2.4 m (≈ 0.15 m boards).
+  boardform: { size: 1024, paint: (g, w, h, r) => {
+    g.fillStyle = "#e8e5df"; g.fillRect(0, 0, w, h);
+    const n = 16, bw = w / n;
+    for (let i = 0; i < n; i++) { g.fillStyle = shade("#efebe4", 0.93 + r() * 0.1); g.fillRect(i * bw, 0, bw, h);
+      g.strokeStyle = "rgba(90,80,70,0.05)"; for (let s = 0; s < 4; s++) { const x = i * bw + r() * bw; g.lineWidth = 1 + r() * 2; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + (r() - 0.5) * 8, h * 0.3, x + (r() - 0.5) * 8, h * 0.7, x, h); g.stroke(); }
+      g.fillStyle = "rgba(60,55,50,0.16)"; g.fillRect(i * bw - 0.7, 0, 1.4, h); }
+    g.fillStyle = "rgba(60,55,50,0.25)"; for (const t of [0.25, 0.75]) for (const s of [0.25, 0.75]) { g.beginPath(); g.arc(w * s, h * t, 3, 0, 6.3); g.fill(); }
+    mottle(g, w, h, r, 0.05, 9);
+  } },
+  // Cut-pile carpet tiles (0.5 m, alternating pile direction). Tile = 2 m.
+  carpet: { size: 512, paint: (g, w, h, r) => {
+    const n = 4, s = w / n, im = g.createImageData(w, h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const q = ((x / s) | 0) + ((y / s) | 0), v = 226 + (q % 2 ? 8 : 0) + r() * 22; const i = (y * w + x) * 4; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; }
+    g.putImageData(im, 0, 0);
+  } },
+  // Vertical timber slats with dark gaps. Tile = 1.2 m.
+  slats: { size: 512, paint: (g, w, h, r) => {
+    g.fillStyle = "#3a3026"; g.fillRect(0, 0, w, h);
+    const n = 16, sw = w / n;
+    for (let i = 0; i < n; i++) { g.fillStyle = shade("#f0e6d8", 0.9 + r() * 0.12, (r() - 0.5) * 8); g.fillRect(i * sw + 3, 0, sw - 6, h); g.fillStyle = "rgba(255,255,255,0.08)"; g.fillRect(i * sw + 3, 0, 2, h); }
+  } },
+  // Glazed structural block (8 × 16 in. faces, glossy, thin joints). Tile = 1.6 m.
+  glazed: { size: 512, paint: (g, w, h, r) => {
+    const rows = 8, cols = 4, bh = h / rows, bw = w / cols;
+    g.fillStyle = "#cfcbc2"; g.fillRect(0, 0, w, h);
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { g.fillStyle = shade("#f5f3ee", 0.95 + r() * 0.05); g.fillRect(i * bw + 1.5, j * bh + 1.5, bw - 3, bh - 3); g.fillStyle = "rgba(255,255,255,0.18)"; g.fillRect(i * bw + 4, j * bh + 4, bw - 8, 3); }
+  } },
+  // Square-edged stone flags (1.2 m) for halls and porches. Tile = 2.4 m.
+  flags: { size: 1024, paint: (g, w, h, r) => {
+    g.fillStyle = "#bdb6a8"; g.fillRect(0, 0, w, h); const n = 2, s = w / n;
+    for (let j = 0; j < n * 2; j++) for (let i = 0; i < n; i++) { const x = i * s + (j % 2 ? s / 2 : 0); for (const ox of [0, -w]) { g.fillStyle = shade("#efeae0", 0.9 + r() * 0.12, (r() - 0.5) * 6); g.fillRect(x + ox + 2, (j * s) / 2 + 2, s - 4, s / 2 - 4); } }
+    mottle(g, w, h, r, 0.06, 13);
+  } },
+  // Black-and-white marble checkerboard (0.6 m). Tile = 1.2 m.
+  checker: { size: 512, paint: (g, w, h, r) => {
+    const s = w / 2;
+    for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { g.fillStyle = (i + j) % 2 ? "#5a5650" : "#efece4"; g.fillRect(i * s, j * s, s, s); }
+    mottle(g, w, h, r, 0.07, 11); g.fillStyle = "rgba(60,55,50,0.3)"; g.fillRect(0, 0, w, 1.2); g.fillRect(0, s - 0.6, w, 1.2); g.fillRect(0, 0, 1.2, h); g.fillRect(s - 0.6, 0, 1.2, h);
+  } },
   // Smooth concrete / plaster mottling. Tile = 4 m.
   concrete: { size: 512, paint: (g, w, h, r) => { g.fillStyle = "#eeece8"; g.fillRect(0, 0, w, h); mottle(g, w, h, r, 0.06, 9); mottle(g, w, h, r, 0.04, 23); } },
   // One shelf of book spines (1.6 m × 0.32 m).

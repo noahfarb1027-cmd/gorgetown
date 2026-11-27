@@ -1,7 +1,7 @@
 /** Room = builder + space + scene + materials + text atlas + lighting recipe → InteriorHandle. */
 import * as THREE from "three";
 import type { WorldLook } from "../../world/types";
-import { Builder, type MatDef, type RGB, type V3, hex, mul } from "./builder";
+import { Builder, type MatDef, type RGB, type V3, hex, mul, rng } from "./builder";
 import { RoomSpace } from "./space";
 import { makeTexture } from "./tex";
 import type { Exit, Hotspot, InteriorHandle } from "../index";
@@ -33,6 +33,14 @@ const MATS: Record<string, MatSpec> = {
   glass: { occ: false, p: { transparent: true, opacity: 0.2, depthWrite: false, side: DS } },
   water: { occ: false, sheen: 0.55, p: { transparent: true, opacity: 0.62, depthWrite: false } },
   text: { uv: 1, occ: false },
+  marble: { tex: "marble", uv: 2.4, sheen: 0.16 },
+  acoustic: { tex: "acoustic", uv: 2.4 },
+  boardform: { tex: "boardform", uv: 2.4 },
+  carpet: { tex: "carpet", uv: 2 },
+  slats: { tex: "slats", uv: 1.2 },
+  glazed: { tex: "glazed", uv: 1.6, sheen: 0.12 },
+  flags: { tex: "flags", uv: 2.4, sheen: 0.04 },
+  checker: { tex: "checker", uv: 1.2, sheen: 0.12 },
 };
 
 function patch(m: THREE.MeshBasicMaterial, uNight: { value: number }, sheen: number) {
@@ -119,20 +127,74 @@ export class Room {
 
   /** Draw text into the room's atlas; returns its UV rectangle. Lines may carry a relative size: ["McGraw Tower", 1.4]. */
   label(lines: string | (string | [string, number])[], st: LabelStyle = {}): Label {
-    if (!this.atlas) { this.atlas = document.createElement("canvas"); this.atlas.width = this.atlas.height = 2048; this.ag = this.atlas.getContext("2d")!; this.ag.fillStyle = "#777"; this.ag.fillRect(0, 0, 2048, 2048); }
+    this.ensureAtlas();
     const g = this.ag, px = st.px ?? 44, pad = st.pad ?? px * 0.6, fam = st.font === "sans" ? "Helvetica, Arial, sans-serif" : "Georgia, 'Times New Roman', serif";
     const L = (typeof lines === "string" ? [lines] : lines).map((l) => (typeof l === "string" ? { t: l, s: 1 } : { t: l[0], s: l[1] }));
     const font = (s: number) => `${st.bold ? "bold " : ""}${Math.round(px * s)}px ${fam}`;
     let w = st.minW ?? 0, h = pad * 2;
     for (const l of L) { g.font = font(l.s); w = Math.max(w, g.measureText(l.t).width + pad * 2); h += px * l.s * (1 + (st.gap ?? 0.35)); }
     h -= px * (st.gap ?? 0.35) * 0.6; w = Math.ceil(w); h = Math.ceil(h);
-    if (this.ax + w + 4 > 2048) { this.ax = 4; this.ay += this.arow + 6; this.arow = 0; }
-    const x = this.ax, y = this.ay; this.ax += w + 6; this.arow = Math.max(this.arow, h);
+    const [x, y] = this.alloc(w, h);
     g.fillStyle = st.bg ?? "#efe8d8"; g.fillRect(x - 2, y - 2, w + 4, h + 4);
     if (st.border) { g.strokeStyle = st.border; g.lineWidth = Math.max(2, px * 0.07); g.strokeRect(x + px * 0.18, y + px * 0.18, w - px * 0.36, h - px * 0.36); }
     g.fillStyle = st.ink ?? "#2a241c"; g.textBaseline = "top"; g.textAlign = st.align === "left" ? "left" : "center";
     let cy = y + pad;
     for (const l of L) { g.font = font(l.s); g.fillText(l.t, st.align === "left" ? x + pad : x + w / 2, cy + px * l.s * 0.08); cy += px * l.s * (1 + (st.gap ?? 0.35)); }
+    return { u0: x / 2048, v0: 1 - (y + h) / 2048, u1: (x + w) / 2048, v1: 1 - y / 2048, aspect: w / h };
+  }
+
+  private ensureAtlas() {
+    if (!this.atlas) { this.atlas = document.createElement("canvas"); this.atlas.width = this.atlas.height = 2048; this.ag = this.atlas.getContext("2d")!; this.ag.fillStyle = "#777"; this.ag.fillRect(0, 0, 2048, 2048); }
+  }
+  private alloc(w: number, h: number): [number, number] {
+    if (this.ax + w + 4 > 2048) { this.ax = 4; this.ay += this.arow + 6; this.arow = 0; }
+    if (this.ay + h > 2044) { this.ax = 4; this.ay = 4; this.arow = 0; } // atlas full: overwrite (never expected)
+    const x = this.ax, y = this.ay; this.ax += w + 6; this.arow = Math.max(this.arow, h);
+    return [x, y];
+  }
+
+  /**
+   * Paint an original, procedural picture into the atlas (never a reproduction of a real artwork).
+   * kind: landscape | abstract | field (colour-field) | portrait | still | lake (wide view of a lake between hills) | relief (plaster)
+   */
+  art(seed: number, aspect = 1.3, kind?: string, px = 170): Label {
+    this.ensureAtlas();
+    const r = rng(seed * 7919 + 13), kinds = ["landscape", "abstract", "field", "portrait", "still", "landscape"], k = kind ?? kinds[(r() * kinds.length) | 0];
+    const h = px, w = Math.round(px * aspect), [x, y] = this.alloc(w, h), g = this.ag;
+    const hsl = (hh: number, ss: number, ll: number) => `hsl(${hh | 0},${ss | 0}%,${ll | 0}%)`;
+    g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+    if (k === "landscape" || k === "lake") {
+      const hue = 190 + r() * 40, warm = r() < 0.4, sky = g.createLinearGradient(0, y, 0, y + h * 0.6);
+      sky.addColorStop(0, hsl(hue, 35, 62)); sky.addColorStop(1, warm ? hsl(35, 55, 80) : hsl(hue, 25, 82)); g.fillStyle = sky; g.fillRect(x, y, w, h);
+      const horizon = y + h * (k === "lake" ? 0.5 : 0.45 + r() * 0.15);
+      for (let l = 0; l < 3; l++) { g.fillStyle = hsl(95 + r() * 40 - l * 10, 22 + l * 6, 58 - l * 13); g.beginPath(); g.moveTo(x, y + h);
+        let yy = horizon + l * h * 0.08 - r() * h * 0.08; g.lineTo(x, yy); for (let i = 0; i <= 12; i++) { yy += (r() - 0.5) * h * 0.05; g.lineTo(x + (w * i) / 12, yy); } g.lineTo(x + w, y + h); g.fill();
+        if (k === "lake" && l === 0) { g.fillStyle = hsl(hue, 30, 55); g.fillRect(x + w * 0.08, horizon + h * 0.06, w * 0.84, h * 0.07); } }
+      if (k !== "lake") for (let i = 0; i < 5; i++) { const tx = x + r() * w, ty = horizon + h * (0.15 + r() * 0.2); g.fillStyle = hsl(110, 25, 26 + r() * 10); g.beginPath(); g.ellipse(tx, ty, w * 0.03, h * 0.1, 0, 0, 6.3); g.fill(); }
+    } else if (k === "field") {
+      const hue = r() * 360; g.fillStyle = hsl(hue, 45, 40); g.fillRect(x, y, w, h);
+      for (let i = 0; i < 2; i++) { g.fillStyle = hsl(hue + 20 + r() * 60, 55, 45 + r() * 25); g.globalAlpha = 0.9; g.fillRect(x + w * 0.08, y + h * (0.08 + i * 0.47), w * 0.84, h * 0.38); }
+      g.globalAlpha = 1;
+    } else if (k === "abstract") {
+      g.fillStyle = hsl(40, 25, 90); g.fillRect(x, y, w, h);
+      for (let i = 0; i < 7; i++) { g.fillStyle = ["#b5332e", "#1f4e8c", "#e2b63a", "#2b2b2b", "#d8d2c4", "#3f7d5a"][(r() * 6) | 0]; const rw = w * (0.1 + r() * 0.4), rh = h * (0.1 + r() * 0.4); g.fillRect(x + r() * (w - rw), y + r() * (h - rh), rw, rh); }
+      g.strokeStyle = "#1d1d1d"; g.lineWidth = 3; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(x + r() * w, y); g.lineTo(x + r() * w, y + h); g.stroke(); }
+    } else if (k === "portrait") {
+      const bg = g.createRadialGradient(x + w / 2, y + h * 0.4, 5, x + w / 2, y + h / 2, h * 0.8); bg.addColorStop(0, hsl(30, 25, 30)); bg.addColorStop(1, hsl(25, 30, 10)); g.fillStyle = bg; g.fillRect(x, y, w, h);
+      g.fillStyle = hsl(15, 20, 14); g.beginPath(); g.ellipse(x + w / 2, y + h * 1.02, w * 0.36, h * 0.42, 0, 0, 6.3); g.fill();
+      g.fillStyle = hsl(25, 35, 62); g.beginPath(); g.ellipse(x + w / 2, y + h * 0.42, w * 0.13, h * 0.17, 0, 0, 6.3); g.fill();
+      g.fillStyle = hsl(30, 25, 22 + r() * 30); g.beginPath(); g.ellipse(x + w / 2, y + h * 0.31, w * 0.15, h * 0.09, 0, 3.14, 6.3); g.fill();
+      g.fillStyle = "#e9e2d4"; g.fillRect(x + w * 0.44, y + h * 0.6, w * 0.12, h * 0.06);
+    } else if (k === "relief") {
+      g.fillStyle = "#e4ddcf"; g.fillRect(x, y, w, h);
+      for (let i = 0; i < 4; i++) { const cx = x + w * (0.15 + i * 0.23); g.fillStyle = "#cfc6b4"; g.beginPath(); g.ellipse(cx, y + h * 0.35, w * 0.05, h * 0.09, 0, 0, 6.3); g.fill(); g.fillRect(cx - w * 0.05, y + h * 0.45, w * 0.1, h * 0.42); }
+    } else { // still life
+      g.fillStyle = hsl(30, 20, 18); g.fillRect(x, y, w, h); g.fillStyle = hsl(30, 25, 30); g.fillRect(x, y + h * 0.65, w, h * 0.35);
+      for (let i = 0; i < 4; i++) { g.fillStyle = hsl([10, 40, 90, 0][i] + r() * 20, 55, 45 + r() * 15); g.beginPath(); g.ellipse(x + w * (0.25 + i * 0.17), y + h * (0.6 - (i === 1 ? 0.15 : 0)), w * 0.07, h * (i === 1 ? 0.22 : 0.09), 0, 0, 6.3); g.fill(); }
+    }
+    // subtle canvas texture / varnish
+    g.globalAlpha = 0.06; for (let i = 0; i < w; i += 3) { g.fillStyle = i % 6 ? "#000" : "#fff"; g.fillRect(x + i, y, 1, h); } g.globalAlpha = 1;
+    g.restore();
     return { u0: x / 2048, v0: 1 - (y + h) / 2048, u1: (x + w) / 2048, v1: 1 - y / 2048, aspect: w / h };
   }
 

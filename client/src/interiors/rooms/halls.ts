@@ -28,7 +28,9 @@ function oval(R: Room, mat: MatDef, zc: number, L: number, r0: number, r1: numbe
 function stands(R: Room, len: number, rows: number, color: Col, seat: Col, y0 = 0.6) {
   const b = R.b;
   for (let i = 0; i < rows; i++) { const y = y0 + i * 0.42; b.color(color); b.box(R.mat("concrete"), 0, 0, -(i + 1) * 0.85, len, y, -i * 0.85, "YZxX"); b.color(seat); b.box(R.flat, 0.2, y, -(i + 1) * 0.85 + 0.08, len - 0.2, y + 0.42 * 0.55, -(i + 1) * 0.85 + 0.45, "YZxX");
-    const p = b.world(0, y, -(i + 1) * 0.85), q = b.world(len, y, -i * 0.85); R.space.floor(Math.min(p[0], q[0]), Math.min(p[2], q[2]), Math.max(p[0], q[0]), Math.max(p[2], q[2]), p[1]); }
+    const p = b.world(0, y, -(i + 1) * 0.85), q = b.world(len, y, -i * 0.85); R.space.floor(Math.min(p[0], q[0]), Math.min(p[2], q[2]), Math.max(p[0], q[0]), Math.max(p[2], q[2]), p[1]);
+    boxL(R, len / 2, -(i + 0.5) * 0.85, len, 0.85, -1, y - 0.42); // the stepped mass is solid for anyone more than a step below
+    if (i === rows - 1) { b.color(color, 0.8); b.box(R.mat("concrete"), 0, 0, -(i + 1) * 0.85 - 0.01, len, y, -(i + 1) * 0.85, "z"); } }
   segL(R, 0, 0.05, len, 0.05, 0.1, 0, y0 + 0.2);
 }
 function scoreboard(R: Room, x: number, y: number, z: number, ry: number) {
@@ -89,7 +91,7 @@ export function lynah(c: Ctx): InteriorHandle {
     b.at(p[0], 0, p[1], Math.atan2(-(q[1] - p[1]), q[0] - p[0]), () => { b.color("#f4f4f0"); b.box(f, 0, 0.2, -0.06, len, 1.07, 0.06, "zZ"); b.color("#e0b62a"); b.box(f, 0, 0, -0.07, len, 0.2, 0.07, "zZ"); b.color("#b5332e"); b.box(f, 0, 1.07, -0.08, len, 1.12, 0.08);
       b.color("#cfe3ea"); b.quad(R.mat("glass"), [0, 1.12, 0], [len, 1.12, 0], [len, 2.6, 0], [0, 2.6, 0], undefined, 99); b.occ = false; b.color("#9a9da0"); for (let x = 0; x <= len + 0.01; x += Math.max(1.5, len / Math.round(len / 2.4))) b.box(f, x - 0.02, 1.12, -0.02, x + 0.02, 2.6, 0.02, "xXzZ"); b.occ = true;
       segL(R, 0, 0, len, 0, 0.14, 0, 2.6); }); }
-  for (const s of [1, -1]) b.at(0, 0, s > 0 ? iz1 - 3.4 : iz0 + 3.4, s > 0 ? Math.PI : 0, () => { b.occ = false; b.color("#c2332d"); for (const x of [-0.92, 0.92]) b.tube(f, [x, 0, 0], [x, 1.22, 0], 0.03, 6); b.tube(f, [-0.92, 1.22, 0], [0.92, 1.22, 0], 0.03, 6); b.color("#e9e9e4"); b.quad(R.mat("lace"), [-0.92, 0, -0.9], [0.92, 0, -0.9], [0.92, 1.22, -0.3], [-0.92, 1.22, -0.3], [0, 0, 2, 1], 9); b.occ = true; });
+  for (const s of [1, -1]) b.at(0, 0, s > 0 ? iz1 - 3.4 : iz0 + 3.4, s > 0 ? Math.PI : 0, () => { b.occ = false; b.color("#c2332d"); for (const x of [-0.92, 0.92]) b.tube(f, [x, 0, 0], [x, 1.22, 0], 0.03, 6); b.tube(f, [-0.92, 1.22, 0], [0.92, 1.22, 0], 0.03, 6); b.color("#e9e9e4"); b.quad(R.mat("lace"), [-0.92, 0, -0.9], [0.92, 0, -0.9], [0.92, 1.22, -0.3], [-0.92, 1.22, -0.3], [0, 0, 2, 1], 9); b.occ = true; boxL(R, 0, -0.45, 1.95, 1.0, 0, 1.25); });
   // stands on both sides, team benches, scoreboard
   b.at(ix + 1.6, 0, iz0 + 4, -Math.PI / 2, () => stands(R, 53, 8, "#8f8c84", "#b5332e", 1.1)); b.at(-ix - 1.6, 0, iz1 - 4, Math.PI / 2, () => stands(R, 53, 8, "#8f8c84", "#b5332e", 1.1));
   scoreboard(R, 0, 7.4, Z + 0.3, 0);
@@ -131,12 +133,12 @@ export function newmanPool(c: Ctx): InteriorHandle {
   const mk = (t: string, x: number, z: number) => { const lb = R.label(t, { font: "sans", bold: true, px: 44, ink: "#1d1f21", bg: "#f1ede2", pad: 12 }); b.at(x, 0.012, z, 0, () => { b.push(new THREE.Matrix4().makeRotationX(-Math.PI / 2)); R.sign(lb, 0, 0, 0, 0.26); b.pop(); }); };
   mk("DEEP END · NO DIVING FROM THE SIDE", 0, pz0 - 1.6); mk("SHALLOW END", 0, pz1 + 0.7);
   put(R, S, "n", 0, () => { b.color("#1c1f22"); b.box(f, -1.6, 3.6, 0, 1.6, 4.8, 0.12, "xXyYZ"); plaque(R, [["LANE  TIME", 0.6], ["—  0:00.00", 1.2]], 0, 4.2, 1.0, { font: "sans", bold: true, px: 50, ink: "#ffb43a", bg: "#131517" }, null); });
-  put(R, S, "e", -2.6, () => plaque(R, [["SWIM TEST", 1.3], "Three lengths of the pool — 75 yards", "Any stroke · no stopping"], 0, 2.0, 0.85, { font: "sans", px: 42, ink: "#ffffff", bg: "#2c56a8", gap: 0.45 }, null));
-  put(R, S, "s", 2, () => plaque(R, [["Helen Newman Hall", 1.25], "Built 1963 · 25-yard pool, six lanes"], 0, 1.9, 0.5, { font: "sans", px: 42, ink: "#1d1f21", bg: "#e3ebe8", border: "#1d1f21" }, null));
+  put(R, S, "e", -2.6, () => plaque(R, [["SWIM TEST", 1.3], "Every Cornell undergraduate", "must pass a swim test to graduate"], 0, 2.0, 0.85, { font: "sans", px: 42, ink: "#ffffff", bg: "#2c56a8", gap: 0.45 }, null));
+  put(R, S, "s", 2, () => plaque(R, [["Helen Newman Hall", 1.25], "Built 1963"], 0, 1.9, 0.5, { font: "sans", px: 42, ink: "#1d1f21", bg: "#e3ebe8", border: "#1d1f21" }, null));
   put(R, S, "s", 7, () => bench(R, 3, "#c9a878"));
   for (const z of [-28, -19, -10, -3]) for (const x of [-7.5, 0, 7.5]) pendant(R, x, H, z, 2.2, "bar", 7, 13, "#f4f8ff");
   R.hotspot("swimtest", [0, 0, pz1 + 1.4], "Take the Swim Test", 2.4);
-  R.fact("The swim test", "Cornell undergraduates must pass a swim test to graduate: a continuous 75-yard swim — three lengths of a 25-yard pool like this one.");
+  R.fact("The swim test", "Every Cornell undergraduate must pass a swim test to graduate.");
   R.fact("Helen Newman Hall", "Built in 1963 on the shore of Beebe Lake.");
   return R.finish({ pos: [-8, 0, -2.4], ry: -0.5 });
 }

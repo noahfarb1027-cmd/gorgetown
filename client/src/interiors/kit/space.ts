@@ -9,7 +9,8 @@ type Solid =
   | { k: 2; x: number; z: number; r: number; y0: number; y1: number } // keep inside circle
   | { k: 3; x: number; z: number; hx: number; hz: number; c: number; s: number; y0: number; y1: number }; // oriented box
 
-const STEP = 0.55, BODY = 1.6;
+/** Max step-up height; solids lower than KERB above the feet are ignored (thresholds, rugs). */
+const STEP = 0.55, BODY = 1.6, KERB = 0.14;
 
 export class RoomSpace implements Space {
   floors: Floor[] = [];
@@ -40,7 +41,8 @@ export class RoomSpace implements Space {
   /** Thin wall segment from (xa,za) to (xb,zb), thickness t. */
   seg(xa: number, za: number, xb: number, zb: number, t = 0.16, y0 = -1e9, y1 = 1e9) {
     const dx = xb - xa, dz = zb - za, l = Math.hypot(dx, dz) || 1;
-    if (Math.abs(dx) < 1e-6 || Math.abs(dz) < 1e-6) { this.box(Math.min(xa, xb) - (dx ? 0 : t / 2), Math.min(za, zb) - (dz ? 0 : t / 2), Math.max(xa, xb) + (dx ? 0 : t / 2), Math.max(za, zb) + (dz ? 0 : t / 2), y0, y1); return; }
+    const ax = Math.abs(dx) < 1e-6, az = Math.abs(dz) < 1e-6; // (rotated frames leave ~1e-16 residue: test magnitudes, not truthiness)
+    if (ax || az) { this.box(Math.min(xa, xb) - (ax ? t / 2 : 0), Math.min(za, zb) - (az ? t / 2 : 0), Math.max(xa, xb) + (ax ? t / 2 : 0), Math.max(za, zb) + (az ? t / 2 : 0), y0, y1); return; }
     this.solids.push({ k: 3, x: (xa + xb) / 2, z: (za + zb) / 2, hx: l / 2, hz: t / 2, c: dx / l, s: dz / l, y0, y1 });
   }
   obox(x: number, z: number, sx: number, sz: number, ry: number, y0 = -1e9, y1 = 1e9) {
@@ -53,6 +55,18 @@ export class RoomSpace implements Space {
   bounds(x0: number, z0: number, x1: number, z1: number, y0 = -1e9, y1 = 1e9) {
     this.box(x0 - 2, z0 - 2, x0, z1 + 2, y0, y1); this.box(x1, z0 - 2, x1 + 2, z1 + 2, y0, y1);
     this.box(x0 - 2, z0 - 2, x1 + 2, z0, y0, y1); this.box(x0 - 2, z1, x1 + 2, z1 + 2, y0, y1);
+  }
+
+  /** Is (x,z) over any walkable floor patch? (walk-test: "outside the room") */
+  has(x: number, z: number): boolean {
+    for (const f of this.floors) if (x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1 && (!f.inside || f.inside(x, z))) return true;
+    return false;
+  }
+  /** Bounds of all floor patches. */
+  extent() {
+    let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9;
+    for (const f of this.floors) { x0 = Math.min(x0, f.x0); z0 = Math.min(z0, f.z0); x1 = Math.max(x1, f.x1); z1 = Math.max(z1, f.z1); }
+    return { x0, z0, x1, z1 };
   }
 
   floorAt(x: number, z: number, currentY: number): number {
@@ -68,7 +82,7 @@ export class RoomSpace implements Space {
   }
 
   collide(pos: THREE.Vector3, radius: number): void {
-    const ya = pos.y + STEP * 0.9, yb = pos.y + BODY;
+    const ya = pos.y + KERB, yb = pos.y + BODY;
     for (let it = 0; it < 2; it++) for (const s of this.solids) {
       if (s.y1 < ya || s.y0 > yb) continue;
       if (s.k === 0) {
