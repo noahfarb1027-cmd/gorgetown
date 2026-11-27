@@ -31,6 +31,8 @@ export class Input {
   distMax = 40;
   /** Highest look-down angle: indoors it stays below the ceiling's view (no straight-down floor shots). */
   pitchMax = 1.25;
+  /** Lowest angle: outdoors you may look slightly up at towers; indoors the camera always looks a little down so it never ends up staring at the ceiling. */
+  pitchMin = -0.15;
   onScooter?: (on: boolean) => void;
   private drag: { id: number; x: number; y: number } | null = null;
   private scootBtn: HTMLButtonElement | null = null;
@@ -52,7 +54,7 @@ export class Input {
     el.addEventListener("pointermove", (e) => {
       if (!this.drag || this.drag.id !== e.pointerId) return;
       this.yaw -= (e.clientX - this.drag.x) * 0.006;
-      this.pitch = THREE.MathUtils.clamp(this.pitch + (e.clientY - this.drag.y) * 0.004, -0.15, this.pitchMax);
+      this.pitch = THREE.MathUtils.clamp(this.pitch + (e.clientY - this.drag.y) * 0.004, this.pitchMin, this.pitchMax);
       this.drag.x = e.clientX; this.drag.y = e.clientY;
     });
     const end = (e: PointerEvent) => { if (this.drag?.id === e.pointerId) this.drag = null; };
@@ -71,7 +73,11 @@ export class Input {
 
   /** Clamp zoom to a new range (entering / leaving a building). */
   setZoomRange(min: number, max: number, dist?: number, pitchMax = 1.25) {
-    this.distMin = min; this.distMax = max; this.pitchMax = pitchMax; this.pitch = Math.min(this.pitch, pitchMax);
+    this.distMin = min; this.distMax = max; this.pitchMax = pitchMax;
+    const indoor = pitchMax < 1.25;
+    this.pitchMin = indoor ? 0.12 : -0.15;
+    // entering a room: start from a calm eye-level-ish view (an outdoor look-up angle carried inside = staring at the ceiling)
+    this.pitch = indoor ? 0.3 : THREE.MathUtils.clamp(this.pitch, this.pitchMin, pitchMax);
     this.dist = THREE.MathUtils.clamp(dist ?? this.dist, min, max);
   }
 
