@@ -59,3 +59,8 @@ P0 = breaks the core loop or looks broken; P1 = clearly below the bar; P2 = poli
 - P2 Gates frit reads pale orange after tone mapping; Sibley's suspended pod only visible looking up; Mui Ho deck undersides heavy.
 - P2 Milstein: the "bump" is modelled on the crit-room floor; in reality the crit room sits beneath it.
 - P2 Specs are text-sourced (no photo viewed) — validate top 20 against photos when an image source is available.
+
+## Loading (from the movement/loading pass)
+- P1 Remaining load freezes: far-building build ~3.5 s in one go (buildings.ts/arch) → chunk with yields or a worker; tree textures + GPU upload ~1.9 s → defer until "Campus ready"; first-frame shader compile ~2 s (now hidden behind the card).
+- P2 First building entry shows a dark veil while the room bakes (~2 s on software GL) → pre-bake the nearest building's interior in idle time.
+- P2 Doors are detected only for near-LOD buildings; scooter arriving early can't auto-enter (E works).
