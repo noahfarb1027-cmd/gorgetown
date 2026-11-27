@@ -1,9 +1,0 @@
-{
-  "buildCommand": "cd .. && npm install && npm -w client run build",
-  "outputDirectory": "dist",
-  "installCommand": "echo skip",
-  "headers": [
-    { "source": "/campus/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600, stale-while-revalidate=86400" }] },
-    { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] }
-  ]
-}
