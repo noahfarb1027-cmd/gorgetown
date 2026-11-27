@@ -59,8 +59,7 @@ export function offset(pts: ArrayLike<number>, t: number, closed = true): number
     let [au, av] = !closed && i === 0 ? en(0) : en(i - 1);
     const [bu, bv] = !closed && i === n - 1 ? en(n - 2) : en(i);
     let mu = au + bu, mv = av + bv;
-    const d = 1 + au * bu + av * bv;
-    const k = d > 0.2 ? 2 / (d * 2) : 1.6; // mitre length 1/cos(half angle)^2 · |a+b| …
+    const k = 1 / Math.max(0.35, 1 + au * bu + av * bv);
     mu *= k; mv *= k; au = 0; av = 0;
     out.push(pts[i * 2] + mu * t, pts[i * 2 + 1] + mv * t);
   }
@@ -105,9 +104,8 @@ function bar(k: KitCtx, bk: string, u0: number, v0: number, u1: number, v1: numb
   // CCW seen from +d
   mb.q(b, u0 - pu, v0 - pv, d, u1 - pu, v1 - pv, d, u1 + pu, v1 + pv, d, u0 + pu, v0 + pv, d);
   if (depth > 0 && !k.lite) {
-    mb.q(b, u0 + pu, v0 + pv, d - depth, u0 - pu, v0 - pv, d - depth, u0 - pu, v0 - pv, d, u0 + pu, v0 + pv, d); // unused end cap is cheap; sides:
-    mb.q(b, u0 - pu, v0 - pv, d - depth, u1 - pu, v1 - pv, d - depth, u1 - pu, v1 - pv, d, u0 - pu, v0 - pv, d);
-    mb.q(b, u1 + pu, v1 + pv, d - depth, u0 + pu, v0 + pv, d - depth, u0 + pu, v0 + pv, d, u1 + pu, v1 + pv, d);
+    mb.q(b, u0 - pu, v0 - pv, d, u0 - pu, v0 - pv, d - depth, u1 - pu, v1 - pv, d - depth, u1 - pu, v1 - pv, d);
+    mb.q(b, u0 + pu, v0 + pv, d - depth, u0 + pu, v0 + pv, d, u1 + pu, v1 + pv, d, u1 + pu, v1 + pv, d - depth);
   }
 }
 
@@ -285,14 +283,13 @@ export function spandrels(mb: MeshBuilder, bk: string, o: Outline, d = 0) {
   if (o.kind === "rect") return;
   const b = mb.bucket(bk), n = o.pts.length / 2, hw = o.w / 2, h = o.h;
   // arch points run from index 2 (right spring) to n-1 (left spring)
+  let apex = -1;
   for (let i = 2; i < n - 1; i++) {
     const u0 = o.pts[i * 2], v0 = o.pts[i * 2 + 1], u1 = o.pts[i * 2 + 2], v1 = o.pts[i * 2 + 3];
-    const mid = (u0 + u1) / 2;
-    if (mid >= 0) mb.t3(b, hw, h, d, u1, v1, d, u0, v0, d);
-    else mb.t3(b, -hw, h, d, u1, v1, d, u0, v0, d);
-    // the piece between the two corners above the apex segment(s)
-    if (u0 > 0 && u1 <= 0 || (u0 >= 0 && u1 < 0)) mb.t3(b, hw, h, d, -hw, h, d, u1 <= 0 && u0 > 0 ? (Math.abs(u1) < 1e-6 ? u1 : u0) : u0, u1 <= 0 && u0 > 0 ? (Math.abs(u1) < 1e-6 ? v1 : v0) : v0, d);
+    if ((u0 + u1) / 2 >= 0) mb.t3(b, hw, h, d, u1, v1, d, u0, v0, d);
+    else { if (apex < 0) apex = i; mb.t3(b, -hw, h, d, u1, v1, d, u0, v0, d); }
   }
+  if (apex >= 0 && o.pts[apex * 2 + 1] < h - 1e-4) mb.t3(b, hw, h, d, -hw, h, d, o.pts[apex * 2], o.pts[apex * 2 + 1], d);
 }
 
 export { mulRGB };

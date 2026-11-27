@@ -63,3 +63,9 @@ McGraw belfry view, night pass (lamps, clock faces), QA sweep vs facility photos
   Kroch 2047A = skylights only. 2040B/2047A LiDAR tops are tree canopy. Milstein/Clark/Lincoln front/Johnson need better reference.
   Gaps: gambrel, board-and-batten, voids/piers (Johnson, Milstein), centre-block vs wings, columns in antis, banded slate, statues.
   Some architects/blurb facts from memory ("campus lore" flagged) — verify before shipping place cards.
+- north: DONE, 84 styles/places (43 photo, 37 inferred incl. 28 Hasbrouck apts). New 2021-22 dorms (3222-3225) have no LiDAR → use spec floors
+  (4,4,5,5). Orientation of Balch arch (225°), Dickson portico (315°), Risley tower (S), Helen Newman colonnade (S) are best guesses — verify.
+  Outline-kind frat houses not specced. Colours mostly estimates. Gaps: round/octagonal towers, curved facades, mono-pitch skylines,
+  diapered brick, staggered windows.
+- RISK: researchers shared one scratchpad and two reported contact sheets overwritten by another agent mid-run. A few specs in
+  central_north / north could describe the WRONG building. QA pass must re-check each hero spec against /tmp/claude-0/ref/fac/<fac>.jpg.
