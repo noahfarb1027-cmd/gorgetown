@@ -10,6 +10,7 @@ import type { Hud } from "./ui/index";
 import type { Activity, ActivityResult } from "./activities/types";
 import { EventDirector } from "./events/director";
 import { SnowballFight } from "./events/snowball";
+import { TriviaNight } from "./events/trivia";
 import { Progress, MISSIONS } from "./progress/progress";
 import { creditPreview, previewBalance, previewLedger } from "./progress/bux";
 import { createPhone } from "./ui/phone";
@@ -59,6 +60,12 @@ export function setupExtras(h: ExtrasHost) {
   // ── snowball fight (SPECS §11) ──
   const snowball = new SnowballFight({
     scene: h.scene, world: h.world, player: h.player, net: h.net,
+    toast: (t, ms) => h.hud.toast(t, ms), prompt: (t, a) => h.setPromptOverride(t, a), pay,
+  });
+
+  // ── Cornell Trivia Night (SPECS §13) — an indoor event in Willard Straight ──
+  const trivia = new TriviaNight({
+    net: h.net, insideFac: () => h.insideFac(),
     toast: (t, ms) => h.hud.toast(t, ms), prompt: (t, a) => h.setPromptOverride(t, a), pay,
   });
 
@@ -126,6 +133,7 @@ export function setupExtras(h: ExtrasHost) {
       const ny = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" }));
       const key = `${ny.toDateString()} ${ny.getHours()}:${ny.getMinutes()}`;
       if (CONCERTS.some(([hh, mm]) => ny.getHours() === hh && ny.getMinutes() === mm) && key !== lastConcert && ny.getDay() !== 0 && ny.getDay() !== 6) { lastConcert = key; concert(); }
+      trivia.update(dt); // before the indoor early return: trivia happens inside Willard Straight
       if (h.isInside()) {
         const fac = h.insideFac();
         if (fac && fac !== lastFac) { lastFac = fac; const r = progress.report({ enter: fac }); for (const d of r.done) { h.hud.toast(`✓ ${d.step.text} · +${d.step.reward} Bux`, 4500); if (!h.online()) h.hud.setBux(creditPreview(d.step.reward, "mission")); } if (r.rankUp) rankUp(r.rankUp); }

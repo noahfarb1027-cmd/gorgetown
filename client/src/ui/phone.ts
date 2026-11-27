@@ -30,7 +30,9 @@ export function createPhone(host: PhoneHost) {
   const btn = document.createElement("button");
   btn.className = "gt-phone-btn"; btn.title = "Phone (Tab)"; btn.setAttribute("aria-label", "Open phone");
   btn.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>`;
-  document.getElementById("ui")!.appendChild(btn);
+  // sit in the HUD's top-right button row (before "Campus map") so it never overlaps it; fall back to absolute
+  const mapBtn = document.querySelector<HTMLElement>('#ui [data-a="map"]');
+  if (mapBtn?.parentElement) { btn.classList.add("inrow"); mapBtn.parentElement.insertBefore(btn, mapBtn); } else document.getElementById("ui")!.appendChild(btn);
   btn.onclick = () => (el.hidden ? open() : close());
   addEventListener("keydown", (e) => {
     if ((e.target as HTMLElement)?.tagName === "INPUT") return;

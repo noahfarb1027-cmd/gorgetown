@@ -4,6 +4,7 @@ import { NET, DEFAULT_LOOK, type Look } from "../../shared/config";
 import { Avatar } from "./avatar";
 import type { Player } from "./player";
 import type { SnowMsg } from "../../shared/snowball";
+import type { TriviaMsg, TriviaDebugMsg } from "../../shared/trivia";
 
 interface Remote {
   avatar: Avatar;
@@ -31,6 +32,7 @@ export class Net {
   holdAt: THREE.Vector3 | null = null;
   private last = { x: NaN, z: NaN, ry: NaN, a: -1, y: NaN };
   private snowCbs = new Set<(m: SnowMsg) => void>();
+  private triviaCbs = new Set<(m: TriviaMsg) => void>();
 
   constructor(private scene: THREE.Scene, private me: Player) {}
 
@@ -48,6 +50,7 @@ export class Net {
       else if (m.id === this.room?.sessionId) this.me.avatar.say(m.text);
     });
     this.room.onMessage("snow", (m: SnowMsg) => { for (const cb of this.snowCbs) cb(m); });
+    this.room.onMessage("trivia", (m: TriviaMsg) => { for (const cb of this.triviaCbs) cb(m); });
     this.room.onLeave(() => { for (const id of [...this.remotes.keys()]) this.drop(id); this.room = null; });
   }
 
@@ -63,6 +66,17 @@ export class Net {
 
   /** Subscribe to server snowball events; returns an unsubscribe function. Survives reconnects. */
   onSnow(cb: (m: SnowMsg) => void) { this.snowCbs.add(cb); return () => { this.snowCbs.delete(cb); }; }
+
+  /** Trivia Night (SPECS §13): we're inside Willard Straight (re-sent every few seconds; the server checks our recorded position). */
+  triviaJoin() { this.room?.send("trivia_join", {}); }
+  triviaLeave() { this.room?.send("trivia_leave", {}); }
+  triviaStatus() { this.room?.send("trivia_status", {}); }
+  /** Answer question i with option index 0–3. The server timestamps receipt and scores; one answer per question. */
+  triviaAnswer(i: number, choice: number) { this.room?.send("trivia_answer", { i, choice }); }
+  /** Debug (?trivia=now): ask the server to start a round within 10 s. Refused unless the server allows debug. */
+  triviaDebugStart(opts: TriviaDebugMsg = {}) { this.room?.send("trivia_debug", opts); }
+  /** Subscribe to server trivia events; returns an unsubscribe function. Survives reconnects. */
+  onTrivia(cb: (m: TriviaMsg) => void) { this.triviaCbs.add(cb); return () => { this.triviaCbs.delete(cb); }; }
 
   /** Tell the server we jumped somewhere (map travel, leaving a building) so its speed check doesn't snap us back. */
   teleport(x: number, y: number, z: number) {

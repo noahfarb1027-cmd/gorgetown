@@ -273,8 +273,9 @@ async function boot() {
     if (mk) return hud.setPrompt(`Play: ${mk.activity.venue.marker?.label || mk.activity.title}`, () => playActivity(mk.activity));
     const door = B.doorNear(x, z, 2.8);
     const near = door?.b ?? (B.nearest(x, z, 1.6));
-    if (near && interiors && near.rec.kind !== "bridge") hud.setPrompt(`Enter ${near.facts?.short ?? near.facts?.name ?? prettify(near.rec.name)}`, () => enterBuilding(near));
-    else if (promptOverride) hud.setPrompt(promptOverride.text, promptOverride.act);
+    // world prompts (plaques, events) are proximity-tight (≤ 2 m), so they win over a nearby door
+    if (promptOverride) hud.setPrompt(promptOverride.text, promptOverride.act);
+    else if (near && interiors && near.rec.kind !== "bridge") hud.setPrompt(`Enter ${near.facts?.short ?? near.facts?.name ?? prettify(near.rec.name)}`, () => enterBuilding(near));
     else hud.setPrompt(null);
   }
   loop();

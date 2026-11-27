@@ -61,8 +61,13 @@ Architecture students' parade (real tradition, held in spring): a campus-wide ev
 at Rand/Milstein; at a set time a parade NPC dragon walks the real route across the Arts Quad, contributions visible on it. Gate by
 data/calendar.json; never depict real students.
 
-## 13. Cornell Trivia Night (live) ☐ (needs multiplayer + Supabase)
+## 13. Cornell Trivia Night (live) ☑ (server/src/trivia.ts + CampusRoom, shared/trivia.ts, client/src/events/trivia.ts, net.ts triviaJoin/triviaAnswer/onTrivia, extras.ts wiring, server/src/auth.ts awardTrivia, supabase/migrations/0004_trivia.sql; QA: scripts/qa/trivia.cjs)
 Nightly at a fixed time in Willard Straight: server pushes questions from trivia.json to everyone in the room simultaneously; live leaderboard.
+Built: 21:00 America/New_York, lobby countdown from 20:55, 10 questions × (15 s + 5 s reveal), options shuffled, no answer on the wire
+until reveal. Presence = client in interior 2020 sends `trivia_join` and the server checks its recorded (doorway) position is within
+62 m of the Straight's centroid (−124, 42). Score 100 + ≤ 50 speed bonus by server receipt time; one answer per question. Payout
+60/40/25 top 3, 10 for ≥ 1 correct; once per user per NY night (trivia_award RPC). Debug: `?trivia=now` (server needs TRIVIA_DEBUG=1
+or NODE_ENV≠production).
 
 ## 14. Eco-Market Sim ☐ (needs Supabase economy)
 Players list cosmetic items they own; market with limit orders (server-matched), price chart, daily volume; no real money, no cash-out.

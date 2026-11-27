@@ -3,6 +3,7 @@ import { schema, t, MapSchema } from "@colyseus/schema";
 import { NET, type MoveMsg, DEFAULT_LOOK } from "../../shared/config.js";
 import { verify, ALLOW_GUESTS, type Identity, recordPositions } from "./auth.js";
 import { SnowballSim } from "./snowball.js";
+import { TriviaSim } from "./trivia.js";
 
 export const Player = schema(
   {
@@ -33,10 +34,12 @@ export class CampusRoom extends Room {
   state = new CampusState();
   private lastMove = new Map<string, number>();
   private snow!: SnowballSim;
+  private trivia!: TriviaSim;
 
   onCreate() {
     this.patchRate = NET.patchRateMs;
     this.snow = new SnowballSim(this, () => this.state.players as unknown as Map<string, PlayerT>);
+    this.trivia = new TriviaSim(this, () => this.state.players as unknown as Map<string, PlayerT>);
     // Every 5 s, store signed-in players' positions (server-trusted) so collect() can validate proximity.
     this.clock.setInterval(() => {
       const rows: { user_id: string; x: number; z: number }[] = [];
@@ -119,5 +122,6 @@ export class CampusRoom extends Room {
     this.state.players.delete(client.sessionId);
     this.lastMove.delete(client.sessionId);
     this.snow.leave(client.sessionId);
+    this.trivia.leave(client.sessionId);
   }
 }

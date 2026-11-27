@@ -63,3 +63,20 @@ export async function awardSnowball(userId: string): Promise<number | null> {
   const v = (await r.json()) as number | null;
   return typeof v === "number" ? v : null;
 }
+
+/**
+ * Trivia Night payout (docs/SPECS.md §13) via the service-role-only `trivia_award` RPC
+ * (supabase/migrations/0004_trivia.sql), which pays each user at most once per NY calendar night.
+ * Returns the new balance, or null when already paid / not configured.
+ */
+export async function awardTrivia(userId: string, bux: number, night: string): Promise<number | null> {
+  if (!SUPABASE_URL || !SERVICE_KEY) return null;
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/trivia_award`, {
+    method: "POST",
+    headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, "content-type": "application/json" },
+    body: JSON.stringify({ p_user: userId, p_bux: bux, p_night: night }),
+  });
+  if (!r.ok) return null;
+  const v = (await r.json()) as number | null;
+  return typeof v === "number" ? v : null;
+}
