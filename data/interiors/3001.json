@@ -1,0 +1,42 @@
+{
+  "fac": "3001",
+  "name": "Cascadilla Hall",
+  "sources": [
+    {"url": "data/raw/facilities/3001.json", "what": "Built as a water-cure sanitarium; Second Empire with mansard roof; early housed students, faculty, offices and dining; 1981 renovation removed chimneys and added a floor in the mansard"},
+    {"url": "https://scl.cornell.edu/residential-life/housing/campus-housing/upper-level-undergraduates/residence-halls/cascadilla-hall", "what": "Singles and doubles along corridors; lounges, study areas, kitchen, piano room, laundry; no air conditioning; Cornell's first residence hall (1869); houses the Collegetown-area Service Center"},
+    {"url": "https://scl.cornell.edu/residential-life/housing/facilities", "what": "Listed with pod-style halls: multi-bedroom pods around a central lounge with a kitchen on each floor"}
+  ],
+  "entry": {
+    "description": "Stone Second Empire building on the edge of Cascadilla Gorge; the entrance holds the Service Center for South Campus halls, then corridors of singles and doubles on each floor, with lounge and kitchen; top floor is inside the mansard roof.",
+    "type": "lobby",
+    "floor": "not documented", "walls": "not documented", "ceiling": "not documented", "lighting": "not documented",
+    "signature_features": ["Service Center desk", "mansard-roof top floor (dormer windows)"]
+  },
+  "rooms": [
+    {
+      "name": "Floor lounge and kitchen",
+      "kind": "lounge",
+      "size_m": [8, 6, 3],
+      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["soft seating", "kitchen counter, range, sink"], "signature_features": [], "colors": [], "notes": "Size estimate."
+    },
+    {
+      "name": "Piano room",
+      "kind": "practice room",
+      "size_m": [5, 4, 3],
+      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["piano"], "signature_features": [], "colors": [], "notes": "Size estimate."
+    },
+    {
+      "name": "Mansard-floor corridor",
+      "kind": "corridor",
+      "size_m": [50, 2, 2.6],
+      "floor": "not documented", "walls": "sloped mansard walls with dormers (inferred from roof form)", "ceiling": "not documented",
+      "furniture": [], "signature_features": ["floor added inside the mansard in 1981"], "colors": [], "notes": "Size estimate."
+    }
+  ],
+  "palette": ["#8b8378", "#c9b99a"],
+  "era_style": "1866 Second Empire stone building (Nichols & Brown), renovated 1981",
+  "confidence": "low",
+  "photo_seen": false
+}

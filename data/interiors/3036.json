@@ -1,0 +1,77 @@
+{
+  "fac": "3036",
+  "name": "Noyes Community Recreation Center",
+  "sources": [
+    {"url": "https://scl.cornell.edu/residential-life/housing/community-centers/noyes-community-recreation-center", "what": "Indoor basketball/volleyball/badminton court, outdoor basketball court, Indoor High Challenge Course in gymnasium, multipurpose room, Jansen's Market (convenience store and coffee shop), three lounge areas with wireless, flat-screen TVs/media screens, ping pong table and games"},
+    {"url": "https://scl.cornell.edu/recreation/facility/noyes-recreation-center", "what": "Fitness Center on second floor adjacent to Jansen's Market; 30-foot-long bouldering wall"},
+    {"url": "https://cornellbigred.com/sports/2007/8/9/NoyesCRC.aspx?id=132", "what": "Multipurpose room divides into two or is used as one large space; opened January 2007"},
+    {"url": "https://scl.cornell.edu/news-events/news/cornell-opens-states-first-indoor-adaptive-challenge-course", "what": "Indoor adaptive challenge course (first in NY State) opened in the gym"},
+    {"url": "https://www.cornellsun.com/article/2026/03/noyes-fitness-center-many-people-few-machines", "what": "Only gym on West Campus; crowded with relatively few machines"}
+  ],
+  "entry": {
+    "description": "Entry at the service desk; the building stacks a gymnasium, a divisible multipurpose room, three lounges and, on the second floor, Jansen's Market (convenience store and coffee shop) next to the Noyes Fitness Center.",
+    "type": "lobby",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": ["service desk", "flat-screen media screens in lounges"]
+  },
+  "rooms": [
+    {
+      "name": "Gymnasium with Indoor High Challenge Course",
+      "kind": "gym",
+      "size_m": [30, 20, 9],
+      "floor": "court floor (material not documented)",
+      "walls": "not documented",
+      "ceiling": "high ceiling with ropes-course rigging (adaptive high challenge course)",
+      "furniture": ["basketball hoops", "volleyball/badminton nets", "high ropes elements"],
+      "signature_features": ["New York State's first indoor adaptive challenge course"],
+      "colors": [],
+      "notes": "Size estimate (one full court)."
+    },
+    {
+      "name": "Bouldering wall",
+      "kind": "gym",
+      "size_m": [9.1, 4, 4.5],
+      "floor": "crash pads", "walls": "30-ft-long bouldering wall", "ceiling": "not documented",
+      "furniture": ["crash mats"], "signature_features": ["30 ft long"], "colors": [],
+      "notes": "Length from source; depth/height estimates."
+    },
+    {
+      "name": "Noyes Fitness Center (2nd floor)",
+      "kind": "gym",
+      "size_m": [20, 12, 3.5],
+      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["cardio machines", "weight machines and free weights"],
+      "signature_features": ["adjacent to Jansen's Market"],
+      "colors": [], "notes": "Size estimate; described as busy with relatively few machines."
+    },
+    {
+      "name": "Jansen's Market",
+      "kind": "store floor",
+      "size_m": [12, 10, 3.5],
+      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["convenience-store shelving", "coffee counter", "checkout"],
+      "signature_features": ["convenience store + coffee shop"], "colors": [], "notes": "Size estimate."
+    },
+    {
+      "name": "Multipurpose room",
+      "kind": "multipurpose",
+      "size_m": [20, 12, 4],
+      "floor": "not documented", "walls": "operable partition dividing the room in two", "ceiling": "not documented",
+      "furniture": ["movable chairs/tables"], "signature_features": ["divides into two rooms"], "colors": [], "notes": "Size estimate."
+    },
+    {
+      "name": "Lounges (three)",
+      "kind": "lounge",
+      "size_m": [12, 8, 3.5],
+      "floor": "not documented", "walls": "flat-screen TVs / media screens", "ceiling": "not documented",
+      "furniture": ["soft seating", "ping pong table", "board games"], "signature_features": [], "colors": [], "notes": "Size estimate per lounge."
+    }
+  ],
+  "palette": [],
+  "era_style": "2007 contemporary West Campus community center",
+  "confidence": "medium",
+  "photo_seen": false
+}

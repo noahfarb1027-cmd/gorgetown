@@ -2,8 +2,22 @@
   "fac": "2026",
   "name": "Day Hall",
   "sources": [
-    {"url": "data/raw/facilities/2026.json", "what": "Five masses around a central square court; Stripped Classicism marked by low-relief leaf pilasters, a metal ceiling and small carved ornaments at the main entryway; floors 3-5 originally sleeping quarters, remodelled to offices 1956-62"},
-    {"url": "https://news.cornell.edu/node/277471", "what": "Main administration building; katsura trees flank the entrance"}
+    {
+      "url": "data/raw/facilities/2026.json",
+      "what": "Five masses around a central square court; Stripped Classicism marked by low-relief leaf pilasters, a metal ceiling and small carved ornaments at the main entryway; floors 3-5 originally sleeping quarters, remodelled to offices 1956-62"
+    },
+    {
+      "url": "https://news.cornell.edu/node/277471",
+      "what": "Main administration building; katsura trees flank the entrance"
+    },
+    {
+      "url": "https://fcs.cornell.edu/node/2818",
+      "what": "Cornell Welcome Center was formerly in Day Hall (moved to Noyes Lodge, 2018)"
+    },
+    {
+      "url": "https://www.cornellsun.com/article/2018/05/martin-y-tang-welcome-center-will-open-at-noyes-lodge-on-june-1st",
+      "what": "General campus tours formerly started in the Day Hall lobby"
+    }
   ],
   "entry": {
     "description": "Limestone entryway with small carved ornaments and a metal ceiling leads into the administration building's ground-floor halls (President, Provost, Registrar, Bursar offices).",
@@ -12,14 +26,58 @@
     "walls": "not documented",
     "ceiling": "metal ceiling at the main entryway (per facility record)",
     "lighting": "not documented",
-    "signature_features": ["Stripped Classical metal entry ceiling", "carved ornaments"]
+    "signature_features": [
+      "Stripped Classical metal entry ceiling",
+      "carved ornaments",
+      "lobby formerly held the Cornell Welcome Center / tour start (until 2018)"
+    ]
   },
   "rooms": [
-    {"name": "Administrative office corridors", "kind": "office corridor", "size_m": [50, 3, 3.2],
-     "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
-     "furniture": ["service counters (Registrar/Bursar)"], "signature_features": ["arranged around a central square court"], "colors": [], "notes": "Size estimate."}
+    {
+      "name": "Administrative office corridors",
+      "kind": "office corridor",
+      "size_m": [
+        50,
+        3,
+        3.2
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "service counters (Registrar/Bursar)"
+      ],
+      "signature_features": [
+        "arranged around a central square court"
+      ],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Day Hall lobby (former Welcome Center)",
+      "kind": "lobby",
+      "size_m": [
+        15,
+        10,
+        4
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "information desk (historic)",
+        "brochure racks (historic)"
+      ],
+      "signature_features": [
+        "tour departure point until 2018"
+      ],
+      "colors": [],
+      "notes": "Size estimate."
+    }
   ],
-  "palette": ["#d8cfbd"],
+  "palette": [
+    "#d8cfbd"
+  ],
   "era_style": "1947 Stripped Classicism (F. L. Ackerman)",
   "confidence": "low",
   "photo_seen": false

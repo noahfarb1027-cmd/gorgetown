@@ -1,0 +1,55 @@
+{
+  "fac": "2084",
+  "name": "Space Sciences Building",
+  "sources": [
+    {
+      "url": "https://www.as.cornell.edu/news/spacecraft-image-center-brings-universe-nys",
+      "what": "Spacecraft Planetary Image Facility (SPIF) on the third floor; public open house"
+    },
+    {
+      "url": "https://www.universetoday.com/98681/searching-out-sagan-in-ithaca/",
+      "what": "Building where the astronomy department's planetary research centred"
+    },
+    {
+      "url": "https://wikipedia.com/wiki/Sagan_Planet_Walk",
+      "what": "SPIF co-created the outdoor Sagan Planet Walk (1997)"
+    }
+  ],
+  "entry": {
+    "description": "1967 astronomy building; third floor holds the Spacecraft Planetary Image Facility, an archive/reading room of spacecraft imagery of planets.",
+    "type": "lobby",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Spacecraft Planetary Image Facility (3rd floor)",
+      "kind": "reading room",
+      "size_m": [
+        15,
+        10,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "image archive cabinets",
+        "light tables / viewing stations (generic)",
+        "planetary images and models on display (not itemised)"
+      ],
+      "signature_features": [
+        "NASA regional planetary image facility"
+      ],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "1967 modernist (Ballinger) with 1987 HOLT addition",
+  "confidence": "low",
+  "photo_seen": false
+}

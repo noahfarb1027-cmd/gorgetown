@@ -13,6 +13,18 @@
     {
       "url": "https://rmcelhiney.com/?p=1121",
       "what": "Clark Hall Social Sciences renovation project"
+    },
+    {
+      "url": "https://news.cornell.edu/node/282403",
+      "what": "Former Clark Physical Sciences Library rebuilt as Clark Hall Learning Suite, eventually eight classrooms set up for small-group work"
+    },
+    {
+      "url": "https://hga.com/projects/cornell-university-davis-nanotechnology-lab/",
+      "what": "$1M, 4,000 sf basement renovation for condensed-matter physics experiments (Davis Nanotechnology Lab)"
+    },
+    {
+      "url": "https://cornellsun.com/2007/09/24/c-u-to-begin-construction-on-new-sciences-building",
+      "what": "Physical Sciences Building attached to the west side of Clark Hall"
     }
   ],
   "entry": {
@@ -34,8 +46,7 @@
         3.5
       ],
       "furniture": [
-        "quiet study tables",
-        "small-group classrooms with whiteboards (8)"
+        "small-group classroom tables (8 classrooms)"
       ],
       "signature_features": [
         "former library converted to study suite"
@@ -45,10 +56,31 @@
       "ceiling": "not documented",
       "colors": [],
       "notes": "Size estimate."
+    },
+    {
+      "name": "Basement low-vibration physics lab (Davis Nanotechnology Lab)",
+      "kind": "lab",
+      "size_m": [
+        20,
+        20,
+        3.5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "optical tables",
+        "cryostats (generic)"
+      ],
+      "signature_features": [
+        "condensed-matter experiments"
+      ],
+      "colors": [],
+      "notes": "Area 4,000 sf from source; proportions estimated."
     }
   ],
   "palette": [],
   "era_style": "1965 modernist laboratory (Warner, Burns, Toan & Lunde)",
-  "confidence": "low",
+  "confidence": "medium",
   "photo_seen": false
 }

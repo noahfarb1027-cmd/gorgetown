@@ -13,6 +13,14 @@
     {
       "url": "https://cornellsun.com/2022/12/01/robert-purcell-marketplace-eaterys-permanent-closing-elicits-student-discussion-around-food-quality-and-dining-hall-preferences/",
       "what": "Marketplace Eatery permanently closed (replaced by Morrison Dining)"
+    },
+    {
+      "url": "https://conferenceservices.cornell.edu/node/721",
+      "what": "RPCC Auditorium capacity 127, theatre seating and presentation screen; Bear Necessities convenience store and grill"
+    },
+    {
+      "url": "https://fcs.cornell.edu/node/11489",
+      "what": "Child Care Center swing-space project at RPCC (facilities project)"
     }
   ],
   "entry": {
@@ -63,14 +71,38 @@
       "name": "RPCC Auditorium",
       "kind": "auditorium",
       "size_m": [
-        18,
-        15,
-        6
+        14,
+        12,
+        5
       ],
       "floor": "not documented",
       "walls": "not documented",
       "ceiling": "not documented",
-      "furniture": [],
+      "furniture": [
+        "theatre seating",
+        "presentation screen"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Capacity from Conference Services; size estimate.",
+      "capacity": 127
+    },
+    {
+      "name": "Bear Necessities (convenience store and grill)",
+      "kind": "store floor",
+      "size_m": [
+        15,
+        10,
+        3.5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "grill counter",
+        "convenience shelving",
+        "seating"
+      ],
       "signature_features": [],
       "colors": [],
       "notes": "Size estimate."
@@ -78,6 +110,6 @@
   ],
   "palette": [],
   "era_style": "1975 North Campus community center",
-  "confidence": "low",
+  "confidence": "medium",
   "photo_seen": false
 }

@@ -1,0 +1,83 @@
+{
+  "fac": "3224",
+  "name": "Ruth Bader Ginsburg Hall",
+  "sources": [
+    {
+      "url": "https://www.cornellsun.com/article/2024/11/inside-where-class-of-2028-has-called-home",
+      "what": "Novick's Cafe on the first floor used by residents for quick breakfasts and snacks"
+    },
+    {
+      "url": "https://cornellsun.com/2022/09/22/similar-to-last-year-new-north-campus-dorms-provide-luxury-but-social-isolation/",
+      "what": "Opened fall 2022 (first-years); residents compare them to grand hotels but feel socially isolated within pods; lounges have new TVs and mini-kitchens"
+    },
+    {
+      "url": "https://www.architectmagazine.com/project-gallery/north-campus-residential-expansion",
+      "what": "NCRE (ikon.5 architects): heavily glazed lounges at building ends and corners act as beacons; precast facades interpreting brick/stone"
+    },
+    {
+      "url": "https://scl.cornell.edu/residential-life/housing/facilities",
+      "what": "First-year residence hall in NCRE"
+    }
+  ],
+  "entry": {
+    "description": "Ground floor holds Novick's Cafe off the lobby; above, pod-style suites and glazed lounges.",
+    "type": "lobby",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": [
+      "Novick's Cafe"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Novick's Cafe",
+      "kind": "cafe",
+      "size_m": [
+        15,
+        10,
+        4
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "coffee/grab-and-go counter",
+        "cafe tables"
+      ],
+      "signature_features": [
+        "first-floor cafe"
+      ],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Floor lounge with mini-kitchen",
+      "kind": "lounge",
+      "size_m": [
+        10,
+        8,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "sofas",
+        "TV",
+        "mini-kitchen"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#9b3b2b",
+    "#8a8c8e"
+  ],
+  "era_style": "2022 contemporary residence hall (ikon.5 architects)",
+  "confidence": "medium",
+  "photo_seen": false
+}

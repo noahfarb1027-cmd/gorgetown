@@ -1,0 +1,35 @@
+{
+  "fac": "3090",
+  "name": "Sheldon Court",
+  "sources": [
+    {"url": "data/raw/facilities/3090.json", "what": "1902 private men's dormitory with shops (incl. Triangle Bookshop) on the first floor and studies/sleeping rooms above; flaring U-plan; renovated 1982 with fifth floor added and rear fire stair"},
+    {"url": "https://scl.cornell.edu/residential-life/housing/campus-housing/upperlevel-undergraduates/sheldon-court", "what": "Collegetown residence hall at 420 College Ave next to the Schwartz Center; no air conditioning"},
+    {"url": "https://www.cornellsun.com/article/2026/04/the-misunderstood-dorm-sheldon-court", "what": "Many residents have doubles to themselves; extra-large rooms; basement laundry (4 washers, 4 dryers), piano room, seating and study areas; building has an elevator"}
+  ],
+  "entry": {
+    "description": "Entrance from College Avenue into a U-plan brick building; street-level storefront spaces (historically shops), with corridors of large rooms on floors above and common rooms in the basement.",
+    "type": "lobby",
+    "floor": "not documented", "walls": "not documented", "ceiling": "not documented", "lighting": "not documented",
+    "signature_features": ["elevator"]
+  },
+  "rooms": [
+    {
+      "name": "Basement common area (laundry, piano room, study seating)",
+      "kind": "lounge",
+      "size_m": [15, 8, 2.7],
+      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["4 washers, 4 dryers", "piano", "study tables and seating"], "signature_features": [], "colors": [], "notes": "Size estimate."
+    },
+    {
+      "name": "Typical student room (large double)",
+      "kind": "bedroom",
+      "size_m": [5, 4, 2.8],
+      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["beds", "desks", "wardrobes"], "signature_features": ["described as extra large"], "colors": [], "notes": "Size estimate."
+    }
+  ],
+  "palette": ["#8e3a2b"],
+  "era_style": "1902 brick commercial-residential block, renovated 1982",
+  "confidence": "low",
+  "photo_seen": false
+}

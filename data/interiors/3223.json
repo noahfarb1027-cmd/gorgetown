@@ -1,0 +1,102 @@
+{
+  "fac": "3223",
+  "name": "Hu Shih Hall",
+  "sources": [
+    {
+      "url": "https://scl.cornell.edu/sub/residential-life/housing/campus-housing/first-year-undergraduates/residence-halls/hu-shih-hall",
+      "what": "Designed to draw students into common areas: spacious lounges and nearby cafes; singles, doubles and quads; bike room (shared with McClintock)"
+    },
+    {
+      "url": "https://www.cornellsun.com/article/2024/11/inside-where-class-of-2028-has-called-home",
+      "what": "Often lively thanks to large lounges and study spaces"
+    },
+    {
+      "url": "https://cornellsun.com/2022/09/22/similar-to-last-year-new-north-campus-dorms-provide-luxury-but-social-isolation/",
+      "what": "Opened fall 2022 (first-years); residents compare them to grand hotels but feel socially isolated within pods; lounges have new TVs and mini-kitchens"
+    },
+    {
+      "url": "https://www.architectmagazine.com/project-gallery/north-campus-residential-expansion",
+      "what": "NCRE (ikon.5 architects): heavily glazed lounges at building ends and corners act as beacons; precast facades interpreting brick/stone"
+    }
+  ],
+  "entry": {
+    "description": "NCRE Phase 2 first-year hall; pod corridors lead to large glazed lounges and study rooms; mini-kitchens in lounges.",
+    "type": "lobby",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": [
+      "large lounges"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Large lounge with mini-kitchen",
+      "kind": "lounge",
+      "size_m": [
+        10,
+        8,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "sofas",
+        "new TV",
+        "mini-kitchen"
+      ],
+      "signature_features": [
+        "heavily glazed corner (NCRE pattern)"
+      ],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Study room",
+      "kind": "study room",
+      "size_m": [
+        6,
+        5,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "study tables"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Bike room",
+      "kind": "storage",
+      "size_m": [
+        8,
+        5,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "bike racks"
+      ],
+      "signature_features": [
+        "also used by McClintock residents"
+      ],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#9b3b2b",
+    "#8a8c8e"
+  ],
+  "era_style": "2022 contemporary residence hall (ikon.5 architects)",
+  "confidence": "medium",
+  "photo_seen": false
+}

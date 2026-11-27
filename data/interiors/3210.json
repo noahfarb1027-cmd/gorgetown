@@ -1,0 +1,72 @@
+{
+  "fac": "3210",
+  "name": "Ujamaa Residential College",
+  "sources": [
+    {
+      "url": "https://scl.cornell.edu/news-events/news/students-explore-culture-identity-and-community-ujamaa-program-house",
+      "what": "Main lounge is the central gathering space where Black student organisations host events; Unity Hour Sunday evenings in the main lounge"
+    },
+    {
+      "url": "https://www.cornellsun.com/article/2026/09/ithaca-murals-boost-local-voices-with-ongoing-living-art-project",
+      "what": "Student partnering with Ithaca Murals to create a mural in Ujamaa (location not stated)"
+    },
+    {
+      "url": "https://cornellsun.com/2012/09/23/ujamaa-residential-college-celebrates-40th-anniversary/",
+      "what": "Program house founded 1972"
+    }
+  ],
+  "entry": {
+    "description": "Low-rise North Campus building; the main lounge near the entrance is the house's event hub.",
+    "type": "lobby",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Main lounge",
+      "kind": "lounge",
+      "size_m": [
+        15,
+        10,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "movable seating",
+        "event space"
+      ],
+      "signature_features": [
+        "hosts Black student organisation events and Unity Hour"
+      ],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Study lounges",
+      "kind": "lounge",
+      "size_m": [
+        8,
+        6,
+        2.8
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "study tables"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "1975 low-rise residence (program house since 1972)",
+  "confidence": "low",
+  "photo_seen": false
+}

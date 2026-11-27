@@ -1,0 +1,16 @@
+{
+  "fac": "3202K",
+  "name": "Kay Hall",
+  "sources": [
+    {"url": "https://en.wikipedia.org/wiki/Court%E2%80%93Kay%E2%80%93Bauer_Community", "what": "Kay is the section north of the sky-bridge; its lounge has a piano and a large projection television"}
+  ],
+  "entry": {"description": "Part of Court-Kay-Bauer; reached from Court Hall or across the sky-bridge from Bauer.", "type": "corridor", "floor": "not documented", "walls": "not documented", "ceiling": "not documented", "lighting": "not documented", "signature_features": []},
+  "rooms": [
+    {"name": "Kay Hall lounge", "kind": "lounge", "size_m": [10, 8, 3], "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+     "furniture": ["piano", "large projection television", "soft seating"], "signature_features": [], "colors": [], "notes": "Size estimate; contents may be dated (Wikipedia)."}
+  ],
+  "palette": [],
+  "era_style": "2001 North Campus residence hall",
+  "confidence": "low",
+  "photo_seen": false
+}

@@ -13,6 +13,14 @@
     {
       "url": "data/raw/facilities/2051.json",
       "what": "Eight storeys on a narrow triangular site; cylindrical glass stair towers on either end; four large round cutouts at the top of the south facade"
+    },
+    {
+      "url": "https://www.gwathmey-siegel.com/pdf/198803.pdf",
+      "what": "Gwathmey Siegel project sheet (Computer Science / Theory Center, Ithaca): glass-enclosed cylindrical stair towers, cylindrical laboratory volume and curved office building"
+    },
+    {
+      "url": "https://en.wikipedia.com/wiki/Ho_Plaza",
+      "what": "Rhodes Hall (Gwathmey Siegel, 1990) houses the Cornell Theory Center"
     }
   ],
   "entry": {
@@ -35,13 +43,14 @@
         8,
         30
       ],
-      "walls": "curved glass",
+      "walls": "glass-enclosed cylinder (per architect sheet)",
       "furniture": [
         "stairs"
       ],
       "signature_features": [
         "cylindrical glass drum with stairs",
-        "views over Cascadilla Gorge"
+        "views over Cascadilla Gorge",
+        "cylindrical glass stair tower"
       ],
       "floor": "not documented",
       "ceiling": "not documented",

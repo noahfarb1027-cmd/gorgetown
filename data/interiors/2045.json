@@ -13,16 +13,35 @@
     {
       "url": "https://news.cornell.edu/node/287184",
       "what": "Duffield's Baum atrium connects to Upson"
+    },
+    {
+      "url": "https://www.aiany.org/architecture/featured-projects/view/cornell-university-upson-hall-renovation/",
+      "what": "Building stripped to its concrete frame and rethought; vertical public spaces carved from the existing structure create visual connections between disciplines; LEED Platinum; AIA NY Award of Merit 2018; completed 2017"
+    },
+    {
+      "url": "https://www.engineering.cornell.edu/student-project-teams/project-team-facilities/",
+      "what": "Experiential Learning Lab (hub of project teams: build, meeting, storage space); Rapid Prototyping Lab run by undergraduates with several 3D printers, a laser cutter and CNC router table"
+    },
+    {
+      "url": "https://perkinswill.com/news/cornell-alumni-lead-design-transformation-of-cornell-universitys-engineering-building/",
+      "what": "Student project rooms and workshops incl. Emerson Manufacturing Lab, Experiential Learning Lab and GM Automotive Lab occupy the entire lower floor; engineering brought out of enclosed rooms into the public realm"
+    },
+    {
+      "url": "https://www.duffield.cornell.edu/mae/new-era-begins-in-upson-hall-autodesk-design-make-space-takes-shape/",
+      "what": "Autodesk Design & Make Space under construction in Upson (2025)"
     }
   ],
   "entry": {
-    "description": "Reached from Duffield's Baum atrium or the Engineering Quad; renovated corridors double as collaborative public space with lounges.",
+    "description": "From the Engineering Quad or Duffield's Baum atrium into corridors rebuilt on the original 1956 concrete frame; double-height vertical public spaces carved through floors give views between levels; corridors are widened into collaborative zones with three social lounges and four conference rooms.",
     "type": "office corridor",
     "floor": "not documented",
     "walls": "not documented",
     "ceiling": "not documented",
     "lighting": "not documented",
-    "signature_features": []
+    "signature_features": [
+      "vertical voids carved through the old concrete frame",
+      "glass-walled labs visible from corridors (transparency per architects)"
+    ]
   },
   "rooms": [
     {
@@ -46,10 +65,55 @@
       "ceiling": "not documented",
       "colors": [],
       "notes": "Size estimate."
+    },
+    {
+      "name": "Lower-floor student project shops (Experiential Learning Lab, Emerson Manufacturing Lab, GM Automotive Lab)",
+      "kind": "lab",
+      "size_m": [
+        60,
+        25,
+        4.5
+      ],
+      "floor": "not documented (shop floor)",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "workbenches",
+        "machine tools",
+        "project-team storage cages",
+        "meeting tables"
+      ],
+      "signature_features": [
+        "entire lower floor given to project teams"
+      ],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Rapid Prototyping Lab",
+      "kind": "lab",
+      "size_m": [
+        10,
+        8,
+        3.5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "3D printers",
+        "laser cutter",
+        "CNC router table"
+      ],
+      "signature_features": [
+        "student-run"
+      ],
+      "colors": [],
+      "notes": "Size estimate."
     }
   ],
   "palette": [],
   "era_style": "1956 modernist (Perkins & Will), gut-renovated 2017 (LTL Architects + Perkins&Will)",
-  "confidence": "low",
+  "confidence": "medium",
   "photo_seen": false
 }

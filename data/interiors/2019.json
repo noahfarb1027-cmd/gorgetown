@@ -9,6 +9,14 @@
     {
       "url": "https://news.cornell.edu/node/327468",
       "what": "Baker 200 (Meshri Family Auditorium): >40% of students take chemistry there; gutted and renovated ($6M)"
+    },
+    {
+      "url": "https://chemistry.cornell.edu/department-history",
+      "what": "Built 1921-23 to replace Morse Hall; one of the first buildings using reinforced concrete; Clark Hall attached to rear east wings links Baker to Rockefeller"
+    },
+    {
+      "url": "https://as.cornell.edu/news/meshri-family-funds-baker-200-restoration-project",
+      "what": "Baker 200 last renovated in 1970s; $6M gut renovation added new heating, cooling, windows, desks, chairs and technology"
     }
   ],
   "entry": {
@@ -33,20 +41,38 @@
       ],
       "floor": "raked",
       "furniture": [
-        "large tiered lecture seating",
+        "new tiered desks and chairs (post-renovation)",
         "chemistry demonstration bench"
       ],
       "notes": "Seat count not confirmed (a 500-seat chemistry auditorium is cited by a contractor page). Size estimate.",
-      "walls": "not documented",
+      "walls": "new windows (renovation)",
       "ceiling": "not documented",
       "signature_features": [],
       "colors": []
+    },
+    {
+      "name": "Connector to Clark Hall (rear east wings)",
+      "kind": "corridor",
+      "size_m": [
+        30,
+        3,
+        3.2
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [],
+      "signature_features": [
+        "internal link Baker-Clark-Rockefeller"
+      ],
+      "colors": [],
+      "notes": "Size estimate."
     }
   ],
   "palette": [
     "#d8cfbd"
   ],
   "era_style": "1923 neoclassical laboratory (Gibb & Day)",
-  "confidence": "low",
+  "confidence": "medium",
   "photo_seen": false
 }

@@ -1,0 +1,44 @@
+{
+  "fac": "2046",
+  "name": "Hollister Hall",
+  "sources": [
+    {"url": "data/raw/facilities/2046.json", "what": "L-plan horizontal block on a blind loggia of Ithaca-stone-clad piers with glass infill; Ithaca stone stair tower at SE corner; limestone panels, aluminium mullions, red terracotta panel strips; DeFrees Hydraulics Laboratory (1982) under a grassy platform of orange-tinted exposed concrete on East Ave side, strip windows and a single circular window near the entrance stair, stainless rails"},
+    {"url": "https://engineering.library.cornell.edu/hollister-hall-carpenter-hall-and-the-future-of-the-engineering-quad/", "what": "115,288 sf (1957); DeFrees Hydraulics Lab added 1982; renovation and ~81,000 sf north-wing addition studied, on hold as of 2021"},
+    {"url": "https://www.ashleymcgraw.com/cornell-university-research-labs", "what": "Lab renovation in Hollister rooms 162 and 166 for Civil & Environmental Engineering"},
+    {"url": "https://news.cornell.edu/node/276968", "what": "Planned upgrade of a fluid mechanics lab and a projects lab in Hollister"}
+  ],
+  "entry": {
+    "description": "Entered from the Engineering Quad under the low loggia; glass infill between stone-clad piers forms the ground-floor wall. Corridors of 1950s classrooms and labs above.",
+    "type": "lobby",
+    "floor": "not documented",
+    "walls": "glass infill between grey Ithaca-stone piers (ground floor)",
+    "ceiling": "not documented",
+    "lighting": "daylight through loggia glazing",
+    "signature_features": ["stone stair tower in SE corner"]
+  },
+  "rooms": [
+    {
+      "name": "DeFrees Hydraulics Laboratory",
+      "kind": "lab",
+      "size_m": [40, 15, 7],
+      "floor": "not documented",
+      "walls": "exposed orange-tinted concrete with strip windows and one circular window",
+      "ceiling": "underside of the grassed roof platform",
+      "furniture": ["flumes and tanks (generic; specific equipment not documented)"],
+      "signature_features": ["semi-buried lab beneath a grass-topped platform", "single round window"],
+      "colors": ["#c98a5a", "#8f8f8f"],
+      "notes": "Equipment not documented in sources found. Size estimate."
+    },
+    {
+      "name": "CEE research labs 162/166",
+      "kind": "lab",
+      "size_m": [12, 9, 3.5],
+      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["lab benches"], "signature_features": [], "colors": [], "notes": "Renovated labs; size estimate."
+    }
+  ],
+  "palette": ["#9c9a94", "#b5513a", "#c98a5a", "#cfd3d6"],
+  "era_style": "1957 International Style (Perkins & Will) with 1982 DeFrees lab addition",
+  "confidence": "low",
+  "photo_seen": false
+}

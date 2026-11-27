@@ -5,6 +5,14 @@
     {
       "url": "https://schooldesigns.com/Projects/cornell-university-mary-donlon-hall",
       "what": "Interior refresh with unified identity reinterpreting the 1960s: large expanses of bright colours, modern durable materials"
+    },
+    {
+      "url": "https://scl.cornell.edu/residential-life/housing/campus-housing/first-year-undergraduates/residence-halls/mary-donlon-hall",
+      "what": "Opened 1961; first floor has seating areas, a formal lounge and a library (both air-conditioned; rooms are not)"
+    },
+    {
+      "url": "https://cornell.campusgroups.com/MDH",
+      "what": "Recently renovated library used as study spot; TV/study lounge on each floor; communal kitchens"
     }
   ],
   "entry": {
@@ -38,10 +46,72 @@
       "floor": "not documented",
       "ceiling": "not documented",
       "signature_features": []
+    },
+    {
+      "name": "Donlon library (first floor)",
+      "kind": "reading room",
+      "size_m": [
+        10,
+        8,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "study tables",
+        "bookshelves"
+      ],
+      "signature_features": [
+        "recently renovated",
+        "air-conditioned"
+      ],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Floor TV/study lounge",
+      "kind": "lounge",
+      "size_m": [
+        7,
+        5,
+        2.7
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "TV",
+        "sofas",
+        "study tables"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Communal kitchen",
+      "kind": "kitchen",
+      "size_m": [
+        5,
+        4,
+        2.7
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "counter",
+        "range",
+        "sink"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
     }
   ],
   "palette": [],
   "era_style": "1961 modernist residence hall",
-  "confidence": "low",
+  "confidence": "medium",
   "photo_seen": false
 }

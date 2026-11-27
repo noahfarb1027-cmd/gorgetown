@@ -1,0 +1,18 @@
+{
+  "fac": "3091",
+  "name": "Akwe:kon",
+  "sources": [
+    {"url": "https://cals.cornell.edu/american-indian-indigenous-studies/akwekon/about-akwekon", "what": "Architecture and landscape designed with extensive Haudenosaunee input; barrel-vaulted ceiling reflects the longhouse, a multi-family home (photo caption: community room and wood room); two-row wampum represented by a curved wall on the west approach; six boulders in an arch for the Six Nations"},
+    {"url": "https://scl.cornell.edu/sub/news-events/news/program-house-spotlight-akwekon", "what": "Great Room is the centre of the community and hosts most events; outdoor fire pit; several lounges"},
+    {"url": "https://cals.cornell.edu/american-indian-indigenous-studies/akwekon/about-akwekon/akwekon-history", "what": "Opened 1991 as first US university residence for Native American students and those interested in Native cultures"}
+  ],
+  "entry": {"description": "Approached past a curved wall representing the two-row wampum and an arch of six boulders; inside, the Great Room/community room under a longhouse-like barrel vault is the heart of the house.", "type": "lobby", "floor": "not documented", "walls": "not documented", "ceiling": "barrel vault", "lighting": "not documented", "signature_features": ["longhouse-inspired barrel vault"]},
+  "rooms": [
+    {"name": "Great Room (community room)", "kind": "lounge", "size_m": [18, 9, 6], "floor": "not documented", "walls": "not documented", "ceiling": "barrel-vaulted, evoking a Haudenosaunee longhouse", "furniture": ["community seating", "event tables"], "signature_features": ["longhouse form"], "colors": ["#8b6b46"], "notes": "Size estimate; colour assumes exposed wood (a 'wood room' is mentioned)."},
+    {"name": "Wood room", "kind": "lounge", "size_m": [8, 6, 4], "floor": "not documented", "walls": "wood (implied by name; not described)", "ceiling": "barrel vault", "furniture": [], "signature_features": [], "colors": ["#8b6b46"], "notes": "Size estimate."}
+  ],
+  "palette": ["#8b6b46"],
+  "era_style": "1991 Haudenosaunee-inspired residence (program house)",
+  "confidence": "medium",
+  "photo_seen": false
+}

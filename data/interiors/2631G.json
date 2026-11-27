@@ -1,0 +1,20 @@
+{
+  "fac": "2631G",
+  "name": "Meinig Fieldhouse",
+  "sources": [
+    {"url": "https://news.cornell.edu/node/327396", "what": "Indoor 120 x 60 yard turf field, scoreboard, spectator area, storage; opening planned 2026"},
+    {"url": "https://cornellbigred.com/facilities/meinig-fieldhouse/2147", "what": "Field 360 x 180 ft; mezzanine with team rooms and media vantage points"},
+    {"url": "https://fcs.cornell.edu/node/16468", "what": "91,150 gsf of indoor practice, competition and recreation space"},
+    {"url": "https://www.sasaki.com/projects/cornell-university-meinig-fieldhouse/", "what": "Sasaki design"},
+    {"url": "https://tompkinsweekly.com/?p=15952", "what": "Limited spectator areas on each level"}
+  ],
+  "entry": {"description": "Entry to a column-free fieldhouse enclosing a full 360 x 180 ft synthetic turf field, with a mezzanine of team rooms overlooking it.", "type": "direct to room", "floor": "synthetic turf", "walls": "not documented", "ceiling": "long-span roof (not documented)", "lighting": "not documented", "signature_features": ["full-size indoor turf field"]},
+  "rooms": [
+    {"name": "Indoor turf field", "kind": "arena", "size_m": [110, 55, 20], "floor": "synthetic turf 360 x 180 ft", "walls": "not documented", "ceiling": "not documented", "furniture": ["scoreboard", "goals", "limited spectator seating"], "signature_features": [], "colors": ["#2f7d32", "#ffffff"], "notes": "Field size from source; height estimate. Opening status in 2026 not confirmed."},
+    {"name": "Mezzanine team rooms / media vantage", "kind": "lounge", "size_m": [40, 8, 3.5], "floor": "not documented", "walls": "glazed toward field (assumed)", "ceiling": "not documented", "furniture": ["team seating", "media positions"], "signature_features": [], "colors": [], "notes": "Size estimate."}
+  ],
+  "palette": ["#2f7d32", "#ffffff", "#b31b1b"],
+  "era_style": "2026 contemporary athletic fieldhouse (Sasaki)",
+  "confidence": "low",
+  "photo_seen": false
+}

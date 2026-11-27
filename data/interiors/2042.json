@@ -13,6 +13,18 @@
     {
       "url": "data/raw/facilities/2042.json",
       "what": "Two-storey; Ithaca stone piers, limestone panels with aluminium strip windows"
+    },
+    {
+      "url": "https://engineering.library.cornell.edu/study-space/",
+      "what": "First-floor main reading room with 8 computers; two smaller reservable group study rooms; 24/7 except holiday week; west first-floor renovation added two library staff offices, upgraded group study rooms, new furniture and finishes; earlier work added carpeting, furniture, moved computer lab up from basement"
+    },
+    {
+      "url": "https://guides.library.cornell.edu/englibtour",
+      "what": "July 1, 2011 circulation desk closed and collections moved; Carpenter became 24/7 computer/study space"
+    },
+    {
+      "url": "https://engineering.library.cornell.edu/?p=400",
+      "what": "Basement project-team space renovated 2019"
     }
   ],
   "entry": {
@@ -35,20 +47,63 @@
       ],
       "walls": "aluminium strip windows",
       "furniture": [
-        "computer workstations",
-        "study tables"
+        "8 computer workstations",
+        "study tables",
+        "new open-study furniture"
       ],
       "signature_features": [
         "24/7 access"
       ],
-      "floor": "not documented",
+      "floor": "carpet (added in renovation)",
       "ceiling": "not documented",
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Group study rooms (2)",
+      "kind": "study room",
+      "size_m": [
+        5,
+        4,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "table",
+        "chairs",
+        "screen/whiteboard"
+      ],
+      "signature_features": [
+        "reservable"
+      ],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Basement project-team space",
+      "kind": "workshop",
+      "size_m": [
+        20,
+        10,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "work tables"
+      ],
+      "signature_features": [
+        "renovated 2019"
+      ],
       "colors": [],
       "notes": "Size estimate."
     }
   ],
   "palette": [],
   "era_style": "1956 modernist (Perkins & Will)",
-  "confidence": "low",
+  "confidence": "medium",
   "photo_seen": false
 }

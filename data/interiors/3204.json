@@ -17,6 +17,22 @@
     {
       "url": "https://scl.cornell.edu/residential-life/housing/community-centers/appel-commons",
       "what": "Built 2000; serves 3,000+ meals a day"
+    },
+    {
+      "url": "https://scl.cornell.edu/news-events/news/north-star-dining-room-closing-week-renovations",
+      "what": "North Star closed Dec 2021 for first major renovation since opening ~20 years earlier: all food stations relocated and re-created"
+    },
+    {
+      "url": "https://rmcelhiney.com/project/appel-commons-dining-renovation/",
+      "what": "Improved access and flow around stations, cleaner look, increased seating capacity"
+    },
+    {
+      "url": "https://jessica-alexander-tek4.squarespace.com/blog-all/showcase-cornell-universitys-friedman-center-at-appel-commons",
+      "what": "Friedman Center at Appel Commons: 3,200 sf fitness space redesigned as group-instruction room with an 'Escape Octagon' functional training frame"
+    },
+    {
+      "url": "https://scl.cornell.edu/recreation/cornell-fitness-centers",
+      "what": "Appel Commons Fitness Center used for group fitness classes; a third-floor multipurpose room in Appel"
     }
   ],
   "entry": {
@@ -49,10 +65,49 @@
       "ceiling": "not documented",
       "colors": [],
       "notes": "Size estimate."
+    },
+    {
+      "name": "Friedman Center (Appel fitness / group-exercise room)",
+      "kind": "gym",
+      "size_m": [
+        20,
+        15,
+        4
+      ],
+      "floor": "not documented (rubber gym flooring typical, unverified)",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "Escape Octagon functional-training rig",
+        "group-class equipment"
+      ],
+      "signature_features": [
+        "octagonal training frame in centre"
+      ],
+      "colors": [],
+      "notes": "Area 3,200 sf (297 m2) from source; proportions estimated."
+    },
+    {
+      "name": "Third-floor multipurpose room",
+      "kind": "multipurpose",
+      "size_m": [
+        15,
+        10,
+        3.5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "movable chairs"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
     }
   ],
   "palette": [],
   "era_style": "2000 North Campus commons",
-  "confidence": "low",
+  "confidence": "medium",
   "photo_seen": false
 }

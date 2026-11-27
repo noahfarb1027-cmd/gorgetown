@@ -1,0 +1,19 @@
+{
+  "fac": "1029",
+  "name": "Fernow Hall",
+  "sources": [
+    {"url": "https://www.architectmagazine.com/project-gallery/cornell-university-rehabilitation-of-fernow-hall", "what": "di Domenico + Partners rehabilitation of the historic hall plus an adjacent new addition; goals of preservation, restoration and innovation; AIA NY Excelsior Award of Merit 2017"},
+    {"url": "https://cornellsun.com/2013/04/23/natural-resources-building-opens-to-praise-excitement-after-renovations", "what": "Department of Natural Resources reopened building April 2013 after two years away; historic status restricted renovation; addition deliberately looks different"},
+    {"url": "https://www.lechase.com/cornell-university-fernow-hall-achieves-leed-gold-certification/", "what": "LEED Gold (2014)"},
+    {"url": "data/raw/facilities/1029.json", "what": "Brick, white granite belt course and lintels, slate hip roof with dormers, nine-bay central block with triple windows"}
+  ],
+  "entry": {"description": "Historic 1915 brick hall, rehabilitated 2011-13, with a contrasting modern addition alongside; interior finishes not documented.", "type": "lobby", "floor": "not documented", "walls": "not documented", "ceiling": "not documented", "lighting": "not documented", "signature_features": ["old/new junction to the addition"]},
+  "rooms": [
+    {"name": "Natural Resources offices and labs", "kind": "office corridor", "size_m": [50, 3, 3.5], "floor": "not documented", "walls": "not documented", "ceiling": "not documented", "furniture": [], "signature_features": [], "colors": [], "notes": "Size estimate."},
+    {"name": "Top floor under slate hip roof (dormers)", "kind": "office", "size_m": [40, 10, 3], "floor": "not documented", "walls": "dormer windows", "ceiling": "not documented", "furniture": [], "signature_features": [], "colors": [], "notes": "Inferred from exterior; use not documented."}
+  ],
+  "palette": ["#8b3d2e", "#e8e6e0"],
+  "era_style": "1915 Beaux-Arts/Georgian brick (Green & Wicks), rehabilitated 2013 (di Domenico + Partners)",
+  "confidence": "low",
+  "photo_seen": false
+}

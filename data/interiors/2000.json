@@ -2,11 +2,38 @@
   "fac": "2000",
   "name": "Duffield Hall",
   "sources": [
-    {"url": "https://cornellsun.com/2004/08/26/duffield-hall-beck-center-expansion-open-doors/", "what": "High-ceilinged atrium and windowed staircases"},
-    {"url": "https://cornellsun.com/2021/03/14/a-letter-to-duffield-atrium/", "what": "Atrium has floor-to-ceiling windows; beloved study space"},
-    {"url": "https://news.cornell.edu/node/287184", "what": "2004 dedication: Baum atrium connects Duffield to Upson Hall; raised level of Mattin's Café used as a stage"},
-    {"url": "https://scl.cornell.edu/residential-life/dining/eateries-menus/cafes-food-courts-coffeehouses/mattins-cafe", "what": "Mattin's Café is in the Duffield atrium"},
-    {"url": "https://sketchfab.com/3d-models/duffield-hall-atrium-22654112b18449f68f241513eafc2019", "what": "A 3D scan/model of the Duffield atrium exists (reference, not viewed)"}
+    {
+      "url": "https://cornellsun.com/2004/08/26/duffield-hall-beck-center-expansion-open-doors/",
+      "what": "High-ceilinged atrium and windowed staircases"
+    },
+    {
+      "url": "https://cornellsun.com/2021/03/14/a-letter-to-duffield-atrium/",
+      "what": "Atrium has floor-to-ceiling windows; beloved study space"
+    },
+    {
+      "url": "https://news.cornell.edu/node/287184",
+      "what": "2004 dedication: Baum atrium connects Duffield to Upson Hall; raised level of Mattin's Café used as a stage"
+    },
+    {
+      "url": "https://scl.cornell.edu/residential-life/dining/eateries-menus/cafes-food-courts-coffeehouses/mattins-cafe",
+      "what": "Mattin's Café is in the Duffield atrium"
+    },
+    {
+      "url": "https://sketchfab.com/3d-models/duffield-hall-atrium-22654112b18449f68f241513eafc2019",
+      "what": "A 3D scan/model of the Duffield atrium exists (reference, not viewed)"
+    },
+    {
+      "url": "https://cornellsun.com/2000/09/05/duffield-hall-to-provide-new-image",
+      "what": "Upper-level walkway bridges pass through the atrium connecting Duffield to Phillips and Upson"
+    },
+    {
+      "url": "https://www.buildwelliver.com/projects/cornell-university-duffield-hall-state-of-the-art-research-teaching-facility",
+      "what": "ZGF architects; 153,000 sf total"
+    },
+    {
+      "url": "https://www.nbbj.com/work/cornell-university-duffield-hall",
+      "what": "Later NBBJ expansion/renovation connecting Duffield with Phillips Hall (ECE) into a cohesive hub"
+    }
   ],
   "entry": {
     "description": "Engineering Quad entrance into the Baum atrium: a tall, glassy multi-storey hall linking Duffield to Upson, filled with study tables, with Mattin's Café on a raised level and windowed stairs climbing the sides.",
@@ -15,30 +42,65 @@
     "walls": "floor-to-ceiling windows; lab/office floors overlooking",
     "ceiling": "high atrium roof (~15 m estimate)",
     "lighting": "daylight from floor-to-ceiling glazing",
-    "signature_features": ["raised café platform", "windowed staircases", "dense student study tables"]
+    "signature_features": [
+      "raised café platform",
+      "windowed staircases",
+      "dense student study tables"
+    ]
   },
   "rooms": [
     {
       "name": "Baum Atrium (with Mattin's Café)",
       "kind": "atrium",
-      "size_m": [40, 18, 15],
+      "size_m": [
+        40,
+        18,
+        15
+      ],
       "floor": "not documented",
       "walls": "floor-to-ceiling glass; adjoining Upson Hall facade",
       "ceiling": "high, daylit",
-      "furniture": ["many study tables and chairs", "Mattin's Café counter on a raised level"],
-      "signature_features": ["raised café level usable as a stage", "windowed stair towers"],
-      "colors": ["#e8e6e0", "#9aa3a8", "#c19a6b"],
+      "furniture": [
+        "many study tables and chairs",
+        "Mattin's Café counter on a raised level"
+      ],
+      "signature_features": [
+        "raised café level usable as a stage",
+        "windowed stair towers",
+        "upper-level walkway bridges crossing the atrium to Phillips and Upson",
+        "windowed staircases"
+      ],
+      "colors": [
+        "#e8e6e0",
+        "#9aa3a8",
+        "#c19a6b"
+      ],
       "notes": "Size estimate."
     },
     {
       "name": "Cornell NanoScale Facility cleanroom (viewed from corridors)",
       "kind": "lab",
-      "size_m": [30, 20, 3.5],
-      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
-      "furniture": ["fabrication tools"], "signature_features": [], "colors": [], "notes": "From places.json programme; no interior description found."
+      "size_m": [
+        30,
+        20,
+        3.5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "fabrication tools"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "From places.json programme; no interior description found."
     }
   ],
-  "palette": ["#e8e6e0", "#9aa3a8", "#c19a6b"],
+  "palette": [
+    "#e8e6e0",
+    "#9aa3a8",
+    "#c19a6b"
+  ],
   "era_style": "2004 contemporary glass-and-steel research building (Zimmer Gunsul Frasca)",
   "confidence": "medium",
   "photo_seen": false

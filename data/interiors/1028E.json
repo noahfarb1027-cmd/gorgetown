@@ -1,0 +1,17 @@
+{
+  "fac": "1028E",
+  "name": "Emerson Hall",
+  "sources": [
+    {"url": "https://wikipedia.com/wiki/Ulrich_Franzen", "what": "Franzen works list: 1968 Emerson Hall, Cornell"},
+    {"url": "https://wikipedia.com/wiki/List_of_Cornell_University_buildings", "what": "Emerson Hall, 236 Mann Dr., 1968"},
+    {"url": "data/raw/facilities/1028E.json", "what": "Description not available"}
+  ],
+  "entry": {"description": "Low brick companion to Bradfield Hall in the same Franzen complex; interior not documented.", "type": "lobby", "floor": "not documented", "walls": "not documented", "ceiling": "not documented", "lighting": "not documented", "signature_features": []},
+  "rooms": [
+    {"name": "Classrooms/labs (generic)", "kind": "classroom", "size_m": [12, 9, 3.2], "floor": "not documented", "walls": "not documented", "ceiling": "not documented", "furniture": [], "signature_features": [], "colors": [], "notes": "No interior source found."}
+  ],
+  "palette": ["#8e3b2c"],
+  "era_style": "1968 Brutalist brick (Ulrich Franzen)",
+  "confidence": "low",
+  "photo_seen": false
+}

@@ -1,0 +1,48 @@
+{
+  "fac": "3201",
+  "name": "George Jameson Hall",
+  "sources": [
+    {
+      "url": "https://www.mydorm.com/colleges/cornell-university/",
+      "what": "Third-party: central lounges, kitchens, study areas, laundry"
+    },
+    {
+      "url": "https://scl.cornell.edu/residential-life/housing/campus-housing/new-undergraduates/jameson-hall",
+      "what": "North Campus first-year residence hall"
+    }
+  ],
+  "entry": {
+    "description": "1970s North Campus residence hall; central lounges with kitchens.",
+    "type": "lobby",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Central lounge and kitchen",
+      "kind": "lounge",
+      "size_m": [
+        10,
+        8,
+        2.8
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "sofas",
+        "kitchenette"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Third-party source only; size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "1975 North Campus residence hall",
+  "confidence": "low",
+  "photo_seen": false
+}

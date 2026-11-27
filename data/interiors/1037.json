@@ -1,0 +1,26 @@
+{
+  "fac": "1037",
+  "name": "Atkinson Hall",
+  "sources": [
+    {"url": "https://www.news.cornell.edu/stories/2025/04/atkinson-hall-opens-hub-research-collaboration", "what": "Opened April 9, 2025; houses Cornell Atkinson Center, MPH program, Computational Biology and Center for Cancer Immunology; first-floor collaborative space; natural light and transparency of interior walls; rooftop solar, cascading air system"},
+    {"url": "https://www.swbr.com/news/cornell-university-celebrates-completion-of-atkinson-hall/", "what": "Lake Flato Architects and SWBR; ~104,000 gsf"},
+    {"url": "https://news.cornell.edu/node/321147", "what": "Planned copper cladding, large windows, curving exterior and interior walls"}
+  ],
+  "entry": {
+    "description": "Copper-clad building with a first-floor collaborative commons designed for interdisciplinary mixing; curving interior walls and glass partitions let daylight and views reach deep into the plan; labs and offices above.",
+    "type": "lobby",
+    "floor": "not documented",
+    "walls": "curving walls; transparent glazed interior partitions",
+    "ceiling": "not documented",
+    "lighting": "abundant daylight through large windows",
+    "signature_features": ["curved interior walls", "glass-walled rooms", "copper exterior seen through windows"]
+  },
+  "rooms": [
+    {"name": "First-floor collaborative commons", "kind": "lounge", "size_m": [25, 15, 5], "floor": "not documented", "walls": "curving walls, glazing", "ceiling": "not documented", "furniture": ["collaborative tables", "lounge seating"], "signature_features": ["designed for chance encounters between disciplines"], "colors": ["#b87333", "#f2efe8"], "notes": "Size estimate."},
+    {"name": "Research labs (Computational Biology / Cancer Immunology)", "kind": "lab", "size_m": [30, 12, 4], "floor": "not documented", "walls": "transparent interior walls", "ceiling": "not documented", "furniture": ["lab benches", "computational workstations"], "signature_features": [], "colors": [], "notes": "Size estimate."}
+  ],
+  "palette": ["#b87333", "#f2efe8"],
+  "era_style": "2025 contemporary sustainable lab building (Lake Flato / SWBR), copper cladding",
+  "confidence": "low",
+  "photo_seen": false
+}

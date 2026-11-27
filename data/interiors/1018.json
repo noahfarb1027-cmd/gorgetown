@@ -1,0 +1,69 @@
+{
+  "fac": "1018",
+  "name": "Biotechnology Building",
+  "sources": [
+    {
+      "url": "https://news.cornell.edu/node/274379",
+      "what": "Weill Hall has tunnels to the Plant Science and Biotechnology buildings"
+    },
+    {
+      "url": "https://news.cornell.edu/node/274736",
+      "what": "Courtyard enclosed by the field house, the two wings of Weill Hall and the Biotechnology Building"
+    },
+    {
+      "url": "https://wikipedia.com/wiki/List_of_Cornell_University_buildings",
+      "what": "1986, Davis, Brody & Associates"
+    }
+  ],
+  "entry": {
+    "description": "1986 life-sciences lab building on the Weill Hall courtyard, tunnel-linked underground to Weill Hall and Plant Science.",
+    "type": "lobby",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Tunnel to Weill Hall",
+      "kind": "corridor",
+      "size_m": [
+        40,
+        3,
+        2.8
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [],
+      "signature_features": [
+        "underground link"
+      ],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Research lab floor (generic)",
+      "kind": "lab",
+      "size_m": [
+        30,
+        15,
+        3.5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "lab benches"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "No interior description found; size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "1986 late-modern lab building (Davis, Brody & Associates)",
+  "confidence": "low",
+  "photo_seen": false
+}

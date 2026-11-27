@@ -1,0 +1,17 @@
+{
+  "fac": "1080N",
+  "name": "Roberts Hall",
+  "sources": [
+    {"url": "https://gwathmey-siegel.com/cornell-university-3", "what": "Archway divides the complex into two wings: Roberts Hall, an administration building enclosing the Ag Quad, and Kennedy Hall, classrooms and faculty offices"},
+    {"url": "https://en.wikipedia.org/wiki/Roberts_Hall_(Ithaca,_New_York)", "what": "Second Roberts Hall (1990, Gwathmey Siegel) replaced the 1905-06 original demolished July 1990; dedicated with Kennedy Sept 6, 1990"},
+    {"url": "https://usmodernist.org/AJ/A-1991-01.pdf", "what": "1991 review: abstract volumes unify the ivy-covered land-grant college surroundings"}
+  ],
+  "entry": {"description": "CALS administration building (dean's offices) at the head of the Ag Quad, joined to Kennedy Hall through a monumental archway; interior not documented beyond its administrative use.", "type": "lobby", "floor": "not documented", "walls": "not documented", "ceiling": "not documented", "lighting": "not documented", "signature_features": ["archway passage to Kennedy Hall"]},
+  "rooms": [
+    {"name": "Administrative offices (CALS dean and staff)", "kind": "office corridor", "size_m": [50, 3, 3.2], "floor": "not documented", "walls": "not documented", "ceiling": "not documented", "furniture": ["office reception counters"], "signature_features": [], "colors": [], "notes": "No interior description found; size estimate."}
+  ],
+  "palette": [],
+  "era_style": "1990 Postmodern-classical (Gwathmey Siegel)",
+  "confidence": "low",
+  "photo_seen": false
+}

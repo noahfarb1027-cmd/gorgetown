@@ -1,0 +1,40 @@
+{
+  "fac": "3018",
+  "name": "Clara Dickson Hall",
+  "sources": [
+    {"url": "https://en.wikipedia.org/wiki/Clara_Dickson_Hall", "what": "1946 North Campus residence hall (Georgian/Colonial Revival); named for the mother of Cornell's first president; had its own dining hall when it was an all-women's hall; lounges have TVs"},
+    {"url": "https://issuu.com/cornellsun/docs/07-19-12_frosh_entire_issue/58", "what": "2012 Sun freshman guide: many rooms on long hallways with lounges in the middle"},
+    {"url": "https://scl.cornell.edu/residential-life/housing/campus-housing/new-undergraduates/clara-dickson-hall", "what": "Houses all four class years from 2024-25"}
+  ],
+  "entry": {
+    "description": "Brick Georgian residence hall; interior is long double-loaded corridors of student rooms with a lounge at the middle of each floor.",
+    "type": "corridor",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": ["very long corridors"]
+  },
+  "rooms": [
+    {
+      "name": "Floor lounge (mid-corridor)",
+      "kind": "lounge",
+      "size_m": [8, 6, 2.8],
+      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["TV (no cable)", "soft seating (generic)"],
+      "signature_features": ["sits midway along the long corridor"],
+      "colors": [], "notes": "Size estimate."
+    },
+    {
+      "name": "Typical corridor",
+      "kind": "corridor",
+      "size_m": [80, 2.2, 2.7],
+      "floor": "not documented", "walls": "doors to doubles/singles both sides", "ceiling": "not documented",
+      "furniture": [], "signature_features": [], "colors": [], "notes": "Length estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "1946 Georgian / Colonial Revival residence hall",
+  "confidence": "low",
+  "photo_seen": false
+}

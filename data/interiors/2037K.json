@@ -1,0 +1,39 @@
+{
+  "fac": "2037K",
+  "name": "Kimball Hall",
+  "sources": [
+    {"url": "https://www.payette.com/project/cornellkimballhall/", "what": "Prototype renovation of mid-century teaching labs; 1952 open-plan building had been compartmentalised into small isolated rooms largely devoid of daylight; reorganised as an open, flexible suite of visually connected spaces layering low-energy offices, a high-intensity support zone and a flexible open research lab; R&D Magazine Renovated Lab of the Year"},
+    {"url": "https://www.payette.com/wp-content/uploads/2019/03/poe_cornell_kimball_2019.pdf", "what": "Post-occupancy: single-pane steel windows replaced by full-height low-e curtainwall with integrated sunshades; roller shades for glare; LEED Gold; 80% enjoy working there"},
+    {"url": "data/raw/facilities/2037K.json", "what": "Eastern pavilion of Thurston Hall; red Flemish-bond brick and limestone; square windows; flat roof"}
+  ],
+  "entry": {
+    "description": "Through the brick pavilion into a renovated lab floor where offices line the daylit full-height curtainwall, a support zone sits in the middle and a large open research lab is visible through glass.",
+    "type": "lab",
+    "floor": "not documented",
+    "walls": "full-height low-e glazed curtainwall on exterior; internal visual connections",
+    "ceiling": "not documented",
+    "lighting": "abundant daylight, roller shades and sunshades",
+    "signature_features": ["open flexible lab", "curtainwall replacing 1950s steel windows"]
+  },
+  "rooms": [
+    {
+      "name": "Open research lab",
+      "kind": "lab",
+      "size_m": [30, 15, 4],
+      "floor": "not documented", "walls": "glazed partitions/visually connected (per architect)", "ceiling": "not documented",
+      "furniture": ["flexible lab benches", "fume hoods (support zone)"],
+      "signature_features": ["layered office / support / open-lab plan"], "colors": [], "notes": "Size estimate."
+    },
+    {
+      "name": "Perimeter office zone",
+      "kind": "office",
+      "size_m": [30, 5, 3.2],
+      "floor": "not documented", "walls": "full-height curtainwall with sunshades", "ceiling": "not documented",
+      "furniture": ["desks", "roller shades"], "signature_features": [], "colors": [], "notes": "Size estimate."
+    }
+  ],
+  "palette": ["#9b3f2e", "#d9d2c3", "#cfe0e6"],
+  "era_style": "1951-52 brick-and-limestone engineering lab (Shreve, Lamb & Harmon), renovated by Payette",
+  "confidence": "medium",
+  "photo_seen": false
+}

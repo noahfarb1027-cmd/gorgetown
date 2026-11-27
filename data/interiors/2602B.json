@@ -13,6 +13,18 @@
     {
       "url": "https://cornellbigred.com/sports/2007/7/31/HOFIntro.aspx",
       "what": "Hall of Fame room moved to Friends Hall in 2006"
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Schoellkopf_Field",
+      "what": "Schoellkopf Memorial Hall contains the Robison Hall of Fame Room (Cornell athletics hall of fame)"
+    },
+    {
+      "url": "https://cornellsun.com/2004/12/01/cornell-capital-campaign-takes-shape-at-schoellkopf",
+      "what": "East-side addition (Friends Hall) houses Hall of Fame room, football tradition room and new varsity football locker rooms (lockers 1st floor, Hall of Fame 2nd floor)"
+    },
+    {
+      "url": "https://fcs.cornell.edu/node/16133",
+      "what": "Later men's locker room renovation project"
     }
   ],
   "entry": {
@@ -26,7 +38,7 @@
   },
   "rooms": [
     {
-      "name": "Hall of Fame / Tradition Rooms",
+      "name": "Robison Hall of Fame Room and Football Tradition Room (Friends Hall addition, 2nd floor)",
       "kind": "gallery",
       "size_m": [
         15,
@@ -47,10 +59,51 @@
       "floor": "not documented",
       "ceiling": "not documented",
       "notes": "Size estimate."
+    },
+    {
+      "name": "Varsity football locker room (addition, 1st floor)",
+      "kind": "locker room",
+      "size_m": [
+        20,
+        12,
+        3.5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "wood lockers (generic)",
+        "benches"
+      ],
+      "signature_features": [],
+      "colors": [
+        "#b31b1b"
+      ],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Second-floor open-air balcony (restored)",
+      "kind": "terrace",
+      "size_m": [
+        20,
+        4,
+        0
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "railing"
+      ],
+      "signature_features": [
+        "former Hall of Fame room returned to open balcony overlooking the field"
+      ],
+      "colors": [],
+      "notes": "Outdoor; size estimate."
     }
   ],
   "palette": [],
   "era_style": "1914 athletic hall, renovated/expanded 2005",
-  "confidence": "low",
+  "confidence": "medium",
   "photo_seen": false
 }

@@ -1,0 +1,54 @@
+{
+  "fac": "3031",
+  "name": "Alice Cook House",
+  "sources": [
+    {"url": "https://scl.cornell.edu/residential-life/housing/facilities/alice-cook-house", "what": "Main building: House Office (mail/keys), dining room, library, family room, laundry; Gothic buildings have lounges; opened August 2004 as first of five West Campus houses"},
+    {"url": "https://conferenceservices.cornell.edu/node/701", "what": "West Campus dining and common rooms: Cook dining room full capacity 270 with adjoining common room and lounge capacity 145; smaller meeting rooms seat about 20; each house has dining room, common room, library and breakout rooms"},
+    {"url": "https://scl.cornell.edu/residential-life/dining/eateries-menus/all-you-care-eat-dining-rooms/cook-house-dining-room", "what": "Cook House Dining Room: all-you-care-to-eat; open to campus outside resident-only house dinners"},
+    {"url": "https://wchs.undergrad.cornell.edu/houses/alice-cook-house", "what": "Decorative motifs in the Gothic wings designed by students"}
+  ],
+  "entry": {
+    "description": "Main building lobby with the House Office desk (mail and keys); the dining room and adjoining common room/lounge open off it, with a house library and family room nearby.",
+    "type": "lobby",
+    "floor": "not documented", "walls": "not documented", "ceiling": "not documented", "lighting": "not documented",
+    "signature_features": ["House Office desk"]
+  },
+  "rooms": [
+    {
+      "name": "Cook House Dining Room",
+      "kind": "dining hall",
+      "size_m": [30, 18, 5],
+      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["dining tables and chairs", "servery stations (all-you-care-to-eat)"],
+      "signature_features": ["opens to adjoining common room"],
+      "colors": [], "capacity": 270,
+      "notes": "Capacity from Conference Services; size estimate."
+    },
+    {
+      "name": "Common room and lounge",
+      "kind": "lounge",
+      "size_m": [18, 12, 4],
+      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["soft seating", "movable tables"], "signature_features": [], "colors": [], "capacity": 145,
+      "notes": "Capacity from source; size estimate."
+    },
+    {
+      "name": "House library",
+      "kind": "reading room",
+      "size_m": [10, 8, 3.5],
+      "floor": "not documented", "walls": "bookshelves (generic)", "ceiling": "not documented",
+      "furniture": ["study tables", "lounge chairs"], "signature_features": [], "colors": [], "notes": "Size estimate."
+    },
+    {
+      "name": "Family room",
+      "kind": "lounge",
+      "size_m": [8, 6, 3],
+      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["sofas", "TV (generic)"], "signature_features": [], "colors": [], "notes": "Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "2004 contemporary West Campus residential college with adjoining Collegiate Gothic (Baker group) wings",
+  "confidence": "medium",
+  "photo_seen": false
+}

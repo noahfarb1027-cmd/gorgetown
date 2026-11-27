@@ -1,0 +1,32 @@
+{
+  "fac": "1081",
+  "name": "Comstock Hall",
+  "sources": [
+    {"url": "https://cuic.entomology.cornell.edu/?p=40", "what": "Cornell University Insect Collection on the 2nd floor of Comstock Hall, stable climate-controlled facility, 7+ million specimens (~20% of described insect fauna)"},
+    {"url": "https://news.cornell.edu/index%2ephp/node/271913", "what": "Comstock Memorial Library of Entomology closed and consolidated into Mann Library"},
+    {"url": "https://cals.cornell.edu/news/2018/10/educational-fun-insects-insectapalooza-oct-20", "what": "Insectapalooza open house fills Comstock's floors with exhibits, an insect zoo and collection tours"},
+    {"url": "data/raw/facilities/1081.json", "what": "Purplish-red brick; deeply set strip windows of brown glass in dark brown frames; main entrance on Garden Ave, second from the Biological Sciences quad"}
+  ],
+  "entry": {
+    "description": "Entrance from Garden Avenue (or the Biology Quad) into corridors of entomology labs and offices; the 2nd floor holds the climate-controlled Cornell University Insect Collection.",
+    "type": "lobby",
+    "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+    "lighting": "brown-tinted strip windows",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Cornell University Insect Collection (2nd floor)",
+      "kind": "collection storage",
+      "size_m": [30, 15, 3.2],
+      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["rows of compactor cabinets holding glass-topped insect drawers", "microscope workstations"],
+      "signature_features": ["7+ million pinned specimens", "climate-controlled"],
+      "colors": [], "notes": "Cabinet type is typical for such collections, not stated by source. Size estimate."
+    }
+  ],
+  "palette": ["#6e3b3b", "#4a3a2a"],
+  "era_style": "1985 late-modern brick (Levatich & Hoffman)",
+  "confidence": "low",
+  "photo_seen": false
+}

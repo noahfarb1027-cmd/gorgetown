@@ -1,0 +1,88 @@
+{
+  "fac": "2032A",
+  "name": "Kinzelberg Hall",
+  "sources": [
+    {
+      "url": "https://human.cornell.edu/news-profiles/new-spaces-shared-science-kinzelberg-hall",
+      "what": "Renovated 2nd and 3rd floors (Division of Nutritional Sciences): modernised labs and corridors, 12,000+ sf of flexible space and shared resources incl. a shared cell-culture room; before/after photos of lab space"
+    },
+    {
+      "url": "https://www.bidnetdirect.com/new-york/solicitations/closed-bids/statewide/Kinzelberg-Hall-Level-2-3-Lab-Renovations/443256491504",
+      "what": "Two phases; 3rd floor Oct 2024-May 2025; corridors revitalised as flexible research space"
+    }
+  ],
+  "entry": {
+    "description": "Lab corridors on floors 2-3 rebuilt as flexible shared research zones linking Nutritional Sciences labs.",
+    "type": "lobby",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Open research lab (renovated)",
+      "kind": "lab",
+      "size_m": [
+        25,
+        12,
+        3.5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "flexible lab benches",
+        "shared equipment"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Shared cell culture room",
+      "kind": "lab",
+      "size_m": [
+        8,
+        6,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "biosafety cabinets",
+        "incubators"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Collaborative corridor",
+      "kind": "corridor",
+      "size_m": [
+        40,
+        4,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "touchdown seating",
+        "whiteboards (generic)"
+      ],
+      "signature_features": [
+        "corridors designed as flexible research space"
+      ],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "1988 lab addition to Savage Hall, renovated 2024-25",
+  "confidence": "medium",
+  "photo_seen": false
+}

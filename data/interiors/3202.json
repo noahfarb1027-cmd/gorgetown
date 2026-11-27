@@ -1,0 +1,46 @@
+{
+  "fac": "3202",
+  "name": "Court-Kay-Bauer Hall (Court Hall)",
+  "sources": [
+    {"url": "https://scl.cornell.edu/residential-life/housing/campus-housing/first-year-undergraduates/residence-halls/court-kay-bauer-hall", "what": "First-floor community spaces: expansive lounges, large kitchen, laundry, vending, bike storage room, multipurpose rooms where classes meet during the week"},
+    {"url": "https://en.wikipedia.org/wiki/Court%E2%80%93Kay%E2%80%93Bauer_Community", "what": "Bauer is south of the bridge, Kay north of it, Court perpendicular to Kay; halls linked by a sky-bridge enclosed on floors 2-3 and open on floor 4; Bauer first-floor lounge has a billiard table and ping-pong table; Kay lounge has a piano and large projection TV; nicknamed 'Court-Resort' for being modern, bright, climate controlled; Court named for the grassy quadrangle its layout forms"},
+    {"url": "https://mydorm.com/colleges/cornell-university/court-kay-bauer-hall", "what": "Study lounge, TV lounge, recreation room, air conditioning"}
+  ],
+  "entry": {
+    "description": "Ground-floor community wing: expansive lounges, a large shared kitchen and multipurpose classrooms off the lobby; upstairs, double-loaded corridors run to the sky-bridge linking Kay and Bauer.",
+    "type": "lobby",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "bright (described as bright and cheerful)",
+    "signature_features": ["air-conditioned", "sky-bridge connection"]
+  },
+  "rooms": [
+    {
+      "name": "Court Hall first-floor lounges and kitchen",
+      "kind": "lounge",
+      "size_m": [20, 10, 3.2],
+      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["soft seating", "large community kitchen", "vending machines"],
+      "signature_features": [], "colors": [], "notes": "Size estimate."
+    },
+    {
+      "name": "Multipurpose classrooms",
+      "kind": "classroom",
+      "size_m": [10, 8, 3.2],
+      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["classroom tables/chairs"], "signature_features": ["classes meet here on weekdays"], "colors": [], "notes": "Size estimate."
+    },
+    {
+      "name": "Sky-bridge (Kay-Bauer)",
+      "kind": "corridor",
+      "size_m": [20, 3, 3],
+      "floor": "not documented", "walls": "enclosed on 2nd and 3rd floors; open-air on 4th", "ceiling": "not documented",
+      "furniture": [], "signature_features": ["open-air top deck"], "colors": [], "notes": "Length estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "2000-01 North Campus residence hall (part of North Campus Initiative)",
+  "confidence": "medium",
+  "photo_seen": false
+}

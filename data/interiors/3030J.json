@@ -1,0 +1,88 @@
+{
+  "fac": "3030J",
+  "name": "Townhouse Community Center",
+  "sources": [
+    {
+      "url": "https://scl.cornell.edu/residential-life/housing/campus-housing/occupant/new-undergraduates/townhouse-community",
+      "what": "Eight clusters A-H; community centre with TV/social lounge, study lounge, piano, kitchen, laundry; mailboxes; RA office on the 2nd floor"
+    },
+    {
+      "url": "https://conferenceservices.cornell.edu/node/726",
+      "what": "Townhouse multipurpose room"
+    }
+  ],
+  "entry": {
+    "description": "Small two-storey community building for the Townhouse apartments: mailboxes at entry, lounges, kitchen and laundry on the ground floor, RA office upstairs.",
+    "type": "lobby",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": [
+      "mailboxes"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "TV / social lounge with piano",
+      "kind": "lounge",
+      "size_m": [
+        10,
+        8,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "sofas",
+        "TV",
+        "piano"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Study lounge",
+      "kind": "study room",
+      "size_m": [
+        7,
+        5,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "study tables"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Kitchen and laundry",
+      "kind": "kitchen",
+      "size_m": [
+        8,
+        5,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "kitchen counter",
+        "washers/dryers"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "1989 North Campus townhouse community",
+  "confidence": "medium",
+  "photo_seen": false
+}

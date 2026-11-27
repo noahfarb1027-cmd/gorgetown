@@ -9,6 +9,18 @@
     {
       "url": "data/raw/facilities/2014.json",
       "what": "Red brick alternating with wooden panels and tall windows (exterior)"
+    },
+    {
+      "url": "https://schooldesigns.com/Projects/cornell-university-rockefeller-hall",
+      "what": "Built 1904; labs, classrooms and offices; underused 4th floor renovated into office and learning space for Asian American and Latino Studies programs"
+    },
+    {
+      "url": "https://as.cornell.edu/registrar/classroom-scheduling-policies-and-guidelines",
+      "what": "Rockefeller teaching rooms numbered 102-189 plus B15, B16"
+    },
+    {
+      "url": "https://conferenceservices.cornell.edu/conferences-and-events/venues",
+      "what": "Rockefeller Hall lecture halls bookable for events"
     }
   ],
   "entry": {
@@ -39,6 +51,24 @@
       "signature_features": [],
       "colors": [],
       "notes": "Size estimate."
+    },
+    {
+      "name": "Rockefeller lecture hall (ground floor, e.g. 132)",
+      "kind": "lecture hall",
+      "size_m": [
+        18,
+        15,
+        6
+      ],
+      "floor": "raked",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "fixed tiered seating"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Room numbering from A&S; specific hall and seat count not confirmed; size estimate."
     }
   ],
   "palette": [],

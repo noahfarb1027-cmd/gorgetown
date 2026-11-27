@@ -1,0 +1,77 @@
+{
+  "fac": "3028",
+  "name": "Hughes Hall (Cornell Law School)",
+  "sources": [
+    {
+      "url": "https://www.buildwelliver.com/projects/cornell-university-hughes-hall-renovation/",
+      "what": "Phase II of Law School project: complete interior demolition and renovation of former housing; reorganised academic departments, programs and student organisations; ~$10.2M"
+    },
+    {
+      "url": "https://kssarchitects.com/node/441",
+      "what": "Ground-level entry reconfigured; loggia linking Hughes to Myron Taylor Hall enclosed to create an interior connection"
+    },
+    {
+      "url": "https://cornellsun.com/2015/11/30/hughes-hall-renovation-plans-reviewed/",
+      "what": "Last 47 law-school dorm beds removed"
+    },
+    {
+      "url": "https://sustainable.cornell.edu/buildings-energy/green-buildings/hughes-hall",
+      "what": "1963-64 addition lacking Myron Taylor's historic detailing; green-building renovation"
+    }
+  ],
+  "entry": {
+    "description": "Reconfigured ground-level entry; the formerly open loggia to Myron Taylor Hall is now an enclosed interior link; former dorm floors rebuilt as offices for clinics, programs and student organisations.",
+    "type": "lobby",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": [
+      "enclosed loggia connecting to Myron Taylor Hall"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Enclosed loggia connector",
+      "kind": "corridor",
+      "size_m": [
+        25,
+        4,
+        4
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "benches (generic)"
+      ],
+      "signature_features": [
+        "glazed-in former open loggia"
+      ],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Program and student-organisation offices (former dorm floors)",
+      "kind": "office corridor",
+      "size_m": [
+        45,
+        3,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "office suites"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "1963 modernist law-school residence, gut-renovated 2017 (KSS Architects)",
+  "confidence": "medium",
+  "photo_seen": false
+}

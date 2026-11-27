@@ -1,0 +1,49 @@
+{
+  "fac": "3126",
+  "name": "Martin Y. Tang Welcome Center (Noyes Lodge)",
+  "sources": [
+    {"url": "https://giving.cornell.edu/story/tang-welcome-center-dedicated-as-cornells-new-front-door/", "what": "Renovated 1958 Noyes Lodge (former dining hall, remembered for the Pancake House and the Pick-Up grocery); Herter's firm designed the exhibit space; exhibits on university history/founding, influential Cornellians and bold photographic murals; Treman Terrace with sweeping views of Beebe Lake and the Botanic Gardens"},
+    {"url": "https://news.cornell.edu/node/286726", "what": "$6M project: main level renovated to house a lobby, welcome desk, open seating area and multimedia exhibit area; Great Room on the upper level for large tour groups"},
+    {"url": "https://cornellsun.com/2018/05/08/martin-y-tang-welcome-center-will-open-at-noyes-lodge-on-june-1st/", "what": "Opened June 1, 2018; tours (~1 hr) start here and end at Ho Plaza"},
+    {"url": "https://cornell.edu/about/maps/Cornell_campus_map_2025.pdf", "what": "616 Thurston Ave; houses the information desk, Office of Visitor Relations and switchboard"}
+  ],
+  "entry": {
+    "description": "Main-level lobby with the university information/welcome desk, an open seating area and a multimedia exhibit on Cornell's history with large photographic murals; doors to Treman Terrace overlooking Beebe Lake.",
+    "type": "lobby",
+    "floor": "not documented",
+    "walls": "bold photographic murals; exhibit panels",
+    "ceiling": "not documented",
+    "lighting": "daylight from lake-facing glazing (implied by terrace views; not stated)",
+    "signature_features": ["welcome desk", "multimedia history exhibit", "Beebe Lake views"]
+  },
+  "rooms": [
+    {
+      "name": "Lobby, welcome desk and exhibit area",
+      "kind": "lobby",
+      "size_m": [20, 12, 4],
+      "floor": "not documented", "walls": "photographic murals, exhibit displays", "ceiling": "not documented",
+      "furniture": ["welcome/information desk", "open lounge seating", "multimedia exhibit screens"],
+      "signature_features": ["exhibit on founding, history and notable alumni (Herter Studio design)"],
+      "colors": ["#b31b1b", "#ffffff"], "notes": "Size estimate."
+    },
+    {
+      "name": "Great Room (upper level)",
+      "kind": "multipurpose",
+      "size_m": [18, 12, 4.5],
+      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["presentation seating for information sessions"],
+      "signature_features": ["holds large tour groups"], "colors": [], "notes": "Size estimate."
+    },
+    {
+      "name": "Treman Terrace",
+      "kind": "terrace",
+      "size_m": [20, 8, 0],
+      "floor": "not documented", "walls": "open", "ceiling": "open",
+      "furniture": ["outdoor seating"], "signature_features": ["panorama over Beebe Lake and Botanic Gardens"], "colors": ["#3d6e8c", "#4c7a3a"], "notes": "Outdoor; size estimate."
+    }
+  ],
+  "palette": ["#b31b1b", "#ffffff", "#3d6e8c"],
+  "era_style": "1958 modernist lodge renovated 2018 as visitor center",
+  "confidence": "medium",
+  "photo_seen": false
+}

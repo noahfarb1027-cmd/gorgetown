@@ -1,0 +1,19 @@
+{
+  "fac": "1011",
+  "name": "Human Ecology Building",
+  "sources": [
+    {"url": "https://news.cornell.edu/node/270961", "what": "89,000 sf building of labs, classrooms and design studios; LEED Platinum"},
+    {"url": "https://www.nyrej.com/gruzen-samton-ibi-group-completes-89-000-s-f-human-ecology-building-at-cornell", "what": "Gruzen Samton / IBI Group; 89,000 sf"},
+    {"url": "https://gbdmagazine.com/human-ecology-building/", "what": "College wanted more exposure, so the building was designed to be see-through (transparency)"},
+    {"url": "https://news.cornell.edu/node/269388", "what": "5,450 sf commons links the new building to older MVR; designed with input from Design & Environmental Analysis interior-design seniors"}
+  ],
+  "entry": {"description": "Transparent, glass-fronted building whose 5,450 sf commons ties it to Martha Van Rensselaer Hall; labs, classrooms and design studios beyond.", "type": "lobby", "floor": "not documented", "walls": "extensive glazing ('see-through')", "ceiling": "not documented", "lighting": "daylight", "signature_features": ["visibility into labs and studios"]},
+  "rooms": [
+    {"name": "Human Ecology Commons", "kind": "lounge", "size_m": [30, 17, 5], "floor": "not documented", "walls": "glazed", "ceiling": "not documented", "furniture": ["lounge and study seating (student-designed plan)"], "signature_features": ["connector between new building and MVR"], "colors": [], "notes": "Area 5,450 sf (506 m2) from source; proportions estimated."},
+    {"name": "Design studios (DEA / Fiber Science & Apparel Design)", "kind": "studio", "size_m": [20, 12, 4], "floor": "not documented", "walls": "not documented", "ceiling": "not documented", "furniture": ["studio desks", "pin-up walls"], "signature_features": [], "colors": [], "notes": "Size estimate."}
+  ],
+  "palette": ["#d9dde0"],
+  "era_style": "2011 contemporary LEED Platinum (Gruzen Samton / IBI Group)",
+  "confidence": "low",
+  "photo_seen": false
+}

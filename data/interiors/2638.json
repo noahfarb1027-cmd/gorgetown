@@ -1,0 +1,21 @@
+{
+  "fac": "2638",
+  "name": "Friedman Wrestling Center",
+  "sources": [
+    {"url": "https://cornellbigred.com/sports/2007/7/30/FriedmanWrestlingCenter.aspx?id=39", "what": "Opened Nov 2002; nation's only stand-alone facility devoted solely to collegiate wrestling; houses Scott M. Smith Strength and Conditioning Center, Graham Morin Training Room, locker room, Wechsler Alumni and Family Lounge and Arno P. Niemand Arena; Niemand Arena set up for practice gives 6,300 sf of mat space; lounge doubles as video room with a 60-inch plasma TV; expanded centre over 17,000 sf"},
+    {"url": "https://cornellsun.com/2008/02/05/friedman-center-sets-precedent-for-excellence/", "what": "6,300 sf of mat space"},
+    {"url": "https://www.athleticbusiness.com/home/article/15143165/cornells-wrestling-center-a-frat-house-without-the-vices", "what": "Described as 'a frat house without the vices' for the team"},
+    {"url": "https://news.cornell.edu/node/280578", "what": "Original 15,000 sf free-standing building"}
+  ],
+  "entry": {"description": "Small free-standing building next to the athletic complex; entry leads to the Wechsler Alumni and Family Lounge and down to the Niemand Arena mat room.", "type": "lobby", "floor": "not documented", "walls": "not documented", "ceiling": "not documented", "lighting": "not documented", "signature_features": []},
+  "rooms": [
+    {"name": "Arno P. Niemand Arena", "kind": "gym", "size_m": [27, 22, 7], "floor": "wrestling mats, 6,300 sf in practice configuration", "walls": "not documented", "ceiling": "not documented", "furniture": ["wrestling mats (multiple circles)", "spectator seating for duals (not documented)"], "signature_features": ["only stand-alone collegiate wrestling arena in the US"], "colors": ["#b31b1b", "#ffffff"], "notes": "Mat area 585 m2 from source; proportions estimated."},
+    {"name": "Wechsler Alumni and Family Lounge / video room", "kind": "lounge", "size_m": [10, 8, 3], "floor": "not documented", "walls": "60-inch plasma TV for match video review", "ceiling": "not documented", "furniture": ["sofas", "60-inch TV"], "signature_features": [], "colors": [], "notes": "Size estimate."},
+    {"name": "Scott M. Smith Strength and Conditioning Center", "kind": "gym", "size_m": [15, 10, 3.5], "floor": "not documented", "walls": "not documented", "ceiling": "not documented", "furniture": ["weight racks"], "signature_features": [], "colors": [], "notes": "Size estimate."},
+    {"name": "Locker room and Graham Morin Training Room", "kind": "locker room", "size_m": [12, 8, 3], "floor": "not documented", "walls": "not documented", "ceiling": "not documented", "furniture": ["lockers", "training tables"], "signature_features": [], "colors": [], "notes": "Size estimate."}
+  ],
+  "palette": ["#b31b1b", "#ffffff"],
+  "era_style": "2002 athletic building, later expanded",
+  "confidence": "medium",
+  "photo_seen": false
+}

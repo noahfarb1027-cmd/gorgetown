@@ -1,0 +1,56 @@
+{
+  "fac": "2603B",
+  "name": "Schoellkopf Field — The Crescent",
+  "sources": [
+    {"url": "data/raw/facilities/2603B.json", "what": "Built against Kite Hill; originally straight tiered stands, crescent added 1923-24; crescent and wings supported on columns; red Spanish tile roof matching Schoellkopf Hall; rear of crescent has multiple arched openings"},
+    {"url": "https://en.wikipedia.org/wiki/Schoellkopf_Field", "what": "Crescent completed 1924 (capacity 21,500); 1947 steel west stands raised total to 25,597; west stands torn down March 2016"},
+    {"url": "https://www.stadiumjourney.com/stadiums/schoellkopf-field-s1745", "what": "Area under the Crescent holds three large concession areas; offices and a Hall of Fame area commemorating Cornell football legends on the top level"}
+  ],
+  "entry": {
+    "description": "Fans pass through the arched openings at the rear of the Crescent into the covered undercroft beneath the curving concrete stands, where three large concession areas are located, then climb vomitories into the open horseshoe of seating facing the field.",
+    "type": "concourse",
+    "floor": "not documented (concrete likely, unverified)",
+    "walls": "arched openings in rear wall",
+    "ceiling": "underside of raked concrete stands on columns (inferred from 'supported by columns')",
+    "lighting": "daylight through rear arches",
+    "signature_features": ["series of rear arches", "column-supported undercroft", "three concession stands"]
+  },
+  "rooms": [
+    {
+      "name": "Under-Crescent concourse",
+      "kind": "concourse",
+      "size_m": [120, 10, 4],
+      "floor": "not documented", "walls": "rear arcade of arched openings", "ceiling": "sloping underside of the stands",
+      "furniture": ["three concession counters"],
+      "signature_features": ["curved plan following the crescent"],
+      "colors": ["#b9b3a8", "#a64b2a"],
+      "notes": "Length estimate along the arc. Red tile colour is from the roof."
+    },
+    {
+      "name": "Crescent stands (open-air seating bowl)",
+      "kind": "arena",
+      "size_m": [150, 30, 15],
+      "floor": "stepped concrete tiers",
+      "walls": "n/a (open)", "ceiling": "open sky; red Spanish tile roof only over the top rear",
+      "furniture": ["bench seating"],
+      "signature_features": ["horseshoe crescent overlooking Schoellkopf Field and Ithaca", "capacity 21,500 (1924 figure)"],
+      "colors": ["#b9b3a8", "#a64b2a", "#2f6b2f"],
+      "capacity": 21500,
+      "notes": "Capacity is the 1924 figure; current official seating not confirmed. Dimensions estimate."
+    },
+    {
+      "name": "Top-level offices and football Hall of Fame area",
+      "kind": "gallery",
+      "size_m": [20, 8, 3],
+      "floor": "not documented", "walls": "displays commemorating Cornell football legends", "ceiling": "not documented",
+      "furniture": ["display cases (generic)"],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Single travel-guide source; may refer to Schoellkopf Hall/press box. Size estimate."
+    }
+  ],
+  "palette": ["#b9b3a8", "#a64b2a", "#2f6b2f"],
+  "era_style": "1924 reinforced-concrete stadium crescent (Gavin Hadden), Mediterranean red tile roof",
+  "confidence": "low",
+  "photo_seen": false
+}

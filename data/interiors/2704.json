@@ -1,0 +1,20 @@
+{
+  "fac": "2704",
+  "name": "Cornell Health",
+  "sources": [
+    {"url": "https://cornellsun.com/2017/08/24/cornell-health-opens-its-doors-after-two-year-reconstruction-project/", "what": "Former Gannett Health Services; two-year construction from April 2015; entrance now on Ho Plaza with fully renovated facilities"},
+    {"url": "https://news.cornell.edu/node/290201", "what": "Building grew from 25,000 to 52,000 sf; opened June 2017, dedicated October 2017; universal design principles"},
+    {"url": "https://cornellsun.com/2014/01/30/gannett-health-services-to-expand-by-2017", "what": "Plan: redesigned lobby for general information, new visiting and exam rooms, relocated entrance facing Ho Plaza; Chiang O'Brien Architects"},
+    {"url": "https://ithacating.com/2017/05/23/gannett-health-center-construction-update-52017/", "what": "Entrance canopy enclosed in glass"},
+    {"url": "data/raw/facilities/2704.json", "what": "1955 building faced with Ithaca stone; 1979 west addition"}
+  ],
+  "entry": {"description": "Glass-enclosed entrance on Ho Plaza into a redesigned information lobby with check-in, then clinic wings of exam and consultation rooms; designed to universal-design principles.", "type": "lobby", "floor": "not documented", "walls": "glass at entrance canopy", "ceiling": "not documented", "lighting": "not documented", "signature_features": ["glass entry canopy", "information/check-in desk"]},
+  "rooms": [
+    {"name": "Lobby and check-in", "kind": "lobby", "size_m": [15, 10, 4], "floor": "not documented", "walls": "not documented", "ceiling": "not documented", "furniture": ["check-in/information desk", "waiting seating"], "signature_features": [], "colors": [], "notes": "Size estimate."},
+    {"name": "Exam room corridor", "kind": "corridor", "size_m": [40, 2.5, 3], "floor": "not documented", "walls": "doors to exam/visiting rooms", "ceiling": "not documented", "furniture": [], "signature_features": [], "colors": [], "notes": "Size estimate."}
+  ],
+  "palette": ["#9a948a"],
+  "era_style": "1955 Ithaca-stone health center (Conway L. Todd), rebuilt and expanded 2017 (Chiang O'Brien)",
+  "confidence": "low",
+  "photo_seen": false
+}

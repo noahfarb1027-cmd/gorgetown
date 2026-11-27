@@ -1,0 +1,79 @@
+{
+  "fac": "1040",
+  "name": "Rice Hall",
+  "sources": [
+    {
+      "url": "https://ddp-ny.com/projects/cornell-university-rice-hall/",
+      "what": "Rehabilitation of all levels (basement, attic, three programmed floors): new mechanical systems, refreshed finishes, new offices and classrooms; restores the building's historic procession and its Seminar Room"
+    },
+    {
+      "url": "https://sustainablecampus.cornell.edu/buildings-energy/green-buildings/rice-hall",
+      "what": "Pursuing LEED Gold"
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Rice_Hall_(Ithaca,_New_York)",
+      "what": "1912 poultry husbandry building (NRHP), named for the first US poultry husbandry professor"
+    },
+    {
+      "url": "https://fcs.cornell.edu/sites/default/files/2025-11/PMPD_EPM%20Project%20Portfolio.pdf",
+      "what": "Rehabilitation completion 2026"
+    }
+  ],
+  "entry": {
+    "description": "Restored historic entry 'procession' (entrance hall and stair sequence) of the 1912 building leads to the restored Seminar Room and new offices/classrooms.",
+    "type": "lobby",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": [
+      "restored historic procession"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Restored Seminar Room",
+      "kind": "seminar room",
+      "size_m": [
+        12,
+        8,
+        4
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "seminar table"
+      ],
+      "signature_features": [
+        "historic room restored in rehabilitation"
+      ],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Classrooms (new)",
+      "kind": "classroom",
+      "size_m": [
+        10,
+        8,
+        3.5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "movable tables"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#8b3d2e"
+  ],
+  "era_style": "1912 Beaux-Arts brick (Green & Wicks), rehabilitated 2026 (di Domenico + Partners)",
+  "confidence": "low",
+  "photo_seen": false
+}

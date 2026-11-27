@@ -9,6 +9,14 @@
     {
       "url": "https://digital.library.cornell.edu/catalog/ss:551061",
       "what": "1956 interior detail photo"
+    },
+    {
+      "url": "https://schooldesigns.com/Projects/cornell-university-phillips-hall",
+      "what": "230-seat lecture room and adjoining lobby unchanged since 1954 construction until renovation"
+    },
+    {
+      "url": "https://www.thecornellreview.org/building-the-future-cornell-construction-in-2025/",
+      "what": "Phillips interiors renovated with a 4-storey 46,340 sf addition linking to Duffield (Duffield gift); combined buildings to be named Duffield Hall; auditorium named for Ellis L. Phillips"
     }
   ],
   "entry": {
@@ -38,11 +46,31 @@
       "ceiling": "not documented",
       "signature_features": [],
       "colors": [],
+      "notes": "230 seats per 1990s project listing; size estimate."
+    },
+    {
+      "name": "Lecture-hall lobby",
+      "kind": "lobby",
+      "size_m": [
+        12,
+        6,
+        3.5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "benches"
+      ],
+      "signature_features": [
+        "1954 lobby adjoining the lecture room"
+      ],
+      "colors": [],
       "notes": "Size estimate."
     }
   ],
   "palette": [],
   "era_style": "1955 modernist (Perkins & Will)",
-  "confidence": "low",
+  "confidence": "medium",
   "photo_seen": false
 }

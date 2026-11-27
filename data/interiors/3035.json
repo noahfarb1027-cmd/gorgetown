@@ -1,0 +1,46 @@
+{
+  "fac": "3035",
+  "name": "Flora Rose House",
+  "sources": [
+    {"url": "https://scl.cornell.edu/residential-life/housing/campus-housing/upper-level-undergraduates/west-campus-house-system/flora-rose-house", "what": "Main building: residential rooms and suites, House Professor-Dean and Assistant Dean apartments, House Office, dining room, library and other common spaces; also Gothic Founders, Lyon, Mennen and South Baker halls; no air conditioning"},
+    {"url": "https://conferenceservices.cornell.edu/node/701", "what": "Rose has one of the larger dining rooms, ~350 seats, plus adjoining common room for ~180 that opens into one space or splits in two; smaller meeting spaces"},
+    {"url": "https://scl.cornell.edu/residential-life/dining/eateries-menus/dining-rooms/rose-house-dining-room", "what": "Rose House Dining Room: hot entrees, Asian station, grill, deli, salad bar; resident-only house dinner Wednesdays 6-7pm"},
+    {"url": "https://florarosehouse.cornell.edu/living-in-rose/facilities", "what": "House Office lends board games, sports equipment, cookware etc.; all public lounges open to all residents"}
+  ],
+  "entry": {
+    "description": "Main building lobby with the House Office lending desk; Rose House Dining Room (one of the largest on West Campus) with its operable-wall common room adjoining.",
+    "type": "lobby",
+    "floor": "not documented", "walls": "not documented", "ceiling": "not documented", "lighting": "not documented",
+    "signature_features": ["House Office lending desk"]
+  },
+  "rooms": [
+    {
+      "name": "Rose House Dining Room",
+      "kind": "dining hall",
+      "size_m": [35, 20, 5],
+      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["dining tables", "stations: hot entrees, Asian, grill, deli, salad bar"],
+      "signature_features": ["one of the largest West Campus dining rooms"], "colors": [], "capacity": 350,
+      "notes": "Capacity ~350 from Conference Services; size estimate."
+    },
+    {
+      "name": "Rose common room",
+      "kind": "multipurpose",
+      "size_m": [20, 12, 4],
+      "floor": "not documented", "walls": "operable partition (splits in two)", "ceiling": "not documented",
+      "furniture": ["movable seating"], "signature_features": ["opens to the dining room"], "colors": [], "capacity": 180,
+      "notes": "Capacity from source; size estimate."
+    },
+    {
+      "name": "House library",
+      "kind": "reading room",
+      "size_m": [10, 8, 3.5],
+      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+      "furniture": ["study tables", "bookshelves"], "signature_features": [], "colors": [], "notes": "Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "2006 contemporary West Campus residential college with Collegiate Gothic halls",
+  "confidence": "medium",
+  "photo_seen": false
+}

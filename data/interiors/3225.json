@@ -1,0 +1,75 @@
+{
+  "fac": "3225",
+  "name": "Barbara McClintock Hall",
+  "sources": [
+    {
+      "url": "https://scl.cornell.edu/residential-life/housing/campus-housing/first-year-undergraduates/residence-halls/barbara-mcclintock-hall",
+      "what": "First-year hall; laundry; no bike room (uses Hu Shih's)"
+    },
+    {
+      "url": "https://cornellsun.com/2022/09/22/similar-to-last-year-new-north-campus-dorms-provide-luxury-but-social-isolation/",
+      "what": "Opened fall 2022 (first-years); residents compare them to grand hotels but feel socially isolated within pods; lounges have new TVs and mini-kitchens"
+    },
+    {
+      "url": "https://www.architectmagazine.com/project-gallery/north-campus-residential-expansion",
+      "what": "NCRE (ikon.5 architects): heavily glazed lounges at building ends and corners act as beacons; precast facades interpreting brick/stone"
+    }
+  ],
+  "entry": {
+    "description": "NCRE Phase 2 first-year hall with pod corridors and lounges.",
+    "type": "lobby",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Floor lounge with mini-kitchen",
+      "kind": "lounge",
+      "size_m": [
+        10,
+        8,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "sofas",
+        "TV",
+        "mini-kitchen"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Laundry room",
+      "kind": "utility",
+      "size_m": [
+        6,
+        4,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "washers",
+        "dryers"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#9b3b2b",
+    "#8a8c8e"
+  ],
+  "era_style": "2022 contemporary residence hall (ikon.5 architects)",
+  "confidence": "low",
+  "photo_seen": false
+}

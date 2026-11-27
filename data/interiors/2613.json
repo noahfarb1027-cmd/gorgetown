@@ -17,6 +17,18 @@
     {
       "url": "data/raw/facilities/2613.json",
       "what": "Stairway on west side; white concrete-block connector to Bartels"
+    },
+    {
+      "url": "https://cornellsun.com/2006/09/01/lynah-shoots-for-opener",
+      "what": "2006 renovation: three rows of bleachers added to each student section, built of the same wood as the old seats; brand-new mezzanine level over the old home locker rooms"
+    },
+    {
+      "url": "https://cornellsun.com/2006/02/03/home-away-from-home",
+      "what": "464 new seats; upgraded locker rooms for men's, women's and visiting teams"
+    },
+    {
+      "url": "https://cornellbigred.com/facilities/?id=9",
+      "what": "16,700 sf expansion with ~450 seats, locker rooms, coaches' offices, study lounges"
     }
   ],
   "entry": {
@@ -59,10 +71,53 @@
       ],
       "capacity": 4267,
       "notes": "Size estimate."
+    },
+    {
+      "name": "Mezzanine (2006)",
+      "kind": "concourse",
+      "size_m": [
+        30,
+        6,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "standing rail / seating (not documented)"
+      ],
+      "signature_features": [
+        "built above the old home locker room"
+      ],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Home locker room and team lounge",
+      "kind": "locker room",
+      "size_m": [
+        15,
+        10,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "lockers",
+        "benches"
+      ],
+      "signature_features": [
+        "renovated 2006"
+      ],
+      "colors": [
+        "#b31b1b"
+      ],
+      "notes": "Size estimate."
     }
   ],
   "palette": [],
   "era_style": "1957 Quonset-shaped arena (Von Storch, Evans & Burkavage)",
-  "confidence": "medium",
+  "confidence": "high",
   "photo_seen": false
 }

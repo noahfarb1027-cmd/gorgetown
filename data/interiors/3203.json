@@ -1,0 +1,108 @@
+{
+  "fac": "3203",
+  "name": "Mews Hall",
+  "sources": [
+    {
+      "url": "https://scl.cornell.edu/residential-life/housing/campus-housing/new-undergraduates/mews-hall",
+      "what": "Two multipurpose lounges (East and West), meditation and wellness room, bike storage; system-controlled air circulation; next to Appel Commons"
+    },
+    {
+      "url": "https://cornellsun.com/2009/07/19/north-campus-dorms-and-program-houses-ready-class-2013",
+      "what": "22 lounges incl. the spacious semicircular Lund Lounge overlooking Rawlings Green; two end-of-hall lounges per floor"
+    }
+  ],
+  "entry": {
+    "description": "Lobby next to Appel Commons; double-loaded corridors end in lounges at each end of every floor; the semicircular Lund Lounge looks out over Rawlings Green.",
+    "type": "lobby",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": [
+      "semicircular Lund Lounge"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Lund Lounge",
+      "kind": "lounge",
+      "size_m": [
+        14,
+        10,
+        3.5
+      ],
+      "floor": "not documented",
+      "walls": "curved window wall (semicircular)",
+      "ceiling": "not documented",
+      "furniture": [
+        "soft seating",
+        "study tables"
+      ],
+      "signature_features": [
+        "semicircular plan",
+        "windows over Rawlings Green"
+      ],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "East / West multipurpose lounges",
+      "kind": "multipurpose",
+      "size_m": [
+        12,
+        8,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "movable seating",
+        "TV"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Meditation and wellness room",
+      "kind": "quiet room",
+      "size_m": [
+        5,
+        4,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "floor cushions (generic)"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "End-of-hall lounge (typical)",
+      "kind": "lounge",
+      "size_m": [
+        6,
+        5,
+        2.8
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "sofas"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "2000 North Campus residence hall",
+  "confidence": "medium",
+  "photo_seen": false
+}

@@ -1,0 +1,72 @@
+{
+  "fac": "2011",
+  "name": "Stimson Hall",
+  "sources": [
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/2011",
+      "what": "1903; ~62,700 gsf; second floor is one large space with non-structural partitions for small labs and offices"
+    },
+    {
+      "url": "https://en.wikipedia.com/wiki/Ho_Plaza",
+      "what": "1902 W. H. Miller; first building of the 20th century on campus; originally Ithaca Division of the Medical College; now Office of Undergraduate Biology"
+    },
+    {
+      "url": "https://news.cornell.edu/node/277471",
+      "what": "Basement entrance from the Day/Stimson plaza"
+    }
+  ],
+  "entry": {
+    "description": "Entrance from the Day-Stimson plaza (a basement-level entrance also opens on the plaza) into a 1902 Miller building now holding Undergraduate Biology offices and classrooms.",
+    "type": "lobby",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Second-floor open lab/office floor",
+      "kind": "office",
+      "size_m": [
+        50,
+        15,
+        4
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "demountable partitions",
+        "lab benches"
+      ],
+      "signature_features": [
+        "entire floor is one structural space subdivided by non-structural partitions"
+      ],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Office of Undergraduate Biology",
+      "kind": "office",
+      "size_m": [
+        12,
+        8,
+        3.5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "advising counter"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "1902 Renaissance-revival stone (William Henry Miller)",
+  "confidence": "low",
+  "photo_seen": false
+}

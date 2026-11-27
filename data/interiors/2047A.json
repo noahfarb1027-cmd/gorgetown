@@ -21,6 +21,22 @@
     {
       "url": "https://news.cornell.edu/node/268841",
       "what": "Vault holdings include Ezra Cornell's safe, Nobel medals"
+    },
+    {
+      "url": "https://asia.library.cornell.edu/floor-maps/level-1",
+      "what": "Level 1: Severinghaus (Asia reference) Reading Room with core reference works for Southeast, South and East Asia; Wason (East Asia) and Echols (Southeast Asia) staff offices"
+    },
+    {
+      "url": "https://www.library.cornell.edu/libraries/find-a-space/3324-2",
+      "what": "Kroch B60 Rawson Reading Room: open study area seating ~10"
+    },
+    {
+      "url": "https://www.library.cornell.edu/?p=8629",
+      "what": "Kroch B59 Cho Room: graduate reading/seminar room for Asia programs"
+    },
+    {
+      "url": "https://rare.library.cornell.edu/the-carl-a-kroch-library/",
+      "what": "Rare collections in a secure climate-controlled vault on the lower level, with a special reading room on the same floor"
     }
   ],
   "entry": {
@@ -93,10 +109,71 @@
       "signature_features": [],
       "colors": [],
       "notes": "Size estimate."
+    },
+    {
+      "name": "Severinghaus Reading Room (Asia reference, Level 1)",
+      "kind": "reading room",
+      "size_m": [
+        20,
+        12,
+        3.5
+      ],
+      "floor": "not documented",
+      "walls": "reference shelving",
+      "ceiling": "not documented",
+      "furniture": [
+        "reading tables",
+        "reference stacks"
+      ],
+      "signature_features": [
+        "gift of the Henry Luce Foundation"
+      ],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Rawson Reading Room (B60)",
+      "kind": "study room",
+      "size_m": [
+        8,
+        6,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "study seats for ~10"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "capacity": 10,
+      "notes": "Capacity from source; size estimate."
+    },
+    {
+      "name": "Rare & Manuscript Collections reading room (Level 2B)",
+      "kind": "reading room",
+      "size_m": [
+        15,
+        10,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "supervised reading tables",
+        "book cradles"
+      ],
+      "signature_features": [
+        "beside the climate-controlled vault"
+      ],
+      "colors": [],
+      "notes": "Size estimate."
     }
   ],
   "palette": [],
   "era_style": "1992 underground library (three storeys below grade)",
-  "confidence": "medium",
+  "confidence": "high",
   "photo_seen": false
 }

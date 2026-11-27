@@ -1,0 +1,77 @@
+{
+  "fac": "2603C",
+  "name": "Fischell Band Center",
+  "sources": [
+    {
+      "url": "https://news.cornell.edu/node/270989",
+      "what": "Planned 6,400 sf facility behind Schoellkopf Crescent; built because Barton Hall band space lacked ventilation and instrument storage"
+    },
+    {
+      "url": "https://wikipedia.com/wiki/Big_Red_Marching_Band",
+      "what": "Completed 2013 next to the Crescent on Kite Hill; three-storey purpose-built home for the Big Red Bands"
+    },
+    {
+      "url": "https://news.cornell.edu/index%2Ephp/node/269396",
+      "what": "Groundbreaking Homecoming 2012; lead gift from band alumni (Fischell)"
+    }
+  ],
+  "entry": {
+    "description": "Purpose-built band house on Kite Hill beside the Crescent: rehearsal hall plus instrument and uniform storage over three levels.",
+    "type": "lobby",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Band rehearsal hall",
+      "kind": "rehearsal room",
+      "size_m": [
+        20,
+        15,
+        6
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "band chairs and music stands",
+        "conductor's podium"
+      ],
+      "signature_features": [
+        "sized for a marching band"
+      ],
+      "colors": [],
+      "notes": "Interior not described in sources; size estimate within 6,400 sf."
+    },
+    {
+      "name": "Instrument storage",
+      "kind": "storage",
+      "size_m": [
+        12,
+        8,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "instrument lockers/racks"
+      ],
+      "signature_features": [
+        "remedies storage shortage of old Barton space"
+      ],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#b31b1b",
+    "#ffffff"
+  ],
+  "era_style": "2013 band facility",
+  "confidence": "low",
+  "photo_seen": false
+}

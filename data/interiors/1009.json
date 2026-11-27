@@ -13,6 +13,18 @@
     {
       "url": "https://www.cornellsun.com/article/2025/09/new-ilr-cafe-construction-underway-scheduled-to-open-in-spring-2027",
       "what": "King-Shaw Hall renovation (2025-27) for ILR Student Commons and café"
+    },
+    {
+      "url": "https://www.ilr.cornell.edu/faculty-staff-resources/facilities",
+      "what": "Ives split into classroom/library building and faculty wing with separate access; student wing has separate undergraduate and graduate lounges"
+    },
+    {
+      "url": "https://cornellsun.com/2001/03/08/ilr-continues-catherwood-library-construction-project",
+      "what": "Catherwood kept its 43,000 sf while the interior was remodelled; new climate control tied to the Ives tower"
+    },
+    {
+      "url": "https://www.cornellsun.com/article/2025/09/new-ilr-cafe-construction-underway-scheduled-to-open-in-spring-2027",
+      "what": "New ILR cafe / student commons under construction (King-Shaw Hall), opening 2027"
     }
   ],
   "entry": {
@@ -45,10 +57,47 @@
       "ceiling": "not documented",
       "colors": [],
       "notes": "Size estimate."
+    },
+    {
+      "name": "Undergraduate lounge (student wing)",
+      "kind": "lounge",
+      "size_m": [
+        10,
+        8,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "soft seating",
+        "study tables"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Graduate lounge (student wing)",
+      "kind": "lounge",
+      "size_m": [
+        8,
+        6,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "soft seating"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
     }
   ],
   "palette": [],
   "era_style": "1990s ILR complex (Catherwood Library dedicated 1997)",
-  "confidence": "low",
+  "confidence": "medium",
   "photo_seen": false
 }

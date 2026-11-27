@@ -2,16 +2,52 @@
   "fac": "2001",
   "name": "Morrill Hall",
   "sources": [
-    {"url": "https://www.facebook.com/cornelluniversitylibrary/posts/154-years-ago-today-cornell-opened-its-classroomsthe-earliest-building-on-the-ar/10158974537124212/", "what": "Earliest Arts Quad building, 1868, built to welcome the first students"},
-    {"url": "https://en.wikipedia.org/wiki/Morrill_Hall_(Cornell_University)", "what": "Article exists; no interior description found"}
+    {
+      "url": "https://www.facebook.com/cornelluniversitylibrary/posts/154-years-ago-today-cornell-opened-its-classroomsthe-earliest-building-on-the-ar/10158974537124212/",
+      "what": "Earliest Arts Quad building, 1868, built to welcome the first students"
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Morrill_Hall_(Cornell_University)",
+      "what": "Article exists; no interior description found"
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Morrill_Hall_(Cornell_University)",
+      "what": "First building (opened Oct 7, 1868 as South University Building); interior layout dates to a 1973 remodel that runs counter to the original exterior orientation"
+    },
+    {
+      "url": "https://cornellsun.com/2018/09/05/two-million-maintenance-construction-for-morrill-hall-to-complete-in-december",
+      "what": "2018 $2M maintenance project respectful of landmark character"
+    }
   ],
   "entry": {
-    "description": "No interior description found in sources.",
+    "description": "No interior description found in sources. Interior is a 1973 remodel whose plan does not follow the 1868 exterior bays.",
     "type": "vestibule",
-    "floor": "not documented", "walls": "not documented", "ceiling": "not documented", "lighting": "not documented",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
     "signature_features": []
   },
-  "rooms": [],
+  "rooms": [
+    {
+      "name": "1973-remodelled office/classroom corridor",
+      "kind": "office corridor",
+      "size_m": [
+        45,
+        2.5,
+        3.2
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [],
+      "signature_features": [
+        "1973 plan unrelated to original exterior orientation"
+      ],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
   "palette": [],
   "era_style": "1868 Ithaca stone hall (Wilcox & Porter)",
   "confidence": "low",

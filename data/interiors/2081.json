@@ -17,6 +17,14 @@
     {
       "url": "data/raw/facilities/2081.json",
       "what": "Entry by a wide staircase to a walkway; thin circular columns where ground floor recedes; strip windows"
+    },
+    {
+      "url": "https://dcp-production-container.library.cornell.edu/catalog/ss:3240950",
+      "what": "1975 addition housed the Graduate School of Business and Public Administration: offices, classrooms, library and lecture rooms; designed compatible with existing exterior and internal spatial organisation"
+    },
+    {
+      "url": "https://math.cornell.edu/visitor-information",
+      "what": "Math department office at 310 Malott; in Malott since 1999 (Johnson School left for Sage Hall 1998)"
     }
   ],
   "entry": {
@@ -66,10 +74,28 @@
       "signature_features": [],
       "colors": [],
       "notes": "Size estimate."
+    },
+    {
+      "name": "Mathematics department office (310)",
+      "kind": "office",
+      "size_m": [
+        10,
+        6,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "reception counter"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
     }
   ],
   "palette": [],
-  "era_style": "1963 modernist (Warner, Burns, Toan & Lunde)",
+  "era_style": "1963 modernist (Warner, Burns, Toan & Lunde) with 1975 addition; former Johnson School home until 1998",
   "confidence": "low",
   "photo_seen": false
 }

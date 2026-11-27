@@ -1,0 +1,17 @@
+{
+  "fac": "1025",
+  "name": "Caldwell Hall",
+  "sources": [
+    {"url": "https://en.wikipedia.org/wiki/Caldwell_Hall_(Ithaca,_New_York)", "what": "1913-14 Green & Wicks, NRHP 1984; named for Cornell's first chemistry head"},
+    {"url": "https://news.cornell.edu/index%2ephp/node/270089", "what": "Houses the American Indian Program (now American Indian and Indigenous Studies)"},
+    {"url": "data/raw/facilities/1025.json", "what": "Brick with granite water table, limestone string courses, Chicago-style windows in the centre bay; hip roof"}
+  ],
+  "entry": {"description": "Small 1914 brick hall on the Ag Quad's south side with offices off central corridors; interior not documented.", "type": "corridor", "floor": "not documented", "walls": "not documented", "ceiling": "not documented", "lighting": "not documented", "signature_features": []},
+  "rooms": [
+    {"name": "Office corridors", "kind": "office corridor", "size_m": [35, 2.5, 3.5], "floor": "not documented", "walls": "not documented", "ceiling": "not documented", "furniture": [], "signature_features": [], "colors": [], "notes": "No interior description found; size estimate."}
+  ],
+  "palette": ["#8b3d2e"],
+  "era_style": "1914 Beaux-Arts brick (Green & Wicks)",
+  "confidence": "low",
+  "photo_seen": false
+}

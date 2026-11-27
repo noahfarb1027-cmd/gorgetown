@@ -1,0 +1,16 @@
+{
+  "fac": "3202A",
+  "name": "Bauer Hall",
+  "sources": [
+    {"url": "https://en.wikipedia.org/wiki/Court%E2%80%93Kay%E2%80%93Bauer_Community", "what": "Bauer is the section south of the sky-bridge; first-floor lounge contains a billiard table and a ping-pong table"}
+  ],
+  "entry": {"description": "Part of Court-Kay-Bauer; linked to Kay by a sky-bridge enclosed on floors 2-3, open on floor 4.", "type": "corridor", "floor": "not documented", "walls": "not documented", "ceiling": "not documented", "lighting": "not documented", "signature_features": []},
+  "rooms": [
+    {"name": "Bauer Hall first-floor lounge (game lounge)", "kind": "lounge", "size_m": [10, 8, 3], "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+     "furniture": ["billiard table", "ping-pong table", "soft seating"], "signature_features": [], "colors": [], "notes": "Size estimate; contents may be dated."}
+  ],
+  "palette": [],
+  "era_style": "2000 North Campus residence hall",
+  "confidence": "low",
+  "photo_seen": false
+}

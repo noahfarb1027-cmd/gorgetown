@@ -1,0 +1,96 @@
+{
+  "fac": "2444",
+  "name": "Brian C. Nevin Welcome Center (Cornell Botanic Gardens)",
+  "sources": [
+    {
+      "url": "https://cornellbotanicgardens.org/explore/nevin-welcome-center/about-the-nevin-welcome-center",
+      "what": "Opened 2011, LEED Gold; visitor services desk, art displays, interpretive exhibits, restrooms, multipurpose room; rotating art and interactive exhibits on people and plants; gift shop with plant-themed goods and refreshments"
+    },
+    {
+      "url": "https://sustainable.cornell.edu/buildings-energy/green-buildings/brian-c-nevin-welcome-center",
+      "what": "Designed by Baird Sampson Neuert; green roof of seven sedum varieties; bioswale garden"
+    },
+    {
+      "url": "https://news.cornell.edu/index%2Ephp/node/272154",
+      "what": "'Ultra-green' welcome center dedicated; cafe mentioned at opening"
+    }
+  ],
+  "entry": {
+    "description": "Lobby with visitor services desk, rotating art and interactive interpretive exhibits on how people and plants relate; gift shop and multipurpose room off it.",
+    "type": "lobby",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": [
+      "visitor desk",
+      "interactive plant exhibits"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Lobby and exhibit hall",
+      "kind": "lobby",
+      "size_m": [
+        18,
+        10,
+        4.5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "visitor services desk",
+        "interactive exhibit stations",
+        "art panels"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Gift shop",
+      "kind": "store floor",
+      "size_m": [
+        8,
+        6,
+        3.5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "shelves of plant-themed goods",
+        "refreshment cooler"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Multipurpose room",
+      "kind": "multipurpose",
+      "size_m": [
+        12,
+        9,
+        3.5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "movable chairs"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#6b8e4e",
+    "#c9b28a"
+  ],
+  "era_style": "2011 sustainable pavilion (Baird Sampson Neuert), sedum green roof",
+  "confidence": "medium",
+  "photo_seen": false
+}

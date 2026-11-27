@@ -1,0 +1,113 @@
+{
+  "fac": "3007",
+  "name": "Anna Comstock House (Latino Living Center)",
+  "sources": [
+    {
+      "url": "https://scl.cornell.edu/sub/residential-life/housing/campus-housing/upper-level-undergraduates/program-houses/latino-living-center-llc",
+      "what": "55 residents in suites; TV/social lounge, kitchen, laundry, computer room, study lounge, library"
+    },
+    {
+      "url": "https://latino.cornell.edu/news/el-barrio-artwork-opens-students-eyes-east-harlem-stories",
+      "what": "Student murals at the Latino Living Center (toured by visiting group)"
+    },
+    {
+      "url": "https://latino.cornell.edu/latino-living-center",
+      "what": "Program founded 1994; moved to Anna Comstock Hall in 2000"
+    }
+  ],
+  "entry": {
+    "description": "1925 North Campus house converted to the Latino Living Center; common floor with TV/social lounge, kitchen, library and computer room; walls carry student-painted murals.",
+    "type": "lobby",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": [
+      "student murals"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "TV / social lounge",
+      "kind": "lounge",
+      "size_m": [
+        10,
+        7,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "sofas",
+        "TV"
+      ],
+      "signature_features": [
+        "student murals (location in house not specified)"
+      ],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "House library and study lounge",
+      "kind": "reading room",
+      "size_m": [
+        8,
+        6,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "study tables",
+        "bookshelves"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Computer room",
+      "kind": "computer lab",
+      "size_m": [
+        5,
+        4,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "computers"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Community kitchen",
+      "kind": "kitchen",
+      "size_m": [
+        6,
+        4,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "counter",
+        "range",
+        "sink"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [],
+  "era_style": "1925 residence hall (program house since 2000)",
+  "confidence": "medium",
+  "photo_seen": false
+}

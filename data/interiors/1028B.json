@@ -1,0 +1,35 @@
+{
+  "fac": "1028B",
+  "name": "Bradfield Hall",
+  "sources": [
+    {"url": "https://en.wikipedia.org/wiki/Bradfield_Hall", "what": "Brutalist, Ulrich Franzen, 1969; 166 ft and 11 storeys, tallest building on campus and in Tompkins County; Crop & Soil Science, Earth & Atmospheric Sciences, Plant Breeding & Genetics"},
+    {"url": "data/raw/facilities/1028B.json", "what": "All red brick; off-angle mechanical and elevator shafts give a star-shaped plan; almost windowless except ribbon windows at the top floor"}
+  ],
+  "entry": {
+    "description": "Ground-floor entry of a near-windowless 11-storey brick lab tower; elevators in angled brick shafts serve lab floors; only the top floor has ribbon windows.",
+    "type": "lobby",
+    "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
+    "lighting": "artificial (few windows)",
+    "signature_features": ["angled elevator shafts"]
+  },
+  "rooms": [
+    {
+      "name": "Typical lab floor corridor",
+      "kind": "lab",
+      "size_m": [35, 20, 3.2],
+      "floor": "not documented", "walls": "not documented (windowless)", "ceiling": "not documented",
+      "furniture": ["lab benches"], "signature_features": ["no outside view"], "colors": [], "notes": "Size estimate."
+    },
+    {
+      "name": "Top floor with ribbon windows",
+      "kind": "office",
+      "size_m": [35, 20, 3.2],
+      "floor": "not documented", "walls": "ribbon windows on all sides", "ceiling": "not documented",
+      "furniture": [], "signature_features": ["highest indoor view on campus (inferred from height)"], "colors": [], "notes": "Use of top floor not documented."
+    }
+  ],
+  "palette": ["#8e3b2c"],
+  "era_style": "1969 Brutalist brick tower (Ulrich Franzen)",
+  "confidence": "low",
+  "photo_seen": false
+}
