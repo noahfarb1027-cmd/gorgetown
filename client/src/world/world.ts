@@ -6,6 +6,7 @@ import { Props } from "./props";
 import { Water } from "./water";
 import { Backdrop } from "./backdrop";
 import { Bridges } from "./bridges";
+import { Obstacles } from "./obstacles";
 import { buildLandmarks, LANDMARK_SOLIDS } from "./landmarks";
 import type { Space, WorldLook } from "./types";
 
@@ -29,6 +30,7 @@ export class World implements Space {
   water = new Water();
   backdrop = new Backdrop();
   veg: Vegetation | null = null;
+  obstacles = new Obstacles();
   private envT = 0;
   private lookKey = "";
 
@@ -55,6 +57,7 @@ export class World implements Space {
     // The far horizon (terrain + 4 MB aerial) streams in after the player can already see campus.
     this.backdrop.load(base, this.terrain).then(() => this.water.load(base, this.backdrop.lake)).catch((e) => console.warn("backdrop", e));
     await Promise.all([this.props.load(base), this.loadVeg(base)]);
+    this.props.addObstacles(this.obstacles);
     P(1, "Ready");
     this.pushLook(true);
   }
@@ -67,6 +70,11 @@ export class World implements Space {
       const r = await fetch(`${base}/trees.bin`);
       if (!r.ok || (r.headers.get("content-type") ?? "").includes("html")) return;
       const data = new Float32Array(await r.arrayBuffer());
+      // tree trunks are solid (shrubs aren't): radius grows with tree height
+      for (let i = 0; i + 7 < data.length; i += 8) {
+        if (data[i + 5] === 4) continue;
+        this.obstacles.add(data[i], data[i + 1], Math.min(0.55, Math.max(0.16, data[i + 3] * 0.016)));
+      }
       let species: string[] | undefined;
       try { const j = await fetch(`${base}/trees.json`); if (j.ok) species = (await j.json()).species; } catch { /* optional */ }
       const veg = await m.createVegetation({ renderer: this.renderer, quality: this.quality });
@@ -105,6 +113,7 @@ export class World implements Space {
 
   collide(pos: THREE.Vector3, radius: number): void {
     this.buildings.collide(pos, radius);
+    this.obstacles.collide(pos, radius);
     for (const o of LANDMARK_SOLIDS) { const dx = pos.x - o.x, dz = pos.z - o.z, d = Math.hypot(dx, dz), R = o.r + radius; if (d < R && d > 1e-4) { pos.x = o.x + dx / d * R; pos.z = o.z + dz / d * R; } }
     const m = this.terrain.meta, pad = 12;
     pos.x = Math.min(Math.max(pos.x, m.minX + pad), this.terrain.maxX - pad);

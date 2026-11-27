@@ -112,6 +112,7 @@ async function boot() {
       if (!p || !b) return;
       if (inside) exitInterior();
       player.spawn(b.cx + b.radius + 6, b.cz); player.vel.set(0, 0, 0);
+      net.teleport(player.pos.x, player.pos.y, player.pos.z);
       track("place_goto", { place: p.name });
     },
     photograph: async () => { pipe.render(activeScene, camera, 0); return await new Promise((r) => renderer.domElement.toBlob((bl) => r(bl), "image/jpeg", 0.92)); },
@@ -141,7 +142,7 @@ async function boot() {
       scene.remove(avatar.root); h.scene.add(avatar.root);
       player.space = h.space;
       player.pos.copy(h.spawn.pos); player.vel.set(0, 0, 0); player.ry = h.spawn.ry; input.yaw = h.spawn.ry;
-      input.dist = Math.min(input.dist, 4.5);
+      input.dist = Math.min(input.dist, 3.2); input.pitch = 0.22;
       hud.setPlace(h.crumbs, h.title);
       track("interior_enter", { place: h.title });
     } catch (e) { console.error("enter failed", e); hud.toast("That door's locked for now."); }
@@ -163,6 +164,7 @@ async function boot() {
     player.pos.copy(outPos); player.vel.set(0, 0, 0); player.ry = outRy + Math.PI; input.yaw = outRy + Math.PI;
     inside = null;
     net.holdAt = null;
+    net.teleport(player.pos.x, player.pos.y, player.pos.z);
   }
 
   // ── main loop ──
@@ -204,7 +206,7 @@ async function boot() {
     else hud.setPrompt(null);
   }
   loop();
-  (window as any).__gt = { world, player, net, hud, hasInteriors: () => !!interiors, enter: (fac: string) => { const b = B.byFac.get(fac)?.[0]; if (b) return enterBuilding(b); }, exit: () => exitInterior() };
+  (window as any).__gt = { world, player, net, hud, hasInteriors: () => !!interiors, tp: (x: number, z: number) => { player.pos.set(x, world.floorAt(x, z, 999), z); player.vel.set(0, 0, 0); net.teleport(player.pos.x, player.pos.y, player.pos.z); }, enter: (fac: string) => { const b = B.byFac.get(fac)?.[0]; if (b) return enterBuilding(b); }, exit: () => exitInterior() };
 }
 
 function kindOf(b: Building): string {

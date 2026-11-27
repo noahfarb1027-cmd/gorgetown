@@ -50,6 +50,12 @@ export class Net {
 
   send(type: string, payload: unknown) { this.room?.send(type, payload); }
 
+  /** Tell the server we jumped somewhere (map travel, leaving a building) so its speed check doesn't snap us back. */
+  teleport(x: number, y: number, z: number) {
+    this.room?.send("tp", { x, y, z });
+    Object.assign(this.last, { x, y, z });
+  }
+
   private drop(id: string) {
     const r = this.remotes.get(id);
     if (r) this.scene.remove(r.avatar.root);

@@ -50,6 +50,19 @@ export class CampusRoom extends Room {
       p.x = m.x; p.y = m.y; p.z = m.z; p.ry = m.ry; p.a = (m.a | 0) & 7;
     });
 
+    // Explicit relocation (map "Go there", leaving a building): position isn't tied to the economy, so
+    // accept it, but rate-limit so it can't be used to spam movement.
+    const lastTp = new Map<string, number>();
+    this.onMessage("tp", (client, m: { x: number; y: number; z: number }) => {
+      const p = this.state.players.get(client.sessionId) as PlayerT | undefined;
+      if (!p || !m || ![m.x, m.y, m.z].every(finite)) return;
+      const now = Date.now();
+      if (now - (lastTp.get(client.sessionId) ?? 0) < 800) return;
+      lastTp.set(client.sessionId, now);
+      p.x = m.x; p.y = m.y; p.z = m.z;
+      this.lastMove.set(client.sessionId, now);
+    });
+
     this.onMessage("emote", (client, e: string) => {
       const p = this.state.players.get(client.sessionId) as PlayerT | undefined;
       if (!p || !EMOTES.has(e)) return;

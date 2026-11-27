@@ -5,7 +5,7 @@ import type { Space } from "./world/types";
 export interface WalkSpace extends Space { clipCamera?(head: THREE.Vector3, cam: THREE.Vector3): void }
 import { Avatar } from "./avatar";
 
-const WALK = 4.2, RUN = 8.0, JUMP = 6.5, GRAV = 20;
+const WALK = 3.6, RUN = 7.0, JUMP = 5.4, GRAV = 20; // real human scale (1.75 m)
 
 export class Input {
   keys = new Set<string>();
@@ -14,7 +14,7 @@ export class Input {
   jumpPressed = false;
   yaw = 0;
   pitch = 0.32;
-  dist = 7;
+  dist = 5.2;
   private drag: { id: number; x: number; y: number } | null = null;
 
   constructor(private el: HTMLElement) {
@@ -125,7 +125,7 @@ export class Player {
     this.vel.y -= GRAV * dt;
 
     this.pos.addScaledVector(this.vel, dt);
-    this.space.collide(this.pos, 0.45);
+    this.space.collide(this.pos, 0.32);
     const floor = this.space.floorAt(this.pos.x, this.pos.z, this.pos.y);
     if (this.pos.y <= floor) { this.pos.y = floor; this.vel.y = 0; this.grounded = true; }
     else if (this.pos.y - floor > 0.25) this.grounded = false;
@@ -147,16 +147,16 @@ export class Player {
     const p = this.input.pitch, d = this.input.dist;
     const want = new THREE.Vector3(
       this.pos.x + Math.sin(yaw) * Math.cos(p) * d,
-      this.pos.y + 1.6 + Math.sin(p) * d,
+      this.pos.y + 1.35 + Math.sin(p) * d,
       this.pos.z + Math.cos(yaw) * Math.cos(p) * d,
     );
-    const head = new THREE.Vector3(this.pos.x, this.pos.y + 1.6, this.pos.z);
+    const head = new THREE.Vector3(this.pos.x, this.pos.y + 1.35, this.pos.z);
     if (this.space.clipCamera) this.space.clipCamera(head, want);
     else { const g = this.space.floorAt(want.x, want.z, want.y) + 0.4; if (want.y < g) want.y = g; }
     // No room to pull back (wall behind): go first person rather than staring at the back of the head.
-    this.avatar.root.visible = want.distanceTo(head) > 1.3;
+    this.avatar.root.visible = want.distanceTo(head) > 1.0;
     this.camPos.lerp(want, Math.min(1, dt * 10));
     this.camera.position.copy(this.camPos);
-    this.camera.lookAt(this.pos.x, this.pos.y + 1.5, this.pos.z);
+    this.camera.lookAt(this.pos.x, this.pos.y + 1.3, this.pos.z);
   }
 }

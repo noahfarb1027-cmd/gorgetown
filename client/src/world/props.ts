@@ -60,6 +60,9 @@ export class Props {
   private night = 0;
   private lightT = 0;
   busStops: { x: number; z: number; name: string }[] = [];
+  private solids: [number, number, number][] = [];
+  /** Lamp posts, benches, racks and bus-stop poles are solid. */
+  addObstacles(o: { add(x: number, z: number, r: number): void }) { for (const [x, z, r] of this.solids) o.add(x, z, r); }
 
   constructor(private terrain: Terrain, private quality: "high" | "low") {
     const c = document.createElement("canvas"); c.width = c.height = 128;
@@ -78,6 +81,10 @@ export class Props {
     try { const r = await fetch(`${base}/props.json`); if (r.ok) f = await r.json(); } catch { /* none yet */ }
     if (!f) return;
     this.busStops = f.busStops ?? [];
+    for (const l of f.lamps ?? []) if (l[2] !== 2) this.solids.push([l[0], l[1], 0.2]);
+    for (const b of f.benches ?? []) this.solids.push([b[0], b[1], 0.55]);
+    for (const b of f.bikeRacks ?? []) this.solids.push([b[0], b[1], 0.35]);
+    for (const b of this.busStops) this.solids.push([b.x, b.z, 0.12]);
     const T = this.terrain;
     const bucket = <P,>(items: P[], xy: (p: P) => [number, number]) => {
       const m = new Map<string, P[]>();

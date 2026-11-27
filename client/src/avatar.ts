@@ -50,7 +50,11 @@ export class Avatar {
   anim = 0;
   emote = "";
 
+  /** Model scale: the chunky build is ~2.3 m tall at 1.0; 0.76 makes a ~1.75 m person. */
+  static SCALE = 0.76;
+
   constructor(public look: Look = DEFAULT_LOOK, name?: string, guest = false) {
+    this.body.scale.setScalar(Avatar.SCALE);
     this.build();
     if (name) this.setName(name, guest);
   }
@@ -58,14 +62,14 @@ export class Avatar {
   setName(name: string, guest = false) {
     if (this.tag) this.root.remove(this.tag);
     this.tag = nameSprite(name, guest);
-    this.tag.position.y = 2.35;
+    this.tag.position.y = 2.35 * Avatar.SCALE + 0.12;
     this.root.add(this.tag);
   }
 
   say(text: string) {
     if (this.bubble) this.root.remove(this.bubble);
     this.bubble = nameSprite(text, true);
-    this.bubble.position.y = 2.8;
+    this.bubble.position.y = 2.8 * Avatar.SCALE + 0.12;
     this.root.add(this.bubble);
     this.bubbleT = 3;
   }
@@ -80,7 +84,7 @@ export class Avatar {
   private build() {
     const L = this.look;
     const hoodie = toon(L.hoodie), pants = toon(L.pants), skin = toon(L.skin), shoe = toon("#f2f2f2");
-    this.body.position.y = 0.95;
+    this.body.position.y = 0.95 * Avatar.SCALE;
     this.root.add(this.body);
 
     const torso = new THREE.Mesh(roundedBox(0.72, 0.78, 0.44, 0.14), L.goose ? toon("#1d2733") : hoodie);
@@ -152,7 +156,7 @@ export class Avatar {
     const s = Math.sin(this.phase) * amp;
     this.legL.rotation.x = s; this.legR.rotation.x = -s;
     this.armL.rotation.x = -s * 0.8; this.armR.rotation.x = s * 0.8;
-    this.body.position.y = 0.95 + (a === 0 ? Math.sin(this.phase) * 0.012 : Math.abs(Math.cos(this.phase)) * 0.06 * amp);
+    this.body.position.y = Avatar.SCALE * (0.95) + Avatar.SCALE * (a === 0 ? Math.sin(this.phase) * 0.012 : Math.abs(Math.cos(this.phase)) * 0.06 * amp);
     this.body.rotation.x = a === 2 ? -0.12 : 0;
     if (a === 3) { this.legL.rotation.x = 0.5; this.legR.rotation.x = -0.3; this.armL.rotation.z = -0.6; this.armR.rotation.z = 0.6; }
     else { this.armL.rotation.z = 0; this.armR.rotation.z = 0; }

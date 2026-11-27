@@ -5,7 +5,8 @@ import type { Terrain } from "./terrain";
 
 // The architecture system is built by a separate workstream; load it if present.
 interface DoorInfo { x: number; y: number; z: number; nx: number; nz: number; main: boolean; width: number }
-interface NearBuilding { group: THREE.Group; doors: DoorInfo[]; triangles: number }
+interface Collider { x: number; z: number; r?: number; hx?: number; hz?: number; rot?: number; y0: number; y1: number }
+interface NearBuilding { group: THREE.Group; doors: DoorInfo[]; triangles: number; colliders?: Collider[] }
 interface ArchSystem {
   resolveStyle(rec: BuildingRecord, authored?: Partial<BuildingStyle> | null): BuildingStyle;
   buildNear(rec: BuildingRecord, roof: RoofMesh | null, style: BuildingStyle, entrances?: { x: number; z: number; main?: boolean }[]): NearBuilding;
@@ -278,6 +279,24 @@ export class Buildings {
   }
 
   collide(pos: THREE.Vector3, radius: number) {
+    // features the architecture places outside footprints (columns, steps, towers) — only near buildings have them
+    for (const b of this.near2d(pos.x, pos.z)) {
+      for (const c of b.near?.colliders ?? []) {
+        if (pos.y + 1.7 < c.y0 || pos.y > c.y1 - 0.25) continue;
+        if (c.r !== undefined) {
+          const dx = pos.x - c.x, dz = pos.z - c.z, d = Math.hypot(dx, dz), R = c.r + radius;
+          if (d < R && d > 1e-5) { pos.x = c.x + (dx / d) * R; pos.z = c.z + (dz / d) * R; }
+        } else if (c.hx !== undefined && c.hz !== undefined) {
+          const co = Math.cos(c.rot ?? 0), si = Math.sin(c.rot ?? 0), rx = pos.x - c.x, rz = pos.z - c.z;
+          const lx = rx * co + rz * si, lz = -rx * si + rz * co;
+          const qx = Math.max(-c.hx, Math.min(c.hx, lx)), qz = Math.max(-c.hz, Math.min(c.hz, lz));
+          let dx = lx - qx, dz = lz - qz, d = Math.hypot(dx, dz), nx = lx, nz = lz;
+          if (d > 1e-6) { if (d >= radius) continue; nx = qx + (dx / d) * radius; nz = qz + (dz / d) * radius; }
+          else { const m = Math.min(c.hx - Math.abs(lx), c.hz - Math.abs(lz)); if (m === c.hx - Math.abs(lx)) nx = Math.sign(lx || 1) * (c.hx + radius); else nz = Math.sign(lz || 1) * (c.hz + radius); }
+          pos.x = c.x + nx * co - nz * si; pos.z = c.z + nx * si + nz * co;
+        }
+      }
+    }
     for (let iter = 0; iter < 2; iter++) for (const b of this.near2d(pos.x, pos.z)) {
       if (!b.solid || pos.y > b.rec.top - 0.3) continue;
       const r = b.rec.ring;
