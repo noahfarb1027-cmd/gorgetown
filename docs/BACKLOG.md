@@ -22,6 +22,12 @@ P0 = breaks the core loop or looks broken; P1 = clearly below the bar; P2 = poli
 - P2 Audio: footsteps by surface, ambient crowd, Chimes on the real hour
 - P2 Perf: draco/meshopt geometry, KTX2, per-build budget gate
 
+## Performance
+- Budget gate: `node scripts/qa/budget.mjs` (after `npx vite build` in client/). Current: 9.1 MB critical path gzip (~3.6 s @ 20 Mbit).
+- P1 Verify Vercel serves .bin with compression (sandbox can't reach *.vercel.app). If not: ~13 MB raw (~5.5 s). Fallbacks: delta+brotli
+  pre-encode and decode in a worker, or meshopt-encode shells (≈ 3× smaller), or split shells by region and stream.
+- P2 Load trees.bin after first frame (vegetation can pop in) → −1 MB critical.
+
 ## Fact integrity
 - P1 Fact-check places.json blurbs/use/architect fields flagged "memory"/"campus lore" in sources before shipping place cards + trivia
   (e.g. Lyon Hall "Quill and Dagger tower rooms", architects added from memory: Gwathmey Siegel, Meier, Franzen, Gruzen Samton, ikon.5, Obata).
