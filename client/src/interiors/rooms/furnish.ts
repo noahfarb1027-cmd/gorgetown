@@ -361,6 +361,7 @@ export function rake(x: Fx, rows: number, rise: number, o: { ca?: number; depth?
         for (let q = 0; q <= n; q++) { const px = xa + ((xb - xa) * q) / n; b.box(R.flat, px - 0.025, y, sz + 0.05, px + 0.025, y + 0.66, sz + 0.45, "xXYz"); }
         if (o.tablet) { b.color("#8a6a45"); b.box(R.flat, xa, y + 0.72, sz - 0.4, xb, y + 0.75, sz - 0.1); }
         boxL(R, (xa + xb) / 2, (z0 + z1) / 2, xb - xa, z1 - z0, y, y + 0.95); // whole row solid: seats are reached from the aisles (no wedging between rows)
+        for (let q = 0; q < n; q++) R.seat(xa + ((xb - xa) * (q + 0.5)) / n, y + 0.47, sz + 0.24, "tier", -1);
       }
     }
     // rail at the cross-aisle edge, except the aisles

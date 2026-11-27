@@ -302,7 +302,11 @@ export function johnsonGalleries(c: Ctx): InteriorHandle {
   Object.assign(t, { floor: { mat: "flags", color: "#9c968c" }, roomFloor: { mat: "planks", color: "#a07a52" } });
   const L = pl.cell({ x0: -9, z0: -11, x1: 9, z1: 0 }, "lobby", "lobby", 8.5, { name: "Lobby", ext: "swe", ceilFeature: "waffle" });
   const G = pl.cell({ x0: -13, z0: -28, x1: 13, z1: -11.3 }, "room", "gallery", 5.0, { name: "Gallery", ext: "wen", wall: { mat: "boardform", color: "#dcd8d0" }, ceilFeature: "plain", dado: null });
-  pl.entry(L, 0, 2.4, 2.8); pl.link(L, G, 0, 4.2, 3.6, "open"); pl.closed(L, "e", -4, "Elevator"); pl.render();
+  pl.entry(L, 0, 2.4, 2.8); pl.link(L, G, 0, 4.2, 3.6, "open"); pl.closed(L, "e", -4, "Elevator");
+  // board-formed concrete stair up the west side of the lobby to a landing (Pei's concrete stairs)
+  const run = stairUp(pl, L, -8.2, -2.2, 1.6, 3.4);
+  pl.render();
+  pl.gallery({ x0: -9, z0: -11, x1: -6.4, z1: -2.2 - run }, 3.4, [[-6.4, -2.2 - run, -6.4, -11], [-7.4, -2.2 - run, -6.4, -2.2 - run]], [[-6.6, -10.6]]);
   R.exit([7.9, 0, -4], "Elevator to the fifth-floor gallery", "view", 1.4);
   put(R, L, "e", -4, () => elevator(R, 0, "#8f8b83"));
   signage(pl, L, { nameSide: "n", dirSide: "w" }); furnish(R, P, L, "lobby"); pl.lights(L, "disc", 2.4, 5);

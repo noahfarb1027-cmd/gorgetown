@@ -9,7 +9,7 @@ const CR = ["CENTRAL CAMPUS", "MCGRAW TOWER"];
 const STEPS = 161, RISE = 0.19, RUN = 0.25, PER = 12, FH = PER * RISE, TOPY = STEPS * RISE;
 
 export function towerStair(c: Ctx): InteriorHandle {
-  const R = new Room({ id: "2010T:stair", title: "The 161 Steps", crumbs: CR, quality: c.quality, bg: "#0a0908", fog: ["#0a0908", 9, 44], ambDay: [0.3, 0.3, 0.3], ambNight: [0.06, 0.06, 0.08], tess: 0.7, aoDist: 1.4 });
+  const R = new Room({ people: false, id: "2010T:stair", title: "The 161 Steps", crumbs: CR, quality: c.quality, bg: "#0a0908", fog: ["#0a0908", 9, 44], ambDay: [0.3, 0.3, 0.3], ambNight: [0.06, 0.06, 0.08], tess: 0.7, aoDist: 1.4 });
   const b = R.b, HW = 2.6, C = 2.05, H = TOPY + 3.3, stone: Surf = { mat: "llenroc", color: "#c9c5ba" }, tread = R.mat("limestone");
   const S = { x0: -HW, z0: -HW, x1: HW, z1: HW };
   const nFl = Math.ceil(STEPS / PER), ops: Record<string, Opening[]> = { e: [], n: [], w: [], s: [{ u: 0, w: 1.3, y1: 2.3 }] };
@@ -63,7 +63,7 @@ export function towerStair(c: Ctx): InteriorHandle {
 }
 
 export function playingCabin(c: Ctx): InteriorHandle {
-  const R = new Room({ id: "2010T:playing", title: "Chimes Playing Cabin", crumbs: CR, quality: c.quality, bg: "#0d0b09", ambDay: [0.34, 0.33, 0.31], ambNight: [0.05, 0.05, 0.06], tess: 0.5, aoDist: 1.2 });
+  const R = new Room({ people: false, id: "2010T:playing", title: "Chimes Playing Cabin", crumbs: CR, quality: c.quality, bg: "#0d0b09", ambDay: [0.34, 0.33, 0.31], ambNight: [0.05, 0.05, 0.06], tess: 0.5, aoDist: 1.2 });
   const b = R.b, f = R.flat, S = { x0: -2.7, z0: -2.7, x1: 2.7, z1: 2.7 }, H = 3.5, wood: Surf = { mat: "grain", color: "#9a7650" };
   rect(R, { ...S, h: H, wall: wood, dado: { h: 1.0, mat: "grain", color: "#6e4b2e" }, floor: { mat: "planks", color: "#8a643e" }, ceil: { mat: "grain", color: "#7a5a3c" }, e: [{ u: 0, w: 1.1, y0: 1.2, y1: 2.6 }], w: [{ u: 0.2, w: 1.1, y0: 1.2, y1: 2.6 }], reveal: 0.25 });
   put(R, S, "e", 0, () => win(R, 1.1, 1.4, 1.2, { depth: 0.25, frame: "#4a3626" })); put(R, S, "w", 0.2, () => win(R, 1.1, 1.4, 1.2, { depth: 0.25, frame: "#4a3626" }));
@@ -107,7 +107,7 @@ export function playingCabin(c: Ctx): InteriorHandle {
 }
 
 export function belfry(c: Ctx): InteriorHandle {
-  const R = new Room({ id: "2010T:belfry", title: "The Belfry", crumbs: CR, quality: c.quality, bg: "#a9c7e6", ambDay: [0.5, 0.52, 0.56], ambNight: [0.05, 0.06, 0.09], tess: 0.5, aoDist: 1.6 });
+  const R = new Room({ people: false, id: "2010T:belfry", title: "The Belfry", crumbs: CR, quality: c.quality, bg: "#a9c7e6", ambDay: [0.5, 0.52, 0.56], ambNight: [0.05, 0.06, 0.09], tess: 0.5, aoDist: 1.6 });
   const b = R.b, f = R.flat, HW = 2.9, H = 6.4, S = { x0: -HW, z0: -HW, x1: HW, z1: HW }, stone: Surf = { mat: "sandstone", color: "#d9cfb8" };
   const AW = 1.7, AY0 = 1.05, AYS = 4.2, ARISE = AW / 2, ops: Opening[] = [-1.3, 1.3].map((u) => ({ u, w: AW, y0: AY0, y1: AYS + ARISE }));
   rect(R, { ...S, h: H, wall: stone, floor: { mat: "planks", color: "#7d6248" }, ceil: null, n: ops, s: ops, w: ops, e: ops, reveal: 0.6 });

@@ -154,7 +154,7 @@ export function morrisonDining(c: Ctx): InteriorHandle {
   const st: [string, string, number][] = [["WOK", "Stir-fry to order", -27], ["GRILL", "Burgers · chicken · veggie", -20.5], ["HEARTH", "Pizza · flatbreads", -14], ["GREENS", "Salad bar · soups", -7.5]];
   for (const [name, sub, z] of st) b.at(11.2, 0, z, -Math.PI / 2, () => {
     counter(R, 5, 1.0, 0.95, name === "WOK" ? "#b5332e" : "#e6e3da", "#3a3d40");
-    b.color("#9a9da0"); b.box(f, -2.5, 0.84, 0.53, 2.5, 0.87, 0.85, "yYZ"); b.occ = false; b.color("#cfe3ea"); b.quad(R.mat("glass"), [-2.4, 0.95, 0.45], [2.4, 0.95, 0.45], [2.4, 1.5, 0.3], [-2.4, 1.5, 0.3], undefined, 99); b.occ = true;
+    b.color("#9a9da0"); b.box(f, -2.5, 0.84, 0.53, 2.5, 0.87, 0.85, "yYZ"); boxL(R, 0, 0.69, 5, 0.34, 0, 0.9); b.occ = false; b.color("#cfe3ea"); b.quad(R.mat("glass"), [-2.4, 0.95, 0.45], [2.4, 0.95, 0.45], [2.4, 1.5, 0.3], [-2.4, 1.5, 0.3], undefined, 99); b.occ = true;
     b.color(dark); b.box(f, -2.6, 2.7, -3.2, 2.6, 3.3, 0.2, "xXyZ"); b.at(0, 0, 0.2, 0, () => plaque(R, [[name, 1.4], [sub, 0.6]], 0, 3.0, 0.5, { font: "sans", bold: true, px: 48, ink: "#ffffff", bg: "#2f3336" }, null));
     b.color("#d9dcdc"); b.box(f, -2.5, 0, -3.3, 2.5, 0.9, -2.5, "xXYZ"); b.color("#b9bcc0"); b.box(f, -2.5, 0.9, -3.3, 2.5, 2.7, -3.25, "Z"); boxL(R, 0, -2.9, 5, 0.8, 0, 2);
     if (name === "WOK") for (const x of [-1.5, -0.5, 0.5, 1.5]) { b.color("#1c1f22"); b.at(x, 0.9, -2.9, 0, () => b.lathe(f, [[0.02, 0.02], [0.2, 0.06], [0.3, 0.16]], 12, true)); b.glow([2.2, 0.9, 0.2], [2.6, 1.0, 0.25]); b.cbox(f, x, 0.91, -2.9, 0.22, 0.02, 0.22, "Y"); b.glow(null); }

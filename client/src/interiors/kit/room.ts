@@ -3,8 +3,9 @@ import * as THREE from "three";
 import type { WorldLook } from "../../world/types";
 import { Builder, type MatDef, type RGB, type V3, hex, mul, rng } from "./builder";
 import { RoomSpace } from "./space";
-import { makeTexture } from "./tex";
+import { makeTexture, photoTile } from "./tex";
 import type { Exit, Hotspot, InteriorHandle } from "../index";
+import { addClutter, addPeople, type Seat, type Surface } from "./life";
 
 interface MatSpec { tex?: string; uv?: number; occ?: boolean; sheen?: number; p?: THREE.MeshBasicMaterialParameters }
 const DS = THREE.DoubleSide;
@@ -41,21 +42,53 @@ const MATS: Record<string, MatSpec> = {
   glazed: { tex: "glazed", uv: 1.6, sheen: 0.12 },
   flags: { tex: "flags", uv: 2.4, sheen: 0.04 },
   checker: { tex: "checker", uv: 1.2, sheen: 0.12 },
+  encaustic: { tex: "encaustic", uv: 0.8, sheen: 0.06 },
+  glassblock: { tex: "glassblock", uv: 1.6, occ: false },
 };
 
-function patch(m: THREE.MeshBasicMaterial, uNight: { value: number }, sheen: number) {
+/** Per-room volume-AO uniforms (see Builder.aoVolume): occupancy 3D texture + its world box. */
+export interface AOU { uOcc: { value: THREE.Data3DTexture | null }; uOccMin: { value: THREE.Vector3 }; uOccInv: { value: THREE.Vector3 }; uOccCell: { value: number }; uAOk: { value: number } }
+
+function patch(m: THREE.MeshBasicMaterial, uNight: { value: number }, sheen: number, ao: AOU | null) {
   if (sheen) m.defines = { ...(m.defines ?? {}), GT_SHEEN: "" };
+  if (ao) m.defines = { ...(m.defines ?? {}), GT_VAO: "" };
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uNight = uNight; sh.uniforms.uSheen = { value: sheen };
+    if (ao) Object.assign(sh.uniforms, ao);
     sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", "#include <common>\nattribute vec3 colorN;\nuniform float uNight;\n#ifdef GT_SHEEN\nvarying vec3 vGtN; varying vec3 vGtP;\n#endif")
+      .replace("#include <common>", "#include <common>\nattribute vec3 colorN;\nattribute float aoMask;\nuniform float uNight;\nvarying vec3 vGtN; varying vec3 vGtP; varying float vGtM;")
       .replace("#include <color_vertex>", "#include <color_vertex>\nvColor.rgb = mix(color.rgb, colorN, uNight);")
-      .replace("#include <project_vertex>", "#include <project_vertex>\n#ifdef GT_SHEEN\nvGtP = (modelMatrix * vec4(transformed, 1.0)).xyz; vGtN = normalize(mat3(modelMatrix) * normal);\n#endif");
+      .replace("#include <project_vertex>", "#include <project_vertex>\nvGtP = (modelMatrix * vec4(transformed, 1.0)).xyz; vGtN = normalize(mat3(modelMatrix) * normal); vGtM = aoMask;");
+    // Volume AO: multi-scale occupancy taps along the normal (mip levels of the bake's voxel grid) — crisp contact
+    // and corner darkening per pixel, independent of the vertex-lighting tessellation.
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\n#ifdef GT_SHEEN\nuniform float uSheen; varying vec3 vGtN; varying vec3 vGtP;\n#endif")
-      .replace("#include <opaque_fragment>", "#ifdef GT_SHEEN\n{ float fr = pow(1.0 - abs(dot(normalize(vGtN), normalize(cameraPosition - vGtP))), 3.0); outgoingLight += uSheen * fr * (vColor.rgb * 0.9 + 0.04); }\n#endif\n#include <opaque_fragment>");
+      .replace("#include <common>", `#include <common>
+varying vec3 vGtN; varying vec3 vGtP; varying float vGtM;
+#ifdef GT_SHEEN
+uniform float uSheen;
+#endif
+#ifdef GT_VAO
+precision highp sampler3D;
+uniform sampler3D uOcc; uniform vec3 uOccMin; uniform vec3 uOccInv; uniform float uOccCell; uniform float uAOk;
+float gtOcc(vec3 p, float l) { return textureLod(uOcc, (p - uOccMin) * uOccInv, l).r; }
+#endif`)
+      .replace("#include <opaque_fragment>", `#ifdef GT_SHEEN
+{ float fr = pow(1.0 - abs(dot(normalize(vGtN), normalize(cameraPosition - vGtP))), 3.0); outgoingLight += uSheen * fr * (vColor.rgb * 0.9 + 0.04); }
+#endif
+#ifdef GT_VAO
+if (vGtM > 0.5) {
+  vec3 n = normalize(vGtN); if (!gl_FrontFacing) n = -n;
+  float c = uOccCell, o = 0.0;
+  o += max(0.0, gtOcc(vGtP + n * (1.45 * c), 0.0) - 0.03) * 0.9;
+  o += max(0.0, gtOcc(vGtP + n * (2.9 * c), 1.0) - 0.03) * 0.75;
+  o += max(0.0, gtOcc(vGtP + n * (5.8 * c), 2.0) - 0.03) * 0.6;
+  o += max(0.0, gtOcc(vGtP + n * (11.6 * c), 3.0) - 0.03) * 0.45;
+  outgoingLight *= clamp(1.0 - o * uAOk, 0.3, 1.0);
+}
+#endif
+#include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => "gt-interior";
+  m.customProgramCacheKey = () => "gt-interior2";
 }
 
 export interface Label { u0: number; v0: number; u1: number; v1: number; aspect: number }
@@ -68,6 +101,10 @@ export interface RoomOpts {
   fog?: [number | string, number, number];
   ambDay?: RGB; ambNight?: RGB;
   aoDist?: number; ao?: number; bounce?: number; tess?: number; cell?: number;
+  /** Generic students in the room's seats / open floor (default true; personal rooms turn it off). */
+  people?: boolean;
+  /** Strength of the per-pixel volume AO (0 = off). */
+  vao?: number;
   /** Recommended renderer.toneMappingExposure (ACES). */
   exposure?: number;
   floorY?: number;
@@ -94,6 +131,12 @@ export class Room {
   private ax = 4; private ay = 4; private arow = 0;
   private suns: SunWin[] = [];
   private night = -1;
+  /** Seats and table tops registered by the furniture kit (for people and clutter), lamp halos. */
+  seats: Seat[] = [];
+  surfaces: Surface[] = [];
+  halos: { p: V3; c: RGB; s: number }[] = [];
+  /** Volume-AO uniforms shared by every material of this room (texture set by finish()). */
+  aoU: AOU = { uOcc: { value: null }, uOccMin: { value: new THREE.Vector3() }, uOccInv: { value: new THREE.Vector3() }, uOccCell: { value: 0.25 }, uAOk: { value: 1.5 } };
 
   constructor(public o: RoomOpts) {
     if (o.quality === "low") this.b.tess = (o.tess ?? 0.6) * 1.6; else this.b.tess = o.tess ?? 0.6;
@@ -111,12 +154,12 @@ export class Room {
     if (d) return d;
     const s = MATS[name]; if (!s) throw new Error("unknown interior material " + name);
     d = {
-      key: name, uv: s.tex || name === "text" ? s.uv ?? 1 : 0, occlude: s.occ ?? true,
+      key: name, uv: s.tex || name === "text" ? (s.tex ? photoTile(s.tex) : undefined) ?? s.uv ?? 1 : 0, occlude: s.occ ?? true,
       make: (uNight) => {
         const m = new THREE.MeshBasicMaterial({ vertexColors: true, ...(s.p ?? {}) });
         if (s.tex) m.map = this.texture(s.tex);
         if (name === "text") { const t = new THREE.CanvasTexture(this.atlas!); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; this.tex.set("__atlas", t); m.map = t; }
-        patch(m, uNight, s.sheen ?? 0);
+        patch(m, uNight, s.sheen ?? 0, this.aoU.uOcc.value && (s.occ ?? true) && !m.transparent ? this.aoU : null);
         return m;
       },
     };
@@ -229,6 +272,19 @@ export class Room {
     if (sun && Math.abs(wn[1]) < 0.9) this.suns.push({ c: wc, n: wn, w, h, ax });
   }
 
+  /** Register a seat at local (x, y = seat top, z) of the current builder frame; the sitter faces local +z (dir 1) or −z (−1). */
+  seat(x: number, y: number, z: number, kind: Seat["kind"], dir = 1) {
+    const b = this.b, p = b.world(x, y, z), f = b.world(x, y, z + dir), ry = Math.atan2(f[0] - p[0], f[2] - p[2]);
+    this.seats.push({ x: p[0], y: p[1], z: p[2], ry, kind });
+  }
+  /** Register a table top (local rectangle at height y) for clutter. */
+  surface(x0: number, z0: number, x1: number, z1: number, y: number) {
+    const b = this.b, a = b.world(x0, y, z0), c = b.world(x1, y, z1), o = b.world(0, 0, 0), u = b.world(1, 0, 0), ry = Math.atan2(-(u[2] - o[2]), u[0] - o[0]);
+    this.surfaces.push({ x0: Math.min(a[0], c[0]), z0: Math.min(a[2], c[2]), x1: Math.max(a[0], c[0]), z1: Math.max(a[2], c[2]), y: a[1], ry });
+  }
+  /** Soft glow sprite around a light fixture (world-space size `s` m). */
+  halo(x: number, y: number, z: number, color: RGB = [1, 0.78, 0.5], s = 0.9) { this.halos.push({ p: this.b.world(x, y, z), c: color, s }); }
+
   exit(pos: V3, label: string, to: "outside" | string = "outside", radius = 1.3) { this.exits.push({ pos: new THREE.Vector3(...pos), radius, label, to }); }
   hotspot(id: string, pos: V3, label: string, radius = 1.6) { this.hotspots.push({ id, pos: new THREE.Vector3(...pos), radius, label }); }
   fact(heading: string, body: string) { this.facts.push({ heading, body }); }
@@ -236,11 +292,39 @@ export class Room {
   finish(spawn: { pos: V3; ry: number }): InteriorHandle {
     const o = this.o, b = this.b, scene = this.scene;
     const ambDay = o.ambDay ?? [0.34, 0.33, 0.32], ambNight = o.ambNight ?? [0.035, 0.04, 0.06];
+    // lived-in clutter on the room's tables, baked with everything else (keeps the room ≤ 40k triangles)
+    const seed = Math.abs([...o.id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 7));
+    addClutter(this, Math.min(3000, 38500 - b.tris), seed);
     const t0 = performance.now();
-    b.bake({ ambDay, ambNight, aoDist: o.aoDist ?? 1.8, ao: o.ao ?? 0.75, bounce: o.bounce ?? 0.35, cell: o.cell, quality: o.quality });
+    b.bake({ ambDay, ambNight, aoDist: o.aoDist ?? 1.8, ao: o.ao ?? 0.55, bounce: o.bounce ?? 0.35, cell: o.cell, quality: o.quality });
     const bakeMs = performance.now() - t0, tris = b.tris;
+    if (b.vol && !new URLSearchParams(location.search).has("novao")) {
+      const v = b.vol, t = new THREE.Data3DTexture(v.data, v.nx, v.ny, v.nz);
+      t.format = THREE.RedFormat; t.type = THREE.UnsignedByteType; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+      t.wrapS = t.wrapT = t.wrapR = THREE.ClampToEdgeWrapping; t.generateMipmaps = true; t.unpackAlignment = 1; t.needsUpdate = true;
+      this.aoU.uOcc.value = t; this.aoU.uOccMin.value.set(v.x0, v.y0, v.z0); this.aoU.uOccInv.value.set(1 / (v.nx * v.cell), 1 / (v.ny * v.cell), 1 / (v.nz * v.cell));
+      this.aoU.uOccCell.value = v.cell; this.aoU.uAOk.value = o.vao ?? 1.5; this.trash.push(t); b.vol = null;
+    }
     const meshes = b.meshes(this.uNight);
     for (const m of meshes) scene.add(m);
+    // generic students (instanced; colliders added to the room space)
+    const life = addPeople(this, spawn, seed, Math.max(0, 39500 - tris));
+    for (const m of life.meshes) { scene.add(m); this.trash.push(m.geometry); }
+    if (life.mat) this.trash.push(life.mat);
+    // halos: soft additive glow around light fixtures, strongest at night (one draw call)
+    let haloMat: THREE.ShaderMaterial | null = null;
+    if (this.halos.length) {
+      // camera-facing quads (one draw call), analytic radial falloff, additive
+      const n = this.halos.length, pos = new Float32Array(n * 12), col = new Float32Array(n * 12), cor = new Float32Array(n * 8), idx: number[] = [];
+      this.halos.forEach((h, i) => { for (let k = 0; k < 4; k++) { pos.set(h.p, i * 12 + k * 3); col.set(h.c, i * 12 + k * 3); cor.set([(k === 1 || k === 2 ? 1 : -1) * h.s, (k >= 2 ? 1 : -1) * h.s], i * 8 + k * 2); } idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); });
+      const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.BufferAttribute(col, 3)); g.setAttribute("corner", new THREE.BufferAttribute(cor, 2)); g.setIndex(idx);
+      haloMat = new THREE.ShaderMaterial({
+        uniforms: { uK: { value: 0.3 } }, transparent: false, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true, // not "transparent": N8AO (post.ts) would cut its AO out around each quad
+        vertexShader: "attribute vec2 corner; varying vec2 vC; varying vec3 vCol; void main() { vC = corner / max(abs(corner.x), 1e-4); vCol = color; vec4 mv = modelViewMatrix * vec4(position, 1.0); mv.xy += corner * 0.5; mv.z += 0.2; gl_Position = projectionMatrix * mv; }",
+        fragmentShader: "uniform float uK; varying vec2 vC; varying vec3 vCol; void main() { float d = dot(vC, vC); float a = (exp(-d * 7.0) * 0.7 + exp(-d * 2.5) * 0.12) * (1.0 - smoothstep(0.6, 1.0, d)); gl_FragColor = vec4(vCol * a * uK, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}",
+      });
+      const hm = new THREE.Mesh(g, haloMat); hm.name = "decal:halos"; hm.frustumCulled = false; hm.renderOrder = 3; scene.add(hm); this.trash.push(g, haloMat);
+    }
     scene.background = new THREE.Color(o.bg ?? "#17140f");
     if (o.fog) scene.fog = new THREE.Fog(o.fog[0], o.fog[1], o.fog[2]);
     // lights for dynamic lit objects (the avatar); the room itself is unlit + baked
@@ -255,7 +339,7 @@ export class Room {
       const uv = new Float32Array(n * 8), idx: number[] = [];
       for (let i = 0; i < n; i++) { uv.set([0, 0, 1, 0, 1, 1, 0, 1], i * 8); idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); }
       g.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); g.setIndex(idx);
-      const m = new THREE.MeshBasicMaterial({ map: this.texture("soft"), color: "#ffe2b0", transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, side: DS, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6, toneMapped: true });
+      const m = new THREE.MeshBasicMaterial({ map: this.texture("soft"), color: "#ffd8a0", transparent: false, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, side: DS, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6, toneMapped: true });
       sunMesh = new THREE.Mesh(g, m); sunMesh.frustumCulled = false; sunMesh.renderOrder = 1; scene.add(sunMesh);
       this.trash.push(g, m);
     }
@@ -266,7 +350,7 @@ export class Room {
       let any = 0;
       for (let i = 0; i < suns.length; i++) {
         const w = suns[i], into = -(s.x * w.n[0] + s.y * w.n[1] + s.z * w.n[2]);
-        const ok = s.y > 0.08 && into > 0.12;
+        const ok = s.y > 0.08 && into > 0.12 && w.c[1] - floorY < 4.5; // upper-storey windows light upper floors, not this one
         for (let k = 0; k < 4; k++) {
           const su = (k === 0 || k === 3 ? -0.5 : 0.5) * w.w, sv = (k < 2 ? -0.5 : 0.5) * w.h;
           let x = w.c[0] + w.ax[0] * su, y = w.c[1] + sv, z = w.c[2] + w.ax[2] * su;
@@ -276,14 +360,14 @@ export class Room {
         if (ok) any++;
       }
       P.needsUpdate = true;
-      (sunMesh.material as THREE.MeshBasicMaterial).opacity = 0.55 * (1 - night) * Math.min(1, s.y * 4);
+      (sunMesh.material as THREE.MeshBasicMaterial).opacity = 0.7 * (1 - night) * Math.min(1, s.y * 4);
       sunMesh.visible = any > 0 && night < 0.95;
     };
     const mean = (a: RGB) => (a[0] + a[1] + a[2]) / 3;
     const eDay = mean(ambDay) * 2.2 + 0.25, eNight = mean(ambNight) * 2 + 0.3;
     const self = this;
     scene.userData.exposure = o.exposure ?? 1;
-    scene.userData.stats = { tris, bakeMs: Math.round(bakeMs), meshes: meshes.length };
+    scene.userData.stats = { tris: tris + life.tris, bakeMs: Math.round(bakeMs), meshes: meshes.length + life.meshes.length + (haloMat ? 1 : 0) + (sunMesh ? 1 : 0), people: life.meshes.reduce((a, m) => a + m.count, 0) };
     const handle: InteriorHandle = {
       id: o.id, title: o.title, crumbs: o.crumbs, scene, space: this.space,
       spawn: { pos: new THREE.Vector3(...spawn.pos), ry: spawn.ry },
@@ -295,6 +379,8 @@ export class Room {
         const e = eDay + (eNight - eDay) * n;
         hemi.intensity = Math.PI * e * 0.75; key.intensity = Math.PI * e * 0.55;
         hemi.color.set(n > 0.5 ? "#ffe6c4" : "#fff4e6");
+        if (life.mat) { const u = life.mat.uniforms; (u.uAmb.value as THREE.Color).setRGB(0.5 - 0.3 * n, 0.49 - 0.3 * n, 0.48 - 0.27 * n); (u.uLight.value as THREE.Color).setRGB(1.0 - 0.55 * n, 0.95 - 0.58 * n, 0.88 - 0.6 * n); }
+        if (haloMat) haloMat.uniforms.uK.value = 0.1 + 0.32 * n;
         setSun(look, n);
         for (const f of self.tick) f(dt, look, n);
       },

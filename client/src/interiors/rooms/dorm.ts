@@ -109,7 +109,7 @@ export function buildDorm(c: Ctx, room: string, back: string): InteriorHandle {
   // shell
   const P = makeProfile(c, "residence"); P.era = ERA[t]; P.theme = themeOf(c, ERA[t], P.r);
   P.storeyH = T.h + 0.35; P.theme.storeyH = P.storeyH; P.win = { ...S.win, spacing: 20 };
-  const R = new Room({ id: `${fac || "dev"}:dorm:${t}`, title: owner ? `${owner}'s room` : mode === "dev" ? T.name : "Your room", crumbs: [`${campus.toUpperCase()} CAMPUS`, hallName.toUpperCase()], quality: c.quality, bg: "#14110d", ambDay: [0.4, 0.39, 0.37], ambNight: [0.07, 0.065, 0.075], tess: 0.6, aoDist: 1.2 });
+  const R = new Room({ people: false, id: `${fac || "dev"}:dorm:${t}`, title: owner ? `${owner}'s room` : mode === "dev" ? T.name : "Your room", crumbs: [`${campus.toUpperCase()} CAMPUS`, hallName.toUpperCase()], quality: c.quality, bg: "#14110d", ambDay: [0.4, 0.39, 0.37], ambNight: [0.07, 0.065, 0.075], tess: 0.6, aoDist: 1.2 });
   const pl = new Plan(R, P), W2 = T.w / 2;
   const D = pl.cell({ x0: -W2, z0: -T.d, x1: W2, z1: 0 }, "room", "dorm", T.h, { name: "Student Room", ext: S.ext, floor: S.floor, wall: S.wall, ceil: S.ceil, ceilFeature: "plain", dado: null });
   pl.closed(D, "s", T.door, num);

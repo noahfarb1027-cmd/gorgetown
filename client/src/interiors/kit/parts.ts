@@ -142,16 +142,16 @@ export function door(R: Room, w: number, h: number, o: { color?: Col; frame?: Co
   }
 }
 
-export interface WinOpts { arch?: number; leaded?: boolean; nx?: number; ny?: number; frame?: Col; k?: number; depth?: number; sun?: boolean; wall?: Surf; tint?: RGB; transom?: number }
+export interface WinOpts { block?: boolean; arch?: number; leaded?: boolean; nx?: number; ny?: number; frame?: Col; k?: number; depth?: number; sun?: boolean; wall?: Surf; tint?: RGB; transom?: number }
 /**
  * Window in an opening (local frame as `door`): glowing pane, frame and bars, daylight for the bake.
  * `arch` = rise of an arched head; the wall opening must be rectangular up to sill + h and `wall` given so the spandrels are filled.
  */
 export function win(R: Room, w: number, h: number, sill: number, o: WinOpts = {}) {
   const b = R.b, f = R.flat, z = -(o.depth ?? 0.3) + 0.05, top = sill + h, fr = o.frame ?? "#e9e4d8";
-  const pm = o.leaded ? R.mat("leaded") : f, t = o.tint ?? [1, 1, 1];
+  const pm = o.block ? R.mat("glassblock") : o.leaded ? R.mat("leaded") : f, t = o.tint ?? (o.block ? [0.8, 0.82, 0.8] as RGB : [1, 1, 1]);
   const day: RGB = [SKY_DAY[0] * t[0], SKY_DAY[1] * t[1], SKY_DAY[2] * t[2]], night: RGB = [SKY_NIGHT[0] * t[0], SKY_NIGHT[1] * t[1], SKY_NIGHT[2] * t[2]];
-  const nx = o.nx ?? Math.max(1, Math.round(w / 0.9)), bar = o.leaded ? 0.07 : 0.045;
+  const nx = o.block ? 1 : o.nx ?? Math.max(1, Math.round(w / 0.9)), bar = o.leaded ? 0.07 : 0.045;
   if (o.arch) {
     const ys = top - o.arch, ap = archPts(w, o.arch).map((p) => [p[0], p[1] + ys] as [number, number]);
     b.glow(day, night); poly(R, pm, [[-w / 2, sill], [w / 2, sill], ...ap], z); b.glow(null);
@@ -170,7 +170,7 @@ export function win(R: Room, w: number, h: number, sill: number, o: WinOpts = {}
     b.color(fr);
     for (let i = 1; i < nx; i++) { const x = -w / 2 + (i * w) / nx; b.box(f, x - bar / 2, sill, z, x + bar / 2, top, z + 0.05, "xXZ"); }
   }
-  const ny = o.ny ?? Math.max(1, Math.round((h - (o.arch ?? 0)) / 1.1));
+  const ny = o.block ? 1 : o.ny ?? Math.max(1, Math.round((h - (o.arch ?? 0)) / 1.1));
   for (let j = 1; j < ny; j++) { const y = sill + ((h - (o.arch ?? 0)) * j) / ny; b.box(f, -w / 2, y - bar / 2, z, w / 2, y + bar / 2, z + 0.05, "yYZ"); }
   b.color(fr); b.box(f, -w / 2 - 0.04, sill - 0.05, z, w / 2 + 0.04, sill, 0.06, "xXYZy");
   R.daylight([0, sill + h / 2, z + 0.05], [0, 0, 1], w, h, o.k ?? 1, o.sun ?? true);
@@ -188,14 +188,18 @@ export function table(R: Room, w: number, d: number, h = 0.75, color: Col = "#7a
   if (o.solid) b.box(f, -w / 2 + 0.05, 0, -d / 2 + 0.05, w / 2 - 0.05, h - 0.06, d / 2 - 0.05, "xXzZ");
   else for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.cbox(f, sx * (w / 2 - 0.08), (h - 0.06) / 2, sz * (d / 2 - 0.08), 0.07, h - 0.06, 0.07, "xXzZ");
   boxL(R, 0, 0, w, d, 0, h);
+  if (!o.solid && h > 0.6 && h < 0.95) R.surface(-w / 2, -d / 2, w / 2, d / 2, h);
 }
 /** Chair facing +z (sitter looks toward +z). */
 export function chair(R: Room, color: Col = "#6a4a30", seat?: Col) {
   const b = R.b, f = R.flat;
-  b.color(seat ?? color); b.box(f, -0.22, 0.42, -0.22, 0.22, 0.47, 0.22);
-  b.color(color); b.box(f, -0.22, 0.47, -0.22, 0.22, 0.92, -0.18, "xXYzZ");
-  b.color(color, 0.8); for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.cbox(f, sx * 0.19, 0.21, sz * 0.19, 0.04, 0.42, 0.04, "xXzZ");
+  // slender frame: thin seat with an upholstered pad, two back posts and a slightly reclined back rail
+  b.color(color); b.box(f, -0.21, 0.42, -0.2, 0.21, 0.445, 0.21, "xXyzZ");
+  b.color(seat ?? color); b.box(f, -0.2, 0.445, -0.19, 0.2, 0.47, 0.2, "xXYzZ");
+  b.color(color, 0.85); for (const sx of [-1, 1]) { b.cbox(f, sx * 0.185, 0.21, 0.175, 0.032, 0.42, 0.032, "xXzZ"); b.beam(f, [sx * 0.185, 0, -0.185], [sx * 0.185, 0.9, -0.235], 0.032, 0.032, [0, 0, 1], "xXyY"); }
+  b.color(color); b.beam(f, [0, 0.6, -0.208], [0, 0.88, -0.233], 0.4, 0.024, [0, 0, 1], "xXyY");
   boxL(R, 0, 0, 0.46, 0.46, 0, 0.92);
+  R.seat(0, 0.47, 0, "chair");
 }
 export function bench(R: Room, w: number, color: Col = "#6a4a30", back = true) {
   const b = R.b, f = R.flat;
@@ -203,6 +207,7 @@ export function bench(R: Room, w: number, color: Col = "#6a4a30", back = true) {
   if (back) b.box(f, -w / 2, 0.46, -0.22, w / 2, 0.95, -0.16, "xXYzZ");
   b.color(color, 0.75); for (const sx of [-1, 1]) b.box(f, sx * (w / 2 - 0.1) - 0.04, 0, -0.2, sx * (w / 2 - 0.1) + 0.04, 0.4, 0.2, "xXzZ");
   boxL(R, 0, 0, w, 0.44, 0, 0.9);
+  if (back) for (let i = 0, n = Math.max(1, Math.floor(w / 0.6)); i < n; i++) R.seat(-w / 2 + ((i + 0.5) * w) / n, 0.46, 0, "bench");
 }
 /** Sofa / armchair facing +z. */
 export function sofa(R: Room, w: number, color: Col = "#7d3b32") {
@@ -210,6 +215,7 @@ export function sofa(R: Room, w: number, color: Col = "#7d3b32") {
   b.color(color); b.box(f, -w / 2, 0.1, -0.4, w / 2, 0.45, 0.4, "xXYzZ"); b.box(f, -w / 2, 0.45, -0.4, w / 2, 0.9, -0.2, "xXYzZ");
   b.color(color, 0.9); b.box(f, -w / 2, 0.45, -0.2, -w / 2 + 0.18, 0.66, 0.4, "xXYZ"); b.box(f, w / 2 - 0.18, 0.45, -0.2, w / 2, 0.66, 0.4, "xXYZ");
   boxL(R, 0, 0, w, 0.8, 0, 0.9);
+  for (let i = 0, n = Math.max(1, Math.floor((w - 0.3) / 0.65)); i < n; i++) R.seat(-w / 2 + 0.15 + ((i + 0.5) * (w - 0.3)) / n, 0.45, 0.02, "sofa");
 }
 /** Bookcase with its back on z = 0, facing +z, centred on x = 0. */
 export function bookcase(R: Room, w: number, h: number, d = 0.32, color: Col = "#5d3f28", o: { collide?: boolean; y?: number } = {}) {
@@ -229,14 +235,14 @@ export function pendant(R: Room, x: number, y: number, z: number, drop: number, 
   const b = R.b, f = R.flat, yb = y - drop, day: RGB = [WARM[0] * 0.8, WARM[1] * 0.8, WARM[2] * 0.8];
   b.occ = false; b.color(metal);
   if (kind !== "disc" && kind !== "bar") b.box(f, x - 0.015, yb, z - 0.015, x + 0.015, y, z + 0.015, "xXzZ");
-  if (kind === "globe") { b.glow(day, WARM); b.at(x, yb - 0.17, z, 0, () => b.lathe(f, [[0.02, -0.17], [0.13, -0.11], [0.18, 0], [0.13, 0.11], [0.04, 0.17]], 10)); b.glow(null); }
+  if (kind === "globe") { b.glow(day, WARM); b.at(x, yb - 0.17, z, 0, () => b.lathe(f, [[0.02, -0.17], [0.13, -0.11], [0.18, 0], [0.13, 0.11], [0.04, 0.17]], 10)); b.glow(null); R.halo(x, yb - 0.17, z, [1, 0.8, 0.55], 1.3); }
   else if (kind === "lantern") {
     b.box(f, x - 0.17, yb - 0.02, z - 0.17, x + 0.17, yb + 0.03, z + 0.17); b.box(f, x - 0.15, yb - 0.5, z - 0.15, x + 0.15, yb - 0.46, z + 0.15);
-    b.glow(day, WARM); b.box(f, x - 0.13, yb - 0.46, z - 0.13, x + 0.13, yb - 0.02, z + 0.13, "xXzZ"); b.glow(null);
+    b.glow(day, WARM); b.box(f, x - 0.13, yb - 0.46, z - 0.13, x + 0.13, yb - 0.02, z + 0.13, "xXzZ"); b.glow(null); R.halo(x, yb - 0.24, z, [1, 0.78, 0.5], 1.4);
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.cbox(f, x + sx * 0.14, yb - 0.24, z + sz * 0.14, 0.025, 0.46, 0.025, "xXzZ");
   } else if (kind === "shade") {
     b.color(metal); b.at(x, yb - 0.22, z, 0, () => b.lathe(f, [[0.3, 0], [0.12, 0.16], [0.03, 0.22]], 12));
-    b.glow(day, WARM); b.at(x, yb - 0.22, z, 0, () => b.cyl(f, 0, 0, 0, 0.29, 0.005, 12, { top: false, bot: true })); b.glow(null);
+    b.glow(day, WARM); b.at(x, yb - 0.22, z, 0, () => b.cyl(f, 0, 0, 0, 0.29, 0.005, 12, { top: false, bot: true })); b.glow(null); R.halo(x, yb - 0.3, z, [1, 0.8, 0.55], 1.0);
   } else if (kind === "disc") { b.glow(day, WARM); b.at(x, y - 0.04, z, 0, () => b.cyl(f, 0, 0, 0, 0.32, 0.03, 14, { top: false, bot: true })); b.glow(null); }
   else { b.glow([2, 2, 1.9], [2.4, 2.3, 2.1]); b.box(f, x - drop / 2, y - 0.05, z - 0.09, x + drop / 2, y - 0.01, z + 0.09, "yxXzZ"); b.glow(null); }
   b.occ = true;
@@ -247,7 +253,7 @@ export function pendant(R: Room, x: number, y: number, z: number, drop: number, 
 export function sconce(R: Room, x: number, y: number, k = 0.9, range = 5, metal: Col = "#3a2f25") {
   const b = R.b, f = R.flat; b.occ = false;
   b.color(metal); b.box(f, x - 0.05, y - 0.12, 0, x + 0.05, y + 0.02, 0.14, "xXyYZ");
-  b.glow([WARM[0] * 0.8, WARM[1] * 0.8, WARM[2] * 0.8], WARM); b.box(f, x - 0.07, y + 0.02, 0.05, x + 0.07, y + 0.24, 0.19); b.glow(null); b.occ = true;
+  b.glow([WARM[0] * 0.8, WARM[1] * 0.8, WARM[2] * 0.8], WARM); b.box(f, x - 0.07, y + 0.02, 0.05, x + 0.07, y + 0.24, 0.19); b.glow(null); b.occ = true; R.halo(x, y + 0.13, 0.13, [1, 0.76, 0.48], 0.9);
   R.lamp([x, y + 0.15, 0.45], "#ffd29a", k, range, { size: 0.4 });
 }
 /** Table lamp (green shade) standing at local (x,y,z). */
@@ -255,7 +261,7 @@ export function deskLamp(R: Room, x: number, y: number, z: number, k = 0.5, shad
   const b = R.b, f = R.flat; b.occ = false;
   b.color("#b8924e"); b.cbox(f, x, y + 0.16, z, 0.03, 0.32, 0.03, "xXzZ"); b.cbox(f, x, y + 0.015, z, 0.14, 0.03, 0.1);
   b.color(shade); b.box(f, x - 0.2, y + 0.32, z - 0.08, x + 0.2, y + 0.4, z + 0.08, "xXYzZ");
-  b.glow([1.6, 1.4, 1.0], WARM); b.box(f, x - 0.19, y + 0.318, z - 0.07, x + 0.19, y + 0.32, z + 0.07, "y"); b.glow(null); b.occ = true;
+  b.glow([1.6, 1.4, 1.0], WARM); b.box(f, x - 0.19, y + 0.318, z - 0.07, x + 0.19, y + 0.32, z + 0.07, "y"); b.glow(null); b.occ = true; R.halo(x, y + 0.3, z, [1, 0.82, 0.55], 0.7);
   R.lamp([x, y + 0.28, z], "#ffdca8", k, 3.2, { size: 0.3, shadow: false });
 }
 /** Straight stair from the local origin rising toward −z. Returns nothing; adds ramp, side collisions and rails. */

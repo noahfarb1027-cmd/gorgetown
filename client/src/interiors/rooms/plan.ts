@@ -86,7 +86,7 @@ export class Plan {
       const dado = c.dado !== undefined ? c.dado : wall.mat === "llenroc" || wall.mat === "boardform" || wall.mat === "brick" || wall.mat === "limestone" ? null : t.dado;
       rect(R, { x0: c.x0, z0: c.z0, x1: c.x1, z1: c.z1, y: c.y, h: c.h, wall, floor, ceil, dado: dado ?? undefined, n: c.ops.n, s: c.ops.s, w: c.ops.w, e: c.ops.e });
       this.ceiling(c, ceilF);
-      if (t.crown && c.role !== "atrium") this.trim(c);
+      this.trim(c, wall, dado);
       if (P.theme.columns === "pilaster" && isHall && c.h > 4.5) this.pilasters(c, wall);
     }
     for (const L of this.links) {
@@ -102,6 +102,7 @@ export class Plan {
     }
     for (const c of this.cells) for (const d of c.doors) put(R, c, d.side, d.u, () => R.b.at(0, d.y ?? 0, 0, 0, () => door(R, 0.95, 2.13, { color: t.wood, frame: t.trim, label: d.label, glass: t.era === "contemporary" || t.era === "midcentury" })));
     this.fit();
+    for (const c of this.cells) this.details(c);
     if (this.entrance) { const e = this.entrance; put(R, e.cell, "s", e.u, () => door(R, e.w, e.h, { exit: true, color: t.wood, frame: t.trim, glass: true })); R.exit([e.u, 0, e.cell.z1 - 0.8], "Exit to campus"); }
   }
 
@@ -117,9 +118,11 @@ export class Plan {
       let w = Math.min(P.win.w * (tallRoom && /gothic|romanesque|tudor/.test(t.era) ? 1.1 : 1), len / Math.max(1, n) - 0.6), sillY = floor0 + P.win.sill;
       let h = Math.min(tallRoom ? c.h - floor0 - P.win.sill - 1.4 : P.win.h, c.h - sillY - 0.45);
       if (t.era === "contemporary" && c.role !== "room") { sillY = floor0 + 0.1; h = Math.min(c.h - floor0 - 0.6, Math.max(h, 3.2)); w = Math.min(len / Math.max(1, n) - 0.3, Math.max(w, 2.4)); }
+      let nn = n;
+      if ((c as any).tallWin) { w = Math.min(w, 0.95); sillY = floor0 + Math.min(P.win.sill, 0.6); h = Math.max(h, Math.min(c.h - floor0 - sillY + floor0 - 0.5, 4.8)); nn = Math.max(n, Math.floor((len - 0.8) / Math.max(1.6, sp * 0.6))); }
       if (w < 0.6 || h < 0.8) continue;
-      for (let i = 0; i < n; i++) {
-        const u = a + ((i + 0.5) * len) / n;
+      for (let i = 0; i < nn; i++) {
+        const u = a + ((i + 0.5) * len) / nn;
         const hit = c.ops[s].some((o) => Math.abs(o.u - u) < (o.w + w) / 2 + 0.35) || (c.entry?.side === s && Math.abs(c.entry.u - u) < (c.entry.w + w) / 2 + 0.4);
         if (hit) continue;
         c.ops[s].push({ u, w, y0: sillY, y1: sillY + h, r: 0.4 }); c.wins.push({ side: s, u, w, h, sill: sillY });
@@ -133,7 +136,7 @@ export class Plan {
       const archRise = t.arch === "pointed" ? Math.min(wv.w * 0.75, wv.h * 0.4) : t.arch === "round" ? Math.min(wv.w / 2, wv.h * 0.35) : t.arch === "tudor" ? Math.min(wv.w * 0.2, wv.h * 0.2) : 0;
       const isHall = c.role !== "room" && c.role !== "corridor";
       const tint = (c as any).stained ? STAINED[(Math.round(wv.u * 7) % 5 + 5) % 5] : undefined;
-      put(R, c, wv.side, wv.u, () => win(R, wv.w, wv.h, wv.sill, { tint, arch: archRise, leaded: t.leaded, frame: t.winFrame, wall: c.wall ?? (isHall ? t.hallWall : t.wall), depth: 0.4, k: 0.85, nx: (c as any).sash ? Math.max(3, Math.round(wv.w / 0.45)) : t.era === "contemporary" ? Math.max(1, Math.round(wv.w / 1.5)) : undefined, ny: (c as any).sash ? Math.max(4, Math.round(wv.h / 0.5)) : t.era === "victorian" || t.era === "georgian" ? 2 : undefined }));
+      put(R, c, wv.side, wv.u, () => win(R, wv.w, wv.h, wv.sill, { block: !!(c as any).glassBlock, tint, arch: archRise, leaded: t.leaded, frame: t.winFrame, wall: c.wall ?? (isHall ? t.hallWall : t.wall), depth: 0.4, k: 0.85, nx: (c as any).sash ? Math.max(3, Math.round(wv.w / 0.45)) : t.era === "contemporary" ? Math.max(1, Math.round(wv.w / 1.5)) : undefined, ny: (c as any).sash ? Math.max(4, Math.round(wv.h / 0.5)) : t.era === "victorian" || t.era === "georgian" ? 2 : undefined }));
       if (t.radiators && wv.sill > 0.7 + (-c.y) && wv.sill - (-c.y) < 1.3) put(R, c, wv.side, wv.u, () => radiator(R, Math.min(wv.w, 1.6), t.era === "victorian" || t.era === "gothic" ? "#cfc8b6" : "#e4e2dc", 0.62));
     }
   }
@@ -149,16 +152,68 @@ export class Plan {
     else if (f === "waffle") coffers(R, c.x0, c.z0, c.x1, c.z1, y, 1.5, 0.55, { mat: "concrete", color: "#cfcbc3" });
     else if (f === "slats" && c.role !== "room") { R.b.color(t.wood); R.b.box(R.mat("slats"), c.x0 + 0.6, y - 0.12, c.z0 + 0.6, c.x1 - 0.6, y - 0.1, c.z1 - 0.6, "y"); }
   }
-  /** Crown moulding + skirting, skipping openings. */
-  private trim(c: Cell) {
-    const { R, P } = this, t = P.theme;
+  /**
+   * Mouldings by era: crown (where the theme has one), a skirting on every plastered or panelled wall (timber base in
+   * older buildings, a dark rubber cove base in modern ones), a chair rail in Victorian/Georgian rooms without a dado.
+   */
+  private trim(c: Cell, wall: Surf, dado: { h: number; mat: string; color: Col } | null | undefined) {
+    const { R, P } = this, t = P.theme, modern = /midcentury|brutalist|contemporary|industrial/.test(t.era);
+    const bare = /llenroc|limestone|brick|boardform|sandstone/.test(wall.mat) && !dado;
+    const crown = t.crown && c.role !== "atrium", rail = !dado && /victorian|georgian|house/.test(t.era) && c.role !== "atrium";
+    const bh = modern ? 0.1 : t.era === "house" || t.era === "georgian" ? 0.2 : 0.17;
     for (const s of ["n", "s", "w", "e"] as Side[]) onWall(R, c, s, (len, u) => {
       const ops = c.ops[s].map((o) => ({ ...o, u: u(o.u) }));
-      R.b.color(t.trim); R.b.box(R.flat, 0, c.h - 0.18, 0, len, c.h, 0.1, "yZ"); R.b.box(R.flat, 0, c.h - 0.28, 0, len, c.h - 0.18, 0.05, "yZ");
-      R.b.color(t.base);
-      let x = 0; for (const o of ops.filter((o) => (o.y0 ?? 0) < 0.2).sort((a, b) => a.u - b.u)) { const a = o.u - o.w / 2 - 0.1; if (a > x) R.b.box(R.flat, x, 0, 0, a, 0.16, 0.025, "YZ"); x = o.u + o.w / 2 + 0.1; }
-      if (len > x) R.b.box(R.flat, x, 0, 0, len, 0.16, 0.025, "YZ");
+      if (crown) { R.b.color(t.trim); R.b.box(R.flat, 0, c.h - 0.18, 0, len, c.h, 0.1, "yZ"); R.b.box(R.flat, 0, c.h - 0.28, 0, len, c.h - 0.18, 0.05, "yZ"); }
+      const runs = (y: number, fn: (a: number, b: number) => void) => { let x = 0; for (const o of ops.filter((o) => (o.y0 ?? 0) < y && o.y1 > y - 0.1).sort((a, b) => a.u - b.u)) { const a = o.u - o.w / 2 - 0.1; if (a > x) fn(x, a); x = Math.max(x, o.u + o.w / 2 + 0.1); } if (len > x) fn(x, len); };
+      if (!bare) runs(0.1, (a, b) => {
+        if (modern) { R.b.color("#3a3836"); R.b.box(R.flat, a, 0, 0, b, bh, 0.012, "YZ"); }
+        else { R.b.color(t.base); R.b.box(R.flat, a, 0, 0, b, bh, 0.022, "YZ"); R.b.color(t.base, 1.15); R.b.box(R.flat, a, bh, 0, b, bh + 0.025, 0.032, "yYZ"); }
+      });
+      if (rail) runs(0.9, (a, b) => { R.b.color(t.trim); R.b.box(R.flat, a, 0.86, 0, b, 0.92, 0.035, "yYZ"); });
     });
+  }
+  /**
+   * Building-services details real rooms have, by role and era: exit signs over the doors out of rooms, light switches
+   * beside doorways, a fire-extinguisher cabinet and pull station in corridors and halls, supply diffusers in
+   * suspended ceilings.
+   */
+  private details(c: Cell) {
+    const { R, P } = this, t = P.theme, b = R.b, house = t.era === "house";
+    if (c.built) return;
+    const free = (s: Side, want: number, w: number) => {
+      const [a, z] = s === "n" || s === "s" ? [c.x0, c.x1] : [c.z0, c.z1];
+      for (const u of [want, a + (z - a) * 0.3, a + (z - a) * 0.7, a + (z - a) * 0.5]) if (u - w / 2 > a + 0.4 && u + w / 2 < z - 0.4 && !c.ops[s].some((o) => Math.abs(o.u - u) < o.w / 2 + w / 2 + 0.25 && (o.y0 ?? 0) < 2.4) && !c.doors.some((d) => d.side === s && Math.abs(d.u - u) < w / 2 + 0.8) && !c.clear.some((q) => q.x0 < (s === "e" ? c.x1 : s === "w" ? c.x0 + 0.5 : u + w / 2) && q.x1 > (s === "w" ? c.x0 : s === "e" ? c.x1 - 0.5 : u - w / 2) && q.z0 < (s === "s" ? c.z1 : s === "n" ? c.z0 + 0.5 : u + w / 2) && q.z1 > (s === "n" ? c.z0 : s === "s" ? c.z1 - 0.5 : u - w / 2))) return u;
+      return null;
+    };
+    // light switch beside every walk-through opening (latch side), exit sign over doors leading out of rooms
+    let exitSigns = 0;
+    for (const s of ["n", "s", "w", "e"] as Side[]) for (const o of c.ops[s]) {
+      if (!o.walk || (o.y0 ?? 0) > 0.05 || o.w > 3.2) continue;
+      put(R, c, s, o.u, () => { b.color("#efede6"); b.box(R.flat, o.w / 2 + 0.16, 1.15, 0, o.w / 2 + 0.24, 1.27, 0.012, "xXyYZ"); b.color("#d9d6cc"); b.box(R.flat, o.w / 2 + 0.19, 1.19, 0.012, o.w / 2 + 0.21, 1.23, 0.022, "xXyYZ"); });
+      if (!house && c.role === "room" && exitSigns < 1 && o.y1 < c.h - 0.5) { exitSigns++; put(R, c, s, o.u, () => exitSign(R, o.y1 + 0.28)); }
+    }
+    // corridor / hall safety kit
+    if (!house && (c.role === "corridor" || c.role === "lobby" || c.role === "hall") && c.x1 - c.x0 > 2 && c.z1 - c.z0 > 2) {
+      const sides: Side[] = c.x1 - c.x0 > c.z1 - c.z0 ? ["n", "s"] : ["w", "e"];
+      for (const s of sides) {
+        const [a, z] = s === "n" || s === "s" ? [c.x0, c.x1] : [c.z0, c.z1], u = free(s, a + (z - a) * 0.38, 1.2);
+        if (u === null) continue;
+        put(R, c, s, u, () => { extinguisherCab(R); pullStation(R, 0.55); });
+        break;
+      }
+    }
+    // supply-air diffusers in suspended acoustic ceilings
+    const ceil = c.ceil !== undefined ? c.ceil : c.role === "room" ? t.roomCeil : t.ceil;
+    if (ceil && ceil.mat === "acoustic" && c.h + Math.min(0, c.y) < 6) {
+      const y = c.y + c.h - 0.004, W = c.x1 - c.x0, D = c.z1 - c.z0, nx = Math.max(1, Math.floor(W / 4.8)), nz = Math.max(1, Math.floor(D / 4.8));
+      b.occ = false;
+      for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+        const x = Math.round((c.x0 + ((i + 0.5) * W) / nx + 1.2) / 0.6) * 0.6 - 0.3, z = Math.round((c.z0 + ((j + 0.5) * D) / nz + 1.2) / 0.6) * 0.6 - 0.3;
+        if (x < c.x0 + 0.4 || x > c.x1 - 0.4 || z < c.z0 + 0.4 || z > c.z1 - 0.4) continue;
+        for (let k = 0; k < 3; k++) { const r = 0.29 - k * 0.075; b.color(k % 2 ? "#cfcdc6" : "#efeee9"); b.box(R.flat, x - r, y - 0.012 - k * 0.012, z - r, x + r, y - k * 0.012, z + r, k ? "y" : "yxXzZ"); }
+      }
+      b.occ = true;
+    }
   }
   private pilasters(c: Cell, wall: Surf) {
     const { R, P } = this;
@@ -174,9 +229,11 @@ export class Plan {
     const kd = kind ?? (c.role === "corridor" ? t.lamp[2] : isHall ? t.lamp[0] : t.lamp[1]);
     const W = c.x1 - c.x0, D = c.z1 - c.z0, nx = Math.max(1, Math.round(W / spacing)), nz = Math.max(1, Math.round(D / spacing)), y = c.y + c.h;
     const drop = kd === "bar" ? Math.min(1.6, Math.max(0.9, Math.min(W, D) * 0.25)) : kd === "disc" ? 0 : Math.max(0.3, Math.min(c.h - 0.6, c.h - Math.max(2.8, Math.min(c.h * 0.55, 4.5))));
+    const ceil = c.ceil !== undefined ? c.ceil : isHall ? t.ceil : t.roomCeil, grid = ceil?.mat === "acoustic" && (kd === "bar" || kd === "disc") && c.h + Math.min(0, c.y) < 6;
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
       const x = c.x0 + ((i + 0.5) * W) / nx, z = c.z0 + ((j + 0.5) * D) / nz;
-      pendant(R, x, y, z, drop, kd, k * (c.h > 6 ? 1.6 : 1), c.h > 6 ? 14 : 9, kd === "bar" ? "#fff4e6" : "#ffdcae", t.metal);
+      if (grid) troffer(R, Math.round(x / 0.6 - 0.5) * 0.6 + 0.3, y, Math.round(z / 0.6) * 0.6, k, kd === "bar" ? "#fff4e6" : "#ffe6c4");
+      else pendant(R, x, y, z, drop, kd, k * (c.h > 6 ? 1.6 : 1), c.h > 6 ? 14 : 9, kd === "bar" ? "#fff4e6" : "#ffdcae", t.metal);
     }
   }
 
@@ -289,3 +346,32 @@ export function stairUp(plan: Plan, c: Cell, x: number, zStart: number, w: numbe
   return run;
 }
 export { floorL };
+
+/** Illuminated EXIT sign (red letters, NYS style) above a door head at height y (local wall frame). */
+export function exitSign(R: Room, y: number) {
+  const b = R.b; b.occ = false; b.color("#efede6"); b.box(R.flat, -0.19, y - 0.11, 0, 0.19, y + 0.11, 0.06, "xXyYZ");
+  const lb = R.label("EXIT", { font: "sans", bold: true, px: 40, ink: "#e0281e", bg: "#f6f3ec", pad: 10 });
+  R.sign(lb, 0, y, 0.062, 0.15, [[1.25, 1.2, 1.15], [1.6, 1.5, 1.4]]); b.occ = true;
+}
+/** Recessed fire-extinguisher cabinet with a glazed door and the red cylinder inside (local wall frame). */
+export function extinguisherCab(R: Room) {
+  const b = R.b, f = R.flat; b.color("#e9e7e1"); b.box(f, -0.24, 0.95, 0, 0.24, 1.72, 0.06, "xXyYZ");
+  b.color("#b5332e"); b.cyl(f, 0, 1.03, 0.03, 0.05, 0.48, 10, { top: true }); b.color("#2b2622"); b.box(f, -0.02, 1.51, 0.02, 0.02, 1.6, 0.05, "xXzZ");
+  b.occ = false; b.color("#dfe8ea"); b.box(R.mat("glass"), -0.21, 0.98, 0.058, 0.21, 1.69, 0.062, "Z"); b.occ = true;
+  const lb = R.label("FIRE EXTINGUISHER", { font: "sans", bold: true, px: 26, ink: "#ffffff", bg: "#b5332e", pad: 8 });
+  R.sign(lb, 0, 1.84, 0.01, 0.07);
+}
+/** Red manual fire-alarm pull station at x (local wall frame). */
+export function pullStation(R: Room, x: number) {
+  const b = R.b; b.color("#c62a20"); b.box(R.flat, x - 0.07, 1.12, 0, x + 0.07, 1.32, 0.05, "xXyYZ"); b.color("#f4f1ea"); b.box(R.flat, x - 0.04, 1.17, 0.05, x + 0.04, 1.22, 0.06, "xXyYZ");
+}
+
+/** Recessed 2 × 4 ft troffer in a suspended-ceiling grid (centre on a 0.6 m grid line), parabolic louvre look. */
+export function troffer(R: Room, x: number, y: number, z: number, k: number, color: Col) {
+  const b = R.b, f = R.flat; b.occ = false;
+  b.color("#e6e5e0"); b.box(f, x - 0.3, y - 0.012, z - 0.6, x + 0.3, y, z + 0.6, "y");
+  b.glow([2.1, 2.1, 2.0], [2.5, 2.45, 2.3]); b.box(f, x - 0.27, y - 0.008, z - 0.57, x + 0.27, y - 0.006, z + 0.57, "y"); b.glow(null);
+  b.color("#d6d5cf"); for (const u of [-0.09, 0.09]) b.box(f, x + u - 0.008, y - 0.03, z - 0.57, x + u + 0.008, y - 0.006, z + 0.57, "xXy"); for (let i = -3; i <= 3; i++) b.box(f, x - 0.27, y - 0.03, z + i * 0.16 - 0.006, x + 0.27, y - 0.006, z + i * 0.16 + 0.006, "yzZ");
+  b.occ = true;
+  R.lamp([x, y - 0.4, z], color, k * 1.05, 9, { size: 0.6 });
+}

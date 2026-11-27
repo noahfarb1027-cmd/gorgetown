@@ -14,6 +14,8 @@ import { loadSpecs } from "../interiors/rooms/specdata";
 import { isDirect } from "../interiors/rooms/specroom";
 import { vocabMisses, vocabHits } from "../interiors/rooms/vocab";
 import type { BuildingRecord, BuildingStyle, PlaceFacts, WorldLook } from "../world/types";
+import { gameNow } from "../world/sky";
+import { Pipeline } from "../post";
 
 const p = new URLSearchParams(location.search);
 const num = (k: string, d: number) => (p.has(k) ? Number(p.get(k)) : d);
@@ -24,6 +26,14 @@ renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.A
 const camera = new THREE.PerspectiveCamera(num("fov", 70), innerWidth / innerHeight, 0.08, 600);
 const interiors = createInteriors({ renderer, quality: p.get("q") === "low" ? "low" : "high" });
 const look: WorldLook = { night: num("night", 0), sunDir: new THREE.Vector3(0.45, 0.62, 0.64).normalize(), snow: 0, wet: 0, season: 2, time: 0 };
+if (p.has("hour")) { // real sun for Ithaca at ?hour= (sky.ts gameNow): game axes x east, z south, y up
+  const d = gameNow(), doy = Math.floor((+d - +new Date(d.getUTCFullYear(), 0, 0)) / 864e5), decl = -23.44 * Math.cos(((2 * Math.PI) / 365) * (doy + 10)) * Math.PI / 180;
+  const utcH = d.getUTCHours() + d.getUTCMinutes() / 60, ha = ((utcH - 12) * 15 - 76.48) * Math.PI / 180, lat = 42.45 * Math.PI / 180;
+  const alt = Math.asin(Math.sin(lat) * Math.sin(decl) + Math.cos(lat) * Math.cos(decl) * Math.cos(ha));
+  const az = Math.atan2(Math.sin(ha), Math.cos(ha) * Math.sin(lat) - Math.tan(decl) * Math.cos(lat)); // from south, positive west
+  look.sunDir.set(-Math.sin(az) * Math.cos(alt), Math.sin(alt), Math.cos(az) * Math.cos(alt)).normalize();
+  if (!p.has("night")) look.night = alt > 0.05 ? 0 : alt < -0.1 ? 1 : (0.05 - alt) / 0.15;
+}
 const RADIUS = 0.3;
 
 async function json(u: string): Promise<any> { try { const r = await fetch(u); if (!r.ok || !(r.headers.get("content-type") ?? "").includes("json")) return null; return await r.json(); } catch { return null; } }
@@ -59,6 +69,8 @@ async function records(): Promise<BuildingRecord[]> {
     renderer.toneMappingExposure = h.scene.userData.exposure ?? 1;
   };
   place(true);
+  // ?post=1: the game's "high" frame pipeline (post.ts: N8AO → ACES tone map → SMAA), as interiors are shown in-game
+  const pipe = p.has("post") ? (renderer.toneMapping = THREE.NoToneMapping, new Pipeline(renderer, "high", h.scene, camera)) : null;
   const keys = new Set<string>();
   addEventListener("keydown", (e) => { keys.add(e.code); if (e.code === "KeyE") use(); if (e.code === "KeyN") look.night = look.night > 0.5 ? 0 : 1; });
   addEventListener("keyup", (e) => keys.delete(e.code));
@@ -93,7 +105,7 @@ async function records(): Promise<BuildingRecord[]> {
     for (const e of h.exits) { const d = Math.hypot(e.pos.x - pos.x, e.pos.z - pos.z) + Math.abs(e.pos.y - pos.y) * 0.5; if (d < e.radius && d < bd) { bd = d; near = e; } }
     for (const e of h.hotspots) { const d = Math.hypot(e.pos.x - pos.x, e.pos.z - pos.z) + Math.abs(e.pos.y - pos.y) * 0.5; if (d < e.radius && d < bd) { bd = d; near = e; } }
     prompt.style.display = near ? "block" : "none"; if (near) prompt.textContent = `E — ${near.label}`;
-    renderer.render(h.scene, camera);
+    if (pipe) pipe.render(h.scene, camera, dt); else renderer.render(h.scene, camera);
     if (++frames % 20 === 0 && !p.has("clean")) { const st = h.scene.userData.stats ?? {}; info.textContent = `${h.crumbs.join(" › ")} › ${h.title}   [${h.id}]\ntris ${st.tris}  draws ${renderer.info.render.calls}  bake ${st.bakeMs} ms   pos ${pos.x.toFixed(1)} ${pos.y.toFixed(1)} ${pos.z.toFixed(1)}  yaw ${Math.round(THREE.MathUtils.radToDeg(yaw))}`; }
     if (p.has("clean")) info.style.display = "none";
     if (frames === 6) (window as any).__ready = true;

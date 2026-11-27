@@ -69,6 +69,7 @@ export function desk(R: Room, w: number, d: number, color: Col, o: { pc?: boolea
   if (o.pc) monitor(R, 0, h, -d / 2 + 0.18);
   if (o.lamp) deskLamp(R, w / 2 - 0.2, h, -d / 2 + 0.15, 0.4);
   boxL(R, 0, 0, w, d, 0, h);
+  R.surface(-w / 2, -d / 2 + (o.pc ? 0.3 : 0), w / 2, d / 2, h);
   if (o.chair !== undefined) R.b.at(0, 0, d / 2 + 0.3, Math.PI, () => chair(R, "#2f3336", o.chair));
 }
 export function filing(R: Room, color: Col = "#8b9095", n = 4) {
@@ -187,6 +188,7 @@ export function pew(R: Room, w: number, color: Col, kneeler = true) {
   b.color(color, 0.85); for (const s of [-1, 1]) b.box(f, s * w / 2 - 0.04, 0, -0.3, s * w / 2 + 0.04, 1.05, 0.24, "xXYzZ");
   if (kneeler) { b.color("#6b2a24"); b.box(f, -w / 2 + 0.05, 0.08, -0.62, w / 2 - 0.05, 0.16, -0.48); }
   boxL(R, 0, -0.08, w + 0.08, 0.6, 0, 1.05);
+  for (let i = 0, n = Math.max(1, Math.floor(w / 0.6)); i < n; i++) R.seat(-w / 2 + ((i + 0.5) * w) / n, 0.46, -0.02, "pew");
 }
 /** Pipe organ: case with display pipes in towers (local wall frame, centred, case depth d). */
 export function organ(R: Room, w: number, h: number, wood: Col = "#5a3a22", pipe: Col = "#c9b98c", d = 1.4) {
@@ -267,6 +269,7 @@ export function tiers(R: Room, w: number, rows: number, o: { depth?: number; ris
       if (o.tablet) { b.color("#8a6a45"); b.box(f, xa, y + 0.72, sz - 0.33, xb, y + 0.75, sz - 0.05); }
       const p = b.world((xa + xb) / 2, 0, 0); void p;
       boxL(R, (xa + xb) / 2, sz + 0.25 - (o.tablet ? 0.15 : 0), xb - xa, o.tablet ? 0.8 : 0.5, y, y + 0.95);
+      for (let k = 0; k < n; k++) R.seat(xa + ((xb - xa) * (k + 0.5)) / n, y + 0.47, sz + 0.24, "tier", -1);
     }
   }
   // back wall of the rake above the top row
@@ -369,7 +372,7 @@ export function cafeCounter(R: Room, w: number, name: string, menu: string[], o:
 export function cafeTable(R: Room, color: Col, chairCol: Col, n = 2, seed = 1) {
   const b = R.b, f = R.flat;
   b.color("#2b2622"); b.cyl(f, 0, 0, 0, 0.04, 0.72, 6, { top: false }); b.cyl(f, 0, 0, 0, 0.22, 0.03, 10);
-  b.color(color); b.cyl(f, 0, 0.72, 0, 0.38, 0.03, 16);
+  b.color(color); b.cyl(f, 0, 0.72, 0, 0.38, 0.03, 16); R.surface(-0.27, -0.27, 0.27, 0.27, 0.75);
   circL(R, 0, 0, n > 0 ? 0.92 : 0.4, 0, 0.75); // the chairs ring the table: one solid set (no wedging between table and chair)
   for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + seed; R.b.at(Math.sin(a) * 0.68, 0, Math.cos(a) * 0.68, a + Math.PI, () => chair(R, chairCol, chairCol)); }
 }

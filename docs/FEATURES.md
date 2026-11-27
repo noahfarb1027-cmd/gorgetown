@@ -2,7 +2,7 @@
 
 Generated 2026-11-27 by `node scripts/feature_report.mjs`.
 
-**393 buildings · 126 with real-life interior specs · 450 signature features described: 229 modelled as geometry, 33 not modelled yet.**
+**393 buildings · 126 with real-life interior specs · 450 signature features described: 269 modelled as geometry, 0 not modelled yet.**
 
 Interior status legend: ✅ modelled as geometry · 💡 drives lighting · 🪑 covered by the room's furniture/layout · — noted, deliberately not modelled · ❌ described in the source but NOT modelled yet.
 
@@ -293,7 +293,7 @@ Interior status legend: ✅ modelled as geometry · 💡 drives lighting · 🪑
 - Art Deco details — 🪑 room furniture/layout
 
 **Reading Room (main, behind tall centre windows)** (reading room, ~35×15×8 m)
-- tall vertical windows — ❌ not modelled
+- tall vertical windows — ✅ modelled (tallwin)
 - balcony overlooking (floor plan) — ✅ modelled (pano)
 - furniture: long reading tables; study chairs
 
@@ -480,7 +480,7 @@ Interior status legend: ✅ modelled as geometry · 💡 drives lighting · 🪑
 - furniture: new tiered desks and chairs (post-renovation); chemistry demonstration bench
 
 **Connector to Clark Hall (rear east wings)** (corridor, ~30×3×3.2 m)
-- internal link Baker-Clark-Rockefeller — ❌ not modelled
+- internal link Baker-Clark-Rockefeller — ✅ modelled (link)
 
 ## Baker Tower (3004T)
 *1913 · Day & Klauder (Frank Miles Day & Charles Z. Klauder) · Collegiate Gothic* · interior: derived (no spec)
@@ -672,7 +672,7 @@ Interior status legend: ✅ modelled as geometry · 💡 drives lighting · 🪑
 ## Bill & Melinda Gates Hall (2044)
 *2014 · Morphosis (Thom Mayne) · Contemporary* · interior spec: high confidence
 
-**Exterior:** contemporary_glass; walls metal_panel (panel); roof membrane_light, parapet; 4 floors; windows curtain_wall; entrance recessed_glass
+**Exterior:** contemporary_glass; walls metal_panel (panel); roof membrane_light, parapet; 4 floors; windows ribbon; entrance recessed_glass
 - cantilever · W
 - fins
 - sign · W
@@ -703,7 +703,7 @@ Interior status legend: ✅ modelled as geometry · 💡 drives lighting · 🪑
 **Entrance:** lobby
 
 **Tunnel to Weill Hall** (corridor, ~40×3×2.8 m)
-- underground link — — noted, not modelled
+- underground link — ✅ modelled (link)
 
 **Research lab floor (generic)** (lab, ~30×15×3.5 m)
 - furniture: lab benches
@@ -731,7 +731,7 @@ Interior status legend: ✅ modelled as geometry · 💡 drives lighting · 🪑
 - furniture: bed, desk, chair, dresser (standard housing furniture, generic); box fan (no air conditioning)
 
 **Language House common space** (lounge, ~9×6×3 m)
-- home of the Language House, the only program house in the West Campus House System — ❌ not modelled
+- home of the Language House, the only program house in the West Campus House System — — noted, not modelled
 - furniture: not documented
 
 **Residents' lounge** (lounge, ~8×6×3 m)
@@ -1225,7 +1225,7 @@ Interior status legend: ✅ modelled as geometry · 💡 drives lighting · 🪑
 - furniture: welcome desk; seating area; exhibit space
 
 **Day Hall Service Desk and second-floor student offices** (service counter, ~20×10×3.2 m)
-- Financial Aid (203), Registrar (245) and Bursar (260) on the second floor — ❌ not modelled
+- Financial Aid (203), Registrar (245) and Bursar (260) on the second floor — ✅ modelled (offices)
 - furniture: service desk counter; queue/waiting seating (generic)
 
 ## Delta Chi (The Knoll) (4718)
@@ -1563,7 +1563,7 @@ Interior status legend: ✅ modelled as geometry · 💡 drives lighting · 🪑
 
 **Renovated open collaboration floor (LEVENBETTS)** (open office, ~60×15×3.5 m)
 - large open spaces filled with changing daylight — 🪑 room furniture/layout
-- transparency between learning space and the rest of the building — ❌ not modelled
+- transparency between learning space and the rest of the building — ✅ modelled (viewwin)
 - furniture: open collaborative work areas
 
 **Rhodes 253 distance-learning classroom** (classroom, ~12×10×3.2 m)
@@ -1710,7 +1710,7 @@ Interior status legend: ✅ modelled as geometry · 💡 drives lighting · 🪑
 - belt_courses
 
 **Entrance:** corridor lobby
-- glazed connection to Rhodes Hall and Upson Hall — — noted, not modelled
+- glazed connection to Rhodes Hall and Upson Hall — ✅ modelled (link)
 
 **First-floor MAE laboratory** (research lab, ~20×12×3.5 m)
 - new mechanical systems and lighting from the Phase 1 renovation — 💡 lighting
@@ -1959,9 +1959,9 @@ Interior status legend: ✅ modelled as geometry · 💡 drives lighting · 🪑
 - void · E
 
 **Entrance:** lobby · floor: not documented (stone/hard floor) · ceiling: concrete, double-height lobby (~7 m estimate)
-- raw board-marked concrete everywhere — ❌ not modelled
-- concrete stairs — ❌ not modelled
-- glimpses of landscape through glass — ❌ not modelled
+- raw board-marked concrete everywhere — ✅ modelled (boardform)
+- concrete stairs — ✅ modelled (cstair)
+- glimpses of landscape through glass — ✅ modelled (pano)
 
 **Andrea Gottlieb Vizcarrondo 1972 Lakeview Gallery (fifth floor)** (gallery, ~30×12×4.5 m)
 - panoramic lake-and-valley window wall — ✅ modelled (pano)
@@ -1969,7 +1969,7 @@ Interior status legend: ✅ modelled as geometry · 💡 drives lighting · 🪑
 - furniture: benches facing the view; Asian art display cases nearby
 
 **Fifth-floor Asian galleries** (gallery, ~30×20×4.5 m)
-- visible storage wall — ❌ not modelled
+- visible storage wall — ✅ modelled (shelves)
 - furniture: glass vitrines with 400+ Asian objects; visible open storage cases (former lecture room)
 
 **Mallin Sculpture Court** (gallery, ~20×15×10 m)
@@ -2082,7 +2082,7 @@ Interior status legend: ✅ modelled as geometry · 💡 drives lighting · 🪑
 - colonnade · N
 
 **Entrance:** lobby
-- enclosed loggia connecting to Myron Taylor Hall — — noted, not modelled
+- enclosed loggia connecting to Myron Taylor Hall — ✅ modelled (link)
 
 **Enclosed loggia connector** (corridor, ~25×4×4 m)
 - glazed-in former open loggia — — noted, not modelled
@@ -2100,7 +2100,7 @@ Interior status legend: ✅ modelled as geometry · 💡 drives lighting · 🪑
 - visibility into labs and studios — 🪑 room furniture/layout
 
 **Human Ecology Commons** (lounge, ~30×17×5 m)
-- connector between new building and MVR — — noted, not modelled
+- connector between new building and MVR — ✅ modelled (link)
 - furniture: lounge and study seating (student-designed plan)
 
 **Design studios (DEA / Fiber Science & Apparel Design)** (studio, ~20×12×4 m)
@@ -2132,11 +2132,11 @@ Interior status legend: ✅ modelled as geometry · 💡 drives lighting · 🪑
 - furniture: TV; sofas (generic)
 
 **Industrial kitchen** (kitchen, ~9×6×3 m)
-- weekly rotating resident cleaning schedule — ❌ not modelled
+- weekly rotating resident cleaning schedule — ✅ modelled (rota)
 - furniture: commercial-grade ranges and counters; multiple fridges and freezers; personal food lockers; shared kitchenware
 
 **Double room with private bathroom** (bedroom, ~4.5×4×2.7 m)
-- private en-suite bathroom in every room — ❌ not modelled
+- private en-suite bathroom in every room — ✅ modelled (link)
 - furniture: two beds, desks, chairs, dressers (generic)
 
 ## Hydroelectric Plant (5310)
@@ -2264,7 +2264,7 @@ Interior status legend: ✅ modelled as geometry · 💡 drives lighting · 🪑
 - furniture: ~600 fixed seats (original design)
 
 **Trillium (food court)** (dining, ~35×20×6 m, 535 seats)
-- upper level connects into Kennedy Hall — — noted, not modelled
+- upper level connects into Kennedy Hall — ✅ modelled (link)
 - furniture: food-court serving stations; ~400-535 seats on two levels
 
 ## Kenneth Post Laboratory (1045A)
@@ -2464,13 +2464,13 @@ Interior status legend: ✅ modelled as geometry · 💡 drives lighting · 🪑
 
 **Memorial Shrine (octagonal memorial room)** (memorial chapel, ~7×7×6 m)
 - octagonal room, elaborately decorated, with a painting by Alison Mason Kingsbury — ✅ modelled (murals)
-- Roll of Honor of the WWI dead — ❌ not modelled
-- inscribed entry above the shrine doorway — ❌ not modelled
-- kept by the Scabbard and Blade ROTC honor society; closed to the public — ❌ not modelled
+- Roll of Honor of the WWI dead — ✅ modelled (honor)
+- inscribed entry above the shrine doorway — ✅ modelled (frieze)
+- kept by the Scabbard and Blade ROTC honor society; closed to the public — — noted, not modelled
 - furniture: altar holding the Roll of Honor
 
 **Upper-floor society rooms (Army Tower)** (restricted, ~8×6×3 m)
-- designed as meeting rooms and apartments for the Quill and Dagger senior society; members only — ❌ not modelled
+- designed as meeting rooms and apartments for the Quill and Dagger senior society; members only — — noted, not modelled
 - furniture: not documented
 
 **Residents' lounge** (lounge, ~8×6×3 m)
@@ -2782,7 +2782,7 @@ Interior status legend: ✅ modelled as geometry · 💡 drives lighting · 🪑
 - belt_courses
 
 **Entrance:** reception hall
-- main reception area facing the Arts Quad — ❌ not modelled
+- main reception area facing the Arts Quad — ✅ modelled (desk)
 - interior plan runs counter to the original west-facing exterior — — noted, not modelled
 
 **1973-remodelled office/classroom corridor** (office corridor, ~45×2.5×3.2 m)
@@ -2790,11 +2790,11 @@ Interior status legend: ✅ modelled as geometry · 💡 drives lighting · 🪑
 
 **Phonetics Laboratory suite (basement)** (research lab, ~25×6×2.8 m)
 - six adjacent rooms totalling about 1,600 sq ft — — noted, not modelled
-- sound booth used for perceptual, psycholinguistic and ultrasound experiments — ❌ not modelled
+- sound booth used for perceptual, psycholinguistic and ultrasound experiments — ✅ modelled (booth)
 - furniture: recording equipment; isolated sound-recording booth
 
 **Isolated sound booth** (sound booth, ~2.5×2.5×2.2 m)
-- acoustically isolated recording booth — ❌ not modelled
+- acoustically isolated recording booth — ✅ modelled (booth)
 - furniture: microphone; chair; small table
 
 **Morrill classroom (e.g. 106)** (classroom, ~9×7×3.5 m)
@@ -2816,12 +2816,12 @@ Interior status legend: ✅ modelled as geometry · 💡 drives lighting · 🪑
 - furniture: animal handling area (generic); seating (layout not documented)
 
 **Meat science teaching lab** (teaching lab, ~14×10×3.5 m, 16 seats)
-- USDA officials present during labs — ❌ not modelled
+- USDA officials present during labs — — noted, not modelled
 - sections capped at 16 students — — noted, not modelled
 - furniture: stainless steel cutting tables (generic); walk-in cooler (generic)
 
 **Corridors with glass-block windows** (office corridor, ~60×3×3.2 m)
-- glass block windows throughout the building — ❌ not modelled
+- glass block windows throughout the building — ✅ modelled (glassblock)
 - furniture: not documented
 
 ## Muenscher Laboratory (1905)
@@ -2844,7 +2844,7 @@ Interior status legend: ✅ modelled as geometry · 💡 drives lighting · 🪑
 
 **Eleanor and Milton S. Gould Reading Room (Law Library)** (reading room, ~54.9×14.6×15.2 m)
 - 180 x 48 x 50 ft cathedral-like room — — noted, not modelled
-- north window facing the Peace Tower — ❌ not modelled
+- north window facing the Peace Tower — ✅ modelled (bigwin)
 - furniture: long library reading tables with chairs; bookcases along walls
 
 **Moot court room** (lecture hall, ~20×12×10 m)
@@ -3093,7 +3093,7 @@ Interior status legend: ✅ modelled as geometry · 💡 drives lighting · 🪑
 
 **Entrance:** atrium · ceiling: tall atrium (~12 m estimate)
 - old Baker stone facade inside the atrium — 🪑 room furniture/layout
-- stair signed 'Clark Hall' — — noted, not modelled
+- stair signed 'Clark Hall' — ✅ modelled (link)
 - café in atrium — ✅ modelled (cafe)
 
 **Baker Atrium / Clark Atrium** (atrium, ~50×14×12 m)
@@ -3177,7 +3177,7 @@ Interior status legend: ✅ modelled as geometry · 💡 drives lighting · 🪑
 - Tudor Gothic detailing — 🪑 room furniture/layout
 
 **Risley Great Hall (Risley Dining Room)** (dining, ~24×10×10 m)
-- small replica of Christ Church Oxford hall — ❌ not modelled
+- small replica of Christ Church Oxford hall — ✅ modelled (hammer)
 - Elizabeth Fry stained-glass window — ✅ modelled (stained)
 - founder portrait at head of hall — ✅ modelled (people)
 - furniture: long refectory dining tables and benches/chairs (Oxford-hall model); serving line
@@ -3255,7 +3255,7 @@ Interior status legend: ✅ modelled as geometry · 💡 drives lighting · 🪑
 - furniture: open-kitchen serving stations; dining tables and chairs
 
 **Friedman Center (Appel fitness / group-exercise room)** (gym, ~20×15×4 m)
-- octagonal training frame in centre — — noted, not modelled
+- octagonal training frame in centre — ✅ modelled (octframe)
 - furniture: Escape Octagon functional-training rig; group-class equipment
 
 **Third-floor multipurpose room** (multipurpose, ~15×10×3.5 m)
@@ -3297,7 +3297,7 @@ Interior status legend: ✅ modelled as geometry · 💡 drives lighting · 🪑
 - sign · W
 
 **Entrance:** lobby
-- archway passage to Kennedy Hall — — noted, not modelled
+- archway passage to Kennedy Hall — ✅ modelled (link)
 
 **Administrative offices (CALS dean and staff)** (office corridor, ~50×3×3.2 m)
 - furniture: office reception counters
@@ -3449,7 +3449,7 @@ Interior status legend: ✅ modelled as geometry · 💡 drives lighting · 🪑
 - belt_courses
 
 **Entrance:** concourse · floor: not documented (concrete likely, unverified) · ceiling: underside of raked concrete stands on columns (inferred from 'supported by columns')
-- series of rear arches — — noted, not modelled
+- series of rear arches — ✅ modelled (arcade)
 - column-supported undercroft — ✅ modelled (columns)
 - three concession stands — ✅ modelled (bleachers)
 
@@ -3678,7 +3678,7 @@ Interior status legend: ✅ modelled as geometry · 💡 drives lighting · 🪑
 - belt_courses
 
 **Entrance:** atrium · ceiling: two-storey (Tsai) / three-storey (Park) atria
-- stacked atria of the Beck Center addition — ❌ not modelled
+- stacked atria of the Beck Center addition — ✅ modelled (tiers)
 
 **Alice Statler Auditorium** (auditorium, ~30×30×12 m, 715 seats)
 - balcony — ✅ modelled (tiers)
@@ -3718,12 +3718,12 @@ Interior status legend: ✅ modelled as geometry · 💡 drives lighting · 🪑
 
 **Entrance:** atrium lobby
 - cow-spot supergraphics with hidden cow faces — ✅ modelled (cowspots)
-- giant milk bottle photo spot — ❌ not modelled
-- staircase to dairy observation deck — ❌ not modelled
+- giant milk bottle photo spot — ✅ modelled (milkbottle)
+- staircase to dairy observation deck — ✅ modelled (obsdeck)
 
 **Atrium lobby and glass-enclosed stair** (atrium, ~18×12×9 m)
 - cow-spot graphics continuing up the stair — ✅ modelled (cowspots)
-- views to the dairy plant (see 1063A) — ❌ not modelled
+- views to the dairy plant (see 1063A) — ✅ modelled (viewwin)
 - furniture: staircase to observation deck; giant milk bottle (photo prop)
 
 **Teaching winery and wine library** (lab, ~20×12×5 m)
@@ -3891,7 +3891,7 @@ Interior status legend: ✅ modelled as geometry · 💡 drives lighting · 🪑
 - hotel-like polish — 🪑 room furniture/layout
 
 **Morrison Dining** (dining, ~60×30×6 m)
-- two-level food hall — ❌ not modelled
+- two-level food hall — ✅ modelled (tiers)
 - city-street layout of stations — ✅ modelled (stations)
 - furniture: long community tables; high-top tables; banquettes; global cuisine stations along a 'street'; semi-private dining room
 
@@ -4106,13 +4106,13 @@ Interior status legend: ✅ modelled as geometry · 💡 drives lighting · 🪑
 - buttresses
 
 **Entrance:** vestibule · floor: not documented in sources (wood floors documented for A.D. White room) · ceiling: not documented in sources
-- passage from entrance directly to the cruciform A.D. White Library — 🪑 room furniture/layout
+- passage from entrance directly to the cruciform A.D. White Library — ✅ modelled (cruciform)
 
 **A.D. White Library (President White Library of History and Political Science)** (stacks, ~20×20×12 m)
-- cross-shaped (cruciform) plan — ❌ not modelled
+- cross-shaped (cruciform) plan — ✅ modelled (cruciform)
 - three tiers of book stacks — ✅ modelled (tiers)
 - two upper gallery levels with balconies and crosswalks spanning the room — ✅ modelled (tiers)
-- balconies, crosswalks and jutting corbels covered in wrought-iron scrollwork forming an open framework — ✅ modelled (tiers)
+- balconies, crosswalks and jutting corbels covered in wrought-iron scrollwork forming an open framework — ✅ modelled (wrought)
 - spiral staircases in each corner — ✅ modelled (spiral)
 - Russian bell cast in Moscow (Slavonic, Latin and English lettering) — ✅ modelled (bell)
 - furniture: reading tables on the main floor (generic; not described in sources); carved Italian folding map cabinet (attrib. Luigi Frullini); Russian bell on display
@@ -4199,16 +4199,16 @@ Interior status legend: ✅ modelled as geometry · 💡 drives lighting · 🪑
 **Entrance:** corridor lobby
 
 **Former TRIGA reactor hall** (laboratory hall, ~18×14×10 m)
-- blue Cherenkov glow around the core when operating (historical) — — noted, not modelled
-- 500 kW TRIGA Mark II reactor, decommissioned; site released 2007 — ❌ not modelled
+- blue Cherenkov glow around the core when operating (historical) — ✅ modelled (reactor)
+- 500 kW TRIGA Mark II reactor, decommissioned; site released 2007 — ✅ modelled (reactor)
 - furniture: reactor pool (open water-filled pool type)
 
 **Zero-power reactor room** (laboratory, ~10×8×5 m)
-- zero-power reactor (ZPR) core, decommissioned — ❌ not modelled
+- zero-power reactor (ZPR) core, decommissioned — ✅ modelled (reactor)
 - furniture: not documented
 
 **Cobalt-60 gamma cell** (irradiation facility, ~4×4×3 m)
-- dry irradiation facility for sterilization, radiation testing and polymer cross-linking — ❌ not modelled
+- dry irradiation facility for sterilization, radiation testing and polymer cross-linking — ✅ modelled (irradiator)
 - furniture: not documented
 
 ## Wari Cooperative (208 Dearborn Place) (2564)
@@ -4306,7 +4306,7 @@ Interior status legend: ✅ modelled as geometry · 💡 drives lighting · 🪑
 - Ezra Winter murals — ✅ modelled (murals)
 - hanging college banners — ✅ modelled (banners)
 - chandeliers — 💡 lighting
-- wrought-iron work — ❌ not modelled
+- wrought-iron work — ✅ modelled (wrought)
 - stone shields above the front entrance — 🪑 room furniture/layout
 
 **Memorial Room (407)** (lounge, ~30×13×9 m)
@@ -4407,7 +4407,7 @@ Interior status legend: ✅ modelled as geometry · 💡 drives lighting · 🪑
 - entered beneath a two-story, three-bay Ionic portico (exterior) — — noted, not modelled
 
 **Animal husbandry auditorium** (auditorium, ~16×14×7 m)
-- designed so live animals could be brought into the auditorium for demonstrations — ❌ not modelled
+- designed so live animals could be brought into the auditorium for demonstrations — ✅ modelled (animals)
 - furniture: lecture seating (generic); demonstration floor
 
 **Herd-book library** (library, ~10×8×4 m)

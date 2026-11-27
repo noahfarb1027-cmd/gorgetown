@@ -83,6 +83,8 @@ export class Builder {
   recvAO = true;
   lights: BakeLight[] = [];
   buckets = new Map<string, Bucket>();
+  /** Occupancy volume from the last bake (0/255 per voxel, x fastest), for the per-pixel volume AO. */
+  vol: { data: Uint8Array; nx: number; ny: number; nz: number; x0: number; y0: number; z0: number; cell: number } | null = null;
   private m = new THREE.Matrix4();
   private stack: THREE.Matrix4[] = [];
   private ident = true;
@@ -304,6 +306,13 @@ export class Builder {
         }
       }
     }
+    // per-pixel AO volume: the occupancy grid, box-downsampled so no side exceeds 256 voxels (3D texture limits)
+    {
+      const f = Math.max(1, Math.ceil(Math.max(nx, ny, nz) / 256)), vx = Math.ceil(nx / f), vy = Math.ceil(ny / f), vz = Math.ceil(nz / f), data = new Uint8Array(vx * vy * vz);
+      if (f === 1) for (let i = 0; i < occ.length; i++) data[i] = occ[i] ? 255 : 0;
+      else { const k = 255 / (f * f * f); for (let iz = 0; iz < nz; iz++) for (let iy = 0; iy < ny; iy++) for (let ix = 0; ix < nx; ix++) if (occ[ix + nx * (iy + ny * iz)]) { const j = ((ix / f) | 0) + vx * (((iy / f) | 0) + vy * ((iz / f) | 0)); data[j] = Math.min(255, data[j] + k); } }
+      this.vol = { data, nx: vx, ny: vy, nz: vz, x0, y0, z0, cell: cell * f };
+    }
     const solid = (x: number, y: number, z: number) => {
       const ix = Math.floor((x - x0) * inv), iy = Math.floor((y - y0) * inv), iz = Math.floor((z - z0) * inv);
       return ix >= 0 && iy >= 0 && iz >= 0 && ix < nx && iy < ny && iz < nz && occ[ix + nx * (iy + ny * iz)] === 1;
@@ -419,6 +428,8 @@ export class Builder {
       if (b.mat.uv) g.setAttribute("uv", new THREE.Float32BufferAttribute(b.uv, 2));
       g.setAttribute("color", new THREE.Float32BufferAttribute(b.cd, 3));
       g.setAttribute("colorN", new THREE.Float32BufferAttribute(b.cn, 3));
+      const am = new Float32Array(b.fl.length); for (let i = 0; i < am.length; i++) am[i] = b.fl[i] & (F_EMIT | F_NOAO) ? 0 : 1;
+      g.setAttribute("aoMask", new THREE.BufferAttribute(am, 1));
       g.setIndex(b.pos.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(b.idx, 1) : new THREE.Uint16BufferAttribute(b.idx, 1));
       const m = new THREE.Mesh(g, b.mat.make(uNight));
       m.name = b.mat.key; m.matrixAutoUpdate = false; m.frustumCulled = false;

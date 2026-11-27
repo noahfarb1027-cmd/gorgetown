@@ -9,13 +9,13 @@
  */
 import type { Room } from "../kit/room";
 import { rng } from "../kit/builder";
-import { table, chair, bench, sofa, bookcase, counter, fireplace, board, boxL, segL, railing, column, rug, pendant, sconce, type Col, type Surf } from "../kit/parts";
+import { table, chair, bench, sofa, bookcase, counter, fireplace, board, boxL, segL, railing, column, rug, pendant, sconce, door, stair, type Col, type Surf } from "../kit/parts";
 import { organ, painting, plinth, vitrine, carrel, station, cafeCounter, stage, screen, piano, plant, wallCase, floorL, circL, lectern, trussRoof, coffers, gondola, elevator } from "../kit/furniture";
 import type { Cell } from "./plan";
 import type { Fx } from "./furnish";
 import { lum, pal } from "./specdata";
 
-export interface VX extends Fx { h: number; pal: ReturnType<typeof pal>; text: string; flags: Set<string>; fac: string; room: string }
+export interface VX extends Fx { h: number; pal: ReturnType<typeof pal>; text: string; flags: Set<string>; fac: string; room: string; /** the matched phrase, original case */ textRaw?: string }
 type Prep = (c: Cell, x: { flags: Set<string>; text: string }) => void;
 interface Word { id: string; re: RegExp; prep?: Prep; build?: (x: VX, t: string) => void; skip?: string }
 
@@ -39,7 +39,7 @@ export function chandelier(R: Room, x: number, y: number, z: number, drop: numbe
     b.color(metal); b.cyl(f, x, yy - 0.03, z, r, 0.05, 12, { top: true, bot: true });
     for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
       b.color("#efe6cf"); b.box(f, px - 0.025, yy + 0.02, pz - 0.025, px + 0.025, yy + 0.12, pz + 0.025, "xXzZ");
-      b.glow([2.4, 1.9, 1.2], [2.8, 2.1, 1.3]); b.box(f, px - 0.035, yy + 0.12, pz - 0.035, px + 0.035, yy + 0.2, pz + 0.035); b.glow(null); }
+      b.glow([2.4, 1.9, 1.2], [2.8, 2.1, 1.3]); b.box(f, px - 0.035, yy + 0.12, pz - 0.035, px + 0.035, yy + 0.2, pz + 0.035); b.glow(null); if (i % 2 === 0) R.halo(px, yy + 0.16, pz, [1, 0.78, 0.5], 0.8); }
   }
   b.color(metal); b.at(x, yb - 0.3, z, 0, () => b.lathe(f, [[0.01, 0], [0.12, 0.1], [0.05, 0.25], [0.02, 0.3]], 8));
   b.occ = true;
@@ -67,6 +67,172 @@ function spans(x: VX, which: "left" | "right" | "back", hw: number, maxY: number
   return out;
 }
 const reserveBack = (x: VX, depth: number) => { x.F.placed.push(x.F.foot(0, -x.F.d + depth / 2, x.F.w, depth)); };
+
+
+// ───────────────────────── third-pass features (FEATURES.md ❌ → geometry) ─────────────────────────
+/** Find a free stretch of side wall (left, then right) at depth fractions; returns [which, t] or null. */
+function sideSpot(x: VX, hw: number, maxY = 2.6, fr = [0.5, 0.35, 0.65, 0.25, 0.75]): ["left" | "right", number] | null {
+  for (const f of fr) for (const wh of ["left", "right"] as const) if (x.F.wallFree(wh, -x.F.d * f, hw, maxY)) return [wh, -x.F.d * f];
+  return null;
+}
+/** Labelled door to a linked building / suite (closed; a real door the plan does not model as a room). */
+function linkDoor(x: VX, t: string) {
+  const { R } = x, m = /(?:to|into|with|signed '?)\s*((?:the )?[A-Z][\w.'’-]+(?:[ -][A-Z][\w.'’-]+)*(?: (?:Hall|Library|Center|Centre|Building|Lab|Laboratory))?)/.exec(x.textRaw ?? "");
+  const lower = /baker-clark-rockefeller/.test(t) ? "To Clark Hall · Rockefeller Hall" : /stair signed/.test(t) ? "Stair · Clark Hall" : /bath|en-suite/.test(t) ? "Bathroom" : m ? `To ${m[1].replace(/^the /, "")}` : "Link";
+  const sp = sideSpot(x, 1.2, 2.6); if (!sp) return;
+  x.F.wall(sp[0], sp[1], () => door(R, /bath|en-suite/.test(t) ? 0.9 : 1.8, 2.3, { color: x.P.theme.wood, frame: x.P.theme.trim, label: lower, glass: /glaz|glass|loggia/.test(t), depth: 0.02 }));
+}
+/** Directory board listing named offices with room numbers ("Financial Aid (203), Registrar (245)…"). */
+function officeDir(x: VX, t: string) {
+  const { R } = x, raw = x.textRaw ?? t, items = [...raw.matchAll(/([A-Z][A-Za-z &]+?) \((\d{3})\)/g)].map((m) => `${m[2]}   ${m[1].trim()}`);
+  if (!items.length) return; const sp = sideSpot(x, 0.8, 2.4); if (!sp) return;
+  x.F.wall(sp[0], sp[1], () => { R.b.color("#2b2e31"); R.b.box(R.flat, -0.6, 1.25, 0, 0.6, 2.05, 0.03, "xXyYZ"); const lb = R.label([["Offices", 1.1], ...items, /second floor/.test(t) ? "Second floor  ↑" : ""].filter(Boolean) as any, { font: "sans", px: 30, ink: "#f4f1ea", bg: "#2b2e31", align: "left" }); R.sign(lb, 0, 1.65, 0.032, 0.66); });
+}
+/** Glass-block window panels: a grid of 0.2 m blocks glowing with diffused daylight (in the room's windows). */
+const glassBlockPrep: Prep = (c) => { (c as any).glassBlock = true; };
+/** Tall, narrow windows (the plan reads the flag). */
+const tallPrep: Prep = (c) => { (c as any).tallWin = true; };
+/** Board-marked concrete throughout. */
+const boardPrep: Prep = (c) => { c.wall = { mat: "boardform", color: "#cfcbc3" }; c.dado = null; };
+/** A straight concrete stair along a side wall (board-formed stringer, steel rail). */
+function concreteStair(x: VX) {
+  const { F, R } = x, rise = Math.min(3.2, x.h - 2.4), run = rise * 1.7; if (rise < 1.8 || F.d < run + 4.5) return;
+  for (const s of [-1, 1]) {
+    const xx = s * (F.w / 2 - 0.75), z0 = -2.2, foot = F.foot(xx, z0 - run / 2, 1.5, run + 1.4);
+    if (!F.ok(foot)) continue; F.placed.push(foot);
+    F.run(() => R.b.at(xx, 0, z0, 0, () => stair(R, 1.3, rise, run, { color: "#c9c5bc", mat: "boardform", rail: "#3a3d40", sides: s < 0 ? "r" : "l" })));
+    F.run(() => { R.b.color("#c9c5bc"); R.b.box(R.mat("boardform"), xx - 0.65, rise - 0.3, z0 - run - 1.4, xx + 0.65, rise, z0 - run, "yYxXz"); R.space.floor(xx - 0.65, 0, xx + 0.65, 0, 0); });
+    const a = F.wxz(xx - 0.65, z0 - run - 1.4), c = F.wxz(xx + 0.65, z0 - run); R.space.floor(Math.min(a[0], c[0]), Math.min(a[1], c[1]), Math.max(a[0], c[0]), Math.max(a[1], c[1]), x.c.y + rise);
+    F.run(() => { boxL(R, xx, z0 - run - 0.7, 1.3, 1.4, -1, rise - 0.35); R.b.at(xx, 0, z0 - run - 1.4, 0, () => railing(R, -0.65, 0.65, rise, { color: "#3a3d40" })); R.b.at(xx - s * 0.65, 0, z0 - run, Math.PI / 2, () => railing(R, 0, 1.4, rise, { color: "#3a3d40" })); });
+    return;
+  }
+}
+/** Acoustically isolated booth (sound / recording): heavy walls, a window, a sealed door, mic and chair inside. */
+function booth(x: VX) {
+  const { F, R } = x, b = R.b, w = 2.4, d = 2.0, h = Math.min(2.5, x.h - 0.3);
+  for (const s of [1, -1]) {
+    const cx = s * (F.w / 2 - w / 2 - 0.05), cz = -F.d + d / 2 + 0.05;
+    if (!F.put(cx, cz, w, d, 0, () => {
+      b.color("#d9d6cc"); b.box(R.flat, -w / 2, 0, -d / 2, w / 2, h, d / 2, "xXYZ");
+      b.color("#5a5d60"); b.box(R.mat("carpet"), -w / 2 + 0.1, h - 0.06, -d / 2 + 0.1, w / 2 - 0.1, h, d / 2 - 0.1, "Y");
+      b.occ = false; b.color("#3a4a52"); b.box(R.mat("glass"), -0.9, 1.0, d / 2 + 0.002, 0.1, 1.8, d / 2 + 0.006, "Z"); b.occ = true;
+      b.color("#2b2d2f"); b.box(R.flat, -0.95, 0.95, d / 2, 0.15, 1.85, d / 2 + 0.02, "Z"); b.color("#1d1f21"); b.box(R.flat, 0.35, 0.05, d / 2, 1.1, 2.1, d / 2 + 0.06, "xXYZ"); b.color("#b9bcc0"); b.box(R.flat, 0.42, 1.0, d / 2 + 0.06, 0.48, 1.15, d / 2 + 0.1, "xXyYZ");
+      b.glow([2.2, 0.3, 0.25], [2.6, 0.35, 0.3]); b.box(R.flat, 0.55, 2.18, d / 2, 0.9, 2.3, d / 2 + 0.03, "xXyYZ"); b.glow(null);
+      const lb = R.label("ON AIR", { font: "sans", bold: true, px: 30, ink: "#ffffff", bg: "#b5332e", pad: 6 }); R.sign(lb, 0.725, 2.24, d / 2 + 0.032, 0.1);
+      boxL(R, 0, 0, w, d, 0, h);
+    }, 0.3)) continue;
+    return;
+  }
+}
+/** Decommissioned research-reactor pool: raised concrete tank, blue-lit water over the core grid, steel safety rail. */
+function reactorPool(x: VX, t: string) {
+  const { F, R } = x, b = R.b, zpr = /zero-power|zpr/.test(t), pw = zpr ? 2.6 : Math.min(4.2, F.w * 0.4), pl = zpr ? 2.6 : Math.min(6.5, F.d * 0.45), cz = -F.d * 0.5, rimH = zpr ? 0.75 : 0.95, xs = zpr ? F.w * 0.25 : 0;
+  if (pw < 2) return; x.flags.add("reactor");
+  for (const dz of [-0.6, 0, -1.2, 0.6]) if (F.put(xs, cz + dz, pw + 1.4, pl + 1.4, 0, () => {
+    const x0 = -pw / 2, x1 = pw / 2, z0 = -pl / 2, z1 = pl / 2, wt = 0.35;
+    b.color("#c9c5bc"); for (const [a0, a1, c0, c1] of [[x0 - wt, x1 + wt, z0 - wt, z0], [x0 - wt, x1 + wt, z1, z1 + wt], [x0 - wt, x0, z0, z1], [x1, x1 + wt, z0, z1]] as const) b.box(R.mat("concrete"), a0, 0, c0, a1, rimH, c1, "xXYzZ");
+    b.color("#cfd2cc"); b.box(R.mat("tile"), x0, rimH - 0.9, z0, x1, rimH - 0.02, z0 + 0.01, "Z"); b.box(R.mat("tile"), x0, rimH - 0.9, z1 - 0.01, x1, rimH - 0.02, z1, "z"); b.box(R.mat("tile"), x0, rimH - 0.9, z0, x0 + 0.01, rimH - 0.02, z1, "X"); b.box(R.mat("tile"), x1 - 0.01, rimH - 0.9, z0, x1, rimH - 0.02, z1, "x");
+    // the core: hexagonal fuel-element grid deep in the water, glowing Cherenkov blue (a lit pool, not a live core)
+    b.occ = false; b.glow([0.35, 0.95, 2.2], [0.45, 1.2, 2.8]); b.color("#4a9fe0"); b.box(R.flat, x0 + 0.02, rimH - 0.88, z0 + 0.02, x1 - 0.02, rimH - 0.86, z1 - 0.02, "Y");
+    b.glow([0.9, 1.9, 3.2], [1.1, 2.4, 3.8]); for (let i = 0; i < 19; i++) { const a = (i / 6) * Math.PI * 2, rr = i === 0 ? 0 : i < 7 ? 0.17 : 0.34; b.at(Math.cos(a + (i > 6 ? 0.26 : 0)) * rr, rimH - 0.86, Math.sin(a + (i > 6 ? 0.26 : 0)) * rr, 0, () => b.cyl(R.flat, 0, 0, 0, 0.07, 0.35, 6, { smooth: false })); }
+    b.glow(null); b.color("#2f7fd6"); b.quad(R.mat("water"), [x0, rimH - 0.08, z1], [x1, rimH - 0.08, z1], [x1, rimH - 0.08, z0], [x0, rimH - 0.08, z0]); b.occ = true;
+    // safety rail on the rim + a bridge across with its own rails
+    for (const [ax, az, bx2, bz] of [[x0 - wt / 2, z0 - wt / 2, x1 + wt / 2, z0 - wt / 2], [x1 + wt / 2, z1 + wt / 2, x0 - wt / 2, z1 + wt / 2], [x0 - wt / 2, z1 + wt / 2, x0 - wt / 2, z0 - wt / 2], [x1 + wt / 2, z0 - wt / 2, x1 + wt / 2, z1 + wt / 2]] as const) { const len = Math.hypot(bx2 - ax, bz - az); b.at(ax, 0, az, -Math.atan2(bz - az, bx2 - ax), () => railing(R, 0, len, rimH, { color: "#d9b12a", collide: false })); }
+    if (!zpr) { b.color("#6f7478"); b.box(R.flat, x0 - wt, rimH + 0.05, -0.45, x1 + wt, rimH + 0.2, 0.45, "xXyYzZ"); b.color("#d9b12a"); for (const sz of [-0.45, 0.45]) b.at(x0 - wt, 0, sz, 0, () => railing(R, 0, pw + 2 * wt, rimH + 0.2, { color: "#d9b12a", collide: false })); }
+    boxL(R, 0, 0, pw + 2 * wt, pl + 2 * wt, -1, rimH + 1.1);
+    R.lamp([0, rimH + 0.6, 0], "#7fc8ff", 3.2, 8, { size: 1.2, day: 0.4, night: 1 });
+    const lb = R.label([["CAUTION", 1.1], "RADIATION AREA", ["decommissioned · site released 2007", 0.55]], { font: "sans", bold: true, px: 34, ink: "#7a1f6a", bg: "#f2d23a" }); b.at(0, 0, z1 + wt + 0.01, 0, () => R.sign(lb, 0, rimH - 0.45, 0, 0.36));
+  }, 0.4)) return;
+}
+/** Shielded dry irradiation cell: board-formed concrete vault against the back wall with a steel plug door. */
+function irradiator(x: VX) {
+  const { F, R } = x, b = R.b, w = Math.min(4, F.w * 0.4), d = 2.6, h = Math.min(3, x.h - 0.4);
+  for (const xs of [F.w / 2 - w / 2 - 0.1, -(F.w / 2 - w / 2 - 0.1)]) if (F.put(xs, -F.d + d / 2 + 0.05, w, d, 0, () => {
+    b.color("#cbc7be"); b.box(R.mat("boardform"), -w / 2, 0, -d / 2, w / 2, h, d / 2, "xXYZ");
+    b.color("#6f7478"); b.box(R.flat, -0.7, 0, d / 2, 0.7, 2.2, d / 2 + 0.25, "xXYZ"); b.color("#3a3d40"); for (const yy of [0.5, 1.1, 1.7]) b.box(R.flat, -0.75, yy, d / 2 + 0.25, 0.75, yy + 0.08, d / 2 + 0.3, "yYZ");
+    const lb = R.label([["CAUTION", 1.1], "RADIATION AREA"], { font: "sans", bold: true, px: 34, ink: "#7a1f6a", bg: "#f2d23a" }); R.sign(lb, 0, 2.5, d / 2 + 0.01, 0.3);
+    b.glow([2.2, 0.3, 0.25], [2.6, 0.4, 0.3]); b.box(R.flat, 0.9, 2.2, d / 2, 1.1, 2.35, d / 2 + 0.05, "xXyYZ"); b.glow(null);
+    boxL(R, 0, 0.13, w, d + 0.3, 0, h);
+  }, 0.4)) return;
+}
+/** Giant milk bottle (a campus photo spot): 2.4 m glass-white bottle with a red cap and a plain "MILK" label. */
+function milkBottle(x: VX) {
+  const { F, R } = x, b = R.b;
+  for (const [px, pz] of [[F.w * 0.25, -F.d * 0.4], [-F.w * 0.25, -F.d * 0.4], [0, -F.d * 0.55], [F.w * 0.3, -F.d * 0.7]]) if (F.put(px, pz, 1.4, 1.4, 0, () => {
+    b.color("#f4f3ee"); b.lathe(R.mat("polish"), [[0.001, 0], [0.5, 0.02], [0.55, 0.12], [0.56, 1.2], [0.52, 1.5], [0.32, 1.85], [0.24, 2.1], [0.25, 2.22], [0.001, 2.24]], 20);
+    b.color("#b5332e"); b.at(0, 2.18, 0, 0, () => b.cyl(R.flat, 0, 0, 0, 0.27, 0.14, 16, { top: true }));
+    b.color("#2f5fae"); b.cyl(R.flat, 0, 0.55, 0, 0.565, 0.5, 20, { top: false });
+    const lb = R.label("MILK", { font: "serif", bold: true, px: 60, ink: "#ffffff", bg: "#2f5fae", pad: 8 }); R.sign(lb, 0, 0.8, 0.57, 0.3);
+    b.color("#7a6a58"); b.cyl(R.mat("limestone"), 0, 0, 0, 0.65, 0.06, 16);
+    circL(R, 0, 0, 0.62, 0, 2.3);
+  }, 0.8)) return;
+}
+/** Stair up a side wall to a raised observation deck with a long viewing window into the plant beyond. */
+function obsDeck(x: VX) {
+  const { F, R } = x, b = R.b, rise = Math.min(3.0, x.h - 2.6), run = rise * 1.6, dw = 2.6, dd = 2.6; if (rise < 2.2 || F.d < run + dd + 3.5 || F.w < 8) return;
+  for (const s of [-1, 1] as const) {
+    const wh = s < 0 ? "left" : "right", sx = s * (F.w / 2 - 0.7), z0 = -2.2, zt = z0 - run, dz0 = zt - dd, ex = s * (F.w / 2 - dw);
+    const fs = F.foot(sx, z0 - run / 2, 1.4, run + 0.6), fd = F.foot(s * (F.w / 2 - dw / 2), zt - dd / 2, dw, dd);
+    if (!F.ok(fs) || !F.ok(fd) || !F.wallFree(wh, zt - dd / 2, dd / 2, rise + 2.2)) continue;
+    F.placed.push(fs, fd);
+    F.run(() => {
+      b.at(sx, 0, z0, 0, () => stair(R, 1.2, rise, run, { color: "#8f9499", mat: "flat", rail: "#3a3d40", sides: s < 0 ? "r" : "l", closed: false }));
+      b.color("#9aa0a4"); b.box(R.flat, Math.min(s * F.w / 2, ex), rise - 0.25, dz0, Math.max(s * F.w / 2, ex), rise, zt, "xXyYzZ"); b.color("#7d8285"); b.box(R.mat("tile"), Math.min(s * F.w / 2, ex), rise, dz0, Math.max(s * F.w / 2, ex), rise + 0.005, zt, "Y");
+      for (const zz of [dz0 + 0.1, zt - 0.1]) { b.color("#6f7478"); b.cyl(R.flat, ex + s * 0.1, 0, zz, 0.07, rise - 0.25, 8, { top: false }); circL(R, ex + s * 0.1, zz, 0.08, 0, rise - 0.3); }
+      b.at(ex, 0, zt, Math.PI / 2, () => railing(R, 0, dd, rise, { color: "#3a3d40" }));
+      b.at(ex, 0, dz0, 0, () => railing(R, Math.min(0, s * dw), Math.max(0, s * dw), rise, { color: "#3a3d40" }));
+      b.at(ex, 0, zt, 0, () => railing(R, Math.min(0, s * (dw - 1.4)), Math.max(0, s * (dw - 1.4)), rise, { color: "#3a3d40" }));
+    });
+    const a = F.wxz(Math.min(s * F.w / 2, ex), dz0), c = F.wxz(Math.max(s * F.w / 2, ex), zt); R.space.floor(Math.min(a[0], c[0]), Math.min(a[1], c[1]), Math.max(a[0], c[0]), Math.max(a[1], c[1]), x.c.y + rise);
+    F.wall(wh, zt - dd / 2, () => { b.glow([1.3, 1.35, 1.35], [0.9, 0.95, 1.0]); b.box(R.flat, -dd / 2 + 0.15, rise + 0.9, 0.01, dd / 2 - 0.15, rise + 2.3, 0.015, "Z"); b.glow(null); b.color("#b9bcc0"); for (const px of [-0.7, 0.5]) b.box(R.flat, px - 0.35, rise + 0.95, 0.016, px + 0.35, rise + 2.1, 0.018, "Z"); b.color("#3a3d40"); b.box(R.flat, -dd / 2 + 0.1, rise + 0.82, 0, dd / 2 - 0.1, rise + 0.9, 0.1, "xXyYZ"); });
+    const lb = R.label("Observation deck ↑", { font: "sans", px: 30, ink: "#f4f1ea", bg: "#2b2e31", pad: 10 }); F.run(() => b.at(sx, 0, z0 + 0.3, 0, () => R.sign(lb, 0, 2.3, 0, 0.16)));
+    return;
+  }
+}
+/** Cruciform plan: solid masonry blocks fill the four corners, leaving nave, transepts and crossing. */
+function cruciform(x: VX) {
+  const { F, R } = x, b = R.b, cw = Math.min(F.w * 0.28, 4.5), cd = Math.min(F.d * 0.26, 5), wall = { mat: x.pal.light ? "concrete" : "limestone", color: x.pal.light ?? "#ddd5c4" };
+  for (const [sx, zc] of [[-1, -cd / 2 - 0.02], [1, -cd / 2 - 0.02], [-1, -F.d + cd / 2 + 0.02], [1, -F.d + cd / 2 + 0.02]] as const) {
+    const xc = sx * (F.w / 2 - cw / 2 - 0.02), foot = F.foot(xc, zc, cw, cd); if (!F.ok(foot)) continue;
+    if (!F.wallFree(sx < 0 ? "left" : "right", zc, cd / 2, 3) || (zc < -F.d / 2 && !F.wallFree("back", xc, cw / 2, 3))) continue;
+    F.placed.push(foot);
+    F.run(() => { b.color(wall.color); b.box(R.mat(wall.mat), xc - cw / 2, 0, zc - cd / 2, xc + cw / 2, x.h, zc + cd / 2, "xXzZ"); b.color(x.P.theme.trim); b.box(R.flat, xc - cw / 2 - 0.03, 0, zc - cd / 2 - 0.03, xc + cw / 2 + 0.03, 0.18, zc + cd / 2 + 0.03, "xXYzZ"); boxL(R, xc, zc, cw, cd, -1, x.h); });
+  }
+}
+/** Wrought-iron screens: scrolled panels between posts on the side walls. */
+function wroughtIron(x: VX) {
+  const { F, R } = x, b = R.b; let k = 0;
+  for (const f of [0.3, 0.55, 0.8]) for (const wh of ["left", "right"] as const) { if (k >= 4 || !F.wallFree(wh, -F.d * f, 0.9, 2.6)) continue; k++;
+    F.wall(wh, -F.d * f, () => { b.occ = false; b.color(IRON); b.quad(R.mat("lace"), [-0.8, 0.9, 0.06], [0.8, 0.9, 0.06], [0.8, 2.5, 0.06], [-0.8, 2.5, 0.06], [0, 0, 1.6, 1.6]); for (const px of [-0.82, 0.82]) b.box(R.flat, px - 0.025, 0.8, 0.03, px + 0.025, 2.6, 0.08, "xXYzZ"); b.box(R.flat, -0.85, 2.5, 0.03, 0.85, 2.56, 0.09, "xXyYZ"); b.occ = true; }); }
+}
+/** Octagonal steel training frame in the centre of the floor (rings and posts). */
+function octFrame(x: VX) {
+  const { F, R } = x, b = R.b, r = Math.min(3, F.w * 0.18, F.d * 0.18), h = Math.min(3.2, x.h - 0.5);
+  F.put(0, -F.d / 2, 2 * r + 0.4, 2 * r + 0.4, 0, () => { b.color("#3a3d40"); for (let i = 0; i < 8; i++) { const a0 = (i / 8) * Math.PI * 2 + Math.PI / 8, a1 = ((i + 1) / 8) * Math.PI * 2 + Math.PI / 8; b.cyl(R.flat, Math.cos(a0) * r, 0, Math.sin(a0) * r, 0.06, h, 8, { top: true }); circL(R, Math.cos(a0) * r, Math.sin(a0) * r, 0.08, 0, h); for (const yy of [h, Math.min(h - 0.3, 2.3)]) b.tube(R.flat, [Math.cos(a0) * r, yy, Math.sin(a0) * r], [Math.cos(a1) * r, yy, Math.sin(a1) * r], 0.04, 6); }
+    b.color("#c23b2e"); b.quad(R.mat("decal"), [-r * 0.7, 0.005, r * 0.7], [r * 0.7, 0.005, r * 0.7], [r * 0.7, 0.005, -r * 0.7], [-r * 0.7, 0.005, -r * 0.7]); }, 0.4);
+}
+/** Blind arcade of round arches along the back wall. */
+function rearArches(x: VX) {
+  const { F, R } = x, b = R.b, n = Math.max(3, Math.floor(F.w / 2.6)), aw = F.w / n, wall = { mat: "limestone", color: x.pal.light ?? "#ddd5c4" }, hs = Math.min(x.h - 1.2, 3.4);
+  F.wall("back", 0, () => { for (let i = 0; i < n; i++) { const cx = -F.w / 2 + (i + 0.5) * aw, r = aw * 0.36; b.color(wall.color); for (let k = 0; k < 10; k++) { const a0 = (k / 10) * Math.PI, a1 = ((k + 1) / 10) * Math.PI; b.beam(R.mat(wall.mat), [cx + Math.cos(a0) * (r + 0.08), hs + Math.sin(a0) * (r + 0.08), 0.06], [cx + Math.cos(a1) * (r + 0.08), hs + Math.sin(a1) * (r + 0.08), 0.06], 0.16, 0.12); } b.color(wall.color, 0.96); b.box(R.mat(wall.mat), cx - r - 0.12, 0, 0, cx - r + 0.04, hs, 0.12, "xXZ"); b.box(R.mat(wall.mat), cx + r - 0.04, 0, 0, cx + r + 0.12, hs, 0.12, "xXZ"); } boxL(R, 0, 0.07, F.w, 0.14, 0, hs); });
+}
+/** A large single window (e.g. the north window facing a tower) high on the back wall. */
+function bigWindow(x: VX) {
+  const { F, R } = x, b = R.b, w = Math.min(3.2, F.w * 0.35), h = Math.min(x.h - 2.2, 5), y0 = Math.max(1.4, x.h - h - 0.8);
+  if (h < 2) return;
+  F.wall("back", 0, () => { b.glow([1.55, 1.75, 2.05], [0.04, 0.05, 0.1]); b.box(R.flat, -w / 2, y0, 0.01, w / 2, y0 + h, 0.015, "Z"); b.glow(null); b.color("#d8d0bd"); for (let i = 1; i < 4; i++) { const xx = -w / 2 + (i * w) / 4; b.box(R.flat, xx - 0.04, y0, 0.016, xx + 0.04, y0 + h, 0.06, "xXZ"); } for (let j = 1; j < 4; j++) b.box(R.flat, -w / 2, y0 + (j * h) / 4 - 0.03, 0.016, w / 2, y0 + (j * h) / 4 + 0.03, 0.06, "yYZ"); b.color("#b9b0a0"); b.box(R.mat("limestone"), -w / 2 - 0.2, y0 - 0.15, 0, w / 2 + 0.2, y0, 0.18, "xXyYZ"); });
+  F.run(() => R.daylight([0, y0 + h / 2, -F.d + 0.05], [0, 0, 1], w, h, 0.9));
+}
+/** Wide double doors (livestock entry) on a side wall, with a ramp-flat sill. */
+function animalDoor(x: VX) {
+  const { R } = x, sp = sideSpot(x, 1.6, 3.2, [0.2, 0.3, 0.5]); if (!sp) return;
+  x.F.wall(sp[0], sp[1], () => { door(R, 2.8, 3.0, { color: "#6b4a30", frame: x.P.theme.trim, label: "Animal entrance", double: true, depth: 0.02 }); R.b.color("#8a8378"); R.b.box(R.mat("concrete"), -1.6, 0, 0, 1.6, 0.02, 1.2, "Y"); });
+}
+/** A cork board with a printed rota (residents' cleaning schedule). */
+function rota(x: VX) {
+  const { R } = x, sp = sideSpot(x, 0.6, 2.2); if (!sp) return;
+  x.F.wall(sp[0], sp[1], () => { board(R, 0, 1.5, 1.0, 0.75, "cork", x.seed); const lb = R.label([["Cleaning rota", 1.1], "Mon · Kitchen", "Wed · Bathrooms", "Fri · Common room", "Sun · Recycling"], { font: "sans", px: 26, ink: "#2b2622", bg: "#f6f3ea", align: "left" }); R.sign(lb, -0.1, 1.5, 0.035, 0.5); });
+}
 
 // ───────────────────────── features ─────────────────────────
 function apse(x: VX, t: string) {
@@ -290,6 +456,7 @@ function stations(x: VX) {
   for (let i = 0; i < ns; i++) F.put(-((ns - 1) * 3.4) / 2 + i * 3.4, -F.d + 1.2, 3.0, 0.9, 0, () => station(R, 2.8, names[(i + x.seed) % names.length], { seed: x.seed + i }), 0.25);
 }
 function pool(x: VX, t: string) {
+  if (x.flags.has("reactor")) return; // a reactor pool is not a swimming pool
   const { F, R } = x, b = R.b, lanes = /(\d+)\s*lane/.exec(t) ? Math.min(10, +/(\d+)\s*lane/.exec(t)![1]) : 6, pw = Math.min(F.w - 4.4, lanes * 2.3), pl = Math.min(F.d - 5.5, 25), cz = -F.d / 2 - 0.5;
   if (pw < 5 || pl < 8) return;
   F.placed.push(F.foot(0, cz, pw + 1, pl + 1));
@@ -586,8 +753,26 @@ const WORDS: Word[] = [
   // phrases that would depict real people: recognised, deliberately not rendered
   { id: "people", re: /portrait|caricature|likeness|statue of|figure of (?!.*philosoph)/, build: (x, t) => { if (/portrait/.test(t) && !/bust/.test(t)) portraits(x); } },
   // cell configuration (before the plan renders)
+  { id: "reactor", re: /reactor|cherenkov|zero-power|\bzpr\b/, build: reactorPool },
+  { id: "irradiator", re: /irradiation|irradiator|gamma cell/, build: irradiator },
+  { id: "booth", re: /sound booth|recording booth|isolation booth|booth used for|soundproof (booth|room)/, build: booth },
+  { id: "milkbottle", re: /milk bottle/, build: milkBottle },
+  { id: "obsdeck", re: /observation deck|viewing deck|staircase to .*deck/, build: obsDeck },
+  { id: "cruciform", re: /cruciform|cross-shaped/, build: cruciform },
+  { id: "wrought", re: /wrought[- ]iron|ironwork/, build: wroughtIron },
+  { id: "glassblock", re: /glass[- ]block/, prep: glassBlockPrep },
+  { id: "tallwin", re: /tall (vertical |narrow )?windows|vertical windows|tall, narrow windows/, prep: tallPrep },
+  { id: "boardform", re: /board-?(marked|formed) concrete|raw concrete|b[eé]ton brut/, prep: boardPrep },
+  { id: "cstair", re: /concrete stair|stairs? of concrete/, build: concreteStair },
+  { id: "link", re: /internal link|underground link|archway passage|enclosed loggia connecting|glazed connection|connector between|connects into|stair signed|en-suite|ensuite|private bath/, build: linkDoor },
+  { id: "offices", re: /\(\d{3}\)/, build: officeDir },
+  { id: "octframe", re: /octagonal (training )?frame/, build: octFrame },
+  { id: "arcade", re: /series of (rear )?arches|blind arcade|arcade of arches/, build: rearArches },
+  { id: "bigwin", re: /north window|great window|east window|west window|window facing/, build: bigWindow },
+  { id: "animals", re: /live animals|animals could be brought|livestock .*(entrance|door)/, build: animalDoor },
+  { id: "rota", re: /cleaning schedule|chore (chart|rota)|rota\b/, build: rota },
   { id: "stained", re: /stained|tiffany|leaded|memorial window|chancel window|parables|lancet/, prep: (c) => { (c as any).stained = true; } },
-  { id: "hammer", re: /hammer[- ]?beam|open timber roof|timber truss|scissor truss/, prep: (c) => { c.ceilFeature = "trusses"; c.ceil = null; } },
+  { id: "hammer", re: /hammer[- ]?beam|open timber roof|timber truss|scissor truss|replica of christ church/, prep: (c) => { c.ceilFeature = "trusses"; c.ceil = null; } },
   { id: "coffers", re: /coffer/, prep: (c) => { if (!/waffle/.test(c.ceilFeature ?? "")) c.ceilFeature = "coffers"; } },
   { id: "waffle", re: /waffle/, prep: (c) => { c.ceilFeature = "waffle"; } },
   { id: "beams", re: /exposed (timber |wood(en)? )?beams|beamed ceiling|timber beams/, prep: (c, x) => { if (!c.ceilFeature || c.ceilFeature === "plain") { c.ceilFeature = "plain"; x.flags.add("corbels"); } } },
@@ -595,7 +780,7 @@ const WORDS: Word[] = [
   { id: "blueceil", re: /thistle|(blue|sky)[- ](painted )?ceiling/, prep: (c) => { c.ceil = { mat: "flat", color: "#b9c4d8" }; } },
   { id: "barrel", re: /barrel[- ]vault|quonset|arch(ed)? roof|curved .*roof|longhouse/, prep: (c, x) => { x.flags.add("barrel"); } },
   { id: "dome", re: /dome|oculus|rotunda/, build: (x, t) => { if (x.flags.has("dome")) dome(x, t); }, prep: (c, x) => { if (!/hump|bump|landscape|slope/.test(x.text) && Math.min(c.x1 - c.x0, c.z1 - c.z0) > 6) { c.ceil = null; c.ceilFeature = "plain"; x.flags.add("dome"); } } },
-  { id: "pano", re: /panoramic|floor-to-ceiling window|glass wall|curtain wall|window wall|views? (of|over|toward|across)|overlook|glass ground floor|panorama|lake views|windows over|heavily glazed|'beacon' glazing|curtainwall/, prep: (c, x) => { x.flags.add("pano"); } },
+  { id: "pano", re: /panoramic|floor-to-ceiling window|glass wall|curtain wall|window wall|views? (of|over|toward|across)|overlook|glass ground floor|panorama|lake views|windows over|heavily glazed|'beacon' glazing|curtainwall|glimpses of|through glass/, prep: (c, x) => { x.flags.add("pano"); } },
   { id: "arched", re: /lunette|round[- ]arched window|arched window/, prep: (c, x) => { x.flags.add("roundArch"); } },
   { id: "gothicwin", re: /gothic window|pointed window|tracery/, prep: (c, x) => { x.flags.add("pointArch"); } },
   { id: "panel", re: /panel(l)?ing|panel(l)?ed|wainscot/, prep: (c) => { c.dado = { h: 2.2, mat: "grain", color: "#6e4b2e" }; } },
@@ -616,7 +801,7 @@ const WORDS: Word[] = [
   { id: "mats", re: /wrestling mats|crash mats|\bmats\b/, build: mats },
   { id: "court", re: /stepped .*courtyard|courtyard of daylight/, build: steppedCourt },
   { id: "rink", re: /\brink\b|ice sheet|hockey/, build: rink },
-  { id: "tiers", re: /opera-house|tier|hung steel mezzanine|mezzanines|stacked lounge balconies|horseshoe balcony|stack balcon|cast-iron stack|balcon|galler(y|ies) level|mezzanine|multi-storey void|multi-story void|atrium galleries|ring of galleries/, build: tiers },
+  { id: "tiers", re: /opera-house|tier|hung steel mezzanine|mezzanines|stacked lounge balconies|horseshoe balcony|stack balcon|cast-iron stack|balcon|galler(y|ies) level|mezzanine|multi-storey void|multi-story void|atrium galleries|ring of galleries|stacked atria|two-level|two-storey food/, build: tiers },
   { id: "spiral", re: /spiral|winding stair|helical stair|glass drum with stairs|stair tower/, build: spiral },
   { id: "hump", re: /\bbump\b|\bhump\b|dome .*landscape/, build: hump },
   { id: "bowling", re: /bowling|\d+ lanes/, build: lanesBowl },
@@ -632,15 +817,15 @@ const WORDS: Word[] = [
   { id: "carrels", re: /carrel/, build: carrels },
   { id: "catalogue", re: /card catalog/, build: catalogue },
   { id: "stations", re: /servery|serving station|food station|buffet|all-you-care|stations/, build: stations },
-  { id: "desk", re: /service desk|circulation desk|reception desk|information desk|front desk|help desk|check-?in desk|reference desk|ticket office|house office/, build: deskFeat },
+  { id: "desk", re: /service desk|circulation desk|reception desk|reception area|information desk|front desk|help desk|check-?in desk|reference desk|ticket office|house office/, build: deskFeat },
   { id: "cafe", re: /café|cafe|coffee bar|snack counter|espresso|ice cream counter|open kitchen/, build: cafeFeat },
   { id: "grand", re: /grand piano|concert grand|steinway/, build: grandPiano },
   { id: "bell", re: /\bbell\b/, build: bell },
   { id: "mapcab", re: /map cabinet|folding .*cabinet|carved .*cabinet/, build: mapCabinet },
   { id: "vitrines", re: /display case|vitrine|exhibit case|gem-cast|cases of|specimen|invertebrate|conservation display|antique instruments/, build: vitrines },
   { id: "shop", re: /workbench|machine tool|maker|3d printer|laser cutter|cnc/, build: shopBenches },
-  { id: "honor", re: /wall of honor|honor roll|donor wall/, build: honorWall },
-  { id: "viewwin", re: /viewing window|viewing gallery|observed from|glass-walled (rooms|labs|offices)/, build: viewWindow },
+  { id: "honor", re: /wall of honou?r|honou?r roll|roll of honou?r|donor wall/, build: honorWall },
+  { id: "viewwin", re: /viewing window|viewing gallery|observed from|glass-walled (rooms|labs|offices)|views to the|transparency between/, build: viewWindow },
   { id: "storeRows", re: /convenience store|merchandise|sales floor|textbooks/, build: storeRows },
   { id: "mail", re: /mailbox/, build: mailWall },
   { id: "elevator", re: /\belevator\b(?! shafts)/, build: (x) => { const { F, R, P } = x, wh = F.wallFree("right", -1.8, 1.2, 2.4) ? "right" : "left"; if (F.wallFree(wh, -1.8, 1.2, 2.4)) F.wall(wh, -1.8, () => elevator(R, 0, P.theme.metal)); } },
@@ -648,7 +833,7 @@ const WORDS: Word[] = [
   { id: "pediment", re: /pediment|relief|frieze of figures/, build: pediment },
   { id: "bleachers", re: /bleacher|grandstand|spectator seat|stands\b/, build: bleachers },
   { id: "scaffold", re: /scaffold|shoring|under (re)?construction/, build: scaffold },
-  { id: "shelves", re: /library fittings|book-lined|bookshel|bookcase|lined with books|shelving|leisure reading collection|browsing collection/, build: shelves },
+  { id: "shelves", re: /library fittings|book-lined|bookshel|bookcase|lined with books|shelving|leisure reading collection|browsing collection|storage wall/, build: shelves },
   { id: "trophy", re: /trophy|trophies/, build: trophies },
   { id: "tv", re: /\btv\b|large screen|video wall|media wall/, build: tvScreen },
   { id: "plants", re: /plant(s|ings)\b|living wall|green wall|indoor garden|greenhouse|plant exhibits/, build: plants },
@@ -658,7 +843,7 @@ const WORDS: Word[] = [
   { id: "vault", re: /vault|ribbed/, build: vault },
   { id: "murals", re: /mural|fresco|painted wall|wall painting|paintings?\b|photograph|student exhibitions/, build: murals },
   { id: "banners", re: /banner|flags hang|hanging flags/, build: banners },
-  { id: "frieze", re: /frieze|carved in stone|names carved|inscription band|carved ornament/, build: frieze },
+  { id: "frieze", re: /frieze|carved in stone|names carved|inscription band|carved ornament|inscribed (entry|lintel|doorway)|inscription above/, build: frieze },
   { id: "ibeams", re: /i-beam|exposed steel framing|steel grid/, build: ibeams },
   { id: "voids", re: /vertical voids?|open shafts?|voids? carved|double-height .*carved/, build: voids },
   { id: "corbelsW", re: /beam[- ]end|corbel|carved beam/, build: corbels },
@@ -680,7 +865,7 @@ const WORDS: Word[] = [
   { id: "chandelier", re: /chandelier|lantern|sconce|light box|light fixture|fixtures|uplight|lighting|lights\b/ },
   { id: "programme", re: /pew|lecture seat|raked|tiered seat|auditorium seat|theatre seat|theater seat|risers|reading table|study table|lounge|sofa|armchair|dining|tables?\b|desks?\b|chairs?\b|seating|bench|lab bench|fume hood|computer|workstation|studio|easel|drafting|whiteboard|chalkboard|blackboard|court|gym|wood dance floor|altar|chancel|nave|aisle|transept|choir|stacks|book stacks|reading room|collection|atrium|void|central (hall|space)|doors?\b|entrance|whiteness|white|daylight|shadows|polish|wood|detail/ },
   // recognised and deliberately not modelled: exterior features, social descriptions, programme notes, hidden marks
-  { id: "noted", re: /college 'heart'|social space|student-run|signed '|library tower|basement hall|linked atria|conference rooms|livestock|exterior\/tower|\(exterior|stonemason|polychrome brick facades|facades turned|only stand-alone|largest|underground link|junction|climate-controlled|air-conditioned|tour departure|condensed-matter|planetary image|maze-like|labyrinthine|buried|grass-topped|naturally lit|long corridors?|midway|opens to|study rooms opening|open to campus|drumsticks|divides into|extra large|tour groups|classes meet|open-air|semicircular|shared by|also used by|angled elevator|no outside view|archway passage|flexible|layered|seam between|adjoining|gift of|curved (plan|interior walls)|marching band|storage shortage|canopy|entire lower floor|chance encounters|copper exterior|academic materials|rear arches|dormer|octagonal training frame|below street level/ },
+  { id: "noted", re: /program house|closed to the public|members only|officials present|college 'heart'|social space|student-run|signed '|library tower|basement hall|linked atria|conference rooms|livestock|exterior\/tower|\(exterior|stonemason|polychrome brick facades|facades turned|only stand-alone|largest|underground link|junction|climate-controlled|air-conditioned|tour departure|condensed-matter|planetary image|maze-like|labyrinthine|buried|grass-topped|naturally lit|long corridors?|midway|opens to|study rooms opening|open to campus|drumsticks|divides into|extra large|tour groups|classes meet|open-air|semicircular|shared by|also used by|angled elevator|no outside view|archway passage|flexible|layered|seam between|adjoining|gift of|curved (plan|interior walls)|marching band|storage shortage|canopy|entire lower floor|chance encounters|copper exterior|academic materials|rear arches|dormer|octagonal training frame|below street level/ },
   { id: "scale", re: /\d+ ?(ft|feet)\b|\d+ ?x ?\d+|two floors|scale|sq ft|m²|square feet|storey|story|stories|floor plate|seats?\b|capacity|\d{2,} (people|students)|open (plan|study)|study space|24\/7|reservable|renovat|restor|former|original|historic|built|added|merged|absorbed|named|reached from|entirely below|first door|adjacent|axis|occupies|site of|leads|connect/ },
 ];
 
@@ -699,7 +884,7 @@ export function build(x: VX, feats: string[], furn: string[] = []) {
       if (!w.re.test(s)) continue; matched.add(t);
       if (w.skip || !w.build || done.has(w.id)) continue;
       done.add(w.id);
-      try { w.build(x, s); (vocabHits[x.fac] ??= []).push(`${x.room}: ${w.id}`); } catch (e) { console.warn("vocab", w.id, e); }
+      try { x.textRaw = t; w.build(x, s); (vocabHits[x.fac] ??= []).push(`${x.room}: ${w.id}`); } catch (e) { console.warn("vocab", w.id, e); }
     }
     for (const [fl, id] of Object.entries(flagged)) if (id === w.id && x.flags.has(fl) && !done.has(id)) { done.add(id); if (w.build) w.build(x, x.text); }
   }

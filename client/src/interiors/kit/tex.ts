@@ -157,7 +157,7 @@ const P: Record<string, { size: number; paint: Painter; alpha?: boolean }> = {
     mottle(g, w, h, r, 0.07, 11); g.fillStyle = "rgba(60,55,50,0.3)"; g.fillRect(0, 0, w, 1.2); g.fillRect(0, s - 0.6, w, 1.2); g.fillRect(0, 0, 1.2, h); g.fillRect(s - 0.6, 0, 1.2, h);
   } },
   // Smooth concrete / plaster mottling. Tile = 4 m.
-  concrete: { size: 512, paint: (g, w, h, r) => { g.fillStyle = "#eeece8"; g.fillRect(0, 0, w, h); mottle(g, w, h, r, 0.06, 9); mottle(g, w, h, r, 0.04, 23); } },
+  concrete: { size: 512, paint: (g, w, h, r) => { g.fillStyle = "#eeece8"; g.fillRect(0, 0, w, h); mottle(g, w, h, r, 0.025, 7); mottle(g, w, h, r, 0.02, 31); } },
   // One shelf of book spines (1.6 m × 0.32 m).
   books: { size: 1024, paint: (g, w, hh, r) => {
     const h = hh; g.fillStyle = "#1c1611"; g.fillRect(0, 0, w, h);
@@ -206,11 +206,45 @@ const P: Record<string, { size: number; paint: Painter; alpha?: boolean }> = {
     }
     g.fillRect(w - 6, 0, 6, h);
   } },
-  // Soft-edged white blob for sun patches / light shafts.
-  soft: { size: 128, alpha: true, paint: (g, w, h) => {
+  // Soft-edged sun patch with the shadow of a mullion cross and glazing bars (sun through a real window).
+  soft: { size: 256, alpha: true, paint: (g, w, h) => {
     g.clearRect(0, 0, w, h);
-    const e = 14;
-    for (let i = 0; i < e; i++) { g.fillStyle = `rgba(255,255,255,${0.09})`; g.fillRect(i, i, w - i * 2, h - i * 2); }
+    const e = 22;
+    for (let i = 0; i < e; i++) { g.fillStyle = `rgba(255,255,255,${0.065})`; g.fillRect(i, i, w - i * 2, h - i * 2); }
+    g.globalCompositeOperation = "destination-out"; g.filter = "blur(3px)";
+    g.fillStyle = "rgba(0,0,0,0.85)"; g.fillRect(w / 2 - 4, 0, 8, h); g.fillRect(0, h * 0.5 - 4, w, 8);
+    g.fillStyle = "rgba(0,0,0,0.55)"; for (const t of [0.25, 0.75]) { g.fillRect(w * t - 2, 0, 4, h); g.fillRect(0, h * t - 2, w, 4); }
+    g.filter = "none"; g.globalCompositeOperation = "source-over";
+  } },
+  // Glass block (8 in. units, 0.2 m): pale glowing squares with a wavy fluted face and grey mortar joints. Tile = 1.6 m.
+  glassblock: { size: 512, paint: (g, w, h, r) => {
+    const n = 8, s = w / n; g.fillStyle = "#9aa3a6"; g.fillRect(0, 0, w, h);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const x = i * s + 4, y = j * s + 4, gr = g.createRadialGradient(x + s / 2, y + s / 2, 2, x + s / 2, y + s / 2, s * 0.7);
+      gr.addColorStop(0, "#ffffff"); gr.addColorStop(1, shade("#dfe9ea", 0.92 + r() * 0.06)); g.fillStyle = gr; g.fillRect(x, y, s - 8, s - 8);
+      g.strokeStyle = "rgba(120,140,145,0.22)"; g.lineWidth = 2; for (let k = 1; k < 6; k++) { g.beginPath(); g.moveTo(x, y + (k * (s - 8)) / 6); g.bezierCurveTo(x + s * 0.3, y + (k * (s - 8)) / 6 - 5, x + s * 0.6, y + (k * (s - 8)) / 6 + 5, x + s - 8, y + (k * (s - 8)) / 6); g.stroke(); }
+    }
+  } },
+  // Radial glow for fixture halos.
+  halo: { size: 128, alpha: true, paint: (g, w, h) => {
+    const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+    gr.addColorStop(0, "rgba(255,255,255,0.9)"); gr.addColorStop(0.12, "rgba(255,255,255,0.45)"); gr.addColorStop(0.4, "rgba(255,255,255,0.1)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+    g.clearRect(0, 0, w, h); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  } },
+  // Encaustic cement tile: a calm two-tone quatrefoil star on a 0.2 m square, border lines. Tile = 0.8 m (4 × 4).
+  encaustic: { size: 512, paint: (g, w, h, r) => {
+    const n = 4, s = w / n;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const x = i * s, y = j * s, k = 0.97 + r() * 0.04;
+      g.fillStyle = shade("#efe8da", k); g.fillRect(x, y, s, s);
+      g.fillStyle = shade("#9c8c76", k); g.beginPath();
+      for (let q = 0; q < 8; q++) { const a = (q / 8) * Math.PI * 2, rr = q % 2 ? s * 0.18 : s * 0.42; g.lineTo(x + s / 2 + Math.cos(a) * rr, y + s / 2 + Math.sin(a) * rr); }
+      g.closePath(); g.fill();
+      g.fillStyle = shade("#efe8da", k); g.beginPath(); g.arc(x + s / 2, y + s / 2, s * 0.1, 0, 6.3); g.fill();
+      g.fillStyle = shade("#6f6252", k); for (const [cx, cy] of [[x, y], [x + s, y], [x, y + s], [x + s, y + s]]) { g.beginPath(); g.arc(cx, cy, s * 0.14, 0, 6.3); g.fill(); }
+      g.strokeStyle = "rgba(60,50,40,0.25)"; g.lineWidth = 1.5; g.strokeRect(x + 0.75, y + 0.75, s - 1.5, s - 1.5);
+    }
+    mottle(g, w, h, r, 0.05, 9);
   } },
 };
 
@@ -237,7 +271,37 @@ function ashlar(g: G, w: number, h: number, r: () => number, pal: string[], mort
 
 export type TexName = keyof typeof P;
 
-export function makeTexture(name: string, aniso = 8): THREE.CanvasTexture {
+/**
+ * CC0 photo textures (Poly Haven, normalised to a neutral near-white so the baked tint sets the colour; 512 px JPEG,
+ * ~0.5 MB total in /campus/itex/). Fetched once, on the first building entry — never on the world's critical path —
+ * and used in place of the procedural painter of the same name; `m` = metres per tile.
+ */
+const PHOTO: Record<string, { file: string; m: number }> = {
+  planks: { file: "planks.jpg", m: 1.2 }, grain: { file: "grain.jpg", m: 1.6 }, marble: { file: "marble.jpg", m: 2.4 },
+  terrazzo: { file: "terrazzo.jpg", m: 1.4 }, carpet: { file: "carpet.jpg", m: 1.0 }, concrete: { file: "plaster.jpg", m: 3.0 }, brick: { file: "brick.jpg", m: 2.0 },
+};
+const photos = new Map<string, HTMLImageElement>();
+let photoLoad: Promise<void> | null = null;
+/** Start (once) and await the photo textures; resolves after `timeout` ms regardless, rooms then use procedural ones. */
+export function loadPhotoTextures(timeout = 3500): Promise<void> {
+  if (typeof Image === "undefined" || new URLSearchParams(location.search).has("notex")) return Promise.resolve();
+  photoLoad ??= Promise.all(Object.entries(PHOTO).map(([k, p]) => new Promise<void>((res) => {
+    const im = new Image(); im.decoding = "async";
+    im.onload = () => { photos.set(k, im); res(); }; im.onerror = () => res(); im.src = `/campus/itex/${p.file}`;
+  }))).then(() => undefined);
+  return Promise.race([photoLoad, new Promise<void>((r) => setTimeout(r, timeout))]);
+}
+/** Metres per tile of the photo texture `name`, when it is loaded. */
+export function photoTile(name: string): number | undefined { return photos.has(name) ? PHOTO[name].m : undefined; }
+
+export function makeTexture(name: string, aniso = 8): THREE.Texture {
+  const im = photos.get(name);
+  if (im) {
+    const t = new THREE.Texture(im); t.needsUpdate = true;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.colorSpace = THREE.SRGBColorSpace;
+    t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
+    return t;
+  }
   const p = P[name]; if (!p) throw new Error("no texture " + name);
   const c = document.createElement("canvas");
   c.width = p.size; c.height = name === "books" ? p.size / 4 : p.size;
