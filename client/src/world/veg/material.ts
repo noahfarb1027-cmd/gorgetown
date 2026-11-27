@@ -181,8 +181,8 @@ const FRAG_COLOR = /* glsl */ `
     vec2 gx = dFdx(px), gy = dFdy(px);
     float lod = max(0.0, 0.5 * log2(max(dot(gx, gx), dot(gy, gy)) + 1e-8));
     float far = clamp(lod * 0.5 - 0.25, 0.0, 1.0);
-    float on = mix(step(t.b, vegDens - 0.004), vegDens, far);
-    float leafA = clamp(t.g * on * (1.0 + lod * 0.7), 0.0, 1.0);
+    float on = mix(step(t.b, vegDens - 0.004), vegDens * smoothstep(0.04, 0.3, vegDens), far);
+    float leafA = clamp(t.g * (1.0 + lod * 0.7), 0.0, 1.0) * on;
     float twigA = t.r * (1.0 + lod * uTune.y) * step(vMisc.x, 1.5);
     vegAlpha = max(twigA, leafA);
     vegLeaf = clamp(leafA * 3.0, 0.0, 1.0);
@@ -286,7 +286,7 @@ export function makeDepthMaterial(U: VegUniforms): THREE.ShaderMaterial {
         if (vMisc.x > 0.5) {
           vec4 t = texture2D(uAtlas, vTuv);
           float dens = vLeafA.a;
-          float leafA = t.g * mix(step(t.b, dens - 0.004), dens, 0.6) * 2.2;
+          float leafA = t.g * mix(step(t.b, dens - 0.004), dens, 0.6) * 1.6;
           float twigA = t.r * 1.6 * step(vMisc.x, 1.5);
           if (max(leafA * 1.6, twigA) < 0.25 + 0.5 * n) discard;
         }
@@ -373,7 +373,7 @@ export function makeImpostorMaterial(U: VegUniforms, nVariants: number): THREE.M
         float impLeaf = leafCov / max(cov, 0.004);
         float impSn = uSnow * mix(0.3, 0.55 * smoothstep(0.2, 0.9, vImp.w), impLeaf);
         impCol = mix(impCol, vec3(0.9, 0.93, 0.97), impSn);
-        diffuseColor = vec4(impCol, min(impA * 1.15, 1.0));`)
+        diffuseColor = vec4(impCol, min(impA * mix(1.7, 1.15, impLeaf), 1.0));`)
       .replace("#include <normal_fragment_begin>", /* glsl */ `#include <normal_fragment_begin>
         {
           float nx = vImp.z * 0.8;

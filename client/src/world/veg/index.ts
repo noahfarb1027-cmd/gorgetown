@@ -222,7 +222,7 @@ export async function createVegetation(opts: { renderer: THREE.WebGLRenderer; qu
   const _look: SeasonLook = { leafA: new Float32Array(3), leafB: new Float32Array(3), density: 0, mix: 0, bark: new Float32Array(3) };
 
   /** Reference projected height (px) at which a tree with lodSize = its height hands over to the impostor. */
-  const REF_PX = 100;
+  const REF_PX = 78;
 
   function setTrees(data: Float32Array, species?: string[]): void {
     const n = Math.floor(data.length / TREE_STRIDE);
@@ -334,7 +334,7 @@ export async function createVegetation(opts: { renderer: THREE.WebGLRenderer; qu
       imp[p + 9] = _look.leafA[1] * (1 - m) + _look.leafB[1] * m;
       imp[p + 10] = _look.leafA[2] * (1 - m) + _look.leafB[2] * m;
       imp[p + 11] = Math.min(1, _look.density / seasonMaxDensity(season, everg));
-      imp[p + 12] = _look.bark[0]; imp[p + 13] = _look.bark[1]; imp[p + 14] = _look.bark[2];
+      imp[p + 12] = _look.bark[0] * 0.5 + 0.05; imp[p + 13] = _look.bark[1] * 0.5 + 0.04; imp[p + 14] = _look.bark[2] * 0.5 + 0.033;
     }
     needImpFill = true;
   }

@@ -60,10 +60,10 @@ export function photoSheet(parent: HTMLElement, frame: Blob, title: string): Pro
     const img = $<HTMLImageElement>("img", box), msg = $("[data-msg]", box), cb = $<HTMLInputElement>("input", box);
     let mode: Mode = "full", out: Blob | null = null, url = "", src: ImageBitmap | HTMLImageElement | null = null, seq = 0;
     const file = () => new File([out!], `${slug(GAME.displayName)}-${slug(name)}${mode === "story" ? "-story" : ""}.jpg`, { type: "image/jpeg" });
-    const canShare = () => { try { return !!navigator.share && !!out && (!navigator.canShare || navigator.canShare({ files: [file()] })); } catch { return false; } };
+    const canShare = () => { try { return "share" in navigator && !!out && (!navigator.canShare || navigator.canShare({ files: [file()] })); } catch { return false; } };
     const render = async () => {
       const my = ++seq;
-      src ??= await (window.createImageBitmap ? createImageBitmap(frame) : new Promise<HTMLImageElement>((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(frame); }));
+      src ??= await ("createImageBitmap" in window ? createImageBitmap(frame) : new Promise<HTMLImageElement>((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(frame); }));
       const b = await compose(src, mode, cb.checked ? name : null);
       if (my !== seq || !b) return;
       out = b;

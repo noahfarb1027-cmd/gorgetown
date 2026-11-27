@@ -58,3 +58,8 @@ McGraw belfry view, night pass (lamps, clock faces), QA sweep vs facility photos
   for those (centroid rule) unless confidence higher. Gaps: barrel-vault roofs, freestanding smokestacks, banded masonry, drums/turrets,
   windows on only some storeys. Reis Tennis Center has no footprint. Meinig (2631G) and Atkinson (1037) need manual heights (~14 m, ~19 m).
   1011P garage sits under 1011. Architects from memory (Gwathmey Siegel, Meier, Franzen, Gruzen Samton) — verify before showing in place cards.
+- central_north: DONE, 36 styles/places (31 photo, but viewed as small contact sheets — bay counts are estimates; hero buildings deserve a
+  second look in the landmark pass). Bailey Hall is 1024 (1024A = small addition). Klarman 2013A footprint overlaps Goldwin Smith 2013.
+  Kroch 2047A = skylights only. 2040B/2047A LiDAR tops are tree canopy. Milstein/Clark/Lincoln front/Johnson need better reference.
+  Gaps: gambrel, board-and-batten, voids/piers (Johnson, Milstein), centre-block vs wings, columns in antis, banded slate, statues.
+  Some architects/blurb facts from memory ("campus lore" flagged) — verify before shipping place cards.

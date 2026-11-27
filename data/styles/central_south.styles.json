@@ -846,22 +846,9 @@
    },
    {
     "type": "tower",
-    "where": [
-     205,
-     150
-    ],
-    "w": 10,
-    "h": 20,
-    "top": "crenellated"
-   },
-   {
-    "type": "tower",
-    "where": [
-     205,
-     90
-    ],
-    "w": 10,
-    "h": 20,
+    "where": "W",
+    "w": 12,
+    "h": 22,
     "top": "crenellated"
    },
    {
@@ -883,7 +870,7 @@
     }
    }
   },
-  "notes": "A fortress wrapped round a train-shed: one enormous shallow ARCHED (segmental barrel) roof over the 130 x 75 m drill floor, with rows of long ridge skylights/monitors, sitting on low battlemented stone walls with stepped buttresses. The WEST end (now half hidden by Statler) is the showpiece: massive square crenellated Norman towers \u2014 the tallest about 6 storeys with a corner stair turret and flagpole \u2014 flanking the fully GLAZED arched gable of the shed (a steel-and-glass curtain wall the full width of the roof arch). Lower crenellated turrets at the other corners. Tower positions are approximate. Wall colour adjusted from an evening-light photo (#5e564b).",
+  "notes": "A fortress wrapped round a train-shed: one enormous shallow ARCHED (segmental barrel) roof over the 130 x 75 m drill floor, with rows of long ridge skylights/monitors, sitting on low battlemented stone walls with stepped buttresses. The WEST end (now half hidden by Statler) is the showpiece: massive square crenellated Norman towers \u2014 the tallest about 6 storeys with a corner stair turret and flagpole \u2014 flanking the fully GLAZED arched gable of the shed (a steel-and-glass curtain wall the full width of the roof arch). Lower crenellated turrets at the other corners. The two W towers stand either side of the glazed gable (not stacked) \u2014 exact positions need the aerial. Wall colour adjusted from an evening-light photo (#5e564b).",
   "confidence": "photo",
   "sources": [
    "Cornell facilities photo 1001.jpg",
@@ -1114,6 +1101,752 @@
   "sources": [
    "Cornell facilities photo 3028.jpg",
    "data/raw/facilities/3028.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "2039H": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "limestone",
+   "color": "#d2cab8",
+   "accent": "#4f8f8a",
+   "coursing": "panel"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#b9bdbd"
+  },
+  "plinth": {
+   "height": 3.8,
+   "color": "#8a8272"
+  },
+  "roof": {
+   "material": "gravel",
+   "edge": "parapet"
+  },
+  "floors": 4,
+  "floorHeight": 3.9,
+  "groundFloorHeight": 4.0,
+  "windows": {
+   "type": "ribbon",
+   "w": 1.5,
+   "h": 1.7,
+   "spacing": 1.5,
+   "sill": 1.0,
+   "frame": "#b9bdbd",
+   "glass": "clear",
+   "surround": "flat_band"
+  },
+  "groundWindows": {
+   "type": "curtain_wall",
+   "w": 2.4,
+   "h": 3.0,
+   "spacing": 6.0,
+   "glass": "dark"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "N",
+   "color": "#5a6062"
+  },
+  "features": [
+   {
+    "type": "fins",
+    "spacing": 1.5,
+    "color": "#b9bdbd"
+   },
+   {
+    "type": "belt_courses",
+    "every": 1
+   }
+  ],
+  "notes": "Perkins & Will Engineering Quad type: a long flat-roofed slab whose ground floor is a recessed loggia of rectangular piers faced in grey Ithaca stone with glass between; above, a picture-frame of pale limestone panels (blank at the end walls) encloses a field of slim vertical aluminium mullions with alternating horizontal strips of aluminium windows and coloured spandrel panels \u2014 here blue-green terracotta (#4f8f8a). Photo shows the limestone-panelled END wall on Campus Road: a big blank weathered grey-buff plane (reads almost like concrete) with an inset 3-storey green-glass entrance bay and 'PHILLIPS HALL' in metal letters, on a dark stone garden wall. West side is absorbed into Duffield. Spandrel colour from Cornell's description (not visible in the backlit photo).",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 2039H.jpg",
+   "data/raw/facilities/2039H.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "2046": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "limestone",
+   "color": "#d2cab8",
+   "accent": "#7a3a36",
+   "coursing": "panel"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#b9bdbd"
+  },
+  "plinth": {
+   "height": 3.8,
+   "color": "#8a8272"
+  },
+  "roof": {
+   "material": "gravel",
+   "edge": "parapet"
+  },
+  "floors": 4,
+  "floorHeight": 3.9,
+  "groundFloorHeight": 4.0,
+  "windows": {
+   "type": "ribbon",
+   "w": 1.5,
+   "h": 1.7,
+   "spacing": 1.5,
+   "sill": 1.0,
+   "frame": "#b9bdbd",
+   "glass": "clear",
+   "surround": "flat_band"
+  },
+  "groundWindows": {
+   "type": "curtain_wall",
+   "w": 2.4,
+   "h": 3.0,
+   "spacing": 6.0,
+   "glass": "dark"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "E",
+   "color": "#5a6062"
+  },
+  "features": [
+   {
+    "type": "fins",
+    "spacing": 1.5,
+    "color": "#b9bdbd"
+   },
+   {
+    "type": "belt_courses",
+    "every": 1
+   }
+  ],
+  "notes": "Perkins & Will Engineering Quad type: a long flat-roofed slab whose ground floor is a recessed loggia of rectangular piers faced in grey Ithaca stone with glass between; above, a picture-frame of pale limestone panels (blank at the end walls) encloses a field of slim vertical aluminium mullions with alternating horizontal strips of aluminium windows and coloured spandrel panels \u2014 here dark RED/maroon panels (#7a3a36). L-plan, 4 storeys: the long Central-Ave wing shows strong horizontal stripes \u2014 red spandrel bands (#5c3e3a measured under overcast; brick-maroon) alternating with continuous window strips, framed in buff limestone, with taller limestone stair/end blocks breaking the roofline. An Ithaca-stone stair tower stands at the SE corner facing the Law School.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 2046.jpg",
+   "data/raw/facilities/2046.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "2043": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "limestone",
+   "color": "#d2cab8",
+   "accent": "#4f8f8a",
+   "coursing": "panel"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#b9bdbd"
+  },
+  "plinth": {
+   "height": 3.8,
+   "color": "#8a8272"
+  },
+  "roof": {
+   "material": "gravel",
+   "edge": "parapet"
+  },
+  "floors": 5,
+  "floorHeight": 3.9,
+  "groundFloorHeight": 4.0,
+  "windows": {
+   "type": "ribbon",
+   "w": 1.5,
+   "h": 1.7,
+   "spacing": 1.5,
+   "sill": 1.0,
+   "frame": "#b9bdbd",
+   "glass": "clear",
+   "surround": "flat_band"
+  },
+  "groundWindows": {
+   "type": "curtain_wall",
+   "w": 2.4,
+   "h": 3.0,
+   "spacing": 6.0,
+   "glass": "dark"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "N",
+   "color": "#5a6062"
+  },
+  "features": [
+   {
+    "type": "fins",
+    "spacing": 1.5,
+    "color": "#b9bdbd"
+   },
+   {
+    "type": "belt_courses",
+    "every": 1
+   }
+  ],
+  "notes": "Perkins & Will Engineering Quad type: a long flat-roofed slab whose ground floor is a recessed loggia of rectangular piers faced in grey Ithaca stone with glass between; above, a picture-frame of pale limestone panels (blank at the end walls) encloses a field of slim vertical aluminium mullions with alternating horizontal strips of aluminium windows and coloured spandrel panels \u2014 here blue-green terracotta (#4f8f8a). Small box now wedged between Upson and Rhodes; the facility photo mostly shows its neighbours, so this follows Cornell's description. LiDAR height 28 m suggests it has been built over/merged with the Rhodes link \u2014 treat with caution.",
+  "confidence": "description",
+  "sources": [
+   "Cornell facilities photo 2043.jpg",
+   "data/raw/facilities/2043.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "2042": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "limestone",
+   "color": "#cfc7b4",
+   "accent": "#8a8272",
+   "coursing": "panel"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#b9bdbd"
+  },
+  "roof": {
+   "material": "gravel",
+   "edge": "parapet"
+  },
+  "floors": 2,
+  "floorHeight": 4.2,
+  "windows": {
+   "type": "ribbon",
+   "w": 1.6,
+   "h": 1.6,
+   "spacing": 1.6,
+   "sill": 1.1,
+   "frame": "#b9bdbd",
+   "glass": "clear",
+   "surround": "flat_band"
+  },
+  "groundWindows": {
+   "type": "curtain_wall",
+   "w": 2.6,
+   "h": 3.2,
+   "spacing": 5.4,
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "S",
+   "color": "#5a6062"
+  },
+  "features": [
+   {
+    "type": "pilasters",
+    "spacing": 5.4
+   }
+  ],
+  "notes": "Low two-storey flat-roofed pavilion at the NE corner of the Engineering Quad (corner of Campus Rd): regularly spaced rectangular piers of grey-brown Ithaca stone run the full height; between them the ground floor is big sheets of glass (a part-open loggia) and the upper floor is a band of limestone panels with an aluminium strip window. Reads as a long cream horizontal band on stone legs. A small traffic booth stands on its Campus Rd side. Photo is distant and overcast; limestone colour from material.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 2042.jpg",
+   "data/raw/facilities/2042.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "2000": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "metal_panel",
+   "color": "#e9e8e5",
+   "coursing": "panel"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#c9cbc9"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "floors": 3,
+  "floorHeight": 5.5,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 1.2,
+   "h": 4.2,
+   "spacing": 6.5,
+   "group": 4,
+   "sill": 0.6,
+   "frame": "#9aa09c",
+   "glass": "reflective_green"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "N",
+   "color": "#9aa09c"
+  },
+  "features": [
+   {
+    "type": "cantilever",
+    "side": "N",
+    "depth": 4
+   },
+   {
+    "type": "chimneys",
+    "count": 8
+   }
+  ],
+  "sides": {
+   "E": {
+    "wall": {
+     "material": "glass_curtain",
+     "color": "#7f8c84",
+     "coursing": "panel"
+    },
+    "windows": {
+     "type": "curtain_wall",
+     "w": 1.5,
+     "h": 3.6,
+     "spacing": 1.5
+    }
+   }
+  },
+  "notes": "Long crisp WHITE metal-panel lab bar (51 x 113 m) with tall rectangular green-glass window bays set in a regular rhythm and a row of big white cylindrical EXHAUST STACKS standing along the roof ('chimneys' = ~8 fat lab stacks, each c.4 m tall). At the north (Campus Rd) end a white framed box with a recessed balcony projects over the glass entrance. The east side, facing the quad, is the glass-roofed ATRIUM that joins Duffield to Phillips and Upson \u2014 a student study street. Atrium side (E) is from memory.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 2000.jpg",
+   "data/raw/facilities/2000.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "2045": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "terracotta",
+   "color": "#7c7f88",
+   "accent": "#f2f2ee",
+   "coursing": "panel"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#f2f2ee"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "floors": 5,
+  "floorHeight": 4.0,
+  "windows": {
+   "type": "punched_modern",
+   "w": 1.3,
+   "h": 2.3,
+   "spacing": 3.0,
+   "sill": 0.7,
+   "frame": "#f2f2ee",
+   "glass": "clear",
+   "surround": "flat_band"
+  },
+  "groundWindows": {
+   "type": "curtain_wall",
+   "w": 1.5,
+   "h": 3.4,
+   "spacing": 1.5
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "S",
+   "color": "#8a8f92"
+  },
+  "features": [
+   {
+    "type": "bay_windows",
+    "side": "S",
+    "count": 4
+   }
+  ],
+  "notes": "Re-skinned in 2017: walls of finely horizontally-RIBBED grey panels (#59606e measured in shade; mid grey) punched with tall windows, each wrapped in a crisp WHITE projecting splayed frame, the windows SHIFTING left/right from floor to floor in a staggered checker rhythm, with occasional thin YELLOW vertical accent strips at window jambs. Over the entrance a stack of larger white-framed glazed boxes (lounges) projects slightly. Ground floor glass. The old 1956 Perkins & Will limestone-and-yellow-terracotta look is gone. Entrance side read as S (Hoy Rd) from signage in the photo \u2014 verify.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 2045.jpg",
+   "data/raw/facilities/2045.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "2051": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#b59a78",
+   "accent": "#d9d2c0",
+   "coursing": "panel"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#d9d9d4"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "floors": 8,
+  "floorHeight": 4.2,
+  "windows": {
+   "type": "ribbon",
+   "w": 1.4,
+   "h": 1.4,
+   "spacing": 1.5,
+   "sill": 1.0,
+   "frame": "#d9d9d4",
+   "glass": "dark",
+   "surround": "flat_band"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "S",
+   "color": "#6a6f72"
+  },
+  "features": [
+   {
+    "type": "stair_tower",
+    "where": "E"
+   },
+   {
+    "type": "stair_tower",
+    "where": "W"
+   },
+   {
+    "type": "belt_courses",
+    "every": 1
+   }
+  ],
+  "notes": "Eight-storey slab that CURVES gently along Hoy Road above the gorge, striped the whole way by alternating bands of tan brick/tile (#91765b-#b59a78) and continuous ribbon windows. Each end stops in a tall GLASS CYLINDER stair tower (c.8 m diameter, horizontal mullion rings, blue-green glass). Off-centre a taller rectangular tan block interrupts the stripes with a grid of small square windows, stacked balconies/bay and one round window at the top; behind it a drum-shaped rooftop volume. Seen across the Schoellkopf/Hoy field. Stair-tower sides are approximate ends of the curve.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 2051.jpg",
+   "data/raw/facilities/2051.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "2037K": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "brick_red",
+   "color": "#8a4f45",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#d2cab8"
+  },
+  "plinth": {
+   "height": 1.0,
+   "color": "#b9b1a0"
+  },
+  "roof": {
+   "material": "gravel",
+   "edge": "parapet"
+  },
+  "floors": 4,
+  "floorHeight": 4.2,
+  "windows": {
+   "type": "industrial_grid",
+   "w": 1.8,
+   "h": 1.8,
+   "spacing": 5.0,
+   "sill": 1.0,
+   "frame": "#3a4a52",
+   "glass": "clear",
+   "surround": "lintel_sill"
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "N",
+   "color": "#8a8f92",
+   "steps": 2
+  },
+  "features": [
+   {
+    "type": "stair_tower",
+    "where": "N"
+   }
+  ],
+  "notes": "Plain flat-roofed red-brick block (Flemish bond, #694d49 measured under cloud; warm dark red) with square windows and a thin limestone coping. The quad-facing end has a tall 3-storey vertical strip of gridded glazing lighting the stair, 'KIMBALL HALL' lettering, and a long steel ramp up to the door. It now abuts the silver-and-glass Tang Hall on its west side.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 2037K.jpg",
+   "data/raw/facilities/2037K.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "2037T": {
+  "archetype": "contemporary_glass",
+  "wall": {
+   "material": "metal_panel",
+   "color": "#b4bcc2",
+   "accent": "#2f3a40",
+   "coursing": "panel"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#3aa39a"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "floors": 4,
+  "floorHeight": 4.5,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 1.0,
+   "h": 4.0,
+   "spacing": 2.0,
+   "frame": "#2a3034",
+   "glass": "dark"
+  },
+  "groundWindows": {
+   "type": "curtain_wall",
+   "w": 2.5,
+   "h": 3.6,
+   "spacing": 2.5,
+   "glass": "clear"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "N",
+   "color": "#2a3034"
+  },
+  "features": [
+   {
+    "type": "fins",
+    "spacing": 2.0,
+    "color": "#b4bcc2"
+   },
+   {
+    "type": "cantilever",
+    "side": "N",
+    "depth": 2
+   }
+  ],
+  "notes": "Brand-new replacement for Thurston Hall on the quad's south side: three upper storeys wrapped in a barcode of tall vertical SILVER standing-seam metal panels alternating with full-height dark glass slots of varying width, floating over a recessed all-glass ground floor with a thin TEAL edge line at the soffit. One corner (NW) is a 2-storey dark-framed clear GLASS BOX. A translucent rooftop mechanical screen sits behind; the older red-brick wings (Kimball) show at the sides. Cornell's text for this code still describes the demolished 1951 Thurston Hall.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 2037T.jpg",
+   "data/raw/facilities/2037T.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "2070": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "metal_panel",
+   "color": "#aeb1b6",
+   "accent": "#b9b09e",
+   "coursing": "panel"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#8f9498"
+  },
+  "plinth": {
+   "height": 1.2,
+   "color": "#8a8272"
+  },
+  "roof": {
+   "material": "gravel",
+   "edge": "parapet"
+  },
+  "floors": 4,
+  "floorHeight": 4.0,
+  "windows": {
+   "type": "rect_casement",
+   "w": 2.0,
+   "h": 1.9,
+   "spacing": 4.0,
+   "sill": 1.0,
+   "frame": "#8f9498",
+   "glass": "clear",
+   "surround": "none"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "N",
+   "color": "#5a6062"
+  },
+  "features": [
+   {
+    "type": "fins",
+    "spacing": 4.0,
+    "color": "#8f9498"
+   }
+  ],
+  "sides": {
+   "N": {
+    "wall": {
+     "material": "limestone",
+     "color": "#b9b09e",
+     "coursing": "panel"
+    },
+    "blank": true
+   }
+  },
+  "notes": "Narrow end to the quad is a BLANK slab of weathered limestone panels (#8e867b measured, streaked) carrying 'BARD HALL / MATERIALS SCIENCE AND ENGINEERING' in metal letters, with the entrance tucked under a corrugated-aluminium upper storey beside it and a little Ithaca stone at the base. The long east side is a grid: projecting dark vertical aluminium shafts every bay, with paired windows over ribbed aluminium spandrel panels on three floors.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 2070.jpg",
+   "data/raw/facilities/2070.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "2049": {
+  "archetype": "brutalist",
+  "wall": {
+   "material": "concrete",
+   "color": "#a8997c",
+   "accent": "#6a7078",
+   "coursing": "panel"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#a03a36"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 4,
+  "floorHeight": 4.0,
+  "windows": {
+   "type": "ribbon",
+   "w": 1.5,
+   "h": 1.5,
+   "spacing": 1.5,
+   "sill": 1.0,
+   "frame": "#3a3d42",
+   "glass": "dark"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "W",
+   "color": "#3a3d42"
+  },
+  "features": [
+   {
+    "type": "arcade",
+    "side": "W",
+    "arch": "round",
+    "bays": 12
+   },
+   {
+    "type": "fins",
+    "spacing": 3.0,
+    "color": "#a8997c"
+   }
+  ],
+  "sides": {
+   "E": {
+    "wall": {
+     "material": "metal_panel",
+     "color": "#6a7078",
+     "coursing": "panel"
+    }
+   },
+   "N": {
+    "wall": {
+     "material": "metal_panel",
+     "color": "#6a7078",
+     "coursing": "panel"
+    }
+   }
+  },
+  "notes": "A CURVED free-standing screen (brise-soleil) of warm tan/orange-tinted exposed concrete follows the bend of Central Avenue: a 3-tier open grid \u2014 cylindrical columns at ground level (flat-headed bays, not arches; 'arcade' stands in for this loggia), then two tiers of deep rectangular openings \u2014 on a notched concrete base. Behind and above it sits a 4-storey box in dark grey metal panels with thin RED horizontal accent lines and dark strip windows. Concrete measured #6d6455 under heavy overcast; lifted.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 2049.jpg",
+   "data/raw/facilities/2049.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "2061": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "llenroc",
+   "color": "#6b695c",
+   "accent": "#7a5a52",
+   "coursing": "coursed"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#c9cbc9"
+  },
+  "roof": {
+   "material": "gravel",
+   "edge": "parapet"
+  },
+  "floors": 2,
+  "floorHeight": 3.8,
+  "windows": {
+   "type": "ribbon",
+   "w": 1.2,
+   "h": 1.6,
+   "spacing": 1.2,
+   "sill": 1.0,
+   "frame": "#d0d2d0",
+   "glass": "clear",
+   "surround": "flat_band"
+  },
+  "entrance": {
+   "type": "modern_canopy",
+   "side": "N",
+   "color": "#8a8f92"
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": "N",
+    "width": 8
+   },
+   {
+    "type": "sign",
+    "text": "WARD LABORATORY",
+    "side": "N"
+   }
+  ],
+  "notes": "Low, wide, three stepped-back flat-roofed tiers tucked under big trees at the gorge edge: lower two tiers in dark coursed grey-brown stone with long aluminium strip windows (white vertical mullions), a thin flat entrance canopy, and a windowless top block of dull red-brown brick set back behind. One wing projects forward with the building name in metal letters.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 2061.jpg",
+   "data/raw/facilities/2061.json",
+   "footprint + LiDAR (buildings.json)"
+  ]
+ },
+ "2045A": {
+  "archetype": "utility",
+  "wall": {
+   "material": "metal_panel",
+   "color": "#454543",
+   "coursing": "panel"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 4.5,
+  "windows": {
+   "type": "none",
+   "w": 1,
+   "h": 1,
+   "spacing": 5
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "S",
+   "color": "#b9b3a4"
+  },
+  "notes": "One-storey charcoal metal-panel box with a roll-up garage door and a single white personnel door, tucked against the back of Upson beside a curved concrete ramp wall. Door side approximate.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell facilities photo 2045A.jpg",
+   "data/raw/facilities/2045A.json",
    "footprint + LiDAR (buildings.json)"
   ]
  }

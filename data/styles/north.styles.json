@@ -1,0 +1,3908 @@
+{
+ "3009": {
+  "archetype": "collegiate_gothic",
+  "wall": {
+   "material": "llenroc",
+   "color": "#8f8672",
+   "accent": "#a48c62",
+   "coursing": "random_ashlar"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#6f7275",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "mullioned_group",
+   "w": 0.6,
+   "h": 1.5,
+   "spacing": 5.0,
+   "group": 3,
+   "sill": 0.9,
+   "frame": "#d9d2c0",
+   "glass": "leaded",
+   "surround": "stone",
+   "tracery": false,
+   "shutters": null
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#d6ccb4"
+  },
+  "plinth": {
+   "height": 0.8,
+   "color": "#8a8170"
+  },
+  "floors": 3,
+  "floorHeight": 3.3,
+  "topWindows": {
+   "group": 2
+  },
+  "entrance": {
+   "type": "round_arch",
+   "side": 225,
+   "color": "#3a3026",
+   "steps": 4
+  },
+  "features": [
+   {
+    "type": "arcade",
+    "side": 225,
+    "arch": "round",
+    "bays": 1
+   },
+   {
+    "type": "dormers",
+    "kind": "shed",
+    "count": 6
+   },
+   {
+    "type": "chimneys",
+    "count": 10
+   },
+   {
+    "type": "bay_windows",
+    "side": 225,
+    "count": 2
+   },
+   {
+    "type": "belt_courses",
+    "every": 2
+   }
+  ],
+  "notes": "Four linked units around courtyards, the whole complex turned ~45 deg to the compass (ranges run NE-SW and NW-SE). Signature view (the photo): a long 2-storey centre range under a steep slate roof with ~6 small flat-roofed dormers, pierced at its middle by the BALCH ARCH - one tall round-headed passage flanked by paired stone columns, raised on a low stone terrace wall - and framed left and right by taller 4-storey pavilions that each end in TWIN steep gables. Tall stone chimney stacks with red clay pots rise beside the gables. Windows are limestone-mullioned banks of 2-4 lights; the outer gables carry big multi-storey mullioned bay stacks. Stone is warm buff-grey local ashlar (photo is in orange evening light, so the colour here is set from the material, not the photo). Arch side judged SW (225) from sun direction + ortho; verify. Courtyard gardens inside.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3009.jpg)",
+   "Cornell Facilities record (data/raw/facilities/3009.json)",
+   "footprint ring + LiDAR height (buildings.json)",
+   "NYS orthoimagery (ref_tools ortho)"
+  ]
+ },
+ "3003": {
+  "archetype": "tudor",
+  "wall": {
+   "material": "brick_red",
+   "color": "#7d463b",
+   "accent": "#d6ccb6",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#9c9a92",
+   "edge": "crenellated"
+  },
+  "windows": {
+   "type": "mullioned_group",
+   "w": 0.65,
+   "h": 1.7,
+   "spacing": 4.6,
+   "group": 2,
+   "sill": 0.9,
+   "frame": "#e9e6dc",
+   "glass": "clear",
+   "surround": "stone",
+   "tracery": false,
+   "shutters": null
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#d6ccb6"
+  },
+  "plinth": {
+   "height": 0.6,
+   "color": "#c9bfa8"
+  },
+  "floors": 3,
+  "floorHeight": 3.6,
+  "groundWindows": {
+   "group": 3,
+   "h": 2.2
+  },
+  "entrance": {
+   "type": "gothic_arch",
+   "side": "S",
+   "color": "#3b2f28",
+   "steps": 5
+  },
+  "features": [
+   {
+    "type": "tower",
+    "where": "S",
+    "w": 11,
+    "h": 27,
+    "top": "crenellated",
+    "clock": false,
+    "belfry": false
+   },
+   {
+    "type": "crenellation"
+   },
+   {
+    "type": "belt_courses",
+    "every": 1
+   },
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 10
+   },
+   {
+    "type": "chimneys",
+    "count": 6
+   },
+   {
+    "type": "bay_windows",
+    "side": "S",
+    "count": 3
+   }
+  ],
+  "notes": "Red-brick Tudor castle. Signature: a square 5-storey entrance tower with FOUR octagonal brick corner turrets rising above a limestone-capped battlemented parapet; on the tower face a two-stage, two-storey-tall limestone oriel (mullioned-and-transomed leaded lights) sits over a Tudor-arched limestone doorway reached by brick steps. Wings are 3 storeys of deep red brick with limestone string courses at every floor, white-framed paired windows in limestone surrounds, a pale grey-buff slate roof with small white gabled dormers, and tall panelled brick chimney stacks with corbelled tops. Two-storey limestone bay windows on the wing right of the tower. Tower/entrance side given as S (it faces the entrance court off Thurston Ave) - verify against massing; LiDAR roofMax 27 m is the tower.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3003.jpg)",
+   "Cornell Facilities record (data/raw/facilities/3003.json)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3018": {
+  "archetype": "georgian",
+  "wall": {
+   "material": "brick_red",
+   "color": "#a8724f",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#9fa39a",
+   "edge": "cornice"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.1,
+   "h": 1.8,
+   "spacing": 3.7,
+   "sill": 0.8,
+   "frame": "#f1eee6",
+   "glass": "clear",
+   "surround": "lintel_sill",
+   "shutters": null
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#f1eee6"
+  },
+  "floors": 4,
+  "floorHeight": 3.2,
+  "entrance": {
+   "type": "portico",
+   "side": 315,
+   "color": "#f1eee6",
+   "steps": 1
+  },
+  "features": [
+   {
+    "type": "portico",
+    "side": 315,
+    "columns": 6,
+    "order": "tuscan",
+    "pediment": false,
+    "width": 16,
+    "depth": 4,
+    "height": 3.6
+   },
+   {
+    "type": "chimneys",
+    "count": 6
+   }
+  ],
+  "notes": "Huge Georgian-revival dorm, plan turned ~45 deg. Light orange-red brick, four full storeys of evenly spaced white 8-over-8 sash windows with pale stone sills/lintels, white wooden dentilled cornice, then a tall, plain, pale grey-green slate hipped roof. Signature: a low ONE-storey white portico that BOWS OUT in a shallow curve from the centre of the entrance front - flat roof with a wide plain entablature lettered 'Clara Dickson Hall', carried on 6 slender white Tuscan columns, white double doors with sidelights behind. No pediment. Entrance front bearing (NW, toward Sisson Place) is my best reading - verify.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3018.jpg)",
+   "Cornell Facilities record (data/raw/facilities/3018.json)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3026": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "brick_red",
+   "color": "#8b5a48",
+   "accent": "#cfc4ae",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "windows": {
+   "type": "rect_casement",
+   "w": 1.5,
+   "h": 1.3,
+   "spacing": 3.4,
+   "sill": 1.0,
+   "frame": "#8a8d8c",
+   "glass": "dark",
+   "surround": "flat_band",
+   "shutters": null
+  },
+  "trim": {
+   "material": "concrete",
+   "color": "#cfc4ae"
+  },
+  "floors": 6,
+  "floorHeight": 3.2,
+  "groundWindows": {
+   "type": "curtain_wall",
+   "h": 2.6,
+   "w": 1.6
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "S",
+   "steps": 0
+  },
+  "features": [
+   {
+    "type": "belt_courses",
+    "every": 1
+   }
+  ],
+  "notes": "Three-winged, pinwheel plan whose long facades are CONCAVE CURVES - the building reads as a six-storey curved wall. Facade is strongly horizontal: at each floor a continuous buff concrete/limestone spandrel band alternates with a band of red-brown brick holding one aluminium window per room; glazed, recessed ground floor. Wing ends are blank brick/stone. A darker brick mechanical penthouse sits at the centre hub. Photo is distant, behind trees and cars: bay count and entrance side are approximate.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3026.jpg)",
+   "Cornell Facilities record (data/raw/facilities/3026.json)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3221": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "terracotta",
+   "color": "#b9735a",
+   "accent": "#4a4441",
+   "coursing": "panel"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "windows": {
+   "type": "punched_modern",
+   "w": 0.9,
+   "h": 2.0,
+   "spacing": 3.4,
+   "sill": 0.5,
+   "frame": "#3a3f44",
+   "glass": "dark",
+   "surround": "none",
+   "shutters": null
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#3a3f44"
+  },
+  "floors": 5,
+  "floorHeight": 3.4,
+  "groundFloorHeight": 4.2,
+  "groundWindows": {
+   "type": "curtain_wall",
+   "w": 1.4,
+   "h": 3.2
+  },
+  "entrance": {
+   "type": "recessed_glass"
+  },
+  "features": [
+   {
+    "type": "fins",
+    "spacing": 1.2,
+    "color": "#3a3f44"
+   },
+   {
+    "type": "sign",
+    "text": "TONI MORRISON HALL"
+   }
+  ],
+  "notes": "Largest of the 2021 halls and the one with the dining room. Residential bars: terracotta-red rainscreen panels with staggered vertical punched windows. The public front is different: a dark bronze-brown, vertically ribbed metal-panel block lettered 'TONI MORRISON HALL', a glass corner lounge stack wrapped in horizontal metal sunshade louvres, a tall glazed ground floor behind slender dark columns (with an orange accent wall), and a low, dark, single-storey dining pavilion with a deep flat roof overhang reaching out to a paved plaza. Which compass side the plaza faces was not verified.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3221.jpg)",
+   "Cornell Facilities record (data/raw/facilities/3221.json)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3222": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "terracotta",
+   "color": "#b9735a",
+   "accent": "#80868a",
+   "coursing": "panel"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "windows": {
+   "type": "punched_modern",
+   "w": 0.9,
+   "h": 2.0,
+   "spacing": 3.4,
+   "sill": 0.5,
+   "frame": "#3a3f44",
+   "glass": "dark",
+   "surround": "none",
+   "shutters": null
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#3a3f44"
+  },
+  "floors": 5,
+  "floorHeight": 3.4,
+  "groundFloorHeight": 4.2,
+  "groundWindows": {
+   "type": "curtain_wall",
+   "w": 1.4,
+   "h": 3.2
+  },
+  "entrance": {
+   "type": "recessed_glass"
+  },
+  "features": [
+   {
+    "type": "fins",
+    "spacing": 1.2,
+    "color": "#3a3f44"
+   },
+   {
+    "type": "sign",
+    "text": "GANĘDAGǪ: HALL"
+   }
+  ],
+  "notes": "Five storeys. Long bars in terracotta-red panels with narrow vertical windows set in a syncopated (not strictly stacked) rhythm and thin dark vertical reveals; stair/entry volumes in pale grey fibre-cement panels (#80868a) with a slightly canted wall plane; a full-height glass corner lounge stack wrapped in dark horizontal louvres; glazed bridge link between the two bars. Name on the grey block in small steel letters. NOTE: LiDAR predates part of the building (second footprint part reads 2 m) - use 5 storeys / ~18 m for both parts.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3222.jpg)",
+   "Cornell Facilities record (data/raw/facilities/3222.json)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3223": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "terracotta",
+   "color": "#b9735a",
+   "accent": "#80868a",
+   "coursing": "panel"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "windows": {
+   "type": "punched_modern",
+   "w": 0.9,
+   "h": 2.0,
+   "spacing": 3.4,
+   "sill": 0.5,
+   "frame": "#3a3f44",
+   "glass": "dark",
+   "surround": "none",
+   "shutters": null
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#3a3f44"
+  },
+  "floors": 4,
+  "floorHeight": 3.4,
+  "groundFloorHeight": 4.2,
+  "groundWindows": {
+   "type": "curtain_wall",
+   "w": 1.4,
+   "h": 3.2
+  },
+  "entrance": {
+   "type": "recessed_glass"
+  },
+  "features": [
+   {
+    "type": "cantilever",
+    "side": "S",
+    "depth": 3
+   },
+   {
+    "type": "fins",
+    "spacing": 1.2,
+    "color": "#3a3f44"
+   },
+   {
+    "type": "sign",
+    "text": "HU SHIH HALL"
+   }
+  ],
+  "notes": "Four storeys. Terracotta-red panel bars with staggered slim vertical windows; at the main corner a two-storey glass lounge box, framed in dark metal with horizontal louvres, CANTILEVERS over the recessed glass entrance; a second louvred glass block rises above the roofline behind it. LiDAR predates construction (h reads 3 m): build at 4 storeys, ~15 m.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3223.jpg)",
+   "Cornell Facilities record (data/raw/facilities/3223.json)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3225": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "terracotta",
+   "color": "#b9735a",
+   "accent": "#5c5a6e",
+   "coursing": "panel"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "windows": {
+   "type": "punched_modern",
+   "w": 0.9,
+   "h": 2.0,
+   "spacing": 3.4,
+   "sill": 0.5,
+   "frame": "#3a3f44",
+   "glass": "dark",
+   "surround": "none",
+   "shutters": null
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#3a3f44"
+  },
+  "floors": 4,
+  "floorHeight": 3.4,
+  "groundFloorHeight": 4.2,
+  "groundWindows": {
+   "type": "curtain_wall",
+   "w": 1.4,
+   "h": 3.2
+  },
+  "entrance": {
+   "type": "recessed_glass"
+  },
+  "features": [
+   {
+    "type": "fins",
+    "spacing": 1.2,
+    "color": "#3a3f44"
+   },
+   {
+    "type": "sign",
+    "text": "BARBARA McCLINTOCK HALL"
+   }
+  ],
+  "notes": "Three to four storeys (lowest of the 2022 halls). Terracotta-red panel bars with staggered vertical windows; the entrance end is a projecting block clad in dark plum-grey panels (#5c5a6e) holding a big two-storey glass lounge window with louvres, lettered 'BARBARA McCLINTOCK HALL' along its base above a glazed, recessed entry with steps. LiDAR predates construction (h reads 2 m): build at ~4 storeys, ~14 m.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3225.jpg)",
+   "Cornell Facilities record (data/raw/facilities/3225.json)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3224": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "terracotta",
+   "color": "#b9735a",
+   "accent": "#5d6166",
+   "coursing": "panel"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "windows": {
+   "type": "punched_modern",
+   "w": 0.9,
+   "h": 2.0,
+   "spacing": 3.4,
+   "sill": 0.5,
+   "frame": "#3a3f44",
+   "glass": "dark",
+   "surround": "none",
+   "shutters": null
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#3a3f44"
+  },
+  "floors": 5,
+  "floorHeight": 3.4,
+  "groundFloorHeight": 4.2,
+  "groundWindows": {
+   "type": "curtain_wall",
+   "w": 1.4,
+   "h": 3.2
+  },
+  "entrance": {
+   "type": "recessed_glass"
+  },
+  "features": [
+   {
+    "type": "fins",
+    "spacing": 1.2,
+    "color": "#3a3f44"
+   },
+   {
+    "type": "sign",
+    "text": "RUTH BADER GINSBURG HALL"
+   }
+  ],
+  "notes": "Five storeys over a partly exposed base (site slopes). Terracotta-red panels in tall vertical strips with staggered dark-framed windows; end bays and the stair core in dark charcoal-grey panels (#5d6166) carrying the name vertically-stacked in white ('RUTH BADER GINSBURG HALL'); a five-storey glass corner tower wrapped in horizontal louvres. Two bars joined by a glazed ground-floor link. LiDAR predates construction (parts read 2 m and 5.5 m): build at 5 storeys, ~18 m.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3224.jpg)",
+   "Cornell Facilities record (data/raw/facilities/3224.json)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3203": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_red",
+   "color": "#9a6a4c",
+   "accent": "#8a8068",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#7c8088",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.7,
+   "spacing": 3.6,
+   "group": 2,
+   "sill": 0.8,
+   "frame": "#e6e2d8",
+   "glass": "clear",
+   "surround": "lintel_sill",
+   "shutters": null
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#d2c9b4"
+  },
+  "plinth": {
+   "height": 0.6,
+   "color": "#8a8068"
+  },
+  "floors": 4,
+  "floorHeight": 3.1,
+  "entrance": {
+   "type": "recessed_glass"
+  },
+  "features": [
+   {
+    "type": "stair_tower",
+    "where": "E"
+   },
+   {
+    "type": "belt_courses",
+    "every": 3
+   }
+  ],
+  "notes": "Two long, gently bent 3-4 storey bars facing each other across a lawn 'mews'. Warm orange-brown brick with paired white sash windows, grey slate-look gabled roofs. Signature: each bar END (and several cross-gables) is faced in rough grey-buff local stone under a steep gable, with a tall multi-storey window slot - a deliberate nod to Balch. Stone-clad stair towers; brick chimney-like vent stacks on the ridge.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3203.jpg)",
+   "Cornell Facilities record (data/raw/facilities/3203.json)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3202": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_red",
+   "color": "#9a6a4c",
+   "accent": "#8a8068",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#7c8088",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.7,
+   "spacing": 3.6,
+   "group": 2,
+   "sill": 0.8,
+   "frame": "#e6e2d8",
+   "glass": "clear",
+   "surround": "lintel_sill",
+   "shutters": null
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#d2c9b4"
+  },
+  "plinth": {
+   "height": 0.6,
+   "color": "#8a8068"
+  },
+  "floors": 4,
+  "floorHeight": 3.1,
+  "entrance": {
+   "type": "recessed_glass"
+  },
+  "features": [
+   {
+    "type": "stair_tower",
+    "where": "E"
+   },
+   {
+    "type": "belt_courses",
+    "every": 3
+   }
+  ],
+  "notes": "Three matching 4-storey bars (Court, Kay, Bauer) joined end-to-end by glazed links: orange-brown brick, regular paired white windows, grey gabled roofs, and square stair towers / end gables in rough grey-buff local stone. A low glass-roofed link sits between two of the bars.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3202.jpg)",
+   "Cornell Facilities record (data/raw/facilities/3202.json)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3202A": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_red",
+   "color": "#9a6a4c",
+   "accent": "#8a8068",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#7c8088",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.7,
+   "spacing": 3.6,
+   "group": 2,
+   "sill": 0.8,
+   "frame": "#e6e2d8",
+   "glass": "clear",
+   "surround": "lintel_sill",
+   "shutters": null
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#d2c9b4"
+  },
+  "plinth": {
+   "height": 0.6,
+   "color": "#8a8068"
+  },
+  "floors": 4,
+  "floorHeight": 3.1,
+  "entrance": {
+   "type": "recessed_glass"
+  },
+  "features": [
+   {
+    "type": "stair_tower",
+    "where": "E"
+   },
+   {
+    "type": "belt_courses",
+    "every": 3
+   }
+  ],
+  "notes": "Three matching 4-storey bars (Court, Kay, Bauer) joined end-to-end by glazed links: orange-brown brick, regular paired white windows, grey gabled roofs, and square stair towers / end gables in rough grey-buff local stone. A low glass-roofed link sits between two of the bars.",
+  "confidence": "inferred",
+  "sources": [
+   "shared spec from Court Hall photo (/tmp/claude-0/ref/fac/3202.jpg); Cornell has no photo for this code",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3202K": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_red",
+   "color": "#9a6a4c",
+   "accent": "#8a8068",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#7c8088",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.7,
+   "spacing": 3.6,
+   "group": 2,
+   "sill": 0.8,
+   "frame": "#e6e2d8",
+   "glass": "clear",
+   "surround": "lintel_sill",
+   "shutters": null
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#d2c9b4"
+  },
+  "plinth": {
+   "height": 0.6,
+   "color": "#8a8068"
+  },
+  "floors": 4,
+  "floorHeight": 3.1,
+  "entrance": {
+   "type": "recessed_glass"
+  },
+  "features": [
+   {
+    "type": "stair_tower",
+    "where": "E"
+   },
+   {
+    "type": "belt_courses",
+    "every": 3
+   }
+  ],
+  "notes": "Three matching 4-storey bars (Court, Kay, Bauer) joined end-to-end by glazed links: orange-brown brick, regular paired white windows, grey gabled roofs, and square stair towers / end gables in rough grey-buff local stone. A low glass-roofed link sits between two of the bars.",
+  "confidence": "inferred",
+  "sources": [
+   "shared spec from Court Hall photo (/tmp/claude-0/ref/fac/3202.jpg); Cornell has no photo for this code",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3204": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_red",
+   "color": "#824a3e",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "windows": {
+   "type": "punched_modern",
+   "w": 1.0,
+   "h": 1.0,
+   "spacing": 2.6,
+   "sill": 1.0,
+   "frame": "#b9c2c4",
+   "glass": "dark",
+   "surround": "none",
+   "shutters": null
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#b9c2c4"
+  },
+  "floors": 3,
+  "floorHeight": 4.6,
+  "groundWindows": {
+   "type": "curtain_wall",
+   "w": 1.6,
+   "h": 3.0
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "W",
+   "steps": 0
+  },
+  "features": [
+   {
+    "type": "cantilever",
+    "side": "W",
+    "depth": 3
+   },
+   {
+    "type": "canopy",
+    "side": "W",
+    "width": 20
+   }
+  ],
+  "notes": "Dark red brick box, three tall storeys, flat roof with a low glazed sawtooth/clerestory monitor on top. Signature: a big silver-grey aluminium-and-glass BOX (two storeys of gridded glazing, ~18 m wide) projects from the upper right of the entrance front on thin columns over the entry; to its left a row of ~10 small square punched windows and one horizontal strip window high up; recessed glazed ground floor. Entrance-front compass side not verified (given W).",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3204.jpg)",
+   "Cornell Facilities record (data/raw/facilities/3204.json)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3212": {
+  "archetype": "brutalist",
+  "wall": {
+   "material": "brick_brown",
+   "color": "#6e4a42",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "metal_standing_seam",
+   "color": "#5f5550",
+   "edge": "parapet"
+  },
+  "windows": {
+   "type": "ribbon",
+   "w": 2.4,
+   "h": 1.6,
+   "spacing": 3.0,
+   "sill": 0.9,
+   "frame": "#3c3836",
+   "glass": "dark",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 3,
+  "floorHeight": 4.2,
+  "entrance": {
+   "type": "modern_canopy",
+   "side": "S",
+   "steps": 0
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": "S",
+    "width": 12
+   },
+   {
+    "type": "sign",
+    "text": "ROBERT PURCELL COMMUNITY CENTER"
+   }
+  ],
+  "notes": "1970s dark red-brown brick, low and sprawling, stepped in plan. Signature: a jagged skyline of several large mono-pitch (shed/sawtooth) roofs in dark brown, each rising to a sharp brick prow; long dark ribbon windows under the sloped roofs; mostly blank brick end walls, one carrying the building name in small letters; flat concrete entrance canopy. Same brick and roof language as the Low Rises and High Rises around it. Entrance side approximate.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3212.jpg)",
+   "Cornell Facilities record (data/raw/facilities/3212.json)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3201": {
+  "archetype": "brutalist",
+  "wall": {
+   "material": "brick_brown",
+   "color": "#9c7763",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "windows": {
+   "type": "rect_casement",
+   "w": 1.5,
+   "h": 1.6,
+   "spacing": 3.6,
+   "sill": 0.9,
+   "frame": "#d9d6cc",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 10,
+  "floorHeight": 3.1,
+  "entrance": {
+   "type": "recessed_glass",
+   "steps": 0
+  },
+  "features": [
+   {
+    "type": "stair_tower",
+    "where": "W"
+   },
+   {
+    "type": "stair_tower",
+    "where": "E"
+   }
+  ],
+  "notes": "Ten-storey tan-brown brick tower, compact pinwheel plan made of several slab-like brick volumes of slightly different heights, their tops cut at a slant (mono-pitch parapets). Flush white-framed windows stacked in vertical columns; blank windowless brick stair/elevator shafts; a central recessed slot with stacked open BALCONIES (one per floor) above a recessed glass entrance. Glazed sky lounge on the top floor. Jameson and High Rise 5 are twins.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3201.jpg)",
+   "Cornell Facilities record (data/raw/facilities/3201.json)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3205": {
+  "archetype": "brutalist",
+  "wall": {
+   "material": "brick_brown",
+   "color": "#9c7763",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "windows": {
+   "type": "rect_casement",
+   "w": 1.5,
+   "h": 1.6,
+   "spacing": 3.6,
+   "sill": 0.9,
+   "frame": "#d9d6cc",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 10,
+  "floorHeight": 3.1,
+  "entrance": {
+   "type": "recessed_glass",
+   "steps": 0
+  },
+  "features": [
+   {
+    "type": "stair_tower",
+    "where": "W"
+   },
+   {
+    "type": "stair_tower",
+    "where": "E"
+   }
+  ],
+  "notes": "Ten-storey tan-brown brick tower, compact pinwheel plan made of several slab-like brick volumes of slightly different heights, their tops cut at a slant (mono-pitch parapets). Flush white-framed windows stacked in vertical columns; blank windowless brick stair/elevator shafts; a central recessed slot with stacked open BALCONIES (one per floor) above a recessed glass entrance. Glazed sky lounge on the top floor. Jameson and High Rise 5 are twins.",
+  "confidence": "inferred",
+  "sources": [
+   "shared spec: twin of Jameson Hall, photo /tmp/claude-0/ref/fac/3201.jpg",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3206": {
+  "archetype": "brutalist",
+  "wall": {
+   "material": "brick_brown",
+   "color": "#a27b68",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4442",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_casement",
+   "w": 0.85,
+   "h": 1.5,
+   "spacing": 4.6,
+   "group": 3,
+   "sill": 0.9,
+   "frame": "#d9d6cc",
+   "glass": "clear",
+   "surround": "lintel_sill",
+   "shutters": null
+  },
+  "trim": {
+   "material": "concrete",
+   "color": "#b9b2a6"
+  },
+  "floors": 3,
+  "floorHeight": 3.0,
+  "entrance": {
+   "type": "modern_canopy",
+   "steps": 0
+  },
+  "features": [
+   {
+    "type": "chimneys",
+    "count": 2
+   },
+   {
+    "type": "stair_tower",
+    "where": "N"
+   }
+  ],
+  "notes": "Three-storey orange-tan brick, irregular plan of a long bar with projecting wings. Dark brown mono-pitch (shed) roofs with thin fascia; walls step in and out in shallow vertical piers between window bays; each bay is a wide three-part aluminium slider with a concrete sill; taller blank brick stair/chimney shafts break the roofline; recessed balconies in the gable ends (per Cornell's description). Entrances marked by board-formed concrete screen walls and dark timber pergolas on clustered steel posts. All five low rises share this design by Gyo Obata.",
+  "confidence": "description",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3206.jpg)",
+   "Cornell Facilities record (data/raw/facilities/3206.json)",
+   "footprint ring + LiDAR height (buildings.json)",
+   "shared low-rise spec from Low Rise 9 photo; Cornell description of Low Rise 10 (data/raw/facilities/3210.json)"
+  ]
+ },
+ "3207": {
+  "archetype": "brutalist",
+  "wall": {
+   "material": "brick_brown",
+   "color": "#a27b68",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4442",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_casement",
+   "w": 0.85,
+   "h": 1.5,
+   "spacing": 4.6,
+   "group": 3,
+   "sill": 0.9,
+   "frame": "#d9d6cc",
+   "glass": "clear",
+   "surround": "lintel_sill",
+   "shutters": null
+  },
+  "trim": {
+   "material": "concrete",
+   "color": "#b9b2a6"
+  },
+  "floors": 3,
+  "floorHeight": 3.0,
+  "entrance": {
+   "type": "modern_canopy",
+   "steps": 0
+  },
+  "features": [
+   {
+    "type": "chimneys",
+    "count": 2
+   },
+   {
+    "type": "stair_tower",
+    "where": "N"
+   }
+  ],
+  "notes": "Three-storey orange-tan brick, irregular plan of a long bar with projecting wings. Dark brown mono-pitch (shed) roofs with thin fascia; walls step in and out in shallow vertical piers between window bays; each bay is a wide three-part aluminium slider with a concrete sill; taller blank brick stair/chimney shafts break the roofline; recessed balconies in the gable ends (per Cornell's description). Entrances marked by board-formed concrete screen walls and dark timber pergolas on clustered steel posts. All five low rises share this design by Gyo Obata.",
+  "confidence": "description",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3207.jpg)",
+   "Cornell Facilities record (data/raw/facilities/3207.json)",
+   "footprint ring + LiDAR height (buildings.json)",
+   "shared low-rise spec from Low Rise 9 photo; Cornell description of Low Rise 10 (data/raw/facilities/3210.json)"
+  ]
+ },
+ "3208": {
+  "archetype": "brutalist",
+  "wall": {
+   "material": "brick_brown",
+   "color": "#a27b68",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4442",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_casement",
+   "w": 0.85,
+   "h": 1.5,
+   "spacing": 4.6,
+   "group": 3,
+   "sill": 0.9,
+   "frame": "#d9d6cc",
+   "glass": "clear",
+   "surround": "lintel_sill",
+   "shutters": null
+  },
+  "trim": {
+   "material": "concrete",
+   "color": "#b9b2a6"
+  },
+  "floors": 3,
+  "floorHeight": 3.0,
+  "entrance": {
+   "type": "modern_canopy",
+   "steps": 0
+  },
+  "features": [
+   {
+    "type": "chimneys",
+    "count": 2
+   },
+   {
+    "type": "stair_tower",
+    "where": "N"
+   }
+  ],
+  "notes": "Three-storey orange-tan brick, irregular plan of a long bar with projecting wings. Dark brown mono-pitch (shed) roofs with thin fascia; walls step in and out in shallow vertical piers between window bays; each bay is a wide three-part aluminium slider with a concrete sill; taller blank brick stair/chimney shafts break the roofline; recessed balconies in the gable ends (per Cornell's description). Entrances marked by board-formed concrete screen walls and dark timber pergolas on clustered steel posts. All five low rises share this design by Gyo Obata.",
+  "confidence": "description",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3208.jpg)",
+   "Cornell Facilities record (data/raw/facilities/3208.json)",
+   "footprint ring + LiDAR height (buildings.json)",
+   "shared low-rise spec from Low Rise 9 photo; Cornell description of Low Rise 10 (data/raw/facilities/3210.json)"
+  ]
+ },
+ "3209": {
+  "archetype": "brutalist",
+  "wall": {
+   "material": "brick_brown",
+   "color": "#a27b68",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4442",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_casement",
+   "w": 0.85,
+   "h": 1.5,
+   "spacing": 4.6,
+   "group": 3,
+   "sill": 0.9,
+   "frame": "#d9d6cc",
+   "glass": "clear",
+   "surround": "lintel_sill",
+   "shutters": null
+  },
+  "trim": {
+   "material": "concrete",
+   "color": "#b9b2a6"
+  },
+  "floors": 3,
+  "floorHeight": 3.0,
+  "entrance": {
+   "type": "modern_canopy",
+   "steps": 0
+  },
+  "features": [
+   {
+    "type": "chimneys",
+    "count": 2
+   },
+   {
+    "type": "stair_tower",
+    "where": "N"
+   }
+  ],
+  "notes": "Three-storey orange-tan brick, irregular plan of a long bar with projecting wings. Dark brown mono-pitch (shed) roofs with thin fascia; walls step in and out in shallow vertical piers between window bays; each bay is a wide three-part aluminium slider with a concrete sill; taller blank brick stair/chimney shafts break the roofline; recessed balconies in the gable ends (per Cornell's description). Entrances marked by board-formed concrete screen walls and dark timber pergolas on clustered steel posts. All five low rises share this design by Gyo Obata.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3209.jpg)",
+   "Cornell Facilities record (data/raw/facilities/3209.json)",
+   "footprint ring + LiDAR height (buildings.json)",
+   "shared low-rise spec from Low Rise 9 photo; Cornell description of Low Rise 10 (data/raw/facilities/3210.json)"
+  ]
+ },
+ "3210": {
+  "archetype": "brutalist",
+  "wall": {
+   "material": "brick_brown",
+   "color": "#a27b68",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4442",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_casement",
+   "w": 0.85,
+   "h": 1.5,
+   "spacing": 4.6,
+   "group": 3,
+   "sill": 0.9,
+   "frame": "#d9d6cc",
+   "glass": "clear",
+   "surround": "lintel_sill",
+   "shutters": null
+  },
+  "trim": {
+   "material": "concrete",
+   "color": "#b9b2a6"
+  },
+  "floors": 3,
+  "floorHeight": 3.0,
+  "entrance": {
+   "type": "modern_canopy",
+   "steps": 0
+  },
+  "features": [
+   {
+    "type": "chimneys",
+    "count": 2
+   },
+   {
+    "type": "stair_tower",
+    "where": "N"
+   }
+  ],
+  "notes": "Three-storey orange-tan brick, irregular plan of a long bar with projecting wings. Dark brown mono-pitch (shed) roofs with thin fascia; walls step in and out in shallow vertical piers between window bays; each bay is a wide three-part aluminium slider with a concrete sill; taller blank brick stair/chimney shafts break the roofline; recessed balconies in the gable ends (per Cornell's description). Entrances marked by board-formed concrete screen walls and dark timber pergolas on clustered steel posts. All five low rises share this design by Gyo Obata.",
+  "confidence": "description",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3210.jpg)",
+   "Cornell Facilities record (data/raw/facilities/3210.json)",
+   "footprint ring + LiDAR height (buildings.json)",
+   "shared low-rise spec from Low Rise 9 photo; Cornell description of Low Rise 10 (data/raw/facilities/3210.json)"
+  ]
+ },
+ "2616": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#8f8a80",
+   "accent": "#d8d4c8",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "windows": {
+   "type": "curtain_wall",
+   "w": 1.6,
+   "h": 3.2,
+   "spacing": 4.4,
+   "sill": 0.2,
+   "frame": "#4a4d4e",
+   "glass": "dark",
+   "surround": "none",
+   "shutters": null
+  },
+  "trim": {
+   "material": "concrete",
+   "color": "#d8d4c8"
+  },
+  "floors": 2,
+  "floorHeight": 4.0,
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "S",
+   "steps": 12
+  },
+  "features": [
+   {
+    "type": "colonnade",
+    "side": "S",
+    "columns": 18
+   }
+  ],
+  "notes": "Long, low, flat-roofed 1963 pavilion (about 86 m). Signature: the whole long front is a COLONNADE of slender pale concrete piers, roughly 4.4 m apart, carrying a thin flat roof slab; dark glazing and dark infill panels set back behind them; a central glazed entrance bay reached by a broad splayed flight of steps with landings. A higher flat-roofed gym/pool volume rises behind the centre. Photo is distant: wall colour and pier count are estimates; colonnade side judged to be the lake (S) side from landmarks in the photo - verify.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/2616.jpg)",
+   "Cornell Facilities record (data/raw/facilities/2616.json)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3030A": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "brick_red",
+   "color": "#7b5446",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4442",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.2,
+   "spacing": 3.6,
+   "sill": 0.9,
+   "frame": "#d8d4ca",
+   "glass": "clear",
+   "surround": "lintel_sill",
+   "shutters": null
+  },
+  "floors": 2,
+  "floorHeight": 2.8,
+  "entrance": {
+   "type": "porch",
+   "color": "#e8e6e0",
+   "steps": 2
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": "S",
+    "width": 3
+   }
+  ],
+  "notes": "Two-storey red-brown brick rows under long dark asphalt gable roofs with deep eaves; gable ends have a small round louvre vent near the peak. Each front door sits under a small pitched GREEN standing-seam metal canopy on brick piers/timber brackets - the repeating green canopies are the recognisable touch. Small square windows with concrete sills. Buildings A-H are the same kit in different lengths.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3030A.jpg)",
+   "Cornell Facilities record (data/raw/facilities/3030A.json)",
+   "footprint ring + LiDAR height (buildings.json)",
+   "shared townhouse spec from photos of Townhouses A and D"
+  ]
+ },
+ "3030B": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "brick_red",
+   "color": "#7b5446",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4442",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.2,
+   "spacing": 3.6,
+   "sill": 0.9,
+   "frame": "#d8d4ca",
+   "glass": "clear",
+   "surround": "lintel_sill",
+   "shutters": null
+  },
+  "floors": 2,
+  "floorHeight": 2.8,
+  "entrance": {
+   "type": "porch",
+   "color": "#e8e6e0",
+   "steps": 2
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": "S",
+    "width": 3
+   }
+  ],
+  "notes": "Two-storey red-brown brick rows under long dark asphalt gable roofs with deep eaves; gable ends have a small round louvre vent near the peak. Each front door sits under a small pitched GREEN standing-seam metal canopy on brick piers/timber brackets - the repeating green canopies are the recognisable touch. Small square windows with concrete sills. Buildings A-H are the same kit in different lengths.",
+  "confidence": "inferred",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3030B.jpg)",
+   "Cornell Facilities record (data/raw/facilities/3030B.json)",
+   "footprint ring + LiDAR height (buildings.json)",
+   "shared townhouse spec from photos of Townhouses A and D"
+  ]
+ },
+ "3030C": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "brick_red",
+   "color": "#7b5446",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4442",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.2,
+   "spacing": 3.6,
+   "sill": 0.9,
+   "frame": "#d8d4ca",
+   "glass": "clear",
+   "surround": "lintel_sill",
+   "shutters": null
+  },
+  "floors": 2,
+  "floorHeight": 2.8,
+  "entrance": {
+   "type": "porch",
+   "color": "#e8e6e0",
+   "steps": 2
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": "S",
+    "width": 3
+   }
+  ],
+  "notes": "Two-storey red-brown brick rows under long dark asphalt gable roofs with deep eaves; gable ends have a small round louvre vent near the peak. Each front door sits under a small pitched GREEN standing-seam metal canopy on brick piers/timber brackets - the repeating green canopies are the recognisable touch. Small square windows with concrete sills. Buildings A-H are the same kit in different lengths.",
+  "confidence": "inferred",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3030C.jpg)",
+   "Cornell Facilities record (data/raw/facilities/3030C.json)",
+   "footprint ring + LiDAR height (buildings.json)",
+   "shared townhouse spec from photos of Townhouses A and D"
+  ]
+ },
+ "3030D": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "brick_red",
+   "color": "#7b5446",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4442",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.2,
+   "spacing": 3.6,
+   "sill": 0.9,
+   "frame": "#d8d4ca",
+   "glass": "clear",
+   "surround": "lintel_sill",
+   "shutters": null
+  },
+  "floors": 2,
+  "floorHeight": 2.8,
+  "entrance": {
+   "type": "porch",
+   "color": "#e8e6e0",
+   "steps": 2
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": "S",
+    "width": 3
+   }
+  ],
+  "notes": "Two-storey red-brown brick rows under long dark asphalt gable roofs with deep eaves; gable ends have a small round louvre vent near the peak. Each front door sits under a small pitched GREEN standing-seam metal canopy on brick piers/timber brackets - the repeating green canopies are the recognisable touch. Small square windows with concrete sills. Buildings A-H are the same kit in different lengths.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3030D.jpg)",
+   "Cornell Facilities record (data/raw/facilities/3030D.json)",
+   "footprint ring + LiDAR height (buildings.json)",
+   "shared townhouse spec from photos of Townhouses A and D"
+  ]
+ },
+ "3030E": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "brick_red",
+   "color": "#7b5446",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4442",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.2,
+   "spacing": 3.6,
+   "sill": 0.9,
+   "frame": "#d8d4ca",
+   "glass": "clear",
+   "surround": "lintel_sill",
+   "shutters": null
+  },
+  "floors": 2,
+  "floorHeight": 2.8,
+  "entrance": {
+   "type": "porch",
+   "color": "#e8e6e0",
+   "steps": 2
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": "S",
+    "width": 3
+   }
+  ],
+  "notes": "Two-storey red-brown brick rows under long dark asphalt gable roofs with deep eaves; gable ends have a small round louvre vent near the peak. Each front door sits under a small pitched GREEN standing-seam metal canopy on brick piers/timber brackets - the repeating green canopies are the recognisable touch. Small square windows with concrete sills. Buildings A-H are the same kit in different lengths.",
+  "confidence": "inferred",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3030E.jpg)",
+   "Cornell Facilities record (data/raw/facilities/3030E.json)",
+   "footprint ring + LiDAR height (buildings.json)",
+   "shared townhouse spec from photos of Townhouses A and D"
+  ]
+ },
+ "3030F": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "brick_red",
+   "color": "#7b5446",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4442",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.2,
+   "spacing": 3.6,
+   "sill": 0.9,
+   "frame": "#d8d4ca",
+   "glass": "clear",
+   "surround": "lintel_sill",
+   "shutters": null
+  },
+  "floors": 2,
+  "floorHeight": 2.8,
+  "entrance": {
+   "type": "porch",
+   "color": "#e8e6e0",
+   "steps": 2
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": "S",
+    "width": 3
+   }
+  ],
+  "notes": "Two-storey red-brown brick rows under long dark asphalt gable roofs with deep eaves; gable ends have a small round louvre vent near the peak. Each front door sits under a small pitched GREEN standing-seam metal canopy on brick piers/timber brackets - the repeating green canopies are the recognisable touch. Small square windows with concrete sills. Buildings A-H are the same kit in different lengths.",
+  "confidence": "inferred",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3030F.jpg)",
+   "Cornell Facilities record (data/raw/facilities/3030F.json)",
+   "footprint ring + LiDAR height (buildings.json)",
+   "shared townhouse spec from photos of Townhouses A and D"
+  ]
+ },
+ "3030G": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "brick_red",
+   "color": "#7b5446",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4442",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.2,
+   "spacing": 3.6,
+   "sill": 0.9,
+   "frame": "#d8d4ca",
+   "glass": "clear",
+   "surround": "lintel_sill",
+   "shutters": null
+  },
+  "floors": 2,
+  "floorHeight": 2.8,
+  "entrance": {
+   "type": "porch",
+   "color": "#e8e6e0",
+   "steps": 2
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": "S",
+    "width": 3
+   }
+  ],
+  "notes": "Two-storey red-brown brick rows under long dark asphalt gable roofs with deep eaves; gable ends have a small round louvre vent near the peak. Each front door sits under a small pitched GREEN standing-seam metal canopy on brick piers/timber brackets - the repeating green canopies are the recognisable touch. Small square windows with concrete sills. Buildings A-H are the same kit in different lengths.",
+  "confidence": "inferred",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3030G.jpg)",
+   "Cornell Facilities record (data/raw/facilities/3030G.json)",
+   "footprint ring + LiDAR height (buildings.json)",
+   "shared townhouse spec from photos of Townhouses A and D"
+  ]
+ },
+ "3030H": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "brick_red",
+   "color": "#7b5446",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4442",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.2,
+   "spacing": 3.6,
+   "sill": 0.9,
+   "frame": "#d8d4ca",
+   "glass": "clear",
+   "surround": "lintel_sill",
+   "shutters": null
+  },
+  "floors": 2,
+  "floorHeight": 2.8,
+  "entrance": {
+   "type": "porch",
+   "color": "#e8e6e0",
+   "steps": 2
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": "S",
+    "width": 3
+   }
+  ],
+  "notes": "Two-storey red-brown brick rows under long dark asphalt gable roofs with deep eaves; gable ends have a small round louvre vent near the peak. Each front door sits under a small pitched GREEN standing-seam metal canopy on brick piers/timber brackets - the repeating green canopies are the recognisable touch. Small square windows with concrete sills. Buildings A-H are the same kit in different lengths.",
+  "confidence": "inferred",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3030H.jpg)",
+   "Cornell Facilities record (data/raw/facilities/3030H.json)",
+   "footprint ring + LiDAR height (buildings.json)",
+   "shared townhouse spec from photos of Townhouses A and D"
+  ]
+ },
+ "3030J": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "brick_red",
+   "color": "#8a5a44",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#6a5a4c",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.1,
+   "h": 1.2,
+   "spacing": 4.0,
+   "sill": 0.9,
+   "frame": "#e4e0d6",
+   "glass": "clear",
+   "surround": "lintel_sill",
+   "shutters": null
+  },
+  "floors": 2,
+  "floorHeight": 3.2,
+  "entrance": {
+   "type": "porch",
+   "color": "#8c8f92",
+   "steps": 1
+  },
+  "features": [
+   {
+    "type": "portico",
+    "side": 140,
+    "columns": 2,
+    "order": "tuscan",
+    "pediment": true,
+    "width": 6,
+    "depth": 2.5,
+    "height": 3.2
+   }
+  ],
+  "notes": "Brick gabled hall: the entrance front is a broad brick gable with a round window near the peak and, below it, a small open timber-trussed pediment porch on two pale round columns over grey double doors. Brown shingle roof. Porch bearing approximate.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3030J.jpg)",
+   "Cornell Facilities record (data/raw/facilities/3030J.json)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3091": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "shingle",
+   "color": "#6b6b69",
+   "accent": "#6d4f86",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#8f8a84",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.4,
+   "spacing": 3.2,
+   "group": 2,
+   "sill": 0.9,
+   "frame": "#8c2f2c",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#6d4f86"
+  },
+  "floors": 2,
+  "floorHeight": 3.0,
+  "entrance": {
+   "type": "double_door",
+   "side": "S",
+   "color": "#c98a2b",
+   "steps": 0
+  },
+  "features": [
+   {
+    "type": "tower",
+    "where": "S",
+    "w": 8,
+    "h": 10,
+    "top": "pyramid",
+    "clock": false,
+    "belfry": false
+   },
+   {
+    "type": "bay_windows",
+    "side": "S",
+    "count": 1
+   }
+  ],
+  "notes": "Two-storey grey wood-shingle house with low hipped grey roofs, deliberately symbolic: plan and decoration draw on Haudenosaunee imagery. Signature: a ROUND two-storey tower at the centre of the front, banded in purple with tall yellow-framed window walls (purple and white are wampum colours) under a conical roof; wampum-belt patterns in purple/white bands in the siding and in a low curved tan-and-brown brick planter wall in front; small windows with dark red frames. Tower is round (vocabulary only has square towers). Front side approximate (S).",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3091.jpg)",
+   "Cornell Facilities record (data/raw/facilities/3091.json)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "2018": {
+  "archetype": "neoclassical",
+  "wall": {
+   "material": "brick_painted",
+   "color": "#eeeeea",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "color": "#d9d9d6",
+   "edge": "cornice"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.8,
+   "spacing": 3.2,
+   "sill": 0.9,
+   "frame": "#ffffff",
+   "glass": "clear",
+   "surround": "lintel_sill",
+   "shutters": null
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#f6f6f2"
+  },
+  "plinth": {
+   "height": 0.9,
+   "color": "#e4e4e0"
+  },
+  "floors": 1,
+  "floorHeight": 4.2,
+  "entrance": {
+   "type": "double_door",
+   "side": "S",
+   "color": "#f2f2ee",
+   "steps": 6
+  },
+  "features": [
+   {
+    "type": "dome",
+    "where": "center",
+    "radius": 3.6,
+    "color": "#f2f2f0",
+    "lantern": false
+   },
+   {
+    "type": "pilasters",
+    "spacing": 3.2
+   },
+   {
+    "type": "belt_courses",
+    "every": 1
+   }
+  ],
+  "notes": "All-white, one-storey classical observatory on an open hilltop lawn. A taller square central pavilion with a small pediment and a pedimented, pilastered white doorway (steps with railings) carries a white hemispherical telescope DOME with a visible shutter slit on a short drum; low flat-roofed wings with evenly spaced white 6-over-6 sash windows extend to both sides (longer to the west: 4 bays vs 3) under a moulded cornice. Dome sits slightly east of the footprint centre. Entrance side judged S.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/2018.jpg)",
+   "Cornell Facilities record (data/raw/facilities/2018.json)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "4706": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_red",
+   "color": "#9a5a3c",
+   "accent": "#c9a36a",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "metal_standing_seam",
+   "color": "#4a4c50",
+   "edge": "parapet"
+  },
+  "windows": {
+   "type": "punched_modern",
+   "w": 1.6,
+   "h": 3.0,
+   "spacing": 5.0,
+   "sill": 0.2,
+   "frame": "#2f3a36",
+   "glass": "dark",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 1,
+  "floorHeight": 4.5,
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "E",
+   "steps": 0
+  },
+  "notes": "Low one-to-two storey building. Signature: the newer wing's walls are PATTERNED BRICK - red-orange brick with a tan/buff diamond-lattice (checker) pattern across whole wall panels, recalling African textile patterns - separated by tall dark floor-to-ceiling window slots, under a dark metal fascia; one end has a low dark barrel-vaulted metal roof. Behind it the older two-storey plain red-brick block with a recessed balcony. Street (Triphammer Rd) side approximate.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4706.jpg)",
+   "Cornell Facilities record (data/raw/facilities/4706.json)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3127": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "brick_red",
+   "color": "#7d3f33",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "metal_standing_seam",
+   "color": "#6a2f2c",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_casement",
+   "w": 1.0,
+   "h": 1.3,
+   "spacing": 3.4,
+   "sill": 0.9,
+   "frame": "#3a2a26",
+   "glass": "dark",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 2,
+  "floorHeight": 2.9,
+  "entrance": {
+   "type": "double_door",
+   "steps": 0
+  },
+  "notes": "Long, low two-storey deep-red brick bar (about 90 m), a former motel: plain brick end walls, small dark windows with dark-green accents in regular bays, and a low-pitched maroon roof with a deep maroon fascia. Sits behind a clipped hedge on a wide lawn.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3127.jpg)",
+   "Cornell Facilities record (data/raw/facilities/3127.json)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "2116": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#d9b48c",
+   "accent": "#8c7868",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#8a7468",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_casement",
+   "w": 1.2,
+   "h": 1.4,
+   "spacing": 3.6,
+   "sill": 0.8,
+   "frame": "#f2f0ea",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#f2f0ea"
+  },
+  "plinth": {
+   "height": 1.2,
+   "color": "#8c7868"
+  },
+  "floors": 1,
+  "floorHeight": 3.6,
+  "entrance": {
+   "type": "modern_canopy",
+   "steps": 0
+  },
+  "notes": "Low peach-tan horizontal-siding building on a grey-brown brick base, white trim, low-pitched brown shingle roofs and white-fascia shed roofs; a round porthole window; covered balcony/porch on the downhill side; fenced playgrounds around it.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/2116.jpg)",
+   "Cornell Facilities record (data/raw/facilities/2116.json)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "2609": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "llenroc",
+   "color": "#8d8778",
+   "coursing": "random_ashlar"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#3c3d40",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_casement",
+   "w": 1.2,
+   "h": 2.0,
+   "spacing": 2.8,
+   "group": 2,
+   "sill": 0.4,
+   "frame": "#f0eee8",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#f0eee8"
+  },
+  "floors": 1,
+  "floorHeight": 3.2,
+  "entrance": {
+   "type": "porch",
+   "steps": 0
+  },
+  "features": [
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 4
+   },
+   {
+    "type": "chimneys",
+    "count": 1
+   }
+  ],
+  "notes": "Golf clubhouse: a massive dark shingled roof dominates, with four white gabled dormers in a row; below it an airy ground floor of grouped white-framed windows between fieldstone piers, a tall stone chimney at one end, and a terrace with umbrellas facing the putting green.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/2609.jpg)",
+   "Cornell Facilities record (data/raw/facilities/2609.json)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3126": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "limestone",
+   "color": "#b8ac92",
+   "accent": "#8f8672",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#77787a",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_casement",
+   "w": 1.4,
+   "h": 2.0,
+   "spacing": 3.0,
+   "sill": 0.5,
+   "frame": "#3f4a52",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#e6dcc6"
+  },
+  "floors": 1,
+  "floorHeight": 3.4,
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "N",
+   "steps": 0
+  },
+  "features": [
+   {
+    "type": "tower",
+    "where": "N",
+    "w": 5,
+    "h": 7,
+    "top": "flat",
+    "clock": false,
+    "belfry": false
+   },
+   {
+    "type": "sign",
+    "text": "MARTIN Y. TANG WELCOME CENTER"
+   }
+  ],
+  "notes": "Low 1958 lodge on the Beebe Lake shore, walls of buff-grey coursed ashlar stone, shallow grey gable roofs with cream fascia. Entrance: a blocky flat-topped stone pylon carrying the welcome-center name in metal letters beside a small gabled glass porch. The lake side is largely glass with a terrace overlooking the water. Entrance side approximate.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3126.jpg)",
+   "Cornell Facilities record (data/raw/facilities/3126.json)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "2015": {
+  "archetype": "industrial",
+  "wall": {
+   "material": "clapboard",
+   "color": "#8e9aa6",
+   "accent": "#f0efe9",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#6f7377",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "industrial_grid",
+   "w": 1.2,
+   "h": 2.6,
+   "spacing": 2.0,
+   "sill": 0.8,
+   "frame": "#f0efe9",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#f0efe9"
+  },
+  "plinth": {
+   "height": 0.6,
+   "color": "#77818c"
+  },
+  "floors": 1,
+  "floorHeight": 4.5,
+  "entrance": {
+   "type": "double_door",
+   "steps": 0
+  },
+  "notes": "Very long, narrow (59 x 14 m) one-and-a-half-storey WOODEN shed of 1883 on the gorge edge: blue-grey clapboard, white corner boards and white pilaster strips between nearly continuous tall multi-pane windows, and a raised clerestory MONITOR running the length of the ridge with a ribbon of small windows.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/2015.jpg)",
+   "Cornell Facilities record (data/raw/facilities/2015.json)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "5101": {
+  "archetype": "utility",
+  "wall": {
+   "material": "llenroc",
+   "color": "#8d8778",
+   "accent": "#e3e3df",
+   "coursing": "random_ashlar"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#6f7275",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "industrial_grid",
+   "w": 1.4,
+   "h": 2.4,
+   "spacing": 4.0,
+   "sill": 1.0,
+   "frame": "#d9d9d4",
+   "glass": "dark",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 2,
+  "floorHeight": 5.0,
+  "notes": "Utility plant dressed to blend in above Beebe Lake: rough grey stone lower walls, upper walls in white vertical ribbed siding with louvres and roll-up doors, shallow grey gable roofs, brown gable-end louvre.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/5101.jpg)",
+   "Cornell Facilities record (data/raw/facilities/5101.json)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3131": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "brick_red",
+   "color": "#7b3f38",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#3f3d3e",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_casement",
+   "w": 1.4,
+   "h": 1.3,
+   "spacing": 3.4,
+   "sill": 0.9,
+   "frame": "#2f2c2b",
+   "glass": "dark",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 1,
+  "floorHeight": 3.4,
+  "entrance": {
+   "type": "modern_canopy",
+   "side": "S",
+   "steps": 0
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": "S",
+    "width": 5
+   }
+  ],
+  "notes": "Single-storey dark red brick building with a low dark roof; windows shaded by a row of dark GREEN fabric awnings; central entrance under a projecting dark timber-framed gable.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3131.jpg)",
+   "Cornell Facilities record (data/raw/facilities/3131.json)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3401": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#d8cdb4",
+   "accent": "#7b3f38",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4849",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.3,
+   "spacing": 3.4,
+   "sill": 0.9,
+   "frame": "#efece4",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 2,
+  "floorHeight": 2.8,
+  "entrance": {
+   "type": "porch",
+   "steps": 1
+  },
+  "notes": "No Cornell photo exists for any Hasbrouck apartment building. Kept deliberately plain: long narrow 2-3 storey garden-apartment bar, cream siding with gabled wall-dormers under a dark shingle roof (as glimpsed behind the Hasbrouck Community Center in its photo). Do not add detail without a reference.",
+  "confidence": "inferred",
+  "sources": [
+   "background of Hasbrouck Community Center photo (/tmp/claude-0/ref/fac/3131.jpg)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3402": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#d8cdb4",
+   "accent": "#7b3f38",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4849",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.3,
+   "spacing": 3.4,
+   "sill": 0.9,
+   "frame": "#efece4",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 2,
+  "floorHeight": 2.8,
+  "entrance": {
+   "type": "porch",
+   "steps": 1
+  },
+  "notes": "No Cornell photo exists for any Hasbrouck apartment building. Kept deliberately plain: long narrow 2-3 storey garden-apartment bar, cream siding with gabled wall-dormers under a dark shingle roof (as glimpsed behind the Hasbrouck Community Center in its photo). Do not add detail without a reference.",
+  "confidence": "inferred",
+  "sources": [
+   "background of Hasbrouck Community Center photo (/tmp/claude-0/ref/fac/3131.jpg)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3403": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#d8cdb4",
+   "accent": "#7b3f38",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4849",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.3,
+   "spacing": 3.4,
+   "sill": 0.9,
+   "frame": "#efece4",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 2,
+  "floorHeight": 2.8,
+  "entrance": {
+   "type": "porch",
+   "steps": 1
+  },
+  "notes": "No Cornell photo exists for any Hasbrouck apartment building. Kept deliberately plain: long narrow 2-3 storey garden-apartment bar, cream siding with gabled wall-dormers under a dark shingle roof (as glimpsed behind the Hasbrouck Community Center in its photo). Do not add detail without a reference.",
+  "confidence": "inferred",
+  "sources": [
+   "background of Hasbrouck Community Center photo (/tmp/claude-0/ref/fac/3131.jpg)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3404": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#d8cdb4",
+   "accent": "#7b3f38",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4849",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.3,
+   "spacing": 3.4,
+   "sill": 0.9,
+   "frame": "#efece4",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 3,
+  "floorHeight": 2.8,
+  "entrance": {
+   "type": "porch",
+   "steps": 1
+  },
+  "notes": "No Cornell photo exists for any Hasbrouck apartment building. Kept deliberately plain: long narrow 2-3 storey garden-apartment bar, cream siding with gabled wall-dormers under a dark shingle roof (as glimpsed behind the Hasbrouck Community Center in its photo). Do not add detail without a reference.",
+  "confidence": "inferred",
+  "sources": [
+   "background of Hasbrouck Community Center photo (/tmp/claude-0/ref/fac/3131.jpg)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3405": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#d8cdb4",
+   "accent": "#7b3f38",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4849",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.3,
+   "spacing": 3.4,
+   "sill": 0.9,
+   "frame": "#efece4",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 2,
+  "floorHeight": 2.8,
+  "entrance": {
+   "type": "porch",
+   "steps": 1
+  },
+  "notes": "No Cornell photo exists for any Hasbrouck apartment building. Kept deliberately plain: long narrow 2-3 storey garden-apartment bar, cream siding with gabled wall-dormers under a dark shingle roof (as glimpsed behind the Hasbrouck Community Center in its photo). Do not add detail without a reference.",
+  "confidence": "inferred",
+  "sources": [
+   "background of Hasbrouck Community Center photo (/tmp/claude-0/ref/fac/3131.jpg)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3406": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#d8cdb4",
+   "accent": "#7b3f38",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4849",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.3,
+   "spacing": 3.4,
+   "sill": 0.9,
+   "frame": "#efece4",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 3,
+  "floorHeight": 2.8,
+  "entrance": {
+   "type": "porch",
+   "steps": 1
+  },
+  "notes": "No Cornell photo exists for any Hasbrouck apartment building. Kept deliberately plain: long narrow 2-3 storey garden-apartment bar, cream siding with gabled wall-dormers under a dark shingle roof (as glimpsed behind the Hasbrouck Community Center in its photo). Do not add detail without a reference.",
+  "confidence": "inferred",
+  "sources": [
+   "background of Hasbrouck Community Center photo (/tmp/claude-0/ref/fac/3131.jpg)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3407": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#d8cdb4",
+   "accent": "#7b3f38",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4849",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.3,
+   "spacing": 3.4,
+   "sill": 0.9,
+   "frame": "#efece4",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 3,
+  "floorHeight": 2.8,
+  "entrance": {
+   "type": "porch",
+   "steps": 1
+  },
+  "notes": "No Cornell photo exists for any Hasbrouck apartment building. Kept deliberately plain: long narrow 2-3 storey garden-apartment bar, cream siding with gabled wall-dormers under a dark shingle roof (as glimpsed behind the Hasbrouck Community Center in its photo). Do not add detail without a reference.",
+  "confidence": "inferred",
+  "sources": [
+   "background of Hasbrouck Community Center photo (/tmp/claude-0/ref/fac/3131.jpg)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3408": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#d8cdb4",
+   "accent": "#7b3f38",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4849",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.3,
+   "spacing": 3.4,
+   "sill": 0.9,
+   "frame": "#efece4",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 2,
+  "floorHeight": 2.8,
+  "entrance": {
+   "type": "porch",
+   "steps": 1
+  },
+  "notes": "No Cornell photo exists for any Hasbrouck apartment building. Kept deliberately plain: long narrow 2-3 storey garden-apartment bar, cream siding with gabled wall-dormers under a dark shingle roof (as glimpsed behind the Hasbrouck Community Center in its photo). Do not add detail without a reference.",
+  "confidence": "inferred",
+  "sources": [
+   "background of Hasbrouck Community Center photo (/tmp/claude-0/ref/fac/3131.jpg)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3409": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#d8cdb4",
+   "accent": "#7b3f38",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4849",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.3,
+   "spacing": 3.4,
+   "sill": 0.9,
+   "frame": "#efece4",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 3,
+  "floorHeight": 2.8,
+  "entrance": {
+   "type": "porch",
+   "steps": 1
+  },
+  "notes": "No Cornell photo exists for any Hasbrouck apartment building. Kept deliberately plain: long narrow 2-3 storey garden-apartment bar, cream siding with gabled wall-dormers under a dark shingle roof (as glimpsed behind the Hasbrouck Community Center in its photo). Do not add detail without a reference.",
+  "confidence": "inferred",
+  "sources": [
+   "background of Hasbrouck Community Center photo (/tmp/claude-0/ref/fac/3131.jpg)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3410": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#d8cdb4",
+   "accent": "#7b3f38",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4849",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.3,
+   "spacing": 3.4,
+   "sill": 0.9,
+   "frame": "#efece4",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 2,
+  "floorHeight": 2.8,
+  "entrance": {
+   "type": "porch",
+   "steps": 1
+  },
+  "notes": "No Cornell photo exists for any Hasbrouck apartment building. Kept deliberately plain: long narrow 2-3 storey garden-apartment bar, cream siding with gabled wall-dormers under a dark shingle roof (as glimpsed behind the Hasbrouck Community Center in its photo). Do not add detail without a reference.",
+  "confidence": "inferred",
+  "sources": [
+   "background of Hasbrouck Community Center photo (/tmp/claude-0/ref/fac/3131.jpg)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3411": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#d8cdb4",
+   "accent": "#7b3f38",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4849",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.3,
+   "spacing": 3.4,
+   "sill": 0.9,
+   "frame": "#efece4",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 2,
+  "floorHeight": 2.8,
+  "entrance": {
+   "type": "porch",
+   "steps": 1
+  },
+  "notes": "No Cornell photo exists for any Hasbrouck apartment building. Kept deliberately plain: long narrow 2-3 storey garden-apartment bar, cream siding with gabled wall-dormers under a dark shingle roof (as glimpsed behind the Hasbrouck Community Center in its photo). Do not add detail without a reference.",
+  "confidence": "inferred",
+  "sources": [
+   "background of Hasbrouck Community Center photo (/tmp/claude-0/ref/fac/3131.jpg)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3412": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#d8cdb4",
+   "accent": "#7b3f38",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4849",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.3,
+   "spacing": 3.4,
+   "sill": 0.9,
+   "frame": "#efece4",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 2,
+  "floorHeight": 2.8,
+  "entrance": {
+   "type": "porch",
+   "steps": 1
+  },
+  "notes": "No Cornell photo exists for any Hasbrouck apartment building. Kept deliberately plain: long narrow 2-3 storey garden-apartment bar, cream siding with gabled wall-dormers under a dark shingle roof (as glimpsed behind the Hasbrouck Community Center in its photo). Do not add detail without a reference.",
+  "confidence": "inferred",
+  "sources": [
+   "background of Hasbrouck Community Center photo (/tmp/claude-0/ref/fac/3131.jpg)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3414": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#d8cdb4",
+   "accent": "#7b3f38",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4849",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.3,
+   "spacing": 3.4,
+   "sill": 0.9,
+   "frame": "#efece4",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 2,
+  "floorHeight": 2.8,
+  "entrance": {
+   "type": "porch",
+   "steps": 1
+  },
+  "notes": "No Cornell photo exists for any Hasbrouck apartment building. Kept deliberately plain: long narrow 2-3 storey garden-apartment bar, cream siding with gabled wall-dormers under a dark shingle roof (as glimpsed behind the Hasbrouck Community Center in its photo). Do not add detail without a reference.",
+  "confidence": "inferred",
+  "sources": [
+   "background of Hasbrouck Community Center photo (/tmp/claude-0/ref/fac/3131.jpg)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3415": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#d8cdb4",
+   "accent": "#7b3f38",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4849",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.3,
+   "spacing": 3.4,
+   "sill": 0.9,
+   "frame": "#efece4",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 3,
+  "floorHeight": 2.8,
+  "entrance": {
+   "type": "porch",
+   "steps": 1
+  },
+  "notes": "No Cornell photo exists for any Hasbrouck apartment building. Kept deliberately plain: long narrow 2-3 storey garden-apartment bar, cream siding with gabled wall-dormers under a dark shingle roof (as glimpsed behind the Hasbrouck Community Center in its photo). Do not add detail without a reference.",
+  "confidence": "inferred",
+  "sources": [
+   "background of Hasbrouck Community Center photo (/tmp/claude-0/ref/fac/3131.jpg)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3416": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#d8cdb4",
+   "accent": "#7b3f38",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4849",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.3,
+   "spacing": 3.4,
+   "sill": 0.9,
+   "frame": "#efece4",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 3,
+  "floorHeight": 2.8,
+  "entrance": {
+   "type": "porch",
+   "steps": 1
+  },
+  "notes": "No Cornell photo exists for any Hasbrouck apartment building. Kept deliberately plain: long narrow 2-3 storey garden-apartment bar, cream siding with gabled wall-dormers under a dark shingle roof (as glimpsed behind the Hasbrouck Community Center in its photo). Do not add detail without a reference.",
+  "confidence": "inferred",
+  "sources": [
+   "background of Hasbrouck Community Center photo (/tmp/claude-0/ref/fac/3131.jpg)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3417": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#d8cdb4",
+   "accent": "#7b3f38",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4849",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.3,
+   "spacing": 3.4,
+   "sill": 0.9,
+   "frame": "#efece4",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 3,
+  "floorHeight": 2.8,
+  "entrance": {
+   "type": "porch",
+   "steps": 1
+  },
+  "notes": "No Cornell photo exists for any Hasbrouck apartment building. Kept deliberately plain: long narrow 2-3 storey garden-apartment bar, cream siding with gabled wall-dormers under a dark shingle roof (as glimpsed behind the Hasbrouck Community Center in its photo). Do not add detail without a reference.",
+  "confidence": "inferred",
+  "sources": [
+   "background of Hasbrouck Community Center photo (/tmp/claude-0/ref/fac/3131.jpg)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3418": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#d8cdb4",
+   "accent": "#7b3f38",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4849",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.3,
+   "spacing": 3.4,
+   "sill": 0.9,
+   "frame": "#efece4",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 3,
+  "floorHeight": 2.8,
+  "entrance": {
+   "type": "porch",
+   "steps": 1
+  },
+  "notes": "No Cornell photo exists for any Hasbrouck apartment building. Kept deliberately plain: long narrow 2-3 storey garden-apartment bar, cream siding with gabled wall-dormers under a dark shingle roof (as glimpsed behind the Hasbrouck Community Center in its photo). Do not add detail without a reference.",
+  "confidence": "inferred",
+  "sources": [
+   "background of Hasbrouck Community Center photo (/tmp/claude-0/ref/fac/3131.jpg)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3419": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#d8cdb4",
+   "accent": "#7b3f38",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4849",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.3,
+   "spacing": 3.4,
+   "sill": 0.9,
+   "frame": "#efece4",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 3,
+  "floorHeight": 2.8,
+  "entrance": {
+   "type": "porch",
+   "steps": 1
+  },
+  "notes": "No Cornell photo exists for any Hasbrouck apartment building. Kept deliberately plain: long narrow 2-3 storey garden-apartment bar, cream siding with gabled wall-dormers under a dark shingle roof (as glimpsed behind the Hasbrouck Community Center in its photo). Do not add detail without a reference.",
+  "confidence": "inferred",
+  "sources": [
+   "background of Hasbrouck Community Center photo (/tmp/claude-0/ref/fac/3131.jpg)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3420": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#d8cdb4",
+   "accent": "#7b3f38",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4849",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.3,
+   "spacing": 3.4,
+   "sill": 0.9,
+   "frame": "#efece4",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 3,
+  "floorHeight": 2.8,
+  "entrance": {
+   "type": "porch",
+   "steps": 1
+  },
+  "notes": "No Cornell photo exists for any Hasbrouck apartment building. Kept deliberately plain: long narrow 2-3 storey garden-apartment bar, cream siding with gabled wall-dormers under a dark shingle roof (as glimpsed behind the Hasbrouck Community Center in its photo). Do not add detail without a reference.",
+  "confidence": "inferred",
+  "sources": [
+   "background of Hasbrouck Community Center photo (/tmp/claude-0/ref/fac/3131.jpg)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3421": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#d8cdb4",
+   "accent": "#7b3f38",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4849",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.3,
+   "spacing": 3.4,
+   "sill": 0.9,
+   "frame": "#efece4",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 3,
+  "floorHeight": 2.8,
+  "entrance": {
+   "type": "porch",
+   "steps": 1
+  },
+  "notes": "No Cornell photo exists for any Hasbrouck apartment building. Kept deliberately plain: long narrow 2-3 storey garden-apartment bar, cream siding with gabled wall-dormers under a dark shingle roof (as glimpsed behind the Hasbrouck Community Center in its photo). Do not add detail without a reference.",
+  "confidence": "inferred",
+  "sources": [
+   "background of Hasbrouck Community Center photo (/tmp/claude-0/ref/fac/3131.jpg)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3422": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#d8cdb4",
+   "accent": "#7b3f38",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4849",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.3,
+   "spacing": 3.4,
+   "sill": 0.9,
+   "frame": "#efece4",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 3,
+  "floorHeight": 2.8,
+  "entrance": {
+   "type": "porch",
+   "steps": 1
+  },
+  "notes": "No Cornell photo exists for any Hasbrouck apartment building. Kept deliberately plain: long narrow 2-3 storey garden-apartment bar, cream siding with gabled wall-dormers under a dark shingle roof (as glimpsed behind the Hasbrouck Community Center in its photo). Do not add detail without a reference.",
+  "confidence": "inferred",
+  "sources": [
+   "background of Hasbrouck Community Center photo (/tmp/claude-0/ref/fac/3131.jpg)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3423": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#d8cdb4",
+   "accent": "#7b3f38",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4849",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.3,
+   "spacing": 3.4,
+   "sill": 0.9,
+   "frame": "#efece4",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 3,
+  "floorHeight": 2.8,
+  "entrance": {
+   "type": "porch",
+   "steps": 1
+  },
+  "notes": "No Cornell photo exists for any Hasbrouck apartment building. Kept deliberately plain: long narrow 2-3 storey garden-apartment bar, cream siding with gabled wall-dormers under a dark shingle roof (as glimpsed behind the Hasbrouck Community Center in its photo). Do not add detail without a reference.",
+  "confidence": "inferred",
+  "sources": [
+   "background of Hasbrouck Community Center photo (/tmp/claude-0/ref/fac/3131.jpg)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3424": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#d8cdb4",
+   "accent": "#7b3f38",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4849",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.3,
+   "spacing": 3.4,
+   "sill": 0.9,
+   "frame": "#efece4",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 3,
+  "floorHeight": 2.8,
+  "entrance": {
+   "type": "porch",
+   "steps": 1
+  },
+  "notes": "No Cornell photo exists for any Hasbrouck apartment building. Kept deliberately plain: long narrow 2-3 storey garden-apartment bar, cream siding with gabled wall-dormers under a dark shingle roof (as glimpsed behind the Hasbrouck Community Center in its photo). Do not add detail without a reference.",
+  "confidence": "inferred",
+  "sources": [
+   "background of Hasbrouck Community Center photo (/tmp/claude-0/ref/fac/3131.jpg)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3425": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#d8cdb4",
+   "accent": "#7b3f38",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4849",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.3,
+   "spacing": 3.4,
+   "sill": 0.9,
+   "frame": "#efece4",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 3,
+  "floorHeight": 2.8,
+  "entrance": {
+   "type": "porch",
+   "steps": 1
+  },
+  "notes": "No Cornell photo exists for any Hasbrouck apartment building. Kept deliberately plain: long narrow 2-3 storey garden-apartment bar, cream siding with gabled wall-dormers under a dark shingle roof (as glimpsed behind the Hasbrouck Community Center in its photo). Do not add detail without a reference.",
+  "confidence": "inferred",
+  "sources": [
+   "background of Hasbrouck Community Center photo (/tmp/claude-0/ref/fac/3131.jpg)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3426": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#d8cdb4",
+   "accent": "#7b3f38",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4849",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.3,
+   "spacing": 3.4,
+   "sill": 0.9,
+   "frame": "#efece4",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 2,
+  "floorHeight": 2.8,
+  "entrance": {
+   "type": "porch",
+   "steps": 1
+  },
+  "notes": "No Cornell photo exists for any Hasbrouck apartment building. Kept deliberately plain: long narrow 2-3 storey garden-apartment bar, cream siding with gabled wall-dormers under a dark shingle roof (as glimpsed behind the Hasbrouck Community Center in its photo). Do not add detail without a reference.",
+  "confidence": "inferred",
+  "sources": [
+   "background of Hasbrouck Community Center photo (/tmp/claude-0/ref/fac/3131.jpg)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3427": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#d8cdb4",
+   "accent": "#7b3f38",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4849",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.3,
+   "spacing": 3.4,
+   "sill": 0.9,
+   "frame": "#efece4",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 2,
+  "floorHeight": 2.8,
+  "entrance": {
+   "type": "porch",
+   "steps": 1
+  },
+  "notes": "No Cornell photo exists for any Hasbrouck apartment building. Kept deliberately plain: long narrow 2-3 storey garden-apartment bar, cream siding with gabled wall-dormers under a dark shingle roof (as glimpsed behind the Hasbrouck Community Center in its photo). Do not add detail without a reference.",
+  "confidence": "inferred",
+  "sources": [
+   "background of Hasbrouck Community Center photo (/tmp/claude-0/ref/fac/3131.jpg)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3428": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#d8cdb4",
+   "accent": "#7b3f38",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4849",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.3,
+   "spacing": 3.4,
+   "sill": 0.9,
+   "frame": "#efece4",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 2,
+  "floorHeight": 2.8,
+  "entrance": {
+   "type": "porch",
+   "steps": 1
+  },
+  "notes": "No Cornell photo exists for any Hasbrouck apartment building. Kept deliberately plain: long narrow 2-3 storey garden-apartment bar, cream siding with gabled wall-dormers under a dark shingle roof (as glimpsed behind the Hasbrouck Community Center in its photo). Do not add detail without a reference.",
+  "confidence": "inferred",
+  "sources": [
+   "background of Hasbrouck Community Center photo (/tmp/claude-0/ref/fac/3131.jpg)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3429": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#d8cdb4",
+   "accent": "#7b3f38",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4849",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.3,
+   "spacing": 3.4,
+   "sill": 0.9,
+   "frame": "#efece4",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 2,
+  "floorHeight": 2.8,
+  "entrance": {
+   "type": "porch",
+   "steps": 1
+  },
+  "notes": "No Cornell photo exists for any Hasbrouck apartment building. Kept deliberately plain: long narrow 2-3 storey garden-apartment bar, cream siding with gabled wall-dormers under a dark shingle roof (as glimpsed behind the Hasbrouck Community Center in its photo). Do not add detail without a reference.",
+  "confidence": "inferred",
+  "sources": [
+   "background of Hasbrouck Community Center photo (/tmp/claude-0/ref/fac/3131.jpg)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3022": {
+  "archetype": "georgian",
+  "wall": {
+   "material": "brick_painted",
+   "color": "#eef0ee"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4a4b4e",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.6,
+   "spacing": 3.0,
+   "sill": 0.8,
+   "frame": "#f4f4f2",
+   "glass": "clear",
+   "surround": "lintel_sill",
+   "shutters": null
+  },
+  "floors": 3,
+  "floorHeight": 3.4,
+  "notes": "Tall, narrow, all-WHITE painted-brick Georgian block of three storeys on a raised basement: white brick quoins at the corners, a dentilled white cornice, a low dark hipped roof and two white-painted chimneys; small dark 6-over-6 sash; a small iron balcony over the entrance.",
+  "trim": {
+   "material": "wood",
+   "color": "#f4f4f2"
+  },
+  "features": [
+   {
+    "type": "quoins"
+   },
+   {
+    "type": "chimneys",
+    "count": 2
+   }
+  ],
+  "entrance": {
+   "type": "double_door",
+   "steps": 3
+  },
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3022.jpg)",
+   "Cornell Facilities record (data/raw/facilities/3022.json)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3007": {
+  "archetype": "georgian",
+  "wall": {
+   "material": "brick_red",
+   "color": "#9a5f4e"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#7f8a8c",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.6,
+   "spacing": 3.2,
+   "sill": 0.8,
+   "frame": "#f2f0ea",
+   "glass": "clear",
+   "surround": "lintel_sill",
+   "shutters": null
+  },
+  "floors": 4,
+  "floorHeight": 3.1,
+  "notes": "TWO matching four-storey red-brick Georgian blocks side by side (two footprint parts): five bays of white sash each, white stone lintels with keystones, white cornice, low grey-green slate hipped roofs, white classical door surrounds at the centre of each block.",
+  "trim": {
+   "material": "limestone",
+   "color": "#e9e5da"
+  },
+  "entrance": {
+   "type": "double_door",
+   "color": "#f2f0ea",
+   "steps": 2
+  },
+  "features": [
+   {
+    "type": "chimneys",
+    "count": 2
+   }
+  ],
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3007.jpg)",
+   "Cornell Facilities record (data/raw/facilities/3007.json)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "4756": {
+  "archetype": "tudor",
+  "wall": {
+   "material": "brick_red",
+   "color": "#8a5a4a"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#8a8c80",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "mullioned_group",
+   "w": 0.6,
+   "h": 1.5,
+   "spacing": 4.0,
+   "group": 3,
+   "sill": 0.9,
+   "frame": "#3a3632",
+   "glass": "leaded",
+   "surround": "stone",
+   "shutters": null
+  },
+  "floors": 2,
+  "floorHeight": 3.2,
+  "notes": "Red-brick Tudor-revival chapter house on a lawn rise: long slate roof with five small shed dormers, a HALF-TIMBERED gabled bay (dark timber, cream infill) over the entrance carrying white Greek letters, a taller brick cross-gable to the right with a tall chimney beside it, and a round-arched stone doorway with a red-brown door.",
+  "trim": {
+   "material": "limestone",
+   "color": "#d2c8b0"
+  },
+  "entrance": {
+   "type": "round_arch",
+   "color": "#8a4a2e",
+   "steps": 1
+  },
+  "features": [
+   {
+    "type": "dormers",
+    "kind": "shed",
+    "count": 5
+   },
+   {
+    "type": "chimneys",
+    "count": 2
+   }
+  ],
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4756.jpg)",
+   "Cornell Facilities record (data/raw/facilities/4756.json)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "4740": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "stucco",
+   "color": "#e9e7df"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#77787a",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.8,
+   "h": 1.3,
+   "spacing": 3.0,
+   "group": 3,
+   "sill": 0.9,
+   "frame": "#f2f1ec",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 2,
+  "floorHeight": 3.0,
+  "notes": "Rambling white-stucco Arts-and-Crafts house, 2.5 storeys: several broad grey gables with deep eaves and bands of small grouped windows under them, a white chimney, porches at ground level.",
+  "features": [
+   {
+    "type": "chimneys",
+    "count": 1
+   }
+  ],
+  "entrance": {
+   "type": "porch",
+   "steps": 3
+  },
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4740.jpg)",
+   "Cornell Facilities record (data/raw/facilities/4740.json)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "4764": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#a9c4c8"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#b9b6ae",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.6,
+   "spacing": 3.0,
+   "sill": 0.8,
+   "frame": "#8a8782",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 2,
+  "floorHeight": 3.0,
+  "notes": "Pale blue clapboard foursquare with grey-taupe trim and corner boards, hipped roof with hipped dormers, a tall pale-blue chimney on the street side, a glazed sun porch and bay window on the ground floor.",
+  "trim": {
+   "material": "wood",
+   "color": "#8a8782"
+  },
+  "features": [
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 3
+   },
+   {
+    "type": "chimneys",
+    "count": 1
+   },
+   {
+    "type": "bay_windows",
+    "count": 1
+   }
+  ],
+  "entrance": {
+   "type": "porch",
+   "steps": 3
+  },
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4764.jpg)",
+   "Cornell Facilities record (data/raw/facilities/4764.json)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "4767": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "stucco",
+   "color": "#ecebe4"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4f4d4c",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.4,
+   "spacing": 3.0,
+   "sill": 0.9,
+   "frame": "#5a6268",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 3,
+  "floorHeight": 3.0,
+  "notes": "Prairie-influenced house: white stucco upper floors divided by dark grey-green horizontal trim bands, a rough RUBBLE-STONE ground floor, and a low hipped dark roof with very deep bracketed eaves; angled bay window at one corner.",
+  "plinth": {
+   "height": 3.0,
+   "color": "#8b7f68"
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#5a6268"
+  },
+  "features": [
+   {
+    "type": "belt_courses",
+    "every": 1
+   },
+   {
+    "type": "bay_windows",
+    "count": 1
+   }
+  ],
+  "entrance": {
+   "type": "porch",
+   "steps": 2
+  },
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4767.jpg)",
+   "Cornell Facilities record (data/raw/facilities/4767.json)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "3122": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "stucco",
+   "color": "#6f8192"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#c9c1ad",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.5,
+   "spacing": 3.0,
+   "sill": 0.8,
+   "frame": "#f2f0ea",
+   "glass": "clear",
+   "surround": "lintel_sill",
+   "shutters": null
+  },
+  "floors": 2,
+  "floorHeight": 3.0,
+  "notes": "Slate-blue rough stucco house with crisp white trim; pale tan shingle roof with white shed/hip dormers; a deep white front PORCH across the ground floor on square white posts with a white balustrade and wide front steps; red brick chimneys.",
+  "trim": {
+   "material": "wood",
+   "color": "#f2f0ea"
+  },
+  "features": [
+   {
+    "type": "dormers",
+    "kind": "shed",
+    "count": 2
+   },
+   {
+    "type": "chimneys",
+    "count": 2
+   }
+  ],
+  "entrance": {
+   "type": "porch",
+   "steps": 5
+  },
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3122.jpg)",
+   "Cornell Facilities record (data/raw/facilities/3122.json)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "4781": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "shingle",
+   "color": "#2f5a4a"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#7d9a86",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.5,
+   "spacing": 3.2,
+   "group": 2,
+   "sill": 0.8,
+   "frame": "#f2f0ea",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 2,
+  "floorHeight": 3.0,
+  "notes": "Dark GREEN shingled foursquare with white trim, pale green hipped roof with a hipped dormer, a small white pedimented door hood on posts over a pink-red door, white triple windows either side, brick chimney on the right flank.",
+  "trim": {
+   "material": "wood",
+   "color": "#f2f0ea"
+  },
+  "features": [
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 1
+   },
+   {
+    "type": "chimneys",
+    "count": 1
+   }
+  ],
+  "entrance": {
+   "type": "porch",
+   "color": "#c8566e",
+   "steps": 3
+  },
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4781.jpg)",
+   "Cornell Facilities record (data/raw/facilities/4781.json)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "2582": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "shingle",
+   "color": "#5a5248"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#7a4a3c",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.8,
+   "h": 1.4,
+   "spacing": 2.6,
+   "group": 3,
+   "sill": 0.8,
+   "frame": "#f0eee8",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 1,
+  "floorHeight": 3.0,
+  "notes": "Dark brown-shingled Craftsman cottage, 1.5 storeys, under a big red-brown roof that sweeps low over the ground floor; one large front cross-gable with a triple window; shed dormers; brick chimney; white door and white-framed triple windows.",
+  "features": [
+   {
+    "type": "dormers",
+    "kind": "shed",
+    "count": 2
+   },
+   {
+    "type": "chimneys",
+    "count": 1
+   }
+  ],
+  "entrance": {
+   "type": "double_door",
+   "color": "#f0eee8",
+   "steps": 1
+  },
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/2582.jpg)",
+   "Cornell Facilities record (data/raw/facilities/2582.json)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "2501": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "shingle",
+   "color": "#8f8558"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#5a5a50",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.6,
+   "spacing": 3.0,
+   "sill": 0.8,
+   "frame": "#3f3d38",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 2,
+  "floorHeight": 3.0,
+  "notes": "Olive-tan shingled foursquare on a lawn rise with a WRAPAROUND one-storey porch (cream posts and balustrade, lattice skirt), hipped roof with a hipped front dormer.",
+  "trim": {
+   "material": "wood",
+   "color": "#d9cfa0"
+  },
+  "features": [
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 1
+   },
+   {
+    "type": "chimneys",
+    "count": 1
+   }
+  ],
+  "entrance": {
+   "type": "porch",
+   "steps": 5
+  },
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/2501.jpg)",
+   "Cornell Facilities record (data/raw/facilities/2501.json)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "2525": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#e6cf7e"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#b9ad98",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.7,
+   "spacing": 3.0,
+   "sill": 0.8,
+   "frame": "#f4f2ea",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 2,
+  "floorHeight": 3.2,
+  "notes": "Butter-YELLOW clapboard Queen Anne house with white trim: steep cross-gables with fish-scale shingles in the peaks, pale roof, a curved wraparound porch on slim white posts with a scalloped-shingle skirt.",
+  "trim": {
+   "material": "wood",
+   "color": "#f4f2ea"
+  },
+  "entrance": {
+   "type": "porch",
+   "steps": 6
+  },
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/2525.jpg)",
+   "Cornell Facilities record (data/raw/facilities/2525.json)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "2564": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "stucco",
+   "color": "#d9cdb4"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#5f5b5a",
+   "edge": "eave"
+  },
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.6,
+   "spacing": 3.2,
+   "sill": 0.8,
+   "frame": "#f4f2ea",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "floors": 2,
+  "floorHeight": 3.0,
+  "notes": "Cream-stucco foursquare, tall hipped/gabled dark roof with a wide shed dormer faced in red-brown shingles, hipped entry porch with stucco parapet, orange wood door.",
+  "features": [
+   {
+    "type": "dormers",
+    "kind": "shed",
+    "count": 1
+   }
+  ],
+  "entrance": {
+   "type": "porch",
+   "color": "#c47a3a",
+   "steps": 3
+  },
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/2564.jpg)",
+   "Cornell Facilities record (data/raw/facilities/2564.json)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ },
+ "2630": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "brick_red",
+   "color": "#7a4034",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "windows": {
+   "type": "curtain_wall",
+   "w": 1.0,
+   "h": 2.4,
+   "spacing": 1.0,
+   "sill": 0.5,
+   "frame": "#e8e8e4",
+   "glass": "clear",
+   "surround": "none"
+  },
+  "floors": 1,
+  "floorHeight": 3.6,
+  "entrance": {
+   "type": "recessed_glass",
+   "steps": 0
+  },
+  "features": [
+   {
+    "type": "bay_windows",
+    "count": 1
+   }
+  ],
+  "notes": "Small flat-roofed field house of dark red textured (split-face/shingled) masonry; mostly blank walls, with one semicircular white-framed GLASS BAY bulging out beside a recessed entrance; name in small letters on the fascia.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/2630.jpg)",
+   "Cornell Facilities record (data/raw/facilities/2630.json)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ],
+  "sides": {
+   "N": {
+    "blank": true
+   }
+  }
+ },
+ "5310": {
+  "archetype": "industrial",
+  "wall": {
+   "material": "concrete",
+   "color": "#8f8a7c",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "concrete",
+   "color": "#8a8a84",
+   "edge": "parapet"
+  },
+  "windows": {
+   "type": "industrial_grid",
+   "w": 1.2,
+   "h": 3.2,
+   "spacing": 2.4,
+   "sill": 1.2,
+   "frame": "#55595a",
+   "glass": "dark",
+   "surround": "none"
+  },
+  "floors": 1,
+  "floorHeight": 7.0,
+  "notes": "Weathered grey stone/concrete powerhouse standing on the rock shelf at the bottom of Fall Creek gorge beside the waterfall below the suspension bridge: flat roof, tall narrow steel-sash windows in a regular row along the creek side, tailrace arch discharging at river level, penstock coming down the cliff behind.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/5310.jpg)",
+   "Cornell Facilities record (data/raw/facilities/5310.json)",
+   "footprint ring + LiDAR height (buildings.json)"
+  ]
+ }
+}

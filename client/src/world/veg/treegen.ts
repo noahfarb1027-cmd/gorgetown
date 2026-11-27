@@ -17,7 +17,7 @@ import type { CrownShape, VariantDef } from "./variants";
 
 const TAU = Math.PI * 2;
 /** Global spray-count multiplier (crown fullness vs triangles). */
-const CARD_DENSITY = 2.0;
+const CARD_DENSITY = 2.4;
 const RAD = Math.PI / 180;
 /** Wind flexibility by branch level (metres of sway per metre^1.5 of length). */
 const FLEX = [0.0, 0.0045, 0.012, 0.02];
@@ -457,7 +457,7 @@ export function generateVariant(def: VariantDef): VariantGeo {
   }
   const mainStart = B1.idx.length;
   const sorted = sk.cards.slice().sort((a, b) => a.pri - b.pri);
-  const keep = def.kind === 4 ? 1 : 0.72;
+  const keep = def.kind === 4 ? 1 : 0.85;
   const shadowFrac = 0.3;
   let shadowCount = mainStart;
   let shadowDone = false;

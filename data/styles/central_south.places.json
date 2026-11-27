@@ -221,5 +221,178 @@
   "sources": [
    "Cornell Facilities facility record 3028"
   ]
+ },
+ "2039H": {
+  "name": "Phillips Hall",
+  "short": "Phillips",
+  "zone": "Engineering Quad",
+  "built": 1955,
+  "architect": "Perkins & Will",
+  "styleLabel": "Mid-century modern",
+  "use": "School of Electrical and Computer Engineering",
+  "blurb": "The first of the matching 1950s slabs that frame the Engineering Quad, home to electrical and computer engineering. It is joined to Duffield Hall, whose atrium was built against its west face.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities facility record 2039H"
+  ]
+ },
+ "2046": {
+  "name": "Hollister Hall",
+  "short": "Hollister",
+  "zone": "Engineering Quad",
+  "built": 1957,
+  "architect": "Perkins & Will",
+  "styleLabel": "Mid-century modern",
+  "use": "School of Civil and Environmental Engineering",
+  "blurb": "Named for Solomon Cady Hollister, the dean who moved the College of Engineering from the north end of campus to this quad in the 1950s.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities facility record 2046"
+  ]
+ },
+ "2043": {
+  "name": "Grumman Hall",
+  "short": "Grumman",
+  "zone": "Engineering Quad",
+  "built": 1957,
+  "architect": "Perkins & Will",
+  "styleLabel": "Mid-century modern",
+  "use": "Engineering labs and offices, linked to Upson and Rhodes Halls",
+  "blurb": "The smallest of the 1950s Engineering Quad family, named for aircraft builder Leroy Grumman, class of 1916. It was largely rebuilt when Rhodes Hall went up next door.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities facility record 2043"
+  ]
+ },
+ "2042": {
+  "name": "Carpenter Hall",
+  "zone": "Engineering Quad",
+  "built": 1956,
+  "architect": "Perkins & Will",
+  "styleLabel": "Mid-century modern",
+  "use": "Engineering Library and College of Engineering administration",
+  "blurb": "The engineering library and dean's offices, given by Walter S. Carpenter Jr., a Cornell alumnus who led DuPont. Its 24-hour study space is a fixture of prelim season.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities facility record 2042"
+  ]
+ },
+ "2000": {
+  "name": "Duffield Hall",
+  "zone": "Engineering Quad",
+  "built": 2004,
+  "architect": "Zimmer Gunsul Frasca",
+  "styleLabel": "Contemporary",
+  "use": "Nanoscale science labs (Cornell NanoScale Facility); atrium study space and Mattin's Caf\u00e9",
+  "blurb": "A nanofabrication research building funded by David Duffield, class of 1962. Its long skylit atrium became the Engineering Quad's de facto living room.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities facility record 2000"
+  ]
+ },
+ "2045": {
+  "name": "Upson Hall",
+  "zone": "Engineering Quad",
+  "built": 1956,
+  "architect": "Perkins & Will; renovated by LTL Architects and Perkins&Will (2017)",
+  "styleLabel": "Mid-century modern, re-clad 2017",
+  "use": "Sibley School of Mechanical and Aerospace Engineering",
+  "blurb": "Named for Maxwell Upson, an engineer and long-serving trustee. A complete renovation finished in 2017 replaced the 1950s facade with a high-performance skin of staggered window boxes.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities facility record 2045"
+  ]
+ },
+ "2051": {
+  "name": "Frank H. T. Rhodes Hall",
+  "short": "Rhodes Hall",
+  "zone": "Engineering Quad",
+  "built": 1990,
+  "architect": "Gwathmey Siegel & Associates",
+  "styleLabel": "Late modern",
+  "use": "Operations Research and Information Engineering; Center for Advanced Computing; ECE offices",
+  "blurb": "Built to house Cornell's supercomputing Theory Center and named for Frank H. T. Rhodes, the geologist who was president from 1977 to 1995. It bends to follow the rim of Cascadilla Gorge.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities facility record 2051"
+  ]
+ },
+ "2037K": {
+  "name": "Kimball Hall",
+  "zone": "Engineering Quad",
+  "built": 1951,
+  "architect": "Shreve, Lamb & Harmon",
+  "styleLabel": "Mid-century brick",
+  "use": "Materials Science and Engineering; structures and materials testing labs",
+  "blurb": "Built as the eastern pavilion of the Thurston-Kimball materials laboratory, named for Dexter Kimball, Cornell's first dean of the unified College of Engineering.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities facility record 2037K"
+  ]
+ },
+ "2037T": {
+  "name": "Martin Y. and Margaret Lee Tang Hall",
+  "short": "Tang Hall",
+  "zone": "Engineering Quad",
+  "built": 1951,
+  "architect": "Shreve, Lamb & Harmon (original Thurston Hall)",
+  "styleLabel": "Contemporary (rebuilt 2020s)",
+  "use": "College of Engineering teaching labs and project-team space",
+  "blurb": "Stands on the site of Thurston Hall, the 1951 engineering mechanics building, and was rebuilt in the 2020s as a glass-and-metal home for hands-on engineering teaching. It is named for alumnus Martin Tang and his wife Margaret.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities facility record 2037T"
+  ]
+ },
+ "2070": {
+  "name": "Bard Hall",
+  "zone": "Engineering Quad",
+  "built": 1963,
+  "architect": "Shreve, Lamb & Harmon",
+  "styleLabel": "Mid-century modern",
+  "use": "Department of Materials Science and Engineering",
+  "blurb": "Added in 1963 to balance Kimball Hall on the other side of Thurston, and named for Francis Bard, an alumnus and metals industrialist who endowed materials research at Cornell.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities facility record 2070"
+  ]
+ },
+ "2049": {
+  "name": "Snee Hall",
+  "zone": "Engineering Quad",
+  "built": 1984,
+  "architect": "Perkins & Will",
+  "styleLabel": "Late modern",
+  "use": "Earth and Atmospheric Sciences; Heasley mineral collection in the atrium",
+  "blurb": "Home of geology at Cornell, named for alumnus and oilman William Snee. Its atrium displays minerals, fossils and a working seismograph.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities facility record 2049"
+  ]
+ },
+ "2061": {
+  "name": "Ward Center for Nuclear Sciences",
+  "short": "Ward Lab",
+  "zone": "Engineering Quad",
+  "built": 1963,
+  "architect": "Vitro Engineering Company",
+  "styleLabel": "Mid-century modern",
+  "use": "Former nuclear reactor laboratory; now engineering research and project space",
+  "blurb": "Built to house Cornell's TRIGA research reactor, which ran here for four decades until it was shut down in the early 2000s.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities facility record 2061"
+  ]
+ },
+ "2045A": {
+  "name": "Upson Automotive Lab",
+  "zone": "Engineering Quad",
+  "built": 1992,
+  "use": "Vehicle project-team garage and engine lab",
+  "blurb": "A small garage wing behind Upson Hall where student vehicle teams build and test their cars.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities facility record 2045A"
+  ]
  }
 }

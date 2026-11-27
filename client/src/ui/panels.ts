@@ -27,10 +27,10 @@ const sub = (p: PlaceEntry) => [placeZone(p), p.kind ? cap(p.kind) : ""].filter(
 // ───────────────────────── Campus map (the visitor guide) ─────────────────────────
 export function guidePanel(ctx: Ctx, body: HTMLElement, selectId?: string): PanelView {
   const all = ctx.host.places();
-  let tab = "places", zone = "", q = "", sel: string | null = null;
+  let tab = "places", zone = "", q = "", sel: string | null = null, moreZones = false;
   const zonesAll = [...new Set(all.map(placeZone).filter(Boolean))].sort((a, b) => zoneRank(a) - zoneRank(b) || a.localeCompare(b));
   body.innerHTML = `
-    <p class="gt-crumbs-ink">${zonesAll.slice(0, 4).map(esc).join(" · ") || "Ithaca, New York"}</p>
+    <p class="gt-crumbs-ink">${zonesAll.slice(0, 3).map(esc).join(" · ") || "Ithaca, New York"}</p>
     <h2 class="gt-h">Campus map</h2>
     <div class="gt-tabs" role="tablist">${TABS.map(([k, l]) => `<button type="button" role="tab" data-tab="${k}">${l}</button>`).join("")}</div>
     <label class="gt-search"><span class="gt-sr">Search places</span><input type="search" placeholder="Find a building, quad or dining hall" autocomplete="off" spellcheck="false" enterkeyhint="search" /></label>
@@ -61,7 +61,9 @@ export function guidePanel(ctx: Ctx, body: HTMLElement, selectId?: string): Pane
     const zs = zonesAll.filter((z) => tabList.some((p) => placeZone(p) === z));
     if (zone && !zs.includes(zone)) zone = "";
     $$("[data-tab]", body).forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === tab)));
-    chips.innerHTML = [["", tab === "places" ? "All campus" : "Everywhere"], ...zs.map((z) => [z, z])].map(([v, l]) => `<button type="button" class="gt-chipbtn" data-zone="${esc(v)}" aria-pressed="${v === zone}">${esc(l)}</button>`).join("");
+    const MAXZ = 7, shownZ = moreZones || zs.length <= MAXZ + 1 ? zs : zs.slice(0, MAXZ).concat(zone && !zs.slice(0, MAXZ).includes(zone) ? [zone] : []);
+    chips.innerHTML = [["", tab === "places" ? "All campus" : "Everywhere"], ...shownZ.map((z) => [z, z])].map(([v, l]) => `<button type="button" class="gt-chipbtn" data-zone="${esc(v)}" aria-pressed="${v === zone}">${esc(l)}</button>`).join("")
+      + (zs.length > MAXZ + 1 ? `<button type="button" class="gt-chipbtn gt-more" data-more aria-expanded="${moreZones}">${moreZones ? "Fewer areas" : `${zs.length - shownZ.length} more areas`}</button>` : "");
     const rows = filtered();
     $(".gt-count", body).textContent = `${rows.length} ${rows.length === 1 ? "place" : "places"}${zone ? ` in ${zone}` : q ? " found" : " on campus"}`;
     list.innerHTML = rows.length ? rows.map((p) => `<button type="button" role="listitem" class="gt-row${p.id === sel ? " is-sel" : ""}" data-id="${esc(p.id)}"><span class="gt-row-t"><b>${esc(placeName(p))}</b><small>${esc(sub(p))}</small></span><span class="gt-row-m">${walkMin(away(ctx.host, p))} min</span></button>`).join("")
@@ -80,8 +82,9 @@ export function guidePanel(ctx: Ctx, body: HTMLElement, selectId?: string): Pane
   };
 
   body.onclick = (e) => {
-    const t = (e.target as HTMLElement).closest<HTMLElement>("[data-tab],[data-zone],[data-id],[data-go]");
+    const t = (e.target as HTMLElement).closest<HTMLElement>("[data-tab],[data-zone],[data-id],[data-go],[data-more]");
     if (!t || t.closest(".gt-map")) return;
+    if (t.dataset.more !== undefined) { moreZones = !moreZones; return paint(false); }
     if (t.dataset.go) return ctx.go(t.dataset.go);
     if (t.dataset.tab) { tab = t.dataset.tab; paint(true); }
     else if (t.dataset.zone !== undefined) { zone = t.dataset.zone; paint(true); }

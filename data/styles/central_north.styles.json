@@ -1535,5 +1535,547 @@
    "Cornell Facilities record data/raw/facilities/2032.json",
    "footprint client/public/campus/buildings.json"
   ]
+ },
+ "1024": {
+  "archetype": "neoclassical",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#cdb58c",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#e6d9bf"
+  },
+  "plinth": {
+   "height": 2.2,
+   "color": "#cfc4ad"
+  },
+  "roof": {
+   "material": "metal_standing_seam",
+   "color": "#4c4e52",
+   "edge": "cornice"
+  },
+  "floors": 2,
+  "floorHeight": 5.5,
+  "windows": {
+   "type": "rect_casement",
+   "w": 1.4,
+   "h": 3.2,
+   "spacing": 3.9,
+   "sill": 0.2,
+   "frame": "#f1ede2",
+   "glass": "clear",
+   "surround": "stone"
+  },
+  "topWindows": {
+   "type": "rect_casement",
+   "w": 1.4,
+   "h": 1.6,
+   "sill": 0.4
+  },
+  "entrance": {
+   "type": "portico",
+   "side": "S",
+   "color": "#f1ede2",
+   "steps": 12
+  },
+  "features": [
+   {
+    "type": "portico",
+    "side": "S",
+    "columns": 6,
+    "order": "ionic",
+    "pediment": false,
+    "width": 26,
+    "depth": 3.5,
+    "height": 9,
+    "steps": 12
+   },
+   {
+    "type": "colonnade",
+    "side": "E",
+    "order": "ionic"
+   },
+   {
+    "type": "colonnade",
+    "side": "W",
+    "order": "ionic"
+   },
+   {
+    "type": "pilasters",
+    "spacing": 3.9
+   }
+  ],
+  "notes": "Round classical auditorium facing SOUTH across Bailey Plaza. Warm yellow-buff brick with cream limestone columns, entablature and base. Front: a rectangular entry block up a broad flight of steps, with SIX giant Ionic columns standing between solid corner piers (no pediment, a plain attic/parapet above); behind each gap a tall white French door with a square patterned grille panel above it. Behind and above rises the drum of the auditorium under a very shallow, dark grey metal saucer-dome roof with a pale decorative cresting ring near the top (a low cone, NOT a hemisphere: follow the LiDAR roof). Curved single-storey Ionic colonnades (verandas) with dark metal roofs wrap the east and west sides of the drum. Photo is in warm low sun; brick toned down from measured #e4c69c.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/1024.jpg)",
+   "Cornell Facilities record data/raw/facilities/1024.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "1024A": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#c9b38d",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#e0d5bd"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "floors": 3,
+  "floorHeight": 4.5,
+  "windows": {
+   "type": "punched_modern",
+   "w": 1.2,
+   "h": 1.6,
+   "spacing": 5.0,
+   "sill": 1.0,
+   "frame": "#5a5a58",
+   "glass": "dark"
+  },
+  "notes": "Narrow 2006 backstage/service addition (33 x 9 m) across the north (rear) of Bailey Hall. No photo (placeholder image) and no description: keep it a plain, mostly blank block in brick matching Bailey.",
+  "confidence": "inferred",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/1024A.jpg)",
+   "Cornell Facilities record data/raw/facilities/1024A.json",
+   "footprint client/public/campus/buildings.json",
+   "placeholder image only"
+  ]
+ },
+ "2081": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "limestone",
+   "color": "#b9b19d",
+   "coursing": "panel"
+  },
+  "trim": {
+   "material": "concrete",
+   "color": "#c4bdaa"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "cornice"
+  },
+  "floors": 3,
+  "floorHeight": 4.3,
+  "windows": {
+   "type": "slit",
+   "w": 0.7,
+   "h": 2.8,
+   "spacing": 2.6,
+   "group": 2,
+   "sill": 0.5,
+   "frame": "#2e2e2c",
+   "glass": "dark",
+   "surround": "none"
+  },
+  "groundWindows": {
+   "type": "ribbon",
+   "w": 2.4,
+   "h": 1.8,
+   "group": 1,
+   "sill": 1.0
+  },
+  "topWindows": {
+   "type": "ribbon",
+   "w": 2.4,
+   "h": 1.5,
+   "group": 1,
+   "sill": 1.2
+  },
+  "entrance": {
+   "type": "modern_canopy",
+   "side": "W",
+   "color": "#2e2e2c",
+   "steps": 10
+  },
+  "features": [
+   {
+    "type": "fins",
+    "spacing": 2.6,
+    "color": "#c4bdaa"
+   },
+   {
+    "type": "canopy",
+    "side": "W",
+    "width": 10
+   }
+  ],
+  "notes": "Long, low 1963 box (three storeys) of pale buff-grey concrete/stone panels. Thin rectangular concrete columns stand in front of the wall for its full height up to a thin projecting cornice slab; behind them, strip windows on the bottom and top floors and tall thin windows between solid panels on the middle floor. A recessed attic storey rises above the cornice to a second roof line. The entrance is a glass slot in the middle of the long side under a thin cantilevered concrete slab, reached by a wide staircase and walkway. The photo is entirely in shade (measured #454137), so the wall colour is an estimate; entrance side (west, Garden Avenue) is from Cornell's text, not confirmed.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2081.jpg)",
+   "Cornell Facilities record data/raw/facilities/2081.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "2006": {
+  "archetype": "victorian_gothic",
+  "wall": {
+   "material": "brick_red",
+   "color": "#a8684e",
+   "accent": "#cdbfa6",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "sandstone",
+   "color": "#cdbfa6"
+  },
+  "plinth": {
+   "height": 1.0,
+   "color": "#8f8a7e"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#7d8188",
+   "edge": "bracketed_cornice"
+  },
+  "floors": 2,
+  "floorHeight": 4.2,
+  "windows": {
+   "type": "segmental_arch",
+   "w": 1.0,
+   "h": 2.4,
+   "spacing": 3.4,
+   "group": 2,
+   "sill": 0.8,
+   "frame": "#e9e4d6",
+   "glass": "dark",
+   "surround": "stone"
+  },
+  "entrance": {
+   "type": "porch",
+   "side": "W",
+   "color": "#4a3326",
+   "steps": 5
+  },
+  "features": [
+   {
+    "type": "tower",
+    "where": "W",
+    "w": 5,
+    "h": 20,
+    "top": "pyramid"
+   },
+   {
+    "type": "bay_windows",
+    "side": "W",
+    "count": 2
+   },
+   {
+    "type": "dormers",
+    "kind": "gothic",
+    "count": 5
+   },
+   {
+    "type": "chimneys",
+    "count": 4
+   }
+  ],
+  "notes": "Red-brick High Victorian Gothic villa on its own wooded knoll, front facing WEST. A central three-storey entrance tower with a very steep, tall slate pyramid roof (small gabled dormer on its face, tall iron cresting and two finials on top). Below it an open timber porch carrying a balcony with a turned balustrade. One-storey canted bay windows either side with their own little slate roofs; steep slate roofs with jerkin-headed gables and dormers (one with a round window), four slender tall brick chimneys, pale stone lintels and bands. Heavily covered in ivy. A lower south wing (1911) extends the house. Sunlit brick measured pale (#bd9b7a); set to a normal orange-red brick.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2006.jpg)",
+   "Cornell Facilities record data/raw/facilities/2006.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "2040": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#86403e",
+   "coursing": "panel"
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#4f5257"
+  },
+  "plinth": {
+   "height": 0.3,
+   "color": "#7f7a72"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#6e747c",
+   "edge": "eave"
+  },
+  "floors": 2,
+  "floorHeight": 3.4,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.4,
+   "spacing": 4.5,
+   "group": 4,
+   "sill": 0.9,
+   "frame": "#3c3f44",
+   "glass": "dark",
+   "surround": "none"
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "S",
+   "color": "#86403e",
+   "steps": 1
+  },
+  "features": [
+   {
+    "type": "tower",
+    "where": "center",
+    "w": 2.5,
+    "h": 12,
+    "top": "cupola"
+   },
+   {
+    "type": "chimneys",
+    "count": 1
+   }
+  ],
+  "notes": "A real barn: barn-red vertical BOARD-AND-BATTEN siding (not horizontal clapboard) with a broad GAMBREL roof in grey shingles whose eaves sweep low at the sides. On the ridge a square red louvred cupola with a little pointed slate roof and a weathervane. Gable end: a centred row of four multi-pane sash windows under a shingled wooden awning, with a diamond-shaped window either side; another awning-shaded row on the ground floor. A lower one-storey red wing with a grey shingle roof runs east (1956), and a stone chimney serves the fireplace. Sits in gardens behind the A.D. White House. Entrance side not confirmed.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2040.jpg)",
+   "Cornell Facilities record data/raw/facilities/2040.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "2040A": {
+  "archetype": "utility",
+  "wall": {
+   "material": "clapboard",
+   "color": "#4a4038",
+   "coursing": "panel"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#6e747c",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 2.6,
+  "windows": {
+   "type": "none",
+   "w": 1,
+   "h": 1,
+   "spacing": 3
+  },
+  "notes": "Open-sided timber picnic pavilion beside the Big Red Barn: a simple gable roof on about eight dark-stained heavy timber posts with curved knee braces, dark board gable ends, picnic tables under it. NO walls: build posts and roof only.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2040A.jpg)",
+   "Cornell Facilities record data/raw/facilities/2040A.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "2040B": {
+  "archetype": "utility",
+  "wall": {
+   "material": "clapboard",
+   "color": "#8a3a36",
+   "coursing": "panel"
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#8a3a36"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4f5257",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 2.2,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.5,
+   "h": 0.7,
+   "spacing": 2.0,
+   "sill": 1.1,
+   "frame": "#e8e4da",
+   "glass": "dark"
+  },
+  "entrance": {
+   "type": "double_door",
+   "color": "#7d6a4c",
+   "steps": 0
+  },
+  "notes": "Tiny (2 x 3 m) prefabricated garden shed in barn red with a dark gable roof, tan double doors with small top lights, one small white window; stands by a wooden fence. LiDAR height here (9 m) is tree canopy: build it about 2.8 m tall.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2040B.jpg)",
+   "Cornell Facilities record data/raw/facilities/2040B.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "2707": {
+  "archetype": "utility",
+  "wall": {
+   "material": "metal_panel",
+   "color": "#e8e8e6",
+   "coursing": "panel"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 2.6,
+  "windows": {
+   "type": "ribbon",
+   "w": 3.2,
+   "h": 1.0,
+   "spacing": 5.5,
+   "sill": 1.2,
+   "frame": "#d0d0ce",
+   "glass": "dark"
+  },
+  "notes": "Not a building: a white box trailer on wheels (the AAP food truck, Franny's) parked in the yard behind Sibley. Smooth white panels, one long serving window with a fold-up white awning flap, a round exhaust hood on the roof.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2707.jpg)",
+   "Cornell Facilities record data/raw/facilities/2707.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "2075": {
+  "archetype": "utility",
+  "wall": {
+   "material": "concrete",
+   "color": "#cfcbb9",
+   "coursing": "panel"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 4.5,
+  "windows": {
+   "type": "none",
+   "w": 1,
+   "h": 1,
+   "spacing": 3
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "N",
+   "color": "#ecebe6",
+   "steps": 0
+  },
+  "notes": "Low windowless pale cream concrete/block service annex tucked against the north-west foot of Clark Hall: flat roof, a few white metal doors, small square wall vents in a grid, a loading yard in front. A tall white cylindrical cryogen tank stands just behind it. Door side judged from the photo, unconfirmed.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2075.jpg)",
+   "Cornell Facilities record data/raw/facilities/2075.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "4755": {
+  "archetype": "tudor",
+  "wall": {
+   "material": "llenroc",
+   "color": "#6a6058",
+   "accent": "#b8ac98",
+   "coursing": "random_ashlar"
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#3a2e28"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#6b6e72",
+   "edge": "eave"
+  },
+  "floors": 3,
+  "floorHeight": 3.1,
+  "windows": {
+   "type": "mullioned_group",
+   "w": 0.6,
+   "h": 1.5,
+   "spacing": 3.6,
+   "group": 3,
+   "sill": 0.9,
+   "frame": "#3a2e28",
+   "glass": "leaded",
+   "surround": "stone"
+  },
+  "entrance": {
+   "type": "gothic_arch",
+   "side": "S",
+   "color": "#3a2e28",
+   "steps": 4
+  },
+  "features": [
+   {
+    "type": "chimneys",
+    "count": 2
+   },
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 2
+   }
+  ],
+  "notes": "Large Tudor Revival fraternity lodge on the downhill side of University Avenue, seen through bare trees: dark rough stone lower storeys, a big steep front gable with dark half-timbering over pale stucco, steep grey slate roofs, banks of small-paned windows, and a lower one-storey slate-roofed wing to the east. The photo is dark and overcast, so colours are approximate and the entrance side is a guess.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/4755.jpg)",
+   "Cornell Facilities record data/raw/facilities/4755.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "4717": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "llenroc",
+   "color": "#7d776d",
+   "coursing": "random_ashlar"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#c9c0aa"
+  },
+  "roof": {
+   "material": "slate",
+   "edge": "eave"
+  },
+  "floors": 3,
+  "floorHeight": 3.2,
+  "windows": {
+   "type": "rect_casement",
+   "w": 0.9,
+   "h": 1.6,
+   "spacing": 3.4,
+   "group": 2,
+   "sill": 0.9,
+   "frame": "#3a332c",
+   "glass": "dark",
+   "surround": "stone"
+  },
+  "features": [
+   {
+    "type": "chimneys",
+    "count": 2
+   }
+  ],
+  "notes": "Chi Psi lodge, 810 University Avenue, on the site of the Fiske-McGraw mansion that burned in 1906. NO photo (placeholder image) and no Cornell description: material and details are unverified (grey stone is from memory). Keep plain; needs a real reference before detailing.",
+  "confidence": "memory",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/4717.jpg)",
+   "Cornell Facilities record data/raw/facilities/4717.json",
+   "footprint client/public/campus/buildings.json",
+   "placeholder image only"
+  ]
  }
 }

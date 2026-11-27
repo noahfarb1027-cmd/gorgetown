@@ -120,7 +120,7 @@ export function createHud(session: Session, host: HudHost, opts: HudOptions = {}
     if (!b) { if (!t.closest(".gt-pop")) setPop(false); return; }
     const a = b.dataset.a!;
     if (a === "close") closePanel();
-    else if (a === "say") setPop(pop.hidden);
+    else if (a === "say") setPop(!!pop.hidden);
     else if (a === "photo") photograph();
     else openPanel(a as PanelKind);
   });
@@ -135,7 +135,7 @@ export function createHud(session: Session, host: HudHost, opts: HudOptions = {}
     if (typing) return;
     const k = e.key.toLowerCase();
     if (k === "m") openPanel("map");
-    else if (k === "e" && act && !prompt.hidden) act();
+    else if (k === "e" && act !== null && !prompt.hidden) act();
     else if (k === "p") photograph();
     else if (k === "/") { if (open !== "map") openPanel("map"); view?.focusSearch?.(); }
     else if (k === "?") openPanel("help");
@@ -167,7 +167,7 @@ export function createHud(session: Session, host: HudHost, opts: HudOptions = {}
     },
     setFocus(p) { if (p?.id !== focus?.id || p?.facts !== focus?.facts) { focus = p; view?.refocus?.(); } },
     setPrompt(text, onAct) {
-      act = text ? onAct ?? null : null;
+      act = text ? (onAct ?? null) : null;
       if (text) $("span", prompt).textContent = text;
       prompt.hidden = !text;
     },

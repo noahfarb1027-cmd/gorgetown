@@ -358,5 +358,144 @@
    "Cornell Facilities record 2032",
    "general knowledge"
   ]
+ },
+ "1024": {
+  "name": "Bailey Hall",
+  "short": "Bailey",
+  "zone": "Central Campus",
+  "built": 1913,
+  "architect": "Green & Wicks",
+  "styleLabel": "Classical Revival",
+  "use": "University concert hall and largest lecture hall (about 1,300 seats)",
+  "blurb": "Cornell's biggest auditorium, named for Liberty Hyde Bailey, the horticulturist who built the College of Agriculture. Generations have taken Psych 101 here, and the Cornell Concert Series has brought performers from Rachmaninoff onward to its round hall.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 1024",
+   "general knowledge"
+  ]
+ },
+ "1024A": {
+  "name": "Bailey Hall Addition",
+  "short": "Bailey Addition",
+  "zone": "Central Campus",
+  "built": 2006,
+  "use": "Backstage and support space for Bailey Hall",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 1024A"
+  ]
+ },
+ "2081": {
+  "name": "Malott Hall",
+  "short": "Malott",
+  "zone": "Central Campus",
+  "built": 1963,
+  "architect": "Warner, Burns, Toan & Lunde",
+  "styleLabel": "Mid-century modern",
+  "use": "Department of Mathematics; Mathematics Library",
+  "blurb": "Built for the business school and named for Cornell president Deane Malott; the mathematicians moved in when the Johnson School left for Sage Hall in 1998. The math library fills what was once the business library.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 2081",
+   "general knowledge"
+  ]
+ },
+ "2006": {
+  "name": "Andrew Dickson White House",
+  "short": "A.D. White House",
+  "zone": "Central Campus",
+  "built": 1874,
+  "architect": "William Henry Miller; Charles Babcock",
+  "styleLabel": "High Victorian Gothic",
+  "use": "Society for the Humanities",
+  "blurb": "Cornell's first president built this villa for himself and left it to the university as the president's house. It narrowly escaped demolition in the 1950s and now houses the Society for the Humanities, with formal gardens behind.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 2006",
+   "general knowledge"
+  ]
+ },
+ "2040": {
+  "name": "Big Red Barn",
+  "short": "Big Red Barn",
+  "zone": "Central Campus",
+  "built": 1874,
+  "architect": "Cornell University",
+  "styleLabel": "Vernacular barn",
+  "use": "Graduate and Professional Student Center; caf\u00e9",
+  "blurb": "This was the carriage house and stable for Andrew Dickson White's house next door. The horse stalls came out in the 1950s, and today it is the graduate students' hangout, known for its Friday TGIF gatherings.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 2040",
+   "general knowledge"
+  ]
+ },
+ "2040A": {
+  "name": "Big Red Barn Pavilion",
+  "short": "Barn Pavilion",
+  "zone": "Central Campus",
+  "built": 2008,
+  "use": "Open timber barbecue and picnic shelter",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 2040A"
+  ]
+ },
+ "2040B": {
+  "name": "Big Red Barn Shed",
+  "zone": "Central Campus",
+  "built": 2014,
+  "use": "Storage shed",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 2040B"
+  ]
+ },
+ "2707": {
+  "name": "Franny's Food Truck",
+  "short": "Franny's",
+  "zone": "Arts Quad",
+  "built": 2014,
+  "use": "Food truck serving the architecture school",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 2707"
+  ]
+ },
+ "2075": {
+  "name": "Micro-Kelvin Laboratory",
+  "short": "Micro-Kelvin Lab",
+  "zone": "Central Campus",
+  "built": 1987,
+  "use": "Ultra-low-temperature physics laboratory",
+  "blurb": "A small annex to Clark Hall built for experiments within a hair of absolute zero, the temperature range in which Cornell physicists discovered superfluid helium-3.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 2075",
+   "general knowledge"
+  ]
+ },
+ "4755": {
+  "name": "Theta Delta Chi",
+  "short": "Theta Delta Chi",
+  "zone": "West Campus",
+  "use": "Fraternity house (800 University Avenue)",
+  "styleLabel": "Tudor Revival",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 4755"
+  ]
+ },
+ "4717": {
+  "name": "Chi Psi Lodge",
+  "short": "Chi Psi",
+  "zone": "West Campus",
+  "use": "Fraternity house (810 University Avenue)",
+  "blurb": "The lodge stands where Jennie McGraw's lakeview mansion once did. Chi Psi was using the mansion as its chapter house when it burned in December 1906, a fire that killed four students and three volunteer firefighters.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record 4717",
+   "general knowledge"
+  ]
  }
 }

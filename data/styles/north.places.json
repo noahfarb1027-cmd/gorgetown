@@ -1,0 +1,1128 @@
+{
+ "3009": {
+  "name": "Balch Hall",
+  "short": "Balch",
+  "zone": "North Campus",
+  "built": 1929,
+  "styleLabel": "Collegiate Gothic / English Renaissance",
+  "use": "Residence hall (historically all-women); four units around courtyards",
+  "blurb": "A gift of Allen Balch and Janet Jacks Balch, both Cornellians, Balch opened in 1929 as four connected halls for women. Generations of North Campus students have walked through its stone arch on the way to the Thurston Avenue bridge and class.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3009.json)",
+   "architect attribution: researcher memory (not in Cornell record)"
+  ],
+  "architect": "Frederick L. Ackerman"
+ },
+ "3003": {
+  "name": "Prudence Risley Residential College",
+  "short": "Risley",
+  "zone": "North Campus",
+  "built": 1913,
+  "styleLabel": "Tudor Revival",
+  "use": "Residential college for the creative and performing arts; theatre, studios, dining hall",
+  "blurb": "Paid for by Olivia Sage in memory of her mother-in-law, Risley was modelled on English Tudor palaces, and its great dining hall borrows from Christ Church, Oxford. Since 1970 it has been the arts residence, complete with its own theatre.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3003.json)",
+   "architect attribution: researcher memory (not in Cornell record)"
+  ],
+  "architect": "William Henry Miller"
+ },
+ "3018": {
+  "name": "Clara Dickson Hall",
+  "short": "Dickson",
+  "zone": "North Campus",
+  "built": 1946,
+  "styleLabel": "Georgian Revival",
+  "use": "First-year residence hall; home of the Multicultural Living Learning Unit",
+  "blurb": "Named for the mother of Cornell co-founder Andrew Dickson White, Dickson is often described as the largest residence hall in the Ivy League. Its brick-and-slate Georgian look is unlike almost anything else on North Campus.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3018.json)"
+  ]
+ },
+ "3026": {
+  "name": "Mary Donlon Hall",
+  "short": "Donlon",
+  "zone": "North Campus",
+  "built": 1961,
+  "styleLabel": "Mid-century Modern",
+  "use": "First-year residence hall",
+  "blurb": "Its three curving wings meet at a central hub, so every corridor bends out of sight. The hall honors Mary Donlon Alger, a Cornell Law graduate and trustee who became the first woman from New York appointed to the federal bench.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3026.json)"
+  ]
+ },
+ "3221": {
+  "name": "Toni Morrison Hall",
+  "short": "Morrison",
+  "zone": "North Campus",
+  "built": 2021,
+  "styleLabel": "Contemporary",
+  "use": "Sophomore residence hall; Morrison Dining; fitness center",
+  "blurb": "Opened in 2021 and named for the Nobel laureate novelist, who earned her master's degree at Cornell in 1955. Its dining hall quickly became one of the busiest eateries on campus.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3221.json)",
+   "architect attribution: researcher memory (not in Cornell record)"
+  ],
+  "architect": "ikon.5 architects"
+ },
+ "3222": {
+  "name": "Ganędagǫ: Hall",
+  "short": "Ganędagǫ:",
+  "zone": "North Campus",
+  "built": 2021,
+  "styleLabel": "Contemporary",
+  "use": "Sophomore residence hall",
+  "blurb": "The name is the Cayuga-language word for \"hill\" and was chosen with members of the Gayogo̱hó:nǫʼ (Cayuga) Nation, on whose homelands Cornell stands.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3222.json)",
+   "architect attribution: researcher memory (not in Cornell record)"
+  ],
+  "architect": "ikon.5 architects"
+ },
+ "3223": {
+  "name": "Hu Shih Hall",
+  "short": "Hu Shih",
+  "zone": "North Campus",
+  "built": 2022,
+  "styleLabel": "Contemporary",
+  "use": "First-year residence hall",
+  "blurb": "Named for Hu Shih, Class of 1914, the philosopher and diplomat who helped lead China's New Culture Movement and championed writing in everyday vernacular Chinese.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3223.json)",
+   "architect attribution: researcher memory (not in Cornell record)"
+  ],
+  "architect": "ikon.5 architects"
+ },
+ "3225": {
+  "name": "Barbara McClintock Hall",
+  "short": "McClintock",
+  "zone": "North Campus",
+  "built": 2022,
+  "styleLabel": "Contemporary",
+  "use": "First-year residence hall",
+  "blurb": "Honors Barbara McClintock, who earned three Cornell degrees and did her early maize genetics research here; she later won an unshared Nobel Prize for discovering \"jumping genes\".",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3225.json)",
+   "architect attribution: researcher memory (not in Cornell record)"
+  ],
+  "architect": "ikon.5 architects"
+ },
+ "3224": {
+  "name": "Ruth Bader Ginsburg Hall",
+  "short": "Ginsburg",
+  "zone": "North Campus",
+  "built": 2022,
+  "styleLabel": "Contemporary",
+  "use": "First-year residence hall",
+  "blurb": "Named for the Supreme Court justice, who graduated from Cornell in 1954 at the top of her class and met her husband Marty here as an undergraduate.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3224.json)",
+   "architect attribution: researcher memory (not in Cornell record)"
+  ],
+  "architect": "ikon.5 architects"
+ },
+ "3203": {
+  "name": "Mews Hall",
+  "short": "Mews",
+  "zone": "North Campus",
+  "built": 2000,
+  "styleLabel": "Contemporary Collegiate",
+  "use": "First-year residence hall",
+  "blurb": "Two bent brick wings face each other across a narrow lawn, the \"mews\" that gives the hall its name. It opened with its neighbors in 2000-01 when Cornell moved all first-year students to North Campus.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3203.json)"
+  ]
+ },
+ "3202": {
+  "name": "Court Hall",
+  "short": "Court",
+  "zone": "North Campus",
+  "built": 2000,
+  "styleLabel": "Contemporary Collegiate",
+  "use": "First-year residence hall (Court-Kay-Bauer)",
+  "blurb": "One third of Court-Kay-Bauer, a chain of three brick halls built for the first-year North Campus initiative. Students mostly just call the whole thing \"CKB\".",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3202.json)"
+  ]
+ },
+ "3202A": {
+  "name": "Bauer Hall",
+  "short": "Bauer",
+  "zone": "North Campus",
+  "built": 2000,
+  "styleLabel": "Contemporary Collegiate",
+  "use": "First-year residence hall (Court-Kay-Bauer)",
+  "blurb": "One third of Court-Kay-Bauer, a chain of three brick halls built for the first-year North Campus initiative. Students mostly just call the whole thing \"CKB\".",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3202A.json)"
+  ]
+ },
+ "3202K": {
+  "name": "Kay Hall",
+  "short": "Kay",
+  "zone": "North Campus",
+  "built": 2001,
+  "styleLabel": "Contemporary Collegiate",
+  "use": "First-year residence hall (Court-Kay-Bauer)",
+  "blurb": "One third of Court-Kay-Bauer, a chain of three brick halls built for the first-year North Campus initiative. Students mostly just call the whole thing \"CKB\".",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3202K.json)"
+  ]
+ },
+ "3204": {
+  "name": "Robert J. & Helen Appel Commons",
+  "short": "Appel",
+  "zone": "North Campus",
+  "built": 2000,
+  "styleLabel": "Contemporary",
+  "use": "North Star Dining Room, fitness center, Ezra's convenience store, community spaces",
+  "blurb": "The community center for the east side of North Campus: all-you-care-to-eat dining upstairs, a gym, and late-night snacks. It opened with the first-year residence halls around it.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3204.json)"
+  ]
+ },
+ "3212": {
+  "name": "Robert Purcell Community Center",
+  "short": "RPCC",
+  "zone": "North Campus",
+  "built": 1975,
+  "styleLabel": "1970s Modern",
+  "use": "Dining hall, mail and package center, music practice rooms, lounges, Bear Necessities",
+  "blurb": "Known to everyone as RPCC, and to older alumni as North Campus Union. It was renamed for trustee chairman Robert Purcell, and its Sunday brunch has a devoted following.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3212.json)",
+   "architect attribution: researcher memory (not in Cornell record)"
+  ],
+  "architect": "Gyo Obata (HOK)"
+ },
+ "3201": {
+  "name": "George Jameson Hall",
+  "short": "Jameson",
+  "zone": "North Campus",
+  "built": 1975,
+  "styleLabel": "1970s Modern",
+  "use": "First-year residence hall (suites); top-floor Sky Lounge",
+  "blurb": "Formerly plain \"High Rise 1\". With its twin, High Rise 5, it is the tallest thing on North Campus, and the top-floor Sky Lounge looks out over Cayuga Lake.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3201.json)",
+   "architect attribution: researcher memory (not in Cornell record)"
+  ],
+  "architect": "Gyo Obata (HOK)"
+ },
+ "3205": {
+  "name": "High Rise 5",
+  "short": "High Rise 5",
+  "zone": "North Campus",
+  "built": 1975,
+  "styleLabel": "1970s Modern",
+  "use": "First-year residence hall (suites); top-floor Sky Lounge",
+  "blurb": "Twin of Jameson Hall and still known by its 1970s planning number. Its neighbor was High Rise 1 until it was renamed for George Jameson.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3205.json)",
+   "architect attribution: researcher memory (not in Cornell record)"
+  ],
+  "architect": "Gyo Obata (HOK)"
+ },
+ "3206": {
+  "name": "Low Rise 6",
+  "short": "Low Rise 6",
+  "zone": "North Campus",
+  "built": 1975,
+  "styleLabel": "1970s Modern",
+  "use": "First-year residence hall (suites)",
+  "blurb": "One of five surviving low rises from the 1970s North Campus plan, arranged in suites around shared lounges rather than long corridors.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3206.json)",
+   "architect attribution: researcher memory (not in Cornell record)"
+  ],
+  "architect": "Gyo Obata (HOK)"
+ },
+ "3207": {
+  "name": "Low Rise 7",
+  "short": "Low Rise 7",
+  "zone": "North Campus",
+  "built": 1975,
+  "styleLabel": "1970s Modern",
+  "use": "First-year residence hall (suites)",
+  "blurb": "A suite-style brick hall from the 1970s North Campus plan; its numbered name has outlasted several attempts at something catchier.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3207.json)",
+   "architect attribution: researcher memory (not in Cornell record)"
+  ],
+  "architect": "Gyo Obata (HOK)"
+ },
+ "3208": {
+  "name": "Holland International Living Center (Low Rise 8)",
+  "short": "HILC",
+  "zone": "North Campus",
+  "built": 1975,
+  "styleLabel": "1970s Modern",
+  "use": "Program house for international and globally minded students",
+  "blurb": "Home of the Holland International Living Center, where residents from dozens of countries share suites, meals and a famously busy events calendar.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3208.json)",
+   "architect attribution: researcher memory (not in Cornell record)"
+  ],
+  "architect": "Gyo Obata (HOK)"
+ },
+ "3209": {
+  "name": "Just About Music (Low Rise 9)",
+  "short": "JAM",
+  "zone": "North Campus",
+  "built": 1975,
+  "styleLabel": "1970s Modern",
+  "use": "Program house for musicians and music lovers; practice and recording rooms",
+  "blurb": "JAM is the music program house: residents get practice rooms, a performance space and a recording studio, and there is usually a band rehearsing somewhere inside.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3209.json)",
+   "architect attribution: researcher memory (not in Cornell record)"
+  ],
+  "architect": "Gyo Obata (HOK)"
+ },
+ "3210": {
+  "name": "Ujamaa Residential College (Low Rise 10)",
+  "short": "Ujamaa",
+  "zone": "North Campus",
+  "built": 1975,
+  "styleLabel": "1970s Modern",
+  "use": "Program house centred on the African diaspora",
+  "blurb": "Ujamaa, Swahili for \"familyhood\", was founded in 1972 as a living-learning community focused on the African diaspora and has been in this building ever since the low rises opened.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3210.json)",
+   "architect attribution: researcher memory (not in Cornell record)"
+  ],
+  "architect": "Gyo Obata (HOK)"
+ },
+ "2616": {
+  "name": "Helen Newman Hall",
+  "short": "Helen Newman",
+  "zone": "North Campus",
+  "built": 1963,
+  "styleLabel": "Mid-century Modern",
+  "use": "Recreation center: pool, gym, fitness center, bowling lanes, dance studios",
+  "blurb": "Built as the women's sports building beside Beebe Lake, it still houses Cornell's bowling alley. The 1963 gift came from Floyd Newman in honor of his wife.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/2616.json)"
+  ]
+ },
+ "3030A": {
+  "name": "Townhouse A",
+  "short": "Townhouse A",
+  "zone": "North Campus",
+  "built": 1989,
+  "styleLabel": "1980s Residential",
+  "use": "Apartment-style student townhouses",
+  "blurb": "Part of the Townhouse Community, a cluster of brick rows on the north edge of campus where students live in two-storey apartments with their own kitchens and living rooms.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3030A.json)"
+  ]
+ },
+ "3030B": {
+  "name": "Townhouse B",
+  "short": "Townhouse B",
+  "zone": "North Campus",
+  "built": 1989,
+  "styleLabel": "1980s Residential",
+  "use": "Apartment-style student townhouses",
+  "blurb": "Part of the Townhouse Community, a cluster of brick rows on the north edge of campus where students live in two-storey apartments with their own kitchens and living rooms.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3030B.json)"
+  ]
+ },
+ "3030C": {
+  "name": "Townhouse C",
+  "short": "Townhouse C",
+  "zone": "North Campus",
+  "built": 1989,
+  "styleLabel": "1980s Residential",
+  "use": "Apartment-style student townhouses",
+  "blurb": "Part of the Townhouse Community, a cluster of brick rows on the north edge of campus where students live in two-storey apartments with their own kitchens and living rooms.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3030C.json)"
+  ]
+ },
+ "3030D": {
+  "name": "Townhouse D",
+  "short": "Townhouse D",
+  "zone": "North Campus",
+  "built": 1989,
+  "styleLabel": "1980s Residential",
+  "use": "Apartment-style student townhouses",
+  "blurb": "Part of the Townhouse Community, a cluster of brick rows on the north edge of campus where students live in two-storey apartments with their own kitchens and living rooms.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3030D.json)"
+  ]
+ },
+ "3030E": {
+  "name": "Townhouse E",
+  "short": "Townhouse E",
+  "zone": "North Campus",
+  "built": 1989,
+  "styleLabel": "1980s Residential",
+  "use": "Apartment-style student townhouses",
+  "blurb": "Part of the Townhouse Community, a cluster of brick rows on the north edge of campus where students live in two-storey apartments with their own kitchens and living rooms.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3030E.json)"
+  ]
+ },
+ "3030F": {
+  "name": "Townhouse F",
+  "short": "Townhouse F",
+  "zone": "North Campus",
+  "built": 1989,
+  "styleLabel": "1980s Residential",
+  "use": "Apartment-style student townhouses",
+  "blurb": "Part of the Townhouse Community, a cluster of brick rows on the north edge of campus where students live in two-storey apartments with their own kitchens and living rooms.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3030F.json)"
+  ]
+ },
+ "3030G": {
+  "name": "Townhouse G",
+  "short": "Townhouse G",
+  "zone": "North Campus",
+  "built": 1989,
+  "styleLabel": "1980s Residential",
+  "use": "Apartment-style student townhouses",
+  "blurb": "Part of the Townhouse Community, a cluster of brick rows on the north edge of campus where students live in two-storey apartments with their own kitchens and living rooms.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3030G.json)"
+  ]
+ },
+ "3030H": {
+  "name": "Townhouse H",
+  "short": "Townhouse H",
+  "zone": "North Campus",
+  "built": 1989,
+  "styleLabel": "1980s Residential",
+  "use": "Apartment-style student townhouses",
+  "blurb": "Part of the Townhouse Community, a cluster of brick rows on the north edge of campus where students live in two-storey apartments with their own kitchens and living rooms.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3030H.json)"
+  ]
+ },
+ "3030J": {
+  "name": "Townhouse Community Center",
+  "short": "Townhouse CC",
+  "zone": "North Campus",
+  "built": 1989,
+  "styleLabel": "1980s Residential",
+  "use": "Lounge, laundry, mail and study space for the Townhouse Community",
+  "blurb": "The shared living room of the Townhouse Community, with laundry, study space and the service desk for the surrounding rows.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3030J.json)"
+  ]
+ },
+ "3091": {
+  "name": "Akwe:kon",
+  "short": "Akwe:kon",
+  "zone": "North Campus",
+  "built": 1994,
+  "styleLabel": "Contemporary, Haudenosaunee-inspired",
+  "use": "Program house celebrating American Indian and Indigenous heritage",
+  "blurb": "Pronounced roughly \"a-GWAY-go\", a Mohawk word meaning \"all of us\". It was the first university residence in the country built specifically to celebrate Native American heritage, and its siding carries wampum-belt designs.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3091.json)"
+  ]
+ },
+ "2018": {
+  "name": "Fuertes Observatory",
+  "short": "Fuertes",
+  "zone": "North Campus",
+  "built": 1917,
+  "styleLabel": "Neoclassical",
+  "use": "Teaching observatory and museum; public viewing nights run by the Cornell Astronomical Society",
+  "blurb": "Named for civil engineering professor Estevan Fuertes, the white-domed observatory still uses its century-old 12-inch refracting telescope. On clear Friday nights the student astronomy club opens it to anyone who wants a look at Saturn.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/2018.json)",
+   "architect attribution: researcher memory (not in Cornell record)"
+  ],
+  "architect": "L. P. Burnham"
+ },
+ "4706": {
+  "name": "Africana Studies and Research Center",
+  "short": "Africana Center",
+  "zone": "North Campus",
+  "built": 1971,
+  "styleLabel": "Contemporary",
+  "use": "Africana Studies & Research Center: classrooms, offices, John Henrik Clarke Africana Library",
+  "blurb": "Founded in 1969 after the Willard Straight Hall takeover, the center moved here after its first home on Wait Avenue was destroyed by a fire in April 1970. Its library is named for historian John Henrik Clarke.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/4706.json)"
+  ]
+ },
+ "3127": {
+  "name": "Hurlburt House (Ecology House)",
+  "short": "Eco House",
+  "zone": "North Campus",
+  "built": 1953,
+  "styleLabel": "Mid-century",
+  "use": "Ecology House: environmental program house",
+  "blurb": "Once a motel on the edge of Cayuga Heights, Hurlburt became Ecology House, a program house whose residents run composting and sustainability projects.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3127.json)"
+  ]
+ },
+ "2116": {
+  "name": "Cornell Child Care Center",
+  "short": "Child Care Center",
+  "zone": "North Campus",
+  "built": 2008,
+  "styleLabel": "Contemporary",
+  "use": "Day care for children of Cornell staff, faculty and students",
+  "blurb": "A day-care center for the children of Cornell families, set among fenced playgrounds at the quiet north edge of campus.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/2116.json)"
+  ]
+ },
+ "2609": {
+  "name": "Moakley House",
+  "short": "Moakley",
+  "zone": "Golf Course",
+  "built": 1953,
+  "styleLabel": "Mid-century Clubhouse",
+  "use": "Clubhouse of the Robert Trent Jones Golf Course; banquet room",
+  "blurb": "The clubhouse of Cornell's golf course, designed by Robert Trent Jones Sr., who studied at Cornell before becoming one of the best-known golf course architects in the world.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/2609.json)",
+   "architect attribution: researcher memory (not in Cornell record)"
+  ],
+  "architect": "Carl and Robert Tallman"
+ },
+ "3126": {
+  "name": "Martin Y. Tang Welcome Center (Noyes Lodge)",
+  "short": "Welcome Center",
+  "zone": "North Campus",
+  "built": 1958,
+  "styleLabel": "Mid-century Lodge",
+  "use": "Visitor welcome center and starting point for campus tours",
+  "blurb": "Noyes Lodge spent decades as a lakeside dining hall and then a language lab before becoming Cornell's welcome center in 2018. Its windows look straight down Beebe Lake.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3126.json)"
+  ]
+ },
+ "2015": {
+  "name": "The Foundry",
+  "short": "Foundry",
+  "zone": "Central Campus",
+  "built": 1883,
+  "styleLabel": "Victorian industrial (wood)",
+  "use": "Sculpture and art studios for Architecture, Art & Planning",
+  "blurb": "The last survivor of the wooden workshops that once lined the gorge behind Sibley, the Foundry was built for casting metal in engineering classes. Today art students weld and carve under its monitor roof.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/2015.json)",
+   "architect attribution: researcher memory (not in Cornell record)"
+  ],
+  "architect": "Charles Babcock"
+ },
+ "5101": {
+  "name": "Chilled Water Plant 1 (Weinhold)",
+  "short": "Chilled Water Plant",
+  "zone": "Central Campus",
+  "built": 1963,
+  "styleLabel": "Utility",
+  "use": "Central chilled-water plant for campus cooling",
+  "blurb": "One of the plants that cools campus buildings. Since 2000 most of the work has been done by Lake Source Cooling, which uses cold water from deep in Cayuga Lake.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/5101.json)"
+  ]
+ },
+ "3131": {
+  "name": "Hasbrouck Community Center",
+  "short": "Hasbrouck CC",
+  "zone": "North Campus",
+  "built": 1961,
+  "styleLabel": "Residential",
+  "use": "Community rooms, laundry and offices for Hasbrouck Apartments",
+  "blurb": "The gathering place for Hasbrouck Apartments, Cornell's neighborhood for graduate students and their families.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3131.json)"
+  ]
+ },
+ "3401": {
+  "name": "Hasbrouck Apartments, Building 1",
+  "short": "Hasbrouck 1",
+  "zone": "North Campus",
+  "built": 1961,
+  "styleLabel": "Garden apartments",
+  "use": "Apartments for graduate and professional students and their families",
+  "blurb": "One of the garden-apartment buildings of Hasbrouck, the family-friendly graduate student neighborhood beside the golf course.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3401.json)"
+  ]
+ },
+ "3402": {
+  "name": "Hasbrouck Apartments, Building 2",
+  "short": "Hasbrouck 2",
+  "zone": "North Campus",
+  "built": 1961,
+  "styleLabel": "Garden apartments",
+  "use": "Apartments for graduate and professional students and their families",
+  "blurb": "One of the garden-apartment buildings of Hasbrouck, the family-friendly graduate student neighborhood beside the golf course.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3402.json)"
+  ]
+ },
+ "3403": {
+  "name": "Hasbrouck Apartments, Building 3",
+  "short": "Hasbrouck 3",
+  "zone": "North Campus",
+  "built": 1961,
+  "styleLabel": "Garden apartments",
+  "use": "Apartments for graduate and professional students and their families",
+  "blurb": "One of the garden-apartment buildings of Hasbrouck, the family-friendly graduate student neighborhood beside the golf course.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3403.json)"
+  ]
+ },
+ "3404": {
+  "name": "Hasbrouck Apartments, Building 4",
+  "short": "Hasbrouck 4",
+  "zone": "North Campus",
+  "built": 1961,
+  "styleLabel": "Garden apartments",
+  "use": "Apartments for graduate and professional students and their families",
+  "blurb": "One of the garden-apartment buildings of Hasbrouck, the family-friendly graduate student neighborhood beside the golf course.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3404.json)"
+  ]
+ },
+ "3405": {
+  "name": "Hasbrouck Apartments, Building 5",
+  "short": "Hasbrouck 5",
+  "zone": "North Campus",
+  "built": 1961,
+  "styleLabel": "Garden apartments",
+  "use": "Apartments for graduate and professional students and their families",
+  "blurb": "One of the garden-apartment buildings of Hasbrouck, the family-friendly graduate student neighborhood beside the golf course.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3405.json)"
+  ]
+ },
+ "3406": {
+  "name": "Hasbrouck Apartments, Building 6",
+  "short": "Hasbrouck 6",
+  "zone": "North Campus",
+  "built": 1961,
+  "styleLabel": "Garden apartments",
+  "use": "Apartments for graduate and professional students and their families",
+  "blurb": "One of the garden-apartment buildings of Hasbrouck, the family-friendly graduate student neighborhood beside the golf course.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3406.json)"
+  ]
+ },
+ "3407": {
+  "name": "Hasbrouck Apartments, Building 7",
+  "short": "Hasbrouck 7",
+  "zone": "North Campus",
+  "built": 1961,
+  "styleLabel": "Garden apartments",
+  "use": "Apartments for graduate and professional students and their families",
+  "blurb": "One of the garden-apartment buildings of Hasbrouck, the family-friendly graduate student neighborhood beside the golf course.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3407.json)"
+  ]
+ },
+ "3408": {
+  "name": "Hasbrouck Apartments, Building 8",
+  "short": "Hasbrouck 8",
+  "zone": "North Campus",
+  "built": 1961,
+  "styleLabel": "Garden apartments",
+  "use": "Apartments for graduate and professional students and their families",
+  "blurb": "One of the garden-apartment buildings of Hasbrouck, the family-friendly graduate student neighborhood beside the golf course.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3408.json)"
+  ]
+ },
+ "3409": {
+  "name": "Hasbrouck Apartments, Building 9",
+  "short": "Hasbrouck 9",
+  "zone": "North Campus",
+  "built": 1961,
+  "styleLabel": "Garden apartments",
+  "use": "Apartments for graduate and professional students and their families",
+  "blurb": "One of the garden-apartment buildings of Hasbrouck, the family-friendly graduate student neighborhood beside the golf course.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3409.json)"
+  ]
+ },
+ "3410": {
+  "name": "Hasbrouck Apartments, Building 10",
+  "short": "Hasbrouck 10",
+  "zone": "North Campus",
+  "built": 1961,
+  "styleLabel": "Garden apartments",
+  "use": "Apartments for graduate and professional students and their families",
+  "blurb": "One of the garden-apartment buildings of Hasbrouck, the family-friendly graduate student neighborhood beside the golf course.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3410.json)"
+  ]
+ },
+ "3411": {
+  "name": "Hasbrouck Apartments, Building 11",
+  "short": "Hasbrouck 11",
+  "zone": "North Campus",
+  "built": 1961,
+  "styleLabel": "Garden apartments",
+  "use": "Apartments for graduate and professional students and their families",
+  "blurb": "One of the garden-apartment buildings of Hasbrouck, the family-friendly graduate student neighborhood beside the golf course.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3411.json)"
+  ]
+ },
+ "3412": {
+  "name": "Hasbrouck Apartments, Building 12",
+  "short": "Hasbrouck 12",
+  "zone": "North Campus",
+  "built": 1961,
+  "styleLabel": "Garden apartments",
+  "use": "Apartments for graduate and professional students and their families",
+  "blurb": "One of the garden-apartment buildings of Hasbrouck, the family-friendly graduate student neighborhood beside the golf course.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3412.json)"
+  ]
+ },
+ "3414": {
+  "name": "Hasbrouck Apartments, Building 14",
+  "short": "Hasbrouck 14",
+  "zone": "North Campus",
+  "built": 1961,
+  "styleLabel": "Garden apartments",
+  "use": "Apartments for graduate and professional students and their families",
+  "blurb": "One of the garden-apartment buildings of Hasbrouck, the family-friendly graduate student neighborhood beside the golf course.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3414.json)"
+  ]
+ },
+ "3415": {
+  "name": "Hasbrouck Apartments, Building 15",
+  "short": "Hasbrouck 15",
+  "zone": "North Campus",
+  "built": 1961,
+  "styleLabel": "Garden apartments",
+  "use": "Apartments for graduate and professional students and their families",
+  "blurb": "One of the garden-apartment buildings of Hasbrouck, the family-friendly graduate student neighborhood beside the golf course.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3415.json)"
+  ]
+ },
+ "3416": {
+  "name": "Hasbrouck Apartments, Building 16",
+  "short": "Hasbrouck 16",
+  "zone": "North Campus",
+  "built": 1961,
+  "styleLabel": "Garden apartments",
+  "use": "Apartments for graduate and professional students and their families",
+  "blurb": "One of the garden-apartment buildings of Hasbrouck, the family-friendly graduate student neighborhood beside the golf course.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3416.json)"
+  ]
+ },
+ "3417": {
+  "name": "Hasbrouck Apartments, Building 17",
+  "short": "Hasbrouck 17",
+  "zone": "North Campus",
+  "built": 1961,
+  "styleLabel": "Garden apartments",
+  "use": "Apartments for graduate and professional students and their families",
+  "blurb": "One of the garden-apartment buildings of Hasbrouck, the family-friendly graduate student neighborhood beside the golf course.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3417.json)"
+  ]
+ },
+ "3418": {
+  "name": "Hasbrouck Apartments, Building 18",
+  "short": "Hasbrouck 18",
+  "zone": "North Campus",
+  "built": 1961,
+  "styleLabel": "Garden apartments",
+  "use": "Apartments for graduate and professional students and their families",
+  "blurb": "One of the garden-apartment buildings of Hasbrouck, the family-friendly graduate student neighborhood beside the golf course.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3418.json)"
+  ]
+ },
+ "3419": {
+  "name": "Hasbrouck Apartments, Building 19",
+  "short": "Hasbrouck 19",
+  "zone": "North Campus",
+  "built": 1961,
+  "styleLabel": "Garden apartments",
+  "use": "Apartments for graduate and professional students and their families",
+  "blurb": "One of the garden-apartment buildings of Hasbrouck, the family-friendly graduate student neighborhood beside the golf course.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3419.json)"
+  ]
+ },
+ "3420": {
+  "name": "Hasbrouck Apartments, Building 20",
+  "short": "Hasbrouck 20",
+  "zone": "North Campus",
+  "built": 1961,
+  "styleLabel": "Garden apartments",
+  "use": "Apartments for graduate and professional students and their families",
+  "blurb": "One of the garden-apartment buildings of Hasbrouck, the family-friendly graduate student neighborhood beside the golf course.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3420.json)"
+  ]
+ },
+ "3421": {
+  "name": "Hasbrouck Apartments, Building 21",
+  "short": "Hasbrouck 21",
+  "zone": "North Campus",
+  "built": 1961,
+  "styleLabel": "Garden apartments",
+  "use": "Apartments for graduate and professional students and their families",
+  "blurb": "One of the garden-apartment buildings of Hasbrouck, the family-friendly graduate student neighborhood beside the golf course.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3421.json)"
+  ]
+ },
+ "3422": {
+  "name": "Hasbrouck Apartments, Building 22",
+  "short": "Hasbrouck 22",
+  "zone": "North Campus",
+  "built": 1961,
+  "styleLabel": "Garden apartments",
+  "use": "Apartments for graduate and professional students and their families",
+  "blurb": "One of the garden-apartment buildings of Hasbrouck, the family-friendly graduate student neighborhood beside the golf course.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3422.json)"
+  ]
+ },
+ "3423": {
+  "name": "Hasbrouck Apartments, Building 23",
+  "short": "Hasbrouck 23",
+  "zone": "North Campus",
+  "built": 1961,
+  "styleLabel": "Garden apartments",
+  "use": "Apartments for graduate and professional students and their families",
+  "blurb": "One of the garden-apartment buildings of Hasbrouck, the family-friendly graduate student neighborhood beside the golf course.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3423.json)"
+  ]
+ },
+ "3424": {
+  "name": "Hasbrouck Apartments, Building 24",
+  "short": "Hasbrouck 24",
+  "zone": "North Campus",
+  "built": 1961,
+  "styleLabel": "Garden apartments",
+  "use": "Apartments for graduate and professional students and their families",
+  "blurb": "One of the garden-apartment buildings of Hasbrouck, the family-friendly graduate student neighborhood beside the golf course.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3424.json)"
+  ]
+ },
+ "3425": {
+  "name": "Hasbrouck Apartments, Building 25",
+  "short": "Hasbrouck 25",
+  "zone": "North Campus",
+  "built": 1961,
+  "styleLabel": "Garden apartments",
+  "use": "Apartments for graduate and professional students and their families",
+  "blurb": "One of the garden-apartment buildings of Hasbrouck, the family-friendly graduate student neighborhood beside the golf course.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3425.json)"
+  ]
+ },
+ "3426": {
+  "name": "Hasbrouck Apartments, Building 26",
+  "short": "Hasbrouck 26",
+  "zone": "North Campus",
+  "built": 1961,
+  "styleLabel": "Garden apartments",
+  "use": "Apartments for graduate and professional students and their families",
+  "blurb": "One of the garden-apartment buildings of Hasbrouck, the family-friendly graduate student neighborhood beside the golf course.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3426.json)"
+  ]
+ },
+ "3427": {
+  "name": "Hasbrouck Apartments, Building 27",
+  "short": "Hasbrouck 27",
+  "zone": "North Campus",
+  "built": 1961,
+  "styleLabel": "Garden apartments",
+  "use": "Apartments for graduate and professional students and their families",
+  "blurb": "One of the garden-apartment buildings of Hasbrouck, the family-friendly graduate student neighborhood beside the golf course.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3427.json)"
+  ]
+ },
+ "3428": {
+  "name": "Hasbrouck Apartments, Building 28",
+  "short": "Hasbrouck 28",
+  "zone": "North Campus",
+  "built": 1961,
+  "styleLabel": "Garden apartments",
+  "use": "Apartments for graduate and professional students and their families",
+  "blurb": "One of the garden-apartment buildings of Hasbrouck, the family-friendly graduate student neighborhood beside the golf course.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3428.json)"
+  ]
+ },
+ "3429": {
+  "name": "Hasbrouck Apartments, Building 29",
+  "short": "Hasbrouck 29",
+  "zone": "North Campus",
+  "built": 1961,
+  "styleLabel": "Garden apartments",
+  "use": "Apartments for graduate and professional students and their families",
+  "blurb": "One of the garden-apartment buildings of Hasbrouck, the family-friendly graduate student neighborhood beside the golf course.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3429.json)"
+  ]
+ },
+ "3022": {
+  "name": "Thurston Court",
+  "short": "Thurston Court",
+  "zone": "Cornell Heights",
+  "built": 1932,
+  "styleLabel": "Georgian Revival",
+  "use": "University apartments",
+  "blurb": "A white-painted brick apartment house on the rim of Fall Creek gorge, a short walk from the suspension bridge.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3022.json)"
+  ]
+ },
+ "3007": {
+  "name": "Anna Comstock House (Latino Living Center)",
+  "short": "Comstock",
+  "zone": "North Campus",
+  "built": 1925,
+  "styleLabel": "Georgian Revival",
+  "use": "Latino Living Center program house",
+  "blurb": "Named for Anna Botsford Comstock, the naturalist and illustrator who became Cornell's first woman professor. The twin brick houses are now the Latino Living Center.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3007.json)"
+  ]
+ },
+ "4756": {
+  "name": "534 Thurston Avenue (Zeta Psi)",
+  "short": "Zeta Psi",
+  "zone": "Cornell Heights",
+  "built": 1930,
+  "styleLabel": "Tudor Revival",
+  "use": "Fraternity chapter house",
+  "blurb": "A brick-and-half-timber Tudor chapter house facing Thurston Avenue across from Risley.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/4756.json)"
+  ]
+ },
+ "4740": {
+  "name": "410 Thurston Avenue",
+  "short": "410 Thurston",
+  "zone": "Cornell Heights",
+  "built": 1916,
+  "styleLabel": "Arts and Crafts",
+  "use": "University-owned house",
+  "blurb": "For many years this stucco house was the admissions office where prospective students started their visits; it remains a university building on Thurston Avenue.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/4740.json)"
+  ]
+ },
+ "4764": {
+  "name": "Prospect of Whitby (228 Wait Avenue)",
+  "short": "Whitby",
+  "zone": "Cornell Heights",
+  "built": 1899,
+  "styleLabel": "American Foursquare",
+  "use": "Student cooperative house",
+  "blurb": "A student-run co-op where residents cook and share dinner together. It takes its name from a centuries-old pub on the Thames in London.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/4764.json)"
+  ]
+ },
+ "4767": {
+  "name": "626 Thurston Avenue",
+  "short": "626 Thurston",
+  "zone": "Cornell Heights",
+  "built": 1928,
+  "styleLabel": "Prairie / Craftsman",
+  "use": "University-owned house",
+  "blurb": "A stucco-over-stone house at the north end of the Thurston Avenue bridge, right at the lip of Fall Creek gorge.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/4767.json)"
+  ]
+ },
+ "3122": {
+  "name": "150 Triphammer Cooperative",
+  "short": "Triphammer Co-op",
+  "zone": "North Campus",
+  "built": 1912,
+  "styleLabel": "Colonial Revival",
+  "use": "University cooperative house",
+  "blurb": "One of Cornell's student co-ops, where housemates split the cooking and chores in exchange for lower rent.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/3122.json)"
+  ]
+ },
+ "4781": {
+  "name": "124 Triphammer Road (Pi Delta Psi)",
+  "short": "Pi Delta Psi",
+  "zone": "Cornell Heights",
+  "styleLabel": "American Foursquare",
+  "use": "Fraternity chapter house",
+  "blurb": "A green-shingled foursquare house on Triphammer Road, home to a fraternity chapter.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/4781.json)"
+  ]
+ },
+ "2582": {
+  "name": "319 Wait Avenue",
+  "short": "319 Wait",
+  "zone": "Cornell Heights",
+  "built": 1912,
+  "styleLabel": "Craftsman",
+  "use": "University-owned house",
+  "blurb": "A brown-shingled Craftsman house, one of several early Cornell Heights homes the university now owns.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/2582.json)"
+  ]
+ },
+ "2501": {
+  "name": "308 Wait Avenue",
+  "short": "308 Wait",
+  "zone": "Cornell Heights",
+  "built": 1905,
+  "styleLabel": "American Foursquare",
+  "use": "University-owned house",
+  "blurb": "A shingled foursquare with a wraparound porch from the early years of the Cornell Heights neighborhood.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/2501.json)"
+  ]
+ },
+ "2525": {
+  "name": "302 Wait Avenue",
+  "short": "302 Wait",
+  "zone": "Cornell Heights",
+  "built": 1899,
+  "styleLabel": "Queen Anne",
+  "use": "University-owned house",
+  "blurb": "A yellow Victorian with a curving porch, among the oldest houses in Cornell Heights.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/2525.json)"
+  ]
+ },
+ "2564": {
+  "name": "Wari Cooperative (208 Dearborn Place)",
+  "short": "Wari Co-op",
+  "zone": "North Campus",
+  "built": 1916,
+  "styleLabel": "American Foursquare",
+  "use": "Cooperative house",
+  "blurb": "Wari House was founded in 1968 as a cooperative for Black women at Cornell, and events around it helped spark the campus protests of 1969.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/2564.json)"
+  ]
+ },
+ "2630": {
+  "name": "Catherine Julia Tobin Field House",
+  "short": "Tobin Field House",
+  "zone": "North Campus",
+  "built": 1985,
+  "styleLabel": "Late Modern",
+  "use": "Changing rooms and restrooms for Jessup Field",
+  "blurb": "A small brick field house serving Jessup Field, the intramural and club-sports field on the edge of North Campus.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/2630.json)"
+  ]
+ },
+ "5310": {
+  "name": "Hydroelectric Plant",
+  "short": "Hydro Plant",
+  "zone": "Fall Creek Gorge",
+  "styleLabel": "Industrial",
+  "use": "Cornell's hydroelectric plant, fed from Beebe Lake",
+  "blurb": "Water from Beebe Lake drops through a buried pipe to turbines in this little powerhouse at the bottom of the gorge, supplying a small share of campus electricity.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record (data/raw/facilities/5310.json)"
+  ]
+ }
+}

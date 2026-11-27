@@ -63,6 +63,8 @@ export class MeshBuilder {
   /** When set, aX.x/aX.y are computed per vertex as (v - gradeAt(u)), (eaveY - v). */
   aoGrade: ((u: number) => number) | null = null;
   aoEave = 1e4;
+  /** Optional wall-top height as a function of u (overrides aoEave). */
+  aoTop: ((u: number) => number) | null = null;
 
   bucket(name: string): Bucket {
     let b = this.buckets.get(name);
@@ -101,7 +103,7 @@ export class MeshBuilder {
 
   color(c: RGB, k = 1) { this.cr = c[0] * k; this.cg = c[1] * k; this.cb = c[2] * k; }
   extra(a: number, b: number, c = 0, d = 0) { this.x0 = a; this.x1 = b; this.x2 = c; this.x3 = d; }
-  noAO() { this.aoGrade = null; this.x0 = 20; this.x1 = 20; this.x2 = 0; this.x3 = 0; }
+  noAO() { this.aoGrade = null; this.aoTop = null; this.x0 = 20; this.x1 = 20; this.x2 = 0; this.x3 = 0; }
 
   /** Local-frame vertex. Returns its index. */
   v(b: Bucket, u: number, v: number, d: number, nu: number, nv: number, nd: number, tu: number, tv: number): number {
@@ -117,7 +119,7 @@ export class MeshBuilder {
     b.uv[i * 2] = tu; b.uv[i * 2 + 1] = tv;
     b.col[p] = this.cr; b.col[p + 1] = this.cg; b.col[p + 2] = this.cb;
     const q = i * 4;
-    if (this.aoGrade) { b.ax[q] = this.oy + v - this.aoGrade(u); b.ax[q + 1] = this.aoEave - (this.oy + v); }
+    if (this.aoGrade) { b.ax[q] = this.oy + v - this.aoGrade(u); b.ax[q + 1] = (this.aoTop ? this.aoTop(u) : this.aoEave) - (this.oy + v); }
     else { b.ax[q] = this.x0; b.ax[q + 1] = this.x1; }
     b.ax[q + 2] = this.x2; b.ax[q + 3] = this.x3;
     return i;
