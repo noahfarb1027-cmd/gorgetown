@@ -46,3 +46,20 @@ export async function recordPositions(rows: { user_id: string; x: number; z: num
     body: JSON.stringify(rows.map((r) => ({ ...r, updated_at: new Date().toISOString() }))),
   });
 }
+
+/**
+ * Snowball knockout payout (docs/SPECS.md §11) via the service-role-only `snowball_award` RPC
+ * (supabase/migrations/0003_snowball.sql), which re-checks the ≤ 3/hour cap against the ledger.
+ * Returns the new balance, or null when capped / not configured.
+ */
+export async function awardSnowball(userId: string): Promise<number | null> {
+  if (!SUPABASE_URL || !SERVICE_KEY) return null;
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/snowball_award`, {
+    method: "POST",
+    headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, "content-type": "application/json" },
+    body: JSON.stringify({ p_user: userId }),
+  });
+  if (!r.ok) return null;
+  const v = (await r.json()) as number | null;
+  return typeof v === "number" ? v : null;
+}

@@ -9,6 +9,7 @@ import type { Net } from "./net";
 import type { Hud } from "./ui/index";
 import type { Activity, ActivityResult } from "./activities/types";
 import { EventDirector } from "./events/director";
+import { SnowballFight } from "./events/snowball";
 import { Progress, MISSIONS } from "./progress/progress";
 import { creditPreview, previewBalance, previewLedger } from "./progress/bux";
 import { createPhone } from "./ui/phone";
@@ -53,6 +54,12 @@ export function setupExtras(h: ExtrasHost) {
   const events = new EventDirector({
     world: h.world, scene: h.scene, player: () => h.player.pos,
     toast: (t, ms) => h.hud.toast(t, ms), prompt: (t, a) => h.setPromptOverride(t, a), pay, rand,
+  });
+
+  // ── snowball fight (SPECS §11) ──
+  const snowball = new SnowballFight({
+    scene: h.scene, world: h.world, player: h.player, net: h.net,
+    toast: (t, ms) => h.hud.toast(t, ms), prompt: (t, a) => h.setPromptOverride(t, a), pay,
   });
 
   // ── phone ──
@@ -138,6 +145,7 @@ export function setupExtras(h: ExtrasHost) {
       else if (!pl && !plaqueOpen) h.setPromptOverride(null);
       // events
       events.update(dt);
+      snowball.update(dt);
       // missions with position goals (checked twice a second)
       if ((missionT += dt) > 0.5) {
         missionT = 0; const r = progress.report({ at: { x: P.x, z: P.z } });

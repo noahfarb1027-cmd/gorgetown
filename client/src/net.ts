@@ -3,6 +3,7 @@ import { Client, type Room } from "@colyseus/sdk";
 import { NET, DEFAULT_LOOK, type Look } from "../../shared/config";
 import { Avatar } from "./avatar";
 import type { Player } from "./player";
+import type { SnowMsg } from "../../shared/snowball";
 
 interface Remote {
   avatar: Avatar;
@@ -29,6 +30,7 @@ export class Net {
   /** While inside a building: broadcast this (the doorway) instead of interior-local coordinates, and ignore server corrections. */
   holdAt: THREE.Vector3 | null = null;
   private last = { x: NaN, z: NaN, ry: NaN, a: -1, y: NaN };
+  private snowCbs = new Set<(m: SnowMsg) => void>();
 
   constructor(private scene: THREE.Scene, private me: Player) {}
 
@@ -45,10 +47,22 @@ export class Net {
       if (r) { r.avatar.say(m.text); this.onSay?.(r.name, m.text); }
       else if (m.id === this.room?.sessionId) this.me.avatar.say(m.text);
     });
+    this.room.onMessage("snow", (m: SnowMsg) => { for (const cb of this.snowCbs) cb(m); });
     this.room.onLeave(() => { for (const id of [...this.remotes.keys()]) this.drop(id); this.room = null; });
   }
 
   send(type: string, payload: unknown) { this.room?.send(type, payload); }
+
+  /** Our server session id ("" while offline). */
+  get sessionId() { return this.room?.sessionId ?? ""; }
+
+  /** Snowball fight (SPECS §11): ask the server to throw; it alone simulates the arc and decides hits. */
+  throwSnowball(dir: { x: number; y: number; z: number }, power: number) {
+    this.room?.send("throw", { dir: { x: +dir.x.toFixed(4), y: +dir.y.toFixed(4), z: +dir.z.toFixed(4) }, power: +power.toFixed(3) });
+  }
+
+  /** Subscribe to server snowball events; returns an unsubscribe function. Survives reconnects. */
+  onSnow(cb: (m: SnowMsg) => void) { this.snowCbs.add(cb); return () => { this.snowCbs.delete(cb); }; }
 
   /** Tell the server we jumped somewhere (map travel, leaving a building) so its speed check doesn't snap us back. */
   teleport(x: number, y: number, z: number) {

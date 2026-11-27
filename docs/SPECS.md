@@ -51,7 +51,7 @@ Personal room interior (template per dorm), placeable decor bought with Bux, inv
 ## Parked — needs Noah (accounts/keys)
 Supabase live auth + economy · Fly.io multiplayer deploy · gorgetown.io domain · Resend email · Google Map Tiles key · PostHog key. Code paths for all of these exist and fall back gracefully.
 
-## 11. Snowball fight ☐ (needs live multiplayer — spec)
+## 11. Snowball fight ☑ (server/src/snowball.ts + CampusRoom, shared/snowball.ts, client/src/events/snowball.ts, net.ts throwSnowball/onSnow, supabase/migrations/0003_snowball.sql; QA: scripts/qa/snowball.cjs)
 Arts Quad, only when look.snow > 0.2 (or ?force=1). Server-authoritative projectiles in CampusRoom: client sends `throw {dir, power}`,
 server simulates arcs at 20 Hz, broadcasts hits; 3 hits = "out" for 10 s; scoreboard per zone; no Bux farming (≤ 3 payouts/hour, 20 Bux).
 Exit: two-browser test, hits register within 100 ms, no client-side hit authority.
