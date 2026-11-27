@@ -1,33 +1,26 @@
 # Gorge Town: Status
 
-**Live:** https://gorgetown.vercel.app (Vercel, public). gorgetown.io is not connected yet; see NOAH_TODO.
+**Live:** https://gorgetown.vercel.app is still the OLD v0 build. v2 (the rebuild) runs locally and is not deployed yet.
 **Updated:** 2026-11-27
 
-## What's live right now
-- Real Cornell campus, measured rather than guessed. 592 footprints come from Cornell Facilities GIS. Heights come from the NYS 2020 1 m LiDAR (9 tiles, 114 M points). Terrain is a 4 m heightmap from Cayuga Lake to East Hill. GIS overlay test: **median 0.039 m** error (the bar is < 1 m).
-- Third-person avatar: walk, sprint, jump, slope-following. Building collision. Phone joystick and jump button.
-- Real Ithaca sun position (suncalc) and live weather from Open-Meteo, shown in the HUD. Snow particles appear when it's snowing. Night has moonlight and lit windows.
-- HUD shows your location (zone + nearest building), the online count, the Bux chip, emotes and preset phrases.
-- Landing card in newspaper-masthead style, the unofficial disclaimer, and a privacy page.
+## v2 rebuild (in progress, after Noah's review of v0)
+Working in the game now (local):
+- Real ground: every road, path, plaza, lot, field, stair and water body from Cornell Facilities GIS + OSM (SDF tiles, crisp edges).
+- Real horizon: 24 km terrain + NYS aerial imagery (West Hill, the valley, Cayuga Lake).
+- Real buildings: LiDAR roof shells for every Cornell building + Collegetown/off-campus buildings; facades generated from
+  393 researched style specs (312 from Cornell's own facility photos). Goldwin Smith, McGraw Tower, Barnes, Uris Library read as themselves.
+- Real trees: 55,739 (Cornell's 2024 inventory + LiDAR-detected), procedural species-aware trees with real seasons (late fall now).
+- Real sun/moon position and live Ithaca weather; lamps at real positions with night light pools.
+- Interiors: every building is enterable; bespoke McGraw Tower (161-step climb, chimes cabin, belfry), A.D. White Library,
+  Willard Straight Memorial Room, Barton, Lynah, Helen Newman pool, Morrison Dining.
+- Editorial UI in the style of the Louvre reference: breadcrumb + serif title, Campus map guide with search and the real aerial,
+  This place / Connections / Photograph.
 
-## Built and verified locally, not live yet
-- **Multiplayer:** Colyseus 0.18 server, 20 Hz patches, client interpolation, server speed check, preset-only chat. Verified with two headless browsers: each saw the other, "2 online". **Blocked on Fly.io access (NOAH_TODO #1).** Until then, the public site runs solo and says so.
-- **Cornell-only OTP auth:** email → 6-digit code → profile (first name + last initial defaulting from the NetID, class year, role). The schema is in `supabase/migrations/0001_init.sql`: the cornell.edu trigger on auth.users, a private NetID table, server-authoritative Bux (ledger + SECURITY DEFINER functions), anti-cheat activity sessions, referrals, daily bonus, leaderboard view, reports and delete-account. **Blocked on the Supabase project and email provider (NOAH_TODO #2–3).** The public site runs a guest preview until then.
+In progress: architecture QA sweep of the 20 most-seen buildings vs photos; roof-shape cleanup; hero landmark detailing.
+Known: bloom disabled (rendered black blocks under software GL; unverified on real GPUs). Not yet measured on a real phone.
 
-## Next (build order)
-1. As soon as keys arrive: deploy the server to Fly, connect Supabase and Resend, and test OTP delivery to a real cornell.edu inbox.
-2. Activity framework plus the ★ launch set, avatar creator, wallet UI, share cards and referral links.
-3. Phone, map, missions, random events, collectibles, vehicles.
+## Still blocked on Noah (see NOAH_TODO.md)
+GitHub repo (code only exists in this container!), Fly.io token (multiplayer), Supabase + Resend + domain (Cornell sign-in).
 
-## Known gaps
-- 7 buildings postdate the 2020 LiDAR (Ganedago, Ginsburg, McClintock, the Computing & Information Science Building, Atkinson, Meinig Fieldhouse and others) and render at the 2 m floor. They need manual heights.
-- Facades are procedural placeholders, and the window grid currently looks too dense and uniform. Hero landmarks are not hand-modeled yet.
-- The JS bundle is 342 KB gzipped, and the campus data is 3.4 MB uncompressed. First-frame time has not been measured on a real phone yet.
-
-## Growth (from DB / PostHog once live)
-| Metric | Value |
-|---|---|
-| Verified accounts | 0 / 500 (auth not live) |
-| Landing → verified | n/a |
-| D1 / D7 retention | n/a |
-| k-factor | n/a |
+## Growth
+Verified accounts: 0 / 500 (sign-in not live).
