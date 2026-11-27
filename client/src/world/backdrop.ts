@@ -34,16 +34,34 @@ export class Backdrop {
       if (ob) uv.set([(x - ob.minX) / (ob.maxX - ob.minX), 1 - (z - ob.minZ) / (ob.maxZ - ob.minZ)], k * 2);
     }
     const idx = new Uint32Array(nx * nz * 6); let q = 0;
-    for (let j2 = 0; j2 < nz; j2++) for (let i = 0; i < nx; i++) {
-      const nw = j2 * (nx + 1) + i, ne = nw + 1, sw = nw + nx + 1, se = sw + 1;
-      idx[q++] = nw; idx[q++] = sw; idx[q++] = ne; idx[q++] = sw; idx[q++] = se; idx[q++] = ne;
+    const hidden = (k: number) => inCampus(pos[k * 3], pos[k * 3 + 2]);
+    // quads are written chunk by chunk (CH × CH chunks) so each chunk is one frustum-culled draw over shared buffers
+    const CH = 6, ranges: [number, number][] = [];
+    for (let cj = 0; cj < CH; cj++) for (let ci = 0; ci < CH; ci++) {
+      const q0 = q;
+      for (let j2 = Math.floor((cj * nz) / CH); j2 < Math.floor(((cj + 1) * nz) / CH); j2++) for (let i = Math.floor((ci * nx) / CH); i < Math.floor(((ci + 1) * nx) / CH); i++) {
+        const nw = j2 * (nx + 1) + i, ne = nw + 1, sw = nw + nx + 1, se = sw + 1;
+        // quads sunk 40 m under the detailed campus terrain can never be seen: leave them out
+        if (hidden(nw) && hidden(ne) && hidden(sw) && hidden(se)) continue;
+        idx[q++] = nw; idx[q++] = sw; idx[q++] = ne; idx[q++] = sw; idx[q++] = se; idx[q++] = ne;
+      }
+      if (q > q0) ranges.push([q0, q - q0]);
     }
     const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); g.setIndex(new THREE.BufferAttribute(idx, 1));
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); g.setIndex(new THREE.BufferAttribute(idx.slice(0, q), 1));
     g.computeVertexNormals();
     const mat = new THREE.MeshStandardMaterial({ color: ob ? "#ffffff" : "#5f6f4a", roughness: 1 });
     if (ob) { try { const t = await new THREE.TextureLoader().loadAsync(`${base}/backdrop/ortho.jpg`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; mat.map = t; } catch { /* plain */ } }
-    const mesh = new THREE.Mesh(g, mat); mesh.name = "backdrop"; mesh.receiveShadow = false;
-    this.group.add(mesh);
+    const v = new THREE.Vector3(), I = g.index!.array as Uint32Array;
+    for (const [start, count] of ranges) {
+      const cg = new THREE.BufferGeometry();
+      for (const k of Object.keys(g.attributes)) cg.setAttribute(k, g.attributes[k]);
+      cg.setIndex(g.index); cg.setDrawRange(start, count);
+      const box = new THREE.Box3();
+      for (let i = start; i < start + count; i++) box.expandByPoint(v.fromBufferAttribute(g.attributes.position as THREE.BufferAttribute, I[i]));
+      cg.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); cg.boundingBox = box;
+      const mesh = new THREE.Mesh(cg, mat); mesh.name = "backdrop"; mesh.receiveShadow = false;
+      this.group.add(mesh);
+    }
   }
 }

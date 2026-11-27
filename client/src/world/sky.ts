@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { SHADOW_LAYER } from "./layers";
 import { Sky } from "three/examples/jsm/objects/Sky.js";
 import * as SunCalc from "suncalc";
 import type { WorldLook } from "./types";
@@ -109,6 +110,7 @@ export class Environment {
       const c = l.shadow.camera; c.left = c.bottom = -this.shadowRange; c.right = c.top = this.shadowRange; c.near = 10; c.far = 900;
       c.updateProjectionMatrix();
       l.shadow.bias = -0.00025; l.shadow.normalBias = 0.06;
+      c.layers.enable(SHADOW_LAYER); // shadow-only stand-ins (see layers.ts)
     }
     this.moon.castShadow = false;
     scene.fog = new THREE.FogExp2("#c9d6e3", 0.00014);

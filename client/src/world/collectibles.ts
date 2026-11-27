@@ -18,7 +18,6 @@ export class Collectibles {
   found = new Set<string>();
   private idMesh: THREE.InstancedMesh | null = null;
   private idIndex: IdItem[] = [];
-  private plaqueObjs = new Map<string, THREE.Object3D>();
   private t = 0;
   private M = new THREE.Matrix4(); private Q = new THREE.Quaternion(); private S = new THREE.Vector3(1, 1, 1); private P = new THREE.Vector3();
 
@@ -45,14 +44,13 @@ export class Collectibles {
     // plaques: bronze plate on a short dark post, angled for reading
     const bronze = new THREE.MeshStandardMaterial({ color: "#6b5436", metalness: 0.7, roughness: 0.38 });
     const post = new THREE.MeshStandardMaterial({ color: "#2b2b2b", roughness: 0.6 });
-    for (const p of d.plaques) {
-      const o = new THREE.Group();
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.9, 8), post); pole.position.y = 0.45;
-      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.42, 0.04), bronze); plate.position.y = 1.0; plate.rotation.x = -0.55;
-      o.add(pole, plate); o.traverse((m) => ((m as THREE.Mesh).castShadow = true));
-      o.position.set(p.x, this.terrain.heightAt(p.x, p.z), p.z);
-      this.plaqueObjs.set(p.id, o); this.group.add(o);
-    }
+    // all plaques share two instanced draws (pole, plate), frustum-culled by their instances' bounds
+    const poleG = new THREE.CylinderGeometry(0.04, 0.04, 0.9, 8).translate(0, 0.45, 0);
+    const plateG = new THREE.BoxGeometry(0.62, 0.42, 0.04).rotateX(-0.55).translate(0, 1.0, 0);
+    const poles = new THREE.InstancedMesh(poleG, post, Math.max(1, d.plaques.length)), plates = new THREE.InstancedMesh(plateG, bronze, Math.max(1, d.plaques.length));
+    poles.count = plates.count = d.plaques.length;
+    d.plaques.forEach((p, i) => { this.M.makeTranslation(p.x, this.terrain.heightAt(p.x, p.z), p.z); poles.setMatrixAt(i, this.M); plates.setMatrixAt(i, this.M); });
+    for (const m of [poles, plates]) { m.castShadow = true; m.computeBoundingSphere(); this.group.add(m); }
     this.layoutIds();
   }
 

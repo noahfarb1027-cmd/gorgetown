@@ -14,6 +14,7 @@
  * rebuilt only when the camera has moved or turned enough to change what is visible. No per-frame allocations.
  */
 import * as THREE from "three";
+import { SHADOW_LAYER } from "../layers";
 import { TREE_STRIDE, type WorldLook } from "../types";
 import { ImpostorAtlas } from "./impostor";
 import { makeDepthMaterial, makeImpostorMaterial, makeTreeMaterial, makeUniforms, type VegUniforms } from "./material";
@@ -161,6 +162,7 @@ export async function createVegetation(opts: { renderer: THREE.WebGLRenderer; qu
     // shadow-only pool: drawn in the shadow pass, zero instances in the colour pass
     const ps = makePool(b1, 256, mat1, 0, g.shadowCount);
     ps.mesh.castShadow = true;
+    ps.mesh.layers.set(SHADOW_LAYER); // never visited by the colour pass
     ps.mesh.customDepthMaterial = matDepth;
     ps.mesh.onBeforeShadow = () => { ps.geo.instanceCount = ps.n; };
     ps.mesh.onAfterShadow = () => { ps.geo.instanceCount = 0; };

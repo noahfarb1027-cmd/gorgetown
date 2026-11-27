@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Terrain } from "./terrain";
 import type { WorldLook } from "./types";
+import { SHADOW_LAYER } from "./layers";
 
 interface PropsFile {
   lamps?: [number, number, number][];
@@ -11,6 +12,40 @@ interface PropsFile {
 }
 
 const CELL = 220, VIS = 520;
+/** Small street furniture (benches, racks, bus-stop signs) is a few pixels past this. Lamp posts are drawn low-poly
+ *  per cell, except the ones within LAMP_NEAR of the viewer, which move to one full-detail set (re-picked every
+ *  LAMP_STEP metres of travel). */
+const SMALL_VIS = 260, LAMP_NEAR = 140, LAMP_STEP = 12;
+
+/** A cell's low-poly lamps; instances listed in `near` are left out (drawn by the full-detail set instead). */
+interface LampCell { mesh: THREE.InstancedMesh; mats: Float32Array; ids: Int32Array; nNear: number }
+/** Full-detail lamps around the viewer (one per lamp kind). */
+interface LampNear { mesh: THREE.InstancedMesh; cap: number }
+const POST_C = new THREE.Color("#1f2326"), HEAD_C = new THREE.Color("#e9e4d6");
+
+/** Post + head in one geometry: vertex colour per part, aHead = 1 on the lamp head (emissive, non-metal). */
+function lampMerged(post: THREE.BufferGeometry, head: THREE.BufferGeometry): THREE.BufferGeometry {
+  const parts = [post.index ? post.toNonIndexed() : post, head.index ? head.toNonIndexed() : head];
+  parts.forEach((g, k) => {
+    const n = g.attributes.position.count, c = k ? HEAD_C : POST_C, col = new Float32Array(n * 3), h = new Float32Array(n).fill(k);
+    for (let i = 0; i < n; i++) col.set([c.r, c.g, c.b], i * 3);
+    g.setAttribute("color", new THREE.BufferAttribute(col, 3)); g.setAttribute("aHead", new THREE.BufferAttribute(h, 1));
+    if (g.attributes.uv) g.deleteAttribute("uv");
+  });
+  return mergeGeometries(parts)!;
+}
+/** Low-poly lamp for distant cells (a few pixels tall): 5-sided post and head. */
+function lampFarGeo(roadway: boolean): THREE.BufferGeometry {
+  if (roadway) {
+    const pole = new THREE.CylinderGeometry(0.09, 0.13, 8.5, 5, 1, true); pole.translate(0, 4.25, 0);
+    const arm = new THREE.BoxGeometry(2.2, 0.08, 0.08); arm.rotateZ(0.25); arm.translate(1.0, 8.6, 0);
+    return lampMerged(mergeGeometries([pole.toNonIndexed(), arm.toNonIndexed()])!, lampHeadGeo(true));
+  }
+  const pole = new THREE.CylinderGeometry(0.07, 0.16, 4.0, 5, 1, true); pole.translate(0, 2.0, 0);
+  const cap = new THREE.ConeGeometry(0.34, 0.22, 5); cap.translate(0, 4.62, 0);
+  const head = new THREE.CylinderGeometry(0.27, 0.2, 0.52, 5); head.translate(0, 4.28, 0);
+  return lampMerged(mergeGeometries([pole.toNonIndexed(), cap.toNonIndexed()])!, head);
+}
 
 function lampGeo(roadway: boolean): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
@@ -49,8 +84,16 @@ function rackGeo(): THREE.BufferGeometry {
 /** Street furniture at real positions (Cornell Campus Lighting / Landscape Features layers). */
 export class Props {
   group = new THREE.Group();
-  private cells: { x: number; z: number; obj: THREE.Object3D }[] = [];
-  private headMat = new THREE.MeshStandardMaterial({ color: "#e9e4d6", emissive: "#ffd9a0", emissiveIntensity: 0, roughness: 0.4 });
+  private cells: { x: number; z: number; obj: THREE.Object3D; vis: number }[] = [];
+  private lampCell: LampCell[] = [];
+  /** Per lamp (index into lampPos): its cell, slot in the cell's original order, and kind (0 path, 1 roadway). */
+  private lampOf: { cell: LampCell; slot: number; road: number }[] = [];
+  private lampNear: LampNear[] = [];
+  private nearIds = new Set<number>();
+  private lampAt = { x: 1e9, z: 1e9 };
+  private pools: THREE.Object3D[] = [];
+  /** Lamp post + head in one draw: metal post, emissive head (by the aHead attribute). */
+  private lampMat = new THREE.MeshStandardMaterial({ vertexColors: true, emissive: "#ffd9a0", emissiveIntensity: 0, roughness: 0.55, metalness: 0.6 });
   private metal = new THREE.MeshStandardMaterial({ color: "#1f2326", roughness: 0.55, metalness: 0.6 });
   private wood = new THREE.MeshStandardMaterial({ color: "#6a4a32", roughness: 0.8 });
   private poolMat: THREE.MeshBasicMaterial;
@@ -71,7 +114,16 @@ export class Props {
     g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
     this.poolMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, fog: true });
-    for (let i = 0; i < (quality === "high" ? 4 : 2); i++) {
+    this.lampMat.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute float aHead;\nvarying float vHead;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvHead = aHead;");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vHead;")
+        .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.4, vHead);")
+        .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor *= 1.0 - vHead;")
+        .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vHead;");
+    };
+    this.lampMat.customProgramCacheKey = () => "gt-lamp-1";
+    for (let i = 0; i < (quality === "high" ? 4 : 1); i++) {
       const l = new THREE.PointLight("#ffcf96", 0, 22, 1.6); l.visible = false; this.lights.push(l); this.group.add(l);
     }
   }
@@ -92,30 +144,52 @@ export class Props {
       return m;
     };
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(1, 1, 1), P = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
-    const addCell = (key: string, obj: THREE.Object3D) => { const [i, j] = key.split(",").map(Number); this.cells.push({ x: (i + 0.5) * CELL, z: (j + 0.5) * CELL, obj }); obj.visible = false; this.group.add(obj); };
+    const addCell = (key: string, obj: THREE.Object3D, vis = VIS) => {
+      const [i, j] = key.split(",").map(Number);
+      this.cells.push({ x: (i + 0.5) * CELL, z: (j + 0.5) * CELL, obj, vis }); obj.visible = false; this.group.add(obj);
+      // frustum-cull each cell by its instances' bounds (main and shadow pass)
+      obj.traverse((o) => { const m = o as THREE.InstancedMesh; if (m.isInstancedMesh) { m.computeBoundingSphere(); m.frustumCulled = true; } });
+    };
 
     // lamps
     const lamps = (f.lamps ?? []).filter((l) => l[2] !== 2);
     this.lampPos = new Float32Array(lamps.length * 3);
     lamps.forEach((l, i) => this.lampPos.set([l[0], T.heightAt(l[0], l[1]) + (l[2] === 1 ? 8.8 : 4.3), l[1]], i * 3));
+    const lampIdx = new Map<[number, number, number], number>(); lamps.forEach((l, i) => lampIdx.set(l, i));
+    this.lampOf = new Array(lamps.length);
     for (const road of [false, true]) {
-      const gPost = lampGeo(road), gHead = lampHeadGeo(road);
+      const gLamp = lampMerged(lampGeo(road), lampHeadGeo(road)), gFar = lampFarGeo(road);
       const poolG = new THREE.PlaneGeometry(1, 1); poolG.rotateX(-Math.PI / 2);
       for (const [key, arr] of bucket(lamps.filter((l) => (l[2] === 1) === road), (l) => [l[0], l[1]])) {
         const cell = new THREE.Group();
-        const post = new THREE.InstancedMesh(gPost, this.metal, arr.length), head = new THREE.InstancedMesh(gHead, this.headMat, arr.length);
+        const post = new THREE.InstancedMesh(gFar, this.lampMat, arr.length);
         const pool = new THREE.InstancedMesh(poolG, this.poolMat, arr.length);
+        const lc: LampCell = { mesh: post, mats: new Float32Array(0), ids: new Int32Array(arr.length), nNear: 0 };
         arr.forEach((l, i) => {
           const y = T.heightAt(l[0], l[1]);
           Q.setFromAxisAngle(UP, ((l[0] * 12.9898 + l[1] * 78.233) % 6.283));
-          M.compose(P.set(l[0], y, l[1]), Q, S); post.setMatrixAt(i, M); head.setMatrixAt(i, M);
+          M.compose(P.set(l[0], y, l[1]), Q, S); post.setMatrixAt(i, M);
           const r = road ? 26 : 15;
           M.compose(P.set(l[0], y + 0.06, l[1]), Q.identity(), new THREE.Vector3(r, 1, r)); pool.setMatrixAt(i, M);
+          const id = lampIdx.get(l)!; lc.ids[i] = id; this.lampOf[id] = { cell: lc, slot: i, road: road ? 1 : 0 };
         });
-        post.castShadow = true; pool.renderOrder = 2; pool.name = "pool";
-        for (const m of [post, head, pool]) { m.frustumCulled = false; cell.add(m); }
-        addCell(key, cell);
+        lc.mats = (post.instanceMatrix.array as Float32Array).slice();
+        this.lampCell.push(lc);
+        post.castShadow = true; pool.renderOrder = 2; pool.name = "pool"; pool.visible = false;
+        this.pools.push(pool);
+        cell.add(post, pool);
+        addCell(key, cell, VIS);
       }
+      // the full-detail set near the viewer; its shadow comes from a low-poly twin (same silhouette at shadow-map
+      // resolution) drawn in the shadow pass only
+      const cap = 640;
+      const near = new THREE.InstancedMesh(gLamp, this.lampMat, cap);
+      const shade = new THREE.InstancedMesh(gFar, this.lampMat, cap);
+      shade.instanceMatrix = near.instanceMatrix; shade.layers.set(SHADOW_LAYER); shade.castShadow = true;
+      near.count = shade.count = 0; near.castShadow = false; near.add(shade);
+      near.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      this.lampNear.push({ mesh: near, cap });
+      this.group.add(near);
     }
     // far glow points: the campus twinkles at night from any distance
     if (lamps.length) {
@@ -128,14 +202,14 @@ export class Props {
     for (const [key, arr] of bucket(f.benches ?? [], (b) => [b[0], b[1]])) {
       const m = new THREE.InstancedMesh(bg, this.wood, arr.length);
       arr.forEach((b, i) => { Q.setFromAxisAngle(UP, -THREE.MathUtils.degToRad(b[2] ?? 0)); M.compose(P.set(b[0], T.heightAt(b[0], b[1]), b[1]), Q, S); m.setMatrixAt(i, M); });
-      m.castShadow = true; m.frustumCulled = false; addCell(key, m);
+      m.castShadow = true; addCell(key, m, SMALL_VIS);
     }
     // bike racks
     const rg = rackGeo();
     for (const [key, arr] of bucket(f.bikeRacks ?? [], (b) => [b[0], b[1]])) {
       const m = new THREE.InstancedMesh(rg, this.metal, arr.length);
       arr.forEach((b, i) => { Q.setFromAxisAngle(UP, (b[0] * 7.13) % 3.14); M.compose(P.set(b[0], T.heightAt(b[0], b[1]), b[1]), Q, S); m.setMatrixAt(i, M); });
-      m.frustumCulled = false; addCell(key, m);
+      addCell(key, m, SMALL_VIS);
     }
     // bus stops: post + plain sign (no logos)
     if (this.busStops.length) {
@@ -146,20 +220,57 @@ export class Props {
         const cell = new THREE.Group();
         const a = new THREE.InstancedMesh(post, this.metal, arr.length), b2 = new THREE.InstancedMesh(sign, signMat, arr.length);
         arr.forEach((b, i) => { M.compose(P.set(b.x, T.heightAt(b.x, b.z), b.z), Q.identity(), S); a.setMatrixAt(i, M); b2.setMatrixAt(i, M); });
-        a.frustumCulled = b2.frustumCulled = false; cell.add(a, b2); addCell(key, cell);
+        cell.add(a, b2); addCell(key, cell, SMALL_VIS);
       }
     }
   }
 
   setLook(look: WorldLook) {
     this.night = look.night;
-    this.headMat.emissiveIntensity = look.night * 3.2;
+    this.lampMat.emissiveIntensity = look.night * 3.2;
     this.poolMat.opacity = look.night * 0.5;
-    if (this.glow) (this.glow.material as THREE.PointsMaterial).opacity = look.night * 0.9;
+    // fully transparent by day: skip their draws
+    for (const p of this.pools) p.visible = look.night > 0.005;
+    if (this.glow) { (this.glow.material as THREE.PointsMaterial).opacity = look.night * 0.9; this.glow.visible = look.night > 0.005; }
+  }
+
+  /** Move the lamps within LAMP_NEAR of (px, pz) into the full-detail set; the rest stay in their low-poly cells. */
+  private pickNearLamps(px: number, pz: number) {
+    this.lampAt.x = px; this.lampAt.z = pz;
+    const want = new Set<number>(), R2 = LAMP_NEAR * LAMP_NEAR, P = this.lampPos;
+    const count = [0, 0];
+    for (let i = 0; i < P.length / 3; i++) {
+      if ((P[i * 3] - px) ** 2 + (P[i * 3 + 2] - pz) ** 2 > R2) continue;
+      const o = this.lampOf[i]; if (!o || count[o.road] >= this.lampNear[o.road].cap) continue;
+      want.add(i); count[o.road]++;
+    }
+    const dirty = new Set<LampCell>();
+    for (const i of this.nearIds) if (!want.has(i)) dirty.add(this.lampOf[i].cell);
+    for (const i of want) if (!this.nearIds.has(i)) dirty.add(this.lampOf[i].cell);
+    this.nearIds = want;
+    // cells: write the lamps that stay low-poly first, draw only those
+    for (const c of dirty) {
+      const a = c.mesh.instanceMatrix.array as Float32Array; let n = 0;
+      for (let s = 0; s < c.ids.length; s++) if (!want.has(c.ids[s])) { a.set(c.mats.subarray(s * 16, s * 16 + 16), n * 16); n++; }
+      c.mesh.count = n; c.nNear = c.ids.length - n; c.mesh.instanceMatrix.needsUpdate = true;
+    }
+    // full-detail sets
+    const k = [0, 0];
+    for (const i of want) {
+      const o = this.lampOf[i], N = this.lampNear[o.road].mesh;
+      (N.instanceMatrix.array as Float32Array).set(o.cell.mats.subarray(o.slot * 16, o.slot * 16 + 16), k[o.road] * 16); k[o.road]++;
+    }
+    this.lampNear.forEach((N, r) => {
+      const shade = N.mesh.children[0] as THREE.InstancedMesh;
+      N.mesh.count = shade.count = k[r]; N.mesh.instanceMatrix.needsUpdate = true;
+      N.mesh.visible = k[r] > 0;
+      if (k[r]) { N.mesh.computeBoundingSphere(); shade.boundingSphere = N.mesh.boundingSphere; }
+    });
   }
 
   update(px: number, py: number, pz: number, dt: number) {
-    for (const c of this.cells) c.obj.visible = Math.abs(c.x - px) < VIS && Math.abs(c.z - pz) < VIS;
+    for (const c of this.cells) c.obj.visible = Math.abs(c.x - px) < c.vis && Math.abs(c.z - pz) < c.vis;
+    if (Math.hypot(px - this.lampAt.x, pz - this.lampAt.z) > LAMP_STEP) this.pickNearLamps(px, pz);
     // A few real lights on the nearest lamps so walls, trees and avatars catch the glow.
     if ((this.lightT -= dt) > 0) return;
     this.lightT = 0.5;

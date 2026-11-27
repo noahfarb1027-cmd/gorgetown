@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { BuildingRecord, BuildingStyle, BuildingsFile, PlaceFacts, RoofMesh, WorldLook } from "./types";
 import type { Terrain } from "./terrain";
+import { SHADOW_LAYER } from "./layers";
 
 // The architecture system is built by a separate workstream; load it if present.
 interface DoorInfo { x: number; y: number; z: number; nx: number; nz: number; main: boolean; width: number }
@@ -37,13 +38,25 @@ export interface Building {
   walkTop: number | null; // bridges / underground roofs you can walk on
   near: NearBuilding | null;
   farCell: FarCell | null; farStart: number; farCount: number; // index range in the cell's merged geometry
+  /** Far-LOD range hidden from its cell (a near building stands in for it). */
+  farHidden: boolean;
+  /** Shadow-only casters while near: the near meshes merged into one, and the far LOD (used while off screen). */
+  shadow: { full: THREE.Mesh | null; proxy: THREE.Mesh | null; sphere: THREE.Sphere } | null;
   entrances: { x: number; z: number; main?: boolean }[];
   doors: Door[];
 }
 
-interface FarCell { mesh: THREE.Mesh; indexFull: Uint32Array; }
+interface FarCell {
+  mesh: THREE.Mesh; indexFull: Uint32Array; owners: Building[]; dirty: boolean;
+  /** Uncompacted index (GPU copy, made on first use) for per-building far-LOD shadow stand-ins. */
+  fullAttr: THREE.BufferAttribute | null;
+}
 
-const NEAR_IN = 150, NEAR_OUT = 200, CELL = 320;
+const CELL = 320;
+/** Near-detail streaming radii (metres beyond a footprint's bounding circle). */
+const NEAR = { high: [150, 200], low: [120, 150] } as const;
+const shadowOnlyMat = new THREE.MeshBasicMaterial({ colorWrite: false });
+const _frustum = new THREE.Frustum(), _pv = new THREE.Matrix4(), _sph = new THREE.Sphere();
 
 function pointInRing(x: number, z: number, r: [number, number][]) {
   let inside = false;
@@ -66,9 +79,14 @@ export class Buildings {
   private queue: Building[] = [];
   private scanT = 0;
   private fallbackMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
+  private cells: FarCell[] = [];
+  private nearList: Building[] = [];
+  private nearIn: number; private nearOut: number;
   nearCount = 0;
 
-  constructor(private terrain: Terrain, private renderer: THREE.WebGLRenderer, private quality: "high" | "low") {}
+  constructor(private terrain: Terrain, private renderer: THREE.WebGLRenderer, private quality: "high" | "low") {
+    [this.nearIn, this.nearOut] = NEAR[quality];
+  }
 
   async load(base = "/campus", onProgress?: (label: string) => void) {
     onProgress?.("Surveying buildings");
@@ -119,7 +137,7 @@ export class Buildings {
       const b: Building = {
         rec, style, facts: rec.fac ? places?.[rec.fac] ?? null : null, cx, cz, radius,
         solid: rec.kind !== "bridge" && rec.kind !== "underground", walkTop: walk,
-        near: null, farCell: null, farStart: 0, farCount: 0, entrances: [], doors: [],
+        near: null, farCell: null, farStart: 0, farCount: 0, farHidden: false, shadow: null, entrances: [], doors: [],
       };
       this.list.push(b);
       if (rec.fac) { const a = this.byFac.get(rec.fac) ?? []; a.push(b); this.byFac.set(rec.fac, a); }
@@ -192,20 +210,106 @@ export class Buildings {
       const merged = mergeGeometries(geos, false);
       if (!merged) continue;
       const mesh = new THREE.Mesh(merged, this.arch ? this.arch.farMaterial : this.fallbackMat);
-      mesh.castShadow = mesh.receiveShadow = true;
-      const cell: FarCell = { mesh, indexFull: (merged.index!.array as Uint32Array).slice() };
+      // On low the shadow box (±80 m) lies inside the near radius: far shells there are replaced by near buildings,
+      // which cast their own shadows. High (±150 m box) keeps far shells casting for the box corners.
+      mesh.castShadow = this.quality === "high"; mesh.receiveShadow = true;
+      merged.computeBoundingSphere();
+      const cell: FarCell = { mesh, indexFull: (merged.index!.array as Uint32Array).slice(), owners, dirty: false, fullAttr: null };
       let off = 0;
       geos.forEach((g, i) => { const b = owners[i]; b.farCell = cell; b.farStart = off; b.farCount = g.index!.count; off += g.index!.count; g.dispose(); });
+      this.cells.push(cell);
       this.group.add(mesh);
     }
   }
 
   private setFarVisible(b: Building, vis: boolean) {
-    const c = b.farCell; if (!c) return;
-    const arr = c.mesh.geometry.index!.array as Uint32Array;
-    if (vis) arr.set(c.indexFull.subarray(b.farStart, b.farStart + b.farCount), b.farStart);
-    else arr.fill(0, b.farStart, b.farStart + b.farCount);
-    c.mesh.geometry.index!.needsUpdate = true;
+    const c = b.farCell; if (!c || b.farHidden === !vis) return;
+    b.farHidden = !vis; c.dirty = true;
+  }
+
+  /** Compact each changed far cell's index to its visible buildings (hidden ones cost no triangles at all). */
+  private flushFar() {
+    for (const c of this.cells) {
+      if (!c.dirty) continue;
+      c.dirty = false;
+      const g = c.mesh.geometry, arr = g.index!.array as Uint32Array;
+      let n = 0;
+      for (const b of c.owners) if (!b.farHidden) { arr.set(c.indexFull.subarray(b.farStart, b.farStart + b.farCount), n); n += b.farCount; }
+      g.setDrawRange(0, n);
+      g.index!.needsUpdate = true;
+      c.mesh.visible = n > 0;
+    }
+  }
+
+  /** Shadow-only stand-ins for a building that just became near (see Building.shadow). */
+  private makeShadow(b: Building) {
+    const near = b.near!;
+    const meshes: THREE.Mesh[] = [];
+    near.group.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh); });
+    const sphere = new THREE.Sphere(); let first = true;
+    let nv = 0, ni = 0;
+    for (const m of meshes) {
+      const g = m.geometry; nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count;
+      if (!g.boundingSphere) g.computeBoundingSphere();
+      if (first) { sphere.copy(g.boundingSphere!); first = false; } else sphere.union(g.boundingSphere!);
+    }
+    let full: THREE.Mesh | null = null;
+    if (nv) {
+      // one draw for the whole building in the shadow pass instead of one per material
+      const pos = new Float32Array(nv * 3), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+      let vo = 0, io = 0;
+      for (const m of meshes) {
+        m.castShadow = false;
+        const g = m.geometry, p = g.attributes.position as THREE.BufferAttribute, n = p.count;
+        pos.set((p.array as Float32Array).subarray(0, n * 3), vo * 3);
+        if (g.index) { const a = g.index.array; for (let i = 0; i < g.index.count; i++) idx[io + i] = a[i] + vo; io += g.index.count; }
+        else { for (let i = 0; i < n; i++) idx[io + i] = vo + i; io += n; }
+        vo += n;
+      }
+      const sg = new THREE.BufferGeometry();
+      sg.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      sg.setIndex(new THREE.BufferAttribute(idx, 1));
+      sg.boundingSphere = sphere.clone();
+      full = new THREE.Mesh(sg, shadowOnlyMat);
+      full.layers.set(SHADOW_LAYER); full.castShadow = true; full.receiveShadow = false; full.name = "shadow";
+      full.matrixAutoUpdate = false;
+      near.group.add(full);
+    }
+    // far LOD stand-in, cached for the building's lifetime: shares the far cell's vertices and full index
+    let proxy = b.shadow?.proxy ?? null;
+    const c = b.farCell;
+    if (!proxy && c && b.farCount) {
+      const cg = c.mesh.geometry;
+      c.fullAttr ??= new THREE.BufferAttribute(c.indexFull, 1);
+      const pg = new THREE.BufferGeometry();
+      for (const k of Object.keys(cg.attributes)) pg.setAttribute(k, cg.attributes[k]);
+      pg.setIndex(c.fullAttr);
+      pg.setDrawRange(b.farStart, b.farCount);
+      const P = cg.attributes.position as THREE.BufferAttribute, v = new THREE.Vector3(), box = new THREE.Box3();
+      for (let i = b.farStart; i < b.farStart + b.farCount; i++) box.expandByPoint(v.fromBufferAttribute(P, c.indexFull[i]));
+      pg.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+      proxy = new THREE.Mesh(pg, c.mesh.material);
+      proxy.layers.set(SHADOW_LAYER); proxy.castShadow = true; proxy.receiveShadow = false; proxy.name = "shadow-far";
+      proxy.matrixAutoUpdate = false;
+    }
+    if (proxy) { proxy.visible = false; this.group.add(proxy); }
+    b.shadow = { full, proxy, sphere };
+  }
+
+  /**
+   * Per frame, before rendering: near buildings the camera can't see only matter for the shadows they throw, so
+   * they cast with their far LOD (same silhouette, a fraction of the triangles); visible ones cast in full detail.
+   */
+  cullShadows(camera: THREE.Camera) {
+    camera.updateMatrixWorld();
+    _frustum.setFromProjectionMatrix(_pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    for (const b of this.nearList) {
+      const s = b.shadow; if (!s) continue;
+      _sph.copy(s.sphere); _sph.radius += 12; // margin: the camera may still move a little before this frame renders
+      const seen = !s.proxy || _frustum.intersectsSphere(_sph);
+      if (s.full) s.full.visible = seen;
+      if (s.proxy) s.proxy.visible = !seen;
+    }
   }
 
   /** Plain shell used only if the architecture system is unavailable. */
@@ -246,8 +350,8 @@ export class Buildings {
       for (const b of this.list) {
         if (!b.style || b.rec.kind === "bridge") continue;
         const d = Math.hypot(b.cx - px, b.cz - pz) - b.radius;
-        if (!b.near && d < NEAR_IN && !this.queue.includes(b)) this.queue.push(b);
-        else if (b.near && d > NEAR_OUT) this.dropNear(b);
+        if (!b.near && d < this.nearIn && !this.queue.includes(b)) this.queue.push(b);
+        else if (b.near && d > this.nearOut) this.dropNear(b);
       }
       this.queue.sort((a, c) => Math.hypot(a.cx - px, a.cz - pz) - a.radius - (Math.hypot(c.cx - px, c.cz - pz) - c.radius));
     }
@@ -255,23 +359,29 @@ export class Buildings {
     while (this.queue.length && performance.now() - t0 < 10) {
       const b = this.queue.shift()!;
       if (b.near) continue;
-      if (Math.hypot(b.cx - px, b.cz - pz) - b.radius > NEAR_OUT) continue;
+      if (Math.hypot(b.cx - px, b.cz - pz) - b.radius > this.nearOut) continue;
       try {
         b.near = this.arch.buildNear(b.rec, this.roofOf(b.rec), b.style!, b.entrances);
         b.near.group.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
         b.doors = b.near.doors.map((d) => ({ ...d, b }));
+        this.makeShadow(b);
         this.group.add(b.near.group);
         this.setFarVisible(b, false);
+        this.nearList.push(b);
         this.nearCount++;
       } catch (e) { console.warn("buildNear failed", b.rec.id, b.rec.name, e); b.style = null; }
     }
+    this.flushFar();
   }
 
   private dropNear(b: Building) {
     if (!b.near) return;
     this.group.remove(b.near.group);
+    if (b.shadow?.proxy) this.group.remove(b.shadow.proxy);
+    if (b.shadow) b.shadow.full = null;
     try { this.arch?.dispose(b.near); } catch { /* ignore */ }
     b.near = null; b.doors = [];
+    this.nearList.splice(this.nearList.indexOf(b), 1);
     this.setFarVisible(b, true);
     this.nearCount--;
   }

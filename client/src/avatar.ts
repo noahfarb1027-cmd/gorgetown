@@ -2,8 +2,34 @@ import * as THREE from "three";
 import { DEFAULT_LOOK, type Look } from "../../shared/config";
 import { buildAccessories } from "./avatar_items";
 import { cosmetic } from "../../shared/cosmetics";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 const toon = (color: string) => new THREE.MeshStandardMaterial({ color, roughness: 0.7 });
+/** All plain-coloured parts of one rigid limb share this material (colour per vertex): one draw per limb. */
+const toonVC = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
+
+/** Merge a group's plain toon-material children (colour → vertex colour, local transform baked) into one mesh. */
+function bakeGroup(g: THREE.Object3D) {
+  const parts: THREE.BufferGeometry[] = [], drop: THREE.Mesh[] = [];
+  for (const o of g.children) {
+    const m = o as THREE.Mesh, mat = m.material as THREE.MeshStandardMaterial;
+    if (!m.isMesh || Array.isArray(mat) || !mat.isMeshStandardMaterial || mat.vertexColors || mat.transparent || mat.map) continue;
+    o.updateMatrix();
+    const src = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", src.attributes.position); geo.setAttribute("normal", src.attributes.normal);
+    geo.applyMatrix4(o.matrix);
+    const n = geo.attributes.position.count, col = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) col.set([mat.color.r, mat.color.g, mat.color.b], i * 3);
+    geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+    parts.push(geo); drop.push(m);
+  }
+  if (parts.length < 2) return;
+  const merged = mergeGeometries(parts);
+  if (!merged) return;
+  for (const m of drop) { g.remove(m); m.geometry.dispose(); }
+  g.add(new THREE.Mesh(merged, toonVC));
+}
 
 export function roundedBox(w: number, h: number, d: number, r = 0.08) {
   const s = new THREE.Shape();
@@ -155,6 +181,7 @@ export class Avatar {
       s.position.set(0, -0.7, -0.05); g.add(s);
       this.body.add(g);
     }
+    for (const g of [this.body, this.head, this.armL, this.armR, this.legL, this.legR]) bakeGroup(g);
     this.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).castShadow = true; });
   }
 

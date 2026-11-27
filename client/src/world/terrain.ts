@@ -188,11 +188,15 @@ class SurfaceTiles {
 // ───────────────────────── Ground mesh with distance LOD ─────────────────────────
 
 const CHUNK = 32; // cells per chunk side (128 m)
+/** Chunks per side of one draw (frustum-culled on its own): 8 → ~1 km squares. */
+const SUPER = 8;
 
 function lodStep(d: number) { return d < 230 ? 1 : d < 560 ? 2 : d < 1150 ? 4 : 8; }
 
 export class Ground {
-  mesh: THREE.Mesh;
+  /** One mesh per SUPER×SUPER chunk square, all drawing ranges of one shared geometry. */
+  mesh = new THREE.Group();
+  private parts: THREE.Mesh[] = [];
   material: THREE.MeshStandardMaterial;
   tiles: SurfaceTiles;
   private geo = new THREE.BufferGeometry();
@@ -219,9 +223,6 @@ export class Ground {
         .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = gRough;");
     };
     this.material.customProgramCacheKey = () => "gt-ground-1";
-    this.mesh = new THREE.Mesh(this.geo, this.material);
-    this.mesh.receiveShadow = true;
-    this.mesh.frustumCulled = false;
     this.mesh.name = "ground";
   }
 
@@ -267,28 +268,42 @@ export class Ground {
       nv += (nx + 1) * (nz + 1) + 2 * (nx + 1) + 2 * (nz + 1);
       ni += nx * nz * 6 + (2 * nx + 2 * nz) * 6;
     }
+    const nsx = Math.ceil(ncx / SUPER), nsz = Math.ceil(ncz / SUPER);
     if (nv > this.cap) {
       this.cap = Math.ceil(nv * 1.25);
       this.geo.dispose(); this.geo = new THREE.BufferGeometry();
       this.geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(this.cap * 3), 3));
       this.geo.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(this.cap * 3), 3));
       this.geo.setIndex(new THREE.BufferAttribute(new Uint32Array(this.cap * 7), 1));
-      this.geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
-      this.mesh.geometry = this.geo;
+      for (const p of this.parts) { this.mesh.remove(p); p.geometry.dispose(); }
+      this.parts = [];
+      for (let i = 0; i < nsx * nsz; i++) {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute("position", this.geo.attributes.position); g.setAttribute("normal", this.geo.attributes.normal); g.setIndex(this.geo.index);
+        g.boundingSphere = new THREE.Sphere();
+        const p = new THREE.Mesh(g, this.material); p.receiveShadow = true; p.matrixAutoUpdate = false; p.name = "ground";
+        this.parts.push(p); this.mesh.add(p);
+      }
     }
+    // a skirt is only needed where the neighbouring chunk has another step (equal steps share their edge vertices
+    // exactly) or at the outer edge
+    const stepAt = (cx: number, cz: number) => (cx < 0 || cz < 0 || cx >= ncx || cz >= ncz ? 0 : steps[cz * ncx + cx]);
     const pos = (this.geo.attributes.position as THREE.BufferAttribute).array as Float32Array;
     const nor = (this.geo.attributes.normal as THREE.BufferAttribute).array as Float32Array;
     const idx = this.geo.index!.array as Uint32Array;
-    let v = 0, k = 0;
+    let v = 0, k = 0, yLo = Infinity, yHi = -Infinity;
     const put = (c: number, r: number, drop: number) => {
-      const x = m.minX + c * cs, z = m.minZ + r * cs;
-      pos[v * 3] = x; pos[v * 3 + 1] = t.h(c, r) - drop; pos[v * 3 + 2] = z;
+      const x = m.minX + c * cs, z = m.minZ + r * cs, y = t.h(c, r) - drop;
+      pos[v * 3] = x; pos[v * 3 + 1] = y; pos[v * 3 + 2] = z;
+      if (y < yLo) yLo = y; if (y > yHi) yHi = y;
       const dx = t.h(c + 1, r) - t.h(c - 1, r), dz = t.h(c, r + 1) - t.h(c, r - 1);
       const il = 1 / Math.hypot(dx, 2 * cs, dz);
       nor[v * 3] = -dx * il; nor[v * 3 + 1] = 2 * cs * il; nor[v * 3 + 2] = -dz * il;
       return v++;
     };
-    for (let cz = 0; cz < ncz; cz++) for (let cx = 0; cx < ncx; cx++) {
+    for (let sz = 0; sz < nsz; sz++) for (let sx = 0; sx < nsx; sx++) {
+    const k0 = k; yLo = Infinity; yHi = -Infinity;
+    for (let cz = sz * SUPER; cz < Math.min(ncz, (sz + 1) * SUPER); cz++) for (let cx = sx * SUPER; cx < Math.min(ncx, (sx + 1) * SUPER); cx++) {
       const s = steps[cz * ncx + cx];
       const c0 = cx * CHUNK, r0 = cz * CHUNK;
       const c1 = Math.min(c0 + CHUNK, m.cols - 1), r1 = Math.min(r0 + CHUNK, m.rows - 1);
@@ -311,15 +326,25 @@ export class Ground {
           else { idx[k++] = a; idx[k++] = b; idx[k++] = c2; idx[k++] = b; idx[k++] = d2; idx[k++] = c2; }
         }
       };
-      skirt(nx, (q) => [Math.min(c0 + q * s, c1), r0, base + q], false); // north edge
-      skirt(nx, (q) => [Math.min(c0 + q * s, c1), r1, base + nz * W + q], true); // south
-      skirt(nz, (q) => [c0, Math.min(r0 + q * s, r1), base + q * W], true); // west
-      skirt(nz, (q) => [c1, Math.min(r0 + q * s, r1), base + q * W + nx], false); // east
+      if (stepAt(cx, cz - 1) !== s) skirt(nx, (q) => [Math.min(c0 + q * s, c1), r0, base + q], false); // north edge
+      if (stepAt(cx, cz + 1) !== s) skirt(nx, (q) => [Math.min(c0 + q * s, c1), r1, base + nz * W + q], true); // south
+      if (stepAt(cx - 1, cz) !== s) skirt(nz, (q) => [c0, Math.min(r0 + q * s, r1), base + q * W], true); // west
+      if (stepAt(cx + 1, cz) !== s) skirt(nz, (q) => [c1, Math.min(r0 + q * s, r1), base + q * W + nx], false); // east
+    }
+    // this square's draw
+    const part = this.parts[sz * nsx + sx], g = part.geometry;
+    g.setDrawRange(k0, k - k0);
+    part.visible = k > k0;
+    const x0 = m.minX + sx * SUPER * CHUNK * cs, z0 = m.minZ + sz * SUPER * CHUNK * cs, w = SUPER * CHUNK * cs;
+    if (k > k0) {
+      const bx = Math.min(w, m.minX + (m.cols - 1) * cs - x0), bz = Math.min(w, m.minZ + (m.rows - 1) * cs - z0);
+      g.boundingSphere!.center.set(x0 + bx / 2, (yLo + yHi) / 2, z0 + bz / 2);
+      g.boundingSphere!.radius = Math.hypot(bx / 2, (yHi - yLo) / 2, bz / 2) + 1;
+    }
     }
     this.geo.attributes.position.needsUpdate = true;
     this.geo.attributes.normal.needsUpdate = true;
     this.geo.index!.needsUpdate = true;
-    this.geo.setDrawRange(0, k);
     void ni;
   }
 }

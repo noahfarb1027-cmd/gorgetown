@@ -15,6 +15,7 @@
 import * as THREE from "three";
 import { Sky } from "three/examples/jsm/objects/Sky.js";
 import { TREE_STRIDE, type WorldLook } from "../world/types";
+import { SHADOW_LAYER } from "../world/layers";
 import { createVegetation, VARIANTS, type VegDebug, type Vegetation } from "../world/veg";
 
 const Q = new URLSearchParams(location.search);
@@ -88,6 +89,7 @@ const shadowHalf = gridMode ? 80 : 70;
 {
   const s = sun.shadow.camera;
   s.left = s.bottom = -shadowHalf; s.right = s.top = shadowHalf; s.near = 1; s.far = 600;
+  s.layers.enable(SHADOW_LAYER);
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.04;
 }

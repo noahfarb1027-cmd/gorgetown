@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { World } from "../world/world";
 import { makeRenderer, Pipeline, pickQuality } from "../post";
+import { installPerfStats } from "./perfstats";
 
 const p = new URLSearchParams(location.search);
 const num = (k: string, d: number) => (p.has(k) ? Number(p.get(k)) : d);
@@ -12,6 +13,7 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(num("fov", 55), innerWidth / innerHeight, 0.3, 30000);
 const world = new World(scene, renderer, quality);
 const pipe = new Pipeline(renderer, quality, scene, camera);
+const perf = installPerfStats(renderer);
 const info = document.getElementById("info")!;
 
 (async () => {
@@ -37,10 +39,11 @@ const info = document.getElementById("info")!;
     world.update(dt, focus, camera);
     pipe.setNight(world.look.night);
     pipe.render(scene, camera, dt);
+    perf.frame();
     if (++frames === 40) (window as any).__ready = true;
     if (frames % 30 === 0) {
-      const r = renderer.info.render;
-      info.textContent = `tris ${(r.triangles / 1000).toFixed(0)}k  calls ${r.calls}  near ${world.buildings.nearCount}  night ${world.look.night.toFixed(2)}  season ${world.look.season}  q ${quality}`;
+      const r = perf.last;
+      info.textContent = `tris ${(r.tris / 1000).toFixed(0)}k (shadow ${(r.shadowTris / 1000).toFixed(0)}k)  calls ${r.calls} (shadow ${r.shadowCalls})  near ${world.buildings.nearCount}  night ${world.look.night.toFixed(2)}  season ${world.look.season}  q ${quality}`;
     }
     requestAnimationFrame(loop);
   };

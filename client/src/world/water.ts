@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { WorldLook } from "./types";
 
 interface WaterPoly { name?: string; kind?: string; ring: [number, number][]; holes?: [number, number][][]; y?: number; ys?: number[] }
@@ -31,16 +32,32 @@ float wF(vec2 p){ return wN(p + uTime * vec2(0.21, 0.13)) * 0.6 + wN(p * 2.3 - u
   async load(base = "/campus", lake?: { rings: [number, number][][]; y: number } | null) {
     let polys: WaterPoly[] = [];
     try { const r = await fetch(`${base}/water.json`); if (r.ok) polys = await r.json(); } catch { /* none yet */ }
-    for (const p of polys) this.add(p);
-    if (lake) for (const ring of lake.rings) this.add({ ring, y: lake.y, kind: "lake" });
+    const geos: THREE.BufferGeometry[] = [];
+    for (const p of polys) { const g = this.add(p); if (g) geos.push(g); }
+    if (lake) for (const ring of lake.rings) { const g = this.add({ ring, y: lake.y, kind: "lake" }); if (g) geos.push(g); }
+    // one draw per ~1 km cell instead of one per creek / pond (all share one material)
+    const cells = new Map<string, THREE.BufferGeometry[]>();
+    for (const g of geos) {
+      g.computeBoundingSphere();
+      const c = g.boundingSphere!.center, k = g.boundingSphere!.radius > 600 ? "big" : Math.floor(c.x / 1000) + "," + Math.floor(c.z / 1000);
+      let a = cells.get(k); if (!a) cells.set(k, (a = [])); a.push(g);
+    }
+    for (const [k, gs] of cells) {
+      const list = k === "big" ? gs.map((g) => [g]) : [gs];
+      for (const part of list) {
+        const g = part.length > 1 ? mergeGeometries(part) ?? part[0] : part[0];
+        const m = new THREE.Mesh(g, this.material); m.receiveShadow = true; m.renderOrder = 1;
+        this.group.add(m);
+      }
+    }
   }
 
-  private add(p: WaterPoly) {
-    if (!p.ring || p.ring.length < 3) return;
+  private add(p: WaterPoly): THREE.BufferGeometry | null {
+    if (!p.ring || p.ring.length < 3) return null;
     const contour = p.ring.map((q) => new THREE.Vector2(q[0], q[1]));
     const holes = (p.holes ?? []).map((h) => h.map((q) => new THREE.Vector2(q[0], q[1])));
     let tris: number[][];
-    try { tris = THREE.ShapeUtils.triangulateShape(contour, holes); } catch { return; }
+    try { tris = THREE.ShapeUtils.triangulateShape(contour, holes); } catch { return null; }
     const all = [...p.ring, ...(p.holes ?? []).flat()];
     const pos = new Float32Array(tris.length * 9);
     let k = 0;
@@ -52,8 +69,7 @@ float wF(vec2 p){ return wN(p + uTime * vec2(0.21, 0.13)) * 0.6 + wN(p * 2.3 - u
       for (let i = 0; i < pos.length; i += 9) for (let c = 0; c < 3; c++) { const a = pos[i + 3 + c]; pos[i + 3 + c] = pos[i + 6 + c]; pos[i + 6 + c] = a; }
       g.computeVertexNormals();
     }
-    const m = new THREE.Mesh(g, this.material); m.receiveShadow = true; m.renderOrder = 1;
-    this.group.add(m);
+    return g;
   }
 
   setLook(look: WorldLook) { this.material.color.set("#4f6e72").lerp(new THREE.Color("#0a1118"), look.night * 0.8); }

@@ -35,7 +35,11 @@ async function tourMode() {
   const camera = new THREE.PerspectiveCamera(num("fov", 55), innerWidth / innerHeight, 0.3, 30000);
   const world = new World(scene, renderer, quality);
   const pipe = new Pipeline(renderer, quality, scene, camera);
+  const { installPerfStats } = await import("./perfstats");
+  const perf = installPerfStats(renderer);
   await world.load("/campus", (pct, l) => (info.textContent = `${Math.round(pct * 100)}% ${l}`));
+  for (const [k, g] of Object.entries({ buildings: world.buildings.group, props: world.props.group, water: world.water.group, backdrop: world.backdrop.group, collectibles: world.collectibles.group }))
+    g.userData.perfTag = k;
   const focus = new THREE.Vector3(30, 0, -330);
   let last = performance.now(), frames = 0;
   const loop = () => {
@@ -43,12 +47,15 @@ async function tourMode() {
     world.update(dt, focus, camera);
     pipe.setNight(world.look.night);
     pipe.render(scene, camera, dt);
+    perf.frame();
     frames++;
+    if (frames % 30 === 0) { const s = perf.last; info.textContent = `calls ${s.calls} (shadow ${s.shadowCalls})  tris ${(s.tris / 1000).toFixed(0)}k (shadow ${(s.shadowTris / 1000).toFixed(0)}k)  near ${world.buildings.nearCount}  q ${quality}`; }
     requestAnimationFrame(loop);
   };
   loop();
   if (p.get("noveg") === "1" && world.veg) world.veg.group.visible = false;
   (window as any).__world = world;
+  (window as any).__stats = (n = 10) => perf.sample(n);
   (window as any).__go = async (at: string, azD: number, elD: number, dist: number, ty = 6) => {
     let x = 0, z = 0;
     if (at.includes(",")) [x, z] = at.split(",").map(Number);

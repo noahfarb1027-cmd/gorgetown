@@ -106,6 +106,7 @@ export class World implements Space {
     this.env.tick(dt, focus);
     this.ground.update(focus.x, focus.z);
     this.buildings.update(focus.x, focus.z, dt);
+    this.buildings.cullShadows(camera);
     this.props.update(focus.x, focus.y, focus.z, dt);
     this.water.tick(dt);
     this.veg?.update(camera, this.env.look, dt);
