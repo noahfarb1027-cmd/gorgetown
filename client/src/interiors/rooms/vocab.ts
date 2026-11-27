@@ -10,7 +10,7 @@
 import type { Room } from "../kit/room";
 import { rng } from "../kit/builder";
 import { table, chair, bench, sofa, bookcase, counter, fireplace, board, boxL, segL, railing, column, rug, pendant, sconce, type Col, type Surf } from "../kit/parts";
-import { organ, painting, plinth, vitrine, carrel, station, cafeCounter, stage, screen, piano, plant, wallCase, floorL, circL, lectern, trussRoof, coffers } from "../kit/furniture";
+import { organ, painting, plinth, vitrine, carrel, station, cafeCounter, stage, screen, piano, plant, wallCase, floorL, circL, lectern, trussRoof, coffers, gondola, elevator } from "../kit/furniture";
 import type { Cell } from "./plan";
 import type { Fx } from "./furnish";
 import { lum, pal } from "./specdata";
@@ -123,21 +123,34 @@ function organFeat(x: VX) {
 }
 function tiers(x: VX, t: string) {
   const { F, R } = x, b = R.b, books = /book|stack|librar|reading/.test(t + " " + x.text) && !/auditorium|theat|horseshoe|atrium|lounge/.test(t);
-  const hh = x.h - Math.max(0, -x.c.y), n = Math.max(1, Math.min(3, Math.floor(hh / 3.0) - 1)), TH = Math.max(2.7, hh / (n + 1)), gd = Math.min(1.6, F.w * 0.14), iron = /iron|cast/.test(t) || books ? IRON : "#8f9499";
+  const hh = x.h - Math.max(0, -x.c.y), n = Math.max(1, Math.min(3, Math.floor(hh / 3.0) - 1)), TH = Math.max(2.7, hh / (n + 1)), gd = Math.min(1.6, F.w * 0.14), modernA = /atrium/.test(t) && /contemporary|midcentury|brutalist/.test(x.P.era), iron = /iron|cast/.test(t) || books ? IRON : modernA ? "#ecebe6" : "#8f9499", deck = modernA ? "#cfcbc3" : "#7a5a3c";
   if (hh < 5.6) return;
-  const lace = /scroll|wrought|ornate|lace/.test(t), sides = ["left", "right", "back"] as const, y0 = Math.max(0, -x.c.y), raked = y0 > 0;
+  const GS = ((x as any).galSides as string | undefined) ?? "lrb", gL = GS.includes("l"), gR = GS.includes("r"), gB = GS.includes("b");
+  const lace = /scroll|wrought|ornate|lace/.test(t), sides = (["left", "right", "back"] as const).filter((w) => (w === "left" ? gL : w === "right" ? gR : gB)), y0 = Math.max(0, -x.c.y), raked = y0 > 0;
+  const bx0 = gL ? -F.w / 2 + gd : -F.w / 2, bx1 = gR ? F.w / 2 - gd : F.w / 2, zEnd = gB ? -F.d + gd : -F.d;
   F.run(() => R.b.at(0, y0, 0, 0, () => {
     for (let k = 1; k <= n; k++) {
       const y = k * TH, back = -F.d + gd;
-      b.color(iron); b.box(R.flat, -F.w / 2, y - 0.18, -F.d, -F.w / 2 + gd, y, -0.3, "yxXzZ"); b.box(R.flat, F.w / 2 - gd, y - 0.18, -F.d, F.w / 2, y, -0.3, "yxXzZ"); b.box(R.flat, -F.w / 2 + gd, y - 0.18, -F.d, F.w / 2 - gd, y, back, "yzZ");
-      b.color("#7a5a3c"); b.box(R.mat("planks"), -F.w / 2, y, -F.d, -F.w / 2 + gd, y + 0.004, -0.3, "Y"); b.box(R.mat("planks"), F.w / 2 - gd, y, -F.d, F.w / 2, y + 0.004, -0.3, "Y"); b.box(R.mat("planks"), -F.w / 2 + gd, y, -F.d, F.w / 2 - gd, y + 0.004, back, "Y");
-      b.color(BRASS); b.box(R.flat, -F.w / 2 + gd - 0.02, y - 0.24, back, -F.w / 2 + gd + 0.02, y - 0.18, -0.3, "xXy"); b.box(R.flat, F.w / 2 - gd - 0.02, y - 0.24, back, F.w / 2 - gd + 0.02, y - 0.18, -0.3, "xXy");
-      R.b.at(-F.w / 2 + gd, 0, -0.3, Math.PI / 2, () => railing(R, 0, F.d - 0.3 - gd, y, { color: iron, lace, h: 1.0, collide: false }));
-      R.b.at(F.w / 2 - gd, 0, -0.3, Math.PI / 2, () => railing(R, 0, F.d - 0.3 - gd, y, { color: iron, lace, h: 1.0, collide: false }));
-      R.b.at(0, 0, back, 0, () => railing(R, -F.w / 2 + gd, F.w / 2 - gd, y, { color: iron, lace, h: 1.0, collide: false }));
+      b.color(iron);
+      if (gL) b.box(R.flat, -F.w / 2, y - 0.18, -F.d, -F.w / 2 + gd, y, -0.3, "yxXzZ");
+      if (gR) b.box(R.flat, F.w / 2 - gd, y - 0.18, -F.d, F.w / 2, y, -0.3, "yxXzZ");
+      if (gB) b.box(R.flat, bx0, y - 0.18, -F.d, bx1, y, back, "yxXzZ");
+      b.color(deck);
+      if (gL) b.box(R.mat("planks"), -F.w / 2, y, -F.d, -F.w / 2 + gd, y + 0.004, -0.3, "Y");
+      if (gR) b.box(R.mat("planks"), F.w / 2 - gd, y, -F.d, F.w / 2, y + 0.004, -0.3, "Y");
+      if (gB) b.box(R.mat("planks"), bx0, y, -F.d, bx1, y + 0.004, back, "Y");
+      b.color(BRASS);
+      if (gL) b.box(R.flat, -F.w / 2 + gd - 0.02, y - 0.24, zEnd, -F.w / 2 + gd + 0.02, y - 0.18, -0.3, "xXy");
+      if (gR) b.box(R.flat, F.w / 2 - gd - 0.02, y - 0.24, zEnd, F.w / 2 - gd + 0.02, y - 0.18, -0.3, "xXy");
+      if (gL) R.b.at(-F.w / 2 + gd, 0, -0.3, Math.PI / 2, () => railing(R, 0, -0.3 - zEnd, y, { color: iron, lace, h: 1.0, collide: false }));
+      if (gR) R.b.at(F.w / 2 - gd, 0, -0.3, Math.PI / 2, () => railing(R, 0, -0.3 - zEnd, y, { color: iron, lace, h: 1.0, collide: false }));
+      if (gB) R.b.at(0, 0, back, 0, () => railing(R, bx0, bx1, y, { color: iron, lace, h: 1.0, collide: false }));
     }
     // slender iron columns at the gallery edges, ground floor to the top tier
-    if (!raked) for (const s of [-1, 1]) for (let z = -0.3 - 3; z > -F.d + gd + 0.5; z -= 3.4) { const xx = s * (F.w / 2 - gd); b.color(iron); b.cyl(R.flat, xx, 0, z, 0.07, n * TH - 0.18, 8, { top: false }); b.color(BRASS); b.cyl(R.flat, xx, 0, z, 0.12, 0.25, 8); circL(R, xx, z, 0.12, 0, n * TH); }
+    if (!raked) {
+      for (const s of [-1, 1]) { if (s < 0 ? !gL : !gR) continue; for (let z = -0.3 - 3; z > zEnd + 0.5; z -= 3.4) { const xx = s * (F.w / 2 - gd); b.color(iron); b.cyl(R.flat, xx, 0, z, 0.07, n * TH - 0.18, 8, { top: false }); b.color(BRASS); b.cyl(R.flat, xx, 0, z, 0.12, 0.25, 8); circL(R, xx, z, 0.12, 0, n * TH); } }
+      if (gB && !gL && !gR) for (const xx of [-F.w / 4, F.w / 4]) { b.color(iron); b.cyl(R.flat, xx, 0, -F.d + gd, 0.07, n * TH - 0.18, 8, { top: false }); circL(R, xx, -F.d + gd, 0.12, 0, n * TH); }
+    }
   }));
   if (books) for (let k = 1; k <= n; k++) for (const wh of sides) { const y = y0 + k * TH, L = wh === "back" ? F.w - 2 * gd : F.d - 0.6, m = Math.max(1, Math.floor(L / 2.6));
     for (let i = 0; i < m; i++) { const tt = wh === "back" ? -L / 2 + ((i + 0.5) * L) / m : -0.3 - ((i + 0.5) * L) / m; F.wall(wh, tt, () => bookcase(R, Math.min(2.4, L / m - 0.1), Math.min(2.3, TH - 0.4), 0.3, "#5a3a24", { collide: false, y })); } }
@@ -373,7 +386,7 @@ function cafeFeat(x: VX, t: string) {
   F.put(F.w / 2 - cw / 2 - 0.6, -F.d + 1.9, cw, 2.0, 0, () => cafeCounter(R, cw, m ? m[1].trim() : P.cafe ?? "Café", ["Coffee  ·  Espresso  ·  Tea", "Pastries  ·  Sandwiches"], { body: P.theme.wood as string }), 0.4);
 }
 function bleachers(x: VX) {
-  const { F, R } = x, b = R.b, rows = Math.min(6, Math.floor((F.w * 0.2) / 0.8)); if (rows < 2) return;
+  const { F, R } = x, b = R.b, rows = Math.min(6, Math.floor((F.w * 0.2) / 0.8)); if (rows < 2 || x.c.y < 0) return; // a raked room already is the seating
   F.placed.push(F.foot(-F.w / 2 + rows * 0.4, -F.d / 2, rows * 0.8, F.d - 4));
   F.run(() => { for (let i = 0; i < rows; i++) { const x0 = -F.w / 2 + i * 0.8; b.color(i % 2 ? "#8a6a45" : "#9a7650"); b.box(R.mat("grain"), x0, 0, -F.d + 2, x0 + 0.8, 0.42 + i * 0.42, -2, "XYzZ"); boxL(R, x0 + 0.4, -F.d / 2, 0.8, F.d - 4, -1, 0.42 + i * 0.42); } });
 }
@@ -383,7 +396,7 @@ function scaffold(x: VX) {
     const H = Math.min(x.h - 0.3, 3.6); b.color("#8f9499"); for (const sx of [-1.2, 1.2]) for (const sz of [-0.7, 0.7]) b.tube(R.flat, [sx, 0, sz], [sx, H, sz], 0.03, 6);
     for (const y of [1.8, H - 0.05]) { b.tube(R.flat, [-1.2, y, -0.7], [1.2, y, -0.7], 0.025, 6); b.tube(R.flat, [-1.2, y, 0.7], [1.2, y, 0.7], 0.025, 6); b.color("#b88a4a"); b.box(R.mat("grain"), -1.25, y, -0.7, 1.25, y + 0.05, 0.7); b.color("#8f9499"); }
     b.tube(R.flat, [-1.2, 0.2, -0.7], [1.2, 1.8, -0.7], 0.02, 5); for (const sx of [-1.2, 1.2]) for (const sz of [-0.7, 0.7]) circL(R, sx, sz, 0.08, 0, H);
-    boxL(R, 0, 0, 2.5, 1.5, 1.7, H + 0.05);
+    boxL(R, 0, 0, 2.5, 1.5, -0.2, H + 0.05); // the whole frame is solid (no walking through the bracing)
   }, 0.7);
 }
 function clock(x: VX) { const { F, R } = x, b = R.b, wh = F.wallFree("back", F.w * 0.3, 0.4, 3.5) ? "back" : "left"; F.wall(wh, wh === "back" ? F.w * 0.3 : -F.d * 0.5, () => { b.color("#2b2622"); b.cyl(R.flat, 0, 2.6, 0.02, 0.32, 0.01, 20); b.color("#f3efe4"); b.at(0, 0, 0.04, 0, () => {}); b.quad(R.flat, [-0.25, 2.35, 0.05], [0.25, 2.35, 0.05], [0.25, 2.85, 0.05], [-0.25, 2.85, 0.05]); }); }
@@ -493,6 +506,80 @@ function pilasters(x: VX, t: string) {
     F.wall(wh, tt, () => { b.color(col); b.box(R.mat(/marble/.test(t) ? "marble" : "flat"), -0.3, 0, 0, 0.3, x.h - 0.3, 0.1, "xXZ"); if (fl) { b.color(col, 0.78); for (let i = 0; i < 5; i++) b.box(R.flat, -0.22 + i * 0.11, 0.3, 0.1, -0.19 + i * 0.11, x.h - 0.6, 0.102, "Z"); } boxL(R, 0, 0.06, 0.62, 0.12, 0, x.h); }); }
 }
 
+function climbWall(x: VX, t: string) {
+  // natural-rock-style climbing wall: faceted grey-brown panels with coloured holds, ropes, pads at the foot
+  const { F, R } = x, b = R.b, r = rng(x.seed + 41), h = Math.min(x.h - 0.4, /boulder/.test(t) ? 4.2 : 12), w = Math.min(F.w - 1.0, /boulder/.test(t) ? 9 : 16), wh = x.flags.has("backUsed") ? "left" : "back";
+  if (!F.wallFree(wh, wh === "back" ? 0 : -F.d / 2, 1.0, 2.4)) return;
+  F.wall(wh, wh === "back" ? 0 : -F.d / 2, () => {
+    const nx = Math.max(3, Math.round(w / 1.6)), ny = Math.max(2, Math.round(h / 1.6)), dz = (i: number, j: number) => 0.12 + 0.28 * Math.abs(Math.sin(i * 1.7 + j * 2.3 + x.seed));
+    b.color("#9a8c7c"); b.grid(R.mat("concrete"), nx, ny, (u, v) => { const i = Math.round(u * nx), j = Math.round(v * ny), z = dz(i, j); return [-w / 2 + u * w, 0.15 + v * (h - 0.15), z, 0, 0, 1]; });
+    const cols = ["#d63a2f", "#2f6fd6", "#e0c03a", "#3aa04a", "#e07a2a", "#9a3fc0", "#f2f2f2"];
+    for (let k = 0; k < Math.round(w * h * 1.2); k++) { const px = -w / 2 + 0.3 + r() * (w - 0.6), py = 0.4 + r() * (h - 0.6), c = cols[(r() * cols.length) | 0]; b.color(c); b.box(R.flat, px - 0.07, py - 0.05, 0.38, px + 0.07, py + 0.06, 0.48, "xXyYZ"); }
+    if (h > 6) { b.occ = false; b.color("#e8e2d0"); for (let i = 0; i < 4; i++) { const px = -w / 2 + (i + 0.5) * (w / 4); b.box(R.flat, px - 0.012, 0.3, 0.6, px + 0.012, h, 0.62, "xXzZ"); } b.occ = true; }
+    b.color("#2f4a6a"); b.box(R.flat, -w / 2, 0, 0.5, w / 2, 0.32, 2.3, "xXYZ"); boxL(R, 0, 0.3, w, 0.6, 0, h);
+  });
+  x.flags.add("backUsed");
+}
+function mats(x: VX, t: string) {
+  // wrestling / crash mats: a big padded floor with competition circles
+  const { F, R } = x, b = R.b, mw = Math.min(F.w - 2, 16), md = Math.min(F.d - 3, 16), cz = -F.d / 2 - 0.3, circles = /wrestl/.test(t);
+  F.run(() => {
+    b.color(circles ? "#b31b1b" : "#2f4a6a"); b.box(R.flat, -mw / 2, 0, cz - md / 2, mw / 2, 0.06, cz + md / 2, "xXYzZ"); floorL(R, -mw / 2, cz - md / 2, mw / 2, cz + md / 2, 0.06);
+    if (circles) for (const cx of mw > 12 ? [-mw / 4, mw / 4] : [0]) { b.color("#f2efe6"); for (let i = 0; i < 32; i++) { const a0 = (i / 32) * Math.PI * 2, a1 = ((i + 1) / 32) * Math.PI * 2, r0 = Math.min(4.3, mw / 4 - 0.3), r1 = r0 + 0.12; b.quad(R.mat("decal"), [cx + Math.cos(a0) * r1, 0.065, cz + Math.sin(a0) * r1], [cx + Math.cos(a1) * r1, 0.065, cz + Math.sin(a1) * r1], [cx + Math.cos(a1) * r0, 0.065, cz + Math.sin(a1) * r0], [cx + Math.cos(a0) * r0, 0.065, cz + Math.sin(a0) * r0], undefined, 99); } b.color("#c9a24a"); b.cyl(R.mat("decal"), cx, 0.066, cz, 0.5, 0.001, 16, { top: true }); }
+  });
+  F.placed.push(F.foot(0, cz, mw, md));
+}
+function steppedCourt(x: VX) {
+  // a stepped, skylit courtyard of daylight sunk through the floors: three terraces down to a planted floor
+  const { F, R } = x, b = R.b, cz = -F.d * 0.5, s0 = Math.min(F.w, F.d) * 0.36; if (s0 < 3) return;
+  if (!F.put(0, cz, s0 * 2 + 0.4, s0 * 2 + 0.4, 0, () => {
+    for (let k = 0; k < 3; k++) { const sz = s0 - k * s0 * 0.26, y = 0.45 * (k + 1); b.color(k % 2 ? "#cfcbc3" : "#bdb9b0"); b.box(R.mat("concrete"), -sz, 0, -sz, sz, y, sz, "xXYzZ"); }
+    plant(R, 1.6, x.seed); boxL(R, 0, 0, s0 * 2, s0 * 2, 0, 1.4);
+  }, 0.4)) return;
+  skylight(x);
+}
+function voids(x: VX) {
+  // double-height voids carved through the floor above: an opening in the ceiling ringed by a glass rail, daylight
+  const { F, R } = x, b = R.b, y = x.h, vw = Math.min(F.w * 0.5, 6), vd = Math.min(F.d * 0.3, 5), cz = -F.d * 0.45;
+  F.run(() => {
+    b.color("#f2f1ec"); for (const s of [-1, 1]) b.box(R.flat, -vw / 2, y, cz + s * vd / 2 - 0.01, vw / 2, y + 3.2, cz + s * vd / 2 + 0.01, s < 0 ? "Z" : "z");
+    for (const s of [-1, 1]) b.box(R.flat, s * vw / 2 - 0.01, y, cz - vd / 2, s * vw / 2 + 0.01, y + 3.2, cz + vd / 2, s < 0 ? "X" : "x");
+    b.glow([1.4, 1.55, 1.8], [0.06, 0.07, 0.1]); b.box(R.flat, -vw / 2, y + 3.2, cz - vd / 2, vw / 2, y + 3.21, cz + vd / 2, "y"); b.glow(null);
+    b.occ = false; b.color("#dfe8ea"); for (const s of [-1, 1]) b.box(R.mat("glass"), -vw / 2, y + 0.3, cz + s * vd / 2 - 0.01, vw / 2, y + 1.3, cz + s * vd / 2 + 0.01, "zZ"); b.occ = true;
+    R.daylight([0, y + 3.0, cz], [0, -1, 0], vw, vd, 0.6, false);
+  });
+}
+function shopBenches(x: VX) {
+  // project / maker shops: heavy workbenches with vices, machine tools, storage cages
+  const { F, R } = x, b = R.b;
+  for (let i = 0; i < 4; i++) F.put(-F.w * 0.22 + (i % 2) * F.w * 0.44, -F.d * (0.35 + Math.floor(i / 2) * 0.3), 2.6, 1.2, 0, () => { table(R, 2.4, 0.9, 0.92, "#8a6a45", { solid: true, top: "#c9a271" }); b.color("#3a3d40"); b.box(R.flat, -1.0, 0.92, -0.2, -0.7, 1.08, 0.2); b.box(R.flat, 0.6, 0.92, -0.3, 1.0, 1.25, 0.1); }, 0.5);
+  for (const t of [-F.d * 0.3, -F.d * 0.65]) if (F.wallFree("right", t, 0.8)) F.put(F.w / 2 - 0.6, t, 1.0, 1.4, 0, () => { b.color("#d9d6cf"); b.box(R.flat, -0.45, 0, -0.65, 0.45, 1.5, 0.65, "xXYzZ"); b.color("#2b2d2f"); b.box(R.flat, -0.47, 1.0, -0.4, -0.45, 1.3, 0.4, "x"); boxL(R, 0, 0, 0.9, 1.3, 0, 1.5); }, 0.2);
+}
+function honorWall(x: VX) {
+  // a Wall of Honor: rows of etched crystal plates on a dark panel
+  const { F, R } = x, b = R.b, wh = F.wallFree("left", -F.d * 0.5, 2.0, 3) ? "left" : "right";
+  F.wall(wh, -F.d * 0.5, () => { b.color("#2a2622"); b.box(R.flat, -2.0, 0.9, 0, 2.0, 2.7, 0.04, "xXyYZ"); b.occ = false; b.glow([1.5, 1.55, 1.6], [0.9, 0.9, 1.0]); for (let j = 0; j < 4; j++) for (let i = 0; i < 8; i++) b.box(R.flat, -1.85 + i * 0.47, 1.05 + j * 0.42, 0.04, -1.5 + i * 0.47, 1.35 + j * 0.42, 0.05, "Z"); b.glow(null); b.occ = true; });
+}
+function viewWindow(x: VX) {
+  // a viewing window into a working plant: stainless tanks and pipework behind glass
+  const { F, R } = x, b = R.b, wh = F.wallFree("right", -F.d * 0.5, 2.2, 3) ? "right" : "left";
+  F.wall(wh, -F.d * 0.5, () => { b.glow([1.3, 1.35, 1.35], [0.9, 0.95, 1.0]); b.box(R.flat, -2.2, 0.9, 0.01, 2.2, 2.7, 0.015, "Z"); b.glow(null); b.color("#b9bcc0"); for (const px of [-1.4, 0, 1.4]) b.box(R.flat, px - 0.45, 0.95, 0.016, px + 0.45, 2.5, 0.018, "Z"); b.color("#8f9499"); b.box(R.flat, -2.2, 2.2, 0.019, 2.2, 2.28, 0.02, "Z"); b.color("#3a3d40"); b.box(R.flat, -2.3, 0.8, 0, 2.3, 0.9, 0.12, "xXyYZ"); b.box(R.flat, -2.3, 2.7, 0, 2.3, 2.8, 0.08); for (const px of [-2.25, 2.25]) b.box(R.flat, px - 0.05, 0.9, 0, px + 0.05, 2.7, 0.08); });
+}
+function storeRows(x: VX) {
+  const { F, R } = x; for (let z = -2.6; z > -F.d + 1.6; z -= 2.2) for (const s of [-1, 1]) F.put(s * F.w * 0.22, z, Math.min(4, F.w * 0.3) + 0.1, 0.9, 0, () => gondola(R, Math.min(4, F.w * 0.3), x.seed + Math.round(z * 3 + s)), 0.4);
+}
+function mailWall(x: VX) {
+  const { F, R } = x, b = R.b, wh = F.wallFree("left", -F.d * 0.4, 1.5, 2.2) ? "left" : "right", w = 2.8, n = Math.round(w / 0.3);
+  F.wall(wh, -F.d * 0.4, () => { b.color("#b8924e"); b.box(R.flat, -w / 2, 0.5, 0, w / 2, 2.0, 0.3, "xXyYZ"); b.color("#2b2622"); for (let j = 0; j < 5; j++) for (let i = 0; i < n; i++) { const x0 = -w / 2 + 0.04 + (i * (w - 0.08)) / n; b.box(R.flat, x0, 0.58 + j * 0.28, 0.3, x0 + (w - 0.08) / n - 0.03, 0.8 + j * 0.28, 0.305, "Z"); } boxL(R, 0, 0.15, w, 0.3, 0, 2.0); });
+}
+function ibeams(x: VX) {
+  // exposed riveted steel I-beam grid under the slab
+  const { F, R } = x, b = R.b, H = x.h;
+  F.run(() => { b.color("#3a3d40"); const ib = (p: [number, number, number], q: [number, number, number], d: number) => { b.beam(R.flat, [p[0], p[1] - d / 2, p[2]], [q[0], q[1] - d / 2, q[2]], 0.07, d); b.beam(R.flat, [p[0], p[1] - d + 0.03, p[2]], [q[0], q[1] - d + 0.03, q[2]], 0.26, 0.06); };
+    for (let z = -F.d / 3; z > -F.d + 0.5; z -= F.d / 3) ib([-F.w / 2, H, z], [F.w / 2, H, z], 0.5);
+    for (let x0 = -F.w / 2 + 1.5; x0 < F.w / 2; x0 += 3) ib([x0, H - 0.5, -F.d], [x0, H - 0.5, 0], 0.28); });
+}
+
 // ───────────────────────── vocabulary ─────────────────────────
 /** Ordered: earlier entries claim space first. A phrase may trigger several entries (each at most once per room). */
 const WORDS: Word[] = [
@@ -506,13 +593,17 @@ const WORDS: Word[] = [
   { id: "beams", re: /exposed (timber |wood(en)? )?beams|beamed ceiling|timber beams/, prep: (c, x) => { if (!c.ceilFeature || c.ceilFeature === "plain") { c.ceilFeature = "plain"; x.flags.add("corbels"); } } },
   { id: "stars", re: /star/, prep: (c, x) => { if (/blue|gild|gold|painted/.test(x.text)) { c.ceil = { mat: "flat", color: "#1f3a7a" }; c.ceilFeature = "plain"; x.flags.add("stars"); } } },
   { id: "blueceil", re: /thistle|(blue|sky)[- ](painted )?ceiling/, prep: (c) => { c.ceil = { mat: "flat", color: "#b9c4d8" }; } },
-  { id: "barrel", re: /barrel[- ]vault|quonset|arch(ed)? roof|curved .*roof/, prep: (c, x) => { x.flags.add("barrel"); } },
+  { id: "barrel", re: /barrel[- ]vault|quonset|arch(ed)? roof|curved .*roof|longhouse/, prep: (c, x) => { x.flags.add("barrel"); } },
   { id: "dome", re: /dome|oculus|rotunda/, build: (x, t) => { if (x.flags.has("dome")) dome(x, t); }, prep: (c, x) => { if (!/hump|bump|landscape|slope/.test(x.text) && Math.min(c.x1 - c.x0, c.z1 - c.z0) > 6) { c.ceil = null; c.ceilFeature = "plain"; x.flags.add("dome"); } } },
-  { id: "pano", re: /panoramic|floor-to-ceiling window|glass wall|curtain wall|window wall|view (of|over|toward|across)|overlook/, prep: (c, x) => { x.flags.add("pano"); } },
+  { id: "pano", re: /panoramic|floor-to-ceiling window|glass wall|curtain wall|window wall|views? (of|over|toward|across)|overlook|glass ground floor|panorama|lake views|windows over|heavily glazed|'beacon' glazing|curtainwall/, prep: (c, x) => { x.flags.add("pano"); } },
   { id: "arched", re: /lunette|round[- ]arched window|arched window/, prep: (c, x) => { x.flags.add("roundArch"); } },
   { id: "gothicwin", re: /gothic window|pointed window|tracery/, prep: (c, x) => { x.flags.add("pointArch"); } },
   { id: "panel", re: /panel(l)?ing|panel(l)?ed|wainscot/, prep: (c) => { c.dado = { h: 2.2, mat: "grain", color: "#6e4b2e" }; } },
   { id: "terrazzo", re: /terrazzo/, prep: (c) => { c.floor = { mat: "terrazzo", color: "#cdc5b3" }; } },
+  { id: "marblefloor", re: /marble floor|marble-floor|recycled-marble/, prep: (c) => { c.floor = { mat: "marble", color: "#e2ddd2" }; } },
+  { id: "greencarpet", re: /green carpet/, prep: (c) => { c.floor = { mat: "carpet", color: "#4f8a3a" }; } },
+  { id: "metalceil", re: /metal (entry )?ceiling|bronze ceiling/, prep: (c) => { c.ceil = { mat: "polish", color: "#b9a27a" }; c.ceilFeature = "coffers"; } },
+  { id: "sash", re: /sash window|steel-sash|industrial window|factory window/, prep: (c) => { (c as any).sash = true; } },
   { id: "dancefloor", re: /dance floor|sprung (wood )?floor|wood(en)? floors?/, prep: (c) => { c.floor = { mat: "planks", color: "#b08a5a" }; } },
   // claimers (space-taking geometry), in claiming order
   { id: "apse", re: /apse|mosaic/, build: apse },
@@ -521,8 +612,11 @@ const WORDS: Word[] = [
   { id: "mirrors", re: /mirror/, build: mirrors },
   { id: "stoneWall", re: /(old|historic|original) (exterior )?(stone )?wall|exterior wall (as|enclosed|inside)|stone wall as interior/, build: stoneWall },
   { id: "pool", re: /\bpool\b|swim|natatorium|diving|deep end|pool basins/, build: pool },
+  { id: "climb", re: /climbing wall|bouldering|belay/, build: climbWall },
+  { id: "mats", re: /wrestling mats|crash mats|\bmats\b/, build: mats },
+  { id: "court", re: /stepped .*courtyard|courtyard of daylight/, build: steppedCourt },
   { id: "rink", re: /\brink\b|ice sheet|hockey/, build: rink },
-  { id: "tiers", re: /tier|hung steel mezzanine|mezzanines|stacked lounge balconies|horseshoe balcony|stack balcon|cast-iron stack|balcon|galler(y|ies) level|mezzanine|multi-storey void|multi-story void|atrium galleries|ring of galleries/, build: tiers },
+  { id: "tiers", re: /opera-house|tier|hung steel mezzanine|mezzanines|stacked lounge balconies|horseshoe balcony|stack balcon|cast-iron stack|balcon|galler(y|ies) level|mezzanine|multi-storey void|multi-story void|atrium galleries|ring of galleries/, build: tiers },
   { id: "spiral", re: /spiral|winding stair|helical stair|glass drum with stairs|stair tower/, build: spiral },
   { id: "hump", re: /\bbump\b|\bhump\b|dome .*landscape/, build: hump },
   { id: "bowling", re: /bowling|\d+ lanes/, build: lanesBowl },
@@ -538,27 +632,35 @@ const WORDS: Word[] = [
   { id: "carrels", re: /carrel/, build: carrels },
   { id: "catalogue", re: /card catalog/, build: catalogue },
   { id: "stations", re: /servery|serving station|food station|buffet|all-you-care|stations/, build: stations },
-  { id: "desk", re: /service desk|circulation desk|reception desk|information desk|front desk|help desk|check-?in desk|reference desk/, build: deskFeat },
-  { id: "cafe", re: /café|cafe|coffee bar|snack counter|espresso/, build: cafeFeat },
+  { id: "desk", re: /service desk|circulation desk|reception desk|information desk|front desk|help desk|check-?in desk|reference desk|ticket office|house office/, build: deskFeat },
+  { id: "cafe", re: /café|cafe|coffee bar|snack counter|espresso|ice cream counter|open kitchen/, build: cafeFeat },
   { id: "grand", re: /grand piano|concert grand|steinway/, build: grandPiano },
   { id: "bell", re: /\bbell\b/, build: bell },
   { id: "mapcab", re: /map cabinet|folding .*cabinet|carved .*cabinet/, build: mapCabinet },
-  { id: "vitrines", re: /display case|vitrine|exhibit case|gem-cast|cases of/, build: vitrines },
+  { id: "vitrines", re: /display case|vitrine|exhibit case|gem-cast|cases of|specimen|invertebrate|conservation display|antique instruments/, build: vitrines },
+  { id: "shop", re: /workbench|machine tool|maker|3d printer|laser cutter|cnc/, build: shopBenches },
+  { id: "honor", re: /wall of honor|honor roll|donor wall/, build: honorWall },
+  { id: "viewwin", re: /viewing window|viewing gallery|observed from|glass-walled (rooms|labs|offices)/, build: viewWindow },
+  { id: "storeRows", re: /convenience store|merchandise|sales floor|textbooks/, build: storeRows },
+  { id: "mail", re: /mailbox/, build: mailWall },
+  { id: "elevator", re: /\belevator\b(?! shafts)/, build: (x) => { const { F, R, P } = x, wh = F.wallFree("right", -1.8, 1.2, 2.4) ? "right" : "left"; if (F.wallFree(wh, -1.8, 1.2, 2.4)) F.wall(wh, -1.8, () => elevator(R, 0, P.theme.metal)); } },
   { id: "casts", re: /plaster cast|sculpture|statuary|casts? of/, build: sculptures },
   { id: "pediment", re: /pediment|relief|frieze of figures/, build: pediment },
   { id: "bleachers", re: /bleacher|grandstand|spectator seat|stands\b/, build: bleachers },
   { id: "scaffold", re: /scaffold|shoring|under (re)?construction/, build: scaffold },
-  { id: "shelves", re: /book-lined|bookshel|bookcase|lined with books|shelving|leisure reading collection|browsing collection/, build: shelves },
+  { id: "shelves", re: /library fittings|book-lined|bookshel|bookcase|lined with books|shelving|leisure reading collection|browsing collection/, build: shelves },
   { id: "trophy", re: /trophy|trophies/, build: trophies },
   { id: "tv", re: /\btv\b|large screen|video wall|media wall/, build: tvScreen },
-  { id: "plants", re: /plant(s|ings)\b|living wall|green wall|indoor garden/, build: plants },
+  { id: "plants", re: /plant(s|ings)\b|living wall|green wall|indoor garden|greenhouse|plant exhibits/, build: plants },
   // overhead / wall decor (no footprint)
   { id: "bridges", re: /bridge|crosswalk|catwalk|walkway across/, build: bridges },
-  { id: "rose", re: /rose window|circular window|wheel window/, build: roseWindow },
+  { id: "rose", re: /rose window|circular window|wheel window|round window/, build: roseWindow },
   { id: "vault", re: /vault|ribbed/, build: vault },
-  { id: "murals", re: /mural|fresco|painted wall|wall painting|paintings/, build: murals },
+  { id: "murals", re: /mural|fresco|painted wall|wall painting|paintings?\b|photograph|student exhibitions/, build: murals },
   { id: "banners", re: /banner|flags hang|hanging flags/, build: banners },
-  { id: "frieze", re: /frieze|carved in stone|names carved|inscription band/, build: frieze },
+  { id: "frieze", re: /frieze|carved in stone|names carved|inscription band|carved ornament/, build: frieze },
+  { id: "ibeams", re: /i-beam|exposed steel framing|steel grid/, build: ibeams },
+  { id: "voids", re: /vertical voids?|open shafts?|voids? carved|double-height .*carved/, build: voids },
   { id: "corbelsW", re: /beam[- ]end|corbel|carved beam/, build: corbels },
   { id: "skylight", re: /skylight|glass roof|translucent roof|clerestor|roof lantern|glazed roof|daylit|top-?lit/, build: skylight },
   { id: "clouds", re: /cloud/, build: clouds },
@@ -566,18 +668,20 @@ const WORDS: Word[] = [
   { id: "steeltruss", re: /steel truss|exposed truss|space frame/, build: steelTruss },
   { id: "fritted", re: /fritted|frit/, build: fritted },
   { id: "cables", re: /cable/, build: cables },
-  { id: "dichroic", re: /dichroic|hanging sculpture/, build: dichroic },
+  { id: "dichroic", re: /dichroic|hanging sculpture|hanging mobile/, build: dichroic },
   { id: "cowspots", re: /cow-spot|cow spot/, build: cowspots },
   { id: "implements", re: /farm implements|antique tools/, build: implements_ },
   { id: "leds", re: /led-dotted|leds?\b.*ceiling|white leds/, build: ledDots },
   { id: "glassbrick", re: /glass[- ]brick/, build: glassBricks },
-  { id: "crossstairs", re: /criss-?cross|open stairs|open stairways|windowed stair/, build: crossStairs },
+  { id: "crossstairs", re: /criss-?cross|open stairs|open stairways|windowed stair|intersecting stairs/, build: crossStairs },
   { id: "plaque", re: /plaque|dedication|tablet/, build: (x) => { const { F, R, P } = x, wh = F.wallFree("left", -1.6, 0.6) ? "left" : "right"; F.wall(wh, -1.6, () => { R.b.color("#8a6f3c"); R.b.box(R.flat, -0.5, 1.2, 0, 0.5, 1.9, 0.03, "xXyYZ"); const lb = R.label([[P.name, 1.1], P.year ? `${P.year}` : ""].filter(Boolean) as any, { font: "serif", px: 40, ink: "#3a2c18", bg: "#c9a35a" }); R.sign(lb, 0, 1.55, 0.035, 0.36); }); } },
   { id: "clock", re: /\bclock\b/, build: clock },
   // recognised, handled by lighting / the room programme (no separate geometry)
   { id: "chandelier", re: /chandelier|lantern|sconce|light box|light fixture|fixtures|uplight|lighting|lights\b/ },
   { id: "programme", re: /pew|lecture seat|raked|tiered seat|auditorium seat|theatre seat|theater seat|risers|reading table|study table|lounge|sofa|armchair|dining|tables?\b|desks?\b|chairs?\b|seating|bench|lab bench|fume hood|computer|workstation|studio|easel|drafting|whiteboard|chalkboard|blackboard|court|gym|wood dance floor|altar|chancel|nave|aisle|transept|choir|stacks|book stacks|reading room|collection|atrium|void|central (hall|space)|doors?\b|entrance|whiteness|white|daylight|shadows|polish|wood|detail/ },
-  { id: "scale", re: /scale|sq ft|m²|square feet|storey|story|stories|floor plate|seats?\b|capacity|\d{2,} (people|students)|open (plan|study)|study space|24\/7|reservable|renovat|restor|former|original|historic|built|added|merged|absorbed|named|reached from|entirely below|first door|adjacent|axis|occupies|site of|leads|connect/ },
+  // recognised and deliberately not modelled: exterior features, social descriptions, programme notes, hidden marks
+  { id: "noted", re: /college 'heart'|social space|student-run|signed '|library tower|basement hall|linked atria|conference rooms|livestock|exterior\/tower|\(exterior|stonemason|polychrome brick facades|facades turned|only stand-alone|largest|underground link|junction|climate-controlled|air-conditioned|tour departure|condensed-matter|planetary image|maze-like|labyrinthine|buried|grass-topped|naturally lit|long corridors?|midway|opens to|study rooms opening|open to campus|drumsticks|divides into|extra large|tour groups|classes meet|open-air|semicircular|shared by|also used by|angled elevator|no outside view|archway passage|flexible|layered|seam between|adjoining|gift of|curved (plan|interior walls)|marching band|storage shortage|canopy|entire lower floor|chance encounters|copper exterior|academic materials|rear arches|dormer|octagonal training frame|below street level/ },
+  { id: "scale", re: /\d+ ?(ft|feet)\b|\d+ ?x ?\d+|two floors|scale|sq ft|m²|square feet|storey|story|stories|floor plate|seats?\b|capacity|\d{2,} (people|students)|open (plan|study)|study space|24\/7|reservable|renovat|restor|former|original|historic|built|added|merged|absorbed|named|reached from|entirely below|first door|adjacent|axis|occupies|site of|leads|connect/ },
 ];
 
 /** Run `prepare` for every phrase on a cell (before Plan.render). */

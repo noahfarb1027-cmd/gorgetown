@@ -27,7 +27,7 @@ for (const f of readdirSync(dir).filter((f) => f.endsWith(".json")).sort()) {
   specs[fac] = prune({
     name: str(d.name, 80), src: Array.isArray(d.sources) ? d.sources.length : 0, conf: str(d.confidence, 12), photo: d.photo_seen ? 1 : undefined,
     era: str(d.era_style, 120), pal: hexes(d.palette),
-    entry: prune({ type: str(e.type, 40), floor: str(e.floor), walls: str(e.walls), ceiling: str(e.ceiling), light: str(e.lighting), feat: list(e.signature_features) }),
+    entry: prune({ type: str(e.type, 40), desc: str(e.description, 320), floor: str(e.floor), walls: str(e.walls), ceiling: str(e.ceiling), light: str(e.lighting), feat: list(e.signature_features) }),
     rooms: (Array.isArray(d.rooms) ? d.rooms : []).slice(0, 10).map((r) => prune({
       name: str(r.name, 70) ?? "Room", kind: str(r.kind, 30) ?? "room",
       size: Array.isArray(r.size_m) && r.size_m.length >= 2 ? r.size_m.slice(0, 3).map(num) : undefined,

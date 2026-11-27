@@ -129,7 +129,7 @@ export function newmanPool(c: Ctx): InteriorHandle {
     b.occ = true; b.color("#c2332d"); b.box(f, -0.36, 1.9, -0.3, 0.36, 1.96, 0.2); b.box(f, -0.36, 1.96, -0.3, 0.36, 2.55, -0.24); boxL(R, 0, 0.05, 0.9, 1.0, 0, 2); });
   b.at(11.6, 0, -6, -Math.PI / 2, () => stands(R, 20, 4, "#b9b6ac", "#5d9aa6", 0.45));
   for (const z of [pz0 + 5, pz1 - 5]) { b.occ = false; b.color("#3a3d40"); b.box(f, -px - 1, 2.6, z - 0.01, px + 1, 2.62, z + 0.01); for (let k = 0; k < 28; k++) { b.color(["#c2332d", "#f1f1ee", "#2c56a8"][k % 3]); const x = -px + 0.25 + k * 0.5; b.tri(R.mat("flatDS"), [x - 0.18, 2.6, z], [x + 0.18, 2.6, z], [x, 2.25, z]); } b.occ = true;
-    for (const sx of [-1, 1]) { b.color("#9a9da0"); b.cbox(f, sx * (px + 1), 1.3, z, 0.06, 2.6, 0.06, "xXzZ"); } }
+    for (const sx of [-1, 1]) { b.color("#9a9da0"); b.cbox(f, sx * (px + 1), 1.3, z, 0.06, 2.6, 0.06, "xXzZ"); R.space.circle(sx * (px + 1), z, 0.06, -1, 2.7); } }
   const mk = (t: string, x: number, z: number) => { const lb = R.label(t, { font: "sans", bold: true, px: 44, ink: "#1d1f21", bg: "#f1ede2", pad: 12 }); b.at(x, 0.012, z, 0, () => { b.push(new THREE.Matrix4().makeRotationX(-Math.PI / 2)); R.sign(lb, 0, 0, 0, 0.26); b.pop(); }); };
   mk("DEEP END · NO DIVING FROM THE SIDE", 0, pz0 - 1.6); mk("SHALLOW END", 0, pz1 + 0.7);
   put(R, S, "n", 0, () => { b.color("#1c1f22"); b.box(f, -1.6, 3.6, 0, 1.6, 4.8, 0.12, "xXyYZ"); plaque(R, [["LANE  TIME", 0.6], ["—  0:00.00", 1.2]], 0, 4.2, 1.0, { font: "sans", bold: true, px: 50, ink: "#ffb43a", bg: "#131517" }, null); });
@@ -165,7 +165,7 @@ export function morrisonDining(c: Ctx): InteriorHandle {
   R.hotspot("stirfry", [9.6, 0, -27], "Work the stir-fry line", 2.2);
   // seating hall: long tables, four-tops by the windows, banquette
   for (const z of [-26, -20, -14, -8]) { for (const x of [-12.5, -9]) b.at(x, 0, z, 0, () => { table(R, 1.0, 1.0, 0.75, wood); for (let k = 0; k < 4; k++) b.at(Math.sin(k * 1.5708) * 0.8, 0, -Math.cos(k * 1.5708) * 0.8, k * -1.5708, () => chair(R, dark, k % 2 ? "#b5332e" : "#39566b")); });
-    b.at(-1.5, 0, z, 0, () => { table(R, 5.6, 0.9, 0.75, wood); for (let k = 0; k < 6; k++) { b.at(-2.3 + k * 0.92, 0, -0.75, 0, () => chair(R, dark, "#39566b")); b.at(-2.3 + k * 0.92, 0, 0.75, Math.PI, () => chair(R, dark, "#b5332e")); } }); }
+    b.at(-1.5, 0, z, 0, () => { table(R, 5.6, 0.9, 0.75, wood); for (let k = 0; k < 6; k++) { b.at(-2.3 + k * 0.92, 0, -0.75, 0, () => chair(R, dark, "#39566b")); b.at(-2.3 + k * 0.92, 0, 0.75, Math.PI, () => chair(R, dark, "#b5332e")); } for (const sz of [-0.75, 0.75]) boxL(R, -0.45, sz, 5.1, 0.46, 0, 0.9); }); }
   b.at(4.8, 0, -17, Math.PI / 2, () => { b.color("#39566b"); b.box(f, -11, 0.1, -0.3, 11, 0.47, 0.3, "xXYzZ"); b.box(f, -11, 0.47, -0.08, 11, 1.2, 0.08, "xXYzZ"); boxL(R, 0, 0, 22, 0.6, 0, 1.2); });
   for (const x of [-12, -4, 4]) for (const z of [-26, -17, -8]) column(R, x + 4, z + 3, 0.22, H, { mat: "concrete", color: "#d9d6cc" }, 12);
   put(R, S, "s", 0, () => plaque(R, [["Morrison Dining", 1.3], "Toni Morrison Hall"], 0, 2.1, 0.6, { font: "sans", px: 46, ink: "#ffffff", bg: "#2f3336" }, null));

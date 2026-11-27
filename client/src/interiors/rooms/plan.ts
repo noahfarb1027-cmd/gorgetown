@@ -79,7 +79,9 @@ export class Plan {
       const isHall = c.role === "hall" || c.role === "lobby" || c.role === "atrium";
       const wall = c.wall ?? (isHall ? t.hallWall : t.wall);
       const floor = c.floor ?? (c.role === "corridor" ? t.corrFloor : isHall || c.role === "vestibule" ? t.floor : t.roomFloor);
-      const ceilF = c.ceilFeature ?? (isHall ? t.ceilFeature : c.role === "room" && /acoustic/.test(t.roomCeil.mat) ? "acoustic" : "plain");
+      let ceilF = c.ceilFeature ?? (isHall ? t.ceilFeature : c.role === "room" && /acoustic/.test(t.roomCeil.mat) ? "acoustic" : "plain");
+      // an open timber roof needs height: in a low room its hammer posts and braces would hang into head height
+      if (ceilF === "trusses" && c.h + Math.min(0, c.y) < 5.5) { ceilF = "beams"; if (c.ceil === null) c.ceil = undefined; }
       const ceil = c.ceil !== undefined ? c.ceil : ceilF === "trusses" ? null : isHall ? t.ceil : t.roomCeil;
       const dado = c.dado !== undefined ? c.dado : wall.mat === "llenroc" || wall.mat === "boardform" || wall.mat === "brick" || wall.mat === "limestone" ? null : t.dado;
       rect(R, { x0: c.x0, z0: c.z0, x1: c.x1, z1: c.z1, y: c.y, h: c.h, wall, floor, ceil, dado: dado ?? undefined, n: c.ops.n, s: c.ops.s, w: c.ops.w, e: c.ops.e });
@@ -131,7 +133,7 @@ export class Plan {
       const archRise = t.arch === "pointed" ? Math.min(wv.w * 0.75, wv.h * 0.4) : t.arch === "round" ? Math.min(wv.w / 2, wv.h * 0.35) : t.arch === "tudor" ? Math.min(wv.w * 0.2, wv.h * 0.2) : 0;
       const isHall = c.role !== "room" && c.role !== "corridor";
       const tint = (c as any).stained ? STAINED[(Math.round(wv.u * 7) % 5 + 5) % 5] : undefined;
-      put(R, c, wv.side, wv.u, () => win(R, wv.w, wv.h, wv.sill, { tint, arch: archRise, leaded: t.leaded, frame: t.winFrame, wall: c.wall ?? (isHall ? t.hallWall : t.wall), depth: 0.4, k: 0.85, nx: t.era === "contemporary" ? Math.max(1, Math.round(wv.w / 1.5)) : undefined, ny: t.era === "victorian" || t.era === "georgian" ? 2 : undefined }));
+      put(R, c, wv.side, wv.u, () => win(R, wv.w, wv.h, wv.sill, { tint, arch: archRise, leaded: t.leaded, frame: t.winFrame, wall: c.wall ?? (isHall ? t.hallWall : t.wall), depth: 0.4, k: 0.85, nx: (c as any).sash ? Math.max(3, Math.round(wv.w / 0.45)) : t.era === "contemporary" ? Math.max(1, Math.round(wv.w / 1.5)) : undefined, ny: (c as any).sash ? Math.max(4, Math.round(wv.h / 0.5)) : t.era === "victorian" || t.era === "georgian" ? 2 : undefined }));
       if (t.radiators && wv.sill > 0.7 + (-c.y) && wv.sill - (-c.y) < 1.3) put(R, c, wv.side, wv.u, () => radiator(R, Math.min(wv.w, 1.6), t.era === "victorian" || t.era === "gothic" ? "#cfc8b6" : "#e4e2dc", 0.62));
     }
   }

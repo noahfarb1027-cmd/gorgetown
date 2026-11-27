@@ -370,7 +370,7 @@ export function cafeTable(R: Room, color: Col, chairCol: Col, n = 2, seed = 1) {
   const b = R.b, f = R.flat;
   b.color("#2b2622"); b.cyl(f, 0, 0, 0, 0.04, 0.72, 6, { top: false }); b.cyl(f, 0, 0, 0, 0.22, 0.03, 10);
   b.color(color); b.cyl(f, 0, 0.72, 0, 0.38, 0.03, 16);
-  circL(R, 0, 0, 0.4, 0, 0.75);
+  circL(R, 0, 0, n > 0 ? 0.92 : 0.4, 0, 0.75); // the chairs ring the table: one solid set (no wedging between table and chair)
   for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + seed; R.b.at(Math.sin(a) * 0.68, 0, Math.cos(a) * 0.68, a + Math.PI, () => chair(R, chairCol, chairCol)); }
 }
 /** Display case (vitrine) on a base. */

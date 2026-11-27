@@ -7,7 +7,7 @@
 import type { InteriorHandle } from "../index";
 import type { Ctx } from "../ctx";
 import { Room } from "../kit/room";
-import { put, plaque, board, rug, bench, stair, sofa as _sofa, table as _t } from "../kit/parts";
+import { put, plaque, board, rug, bench, stair, railing, sofa as _sofa, table as _t, type Surf } from "../kit/parts";
 import { cafeCounter, cafeTable, plant, painting, lectern, screen, lowTable, vitrine } from "../kit/furniture";
 import { chair as chairP } from "../kit/parts";
 import { Plan, T, signage, stairUp, colm, type Cell, type Box, type Side } from "./plan";
@@ -250,76 +250,111 @@ export const TPL: Record<Template, Tpl> = {
     } };
   },
 
-  /** Atrium: tall glass-roofed space with galleries, a bridge and an open stair; café on the floor. */
+  /**
+   * Atrium: a tall top-lit space with galleries, an open stair and a floor programme. What varies per building
+   * (seeded by its name, driven by its data): proportions (footprint → width/depth factors), number of levels
+   * (storeys), gallery layout (U on three sides / L / back only, with or without a bridge), stair position and
+   * form (side flight left or right, or a central flight to the back gallery), roof (flat glass grid, pitched glass,
+   * glass barrel vault, or a solid roof with clerestory bands), wall and floor materials, and what fills the floor.
+   */
   atrium(pl) {
-    const P = pl.P, sh = clamp(ceilH(P), 3.4, 4.6), levels = clamp(P.floors, 2, 4), aw = clamp(P.W * 0.58, 13, 24), run = sh * 1.62, ad = Math.max(clamp(P.D * 0.72, 13, 24), run + 2.6 + 4);
+    const P = pl.P, h0 = hash(P.name), pick = <T,>(arr: T[], sh: number) => arr[(h0 >>> sh) % arr.length];
+    const modern = /midcentury|brutalist|contemporary/.test(P.era);
+    const sh = clamp(ceilH(P), 3.4, 4.6), levels = clamp(P.floors, 2, 4), run = sh * 1.62;
+    const fw = pick([0.5, 0.58, 0.66, 0.72], 3), fd = pick([0.58, 0.7, 0.82], 7);
+    const aw = clamp(P.W * fw, 12, 22), ad = Math.max(clamp(P.D * fd, 12, 22), run + 2.6 + 4);
+    const layout = levels <= 2 ? pick(["U", "L", "back"] as const, 11) : pick(["U", "L", "back", "U"] as const, 11);
+    const stairAt = pick(["right", "left", "centre"] as const, 15), m = stairAt === "left" ? -1 : 1;
+    const roof = pick(modern ? ["grid", "gable", "clere", "barrel"] : ["gable", "barrel", "grid", "clere"], 19) as "grid" | "gable" | "clere" | "barrel";
+    const wallK = pick(modern ? ["theme", "concrete", "white", "slats"] : ["theme", "brick", "white", "theme"], 23);
     const zw = clamp((P.W - aw) / 2 - T, 4.5, 9), W = aw + 2 * (zw + T), D = Math.max(P.D, ad + 6.5); P.W = W; P.D = D;
-    const A = pl.cell({ x0: -aw / 2, z0: -ad, x1: aw / 2, z1: 0 }, "atrium", "lobby", levels * sh + 0.6, { name: "Atrium", ceil: null, ceilFeature: "glass" });
+    pl.R.b.tess = Math.max(pl.R.b.tess, pl.R.o.quality === "low" ? 1.6 : 1.05); // big plain surfaces: coarser bake mesh
+    const wall: Surf | undefined = wallK === "concrete" ? { mat: "boardform", color: "#cfcbc3" } : wallK === "white" ? { mat: "flat", color: "#f1efe9" } : wallK === "brick" ? { mat: "brick", color: "#a5563e" } : wallK === "slats" ? { mat: "slats", color: "#c9a271" } : undefined;
+    const floor: Surf = pick([P.theme.floor, { mat: "terrazzo", color: "#cdc5b3" }, { mat: "tileBig", color: "#d6d2c8" }, { mat: "planks", color: "#b08a5a" }], 27);
+    const A = pl.cell({ x0: -aw / 2, z0: -ad, x1: aw / 2, z1: 0 }, "atrium", "lobby", levels * sh + 0.6, { name: "Atrium", ceil: roof === "clere" ? { mat: "flat", color: "#f1efe9" } : null, ceilFeature: roof === "clere" ? "plain" : "glass", floor, ...(wall ? { wall, dado: null } : {}) });
     pl.entry(A, 0, 2.4, 2.6);
     const zs: [number, number][] = [[-ad, -ad / 2 - T / 2], [-ad / 2 + T / 2, 0]], boxes: Box[] = [];
     for (const z of zs) boxes.push({ x0: aw / 2 + T, x1: W / 2, z0: z[0], z1: z[1] });
     boxes.push({ x0: -W / 2, x1: -aw / 2 - T, z0: zs[0][0], z1: zs[0][1] });
-    const backB = bays(-aw / 2, aw / 2, 8); boxes.push({ x0: backB[0][0], x1: backB[0][1], z0: -D, z1: -ad - T });
-    const R1 = rooms(pl, boxes, sh);
+    const R1 = rooms(pl, boxes.slice(0, levels >= 3 ? 2 : 3), sh);
     R1.forEach((r) => { if (r.z1 <= -ad) enter(pl, A, r, (r.x0 + r.x1) / 2, 1.8, 2.5); else enter(pl, A, r, (r.z0 + r.z1) / 2, 1.8, 2.5); });
-    for (const L of R1) (L as any).glass = true;
     pl.links.forEach((L) => { if (L.a === A || L.b === A) L.kind = "glass"; });
-    return { spawn: [0, 0, -2.8], title: "Atrium", after: () => {
-      const R = pl.R, gd = 2.6, gs = 2.4, sx = aw / 2 - gs - 1.1, zStart = -ad + gd + run, zg = -ad + gd, top = levels - 1;
-      stairUp(pl, A, sx, zStart, 1.7, sh);
-      // Upper flights: level k → k+1 climbs along the side gallery of side sideOf(k) (west, east, …), hugging the outer
-      // wall and landing on the back gallery above. Side galleries: both sides at level 1; at higher levels only on the
-      // side whose flight starts there (so no slab ever hangs over a flight).
-      const sw = 1.2, sideOf = (k: number) => (k % 2 ? -1 : 1), flightX = (s: number) => s * (aw / 2 - 0.05 - sw / 2);
-      const sides = (k: number): number[] => (k === 1 ? [-1, 1] : k < top ? [sideOf(k)] : []);
+    return { spawn: [stairAt === "centre" ? -aw * 0.18 : -m * aw * 0.12, 0, -2.8], title: "Atrium", after: () => {
+      const R = pl.R, b = R.b, gd = pick([2.2, 2.6, 3.0], 31), gs = 2.4, zg = -ad + gd, top = levels - 1;
+      const sw = 1.2, sideOf = (k: number) => (k % 2 ? -m : m), flightX = (s: number) => s * (aw / 2 - sw / 2);
       const strip = (s: number): [number, number] => (s < 0 ? [-aw / 2, -aw / 2 + gs] : [aw / 2 - gs, aw / 2]);
-      /** Back-gallery edge rail at level k: the full width minus openings (side galleries, flight landings). */
+      // ground flight: a side flight hugging the gallery edge, or a broad central flight to the back gallery
+      const cw = stairAt === "centre" ? 2.6 : 1.7, sx = stairAt === "centre" ? 0 : m * (aw / 2 - (layout === "back" ? cw / 2 : gs + 1.1)), zStart = zg + run;
+      stairUp(pl, A, sx, zStart, cw, sh);
+      const side1 = layout === "U" ? [-1, 1] : layout === "L" ? [m] : [];
+      const sides = (k: number): number[] => (layout !== "U" ? (k === 1 ? side1 : []) : k === 1 ? [-1, 1] : k < top ? [sideOf(k)] : []);
       const backRails = (k: number): [number, number, number, number][] => {
-        const gaps: [number, number][] = k === 1 ? [[sx - 0.9, sx + 0.9]] : [];
+        const gaps: [number, number][] = k === 1 ? [[sx - cw / 2 - 0.1, sx + cw / 2 + 0.1]] : [];
         for (const s of sides(k)) gaps.push(strip(s));
-        if (k >= 2) { const fx = flightX(sideOf(k - 1)); gaps.push([fx - sw / 2 - 0.12, fx + sw / 2 + 0.12]); }
-        gaps.sort((a, b) => a[0] - b[0]);
+        if (layout === "U" && k >= 2) { const fx = flightX(sideOf(k - 1)); gaps.push([fx - sw / 2 - 0.12, fx + sw / 2 + 0.12]); }
+        gaps.sort((a, c) => a[0] - c[0]);
         const out: [number, number, number, number][] = []; let x = -aw / 2;
-        for (const [a, b] of gaps) { if (a - x > 0.2) out.push([x, zg, a, zg]); x = Math.max(x, b); }
+        for (const [a, c] of gaps) { if (a - x > 0.2) out.push([x, zg, a, zg]); x = Math.max(x, c); }
         if (aw / 2 - x > 0.2) out.push([x, zg, aw / 2, zg]);
         return out;
       };
       for (let k = 1; k < levels; k++) {
         const y = k * sh;
-        pl.gallery({ x0: -aw / 2, z0: -ad, x1: aw / 2, z1: zg }, y, backRails(k), k === 1 ? [[-aw / 4, zg - 0.3], [aw / 4, zg - 0.3]] : []);
-        for (let u = -aw / 2 + 2; u < aw / 2 - 1.5; u += 4.2) pl.closed(A, "n", u, `${k + 1}${10 + Math.round(u + aw)}`, y);
+        pl.gallery({ x0: -aw / 2, z0: -ad, x1: aw / 2, z1: zg }, y, backRails(k), k === 1 ? [[-aw / 4, zg - 0.3], [aw / 4, zg - 0.3]].filter(([cx]) => Math.abs(cx - sx) > cw / 2 + 0.5) as [number, number][] : []);
+        for (let u = -aw / 2 + 2; u < aw / 2 - 1.5; u += 4.6) pl.closed(A, "n", u, `${k + 1}${10 + Math.round(u + aw)}`, y);
       }
-      // side galleries (level 1 joined by a bridge) + the upper flights
-      const y = sh, zb = Math.min(-2.8 - 1.2, zStart + 2.2);
+      // side galleries + (U) the upper flights climbing along them
+      const y1 = sh, zb = Math.min(-2.8 - 1.2, zStart + 2.2), bridge = layout === "U" ? zb < -3 : false;
       for (let k = 1; k < levels; k++) for (const s of sides(k)) {
         const yk = k * sh, [x0, x1] = strip(s), xe = s < 0 ? x1 : x0;
-        const rails: [number, number, number, number][] = k === 1 && zb < -3 ? [[xe, zg, xe, zb - 1.1], [xe, zb + 1.1, xe, -2.4]] : [[xe, zg, xe, -2.4]]; rails.push([x0, -2.4, x1, -2.4]);
-        const higher = sides(k + 1).includes(s); // a gallery above on this side carries the column (through this one)
+        const rails: [number, number, number, number][] = k === 1 && bridge ? [[xe, zg, xe, zb - 1.1], [xe, zb + 1.1, xe, -2.4]] : [[xe, zg, xe, -2.4]]; rails.push([x0, -2.4, x1, -2.4]);
+        const higher = sides(k + 1).includes(s);
         pl.gallery({ x0, z0: zg, x1, z1: -2.4 }, yk, rails, higher ? [] : [[xe - s * 0.3, (zg - 2.4) / 2]]);
-        if (k < top && s === sideOf(k)) R.b.at(flightX(s), yk, zg + run, 0, () => stair(R, sw, sh, run, { color: P.theme.stair.color, mat: P.theme.stair.mat, rail: P.theme.metal, sides: "lr" }));
+        if (layout === "U" && k < top && s === sideOf(k)) R.b.at(flightX(s), yk, zg + run, 0, () => stair(R, sw, sh, run, { color: P.theme.stair.color, mat: P.theme.stair.mat, rail: P.theme.metal, sides: "lr" }));
       }
-      if (zb < -3) pl.gallery({ x0: -aw / 2 + gs, z0: zb - 1.1, x1: aw / 2 - gs, z1: zb + 1.1 }, y, [[-aw / 2 + gs, zb - 1.1, aw / 2 - gs, zb - 1.1], [-aw / 2 + gs, zb + 1.1, aw / 2 - gs, zb + 1.1]]);
-      // glass roof
-      const yr = A.h; R.b.glow([1.45, 1.62, 1.9], [0.035, 0.05, 0.1]); R.b.box(R.flat, -aw / 2, yr - 0.01, -ad, aw / 2, yr, 0, "y"); R.b.glow(null);
-      R.b.color(P.theme.era === "contemporary" ? "#e9e9e6" : "#8f8b83"); for (let x = -aw / 2; x <= aw / 2 + 0.01; x += aw / 6) R.b.box(R.flat, x - 0.08, yr - 0.5, -ad, x + 0.08, yr, 0, "yxX"); for (let z = -ad; z <= 0.01; z += ad / 5) R.b.box(R.flat, -aw / 2, yr - 0.3, z - 0.06, aw / 2, yr, z + 0.06, "yzZ");
-      for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) R.daylight([-aw / 3 + (i * aw) / 3, yr - 0.2, -ad * 0.25 - (j * ad) / 2], [0, -1, 0], aw / 3, ad / 2, 0.55, false);
-      signage(pl, A, { nameSide: "s", dirSide: "w" });
-      // café + seating on the atrium floor
-      const F = frameFor(R, A), x = furnish(R, P, A, "none", F), mode = P.uses.includes("cafe") ? 0 : (hash(P.name) >>> 4) % 3;
+      if (bridge) pl.gallery({ x0: -aw / 2 + gs, z0: zb - 1.1, x1: aw / 2 - gs, z1: zb + 1.1 }, y1, [[-aw / 2 + gs, zb - 1.1, aw / 2 - gs, zb - 1.1], [-aw / 2 + gs, zb + 1.1, aw / 2 - gs, zb + 1.1]]);
+      // a decorative bridge across the void higher up (L / back layouts with ≥ 3 levels)
+      if (layout !== "U" && levels >= 3) { const yb = 2 * sh, zz = -ad * 0.55; b.color(P.theme.era === "contemporary" ? "#f1f0ec" : P.theme.wood); b.box(R.mat("concrete"), -aw / 2, yb - 0.4, zz - 1.0, aw / 2, yb, zz + 1.0, "yxXzZ"); for (const s of [-1, 1]) R.b.at(0, 0, zz + s * 1.0, 0, () => railing(R, -aw / 2, aw / 2, yb, { color: P.theme.metal, collide: false })); }
+      // roof
+      const yr = A.h, sky = (): void => { b.glow([1.45, 1.62, 1.9], [0.035, 0.05, 0.1]); };
+      const frame = P.theme.era === "contemporary" ? "#e9e9e6" : "#8f8b83";
+      if (roof === "grid") {
+        sky(); b.box(R.flat, -aw / 2, yr - 0.01, -ad, aw / 2, yr, 0, "y"); b.glow(null);
+        b.color(frame); for (let x = -aw / 2; x <= aw / 2 + 0.01; x += aw / 6) b.box(R.flat, x - 0.08, yr - 0.5, -ad, x + 0.08, yr, 0, "yxX"); for (let z = -ad; z <= 0.01; z += ad / 5) b.box(R.flat, -aw / 2, yr - 0.3, z - 0.06, aw / 2, yr, z + 0.06, "yzZ");
+      } else if (roof === "gable") {
+        const rise = aw * 0.22; b.color(A.wall?.color ?? P.theme.hallWall.color); b.tri(R.mat(A.wall?.mat ?? P.theme.hallWall.mat), [-aw / 2, yr, -ad], [aw / 2, yr, -ad], [0, yr + rise, -ad]); b.tri(R.mat(A.wall?.mat ?? P.theme.hallWall.mat), [aw / 2, yr, 0], [-aw / 2, yr, 0], [0, yr + rise, 0]);
+        sky(); b.quad(R.flat, [-aw / 2, yr, 0], [-aw / 2, yr, -ad], [0, yr + rise, -ad], [0, yr + rise, 0], undefined, 99); b.quad(R.flat, [aw / 2, yr, -ad], [aw / 2, yr, 0], [0, yr + rise, 0], [0, yr + rise, -ad], undefined, 99); b.glow(null);
+        b.color(frame); for (let z = -ad; z <= 0.01; z += ad / Math.round(ad / 2.4)) for (const s of [-1, 1]) b.beam(R.flat, [s * aw / 2, yr - 0.1, z], [0, yr + rise - 0.1, z], 0.1, 0.2);
+      } else if (roof === "barrel") {
+        const rise = aw * 0.28, n = 14; b.color(A.wall?.color ?? P.theme.hallWall.color);
+        const arc = (i: number): [number, number] => { const a = Math.PI * (1 - i / n); return [Math.cos(a) * aw / 2, yr + Math.sin(a) * rise]; };
+        for (const zz of [-ad, 0]) for (let i = 0; i < n; i++) { const [xa, ya] = arc(i), [xb, yb] = arc(i + 1); if (zz < 0) b.tri(R.mat(A.wall?.mat ?? "flat"), [xa, yr, zz], [xb, yr, zz], [xb, yb, zz]), b.tri(R.mat(A.wall?.mat ?? "flat"), [xa, yr, zz], [xb, yb, zz], [xa, ya, zz]); else b.tri(R.mat(A.wall?.mat ?? "flat"), [xb, yr, zz], [xa, yr, zz], [xb, yb, zz]), b.tri(R.mat(A.wall?.mat ?? "flat"), [xb, yb, zz], [xa, yr, zz], [xa, ya, zz]); }
+        sky(); b.grid(R.flat, n, 1, (u, v) => { const a = Math.PI * (1 - u), x = Math.cos(a) * aw / 2, y = yr + Math.sin(a) * rise; return [x, y, -ad * v, -Math.cos(a), -Math.sin(a), 0]; }, true); b.glow(null);
+        b.color(frame); for (let z = -ad; z <= 0.01; z += ad / Math.round(ad / 3)) for (let i = 0; i < n; i++) { const [xa, ya] = arc(i), [xb, yb] = arc(i + 1); b.beam(R.flat, [xa, ya - 0.1, z], [xb, yb - 0.1, z], 0.12, 0.18); }
+      } else {
+        // solid roof: a long skylight strip down the middle, clerestory bands high on the side walls
+        sky(); b.box(R.flat, -aw * 0.18, yr - 0.02, -ad + 1, aw * 0.18, yr - 0.01, -1, "y"); b.glow(null);
+        b.color(frame); for (let z = -ad + 1; z <= -1 + 0.01; z += (ad - 2) / 6) b.box(R.flat, -aw * 0.18, yr - 0.35, z - 0.05, aw * 0.18, yr - 0.02, z + 0.05, "yzZ");
+        for (const s of [-1, 1]) for (let z = -ad + 1.2; z < -1.2; z += 2.4) put(R, A, s < 0 ? "w" : "e", z, () => { b.glow([1.45, 1.62, 1.9], [0.035, 0.05, 0.1]); b.box(R.flat, -0.9, yr - 1.9, 0.02, 0.9, yr - 0.5, 0.03, "Z"); b.glow(null); });
+      }
+      const lit = roof === "clere" ? 0.4 : 0.55, nx = 3, nz = 2;
+      for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) R.daylight([-aw / 3 + (i * aw) / 3, yr - 0.2, -ad * 0.25 - (j * ad) / 2], [0, -1, 0], (roof === "clere" ? aw * 0.36 : aw) / 3, ad / 2, lit, false);
+      signage(pl, A, { nameSide: "s", dirSide: stairAt === "left" ? "e" : "w" });
       // what fills the atrium floor varies per building: a café, rows of study tables, or lounge seating around displays
+      const F = frameFor(R, A), x = furnish(R, P, A, "none", F), mode = P.uses.includes("cafe") ? 0 : (h0 >>> 4) % 3, cside = -m;
       if (mode === 0) {
-        F.put(-F.w / 2 + 3.4, -F.d + gd + 2.2, 4.4, 2.0, 0, () => cafeCounter(R, 4.2, P.cafe ?? "Café", ["Coffee  ·  Tea  ·  Pastries", "Soup  ·  Salads  ·  Sandwiches"], { body: P.theme.wood as string }), 0.6);
-        for (let zz = -F.d + gd + 5; zz < -3.5; zz += 2.1) for (let xx = -F.w / 2 + 1.6; xx < 0; xx += 2.1) F.put(xx, zz, 1.75, 1.75, 0, () => cafeTable(R, "#e9e4d8", P.theme.seat, 2 + ((x.r() * 2) | 0), xx * 3 + zz), 0);
-        F.put(F.w * 0.18, -F.d * 0.45, 2.4, 0.9, 0, () => _sofa(R, 2.2, P.theme.seat), 0.5);
+        F.put(cside * (F.w / 2 - 3.4), -F.d + gd + 2.2, 4.4, 2.0, 0, () => cafeCounter(R, 4.2, P.cafe ?? "Café", ["Coffee  ·  Tea  ·  Pastries", "Soup  ·  Salads  ·  Sandwiches"], { body: P.theme.wood as string }), 0.6);
+        for (let zz = -F.d + gd + 5; zz < -3.5; zz += 2.3) for (let k = 0; k < 3; k++) { const xx = cside * (F.w / 2 - 1.6 - k * 2.3); F.put(xx, zz, 1.75, 1.75, 0, () => cafeTable(R, "#e9e4d8", P.theme.seat, 2, xx * 3 + zz), 0); }
+        F.put(-cside * F.w * 0.18, -F.d * 0.45, 2.4, 0.9, 0, () => _sofa(R, 2.2, P.theme.seat), 0.5);
       } else if (mode === 1) {
-        for (let zz = -4; zz > -F.d + gd + 2.5; zz -= 2.6) for (const xx of [-F.w * 0.25, F.w * 0.12]) F.put(xx, zz, 3.4, 2.0, 0, () => { _t(R, 3.0, 1.0, 0.75, P.theme.wood); for (const q of [-1, 0, 1]) { R.b.at(q, 0, -0.8, 0, () => chairP(R, P.theme.wood, P.theme.seat)); R.b.at(q, 0, 0.8, Math.PI, () => chairP(R, P.theme.wood, P.theme.seat)); } }, 0.4);
+        for (let zz = -4; zz > -F.d + gd + 2.5; zz -= 3.0) for (const xx of [-F.w * 0.25, F.w * 0.12]) F.put(xx, zz, 3.4, 2.0, 0, () => { _t(R, 3.0, 1.0, 0.75, P.theme.wood); for (const q of [-1, 1]) { R.b.at(q, 0, -0.8, 0, () => chairP(R, P.theme.wood, P.theme.seat)); R.b.at(q, 0, 0.8, Math.PI, () => chairP(R, P.theme.wood, P.theme.seat)); } }, 0.4);
       } else {
         for (const [px, pz] of [[-F.w * 0.22, -F.d * 0.35], [F.w * 0.1, -F.d * 0.6]] as [number, number][]) { F.put(px, pz - 1.2, 2.4, 0.9, 0, () => _sofa(R, 2.2, P.theme.seat), 0.3); F.put(px, pz, 1.2, 0.6, 0, () => lowTable(R, 1.1, 0.55, P.theme.wood), 0.3); F.put(px, pz + 1.2, 2.4, 0.9, Math.PI, () => _sofa(R, 2.2, P.theme.seat), 0.3); }
         for (let i = 0; i < 3; i++) F.put(-F.w * 0.3 + i * F.w * 0.3, -F.d + gd + 1.4, 1.3, 0.8, 0, () => vitrine(R, 1.2, 0.7, P.seed + i), 0.6);
       }
       if (P.seed % 2) F.put(F.w / 2 - 0.7, -1.2, 0.8, 0.8, 0, () => plant(R, 1.6 + x.r() * 0.8, x.seed), 0.2);
       F.seal();
-      pl.lights(A, "disc", 2.2, 6);
+      pl.lights(A, roof === "clere" ? "globe" : "disc", 2.2, 6);
       furnishRooms(pl, R1);
     } };
   },

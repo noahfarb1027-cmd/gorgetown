@@ -234,10 +234,18 @@ export function klarmanAtrium(c: Ctx): InteriorHandle {
   pl.entry(A, 3, 2.4, 2.8);
   pl.closed(A, "e", -6, "Rhodes-Rawlings Auditorium"); pl.closed(A, "e", -14, "G22"); pl.closed(A, "e", -22, "G26");
   pl.render();
-  // west wall: the rough-cut stone face of the older neighbour, with deep window openings
-  b.color("#9b8c77"); b.box(R.mat("sandstone"), -11, 0, -28, -10.6, 13, 0, "X");
-  for (let z = -25; z < -2; z += 4.2) for (const y of [1.2, 5.6]) { b.color("#2f3336"); b.box(R.flat, -10.62, y, z - 0.75, -10.6, y + 2.8, z + 0.75, "X"); b.color("#cdb594"); b.box(R.flat, -10.6, y - 0.15, z - 0.95, -10.45, y, z + 0.95, "XyY"); }
-  R.space.box(-12, -29, -10.6, 1);
+  // west wall: Goldwin Smith Hall's former rear facade — rusticated ashlar, a cornice, deep-set windows, and its
+  // rounded rear bay swelling into the atrium
+  const bz = -15, br = 3.2;
+  b.color("#c6b79c"); b.box(R.mat("limestone"), -11, 0, -28, -10.6, 13, 0, "X");
+  b.color("#8d8172"); for (let y = 0.6; y < 5.4; y += 0.6) b.box(R.flat, -10.62, y - 0.035, -28, -10.58, y + 0.035, 0, "XyY");
+  b.color("#d9cfbd"); b.box(R.mat("limestone"), -10.6, 10.6, -28, -10.25, 11.1, 0, "XyY"); b.box(R.mat("limestone"), -10.6, 5.3, -28, -10.4, 5.55, 0, "XyY");
+  for (let z = -26; z < -1; z += 3.8) { if (Math.abs(z - bz) < br + 0.9) continue; for (const y of [1.4, 6.4]) { b.color("#2f3336"); b.box(R.flat, -10.62, y, z - 0.65, -10.6, y + 2.6, z + 0.65, "X"); b.color("#d9cfbd"); b.box(R.mat("limestone"), -10.6, y - 0.18, z - 0.85, -10.42, y, z + 0.85, "XyY"); b.box(R.mat("limestone"), -10.6, y + 2.6, z - 0.85, -10.45, y + 2.85, z + 0.85, "XyY"); } }
+  b.color("#c6b79c"); b.cyl(R.mat("limestone"), -10.6, 0, bz, br, 11.1, 20, { a0: -Math.PI / 2, top: false });
+  b.color("#8d8172"); for (let y = 0.6; y < 5.4; y += 0.6) b.cyl(R.flat, -10.6, y - 0.035, bz, br + 0.02, 0.07, 20, { a0: -Math.PI / 2, top: false });
+  b.color("#d9cfbd"); b.cyl(R.mat("limestone"), -10.6, 10.6, bz, br + 0.3, 0.5, 20, { a0: -Math.PI / 2, top: true });
+  b.color("#2f3336"); for (const a of [-0.6, 0, 0.6]) for (const y of [1.4, 6.4]) { const px = -10.6 + Math.cos(a) * (br + 0.01), pz = bz - Math.sin(a) * (br + 0.01); R.b.at(px, 0, pz, a, () => R.b.box(R.flat, 0, y, -0.55, 0.01, y + 2.6, 0.55, "X")); }
+  R.space.box(-12, -29, -10.6, 1); R.space.circle(-10.6, bz, br + 0.05);
   // galleries on the east side at two levels, stair up from the floor
   const sh = 4.2, gx = 11 - 2.6;
   const zTop = -7 - sh * 1.62;
@@ -254,7 +262,7 @@ export function klarmanAtrium(c: Ctx): InteriorHandle {
   const F = frameFor(R, A);
   for (let z = -5; z > -24; z -= 2.6) F.put(-4.5, z, 3.4, 2.0, 0, () => { table(R, 3.0, 1.0, 0.75, "#c9a271"); for (const q of [-1, 0, 1]) { b.at(q, 0, -0.8, 0, () => chair(R, "#c9a271", t.seat)); b.at(q, 0, 0.8, Math.PI, () => chair(R, "#c9a271", t.seat)); } }, 0.4);
   for (const z of [-8, -16, -24]) F.put(2.6, z, 2.4, 0.9, Math.PI / 2, () => sofa(R, 2.2, "#39566b"), 0.5);
-  for (const z of [-4, -12, -20]) F.put(-9.6, z, 0.9, 0.9, 0, () => plant(R, 2.0, z | 0), 0.3);
+  for (const z of [-4, -24]) F.put(-8.8, z, 0.9, 0.9, 0, () => plant(R, 2.0, z | 0), 0.3);
   F.seal(); pl.lights(A, "disc", 2.0, 6);
   R.fact("Klarman Hall", "Opened in 2016 for Arts & Sciences humanities offices, with the glass-roofed Groos Family Atrium and the Rhodes-Rawlings Auditorium.");
   return fin(s, [3, 0, -2.4]);

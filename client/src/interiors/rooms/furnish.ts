@@ -52,7 +52,10 @@ export class Frame {
     const c = this.c, S = this.R.space, G = 0.65, y0 = c.y - 0.5, y1 = c.y + h, by0 = c.y + 0.14, by1 = c.y + 1.6;
     // world AABBs of every solid added since this frame was created (the furniture), within body height
     const boxes: Box[] = [];
-    for (const q of S.solids.slice(this.s0) as any[]) {
+    // furniture placed through this frame, plus wall-fixed solids already in the room (radiators, cases, columns):
+    // a gap between a table and a radiator wedges a walker as surely as one between two tables
+    const fixed = (S.solids.slice(0, this.s0) as any[]).filter((q) => q.y1 - q.y0 < 4 && q.y1 < 1e8 && (q.k !== 0 || (q.x1 - q.x0 < 3.5 && q.z1 - q.z0 < 3.5)));
+    for (const q of [...S.solids.slice(this.s0), ...fixed] as any[]) {
       if (q.y1 < by0 || q.y0 > by1) continue;
       if (q.k === 0) boxes.push({ x0: q.x0, z0: q.z0, x1: q.x1, z1: q.z1 });
       else if (q.k === 1) boxes.push({ x0: q.x - q.r, z0: q.z - q.r, x1: q.x + q.r, z1: q.z + q.r });
@@ -70,12 +73,21 @@ export class Frame {
       const ox0 = Math.max(a.x0, b.x0), ox1 = Math.min(a.x1, b.x1), oz0 = Math.max(a.z0, b.z0), oz1 = Math.min(a.z1, b.z1);
       if (b.x0 >= a.x1 && b.x0 - a.x1 < G && oz1 > oz0) fill(a.x1, oz0, b.x0, oz1);
       if (b.z0 >= a.z1 && b.z0 - a.z1 < G && ox1 > ox0) fill(ox0, a.z1, ox1, b.z0);
+      // diagonal pockets: corners closer than a body (no overlap on either axis) — fill the box between the corners
+      const dx = Math.max(b.x0 - a.x1, a.x0 - b.x1), dz = Math.max(b.z0 - a.z1, a.z0 - b.z1);
+      if (i < j && dx >= 0 && dz >= 0 && (dx > 0.005 || dz > 0.005) && Math.hypot(dx, dz) < G) {
+        let x0 = b.x0 >= a.x1 ? a.x1 : b.x1, x1 = b.x0 >= a.x1 ? b.x0 : a.x0, z0 = b.z0 >= a.z1 ? a.z1 : b.z1, z1 = b.z0 >= a.z1 ? b.z0 : a.z0;
+        if (x1 - x0 < 0.2) { const m = (x0 + x1) / 2; x0 = m - 0.1; x1 = m + 0.1; } if (z1 - z0 < 0.2) { const m = (z0 + z1) / 2; z0 = m - 0.1; z1 = m + 0.1; }
+        fill(x0, z0, x1, z1);
+      }
     }
   }
   /** Run fn in the room frame without a footprint check (wall-mounted things). */
   run(fn: () => void) { this.R.b.at(this.ox, this.c.y, this.oz, this.ry, fn); }
   /** Wall-mounted thing on local wall: "back" (z = −d, facing +z), "left" (x = −w/2), "right" (x = +w/2), at local coordinate t along it. */
   wall(which: "back" | "left" | "right" | "entry", t: number, fn: () => void) {
+    // never hang anything off the end of a wall (an anchor outside the room would float in the next space)
+    if (which === "back" || which === "entry" ? Math.abs(t) > this.w / 2 + 0.01 : t > 0.01 || t < -this.d - 0.01) return;
     this.run(() => {
       if (which === "back") this.R.b.at(t, 0, -this.d, 0, fn);
       else if (which === "left") this.R.b.at(-this.w / 2, 0, t, Math.PI / 2, fn);

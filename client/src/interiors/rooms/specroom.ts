@@ -19,6 +19,8 @@ import { pickKind, USE_NAME } from "./generic";
 import { type Spec, type SpecRoom, floorSurf, wallSurf, ceilKind, lampKind, pal, lum, namedColour } from "./specdata";
 import { prepare, build, specLights, type VX } from "./vocab";
 import { entryComposition } from "./entries";
+import { entryShell } from "./shells";
+import { signatureOf } from "./signature";
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const short = (s: string, n = 30) => { const t = s.replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s+/g, " ").trim(); if (t.length <= n) return t; const c = t.slice(0, n); return c.slice(0, Math.max(12, c.lastIndexOf(" "))).replace(/[\s,/–-]+$/, "") + "…"; };
@@ -76,7 +78,7 @@ function eraOf(s: Spec, d: Era): Era {
   return d;
 }
 
-interface Setup { c: Ctx; spec: Spec; P: Profile; R: Room; pl: Plan; fac: string }
+export interface Setup { c: Ctx; spec: Spec; P: Profile; R: Room; pl: Plan; fac: string }
 function setup(c: Ctx, spec: Spec, fac: string, id: string, title: string): Setup {
   const kind = pickKind(c), P = makeProfile(c, kind);
   P.era = eraOf(spec, P.era); P.theme = themeOf(c, P.era, P.r); P.theme.storeyH = P.storeyH;
@@ -85,7 +87,7 @@ function setup(c: Ctx, spec: Spec, fac: string, id: string, title: string): Setu
 }
 
 /** Materials of a cell from spec text + palette, over the era theme. */
-function dress(s: Setup, cell: Cell, d: { floor?: string; walls?: string; ceiling?: string }, cols: string[] | undefined, hall: boolean) {
+export function dress(s: Setup, cell: Cell, d: { floor?: string; walls?: string; ceiling?: string }, cols: string[] | undefined, hall: boolean) {
   const t = s.P.theme, p = pal([...(cols ?? []), ...(s.spec.pal ?? [])]);
   const plaster = p.light && lum(p.light) > 0.62 ? p.light : undefined;
   const fl = floorSurf(d.floor), wl = wallSurf(d.walls, plaster);
@@ -104,13 +106,13 @@ function dress(s: Setup, cell: Cell, d: { floor?: string; walls?: string; ceilin
   return p;
 }
 /** Height in metres mentioned in the text ("~5 m", "at 16 m", "50 ft high"). */
-function heightIn(s: string | undefined): number | undefined {
+export function heightIn(s: string | undefined): number | undefined {
   if (!s) return; const m = /(\d+(?:\.\d+)?)\s*m\b/.exec(s) ?? null, f = /(\d+(?:\.\d+)?)\s*(?:ft|feet|foot)\b/.exec(s);
   if (m) return +m[1]; if (f) return +f[1] * 0.3048;
 }
 
 /** Doorway on a cell wall at floor level `y` (relative to cell floor), with an exit. */
-function doorway(s: Setup, c: Cell, side: Side, u: number, w: number, h: number, to: string, label: string, ext = false) {
+export function doorway(s: Setup, c: Cell, side: Side, u: number, w: number, h: number, to: string, label: string, ext = false) {
   const y = -c.y; c.ops[side].push({ u, w, y0: y, y1: y + h, r: 0.35, walk: !ext }); c.clear.push(zone(c, side, u, w + 0.8, 2.0));
   if (ext) c.entry = { side, u, w };
   return () => {
@@ -121,7 +123,7 @@ function doorway(s: Setup, c: Cell, side: Side, u: number, w: number, h: number,
   };
 }
 /** Closed, labelled doors to other rooms + exits in front of them. */
-function roomDoors(s: Setup, c: Cell, list: { id: string; name: string }[], back: boolean, sides: Side[] = ["w", "e", "n"], fr = [0.32, 0.68], nU?: number[]) {
+export function roomDoors(s: Setup, c: Cell, list: { id: string; name: string }[], back: boolean, sides: Side[] = ["w", "e", "n"], fr = [0.32, 0.68], nU?: number[], atFloor = false) {
   const W = c.x1 - c.x0, D = c.z1 - c.z0, slots: [Side, number][] = [];
   if (nU) for (const u of nU) slots.push(["n", u]);
   for (const f of fr) for (const sd of sides) {
@@ -132,12 +134,12 @@ function roomDoors(s: Setup, c: Cell, list: { id: string; name: string }[], back
   for (const r of list) {
     const sl = slots.find(([sd, u]) => !used.some(([a, b]) => a === sd && Math.abs(b - u) < 2) && !c.ops[sd].some((o) => o.walk && Math.abs(o.u - u) < o.w / 2 + 1.4));
     if (!sl) break; used.push(sl);
-    const [sd, u] = sl, y = -c.y;
+    const [sd, u] = sl, y = atFloor ? 0 : -c.y;
     s.pl.closed(c, sd, u, short(r.name, 26), y);
     // keep walkers off the door hardware (handles stand ~0.1 m proud of the wall)
     const S = s.R.space, hw = 0.75, dp = 0.2, yy = c.y + y;
     if (sd === "n") S.box(u - hw, c.z0, u + hw, c.z0 + dp, yy - 0.2, yy + 2.2); else if (sd === "w") S.box(c.x0, u - hw, c.x0 + dp, u + hw, yy - 0.2, yy + 2.2); else if (sd === "e") S.box(c.x1 - dp, u - hw, c.x1, u + hw, yy - 0.2, yy + 2.2); else S.box(u - hw, c.z1 - dp, u + hw, c.z1, yy - 0.2, yy + 2.2);
-    const p: [number, number, number] = sd === "n" ? [u, 0, c.z0 + 0.75] : sd === "w" ? [c.x0 + 0.75, 0, u] : [c.x1 - 0.75, 0, u];
+    const p: [number, number, number] = sd === "n" ? [u, yy, c.z0 + 0.75] : sd === "w" ? [c.x0 + 0.75, yy, u] : [c.x1 - 0.75, yy, u];
     s.R.exit(p, `Enter ${short(r.name, 40)}`, r.id, 1.15);
   }
 }
@@ -156,6 +158,8 @@ function roomCell(s: Setup, r: SpecRoom, o: { entry: boolean; others: { id: stri
   if (w * d > cap) { const k = Math.sqrt(cap / (w * d)); w *= k; d *= k; }
   w = Math.max(w, prog === "corridor" ? 3 : 5.5); d = Math.max(d, o.entry ? 6.5 : 5.5);
   if (prog === "corridor") { w = clamp(w, 3, 4.2); d = clamp(d, 14, 34); }
+  const sig = signatureOf(s.fac, r);
+  if (sig?.size) [w, d, h] = sig.size;
   const raked = RAKED.has(prog) || /raked|tiered|rake/.test(`${r.floor ?? ""} ${(r.furn ?? []).join(" ")}`);
   const sd = prog === "theatre" ? Math.min(6, d * 0.26) : 2.6, rise = prog === "theatre" ? 0.32 : 0.3, rows = raked ? clamp(Math.floor((d - 1.6 - sd - 1.4) / 0.95), 3, 14) : 0;
   const cell = pl.cell({ x0: -w / 2, z0: -d, x1: w / 2, z1: 0 }, prog === "corridor" ? "corridor" : o.entry || /atrium|lobby|hall|chapel|reading|dining/.test(prog) ? "hall" : "room", prog === "chapel" ? "chapel" : "lobby", h, { name: r.name });
@@ -174,6 +178,8 @@ function roomCell(s: Setup, r: SpecRoom, o: { entry: boolean; others: { id: stri
   cell.ext = (o.entry ? "s" : "") + (prog === "stacks" || prog === "corridor" && w < 4 ? "" : "we") + (backBusy || flags.has("pano") ? "" : "n");
   if (prog === "theatre" || prog === "rink" || /below ground|underground|basement/.test(text)) cell.ext = o.entry ? "s" : "";
   if (flags.has("pano")) { const n = Math.max(2, Math.round(w / 3.4)), ww = w / n - 0.5, top = Math.min(h - 0.4, 3.6); for (let i = 0; i < n; i++) { const u = -w / 2 + (i + 0.5) * (w / n); cell.ops.n.push({ u, w: ww, y0: 0.5, y1: top, r: 0.4 }); cell.wins.push({ side: "n", u, w: ww, h: top - 0.5, sill: 0.5 }); } }
+  if (sig?.prep) sig.prep(cell, flags, R);
+  { const sz = -Math.min(2.6, d * 0.4); cell.clear.push({ x0: -0.75, x1: 0.75, z0: sz - 0.75, z1: 0 }); } // keep the arrival spot clear
   // doors
   const after: (() => void)[] = [];
   if (o.entry) {
@@ -181,13 +187,14 @@ function roomCell(s: Setup, r: SpecRoom, o: { entry: boolean; others: { id: stri
     else pl.entry(cell, 0, 2.0, 2.5);
   } else after.push(doorway(s, cell, "s", 0, 1.8, 2.4, o.back!.to, o.back!.label, true));
   if (o.others.length) roomDoors(s, cell, o.others, backBusy, rows ? ["s"] : ["w", "e", "n"]);
-  pl.exterior(w, d);
+  if (!sig) pl.exterior(w, d);
   if (flags.has("pano")) cell.ext = cell.ext.replace("n", "");
   pl.render();
   for (const f of after) f();
   // ─ features + programme in the room frame ─
   const F = frameFor(R, cell), seed = (P.seed + cell.id * 7919 + (r.name.length * 131)) >>> 0;
   const x: VX = { R, P, c: cell, F, r: rng(seed), seed: seed % 100000, h: cell.h, pal: p, text, flags, fac: s.fac, room: r.name };
+  if (prog === "atrium") (x as any).galSides = /ring|surround|all sides|all floors|each level|on every floor/.test(text) ? "lrb" : ["b", "lb", "rb", "lr", "lrb"][(P.seed >>> 9) % 5];
   if (prog === "rink") feats.push("rink"); if (prog === "pool") feats.push("pool"); if (prog === "dance") feats.push("mirror walls with barre");
   if (prog === "construction") feats.push("scaffolding");
   if (prog === "theatre" && !/cinema|screen/.test(text)) feats.push("stage");
@@ -195,18 +202,23 @@ function roomCell(s: Setup, r: SpecRoom, o: { entry: boolean; others: { id: stri
   if (prog === "atrium" && h >= 8 && !/stair tower|drum/.test(text)) feats.push("atrium galleries");
   if (prog === "atrium" && !/dome/.test(text) && cell.ceil !== null && /glass|sky|daylit|roof|clerest/.test(text + (r.ceiling ?? ""))) feats.push("skylight");
   if (prog === "dining") flags.add("dining");
-  build(x, feats, r.furn ?? []);
-  programme(x, prog, rows, rise, text);
+  const keep = (f: string) => !sig?.skip?.test(f.toLowerCase());
+  build(x, feats.filter(keep), (r.furn ?? []).filter(keep));
+  if (!sig?.noProg) programme(x, prog, rows, rise, text);
+  if (sig) sig.build(x);
   // lights
   const lk = lampKind(o.light) ?? (/chandelier/.test(text) ? "chandelier" : /sconce/.test(text) ? "sconce" : null);
-  if (!(lk && specLights(R, cell, lk, P.theme.metal, /low/.test(o.light ?? text))))
+  if (sig?.lights) { /* the signature lit the room */ }
+  else if (!(lk && specLights(R, cell, lk, P.theme.metal, /low/.test(o.light ?? text))))
     pl.lights(cell, lk && !(rows && /globe|lantern|shade/.test(lk)) ? lk : rows ? "disc" : (prog === "gym" || prog === "pool" || prog === "rink" ? "shade" : prog === "stacks" || prog === "lab" || prog === "computer" || prog === "office" || prog === "corridor" ? "bar" : undefined), prog === "gym" || prog === "rink" ? 6 : 2.6, prog === "gym" || prog === "rink" ? 7 : 4.6);
-  return { spawn: [0, 0, -Math.min(2.6, d * 0.4)] };
+  return { spawn: sig?.spawn?.(cell) ?? [0, 0, -Math.min(2.6, d * 0.4)] };
 }
 
 const c0q = (s: Setup) => s.c.quality === "low";
 function programme(x: VX, prog: Prog, rows: number, rise: number, text: string) {
   const { R, P, c, F } = x, t = P.theme, fx: Fx = x;
+  // a tiered room of another kind (a teaching lab "with tiered seating"): the rake is the programme
+  if (rows && prog !== "theatre" && prog !== "lecture") { rake(fx, rows, rise, { seat: t.seat, tablet: true }); F.seal(); return; }
   switch (prog) {
     case "theatre": case "lecture": {
       if (rows) rake(fx, rows, rise, { seat: /red|crimson/.test(text) ? "#7a1f22" : prog === "theatre" ? "#7a1f22" : t.seat, tablet: prog === "lecture" });
@@ -245,6 +257,7 @@ function entryRoom(s: Setup, list: { id: string; name: string }[]): { spawn: [nu
   const text = [e.floor, e.walls, e.ceiling, e.light, ...feats].join(" ").toLowerCase();
   const sh = clamp(P.storeyH - 0.35, 3, 5);
   const H = heightIn(e.ceiling);
+  const sh0 = entryShell(s, list); if (sh0) return sh0;
   if (/atrium|galleria|court/.test(type)) {
     const room: SpecRoom = { name: "Atrium", kind: "atrium", size: [clamp(P.W * 0.6, 10, 22), clamp(P.D * 0.55, 10, 18), clamp(H ?? P.floors * 4, 8, 16)], floor: e.floor, walls: e.walls, ceiling: e.ceiling, feat: feats };
     const o = roomCell(s, room, { entry: true, others: list, light: e.light });

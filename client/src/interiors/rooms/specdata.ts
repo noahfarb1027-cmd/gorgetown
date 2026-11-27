@@ -8,7 +8,7 @@ import type { Surf, Col } from "../kit/parts";
 export interface SpecRoom { name: string; kind: string; size?: number[]; floor?: string; walls?: string; ceiling?: string; furn?: string[]; feat?: string[]; col?: string[]; cap?: number }
 export interface Spec {
   name?: string; src: number; conf?: string; era?: string; pal?: string[];
-  entry?: { type?: string; floor?: string; walls?: string; ceiling?: string; light?: string; feat?: string[] };
+  entry?: { type?: string; desc?: string; floor?: string; walls?: string; ceiling?: string; light?: string; feat?: string[] };
   rooms?: SpecRoom[];
 }
 
