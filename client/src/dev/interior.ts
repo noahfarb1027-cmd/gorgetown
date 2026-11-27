@@ -1,5 +1,5 @@
 // Interior preview: /dev/interior.html?fac=2010T&room=stair | ?fac=<any> | ?name=Goldwin | ?kind=library | ?tpl=atrium
-//   (+ night=1, x,y,z,yaw,pitch,fov, q=low, arch=<archetype>, built=<year>, nostyle=1 to ignore styles/places data)
+//   (+ night=1, x,y,z,yaw,pitch,fov, top=cx,cz,span[,ycut] for a plan view, q=low, arch=<archetype>, built=<year>, nostyle=1 to ignore styles/places data)
 // Spec'd buildings (data/interiors → /campus/interiors.json): ?walktest=spec walks every room of every spec'd building
 //   (entry + r<i>; bespoke + s<i>), ?walktest=spec:<from>-<to> a slice; window.__vocab = { misses, hits } (vocab.ts).
 // Walk test: ?walktest=1 (default room list) | ?walktest=2013,2047:stacks,kind:lab,tpl:atrium@3003,dorm:gothic — random-walk bots per room;
@@ -71,6 +71,10 @@ async function records(): Promise<BuildingRecord[]> {
   place(true);
   // ?post=1: the game's "high" frame pipeline (post.ts: N8AO → ACES tone map → SMAA), as interiors are shown in-game
   const pipe = p.has("post") ? (renderer.toneMapping = THREE.NoToneMapping, new Pipeline(renderer, "high", h.scene, camera)) : null;
+  // ?top=cx,cz,span[,ycut]: orthographic plan view (geometry above ycut clipped away) for layout debugging
+  const top = p.has("top") ? (p.get("top")!.split(",").map(Number).concat([2.2]).slice(0, 4) as [number, number, number, number]) : null;
+  const topCam = top ? new THREE.OrthographicCamera(-top[2] / 2 * innerWidth / innerHeight, top[2] / 2 * innerWidth / innerHeight, top[2] / 2, -top[2] / 2, 0.1, 200) : null;
+  if (topCam && top) { topCam.position.set(top[0], 100, top[1]); topCam.up.set(0, 0, -1); topCam.lookAt(top[0], 0, top[1]); }
   const keys = new Set<string>();
   addEventListener("keydown", (e) => { keys.add(e.code); if (e.code === "KeyE") use(); if (e.code === "KeyN") look.night = look.night > 0.5 ? 0 : 1; });
   addEventListener("keyup", (e) => keys.delete(e.code));
@@ -105,7 +109,8 @@ async function records(): Promise<BuildingRecord[]> {
     for (const e of h.exits) { const d = Math.hypot(e.pos.x - pos.x, e.pos.z - pos.z) + Math.abs(e.pos.y - pos.y) * 0.5; if (d < e.radius && d < bd) { bd = d; near = e; } }
     for (const e of h.hotspots) { const d = Math.hypot(e.pos.x - pos.x, e.pos.z - pos.z) + Math.abs(e.pos.y - pos.y) * 0.5; if (d < e.radius && d < bd) { bd = d; near = e; } }
     prompt.style.display = near ? "block" : "none"; if (near) prompt.textContent = `E — ${near.label}`;
-    if (pipe) pipe.render(h.scene, camera, dt); else renderer.render(h.scene, camera);
+    if (top) { renderer.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, -1, 0), top[3])]; renderer.render(h.scene, topCam!); }
+    else if (pipe) pipe.render(h.scene, camera, dt); else renderer.render(h.scene, camera);
     if (++frames % 20 === 0 && !p.has("clean")) { const st = h.scene.userData.stats ?? {}; info.textContent = `${h.crumbs.join(" › ")} › ${h.title}   [${h.id}]\ntris ${st.tris}  draws ${renderer.info.render.calls}  bake ${st.bakeMs} ms   pos ${pos.x.toFixed(1)} ${pos.y.toFixed(1)} ${pos.z.toFixed(1)}  yaw ${Math.round(THREE.MathUtils.radToDeg(yaw))}`; }
     if (p.has("clean")) info.style.display = "none";
     if (frames === 6) (window as any).__ready = true;

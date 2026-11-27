@@ -32,6 +32,8 @@ export interface BakeLight {
   cone?: number;
   lambert?: boolean;
   shadow?: boolean;
+  /** 0..1: share of the light thrown downward (pendants, shades): surfaces level with or above the fixture get 1 − down. */
+  down?: number;
 }
 
 export interface BakeOpts {
@@ -375,6 +377,7 @@ export class Builder {
           const d = Math.sqrt(d2) || 1e-4; lx /= d; ly /= d; lz /= d;
           let c = nx_ * lx + ny_ * ly + nz_ * lz; c = c * 0.8 + 0.2; if (c <= 0) continue; // slight wrap
           let g = c / (d2 + (l.size ?? 0.3) ** 2); const f = d / l.range; g *= (1 - f * f) * (1 - f * f);
+          if (l.down) g *= 1 - l.down + l.down * Math.max(0, ly) ** 0.8; // pendant / shade: the light pools below the fixture
           if (l.dir) {
             const cd = -(lx * l.dir[0] + ly * l.dir[1] + lz * l.dir[2]);
             if (l.lambert) { if (cd <= 0) continue; g *= cd; }
@@ -400,7 +403,7 @@ export class Builder {
         void CD; void CN;
       }
     }
-    const bD = cnt ? mul(sumD as RGB, o.bounce / cnt) : [0, 0, 0], bN = cnt ? mul(sumN as RGB, o.bounce / cnt) : [0, 0, 0];
+    const bD = cnt ? mul(sumD as RGB, o.bounce / cnt) : [0, 0, 0], bN = cnt ? mul(sumN as RGB, (o.bounce * 0.8) / cnt) : [0, 0, 0]; // night: a little less uniform fill, so fixtures read as pools
     let bi = 0;
     for (const b of this.buckets.values()) {
       const ao = aoArr[bi++], D = (b as any)._d as Float32Array | undefined, N = b.nor, CD = b.cd, CN = b.cn;

@@ -4,7 +4,7 @@ import type { InteriorHandle } from "../index";
 import type { Ctx } from "../ctx";
 import { Room } from "../kit/room";
 import type { MatDef } from "../kit/builder";
-import { rect, put, door, win, plaque, bench, table, chair, counter, pendant, rug, segL, boxL, railing, column, type Opening, type Surf, type Col } from "../kit/parts";
+import { rect, put, door, win, plaque, bench, table, chair, counter, pendant, rug, segL, boxL, railing, column, stair, type Opening, type Surf, type Col } from "../kit/parts";
 
 /** Barrel-vault ceiling spanning x0..x1, running along z. */
 function barrel(R: Room, x0: number, x1: number, z0: number, z1: number, y: number, rise: number, s: Surf, nu = 24) {
@@ -144,14 +144,40 @@ export function newmanPool(c: Ctx): InteriorHandle {
 }
 
 export function morrisonDining(c: Ctx): InteriorHandle {
-  const R = new Room({ id: "3221:dining", title: "Morrison Dining", crumbs: ["NORTH CAMPUS", "TONI MORRISON HALL"], quality: c.quality, bg: "#101010", ambDay: [0.42, 0.42, 0.41], ambNight: [0.06, 0.06, 0.07], tess: 1.0, aoDist: 1.6 });
-  const b = R.b, f = R.flat, S = { x0: -16, z0: -32, x1: 16, z1: 0 }, H = 5.6, wood = "#c9a271", dark = "#2f3336";
-  const wOps: Opening[] = [-27.5, -20.5, -13.5, -6.5].map((u) => ({ u, w: 6, y0: 0.35, y1: 5 })), nOps: Opening[] = [-10.5, -3.5].map((u) => ({ u, w: 6, y0: 0.35, y1: 5 }));
-  rect(R, { ...S, h: H, wall: { mat: "flat", color: "#f0efea" }, floor: { mat: "tileBig", color: "#b3b0a6" }, ceil: { mat: "planks", color: "#d2b183" }, w: wOps, n: nOps, s: [{ u: -6, w: 2.4, y1: 2.6 }] });
+  // Morrison Dining (data/interiors/3221.json): a two-level food hall laid out like a city street — the stations line
+  // the double-height "street" on the east, a mezzanine wraps the west and north sides (seating, the glazed
+  // semi-private dining room), long community tables, high-tops and banquettes below.
+  const R = new Room({ id: "3221:dining", title: "Morrison Dining", crumbs: ["NORTH CAMPUS", "TONI MORRISON HALL"], quality: c.quality, bg: "#101010", ambDay: [0.42, 0.42, 0.41], ambNight: [0.06, 0.06, 0.07], tess: 1.15, aoDist: 1.6 });
+  const b = R.b, f = R.flat, S = { x0: -16, z0: -32, x1: 16, z1: 0 }, H = 9.0, MY = 4.5, wood = "#c9a271", dark = "#2f3336";
+  const MW = -9.5, MN = -27.5; // mezzanine inner edges: west strip x < MW, north strip z < MN
+  const wU = [-27.5, -20.5, -13.5, -6.5], nU = [-10.5, -3.5];
+  const lv = (u: number): Opening[] => [{ u, w: 6, y0: 0.35, y1: 3.9 }, { u, w: 6, y0: MY + 0.5, y1: H - 0.6 }];
+  rect(R, { ...S, h: H, wall: { mat: "flat", color: "#f0efea" }, floor: { mat: "tileBig", color: "#b3b0a6" }, ceil: { mat: "planks", color: "#d2b183" }, w: wU.flatMap(lv), n: nU.flatMap(lv), s: [{ u: -6, w: 2.4, y1: 2.6 }] });
   put(R, S, "s", -6, () => door(R, 2.4, 2.6, { exit: true, color: dark, frame: dark })); R.exit([-6, 0, -0.9], "Exit to North Campus");
-  for (const o of wOps) put(R, S, "w", o.u, () => win(R, 6, 4.65, 0.35, { frame: dark, nx: 4, ny: 2, k: 0.8 })); for (const o of nOps) put(R, S, "n", o.u, () => win(R, 6, 4.65, 0.35, { frame: dark, nx: 4, ny: 2, k: 0.8 }));
-  // servery: stations along the east side, each with a hood and a sign
-  const st: [string, string, number][] = [["WOK", "Stir-fry to order", -27], ["GRILL", "Burgers · chicken · veggie", -20.5], ["HEARTH", "Pizza · flatbreads", -14], ["GREENS", "Salad bar · soups", -7.5]];
+  for (const u of wU) put(R, S, "w", u, () => { win(R, 6, 3.55, 0.35, { frame: dark, nx: 4, ny: 2, k: 0.8 }); win(R, 6, H - 0.6 - MY - 0.5, MY + 0.5, { frame: dark, nx: 4, ny: 2, k: 0.6, sun: false }); });
+  for (const u of nU) put(R, S, "n", u, () => { win(R, 6, 3.55, 0.35, { frame: dark, nx: 4, ny: 2, k: 0.8 }); win(R, 6, H - 0.6 - MY - 0.5, MY + 0.5, { frame: dark, nx: 4, ny: 2, k: 0.6, sun: false }); });
+  // ── mezzanine: west strip + north strip, oak-faced slab edge, glass balustrade on steel posts ──
+  const slab = (x0: number, z0: number, x1: number, z1: number) => { b.color("#e4e1d8"); b.box(R.mat("concrete"), x0, MY - 0.4, z0, x1, MY - 0.02, z1, "yxXzZ"); b.color("#8a6a48"); b.box(R.mat("planks"), x0, MY - 0.02, z0, x1, MY, z1, "Y"); R.space.floor(x0, z0, x1, z1, MY); };
+  const glassRail = (xa: number, za: number, xb: number, zb: number) => { const len = Math.hypot(xb - xa, zb - za); b.at(xa, 0, za, -Math.atan2(zb - za, xb - xa), () => {
+    b.occ = false; b.color("#dfe8ea"); b.box(R.mat("glass"), 0, MY + 0.05, -0.012, len, MY + 1.05, 0.012, "zZ"); b.color(wood); b.box(R.mat("grain"), 0, MY + 1.02, -0.04, len, MY + 1.08, 0.04);
+    b.color(dark); for (let k = 0; k <= Math.max(1, Math.round(len / 1.5)); k++) { const x = Math.min(len - 0.02, (k * len) / Math.max(1, Math.round(len / 1.5))); b.box(f, x - 0.02, MY, -0.02, x + 0.02, MY + 1.02, 0.02, "xXzZ"); }
+    b.color(wood); b.box(R.mat("grain"), 0, MY - 0.42, 0.0, len, MY + 0.02, 0.03, "Z"); b.occ = true; segL(R, 0, 0, len, 0, 0.1, MY - 0.3, MY + 1.08); }); };
+  const SZ = -3.4, run = MY * 1.62, zT = SZ - run, sx = MW + 0.9; // stair up beside the west strip, landing at its head
+  slab(S.x0, MN, MW, -1.6); slab(S.x0, S.z0, S.x1, MN); slab(MW, zT - 1.8, MW + 1.9, zT);
+  glassRail(MW, -1.6, MW, zT); glassRail(MW, zT - 1.8, MW, MN); glassRail(S.x0, -1.6, MW, -1.6); glassRail(MW + 1.9, zT, MW + 1.9, zT - 1.8); glassRail(MW + 1.9, zT - 1.8, MW, zT - 1.8);
+  glassRail(MW, MN, 8, MN);
+  b.at(sx, 0, SZ, 0, () => stair(R, 1.6, MY, run, { color: "#8a6a48", mat: "grain", rail: dark, sides: "lr" }));
+  // under the slab edges: slim steel columns
+  for (const z of [-2.2, -14.5, -20.5, -25.5]) column(R, MW - 0.3, z, 0.16, MY - 0.4, { mat: "flat", color: dark }, 10);
+  for (const x of [-3, 4, 11.5]) column(R, x, MN - 0.3, 0.16, MY - 0.4, { mat: "flat", color: dark }, 10);
+  // the semi-private dining room: a glass-walled room on the north mezzanine, one door
+  const pane = (xa: number, za: number, len: number, ry: number) => b.at(xa, 0, za, ry, () => { b.occ = false; b.color("#dfe8ea"); b.box(R.mat("glass"), 0, MY, -0.015, len, MY + 2.6, 0.015, "zZ"); b.color(dark); for (let k = 0; k <= Math.round(len / 2); k++) { const x = (k * len) / Math.round(len / 2); b.box(f, x - 0.03, MY, -0.03, x + 0.03, MY + 2.7, 0.03, "xXzZ"); } b.box(f, 0, MY + 2.6, -0.03, len, MY + 2.7, 0.03, "yYzZ"); b.occ = true; segL(R, 0, 0, len, 0, 0.1, MY - 0.3, MY + 2.7); });
+  pane(8, MN, 8, 0); pane(8, S.z0, 1.6, -Math.PI / 2); // glass front over the street, glass side with a wide opening onto the mezzanine
+  b.color(wood); b.box(R.mat("grain"), 8, MY - 0.42, MN, 16, MY + 0.02, MN + 0.03, "Z");
+  b.at(12, MY, -29.8, 0, () => { table(R, 5.0, 1.1, 0.75, "#7a5232", { solid: true }); for (let k = 0; k < 5; k++) for (const sz of [-0.85, 0.85]) b.at(-2.0 + k, 0, sz, sz > 0 ? Math.PI : 0, () => chair(R, dark, "#b5332e")); });
+  R.lamp([12, MY + 2.5, -29.8], "#ffe2b8", 2.2, 7, { day: 0.6, shadow: false });
+  // servery: stations along the east side of the street, each with a hood and a sign
+  const st: [string, string, number][] = [["WOK", "Stir-fry to order", -22.5], ["GRILL", "Burgers · chicken · veggie", -16.5], ["HEARTH", "Pizza · flatbreads", -10.5], ["GREENS", "Salad bar · soups", -4.5]];
   for (const [name, sub, z] of st) b.at(11.2, 0, z, -Math.PI / 2, () => {
     counter(R, 5, 1.0, 0.95, name === "WOK" ? "#b5332e" : "#e6e3da", "#3a3d40");
     b.color("#9a9da0"); b.box(f, -2.5, 0.84, 0.53, 2.5, 0.87, 0.85, "yYZ"); boxL(R, 0, 0.69, 5, 0.34, 0, 0.9); b.occ = false; b.color("#cfe3ea"); b.quad(R.mat("glass"), [-2.4, 0.95, 0.45], [2.4, 0.95, 0.45], [2.4, 1.5, 0.3], [-2.4, 1.5, 0.3], undefined, 99); b.occ = true;
@@ -162,16 +188,20 @@ export function morrisonDining(c: Ctx): InteriorHandle {
     R.lamp([0, 2.5, -1.2], name === "WOK" ? "#ffb070" : "#fff0d8", 3, 7, { day: 0.8, shadow: false });
   });
   put(R, S, "s", 9.5, () => { b.at(0, 0, 0.5, 0, () => counter(R, 5, 0.9, 0.95, wood, "#3a3d40", "grain")); plaque(R, [["DRINKS", 1.3], ["Water · milk · juice · coffee · tea", 0.6]], 0, 2.6, 0.5, { font: "sans", bold: true, px: 48, ink: "#ffffff", bg: "#2f3336" }, null); });
-  R.hotspot("stirfry", [9.6, 0, -27], "Work the stir-fry line", 2.2);
-  // seating hall: long tables, four-tops by the windows, banquette
-  for (const z of [-26, -20, -14, -8]) { for (const x of [-12.5, -9]) b.at(x, 0, z, 0, () => { table(R, 1.0, 1.0, 0.75, wood); for (let k = 0; k < 4; k++) b.at(Math.sin(k * 1.5708) * 0.8, 0, -Math.cos(k * 1.5708) * 0.8, k * -1.5708, () => chair(R, dark, k % 2 ? "#b5332e" : "#39566b")); });
-    b.at(-1.5, 0, z, 0, () => { table(R, 5.6, 0.9, 0.75, wood); for (let k = 0; k < 6; k++) { b.at(-2.3 + k * 0.92, 0, -0.75, 0, () => chair(R, dark, "#39566b")); b.at(-2.3 + k * 0.92, 0, 0.75, Math.PI, () => chair(R, dark, "#b5332e")); } for (const sz of [-0.75, 0.75]) boxL(R, -0.45, sz, 5.1, 0.46, 0, 0.9); }); }
-  b.at(4.8, 0, -17, Math.PI / 2, () => { b.color("#39566b"); b.box(f, -11, 0.1, -0.3, 11, 0.47, 0.3, "xXYzZ"); b.box(f, -11, 0.47, -0.08, 11, 1.2, 0.08, "xXYzZ"); boxL(R, 0, 0, 22, 0.6, 0, 1.2); });
-  for (const x of [-12, -4, 4]) for (const z of [-26, -17, -8]) column(R, x + 4, z + 3, 0.22, H, { mat: "concrete", color: "#d9d6cc" }, 12);
+  R.hotspot("stirfry", [9.6, 0, -22.5], "Work the stir-fry line", 2.2);
+  // street floor: two long community tables, high-tops along the servery; under the mezzanine: four-tops and a banquette
+  for (const x of [-5.2, 1.0]) b.at(x, 0, -15.5, Math.PI / 2, () => { table(R, 16.6, 1.0, 0.75, wood, { solid: true }); for (let k = 0; k < 18; k++) for (const sz of [-0.78, 0.78]) b.at(-7.65 + k * 0.9, 0, sz, sz > 0 ? Math.PI : 0, () => chair(R, dark, sz > 0 ? "#39566b" : "#b5332e")); for (const sz of [-0.78, 0.78]) boxL(R, 0, sz, 16.4, 0.5, 0, 0.9); });
+  for (const z of [-25, -19.5, -13.5, -7.5]) b.at(6.3, 0, z, 0, () => { b.color(dark); b.cyl(f, 0, 0, 0, 0.04, 1.06, 6, { top: false }); b.cyl(f, 0, 0, 0, 0.24, 0.03, 10); b.color("#e8e2d6"); b.box(f, -0.45, 1.04, -0.45, 0.45, 1.08, 0.45); R.surface(-0.4, -0.4, 0.4, 0.4, 1.08); boxL(R, 0, 0, 1.0, 1.0, 0, 1.1); });
+  for (const z of [-24, -18.5, -13, -7.5]) b.at(-12.4, 0, z, 0, () => { table(R, 1.0, 1.0, 0.75, wood); for (let k = 0; k < 4; k++) b.at(Math.sin(k * 1.5708) * 0.8, 0, -Math.cos(k * 1.5708) * 0.8, k * -1.5708, () => chair(R, dark, k % 2 ? "#b5332e" : "#39566b")); });
+  b.at(-15.35, 0, -17, Math.PI / 2, () => { b.color("#39566b"); b.box(f, -11, 0.1, -0.3, 8.5, 0.47, 0.3, "xXYzZ"); b.box(f, -11, 0.47, -0.3, 8.5, 1.2, -0.14, "xXYzZ"); boxL(R, -1.25, 0, 19.5, 0.6, 0, 1.2); });
+  // upstairs: four-tops along the west mezzanine
+  for (const z of [-6, -10.5, -15, -19.5, -24]) if (z > zT + 0.5 || z < zT - 2.6) b.at(-12.8, MY, z, 0, () => { table(R, 1.0, 1.0, 0.75, wood); for (let k = 0; k < 4; k++) b.at(Math.sin(k * 1.5708) * 0.8, 0, -Math.cos(k * 1.5708) * 0.8, k * -1.5708, () => chair(R, dark, k % 2 ? "#b5332e" : "#39566b")); });
   put(R, S, "s", 0, () => plaque(R, [["Morrison Dining", 1.3], "Toni Morrison Hall"], 0, 2.1, 0.6, { font: "sans", px: 46, ink: "#ffffff", bg: "#2f3336" }, null));
-  for (const z of [-26, -20, -14, -8]) for (const x of [-11, -1.5]) pendant(R, x, H, z, 2.4, "globe", 3.2, 10, "#ffe2b8", dark);
-  for (const z of [-29, -3]) for (const x of [-8, 6]) pendant(R, x, H, z, 2, "bar", 4, 11, "#fff3dc");
+  for (const z of [-25, -19.5, -14, -8.5]) for (const x of [-5.2, 1.0]) pendant(R, x, H, z, 4.6, "globe", 4.2, 11, "#ffe2b8", dark);
+  for (const z of [-24, -15, -6]) pendant(R, -12.8, H, z, 2.4, "shade", 3.0, 8, "#ffe2b8", dark);
+  for (const x of [-4, 3, 10]) pendant(R, x, H, -29.8, 2.0, "shade", 2.6, 8, "#ffe2b8", dark);
+  for (const z of [-24, -13]) pendant(R, -12.6, MY - 0.4, z, 0.9, "disc", 1.6, 6, "#fff3dc", dark);
   void railing; void rug;
   R.fact("Toni Morrison Hall", "Named for the novelist Toni Morrison, who earned her master's degree at Cornell in 1955 and received the Nobel Prize in Literature in 1993.");
-  return R.finish({ pos: [-6, 0, -2.6], ry: 0 });
+  return R.finish({ pos: [-6, 0, -2.6], ry: -0.3 });
 }

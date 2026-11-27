@@ -247,7 +247,8 @@ export function pendant(R: Room, x: number, y: number, z: number, drop: number, 
   else { b.glow([2, 2, 1.9], [2.4, 2.3, 2.1]); b.box(f, x - drop / 2, y - 0.05, z - 0.09, x + drop / 2, y - 0.01, z + 0.09, "yxXzZ"); b.glow(null); }
   b.occ = true;
   const ly = kind === "disc" || kind === "bar" ? y - 0.35 : yb - 0.35;
-  R.lamp([x, ly, z], color, k, range, { size: 0.5 });
+  // pooled light under the fixture: shades and flush discs throw most of it down, open globes and lanterns less
+  R.lamp([x, ly, z], color, k * (kind === "shade" ? 1.35 : 1.2), range, { size: 0.5, down: kind === "shade" ? 0.8 : kind === "disc" || kind === "bar" ? 0.65 : 0.55 });
 }
 /** Wall sconce: local frame of a wall (z = 0, facing +z). */
 export function sconce(R: Room, x: number, y: number, k = 0.9, range = 5, metal: Col = "#3a2f25") {
@@ -349,7 +350,7 @@ export function board(R: Room, x: number, y: number, w: number, h: number, kind:
   b.color(kind === "white" ? "#b9bcc0" : "#5d4532"); b.box(f, x - w / 2 - 0.05, y - h / 2 - 0.05, 0, x + w / 2 + 0.05, y + h / 2 + 0.05, 0.03, "xXyYZ");
   b.color(kind === "cork" ? "#b48a5a" : kind === "chalk" ? "#2f3d36" : "#f2f3f1"); b.box(f, x - w / 2, y - h / 2, 0.03, x + w / 2, y + h / 2, 0.036, "Z");
   if (kind === "cork") {
-    let s = seed * 9301 + 7; const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+    let s = (Math.abs(Math.round(seed)) * 9301 + 7) % 233280; const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280); // (a negative seed made r() negative: sheets floated off the board)
     const cols = ["#f3efe2", "#e9d98a", "#a8c8de", "#e8b0a0", "#bcd9a8", "#f6f3ea"];
     for (let i = 0; i < Math.floor(w * h * 5); i++) { const px = x - w / 2 + 0.15 + r() * (w - 0.3), py = y - h / 2 + 0.17 + r() * (h - 0.34); b.color(cols[(r() * cols.length) | 0]); b.box(f, px - 0.1, py - 0.14, 0.036, px + 0.1, py + 0.14, 0.04 + i * 0.0004, "Z"); }
   } else if (kind === "chalk") { b.color("#8a6a4a"); b.box(f, x - w / 2, y - h / 2 - 0.05, 0.03, x + w / 2, y - h / 2 - 0.02, 0.1, "YZ"); }

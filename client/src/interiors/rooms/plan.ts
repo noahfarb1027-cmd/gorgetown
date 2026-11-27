@@ -373,5 +373,5 @@ export function troffer(R: Room, x: number, y: number, z: number, k: number, col
   b.glow([2.1, 2.1, 2.0], [2.5, 2.45, 2.3]); b.box(f, x - 0.27, y - 0.008, z - 0.57, x + 0.27, y - 0.006, z + 0.57, "y"); b.glow(null);
   b.color("#d6d5cf"); for (const u of [-0.09, 0.09]) b.box(f, x + u - 0.008, y - 0.03, z - 0.57, x + u + 0.008, y - 0.006, z + 0.57, "xXy"); for (let i = -3; i <= 3; i++) b.box(f, x - 0.27, y - 0.03, z + i * 0.16 - 0.006, x + 0.27, y - 0.006, z + i * 0.16 + 0.006, "yzZ");
   b.occ = true;
-  R.lamp([x, y - 0.4, z], color, k * 1.05, 9, { size: 0.6 });
+  R.lamp([x, y - 0.4, z], color, k * 1.2, 9, { size: 0.6, down: 0.6 });
 }

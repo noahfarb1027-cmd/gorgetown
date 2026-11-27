@@ -449,6 +449,7 @@ Interior status legend: ✅ modelled as geometry · 💡 drives lighting · 🪑
 - colonnade · E
 - colonnade · W
 - pilasters
+- dome
 
 **Entrance:** lobby · ceiling: not documented (~5 m)
 - 11-foot restored entrance doors — 🪑 room furniture/layout
@@ -470,8 +471,7 @@ Interior status legend: ✅ modelled as geometry · 💡 drives lighting · 🪑
 
 **Exterior:** neoclassical; walls llenroc (random_ashlar); roof membrane_light, cornice; 3 floors; windows rect_sash; entrance portico
 - portico · W
-- pilasters
-- belt_courses
+- giant_order
 
 **Entrance:** vestibule
 - donor dedication plaque — ✅ modelled (plaque)
@@ -674,7 +674,8 @@ Interior status legend: ✅ modelled as geometry · 💡 drives lighting · 🪑
 
 **Exterior:** contemporary_glass; walls metal_panel (panel); roof membrane_light, parapet; 4 floors; windows ribbon; entrance recessed_glass
 - cantilever · W
-- fins
+- scales
+- wedges · W
 - sign · W
 
 **Entrance:** atrium · floor: not documented (polished concrete likely; unverified) · ceiling: skylight at 16 m
@@ -3672,7 +3673,7 @@ Interior status legend: ✅ modelled as geometry · 💡 drives lighting · 🪑
 - furniture: image archive cabinets; light tables / viewing stations (generic); planetary images and models on display (not itemised)
 
 ## Statler Hall (2033)
-*1949 · Holabird & Root · Mid-century modern* · interior spec: medium confidence
+*1949 · Holabird & Root · Mid-century modern* · **hand-built interior** · interior spec: medium confidence
 
 **Exterior:** art_deco; walls limestone (coursed); roof membrane_light, parapet; 5 floors; windows rect_casement; entrance round_arch
 - belt_courses
@@ -3836,7 +3837,7 @@ Interior status legend: ✅ modelled as geometry · 💡 drives lighting · 🪑
 
 
 ## The Statler Hotel (2033A)
-*1987 · David Sheffield (The Architects' Cooperative) · Late modern* · **hand-built interior** · interior spec: medium confidence
+*1987 · David Sheffield (The Architects' Cooperative) · Late modern* · interior spec: medium confidence
 
 **Exterior:** contemporary_panel; walls limestone (panel); roof membrane_light, parapet; 9 floors; windows punched_modern; entrance modern_canopy
 - canopy · E

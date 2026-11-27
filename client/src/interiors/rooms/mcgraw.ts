@@ -31,6 +31,8 @@ export function towerStair(c: Ctx): InteriorHandle {
       for (let i = 0; i <= n; i += 3) b.box(R.flat, -0.535, i * RISE, -i * RUN - 0.015, -0.505, i * RISE + 1.0, -i * RUN + 0.015, "xXzZ");
       b.occ = true;
       segL(R, -0.6, 0.02, -0.6, -run - 0.02, 0.1, -0.5, n * RISE + 1.15);
+      // the first flight is a solid stone mass: close its back (reached by walking under the second flight), with a face
+      if (k === 0) { b.color("#8f8a7c"); b.box(tread, -0.55, 0, -run - 0.001, 0.55, n * RISE, -run, "z"); boxL(R, 0, -run - 0.1, 1.1, 0.2, -0.5, n * RISE - 0.45); }
     });
     R.space.ramp(ax, az, y0, ax + dx * run, az + dz * run, y0 + n * RISE, 0.55);
     step += n;
@@ -84,7 +86,7 @@ export function playingCabin(c: Ctx): InteriorHandle {
     // music rack
     b.color("#5a3d28"); b.box(f, -0.75, 1.45, z0 - 0.02, 0.75, 1.5, z0 + 0.14); b.box(f, -0.75, 1.5, z0 - 0.02, 0.75, 2.05, z0 + 0.0, "Z");
     b.at(0, 0, z0, 0, () => { for (const sx of [-0.36, 0.36]) plaque(R, [["Evening Concert", 1.1], "♪ ♩ ♪ ♪ ♩  ♪ ♩ ♩ ♪", "♩ ♪ ♪ ♩ ♪  ♩ ♪ ♪ ♩", "♪ ♩ ♩ ♪ ♪  ♪ ♩ ♪ ♩", "♩ ♪ ♩ ♪ ♩  ♪ ♪ ♩ ♪"], sx, 1.78, 0.5, { px: 30, ink: "#2a241c", bg: "#f4efe0", gap: 0.5 }, null); });
-    segL(R, -W / 2 - 0.1, z0 + 0.3, W / 2 + 0.1, z0 + 0.3, 0.8, 0, 2);
+    boxL(R, 0, (z0 + 0.7) / 2, W + 0.2, z0 + 0.7, 0, 2); // the stand and the gap behind it to the wall: one solid (no wedging behind it)
     R.lamp([0, 2.5, 1.2], "#ffd9a8", 1.6, 5, { day: 0.7 });
   });
   R.hotspot("chimes", [0, 0, -1.25], "Play the chimes", 1.3);

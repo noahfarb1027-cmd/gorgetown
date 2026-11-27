@@ -653,8 +653,19 @@ function communal(x: VX) {
   F.put(0, -F.d * 0.5, len + 1.4, 2.6, 0, () => { table(R, len, 1.2, 0.76, "#7a5232", { solid: true }); for (let i = 0; i < Math.floor(len / 0.8); i++) for (const s of [-1, 1]) R.b.at(-len / 2 + 0.4 + i * 0.8, 0, s * 0.95, s > 0 ? Math.PI : 0, () => chair(R, P.theme.wood, P.theme.seat)); }, 0.3);
 }
 function glassBricks(x: VX) {
-  const { F, R } = x, b = R.b;
-  F.run(() => { b.occ = false; b.glow([1.3, 1.35, 1.3], [1.6, 1.5, 1.2]); b.color("#dfe8e2"); for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) { const px = -F.w * 0.3 + i * F.w * 0.12, pz = -F.d * 0.3 - j * 0.7; b.quad(R.mat("decal"), [px, 0.004, pz + 0.25], [px + 0.5, 0.004, pz + 0.25], [px + 0.5, 0.004, pz - 0.25], [px, 0.004, pz - 0.25]); } b.glow(null); b.occ = true; });
+  // glass-brick floor inserts lighting the level below (e.g. Sage Hall's Dyson Atrium): a row of steel-framed panels of
+  // translucent block flush with the floor down the room's main walk — textured, softly lit from below at night, kept
+  // clear of furniture (they were bare white emissive squares scattered under the café tables: read as stray decals)
+  const { F, R } = x, b = R.b, n = Math.max(2, Math.min(5, Math.floor((F.d - 4) / 3.2))), S = 1.3;
+  for (let i = 0; i < n; i++) {
+    const pz = -2.6 - S / 2 - (i * (F.d - 5.2 - S)) / Math.max(1, n - 1);
+    F.put(0, pz, S, S, 0, () => {
+      b.color("#5d6266"); b.box(R.mat("decal"), -S / 2, 0, -S / 2, S / 2, 0.006, S / 2, "Y");
+      b.occ = false; b.glow([0.62, 0.68, 0.7], [0.95, 0.9, 0.72]); b.color("#cfe0dc");
+      b.quad(R.mat("inlay"), [-S / 2 + 0.06, 0.008, S / 2 - 0.06], [S / 2 - 0.06, 0.008, S / 2 - 0.06], [S / 2 - 0.06, 0.008, -S / 2 + 0.06], [-S / 2 + 0.06, 0.008, -S / 2 + 0.06]);
+      b.glow(null); b.occ = true;
+    }, 0.35);
+  }
 }
 function crossStairs(x: VX) {
   // open stairs criss-crossing the upper void (above head height; the ground-floor stair is the spec room's walk)

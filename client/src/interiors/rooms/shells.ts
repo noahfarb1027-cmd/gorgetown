@@ -12,8 +12,8 @@
  * Gould Reading Room (signature.ts).
  */
 import type { Room } from "../kit/room";
-import { put, door, win, rug, table, chair, bench, sofa, counter, board, bookcase, fireplace, deskLamp, column, poly, archPts, boxL, segL, pendant, plaque, beams, type Col, type Surf } from "../kit/parts";
-import { stool, cafeTable, lowTable, plant, painting, vitrine, draftingTable, circL } from "../kit/furniture";
+import { put, door, win, rect, sill, rug, table, chair, bench, sofa, counter, board, bookcase, fireplace, deskLamp, column, poly, archPts, boxL, segL, pendant, plaque, beams, type Col, type Surf } from "../kit/parts";
+import { stool, cafeTable, lowTable, plant, painting, vitrine, draftingTable, circL, piano } from "../kit/furniture";
 import { rng } from "../kit/builder";
 import { stairUp, colm, type Cell } from "./plan";
 import { frameFor, furnish } from "./furnish";
@@ -203,13 +203,32 @@ const SHELLS: Record<Shell, (s: Setup, list: List) => Out> = {
     const { P, pl, R } = s, b = R.b, e = s.spec.entry ?? {}, text = entryText(s), W = 5.8, D = clamp(P.D * 0.5, 9, 11), ch = 3.7, H = 7.6, sw = 1.15, rise = ch + 0.25;
     const t = P.theme; t.stair = { mat: "grain", color: "#6b4428" }; t.metal = "#4a3020";
     const sx0 = -W / 2, sx1 = -W / 2 + sw + 0.35; // stair well strip
-    const Hc = pl.cell({ x0: -W / 2, z0: -D, x1: W / 2, z1: 0 }, "hall", "lobby", H, { name: "Front Hall", ext: "", ceil: null, ceilFeature: "plain", wall: { mat: "flat", color: "#5d6448" }, floor: { mat: "chevron", color: "#7a5232" }, dado: { h: 1.35, mat: "grain", color: "#5a3a22" } });
+    const Hc = pl.cell({ x0: -W / 2, z0: -D, x1: W / 2, z1: 0 }, "hall", "lobby", H, { name: "Front Hall", ext: "", ceil: null, ceilFeature: "plain", wall: { mat: "flat", color: "#7c805e" }, floor: { mat: "chevron", color: "#8a5e38" }, dado: { h: 1.35, mat: "grain", color: "#6a4428" } });
     pl.entry(Hc, 0.9, 1.3, 2.5);
     roomDoors(s, Hc, list, true, ["e"], [0.22, 0.78]);
     // stained landing window on the back wall of the well
     Hc.ops.n.push({ u: (sx0 + sx1) / 2 + 0.1, w: 1.0, y0: rise + 1.0, y1: rise + 3.2, r: 0.35 }); Hc.wins.push({ side: "n", u: (sx0 + sx1) / 2 + 0.1, w: 1.0, h: 2.2, sill: rise + 1.0 }); (Hc as any).stained = true;
     P.theme.arch = "pointed";
+    // the south-east salon opens off the back of the hall: pocket doors drawn back, a lit room beyond (depth)
+    const su = 1.55, sww = 1.8; Hc.ops.n.push({ u: su, w: sww, y1: 2.6, r: 0.35, walk: true }); Hc.clear.push({ x0: su - 1.3, x1: su + 1.3, z0: -D, z1: -D + 1.6 });
+    R.o.pairs = 1;
     pl.render();
+    { // the salon: deep red walls above a dado, its own window and fire, a piano, a sofa group under a lamp
+      const S = { x0: -W / 2, z0: -D - 0.35 - 6.2, x1: W / 2 + 1.2, z1: -D - 0.35 }, sf = { mat: "chevron", color: "#7a5232" };
+      sill(R, su - sww / 2, -D - 0.35, su + sww / 2, -D, sf);
+      rect(R, { ...S, h: ch, wall: { mat: "flat", color: "#7a3a30" }, floor: sf, ceil: { mat: "flat", color: "#efe8d8" }, dado: { h: 0.9, mat: "grain", color: "#5a3a22" }, s: [{ u: su, w: sww, y1: 2.6, walk: true }], n: [{ u: 0.6, w: 1.3, y0: 0.7, y1: 3.0 }, { u: 2.6, w: 1.3, y0: 0.7, y1: 3.0 }], reveal: 0.35 });
+      for (const u of [0.6, 2.6]) put(R, S, "n", u, () => win(R, 1.3, 2.3, 0.7, { depth: 0.35, frame: "#4a3020", nx: 2, ny: 3, k: 0.8, arch: 0.45, wall: { mat: "flat", color: "#7a3a30" } }));
+      put(R, S, "w", S.z1 - 3.1, () => { fireplace(R, 1.5, 1.2, { mat: "marble", color: "#2e2a28" }, 0); boxL(R, 0, 0.1, 1.9, 0.9, 0, 1.4); R.lamp([0, 0.5, 0.5], "#ff9a50", 1.0, 3.5, { size: 0.4, day: 0.2 }); });
+      put(R, S, "e", S.z1 - 3.1, () => painting(R, 0, 1.9, 0.9, 2006, { kind: "portrait", aspect: 0.8, frame: "#b8924e" }));
+      b.at(1.6, 0, S.z0 + 1.6, 0, () => sofa(R, 2.0, "#3d4f3a")); b.at(1.6, 0, S.z0 + 2.6, 0, () => lowTable(R, 1.0, 0.55, "#4a2e1c"));
+      b.at(S.x1 - 0.02, 0, S.z1 - 1.6, -Math.PI / 2, () => { piano(R); boxL(R, 0, -0.2, 1.5, 0.4, 0, 1.3); }); // solid into the wall: no slot behind
+      b.at(S.x0 + 0.4, 0, S.z1 - 0.4, 0, () => plant(R, 1.3, 9)); R.space.box(S.x0, S.z1 - 0.85, S.x0 + 0.85, S.z1, 0, 1.6);
+      pendant(R, 1.6, ch, S.z0 + 3.0, 0.7, "shade", 2.0, 7, "#ffd9a0", "#3a2a1c");
+      R.space.box(S.x0, S.z0, S.x0 + 1.05, S.z0 + 1.05, 0, 1.2); b.at(S.x0 + 0.7, 0, S.z0 + 0.7, 0, () => { table(R, 0.6, 0.6, 0.72, "#4a2e1c"); deskLamp(R, 0, 0.72, 0, 0.7, "#e8d2a8"); });
+    }
+    put(R, Hc, "n", su, () => { door(R, sww, 2.6, { open: true, frame: "#4a2e1c" }); R.b.color("#4a2e1c"); R.b.box(R.mat("grain"), -sww / 2 - 0.12, 2.6, 0, sww / 2 + 0.12, 2.85, 0.06, "xXyYZ"); });
+    // picture rail and a moulded cornice round the hall
+    for (const sd of ["w", "e", "s"] as const) put(R, Hc, sd, sd === "s" ? 0 : -D / 2, () => { const L2 = sd === "s" ? W : D; b.color("#5a3a22"); b.box(R.mat("grain"), -L2 / 2, 2.55, 0, L2 / 2, 2.6, 0.03, "yYZ"); b.color("#e6dcc4"); b.box(R.flat, -L2 / 2, ch - 0.16, 0, L2 / 2, ch, 0.1, "yZ"); });
     // lowered ceiling (the floor above) over the hall, the well open to the roof over the stair
     b.color("#efe8d8"); b.box(R.flat, sx1, ch, -D, W / 2, ch + 0.2, 0, "y"); b.color("#5a3a22"); b.box(R.mat("grain"), sx1, ch, -D, sx1 + 0.12, H, 0, "xy");
     beams(R, sx1, -D, W / 2, 0, ch, Math.round(D / 1.4), "x", 0.22, 0.16, "#5a3a22");
@@ -232,7 +251,8 @@ const SHELLS: Record<Shell, (s: Setup, list: List) => Out> = {
     F.put(-0.4, -D + 0.5, 1.5, 0.5, 0, () => bench(R, 1.4, "#4a2e1c", true), 0.1);
     for (const tt of [-2.6, -D + 2.2]) if (F.wallFree("left", tt, 0.5, 3)) F.wall("left", tt, () => painting(R, 0, 2.1, 0.7, x.seed + Math.round(tt), { kind: "landscape", aspect: 1.3, frame: "#8a6a3a" }));
     F.seal();
-    pendant(R, 0.9, ch, -D * 0.35, 0.9, "lantern", 2.2, 8, "#ffd9a0", "#3a2a1c"); pendant(R, 0.9, ch, -D * 0.78, 0.9, "lantern", 1.8, 8, "#ffd9a0", "#3a2a1c"); pendant(R, (sx0 + sx1) / 2, H, -D * 0.55, 1.8, "lantern", 1.6, 8, "#ffd9a0", "#3a2a1c");
+    pendant(R, 1.0, ch, -D * 0.5, 0.8, "shade", 2.4, 8, "#ffd9a0", "#8a6a3a");
+    for (const z of [-2.2, -D + 2.6]) put(R, Hc, "e", z, () => { R.b.color("#8a6a3a"); R.b.box(R.flat, -0.04, 1.85, 0, 0.04, 2.0, 0.16, "xXyYZ"); R.b.occ = false; R.b.glow([2.3, 1.8, 1.1], [2.8, 2.1, 1.3]); R.b.cyl(R.flat, 0, 2.0, 0.17, 0.06, 0.18, 8, { r1: 0.08 }); R.b.glow(null); R.b.occ = true; const p = R.b.world(0, 2.1, 0.25); R.lamp(p, "#ffd9a8", 0.8, 4, { size: 0.3, day: 0.3 }); R.halo(p[0], p[1], p[2], [1, 0.78, 0.5], 0.5); }); pendant(R, 0.9, ch, -D * 0.82, 0.8, "shade", 1.8, 8, "#ffd9a0", "#8a6a3a"); pendant(R, (sx0 + sx1) / 2, H, -D * 0.55, 1.8, "lantern", 1.6, 8, "#ffd9a0", "#3a2a1c");
     return { spawn: [0.9, 0, -2.0], title: "Front Hall" };
   },
 

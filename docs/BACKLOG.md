@@ -46,12 +46,16 @@ P0 = breaks the core loop or looks broken; P1 = clearly below the bar; P2 = poli
 - P2 Atrium upper galleries have no stair; Lincoln Hall reads as a generic music building.
 
 ## Interiors (after real-life spec passes, Nov 27)
-- P2 2707: a cork board floats in the corridor beside a sunken lecture room (generic corridor template), 6 walk flags.
-- P2 Olin Hall 2024 and Savage 2032 (no spec) share the `ell` entrance template — research specs for them.
+- Done in pass 4 (int6): 2707 floating notice sheets (negative-seed RNG in `board`; same fix in `plant`/`labBench`); ADW cruciform
+  plan (arms, arm balconies, crosswalks, scroll corbels, bell + map cabinet); WSH lobby ironwork (gates, fanlight, window grilles,
+  strap hinges, lanterns); Statler Beck Center stacked atria (Tsai 2-storey → Park 3-storey, gallery rings, glass roof); Morrison
+  two-level food hall (mezzanine, stair, glass private dining room); Sage Hall "white rectangles" were the spec's glass-brick floor
+  inserts drawn as bare emissive squares under the café tables → steel-framed glass-block panels down the main walk; Sage Chapel
+  seats a congregation (bake tess 1.1 frees ~9k tris); McGraw stair/cabin walk flags (stand gap, first-flight back); entrance
+  signatures for Riley-Robb, Clara Dickson, Savage (entrysig.ts) and a salon vista + lights for A.D. White House; pendants pool light
+  (`down` in the bake), night bounce 0.8×.
+- P2 Olin Hall 2024 still uses the generic corridor entrance (Savage now has its own signature).
+- P2 Statler: only the Park atrium's first gallery ring is reachable (no stair to the second ring).
 - P2 Gates frit reads pale orange after tone mapping; Sibley's suspended pod only visible looking up; Mui Ho deck undersides heavy.
 - P2 Milstein: the "bump" is modelled on the crit-room floor; in reality the crit room sits beneath it.
 - P2 Specs are text-sourced (no photo viewed) — validate top 20 against photos when an image source is available.
-- P2 Bespoke rooms ignore new spec geometry: ADW Library cruciform plan, Willard Straight lobby ironwork, Statler stacked Beck atria, Morrison two-level food hall.
-- P2 Sage Hall atrium (3002) shows stray white floor rectangles (not sun patches; source unknown).
-- P2 Sage Chapel nave has no seated people (triangle budget).
-- P2 McGraw Tower stair/playing cabin: 18 legacy walk "inside" flags.

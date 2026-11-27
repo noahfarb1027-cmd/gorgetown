@@ -24,3 +24,4 @@ export const BESPOKE: Record<string, Bespoke> = {
   "3009": { kind: "residence", title: "Balch Hall", first: "lounge", rooms: { lounge: balchLounge, room: balchRoom } },
   "3003": { kind: "residence", title: "Risley Hall", first: "dining", rooms: { dining: risleyDining, lounge: risleyLounge } },
 };
+

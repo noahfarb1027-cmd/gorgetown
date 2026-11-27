@@ -3,7 +3,7 @@ import type { InteriorHandle } from "../index";
 import type { Ctx } from "../ctx";
 import { Room } from "../kit/room";
 import { painting } from "../kit/furniture";
-import { rect, put, door, win, plaque, poly, archHead, bench, sofa, table, chair, counter, board, fireplace, rug, sill, sconce, boxL, type Opening, type Surf, WARM } from "../kit/parts";
+import { rect, put, door, win, plaque, poly, archHead, archPts, segL, bench, sofa, table, chair, counter, board, fireplace, rug, sill, sconce, boxL, type Opening, type Surf, WARM } from "../kit/parts";
 
 export function memorialRoom(c: Ctx): InteriorHandle {
   const R = new Room({ id: "2020:memorial", title: c.variant === "hall" ? "Memorial Room" : "Willard Straight Lobby", crumbs: ["CENTRAL CAMPUS", "WILLARD STRAIGHT HALL"], quality: c.quality, bg: "#0e0b08", ambDay: [0.27, 0.26, 0.24], ambNight: [0.04, 0.04, 0.05], tess: 0.9, aoDist: 1.8, bounce: 0.4 });
@@ -31,6 +31,35 @@ export function memorialRoom(c: Ctx): InteriorHandle {
       b.color("#efe6cf"); b.quad(fd, [x - 0.14, 3.45, z + 0.003], [x + 0.14, 3.45, z + 0.003], [x + 0.14, 3.75, z + 0.003], [x - 0.14, 3.75, z + 0.003]); }
     b.occ = true; }
   lantern(R, 0, LH - 0.3, -4, 0.75, 3.4, 9, true);
+  for (const z of [-1.6, -6.5]) lantern(R, 0, LH - 0.3, z, 0.6, 1.2, 6);
+  // wrought iron (spec: "carved stone and wrought iron"): a scrollwork fanlight in the arch to the Memorial Room with a
+  // pair of iron gates folded back against the wall, grilles inside the front windows, strap hinges on the front doors
+  { const lace = R.mat("lace"), IR = "#1d1a17";
+    put(R, L, "n", 0, () => {
+      b.occ = false; b.color(IR);
+      const ap = archPts(2.8, 1.2).map((p) => [p[0], p[1] + 2.6] as [number, number]);
+      poly(R, lace, ap, -0.22, false); poly(R, lace, ap, -0.22, true);
+      b.box(f, -1.4, 2.56, -0.26, 1.4, 2.64, -0.18); for (let i = 0; i < ap.length - 1; i++) b.beam(f, [ap[i][0], ap[i][1], -0.22], [ap[i + 1][0], ap[i + 1][1], -0.22], 0.05, 0.06, [0, 0, 1], "xXyY");
+      for (const sx of [-1, 1]) { // gate leaf, opened flat against the lobby wall beside the arch
+        const x0 = sx * 1.5, x1 = sx * 2.85, lo = Math.min(x0, x1), hi = Math.max(x0, x1), z = 0.06;
+        for (const x of [x0, x1]) b.box(f, x - 0.03, 0, z - 0.03, x + 0.03, 2.55, z + 0.03, "xXzZY");
+        for (const y of [0.12, 1.3, 2.45]) b.box(f, lo, y - 0.03, z - 0.025, hi, y + 0.03, z + 0.025, "yYzZ");
+        for (let k = 1; k < 6; k++) { const x = lo + ((hi - lo) * k) / 6; b.box(f, x - 0.012, 0.12, z - 0.012, x + 0.012, 2.62, z + 0.012, "xXzZ"); b.box(f, x - 0.035, 2.62, z - 0.02, x + 0.035, 2.72, z + 0.02, "xXzZY"); }
+        b.quad(lace, [lo, 1.33, z], [hi, 1.33, z], [hi, 2.42, z], [lo, 2.42, z], [0, 0, (hi - lo) / 1.0, 1.1], 9);
+        b.quad(lace, [hi, 1.33, z], [lo, 1.33, z], [lo, 2.42, z], [hi, 2.42, z], [0, 0, (hi - lo) / 1.0, 1.1], 9);
+        segL(R, lo, z, hi, z, 0.1, 0, 2.7);
+      }
+      b.occ = true;
+    });
+    for (const x of [-3.6, 3.6]) put(R, L, "s", x, () => {
+      b.occ = false; b.color(IR); const ys = 1.1 + 2.2 - 0.7, ap = archPts(1.2, 0.7).map((p) => [p[0], p[1] + ys] as [number, number]), pts: [number, number][] = [[-0.6, 1.1], [0.6, 1.1], ...ap];
+      poly(R, lace, pts, -0.2, false); poly(R, lace, pts, -0.2, true);
+      for (const u of [-0.3, 0, 0.3]) b.box(f, u - 0.012, 1.1, -0.21, u + 0.012, ys + Math.sqrt(Math.max(0, 0.36 - u * u)) * 1.1, -0.19, "xXzZ");
+      b.occ = true;
+    });
+    put(R, L, "s", 0, () => { b.color(IR); for (const sx of [-1, 1]) for (const y of [0.45, 2.15]) { b.box(f, sx * 1.08, y - 0.05, -0.34, sx * 0.28, y + 0.05, -0.31, "yYzZ"); b.cbox(f, sx * 0.28, y, -0.325, 0.09, 0.14, 0.03, "xXyYZ"); }
+      for (const sx of [-1, 1]) b.cbox(f, sx * 0.16, 1.1, -0.31, 0.03, 0.22, 0.04, "xXyYZ"); });
+  }
   // ── Memorial Room ──
   const M = { x0: -7, z0: -40.3, x1: 7, z1: -8.3 }, EH = 7.4, RH = 11.6, WZ = [0, 1, 2, 3, 4, 5, 6].map((i) => -12.3 - i * 4), TZ = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => -10.3 - i * 4);
   sill(R, -1.4, -8.3, 1.4, -8, flag);

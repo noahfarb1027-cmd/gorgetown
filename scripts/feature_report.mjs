@@ -18,7 +18,7 @@ const status = (t) => {
 const places = JSON.parse(fs.readFileSync("client/public/campus/places.json", "utf8"));
 const styles = JSON.parse(fs.readFileSync("client/public/campus/styles.json", "utf8"));
 const specs = Object.fromEntries(fs.readdirSync("data/interiors").filter((f) => f.endsWith(".json")).map((f) => { const j = JSON.parse(fs.readFileSync("data/interiors/" + f, "utf8")); return [j.fac, j]; }));
-const bespoke = new Set(["1001", "1027", "2000", "2005", "2009", "2010", "2010T", "2013", "2020", "2033A", "2047", "2086", "2613", "2616", "3009", "3003", "3221", "2013A", "2012"]);
+const bespoke = new Set(["1001", "1027", "2000", "2005", "2009", "2010", "2010T", "2013", "2020", "2033", "2047", "2086", "2613", "2616", "3009", "3003", "3221", "2013A", "2012"]);
 const facs = [...new Set([...Object.keys(specs), ...Object.keys(styles).filter((f) => places[f])])].sort((a, b) => (places[a]?.name ?? a).localeCompare(places[b]?.name ?? b));
 const ext = (st) => {
   if (!st) return [];

@@ -84,7 +84,7 @@ export function plant(R: Room, size: number, seed = 1, pot: Col = "#8a5a3c") {
   const b = R.b, f = R.flat, pr = Math.max(0.16, size * 0.16), ph = Math.max(0.25, size * 0.28);
   b.color(pot); b.cyl(f, 0, 0, 0, pr * 0.82, ph, 10, { r1: pr });
   b.color("#3b2c20"); b.cyl(f, 0, ph - 0.02, 0, pr * 0.95, 0.02, 10);
-  const greens = ["#4f7a3a", "#5d8a44", "#456e36", "#6b9a4c"]; let s = seed * 97 + 3; const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+  const greens = ["#4f7a3a", "#5d8a44", "#456e36", "#6b9a4c"]; let s = (Math.abs(Math.round(seed)) * 97 + 3) % 233280; const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
   b.occ = false;
   if (size > 1.2) { b.color("#5a4632"); b.cyl(f, 0, ph, 0, 0.03, size * 0.55, 5, { top: false }); }
   const n = size > 1.2 ? 4 : 3;
@@ -147,7 +147,7 @@ export function labBench(R: Room, len: number, seed = 1, base: Col = "#5f6b70", 
   b.color(top); b.box(f, -0.75, 0.87, -len / 2 - 0.03, 0.75, 0.92, len / 2 + 0.03);
   b.color("#d9dcd8"); b.box(f, -0.06, 0.92, -len / 2 + 0.1, 0.06, 1.55, len / 2 - 0.1, "xXzZ"); b.box(f, -0.3, 1.52, -len / 2 + 0.1, 0.3, 1.55, len / 2 - 0.1);
   const cols = ["#3b7fb0", "#b8862c", "#4a9a68", "#a04a3c", "#d8dbd8", "#6a4a8a"];
-  let s = seed * 71 + 5; const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+  let s = (Math.abs(Math.round(seed)) * 71 + 5) % 233280; const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
   b.occ = false;
   for (let i = 0; i < Math.floor(len / 0.45); i++) { if (r() < 0.3) continue; b.color(cols[(r() * 6) | 0]); b.cyl(f, r() < 0.5 ? 0.2 : -0.2, 1.55, -len / 2 + 0.3 + i * 0.45, 0.04, 0.12 + r() * 0.14, 8); }
   b.color("#b9bcc0"); for (const zz of [-len / 4, len / 4]) { b.box(f, -0.65, 0.92, zz - 0.25, -0.25, 0.925, zz + 0.25, "Y"); b.tube(f, [-0.3, 0.92, zz], [-0.3, 1.25, zz], 0.015, 5); b.tube(f, [-0.3, 1.25, zz], [-0.42, 1.25, zz], 0.015, 5); }

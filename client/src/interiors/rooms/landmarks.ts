@@ -7,9 +7,9 @@
 import type { InteriorHandle } from "../index";
 import type { Ctx } from "../ctx";
 import { Room } from "../kit/room";
-import { put, door, plaque, table, chair, bench, sofa, bookcase, counter, pendant, sconce, rug, fireplace, board, boxL } from "../kit/parts";
+import { put, door, win, plaque, table, chair, bench, sofa, bookcase, counter, pendant, sconce, rug, fireplace, board, boxL } from "../kit/parts";
 import { cafeCounter, cafeTable, plant, painting, plinth, sculpture, vitrine, lectern, piano, stage, organ, pew, elevator, desk } from "../kit/furniture";
-import { Plan, signage, stairUp, colm, type Cell } from "./plan";
+import { Plan, signage, stairUp, colm, T, type Cell } from "./plan";
 import { furnish, frameFor } from "./furnish";
 import { makeProfile, themeOf, type Era, type Profile } from "./profile";
 import { TPL } from "./generic";
@@ -18,10 +18,10 @@ import { pal } from "./specdata";
 import { trussRoof } from "../kit/furniture";
 
 interface Setup { P: Profile; R: Room; pl: Plan }
-function setup(c: Ctx, id: string, title: string, era: Era, kind: string, o: { storeyH?: number; win?: Partial<Profile["win"]>; cafe?: string; amb?: [number, number, number]; floors?: number } = {}): Setup {
+function setup(c: Ctx, id: string, title: string, era: Era, kind: string, o: { storeyH?: number; win?: Partial<Profile["win"]>; cafe?: string; amb?: [number, number, number]; floors?: number; tess?: number } = {}): Setup {
   const P = makeProfile(c, kind); P.era = era; P.theme = themeOf(c, era, P.r);
   if (o.storeyH) P.storeyH = o.storeyH; P.theme.storeyH = P.storeyH; if (o.win) Object.assign(P.win, o.win); if (o.cafe) P.cafe = o.cafe; if (o.floors) P.floors = o.floors;
-  const R = new Room({ id, title, crumbs: [c.zone.toUpperCase(), c.name.toUpperCase()], quality: c.quality, bg: "#14110d", ambDay: o.amb ?? [0.36, 0.35, 0.33], ambNight: [0.05, 0.05, 0.065], tess: 0.75, aoDist: 1.6 });
+  const R = new Room({ id, title, crumbs: [c.zone.toUpperCase(), c.name.toUpperCase()], quality: c.quality, bg: "#14110d", ambDay: o.amb ?? [0.36, 0.35, 0.33], ambNight: [0.05, 0.05, 0.065], tess: o.tess ?? 0.75, aoDist: 1.6 });
   return { P, R, pl: new Plan(R, P) };
 }
 const fin = (s: Setup, spawn: [number, number, number], ry = 0) => s.R.finish({ pos: spawn, ry });
@@ -165,8 +165,11 @@ export function sageNave(c: Ctx): InteriorHandle {
   // mosaic apse behind the altar, Tiffany-style stained glass, a rose window, low brass chandeliers, and the Memorial
   // Antechapel (20 × 32 ft: Ohio sandstone to the sills, yellow brick above, ribbed vault, red marble columns, marble
   // sarcophagi — the recumbent figure is a plain draped marble form, never a likeness)
-  const s = setup(c, "2005:nave", "Sage Chapel", "victorian", "chapel", { storeyH: 9 }), { P, R, pl } = s, t = P.theme, b = R.b;
+  const s = setup(c, "2005:nave", "Sage Chapel", "victorian", "chapel", { storeyH: 9, tess: 1.1 }), { P, R, pl } = s, t = P.theme, b = R.b;
   Object.assign(t, { arch: "pointed", leaded: true, winFrame: "#7a6a58", ceilFeature: "trusses", columns: "none", crown: false });
+  // coarser bake tessellation (1.1 m: the per-pixel volume AO carries the contact shading) frees ~9k triangles for a
+  // seated congregation in the pews within the 40k budget
+  R.o.crowd = "seated";
   const walls = { mat: "concrete", color: "#cdb48c" }, dado = { h: 1.8, mat: "brick", color: "#a8644a" }, BLUE = { mat: "flat", color: "#1f3a7a" };
   const N = pl.cell({ x0: -6.5, z0: -30, x1: 6.5, z1: 0 }, "hall", "chapel", 8.5, { name: "Nave", ext: "swe", wall: walls, dado, floor: { mat: "tile", color: "#a8695a" } });
   const TW = pl.cell({ x0: -12.5, z0: -27, x1: -6.8, z1: -20 }, "hall", "chapel", 8.5, { name: "Transept", ext: "wns", wall: walls, dado, floor: { mat: "tile", color: "#a8695a" } });
@@ -270,29 +273,69 @@ export function klarmanAtrium(c: Ctx): InteriorHandle {
 
 // ───────────────────────── Statler Hall (2033) ─────────────────────────
 export function statlerLobby(c: Ctx): InteriorHandle {
-  const s = setup(c, "2033:lobby", "Statler Lobby", "deco", "academic", { storeyH: 6.5, cafe: "Mac's Café" }), { P, R, pl } = s, t = P.theme;
-  Object.assign(t, { floor: { mat: "marble", color: "#e4dccb" }, columns: "round", crown: true });
-  const L = pl.cell({ x0: -13, z0: -20, x1: 13, z1: 0 }, "lobby", "lobby", 6.2, { name: "Statler Lobby", ext: "s", ceilFeature: "coffers", wall: { mat: "limestone", color: "#e2d7c6" } });
-  pl.entry(L, 0, 2.6, 2.8); pl.closed(L, "e", -14, "Statler Auditorium"); pl.closed(L, "w", -6, "Mac's Café");
+  // Statler Hall's Beck Center (data/interiors/2033.json): the stacked atria. The Feeney Way entrance opens into the
+  // two-storey Tsai Family Atrium; through a tall portal behind it rises the three-storey Park Atrium (receptions), its
+  // galleries stacked on every level under a glass roof, the Tsai gallery running on into the Park's first-floor ring.
+  const SH = 4.3, s = setup(c, "2033:lobby", "Tsai Family Atrium", "contemporary", "academic", { storeyH: SH, cafe: "Mac's Café", tess: 1.05 }), { P, R, pl } = s, t = P.theme, b = R.b;
+  Object.assign(t, { floor: { mat: "tileBig", color: "#d9d2c3" }, columns: "round", crown: false });
+  const maple = { mat: "slats", color: "#c9a271" }, stone = { mat: "limestone", color: "#e2d9c8" };
+  const A = pl.cell({ x0: -9, z0: -12, x1: 9, z1: 0 }, "atrium", "lobby", SH * 2, { name: "Tsai Family Atrium", ext: "swe", wall: stone, dado: null, ceil: maple, ceilFeature: "plain" });
+  const K = pl.cell({ x0: -10, z0: -26.3, x1: 10, z1: -12.3 }, "atrium", "lobby", SH * 3, { name: "Park Atrium", ext: "nwe", wall: { mat: "flat", color: "#eeebe4" }, dado: null, ceil: null, ceilFeature: "glass" });
+  pl.entry(A, 0, 2.6, 2.8);
+  pl.link(A, K, 0, 9.0, SH * 2 - 1.0, "open");
+  // the Tsai gallery passes through into the Park's first-floor ring (opening at gallery level, x −8.8 … −6.8)
+  const gx = -6.6, gz = (A.z0 + K.z1) / 2;
+  for (const [cc, sd] of [[A, "n"], [K, "s"]] as [Cell, "n" | "s"][]) cc.ops[sd].push({ u: -7.8, w: 2.0, y0: SH, y1: SH + 2.6, r: 0.15, walk: true });
+  // clerestory: the Tsai atrium's upper storey glazed on the entrance side
+  for (const u of [-6, -2.2, 2.2, 6]) A.ops.s.push({ u, w: 2.8, y0: SH + 0.5, y1: SH * 2 - 0.5 });
+  pl.closed(K, "n", -6, "Alice Statler Auditorium"); pl.closed(K, "n", 6, "Statler Auditorium Lobby"); pl.closed(A, "e", -2, "Nolan School Offices");
   pl.render();
-  for (const x of [-6, 6]) for (const z of [-6, -13]) colm(R, P, x, z, 6.2, true);
-  const F = frameFor(R, L);
-  F.put(0, -F.d + 1.2, 9.2, 1.1, 0, () => { counter(R, 9, 0.9, 1.1, "#5a3a26", "#e8e2d6", "grain"); }, 0.6);
-  F.wall("back", 0, () => { R.b.color("#5a3a26"); R.b.box(R.mat("grain"), -5, 0, 0, 5, 3.4, 0.06, "xXYZ"); plaque(R, [["The Statler Hotel", 1.1], ["Front Desk", 0.7]], 0, 2.6, 0.52, { font: "serif", px: 46, ink: "#efe6cf", bg: "#3a3027" }, "#b8924e"); });
-  for (const [x, z] of [[-9, -8], [9, -8], [0, -9.5]] as [number, number][]) {
-    F.run(() => rug(R, x - 2.2, z - 1.8, x + 2.2, z + 1.8, "#6b2a3a", "#c9a35a"));
-    F.put(x, z - 1.25, 2.3, 0.85, 0, () => sofa(R, 2.2, "#3d5a4c"), 0.05); F.put(x, z, 1.1, 0.6, 0, () => table(R, 1.1, 0.6, 0.42, "#5a3a26"), 0.3);
-    for (const q of [-1, 1]) F.put(x + q * 1.65, z + 0.3, 0.95, 0.85, -q * Math.PI / 2, () => sofa(R, 0.95, "#7a5a2c"), 0.05);
+  for (const u of [-6, -2.2, 2.2, 6]) put(R, A, "s", u, () => win(R, 2.8, SH - 1.0, SH + 0.5, { frame: "#9aa0a4", nx: 3, ny: 2, k: 0.7 }));
+  b.color("#d9d2c3"); b.box(R.mat("tileBig"), -8.8, SH - 0.02, A.z0 - T, -6.8, SH, A.z0, "Y"); R.space.floor(-8.8, A.z0 - T - 0.02, -6.8, A.z0 + 0.02, SH);
+  // Tsai: stair up the west side to the gallery
+  const zTop = -2.6 - SH * 1.62;
+  stairUp(pl, A, gx + 1.1, -2.6, 1.7, SH);
+  pl.gallery({ x0: gx, z0: A.z0, x1: gx + 2.0, z1: zTop }, SH, [[gx + 2.0, A.z0, gx + 2.0, zTop], [gx + 1.95, zTop, gx + 2.0, zTop]]);
+  pl.gallery({ x0: A.x0, z0: A.z0, x1: gx, z1: -1.5 }, SH, [[gx, zTop, gx, -1.5], [A.x0, -1.5, gx, -1.5]], [[gx - 0.3, -6], [gx - 0.3, -1.9]]);
+  // Park: the stacked gallery rings (U on west, north and east) at the first and second floors
+  const kw = K.x0 + 2.2, ke = K.x1 - 2.2, kn = K.z0 + 2.2;
+  for (const k of [1, 2]) {
+    const y = k * SH;
+    pl.gallery({ x0: K.x0, z0: K.z0, x1: kw, z1: K.z1 }, y, [[kw, kn, kw, K.z1]], k === 1 ? [[kw + 0.3, -16], [kw + 0.3, -21]] : []);
+    pl.gallery({ x0: kw, z0: K.z0, x1: ke, z1: kn }, y, [[kw, kn, ke, kn]], k === 1 ? [[-3, kn + 0.3], [3, kn + 0.3]] : []);
+    pl.gallery({ x0: ke, z0: K.z0, x1: K.x1, z1: K.z1 }, y, [[ke, kn, ke, K.z1]], k === 1 ? [[ke - 0.3, -16], [ke - 0.3, -21]] : []);
+    for (const z of [-15, -20]) { pl.closed(K, "w", z, `${k + 1}${z === -15 ? "15" : "20"}`, y); pl.closed(K, "e", z, `${k + 1}${z === -15 ? "16" : "21"}`, y); }
   }
-  F.put(-F.w / 2 + 3.4, -2.4, 4.8, 2.0, -Math.PI / 2 * 0, () => cafeCounter(R, 4.4, "Mac's Café", ["Coffee  ·  Pastries  ·  Grab-and-go"], { body: "#5a3a26" }), 0.5);
-  F.wall("right", -6, () => { elevator(R, -1.2, "#b8924e"); elevator(R, 1.2, "#b8924e"); });
-  for (const [x, z] of [[-11.5, -1.2], [11.5, -1.2]] as [number, number][]) F.put(x, z, 0.9, 0.9, 0, () => plant(R, 1.8, x | 0), 0.2);
-  F.wall("left", -13, () => painting(R, 0, 2.6, 1.4, 21, { kind: "landscape", aspect: 1.5, light: true }));
+  // the Park's glass roof on slender steel; the Tsai's maple ceiling with a lit cove
+  const yr = SH * 3; b.glow([1.5, 1.66, 1.95], [0.035, 0.05, 0.1]); b.box(R.flat, K.x0, yr - 0.01, K.z0, K.x1, yr, K.z1, "y"); b.glow(null);
+  b.color("#dcdcd8"); for (let x = K.x0; x <= K.x1 + 0.01; x += 2.5) b.box(R.flat, x - 0.05, yr - 0.55, K.z0, x + 0.05, yr, K.z1, "yxX"); for (let z = K.z0; z <= K.z1 + 0.01; z += 3.5) b.box(R.flat, K.x0, yr - 0.3, z - 0.05, K.x1, yr, z + 0.05, "yzZ");
+  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) R.daylight([-5 + i * 10, yr - 0.2, K.z0 + 3.5 + j * 7], [0, -1, 0], 10, 7, 0.6, false);
+  // furniture: Mac's Café along the Tsai east wall, café tables, reception lounge groups and high-tops in the Park
+  const F = frameFor(R, A);
+  F.put(F.w / 2 - 1.0, -6.5, 5.0, 1.6, -Math.PI / 2, () => cafeCounter(R, 4.6, "Mac's Café", ["Coffee  ·  Pastries  ·  Grab-and-go"], { body: "#7a5a3c" }), 0.4);
+  for (const [x, z] of [[2.6, -4.2], [2.6, -7.4], [5.2, -2.6], [0.2, -9.6], [3.2, -10.2]] as [number, number][]) F.put(x, z, 1.7, 1.7, 0, () => cafeTable(R, "#e8e2d6", "#3a3d40", 2, (x * 7 + z) | 0), 0.3);
+  F.put(-2.6, -10.4, 0.9, 0.9, 0, () => plant(R, 1.8, 11), 0.2); F.put(7.8, -1.2, 0.9, 0.9, 0, () => plant(R, 1.6, 7), 0.2);
   F.seal();
-  for (const [x, z] of [[0, -4], [-9, -9], [9, -9], [0, -14]] as [number, number][]) { pendant(R, x, 6.2, z, 2.4, "globe", 3.4, 12, "#ffdcae", "#b8924e"); for (const a of [0, 2.1, 4.2]) pendant(R, x + Math.cos(a) * 0.55, 6.2, z + Math.sin(a) * 0.55, 2.7, "globe", 0.6, 4, "#ffdcae", "#b8924e"); }
-  signage(pl, L, { nameSide: "s", dirSide: "s" });
-  R.fact("Statler Hall", "Begun in 1948 as one of the earliest post-war modern buildings at Cornell: three storeys of creamy striated limestone under two of red-pink brick, with original aluminium window frames. The Alice Statler Auditorium was added in 1956 and the hotel at the north end was rebuilt in 1987.");
-  return fin(s, [0, 0, -2.4]);
+  const G = frameFor(R, K);
+  for (const [x, z] of [[-4.2, -4.6], [4.2, -4.6]] as [number, number][]) {
+    G.run(() => rug(R, x - 2.0, z - 1.7, x + 2.0, z + 1.7, "#6b4a33", "#c9a35a"));
+    G.put(x, z - 1.15, 2.3, 0.85, 0, () => sofa(R, 2.2, "#3d4f5c"), 0.05); G.put(x, z + 0.1, 1.1, 0.6, 0, () => table(R, 1.1, 0.6, 0.42, "#7a5a3c"), 0.3);
+    for (const q of [-1, 1]) G.put(x + q * 1.6, z + 0.25, 0.95, 0.85, -q * Math.PI / 2, () => sofa(R, 0.95, "#a8763e"), 0.05);
+  }
+  for (const [x, z] of [[-2.2, -9.8], [2.2, -9.8], [0, -7.6]] as [number, number][]) G.put(x, z, 1.0, 1.0, 0, () => { R.b.color("#2b2622"); R.b.cyl(R.flat, 0, 0, 0, 0.04, 1.08, 6, { top: false }); R.b.cyl(R.flat, 0, 0, 0, 0.24, 0.03, 10); R.b.color("#efe9dc"); R.b.cyl(R.flat, 0, 1.06, 0, 0.36, 0.04, 14); R.surface(-0.25, -0.25, 0.25, 0.25, 1.1); boxL(R, 0, 0, 0.6, 0.6, 0, 1.1); }, 0.6);
+  G.put(-7.2, -2.0, 1.5, 1.9, Math.PI / 2, () => piano(R), 0.3);
+  G.wall("back", 0, () => painting(R, 0, 2.6, 1.6, 21, { kind: "landscape", aspect: 1.8, light: true }));
+  G.seal();
+  for (const [x, z] of [[-3, -4], [3, -4], [0, -8.5]] as [number, number][]) pendant(R, x, SH * 2, z, 4.0, "globe", 4.0, 11, "#fff0dc", "#9aa0a4");
+  for (const [x, z] of [[-4.5, -17], [4.5, -17], [0, -21.5]] as [number, number][]) { pendant(R, x, yr - 0.6, z, 6.4, "globe", 5.0, 14, "#ffe6c4", "#9aa0a4"); for (const a of [0, 2.1, 4.2]) pendant(R, x + Math.cos(a) * 0.6, yr - 0.6, z + Math.sin(a) * 0.6, 6.9 + (a > 3 ? 0.4 : 0), "globe", 0.5, 4, "#ffe6c4", "#9aa0a4"); }
+  // gallery soffit downlights: the rings read as lit bands at night
+  for (const k of [1, 2]) for (const [x, z] of [[-8.9, -15], [-8.9, -21], [8.9, -15], [8.9, -21], [-4, -25.2], [4, -25.2]] as [number, number][]) pendant(R, x, k * SH - 0.32, z, 0, "disc", 1.4, 6, "#ffe6c4", "#9aa0a4");
+  for (const z of [-3, -7, -10.5]) pendant(R, -7.8, SH - 0.32, z, 0, "disc", 1.4, 6, "#ffe6c4", "#9aa0a4");
+  signage(pl, A, { nameSide: "s", dirSide: "s" });
+  void gz;
+  R.fact("Statler Hall", "Begun in 1948 as one of the earliest post-war modern buildings at Cornell: creamy striated limestone under red-pink brick, with original aluminium window frames. The Alice Statler Auditorium was added in 1956.");
+  R.fact("The Beck Center", "The 2004 addition stacked two atria into the building: the two-storey Tsai Family Atrium, the main entrance from Feeney Way, and the three-storey Park Atrium, used for receptions.");
+  const h = fin(s, [0, 0, -2.0]); return h;
 }
 
 // ───────────────────────── Johnson Museum (2086) ─────────────────────────

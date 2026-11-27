@@ -17,6 +17,7 @@ import type { Cell } from "./plan";
 import type { VX } from "./vocab";
 import type { SpecRoom } from "./specdata";
 import { ribVault, archH } from "./shells";
+import { RILEY, DICKSON, SAVAGE } from "./entrysig";
 
 export interface Sig {
   id: string;
@@ -41,6 +42,9 @@ export function signatureOf(fac: string, r: SpecRoom): Sig | null {
   if (fac === "2021" && /gould|reading/.test(n)) return GOULD;
   if (fac === "2017" && /mui ho|fine arts library/.test(n)) return MUIHO;
   if (fac === "1024" && /auditorium/.test(n)) return BAILEY;
+  if (fac === "1062" && /^lobby/.test(n)) return RILEY;
+  if (fac === "3018" && /^corridor/.test(n)) return DICKSON;
+  if (fac === "2032" && /^corridor/.test(n)) return SAVAGE;
   return null;
 }
 

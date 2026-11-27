@@ -44,6 +44,7 @@ const MATS: Record<string, MatSpec> = {
   checker: { tex: "checker", uv: 1.2, sheen: 0.12 },
   encaustic: { tex: "encaustic", uv: 0.8, sheen: 0.06 },
   glassblock: { tex: "glassblock", uv: 1.6, occ: false },
+  inlay: { tex: "glassblock", uv: 0.8, occ: false, p: { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 } },
 };
 
 /** Per-room volume-AO uniforms (see Builder.aoVolume): occupancy 3D texture + its world box. */
@@ -103,6 +104,10 @@ export interface RoomOpts {
   aoDist?: number; ao?: number; bounce?: number; tess?: number; cell?: number;
   /** Generic students in the room's seats / open floor (default true; personal rooms turn it off). */
   people?: boolean;
+  /** "seated": everyone sits (pews, auditoria) — no standing pairs, every figure the budget allows goes to a seat. */
+  crowd?: "seated";
+  /** Standing pairs to place (overrides the floor-area rule; small rooms otherwise get none). */
+  pairs?: number;
   /** Strength of the per-pixel volume AO (0 = off). */
   vao?: number;
   /** Recommended renderer.toneMappingExposure (ACES). */
@@ -251,9 +256,9 @@ export class Room {
   }
 
   /** Fixture light for the bake. `k` ≈ irradiance at 1 m. Colours are sRGB hex. */
-  lamp(p: V3, color: number | string, k: number, range = 9, o: Partial<{ day: number; night: number; size: number; dir: V3; cone: number; shadow: boolean }> = {}) {
+  lamp(p: V3, color: number | string, k: number, range = 9, o: Partial<{ day: number; night: number; size: number; dir: V3; cone: number; shadow: boolean; down: number }> = {}) {
     const c = hex(color);
-    this.b.light({ p, day: mul(c, k * (o.day ?? 0.55)), night: mul(c, k * (o.night ?? 1)), range, size: o.size, dir: o.dir, cone: o.cone, shadow: o.shadow });
+    this.b.light({ p, day: mul(c, k * (o.day ?? 0.55)), night: mul(c, k * (o.night ?? 1)), range, size: o.size, dir: o.dir, cone: o.cone, shadow: o.shadow, down: o.down });
   }
 
   /** Register a window for daylight: bake emitters + a moving sun patch. c = pane centre, n = inward normal (local frame). */
