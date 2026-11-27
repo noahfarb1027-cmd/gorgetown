@@ -1103,5 +1103,2511 @@
    "NYS orthoimagery (3036 crop)",
    "footprint ring (buildings.json)"
   ]
+ },
+ "4741": {
+  "archetype": "tudor",
+  "wall": {
+   "material": "brick_red",
+   "color": "#84614f",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#7b807e",
+   "edge": "eave"
+  },
+  "floors": 2,
+  "floorHeight": 3.4,
+  "windows": {
+   "type": "rect_casement",
+   "w": 0.6,
+   "h": 1.5,
+   "spacing": 4.4,
+   "group": 3,
+   "sill": 0.9,
+   "frame": "#d8d6cc",
+   "glass": "leaded",
+   "surround": "stone",
+   "shutters": null
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#c9bfa8"
+  },
+  "groundWindows": {
+   "type": "round_arch",
+   "surround": "brick_arch",
+   "h": 1.9
+  },
+  "entrance": {
+   "type": "double_door",
+   "color": "#4a3526"
+  },
+  "features": [
+   {
+    "type": "chimneys",
+    "count": 4
+   },
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 4
+   }
+  ],
+  "notes": "Former Psi Upsilon lodge: long 49 m north-south Jacobean brick range, 2 storeys plus attic under a steep grey slate roof broken by several steep brick gables; small hipped dormers; tall brick chimneys with clay pots; round bull's-eye in one gable. Per Cornell: blind round-arched arcade with windows on the ground floor, entrance framed by brick pilasters under a lintel. Photo overcast and partly hidden by trees - bay count estimated.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4741.jpg)",
+   "Cornell Facilities description (data/raw/facilities/4741.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "4747": {
+  "archetype": "tudor",
+  "wall": {
+   "material": "brick_red",
+   "color": "#84614f",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#7b807e",
+   "edge": "eave"
+  },
+  "floors": 2,
+  "floorHeight": 3.4,
+  "windows": {
+   "type": "rect_casement",
+   "w": 0.6,
+   "h": 1.5,
+   "spacing": 4.0,
+   "group": 2,
+   "sill": 0.9,
+   "frame": "#c8c8c0",
+   "glass": "leaded",
+   "surround": "stone",
+   "shutters": null
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#c9bfa8"
+  },
+  "entrance": {
+   "type": "gothic_arch",
+   "side": 45,
+   "color": "#4a3526"
+  },
+  "features": [
+   {
+    "type": "chimneys",
+    "count": 4
+   },
+   {
+    "type": "dormers",
+    "kind": "shed",
+    "count": 4
+   }
+  ],
+  "notes": "Sigma Phi: brick Tudor lodge, 2 storeys + attic under a big grey slate roof. Entrance front (believed the long NE side toward the car park) has a projecting steep-gabled entrance bay with a wide Tudor-arched stone doorway and lanterns, a finial on the gable, a second smaller gable beside it, flat-topped shed dormers, and three very tall plain brick chimney stacks rising through the roof slope. Ivy on the right half.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4747.jpg)",
+   "Cornell Facilities description (data/raw/facilities/4747.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "4777": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "brick_brown",
+   "color": "#7d6252",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#656764",
+   "edge": "eave"
+  },
+  "floors": 2,
+  "floorHeight": 3.0,
+  "windows": {
+   "type": "rect_casement",
+   "w": 1.0,
+   "h": 1.7,
+   "spacing": 3.4,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#cfc8b8",
+   "glass": "clear",
+   "surround": "flat_band",
+   "shutters": null
+  },
+  "trim": {
+   "material": "concrete",
+   "color": "#cfc8b8"
+  },
+  "entrance": {
+   "type": "recessed_glass"
+  },
+  "notes": "1964 brick fraternity: a two-storey flat-roofed bedroom wing with evenly spaced tall windows each set in a projecting pale frame, joined by a glazed stair link to a steep-gabled block whose blank gable carries a single pale diamond outline; dark shingle roofs on the gabled parts, dark flat roof on the wing.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4777.jpg)",
+   "Cornell Facilities description (data/raw/facilities/4777.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "4776": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "brick_red",
+   "color": "#a3806e",
+   "accent": "#6b514b",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "metal_standing_seam",
+   "color": "#cfd6d8",
+   "edge": "eave"
+  },
+  "floors": 3,
+  "floorHeight": 2.9,
+  "windows": {
+   "type": "rect_casement",
+   "w": 1.0,
+   "h": 1.4,
+   "spacing": 4.0,
+   "group": 2,
+   "sill": 0.9,
+   "frame": "#e8e6de",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "features": [
+   {
+    "type": "pilasters",
+    "spacing": 4.0
+   }
+  ],
+  "entrance": {
+   "type": "double_door"
+  },
+  "notes": "1965 red-brick lodge, three storeys, low-pitched pale roof. Regular rhythm of recessed vertical bays: paired windows over brown wood plank spandrel panels, separated by narrow projecting brick piers. Greek letters were mounted vertically on the blank end wall in the photo.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4776.jpg)",
+   "Cornell Facilities description (data/raw/facilities/4776.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "4743": {
+  "archetype": "tudor",
+  "wall": {
+   "material": "brick_brown",
+   "color": "#7a675a",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "slate_green",
+   "color": "#4f7f78",
+   "edge": "eave"
+  },
+  "floors": 3,
+  "floorHeight": 3.2,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.1,
+   "h": 1.8,
+   "spacing": 3.6,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#eeeee8",
+   "glass": "clear",
+   "surround": "lintel_sill",
+   "shutters": null
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#4a3528"
+  },
+  "entrance": {
+   "type": "porch",
+   "side": "E",
+   "color": "#7a5a36"
+  },
+  "features": [
+   {
+    "type": "chimneys",
+    "count": 3
+   },
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 3
+   }
+  ],
+  "notes": "L-plan Tudor Revival lodge with a massive, steep GREEN roof (clearly green on the aerial) and tall narrow front gables edged with heavy dark-brown bargeboards; the east front is almost entirely ivy-covered; one very tall brick chimney beside the main gable; half-timbering under the gables, diaper-pattern brick, 12-over-12 sashes. A plain flat-roofed two-storey brick annex adjoins to the south-west.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4743.jpg)",
+   "Cornell Facilities description (data/raw/facilities/4743.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "4732": {
+  "archetype": "georgian",
+  "wall": {
+   "material": "brick_painted",
+   "color": "#ecebe6"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#8b9295",
+   "edge": "eave"
+  },
+  "floors": 2,
+  "floorHeight": 3.3,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.7,
+   "spacing": 3.6,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#f4f4f0",
+   "glass": "clear",
+   "surround": "lintel_sill",
+   "shutters": null
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#f4f4f0"
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "S"
+  },
+  "features": [
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 5
+   },
+   {
+    "type": "chimneys",
+    "count": 3
+   }
+  ],
+  "notes": "The Oaks: long white-painted masonry Colonial Revival house (46 m), 2 storeys + dormered attic, grey slate gable roof with a row of gabled dormers and tall white-painted chimneys; projecting gabled side pavilions and a pedimented entrance hall with pilasters and a bull's-eye window; small iron-railed balcony. Wall may be painted brick or stucco - photo distant.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4732.jpg)",
+   "Cornell Facilities description (data/raw/facilities/4732.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "2701": {
+  "archetype": "victorian_gothic",
+  "wall": {
+   "material": "sandstone_red",
+   "color": "#7d5f55",
+   "coursing": "random_ashlar"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#6f7a84",
+   "edge": "eave"
+  },
+  "floors": 2,
+  "floorHeight": 3.9,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 2.1,
+   "spacing": 4.5,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#3a2d26",
+   "glass": "clear",
+   "surround": "stone",
+   "shutters": null
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#6b5140"
+  },
+  "entrance": {
+   "type": "porch",
+   "color": "#2c221c",
+   "steps": 4
+  },
+  "features": [
+   {
+    "type": "bay_windows",
+    "count": 1
+   },
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 3
+   },
+   {
+    "type": "chimneys",
+    "count": 3
+   }
+  ],
+  "notes": "Henry W. Sage's villa: rusticated red-brown sandstone, 2 storeys + attic. Front: a central steep gable filled with an open timber truss and pierced quatrefoil panels, over a canted two-storey bay whose upper part has its own little slate hip; hipped slate dormers left and right with deep bracketed eaves; red-brick chimneys; a dark timber verandah with chamfered posts and curved braces wraps the whole ground floor; round-arched central doorway.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/2701.jpg)",
+   "Cornell Facilities description (data/raw/facilities/2701.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "4778": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#a8977a",
+   "accent": "#3f3a36",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "color": "#55585a",
+   "edge": "cornice"
+  },
+  "floors": 3,
+  "floorHeight": 2.9,
+  "windows": {
+   "type": "rect_casement",
+   "w": 1.2,
+   "h": 1.5,
+   "spacing": 3.4,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#3f3a36",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "features": [
+   {
+    "type": "pilasters",
+    "spacing": 3.4
+   },
+   {
+    "type": "cantilever",
+    "side": 225,
+    "depth": 1.5
+   }
+  ],
+  "entrance": {
+   "type": "double_door"
+  },
+  "notes": "1965 tan-brick modern lodge, three storeys over a garage level, flat roof with a deep fascia; projecting balconies with red-brown wood railings on the end bay; windows separated by brick piers and dark spandrel panels. Photo dim and tree-covered - colour approximate.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4778.jpg)",
+   "Cornell Facilities description (data/raw/facilities/4778.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "4716": {
+  "archetype": "tudor",
+  "wall": {
+   "material": "stucco",
+   "color": "#e4e4dc",
+   "accent": "#1c1c1c"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#7a4f4c",
+   "edge": "eave"
+  },
+  "floors": 3,
+  "floorHeight": 3.3,
+  "windows": {
+   "type": "rect_casement",
+   "w": 0.7,
+   "h": 1.4,
+   "spacing": 3.6,
+   "group": 3,
+   "sill": 0.9,
+   "frame": "#1c1c1c",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "plinth": {
+   "height": 3.2,
+   "color": "#6e6d66"
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#1c1c1c"
+  },
+  "entrance": {
+   "type": "porch",
+   "side": "N",
+   "color": "#3a2a20",
+   "steps": 3
+  },
+  "features": [
+   {
+    "type": "tower",
+    "where": "N",
+    "w": 3.6,
+    "h": 15,
+    "top": "spire"
+   },
+   {
+    "type": "bay_windows",
+    "side": "N",
+    "count": 1
+   },
+   {
+    "type": "chimneys",
+    "count": 2
+   },
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 2
+   }
+  ],
+  "notes": "Craigielea: black-and-white half-timbered upper floors (close vertical studding, jettied, steep front gables with dark bargeboards) over a ground storey of rough grey rubble stone (spec'd as a 3.2 m plinth). On the north (Edgemoor Lane) front a ROUND stair turret, stone below and half-timbered above, capped by a sharp verdigris-copper cone; beside it a little oriel with a red hipped cap and a flat timber entrance porch. Dark red-brown roof, stone chimney. Turret sits west of centre on the N face.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4716.jpg)",
+   "Cornell Facilities description (data/raw/facilities/4716.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "4761": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#d9bf95",
+   "accent": "#a98466",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "tile_red",
+   "color": "#96573f",
+   "edge": "bracketed_cornice"
+  },
+  "floors": 2,
+  "floorHeight": 3.7,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.1,
+   "h": 1.9,
+   "spacing": 4.3,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#f4f2ea",
+   "glass": "clear",
+   "surround": "lintel_sill",
+   "shutters": null
+  },
+  "plinth": {
+   "height": 3.6,
+   "color": "#b08f6c"
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#f4f2ea"
+  },
+  "topWindows": {
+   "type": "round_arch"
+  },
+  "entrance": {
+   "type": "portico",
+   "side": "E",
+   "color": "#5a3a26",
+   "steps": 3
+  },
+  "features": [
+   {
+    "type": "portico",
+    "side": "E",
+    "columns": 4,
+    "order": "tuscan",
+    "pediment": false,
+    "width": 5,
+    "depth": 2.5,
+    "height": 3.2,
+    "steps": 3
+   },
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 3
+   },
+   {
+    "type": "chimneys",
+    "count": 2
+   }
+  ],
+  "notes": "Treman house, Colonial Revival in Miller's materials: pinkish-brown rusticated sandstone ground storey (spec'd as plinth), pale buff brick above, low red clay-tile hip roof with deep bracketed eaves. East (Stewart Ave) front: small porch on paired white columns with its own tiled hip roof; three round-headed windows with leaded glass at the centre of the upper floor; a pedimented white centre dormer with triple window and hipped dormers either side; two tall buff-brick chimneys; half the front under ivy. Porches on the west face look over the valley.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4761.jpg)",
+   "Cornell Facilities description (data/raw/facilities/4761.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "4736": {
+  "archetype": "tudor",
+  "wall": {
+   "material": "stucco",
+   "color": "#bca88f",
+   "accent": "#2a2420"
+  },
+  "roof": {
+   "material": "tile_red",
+   "color": "#c96a42",
+   "edge": "eave"
+  },
+  "floors": 3,
+  "floorHeight": 3.2,
+  "windows": {
+   "type": "rect_casement",
+   "w": 0.6,
+   "h": 1.4,
+   "spacing": 3.5,
+   "group": 3,
+   "sill": 0.9,
+   "frame": "#2a2420",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "plinth": {
+   "height": 3.2,
+   "color": "#999487"
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#2a2420"
+  },
+  "entrance": {
+   "type": "porch",
+   "color": "#3a2a20"
+  },
+  "features": [
+   {
+    "type": "chimneys",
+    "count": 2
+   },
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 2
+   },
+   {
+    "type": "canopy",
+    "side": 135,
+    "width": 8
+   },
+   {
+    "type": "sign",
+    "text": "THE KAHIN CENTER"
+   }
+  ],
+  "notes": "Kahin Center: unmistakable bright orange-red clay tile roof, very steep, with a huge front gable and smaller cross gables; upper floors half-timbered in dark brown with buff brick infill (vertical studding); ground storey of pale grey rusticated stone (spec'd as plinth); one massive buff-brick chimney at the ridge; tiled porte-cochere on timber posts at the left and a green metal entrance canopy; lettering THE KAHIN CENTER on the beam over the entry. Footprint is turned 45 degrees to the compass.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4736.jpg)",
+   "Cornell Facilities description (data/raw/facilities/4736.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "4727": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "stucco",
+   "color": "#e9e9e8"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#955b58",
+   "edge": "bracketed_cornice"
+  },
+  "floors": 3,
+  "floorHeight": 3.4,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.7,
+   "spacing": 3.6,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#8f2f35",
+   "glass": "clear",
+   "surround": "flat_band",
+   "shutters": null
+  },
+  "plinth": {
+   "height": 3.4,
+   "color": "#5a5c58"
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#f2f2f2"
+  },
+  "entrance": {
+   "type": "portico",
+   "color": "#8f2f35"
+  },
+  "features": [
+   {
+    "type": "chimneys",
+    "count": 2
+   },
+   {
+    "type": "quoins"
+   },
+   {
+    "type": "portico",
+    "side": 225,
+    "columns": 4,
+    "order": "tuscan",
+    "pediment": false,
+    "width": 6,
+    "depth": 3,
+    "height": 3.2
+   }
+  ],
+  "notes": "Symmetrical cube: dark grey rusticated bluestone ground storey (spec'd as plinth), smooth white stucco above with white corner pilasters, low red hip roof with deep dark-green bracketed eaves, two tall white stucco chimneys, window frames painted red. Rear porte-cochere/porch on white columns carries a white balustraded balcony with a round-arched door. Footprint turned 45 degrees. Roof material not identifiable (red on aerial).",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4727.jpg)",
+   "Cornell Facilities description (data/raw/facilities/4727.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "3121": {
+  "archetype": "tudor",
+  "wall": {
+   "material": "stucco",
+   "color": "#eceeeb",
+   "accent": "#4a3a30"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#55585a",
+   "edge": "eave"
+  },
+  "floors": 3,
+  "floorHeight": 3.0,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.4,
+   "spacing": 3.4,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#3a302a",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "plinth": {
+   "height": 3.0,
+   "color": "#826452"
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#4a3a30"
+  },
+  "entrance": {
+   "type": "double_door"
+  },
+  "features": [
+   {
+    "type": "chimneys",
+    "count": 1
+   }
+  ],
+  "notes": "Von Cramm: 27 m bar, red-brick ground storey (plinth), two upper storeys of white stucco with dark brown half-timbering - the long side has a band of X-braced panels between the floors and diagonal braces at the bay ends; dark slate gable roof with a half-timbered gable end and one chimney. Footprint turned 45 degrees (long sides face NE/SW).",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/3121.jpg)",
+   "Cornell Facilities description (data/raw/facilities/3121.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "4748": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#eeeee4"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "color": "#8a8c8a",
+   "edge": "bracketed_cornice"
+  },
+  "floors": 3,
+  "floorHeight": 3.2,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.8,
+   "spacing": 3.3,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#6b7178",
+   "glass": "clear",
+   "surround": "lintel_sill",
+   "shutters": null
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#f4f4ee"
+  },
+  "entrance": {
+   "type": "porch",
+   "side": "S",
+   "steps": 8
+  },
+  "features": [
+   {
+    "type": "colonnade",
+    "side": "S",
+    "columns": 5,
+    "order": "tuscan"
+   },
+   {
+    "type": "quoins"
+   }
+  ],
+  "notes": "Tall white three-storey, three-bay box with a flat roof and a strong modillion cornice, corner pilasters, and a deep full-width front porch on Tuscan columns with a turned balustrade and wide steps; a small railed balcony over a bay at the second floor; low one-storey wing at the side.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4748.jpg)",
+   "Cornell Facilities description (data/raw/facilities/4748.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "4758": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "shingle",
+   "color": "#8a8b8a"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#7c797a",
+   "edge": "cornice"
+  },
+  "floors": 3,
+  "floorHeight": 3.2,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.8,
+   "spacing": 3.2,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#f2f2ee",
+   "glass": "clear",
+   "surround": "lintel_sill",
+   "shutters": null
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#f2f2ee"
+  },
+  "entrance": {
+   "type": "portico",
+   "color": "#3a3a38",
+   "steps": 1
+  },
+  "features": [
+   {
+    "type": "portico",
+    "side": 135,
+    "columns": 2,
+    "order": "ionic",
+    "pediment": false,
+    "width": 3,
+    "depth": 1,
+    "height": 3
+   },
+   {
+    "type": "quoins"
+   }
+  ],
+  "notes": "Watermargin: grey-shingled three-storey, five-bay Colonial Revival box, low hip roof with an eyebrow dormer, white cornice and corner pilasters. Centre entrance: white Ionic columns in antis under a big semicircular fanlight arch, with an oval window either side of a small shield plaque on the floor above.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4758.jpg)",
+   "Cornell Facilities description (data/raw/facilities/4758.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "4703": {
+  "archetype": "georgian",
+  "wall": {
+   "material": "brick_red",
+   "color": "#9a7a66",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "color": "#7f8c8e",
+   "edge": "cornice"
+  },
+  "floors": 3,
+  "floorHeight": 3.4,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.8,
+   "spacing": 3.4,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#f2f2ee",
+   "glass": "clear",
+   "surround": "brick_arch",
+   "shutters": null
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#f2f2ee"
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "S",
+   "color": "#f2f2ee",
+   "steps": 2
+  },
+  "features": [
+   {
+    "type": "chimneys",
+    "count": 2
+   }
+  ],
+  "notes": "Brick Colonial Revival block facing University Ave (south): three storeys, seven bays; the middle three bays step forward under a brick pediment with a white bull's-eye; white doorway with pilasters and a broken segmental pediment; white multi-pane sashes; the flanking bays end in a plain cornice and flat roof; brick end chimneys; ivy on the east half.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4703.jpg)",
+   "Cornell Facilities description (data/raw/facilities/4703.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "4753": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#bba894",
+   "accent": "#816b70",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#9b9f9f",
+   "edge": "bracketed_cornice"
+  },
+  "floors": 3,
+  "floorHeight": 3.5,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.4,
+   "spacing": 4.0,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#3a3430",
+   "glass": "clear",
+   "surround": "lintel_sill",
+   "shutters": null
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#3a3430"
+  },
+  "entrance": {
+   "type": "porch",
+   "side": "W"
+  },
+  "features": [
+   {
+    "type": "colonnade",
+    "side": "W",
+    "columns": 4,
+    "order": "tuscan"
+   },
+   {
+    "type": "belt_courses",
+    "every": 1
+   }
+  ],
+  "notes": "Telluride House: broad, low, Prairie/Arts-and-Crafts block above West Ave. West front in three horizontal layers: red-brown brick base, a deep RECESSED three-bay porch between square brick piers across the middle floor, and a buff-brick top floor with a row of small windows tucked under very wide flat eaves of a low hip roof. Dark trim bands.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4753.jpg)",
+   "Cornell Facilities description (data/raw/facilities/4753.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "4719": {
+  "archetype": "romanesque",
+  "wall": {
+   "material": "marble",
+   "color": "#8a8d8b",
+   "coursing": "random_ashlar"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#5f6771",
+   "edge": "eave"
+  },
+  "floors": 3,
+  "floorHeight": 3.6,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.9,
+   "spacing": 3.8,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#d8d6cc",
+   "glass": "clear",
+   "surround": "stone",
+   "shutters": null
+  },
+  "groundWindows": {
+   "type": "round_arch",
+   "w": 2.0,
+   "h": 2.4
+  },
+  "entrance": {
+   "type": "round_arch",
+   "side": "N",
+   "steps": 6
+  },
+  "features": [
+   {
+    "type": "tower",
+    "where": "N",
+    "w": 5,
+    "h": 19,
+    "top": "spire",
+    "belfry": true
+   },
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 3
+   },
+   {
+    "type": "chimneys",
+    "count": 2
+   }
+  ],
+  "notes": "The Deke House: a small castle of rock-faced grey marble. North front dominated by a ROUND tower rising through three storeys to an open colonnaded lookout under a tall conical slate roof; a wide round-arched entrance recess to its right; big round-arched ground-floor window to its left; a timber balcony dormer; projecting porches; dark slate hips. Photo taken at dusk - stone colour corrected toward the grey of the marble.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4719.jpg)",
+   "Cornell Facilities description (data/raw/facilities/4719.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "4705": {
+  "archetype": "collegiate_gothic",
+  "wall": {
+   "material": "llenroc",
+   "color": "#77736a",
+   "coursing": "random_ashlar"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#919695",
+   "edge": "eave"
+  },
+  "floors": 3,
+  "floorHeight": 3.3,
+  "windows": {
+   "type": "mullioned_group",
+   "w": 0.5,
+   "h": 1.5,
+   "spacing": 4.5,
+   "group": 3,
+   "sill": 0.9,
+   "frame": "#3b3f40",
+   "glass": "leaded",
+   "surround": "stone",
+   "shutters": null
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#cbbfa5"
+  },
+  "entrance": {
+   "type": "gothic_arch"
+  },
+  "features": [
+   {
+    "type": "tower",
+    "where": "W",
+    "w": 10,
+    "h": 12,
+    "top": "spire"
+   },
+   {
+    "type": "chimneys",
+    "count": 3
+   },
+   {
+    "type": "bay_windows",
+    "count": 1
+   },
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 3
+   }
+  ],
+  "notes": "Alpha Delta Phi: L-plan Tudor-Gothic manor in grey-brown stone with limestone dressings, steep pale slate roofs, tall stone chimneys, and a towering multi-storey bank of mullioned windows in the gable facing the drive; much ivy. Aerial shows a large ROUND turret (~10 m) with a low conical roof at the west end. The SECOND footprint part with this code (12 m, east on the lawn) is a separate windowless eight-pointed-star pavilion with a pale roof - the chapter room - and should be modelled plain, not with these windows.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4705.jpg)",
+   "Cornell Facilities description (data/raw/facilities/4705.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "4759": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "shingle",
+   "color": "#6c7676",
+   "accent": "#cdbb7e"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#6a6468",
+   "edge": "bracketed_cornice"
+  },
+  "floors": 3,
+  "floorHeight": 3.2,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.6,
+   "spacing": 3.5,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#f2f2ee",
+   "glass": "clear",
+   "surround": "lintel_sill",
+   "shutters": null
+  },
+  "plinth": {
+   "height": 3.2,
+   "color": "#7d6253"
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#f2f2ee"
+  },
+  "entrance": {
+   "type": "porch",
+   "steps": 2
+  },
+  "features": [
+   {
+    "type": "quoins"
+   }
+  ],
+  "notes": "Three-storey cube in three bands: brown brick ground floor (plinth), grey-green shingles on the second floor with white corner pilasters, pale yellow top floor under the wide eaves of a low hip roof; two oval windows flank a white triple window; flat-roofed entrance porch on paired white square posts. A long single-storey blue-grey clapboard dining wing on a brick base, with a low red-brown roof and a white deck on posts, extends to the south/west - same code, should be lower and plainer.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4759.jpg)",
+   "Cornell Facilities description (data/raw/facilities/4759.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "4722": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "stucco",
+   "color": "#b3a97f",
+   "accent": "#6e3f38"
+  },
+  "roof": {
+   "material": "tile_red",
+   "color": "#a8695c",
+   "edge": "eave"
+  },
+  "floors": 3,
+  "floorHeight": 3.4,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.6,
+   "spacing": 3.6,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#eeeee6",
+   "glass": "clear",
+   "surround": "lintel_sill",
+   "shutters": null
+  },
+  "plinth": {
+   "height": 3.4,
+   "color": "#6e3f38"
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#3a2a22"
+  },
+  "entrance": {
+   "type": "porch",
+   "side": "S",
+   "color": "#3a2a22"
+  },
+  "features": [
+   {
+    "type": "chimneys",
+    "count": 1
+   }
+  ],
+  "notes": "Delta Upsilon: olive-yellow rough stucco on the two upper floors over a dark red brick ground storey (plinth); red tile hip roofs; the two ends step forward as square corner pavilions with their own hips; the recessed centre has dark timber framing around triple windows and a dark hipped entrance porch; small-paned white windows; brick chimney.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4722.jpg)",
+   "Cornell Facilities description (data/raw/facilities/4722.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "4724": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "clapboard",
+   "color": "#9a8e6a",
+   "accent": "#7a7466"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#8a8683",
+   "edge": "eave"
+  },
+  "floors": 2,
+  "floorHeight": 2.8,
+  "windows": {
+   "type": "rect_casement",
+   "w": 1.0,
+   "h": 1.3,
+   "spacing": 2.6,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#eeeee6",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "entrance": {
+   "type": "double_door"
+  },
+  "features": [
+   {
+    "type": "chimneys",
+    "count": 1
+   }
+  ],
+  "notes": "1957 chalet-style lodge: broad low-pitched grey shingle roofs with deep overhangs at the gable ends, tan vertical board siding, a rough stone wall section with a row of tall windows between dark posts, tall stone chimney. L-plan in a grove.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4724.jpg)",
+   "Cornell Facilities description (data/raw/facilities/4724.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "4755": {
+  "archetype": "tudor",
+  "wall": {
+   "material": "stucco",
+   "color": "#cfc7b2",
+   "accent": "#3a2e26"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#77756f",
+   "edge": "eave"
+  },
+  "floors": 3,
+  "floorHeight": 3.2,
+  "windows": {
+   "type": "rect_casement",
+   "w": 0.6,
+   "h": 1.4,
+   "spacing": 3.6,
+   "group": 3,
+   "sill": 0.9,
+   "frame": "#3a2e26",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "plinth": {
+   "height": 3.2,
+   "color": "#6b655c"
+  },
+  "entrance": {
+   "type": "double_door"
+  },
+  "features": [
+   {
+    "type": "chimneys",
+    "count": 2
+   }
+  ],
+  "notes": "Theta Delta Chi: long Tudor lodge on a bank above University Ave - dark stone lower storey (plinth) with an external stone stair, half-timbered upper floor, tall steep slate gable at the east end, low garage/porte-cochere wing on the right. Photo is a distant dusk shot: colours are generic Tudor, not measured.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4755.jpg)",
+   "Cornell Facilities description (data/raw/facilities/4755.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "4728": {
+  "archetype": "tudor",
+  "wall": {
+   "material": "stucco",
+   "color": "#dcdcd4",
+   "accent": "#1e1e1c"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#6b6d68",
+   "edge": "eave"
+  },
+  "floors": 3,
+  "floorHeight": 3.2,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.5,
+   "spacing": 3.4,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#eeeee6",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "plinth": {
+   "height": 3.2,
+   "color": "#55554f"
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "N",
+   "color": "#5a3a26"
+  },
+  "features": [
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 2
+   }
+  ],
+  "notes": "Lambda Chi Alpha: dark stone ground storey (plinth); black half-timbered upper floor whose white panels are rounded lozenges in a row; two corner pavilions with steep pyramidal roofs flank a recessed centre with hipped dormers and a small balcony; central door with white sidelights. Faces north to Edgemoor Lane.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4728.jpg)",
+   "Cornell Facilities description (data/raw/facilities/4728.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "4745": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "stucco",
+   "color": "#8a7a66",
+   "accent": "#6b6358"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#5d6670",
+   "edge": "eave"
+  },
+  "floors": 2,
+  "floorHeight": 3.2,
+  "windows": {
+   "type": "rect_casement",
+   "w": 0.9,
+   "h": 1.4,
+   "spacing": 3.6,
+   "group": 2,
+   "sill": 0.9,
+   "frame": "#3a302a",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "plinth": {
+   "height": 3.0,
+   "color": "#6b6358"
+  },
+  "entrance": {
+   "type": "double_door",
+   "color": "#8a2f2a"
+  },
+  "features": [
+   {
+    "type": "chimneys",
+    "count": 2
+   }
+  ],
+  "notes": "Sigma Chi: rambling Arts-and-Crafts house of rough fieldstone below and tan stucco above, long low slate roofs, a gabled stone entrance bay with a red door, and one very tall tapering stone chimney at the south end. Winter dusk photo - colours approximate.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4745.jpg)",
+   "Cornell Facilities description (data/raw/facilities/4745.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "4737": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#e6e5d8"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#8f918e",
+   "edge": "cornice"
+  },
+  "floors": 2,
+  "floorHeight": 3.4,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.8,
+   "spacing": 3.5,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#f4f4ee",
+   "glass": "clear",
+   "surround": "lintel_sill",
+   "shutters": null
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#f4f4ee"
+  },
+  "entrance": {
+   "type": "porch",
+   "side": "S",
+   "steps": 4
+  },
+  "features": [
+   {
+    "type": "colonnade",
+    "side": "S",
+    "columns": 4,
+    "order": "tuscan"
+   },
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 1
+   },
+   {
+    "type": "chimneys",
+    "count": 2
+   }
+  ],
+  "notes": "White clapboard Colonial Revival house: hip roof with a pedimented centre dormer, two-storey square white pilasters dividing the three front bays, a one-storey porch with balustrade across the front, a side wing with a round-arched window, white chimney.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4737.jpg)",
+   "Cornell Facilities description (data/raw/facilities/4737.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "4711": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "shingle",
+   "color": "#9d9e98",
+   "accent": "#a98a66"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#7f7f7a",
+   "edge": "bracketed_cornice"
+  },
+  "floors": 3,
+  "floorHeight": 3.3,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.7,
+   "spacing": 3.6,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#f2f2ee",
+   "glass": "clear",
+   "surround": "lintel_sill",
+   "shutters": null
+  },
+  "plinth": {
+   "height": 3.3,
+   "color": "#a98a66"
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#f2f2ee"
+  },
+  "entrance": {
+   "type": "portico",
+   "color": "#9a5a2e",
+   "steps": 5
+  },
+  "features": [
+   {
+    "type": "portico",
+    "side": "N",
+    "columns": 6,
+    "order": "ionic",
+    "pediment": false,
+    "width": 6,
+    "depth": 2.5,
+    "height": 3.2
+   }
+  ],
+  "notes": "Three-storey foursquare: dark fieldstone base, buff brick first floor (plinth), grey shingles above, low hip roof with deep eaves; centre porch of white columns in pairs carrying a railed balcony; open corner balconies at the second floor.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4711.jpg)",
+   "Cornell Facilities description (data/raw/facilities/4711.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "4749": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "brick_painted",
+   "color": "#e8e8e6"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#3f4045",
+   "edge": "cornice"
+  },
+  "floors": 3,
+  "floorHeight": 3.2,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.0,
+   "h": 1.7,
+   "spacing": 3.6,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#f2f2ee",
+   "glass": "clear",
+   "surround": "lintel_sill",
+   "shutters": "#2b2b2d"
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "S",
+   "color": "#8a5a36"
+  },
+  "features": [
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 3
+   }
+  ],
+  "notes": "White-painted brick house with black shutters; third floor inside a dark mansard with pedimented dormers; a white pedimented centre pavilion with an arched window and iron balcony; lower two-storey flat-roofed white wing to the west with a terrace.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4749.jpg)",
+   "Cornell Facilities description (data/raw/facilities/4749.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "4738": {
+  "archetype": "tudor",
+  "wall": {
+   "material": "shingle",
+   "color": "#5e4f4d",
+   "accent": "#f4f4f0"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#6c6165",
+   "edge": "eave"
+  },
+  "floors": 3,
+  "floorHeight": 3.1,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.5,
+   "spacing": 3.4,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#e8e6de",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "plinth": {
+   "height": 3.1,
+   "color": "#9a7a5c"
+  },
+  "entrance": {
+   "type": "porch",
+   "side": "N",
+   "steps": 4
+  },
+  "features": [
+   {
+    "type": "chimneys",
+    "count": 1
+   }
+  ],
+  "notes": "Pi Kappa Alpha: buff brick ground storey (plinth), dark brown shingled second floor, and twin steep front gables filled with white stucco and dark timber in diamond/quatrefoil patterns; dark brown roof; open timber gabled entrance porch; buff brick chimney. Faces north to South Avenue.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4738.jpg)",
+   "Cornell Facilities description (data/raw/facilities/4738.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "4702": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "shingle",
+   "color": "#4d3c40",
+   "accent": "#cfcbb4"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#62656c",
+   "edge": "eave"
+  },
+  "floors": 3,
+  "floorHeight": 3.0,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.6,
+   "spacing": 3.0,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#f2f2ee",
+   "glass": "clear",
+   "surround": "lintel_sill",
+   "shutters": null
+  },
+  "plinth": {
+   "height": 3.0,
+   "color": "#cfcbb4"
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#f2f2ee"
+  },
+  "entrance": {
+   "type": "porch",
+   "side": "E",
+   "steps": 3
+  },
+  "notes": "Queen Anne house facing brick-paved Stewart Ave: pale yellow clapboard ground floor (plinth), dark plum-brown shingles above, front gable with a small Palladian attic window, white trim, white front porch with square posts.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4702.jpg)",
+   "Cornell Facilities description (data/raw/facilities/4702.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "2422": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#d9d3a8"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#5f686e",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 2.9,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.4,
+   "spacing": 3.0,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#f2f2ee",
+   "glass": "clear",
+   "surround": "lintel_sill",
+   "shutters": null
+  },
+  "entrance": {
+   "type": "porch",
+   "steps": 5
+  },
+  "notes": "Pale yellow clapboard bungalow, 1.5 storeys, cross-gable roof, small railed stoop. Backlit photo - colour approximate.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/2422.jpg)",
+   "Cornell Facilities description (data/raw/facilities/2422.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "2423": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "shingle",
+   "color": "#66636b"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#7d7c7c",
+   "edge": "eave"
+  },
+  "floors": 2,
+  "floorHeight": 3.0,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.6,
+   "spacing": 3.2,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#f2f2ee",
+   "glass": "clear",
+   "surround": "lintel_sill",
+   "shutters": null
+  },
+  "entrance": {
+   "type": "porch",
+   "steps": 4
+  },
+  "features": [
+   {
+    "type": "chimneys",
+    "count": 1
+   }
+  ],
+  "notes": "American foursquare: slate-blue shingles, white trim, hip roof with deep eaves, white glazed sun-porch entrance, tall red-brick side chimney.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/2423.jpg)",
+   "Cornell Facilities description (data/raw/facilities/2423.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "6079": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#e3e5e4"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#4b4e53",
+   "edge": "eave"
+  },
+  "floors": 2,
+  "floorHeight": 2.8,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.5,
+   "spacing": 3.0,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#f2f2ee",
+   "glass": "clear",
+   "surround": "lintel_sill",
+   "shutters": "#2a2a2c"
+  },
+  "entrance": {
+   "type": "double_door"
+  },
+  "features": [
+   {
+    "type": "chimneys",
+    "count": 1
+   },
+   {
+    "type": "dormers",
+    "kind": "shed",
+    "count": 1
+   }
+  ],
+  "notes": "Dutch Colonial: white clapboard, dark gambrel roof with a long shed dormer, black shutters, red-brick end chimney, attached white garage.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/6079.jpg)",
+   "Cornell Facilities description (data/raw/facilities/6079.json)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)"
+  ]
+ },
+ "4717": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "stucco",
+   "color": "#d8d2c2"
+  },
+  "roof": {
+   "material": "tile_red",
+   "color": "#9a5f55",
+   "edge": "eave"
+  },
+  "floors": 3,
+  "floorHeight": 3.1,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.6,
+   "spacing": 3.6,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#eeeee6",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "notes": "Large lodge at 810 University Ave above Fall Creek; red roof on the aerial. NO PHOTO AVAILABLE: only roof form/colour (aerial) and footprint are real; walls and windows are deliberately generic - needs a photo before detailing.",
+  "confidence": "memory",
+  "sources": [
+   "no Cornell photo (placeholder image)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)",
+   "Cornell Facilities description (data/raw/facilities/4717.json)"
+  ]
+ },
+ "4710": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "stucco",
+   "color": "#d8d2c2"
+  },
+  "roof": {
+   "material": "tile_red",
+   "color": "#ac837f",
+   "edge": "eave"
+  },
+  "floors": 3,
+  "floorHeight": 3.1,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.6,
+   "spacing": 3.6,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#eeeee6",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "notes": "House on the gorge rim just south of the Stewart Ave bridge; orange-red roof on the aerial. NO PHOTO AVAILABLE: only roof form/colour (aerial) and footprint are real; walls and windows are deliberately generic - needs a photo before detailing.",
+  "confidence": "inferred",
+  "sources": [
+   "no Cornell photo (placeholder image)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)",
+   "Cornell Facilities description (data/raw/facilities/4710.json)"
+  ]
+ },
+ "4714": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "stucco",
+   "color": "#d8d2c2"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#6a6d70",
+   "edge": "eave"
+  },
+  "floors": 3,
+  "floorHeight": 3.1,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.6,
+   "spacing": 3.6,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#eeeee6",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "notes": "Big gabled lodge at 100 Ridgewood Rd; grey-brown roof on the aerial. NO PHOTO AVAILABLE: only roof form/colour (aerial) and footprint are real; walls and windows are deliberately generic - needs a photo before detailing.",
+  "confidence": "inferred",
+  "sources": [
+   "no Cornell photo (placeholder image)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)",
+   "Cornell Facilities description (data/raw/facilities/4714.json)"
+  ]
+ },
+ "4750": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "stucco",
+   "color": "#d8d2c2"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "color": "#596875",
+   "edge": "parapet"
+  },
+  "floors": 3,
+  "floorHeight": 3.1,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.6,
+   "spacing": 3.6,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#eeeee6",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "notes": "40 Ridgewood Rd; flat dark roof with a wing on the aerial. NO PHOTO AVAILABLE: only roof form/colour (aerial) and footprint are real; walls and windows are deliberately generic - needs a photo before detailing.",
+  "confidence": "inferred",
+  "sources": [
+   "no Cornell photo (placeholder image)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)",
+   "Cornell Facilities description (data/raw/facilities/4750.json)"
+  ]
+ },
+ "4730": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "stucco",
+   "color": "#d8d2c2"
+  },
+  "roof": {
+   "material": "tile_red",
+   "color": "#957676",
+   "edge": "eave"
+  },
+  "floors": 3,
+  "floorHeight": 3.1,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.6,
+   "spacing": 3.6,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#eeeee6",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "notes": "2 Ridgewood Rd; red roof on the aerial; LiDAR height 21 m suggests a tall house on a steep bank. NO PHOTO AVAILABLE: only roof form/colour (aerial) and footprint are real; walls and windows are deliberately generic - needs a photo before detailing.",
+  "confidence": "inferred",
+  "sources": [
+   "no Cornell photo (placeholder image)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)",
+   "Cornell Facilities description (data/raw/facilities/4730.json)"
+  ]
+ },
+ "4734": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "stucco",
+   "color": "#d8d2c2"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#55606a",
+   "edge": "eave"
+  },
+  "floors": 2,
+  "floorHeight": 3.1,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.6,
+   "spacing": 3.6,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#eeeee6",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "notes": "55 Ridgewood Rd; dark roof among trees. NO PHOTO AVAILABLE: only roof form/colour (aerial) and footprint are real; walls and windows are deliberately generic - needs a photo before detailing.",
+  "confidence": "inferred",
+  "sources": [
+   "no Cornell photo (placeholder image)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)",
+   "Cornell Facilities description (data/raw/facilities/4734.json)"
+  ]
+ },
+ "4775": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "stucco",
+   "color": "#d8d2c2"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#687681",
+   "edge": "eave"
+  },
+  "floors": 2,
+  "floorHeight": 3.1,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.6,
+   "spacing": 3.6,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#eeeee6",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "notes": "115 Ridgewood Rd; grey roofs. NO PHOTO AVAILABLE: only roof form/colour (aerial) and footprint are real; walls and windows are deliberately generic - needs a photo before detailing.",
+  "confidence": "inferred",
+  "sources": [
+   "no Cornell photo (placeholder image)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)",
+   "Cornell Facilities description (data/raw/facilities/4775.json)"
+  ]
+ },
+ "4718": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "stucco",
+   "color": "#d8d2c2"
+  },
+  "roof": {
+   "material": "slate_green",
+   "color": "#6f8f84",
+   "edge": "eave"
+  },
+  "floors": 3,
+  "floorHeight": 3.1,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.6,
+   "spacing": 3.6,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#eeeee6",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "notes": "102 The Knoll; distinctly GREEN multi-gabled roof on the aerial, on the north rim of Fall Creek gorge. NO PHOTO AVAILABLE: only roof form/colour (aerial) and footprint are real; walls and windows are deliberately generic - needs a photo before detailing.",
+  "confidence": "inferred",
+  "sources": [
+   "no Cornell photo (placeholder image)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)",
+   "Cornell Facilities description (data/raw/facilities/4718.json)"
+  ]
+ },
+ "4735": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "stucco",
+   "color": "#d8d2c2"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#84898d",
+   "edge": "eave"
+  },
+  "floors": 2,
+  "floorHeight": 3.1,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.6,
+   "spacing": 3.6,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#eeeee6",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "notes": "106 The Knoll; grey roof. NO PHOTO AVAILABLE: only roof form/colour (aerial) and footprint are real; walls and windows are deliberately generic - needs a photo before detailing.",
+  "confidence": "inferred",
+  "sources": [
+   "no Cornell photo (placeholder image)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)",
+   "Cornell Facilities description (data/raw/facilities/4735.json)"
+  ]
+ },
+ "4760": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "stucco",
+   "color": "#d8d2c2"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#6f7478",
+   "edge": "eave"
+  },
+  "floors": 3,
+  "floorHeight": 3.1,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.6,
+   "spacing": 3.6,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#eeeee6",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "notes": "1 Edgecliff Place, on the gorge edge west of Stewart Ave. NO PHOTO AVAILABLE: only roof form/colour (aerial) and footprint are real; walls and windows are deliberately generic - needs a photo before detailing.",
+  "confidence": "inferred",
+  "sources": [
+   "no Cornell photo (placeholder image)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)",
+   "Cornell Facilities description (data/raw/facilities/4760.json)"
+  ]
+ },
+ "4729": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "stucco",
+   "color": "#d8d2c2"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#8c7178",
+   "edge": "eave"
+  },
+  "floors": 2,
+  "floorHeight": 3.1,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.6,
+   "spacing": 3.6,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#eeeee6",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "notes": "200 Willard Way; red-brown roof on the aerial. NO PHOTO AVAILABLE: only roof form/colour (aerial) and footprint are real; walls and windows are deliberately generic - needs a photo before detailing.",
+  "confidence": "inferred",
+  "sources": [
+   "no Cornell photo (placeholder image)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)",
+   "Cornell Facilities description (data/raw/facilities/4729.json)"
+  ]
+ },
+ "4715": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "llenroc",
+   "color": "#7c7a72",
+   "coursing": "random_ashlar"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#6a6f74",
+   "edge": "eave"
+  },
+  "floors": 2,
+  "floorHeight": 3.1,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.6,
+   "spacing": 3.6,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#eeeee6",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "notes": "630 Stewart Ave; Cornell's Sage House record identifies Cayuga Lodge as the carriage house of Ezra Cornell's villa Llenroc - stone wall is an assumption from that. NO PHOTO AVAILABLE: only roof form/colour (aerial) and footprint are real; walls and windows are deliberately generic - needs a photo before detailing.",
+  "confidence": "description",
+  "sources": [
+   "no Cornell photo (placeholder image)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)",
+   "Cornell Facilities description (data/raw/facilities/4715.json)"
+  ]
+ },
+ "2436": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#cfcabb"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#6f7478",
+   "edge": "eave"
+  },
+  "floors": 3,
+  "floorHeight": 3.1,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.6,
+   "spacing": 3.6,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#eeeee6",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "notes": "Record year 1985. NO PHOTO AVAILABLE: only roof form/colour (aerial) and footprint are real; walls and windows are deliberately generic - needs a photo before detailing.",
+  "confidence": "inferred",
+  "sources": [
+   "no Cornell photo (placeholder image)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)",
+   "Cornell Facilities description (data/raw/facilities/2436.json)"
+  ]
+ },
+ "6260A": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#cfcabb"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#6f7478",
+   "edge": "eave"
+  },
+  "floors": 3,
+  "floorHeight": 3.1,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.6,
+   "spacing": 3.6,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#eeeee6",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "notes": "Record year 1985. NO PHOTO AVAILABLE: only roof form/colour (aerial) and footprint are real; walls and windows are deliberately generic - needs a photo before detailing.",
+  "confidence": "inferred",
+  "sources": [
+   "no Cornell photo (placeholder image)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)",
+   "Cornell Facilities description (data/raw/facilities/6260A.json)"
+  ]
+ },
+ "6260B": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#cfcabb"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#6f7478",
+   "edge": "eave"
+  },
+  "floors": 3,
+  "floorHeight": 3.1,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.6,
+   "spacing": 3.6,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#eeeee6",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "notes": " NO PHOTO AVAILABLE: only roof form/colour (aerial) and footprint are real; walls and windows are deliberately generic - needs a photo before detailing.",
+  "confidence": "inferred",
+  "sources": [
+   "no Cornell photo (placeholder image)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)",
+   "Cornell Facilities description (data/raw/facilities/6260B.json)"
+  ]
+ },
+ "6319": {
+  "archetype": "house_wood",
+  "wall": {
+   "material": "clapboard",
+   "color": "#cfcabb"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#6f7478",
+   "edge": "eave"
+  },
+  "floors": 3,
+  "floorHeight": 3.1,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.6,
+   "spacing": 3.6,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#eeeee6",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "notes": "Two small footprint parts share this code. NO PHOTO AVAILABLE: only roof form/colour (aerial) and footprint are real; walls and windows are deliberately generic - needs a photo before detailing.",
+  "confidence": "inferred",
+  "sources": [
+   "no Cornell photo (placeholder image)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)",
+   "Cornell Facilities description (data/raw/facilities/6319.json)"
+  ]
+ },
+ "2702": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "stucco",
+   "color": "#d9d4c6"
+  },
+  "roof": {
+   "material": "asphalt_shingle",
+   "color": "#6f7478",
+   "edge": "eave"
+  },
+  "floors": 2,
+  "floorHeight": 3.1,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.6,
+   "spacing": 3.6,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#eeeee6",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "notes": "Per Cornell: 1840 Greek Revival house, three bays, gable end to the street, six-over-six windows, off-centre door with round-arched light, stuccoed over original clapboard. NO PHOTO AVAILABLE: only roof form/colour (aerial) and footprint are real; walls and windows are deliberately generic - needs a photo before detailing.",
+  "confidence": "description",
+  "sources": [
+   "no Cornell photo (placeholder image)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)",
+   "Cornell Facilities description (data/raw/facilities/2702.json)"
+  ]
+ },
+ "2703": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "stucco",
+   "color": "#d9d4c6"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "color": "#6f7478",
+   "edge": "parapet"
+  },
+  "floors": 5,
+  "floorHeight": 3.1,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.6,
+   "spacing": 3.6,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#eeeee6",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "notes": "Per Cornell: tall, austere stuccoed 1911 infirmary wedged between Schuyler House and Sage House, many windows and projecting porches. NO PHOTO AVAILABLE: only roof form/colour (aerial) and footprint are real; walls and windows are deliberately generic - needs a photo before detailing.",
+  "confidence": "description",
+  "sources": [
+   "no Cornell photo (placeholder image)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)",
+   "Cornell Facilities description (data/raw/facilities/2703.json)"
+  ]
+ },
+ "3933": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_red",
+   "color": "#8a5a4a"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "color": "#b8b8b4",
+   "edge": "parapet"
+  },
+  "floors": 9,
+  "floorHeight": 4.0,
+  "windows": {
+   "type": "punched_modern",
+   "w": 1.5,
+   "h": 1.8,
+   "spacing": 3.8,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#3a3d40",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "notes": "Downtown mid-rise (hotel/offices/garage) at Seneca & Tioga; LiDAR 39 m. Brick with punched windows from memory. NO PHOTO AVAILABLE: only roof form/colour (aerial) and footprint are real; walls and windows are deliberately generic - needs a photo before detailing.",
+  "confidence": "memory",
+  "sources": [
+   "no Cornell photo (placeholder image)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)",
+   "Cornell Facilities description (data/raw/facilities/3933.json)"
+  ]
+ },
+ "3932A": {
+  "archetype": "art_deco",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#b9a98c"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "color": "#5a5d60",
+   "edge": "parapet"
+  },
+  "floors": 7,
+  "floorHeight": 3.1,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.6,
+   "spacing": 3.6,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#eeeee6",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "notes": "314-320 E State St: older low commercial block with a recent multi-storey addition on top (LiDAR 26 m). NO PHOTO AVAILABLE: only roof form/colour (aerial) and footprint are real; walls and windows are deliberately generic - needs a photo before detailing.",
+  "confidence": "memory",
+  "sources": [
+   "no Cornell photo (placeholder image)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)",
+   "Cornell Facilities description (data/raw/facilities/3932A.json)"
+  ]
+ },
+ "3932B": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "brick_red",
+   "color": "#8a5a4a"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "color": "#5a5d60",
+   "edge": "parapet"
+  },
+  "floors": 3,
+  "floorHeight": 3.1,
+  "windows": {
+   "type": "rect_sash",
+   "w": 0.9,
+   "h": 1.6,
+   "spacing": 3.6,
+   "group": 1,
+   "sill": 0.9,
+   "frame": "#eeeee6",
+   "glass": "clear",
+   "surround": "none",
+   "shutters": null
+  },
+  "notes": "Commons storefront block; record name 'Cornell Store on the Commons'. NO PHOTO AVAILABLE: only roof form/colour (aerial) and footprint are real; walls and windows are deliberately generic - needs a photo before detailing.",
+  "confidence": "inferred",
+  "sources": [
+   "no Cornell photo (placeholder image)",
+   "NYS orthoimagery",
+   "footprint ring (buildings.json)",
+   "Cornell Facilities description (data/raw/facilities/3932B.json)"
+  ],
+  "entrance": {
+   "type": "storefront"
+  }
  }
 }

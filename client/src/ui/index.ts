@@ -1,0 +1,32 @@
+import "../styles.css";
+import type { Profile } from "../supabase";
+import type { PlaceFacts } from "../world/types";
+
+export interface Session { token?: string; guestName?: string; profile?: Profile; name: string }
+
+/** One enterable/visitable place. */
+export interface PlaceEntry {
+  id: string; fac?: string; name: string; zone: string; x: number; z: number;
+  facts?: PlaceFacts | null; enterable?: boolean; kind?: string;
+}
+/** Implemented by the game. */
+export interface HudHost {
+  places(): PlaceEntry[];
+  player(): { x: number; z: number; ry: number };
+  goTo(placeId: string): void;
+  photograph(): Promise<Blob | null>;
+  map: { url: string; minX: number; minZ: number; maxX: number; maxZ: number } | null;
+  emote(e: string): void; say(phrase: string): void;
+  online(): { name: string; x: number; z: number }[];
+}
+export interface Hud {
+  setPlace(crumbs: string[], title: string): void;
+  setFocus(place: PlaceEntry | null): void;
+  setPrompt(text: string | null, onAct?: () => void): void;
+  setOnline(n: number): void; setBux(n: number): void; setWeather(text: string): void; setClock(text: string): void;
+  toast(text: string, ms?: number): void;
+  openMap(): void; closePanels(): void;
+  dispose(): void;
+}
+export { runLanding } from "./landing";
+export { createHud, type HudOptions } from "./hud";

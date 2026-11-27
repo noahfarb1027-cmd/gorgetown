@@ -6,7 +6,7 @@
   "built": 1953,
   "architect": "Cornelius J. White",
   "styleLabel": "Stripped Classical / Art Deco",
-  "use": "Library for agriculture, life sciences and human ecology; study rooms, Manndible café",
+  "use": "Library for agriculture, life sciences and human ecology; reading rooms, group study, computer lab",
   "blurb": "Mann closes the east end of the Ag Quad with a pale limestone front and seven tall reading-room windows set between flat fluted pilasters. It stands where the old Farm Management Building was pulled down in 1951, and its stacks back onto the wooded slope above Beebe Lake.",
   "enterable": true,
   "sources": [
@@ -47,7 +47,7 @@
   "built": 1930,
   "architect": "Sullivan W. Jones (New York State Architect)",
   "styleLabel": "Beaux-Arts / Georgian Revival",
-  "use": "School of Integrative Plant Science; L. H. Bailey Hortorium; teaching labs and conservatory access",
+  "use": "School of Integrative Plant Science: plant biology, plant pathology and horticulture labs and classrooms",
   "blurb": "The biggest building on the Ag Quad fills most of its south side. The formal entrance faces the quad under a Palladian window, while the Tower Road side disappears each fall behind red ivy. Greenhouses for plant research run along its back.",
   "enterable": true,
   "sources": [
@@ -61,7 +61,7 @@
   "built": 1990,
   "architect": "Gwathmey Siegel & Associates",
   "styleLabel": "Postmodern",
-  "use": "College of Agriculture and Life Sciences offices; Call Alumni Auditorium; Landscape Architecture studios; Trillium dining next door",
+  "use": "Call Alumni Auditorium; Trillium food court; Landscape Architecture studios; College of Agriculture and Life Sciences offices",
   "blurb": "Kennedy and Roberts replaced the original 1906 agriculture buildings at the head of the Ag Quad. Kennedy's tan brick bar with red stripes hides a round red-brick lecture hall, Call Auditorium, and a tall gateway cut through the building frames the view down the quad.",
   "enterable": true,
   "sources": [
@@ -104,7 +104,7 @@
   "architect": "Ulrich Franzen",
   "styleLabel": "Brutalist",
   "use": "Plant breeding and genetics, soil and crop sciences classrooms and labs",
-  "blurb": "Emerson is the low brick wing at the foot of Bradfield tower, built with it in 1968. It is named for Rollins A. Emerson, the maize geneticist who led Cornell's plant breeding department and taught Barbara McClintock.",
+  "blurb": "Emerson is the low brick wing at the foot of Bradfield tower, built with it in 1968. It is named for Rollins A. Emerson, the maize geneticist who led Cornell's plant breeding department; his research group included Barbara McClintock and George Beadle.",
   "enterable": true,
   "sources": [
    "Cornell Facilities record data/raw/facilities/1028E.json"
@@ -146,7 +146,7 @@
   "architect": "Green & Wicks",
   "styleLabel": "Renaissance Revival / Arts and Crafts",
   "use": "Department of Natural Resources and the Environment",
-  "blurb": "Fernow was built for the forestry department and honours Bernhard Fernow, who in 1898 founded at Cornell the first four-year forestry school in North America. A renovation finished in 2012 added a green roof and rain garden.",
+  "blurb": "Fernow was built for the forestry department and honours Bernhard Fernow, who in 1898 founded at Cornell the first four-year forestry school in North America. A renovation in the early 2010s added a green roof and a rain garden.",
   "enterable": true,
   "sources": [
    "Cornell Facilities record data/raw/facilities/1029.json"
@@ -160,10 +160,348 @@
   "architect": "Green & Wicks",
   "styleLabel": "Renaissance Revival",
   "use": "Offices and labs for the College of Agriculture and Life Sciences",
-  "blurb": "Rice Hall was Cornell's poultry husbandry building, named for James E. Rice, who taught what is regarded as the first college poultry course in the United States. It is listed on the National Register of Historic Places.",
+  "blurb": "Rice Hall was Cornell's poultry husbandry building, named for James E. Rice, widely described as the first professor of poultry husbandry in the United States. It is listed on the National Register of Historic Places.",
   "enterable": true,
   "sources": [
    "Cornell Facilities record data/raw/facilities/1040.json"
+  ]
+ },
+ "1081": {
+  "name": "Comstock Hall",
+  "short": "Comstock",
+  "zone": "Central Campus",
+  "built": 1985,
+  "architect": "Levatich & Hoffman",
+  "styleLabel": "Late Modern",
+  "use": "Department of Entomology; Cornell University Insect Collection",
+  "blurb": "The second Comstock Hall took over the name, and the entomologists, from the 1912 building on the Ag Quad. Most of its upper mass is windowless brick, protecting labs and one of the largest university insect collections in North America.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/1081.json"
+  ]
+ },
+ "1019W": {
+  "name": "Seeley G. Mudd Hall",
+  "short": "Mudd Hall",
+  "zone": "Central Campus",
+  "built": 1981,
+  "styleLabel": "Late Modern",
+  "use": "Neurobiology and Behavior labs and offices",
+  "blurb": "The west half of Corson-Mudd houses neurobiology and behavior. A research greenhouse sits on its roof, and the shared atrium between the two wings is a favourite quiet study spot.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/1019W.json"
+  ]
+ },
+ "1019E": {
+  "name": "Dale R. Corson Hall",
+  "short": "Corson Hall",
+  "zone": "Central Campus",
+  "built": 1981,
+  "styleLabel": "Late Modern",
+  "use": "Ecology and Evolutionary Biology labs and offices",
+  "blurb": "Named for Dale Corson, the physicist who was Cornell's eighth president, this wing is home to ecology and evolutionary biology.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/1019E.json"
+  ]
+ },
+ "1019A": {
+  "name": "Corson-Mudd Atrium",
+  "short": "Corson-Mudd",
+  "zone": "Central Campus",
+  "built": 1981,
+  "styleLabel": "Late Modern",
+  "use": "Shared atrium, lecture room and entrance for Corson and Mudd Halls",
+  "blurb": "The glass-walled atrium is the front door to both biology wings, with a planted indoor court between them.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/1019A.json"
+  ]
+ },
+ "1014": {
+  "name": "Weill Hall",
+  "short": "Weill",
+  "zone": "Central Campus",
+  "built": 2008,
+  "architect": "Richard Meier & Partners",
+  "styleLabel": "Modernist (white Meier)",
+  "use": "Weill Institute for Cell and Molecular Biology; Meinig School of Biomedical Engineering; life-science startup incubator",
+  "blurb": "Richard Meier, who studied architecture at Cornell in the 1950s, designed this gleaming white life-sciences lab. It is named for Joan and Sanford Weill, and its long east side looks straight out over the athletic fields.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/1014.json"
+  ]
+ },
+ "1018": {
+  "name": "Biotechnology Building",
+  "short": "Biotech",
+  "zone": "Central Campus",
+  "built": 1986,
+  "architect": "Davis, Brody & Associates",
+  "styleLabel": "Postmodern",
+  "use": "Molecular Biology and Genetics; Institute of Biotechnology core labs; conference rooms",
+  "blurb": "Biotech opened in the 1980s as a state-backed centre for the then-new field of genetic engineering. Look for the square green-glass windows outlined in red brick and the round glass stair turrets tucked into its stepped back.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/1018.json"
+  ]
+ },
+ "1011": {
+  "name": "Human Ecology Building",
+  "short": "HEB",
+  "zone": "Ag Quad",
+  "built": 2011,
+  "architect": "Gruzen Samton",
+  "styleLabel": "Contemporary",
+  "use": "College of Human Ecology: fashion and fibre studios, design labs, galleries, commons",
+  "blurb": "The newest part of Human Ecology is a glass studio building set on a parking garage cut into the Beebe Lake slope. Apparel and design students work in its upper-floor studios, and a terrace links it to Martha Van Rensselaer Hall.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/1011.json"
+  ]
+ },
+ "1011P": {
+  "name": "Forest Home Drive Garage",
+  "short": "Forest Home Garage",
+  "zone": "Ag Quad",
+  "built": 2011,
+  "styleLabel": "Contemporary",
+  "use": "Parking under the Human Ecology Building",
+  "blurb": "A parking garage hidden in the hillside, faced in stacked bluestone so that from Forest Home Drive it reads as a retaining wall beneath the glass building above.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/1011P.json"
+  ]
+ },
+ "1015A": {
+  "name": "Martha Van Rensselaer Hall",
+  "short": "MVR",
+  "zone": "Ag Quad",
+  "built": 1933,
+  "architect": "William Haugaard (New York State Architect)",
+  "styleLabel": "Georgian Revival",
+  "use": "College of Human Ecology: classrooms, labs, dean's office, Martha's Café",
+  "blurb": "MVR honours Martha Van Rensselaer, who arrived in 1900 to run a reading course for farm women and helped build it into the College of Home Economics, today's Human Ecology. Its buff-brick Georgian front overlooks a terrace north of the Ag Quad.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/1015A.json"
+  ]
+ },
+ "1015E": {
+  "name": "Martha Van Rensselaer Hall East",
+  "short": "MVR East",
+  "zone": "Ag Quad",
+  "built": 1933,
+  "architect": "William Haugaard (New York State Architect)",
+  "styleLabel": "Georgian Revival",
+  "use": "College of Human Ecology offices and labs",
+  "blurb": "The east wing was built with the main hall in 1933 and matches it brick for brick.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/1015E.json"
+  ]
+ },
+ "1015W": {
+  "name": "Martha Van Rensselaer Hall West",
+  "short": "MVR West",
+  "zone": "Ag Quad",
+  "built": 2002,
+  "styleLabel": "Contextual modern",
+  "use": "Human Ecology teaching and research labs",
+  "blurb": "A 2002 laboratory wing added on the hillside west of the main hall, dressed in matching buff brick.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/1015W.json"
+  ]
+ },
+ "2032A": {
+  "name": "Kinzelberg Hall",
+  "short": "Kinzelberg",
+  "zone": "Ag Quad",
+  "built": 1988,
+  "styleLabel": "Late Modern",
+  "use": "Division of Nutritional Sciences labs (with Savage Hall)",
+  "blurb": "Kinzelberg is the 1980s laboratory addition to Savage Hall, home of Cornell's nutrition researchers.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/2032A.json"
+  ]
+ },
+ "2611": {
+  "name": "Teagle Hall",
+  "short": "Teagle",
+  "zone": "Athletics",
+  "built": 1951,
+  "architect": "Rogers & Butler",
+  "styleLabel": "Collegiate Gothic",
+  "use": "Swimming pools, fitness centre, locker rooms, physical education",
+  "blurb": "Teagle was the gift of Walter C. Teagle, a Cornell alumnus who ran Standard Oil of New Jersey. It was among the last Collegiate Gothic buildings on campus, faced in stone from the university's own quarry, and a tunnel under Garden Avenue connects it to Barton Hall.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/2611.json"
+  ]
+ },
+ "2613": {
+  "name": "Lynah Rink",
+  "short": "Lynah",
+  "zone": "Athletics",
+  "built": 1957,
+  "architect": "Von Storch, Evans & Burkavage",
+  "styleLabel": "Mid-century arena",
+  "use": "Ice hockey arena for the men's and women's Big Red teams; public skating",
+  "blurb": "Lynah opened in 1957 and is named for James Lynah, a 1905 graduate who was Cornell's athletic director. With about 4,000 seats packed close to the ice under a low arched roof, it is famously loud; the regulars are known as the Lynah Faithful.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/2613.json"
+  ]
+ },
+ "2631": {
+  "name": "Bartels Hall",
+  "short": "Bartels",
+  "zone": "Athletics",
+  "built": 1990,
+  "architect": "Gwathmey Siegel & Associates",
+  "styleLabel": "Postmodern",
+  "use": "Newman Arena (basketball, volleyball), Lindseth Climbing Wall, fencing, indoor courts, athletics offices",
+  "blurb": "Opened in 1990 as Alberding Field House and later renamed for Henry and Nancy Bartels, this is where Big Red basketball plays, in Newman Arena. It also holds one of the largest indoor climbing walls at a North American university.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/2631.json"
+  ]
+ },
+ "2631A": {
+  "name": "Friedman Strength and Conditioning Center",
+  "short": "Friedman Strength Center",
+  "zone": "Athletics",
+  "built": 1997,
+  "styleLabel": "Utilitarian modern",
+  "use": "Weight room and training space for varsity athletes",
+  "blurb": "The varsity weight room, built onto the back corner of Bartels Hall in 1997.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/2631A.json"
+  ]
+ },
+ "2638": {
+  "name": "Friedman Wrestling Center",
+  "short": "Friedman Wrestling",
+  "zone": "Athletics",
+  "built": 2002,
+  "styleLabel": "Contemporary",
+  "use": "Competition arena and practice rooms for Big Red wrestling",
+  "blurb": "When it opened in 2002 this was billed as the first arena in the country built only for college wrestling. Cornell's wrestlers, perennial Ivy champions, train and compete under its curved roof.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/2638.json"
+  ]
+ },
+ "2631G": {
+  "name": "Meinig Fieldhouse",
+  "short": "Meinig",
+  "zone": "Athletics",
+  "built": 2026,
+  "styleLabel": "Contemporary",
+  "use": "Indoor turf field for varsity practice, club sports and recreation",
+  "blurb": "Cornell's newest athletics building puts a full-size turf field indoors so teams and clubs can play through the Ithaca winter. It rose on part of the old Alumni Fields beside Bartels Hall.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/2631G.json"
+  ]
+ },
+ "2603B": {
+  "name": "Schoellkopf Field — The Crescent",
+  "short": "The Crescent",
+  "zone": "Athletics",
+  "built": 1915,
+  "architect": "Gibb & Waltz; Gavin Hadden (1924 Crescent)",
+  "styleLabel": "Concrete stadium with Roman arcade",
+  "use": "Football, sprint football and lacrosse stadium; Commencement",
+  "blurb": "Schoellkopf Field opened in 1915 with a straight stand; the curved Crescent was added in 1924, backing into Kite Hill with a wall of tall arches. Cornell's Commencement is held on the field each May.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/2603B.json"
+  ]
+ },
+ "2629": {
+  "name": "Schoellkopf Press Box",
+  "short": "Press Box",
+  "zone": "Athletics",
+  "built": 1987,
+  "styleLabel": "Utilitarian",
+  "use": "Press, broadcast and coaches' boxes for Schoellkopf Field",
+  "blurb": "The press box towers over the west stands, perched on the roof of the parking garage.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/2629.json"
+  ]
+ },
+ "2602B": {
+  "name": "Schoellkopf Memorial Hall",
+  "short": "Schoellkopf Hall",
+  "zone": "Athletics",
+  "built": 1913,
+  "architect": "Gibb & Waltz",
+  "styleLabel": "Italian Renaissance Revival",
+  "use": "Football and team locker rooms, athletics offices, hall of fame room",
+  "blurb": "Built as a training house in memory of Henry Schoellkopf, class of 1902, a football player and coach. Its red tile roof set the theme later copied on the Crescent and even on the parking garage next door.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/2602B.json"
+  ]
+ },
+ "2602A": {
+  "name": "Paul Schoellkopf House",
+  "short": "Schoellkopf House",
+  "zone": "Athletics",
+  "built": 1971,
+  "architect": "J. Victor Bagnardi",
+  "styleLabel": "Modernist",
+  "use": "Visiting-team quarters and athletics support",
+  "blurb": "A small 1971 brick pavilion beside Schoellkopf Hall, built to house visiting teams.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/2602A.json"
+  ]
+ },
+ "2603C": {
+  "name": "Fischell Band Center",
+  "short": "Band Center",
+  "zone": "Athletics",
+  "built": 2013,
+  "styleLabel": "Contemporary",
+  "use": "Rehearsal hall, storage and offices for the Big Red Marching Band and Pep Band",
+  "blurb": "Before 2013 the marching band stored its instruments under the stadium seats. Its own building has a glass hangar door that lifts so rehearsals can spill outside next to the Crescent.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/2603C.json"
+  ]
+ },
+ "2776": {
+  "name": "Hoy Road Garage",
+  "short": "Hoy Garage",
+  "zone": "Athletics",
+  "built": 1987,
+  "architect": "Sasaki Associates",
+  "styleLabel": "Postmodern parking structure",
+  "use": "Parking garage; west stands of Schoellkopf Field",
+  "blurb": "The garage doubles as the base of the stadium's west stands. Its arches and little tile-roofed stair towers borrow from the Crescent and Schoellkopf Hall across the field.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/2776.json"
+  ]
+ },
+ "2610": {
+  "name": "Grumman Squash Courts",
+  "short": "Grumman Squash",
+  "zone": "Athletics",
+  "built": 1953,
+  "styleLabel": "Mid-century",
+  "use": "Squash courts for varsity teams and recreation",
+  "blurb": "Named for Leroy Grumman, class of 1916, founder of the aircraft company that bore his name. Big Red squash plays here.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record data/raw/facilities/2610.json"
   ]
  }
 }

@@ -1,0 +1,201 @@
+/**
+ * Shared materials. One material per wall/roof texture, one for trim, one for plain painted/metal parts, one for
+ * glass, one for the far LOD. Per-building colour is in vertex colours so every building shares them.
+ *
+ * Bucket names used by the builders:  "w:<WallMaterial>"  "r:<RoofMaterial>"  "trim"  "plain"  "glass"
+ */
+import * as THREE from "three";
+import type { RoofMaterial, WallMaterial, WorldLook } from "../types";
+import { TextureLib } from "./textures";
+
+export interface LookUniforms {
+  /** x night, y snow, z wet, w time */
+  uLook: { value: THREE.Vector4 };
+  uSun: { value: THREE.Vector3 };
+}
+
+const VERT_PARS = /* glsl */ `
+attribute vec4 aX;
+varying vec4 vX;
+varying vec3 vWN;
+varying vec3 vWP;
+`;
+const VERT_MAIN = /* glsl */ `
+vX = aX;
+vWN = normalize(mat3(modelMatrix) * normal);
+vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;
+`;
+const FRAG_PARS = /* glsl */ `
+varying vec4 vX;
+varying vec3 vWN;
+varying vec3 vWP;
+uniform vec4 uLook;
+uniform vec3 uMortar;
+float ahash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
+`;
+const SURF_COLOR = /* glsl */ `
+{
+  vec3 tint = vColor.rgb;
+  #ifdef USE_MAP
+    vec4 tx = texture2D(map, vMapUv);
+    // fade the texture contrast with distance so far walls are calm and equal the tint
+    float lod = clamp(1.0 - length(vWP - cameraPosition) / 260.0, 0.25, 1.0);
+    vec3 unit = tint * mix(vec3(1.0), tx.rgb * 2.0, lod);
+    vec3 mort = mix(tint, uMortar, 0.5) * 0.92;
+    diffuseColor.rgb = mix(mort, unit, mix(1.0, tx.a, lod));
+  #else
+    diffuseColor.rgb = tint;
+  #endif
+  float ao = mix(0.66, 1.0, smoothstep(-0.2, 1.5, vX.x)) * mix(0.74, 1.0, smoothstep(0.0, 0.8, vX.y));
+  diffuseColor.rgb *= ao * (1.0 - 0.22 * uLook.z);
+  float sn = uLook.y * smoothstep(0.5, 0.85, vWN.y);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.92, 0.96), sn);
+}
+`;
+
+function patch(m: THREE.MeshStandardMaterial, look: LookUniforms, extra: (s: { vertexShader: string; fragmentShader: string; uniforms: Record<string, { value: unknown }> }) => void, key: string) {
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uLook = look.uLook;
+    s.uniforms.uSun = look.uSun;
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\n" + VERT_PARS).replace("#include <project_vertex>", VERT_MAIN + "\n#include <project_vertex>");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\n" + FRAG_PARS);
+    extra(s as never);
+  };
+  m.customProgramCacheKey = () => key;
+}
+
+export class Materials {
+  look: LookUniforms = { uLook: { value: new THREE.Vector4(0, 0, 0, 0) }, uSun: { value: new THREE.Vector3(0.4, 0.8, 0.3) } };
+  tex: TextureLib;
+  private cache = new Map<string, THREE.Material>();
+  far: THREE.MeshStandardMaterial;
+
+  constructor(renderer: THREE.WebGLRenderer, public low: boolean) {
+    const aniso = Math.min(low ? 4 : 8, renderer.capabilities.getMaxAnisotropy());
+    this.tex = new TextureLib(low ? 512 : 1024, aniso);
+    this.far = this.makeFar();
+  }
+
+  private surface(key: string, set: { map: THREE.Texture; normal: THREE.Texture } | null, mortar: number, rough: number, normalScale: number, metal = 0): THREE.Material {
+    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough, metalness: metal });
+    if (set) { m.map = set.map; m.normalMap = set.normal; m.normalScale.set(normalScale, normalScale); }
+    const um = { value: new THREE.Color(mortar) };
+    patch(m, this.look, (s) => {
+      s.uniforms.uMortar = um;
+      s.fragmentShader = s.fragmentShader
+        .replace("#include <map_fragment>", "")
+        .replace("#include <color_fragment>", SURF_COLOR)
+        .replace("#include <roughnessmap_fragment>", `float roughnessFactor = roughness;
+          #ifdef USE_NORMALMAP
+            roughnessFactor = mix(roughnessFactor, texture2D(normalMap, vNormalMapUv).a, 0.8);
+          #endif
+          roughnessFactor = mix(roughnessFactor, 0.3, uLook.z * 0.6);`);
+    }, "arch-surf-" + (set ? "t" : "p"));
+    m.name = key;
+    return m;
+  }
+
+  /** Material for a bucket name. */
+  get(name: string): THREE.Material {
+    let m = this.cache.get(name);
+    if (m) return m;
+    if (name.startsWith("w:")) {
+      const k = name.slice(2) as WallMaterial;
+      const metal = k === "metal_panel" ? 0.55 : k === "glass_curtain" ? 0.3 : 0;
+      const mortar = k.startsWith("brick") ? 0xb9b2a4 : k === "llenroc" ? 0x9a968c : 0x8f8c86;
+      m = this.surface(name, this.tex.wall(k), mortar, 0.9, this.low ? 0.7 : 1, metal);
+    } else if (name.startsWith("r:")) {
+      const k = name.slice(2) as RoofMaterial;
+      const metal = k === "metal_standing_seam" ? 0.5 : k === "copper_green" ? 0.15 : 0;
+      m = this.surface(name, this.tex.roof(k), 0x555555, 0.8, 1, metal);
+    } else if (name === "trim") {
+      m = this.surface(name, this.tex.wall("limestone"), 0x9c978c, 0.85, 0.45);
+    } else if (name === "glass") {
+      m = this.makeGlass();
+    } else {
+      m = this.surface(name, null, 0x888888, 0.62, 0);
+    }
+    this.cache.set(name, m);
+    return m;
+  }
+
+  private makeGlass(): THREE.Material {
+    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.12, metalness: 0.0 });
+    patch(m, this.look, (s) => {
+      s.fragmentShader = s.fragmentShader
+        .replace("#include <color_fragment>", `
+          vec3 gt = vColor.rgb;
+          vec3 wV = normalize(cameraPosition - vWP);
+          vec3 wN = normalize(vWN);
+          vec3 R = reflect(-wV, wN);
+          float fres = pow(1.0 - clamp(dot(wN, wV), 0.0, 1.0), 4.0);
+          float day = 1.0 - uLook.x;
+          vec3 sky = mix(vec3(0.74, 0.80, 0.86), vec3(0.36, 0.52, 0.76), smoothstep(0.0, 0.8, R.y));
+          sky = mix(vec3(0.20, 0.21, 0.19), sky, smoothstep(-0.25, 0.05, R.y));
+          sky = mix(sky * vec3(0.06, 0.08, 0.14), sky, day);
+          float refl = mix(0.20, 0.95, fres) * (0.55 + vX.y);
+          // faint interior: darker toward the top (ceiling), blinds on some windows
+          float blind = step(0.72, ahash(vX.x * 7.31 + 2.0)) * step(0.55, vX.w);
+          vec3 inside = gt * (0.55 + 0.35 * (1.0 - vX.w)) + vec3(0.5, 0.48, 0.44) * blind * 0.5;
+          diffuseColor.rgb = inside * day * 0.6;
+          float lit = step(0.52, ahash(vX.x * 91.7 + 0.37)) * uLook.x;
+          vec3 warm = mix(vec3(1.0, 0.66, 0.30), vec3(1.0, 0.86, 0.60), ahash(vX.x * 3.1));
+          float fall = 0.55 + 0.45 * smoothstep(1.0, 0.0, vX.w) + 0.25 * blind;
+          vec3 glassGlow = sky * refl * 0.55 + warm * lit * fall * 1.5;
+        `)
+        .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += glassGlow;");
+    }, "arch-glass");
+    m.name = "glass";
+    return m;
+  }
+
+  private makeFar(): THREE.MeshStandardMaterial {
+    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0 });
+    const look = this.look;
+    m.onBeforeCompile = (s) => {
+      s.uniforms.uLook = look.uLook;
+      s.vertexShader = s.vertexShader
+        .replace("#include <common>", `#include <common>
+          attribute vec4 aW; attribute vec4 aW2; varying vec4 vW; varying vec4 vW2; varying float vNy;`)
+        .replace("#include <project_vertex>", `vW = aW; vW2 = aW2; vNy = normalize(mat3(modelMatrix) * normal).y;
+          #include <project_vertex>`);
+      s.fragmentShader = s.fragmentShader
+        .replace("#include <common>", `#include <common>
+          varying vec4 vW; varying vec4 vW2; varying float vNy; uniform vec4 uLook;
+          float fhash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`)
+        .replace("#include <color_fragment>", `
+          diffuseColor.rgb *= vColor.rgb;
+          vec3 farGlow = vec3(0.0);
+          if (vW.z > 0.01) {
+            vec2 g = vec2(vW.x / vW.z, vW.y / vW.w);
+            vec2 cell = floor(g), f = fract(g);
+            float floors = floor(vW2.w), sill = fract(vW2.w);
+            vec2 fw = fwidth(g) * 0.75 + 1e-4;
+            float hw = vW2.x * 0.5;
+            float mx = smoothstep(hw + fw.x, hw - fw.x, abs(f.x - 0.5));
+            float my = smoothstep(sill - fw.y, sill + fw.y, f.y) * smoothstep(sill + vW2.y + fw.y, sill + vW2.y - fw.y, f.y);
+            float inr = step(0.0, g.y) * step(g.y, floors);
+            // fade to the average when cells get smaller than a pixel
+            float vis = clamp(1.0 - max(fw.x, fw.y) * 1.2, 0.0, 1.0);
+            float mask = mix(vW2.x * vW2.y, mx * my, vis) * inr;
+            float seed = vW2.z;
+            float lit = step(0.52, fhash(cell + seed * 37.0)) * uLook.x;
+            vec3 warm = mix(vec3(1.0, 0.66, 0.30), vec3(1.0, 0.86, 0.60), fhash(cell.yx + seed));
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.10, 0.13, 0.17) + 0.25 * vec3(0.36, 0.5, 0.7) * (1.0 - uLook.x), mask * 0.82);
+            farGlow = warm * lit * mask * 1.1;
+          }
+          diffuseColor.rgb *= 1.0 - 0.22 * uLook.z;
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.92, 0.96), uLook.y * smoothstep(0.5, 0.85, vNy));
+        `)
+        .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += farGlow;");
+    };
+    m.customProgramCacheKey = () => "arch-far";
+    m.name = "arch-far";
+    return m;
+  }
+
+  setLook(l: WorldLook) {
+    this.look.uLook.value.set(l.night, l.snow, l.wet, l.time);
+    this.look.uSun.value.copy(l.sunDir);
+  }
+}

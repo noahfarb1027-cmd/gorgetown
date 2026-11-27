@@ -228,5 +228,649 @@
    "Cornell Facilities description (data/raw/facilities/3036.json)",
    "researcher's general knowledge (uses)"
   ]
+ },
+ "4741": {
+  "short": "2 Forest Park",
+  "built": 1932,
+  "architect": "Frederick L. Ackerman",
+  "styleLabel": "Tudor / Jacobean Revival",
+  "use": "Cornell living-learning community residence (built as the Psi Upsilon lodge)",
+  "enterable": false,
+  "blurb": "Built with its neighbour Sigma Phi in 1932 as a pair of grand brick fraternity lodges after the university took their old sites. Cornell now runs it as a living-learning residence.",
+  "name": "2 Forest Park Lane",
+  "zone": "West Campus",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/4741.json)"
+  ]
+ },
+ "4747": {
+  "short": "Sigma Phi",
+  "built": 1932,
+  "architect": "Frederick L. Ackerman",
+  "styleLabel": "Tudor Revival",
+  "use": "Fraternity house",
+  "enterable": false,
+  "blurb": "One of two palatial brick lodges built side by side in 1932 below the Gothics. Cornell's record describes it as the plainer, more horizontal twin of the former Psi Upsilon house next door.",
+  "name": "Sigma Phi",
+  "zone": "West Campus",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/4747.json)"
+  ]
+ },
+ "4777": {
+  "short": "Phi Psi",
+  "built": 1964,
+  "architect": "Quinlivan, Pierik & Krause",
+  "styleLabel": "Mid-century modern",
+  "use": "Fraternity house",
+  "enterable": false,
+  "blurb": "Built in 1964 as part of Cornell's mid-1960s programme of small-group living houses on the slope below West Campus, with its east side opened to the valley view.",
+  "name": "Phi Kappa Psi",
+  "zone": "West Campus",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/4777.json)"
+  ]
+ },
+ "4776": {
+  "short": "Delt",
+  "built": 1965,
+  "architect": "Eyerman-Csala",
+  "styleLabel": "Mid-century modern",
+  "use": "Fraternity house",
+  "enterable": false,
+  "blurb": "This 1965 brick lodge stands on the site of Forest Park, the farmhouse where Ezra Cornell lived before the university existed.",
+  "name": "Delta Tau Delta",
+  "zone": "West Campus",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/4776.json)"
+  ]
+ },
+ "4743": {
+  "short": "122 McGraw",
+  "zone": "University Hill",
+  "styleLabel": "Tudor Revival",
+  "use": "Fraternity house",
+  "enterable": false,
+  "blurb": "A Tudor Revival lodge on the rim of Fall Creek gorge, recognisable by its steep green roof and ivy-covered gables. Cornell's records list different fraternities here over the years.",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/4743.json)",
+   "GIS name says Sigma Alpha Mu, facility page says Sigma Alpha Epsilon; record year 1943 looks like an acquisition date so `built` omitted"
+  ],
+  "name": "122 McGraw Place"
+ },
+ "4732": {
+  "short": "The Oaks",
+  "zone": "University Hill",
+  "styleLabel": "Colonial Revival",
+  "use": "Fraternity house",
+  "enterable": false,
+  "blurb": "A white Colonial Revival house set on the carriage turn-around at the end of McGraw Place; a later east wing made its long front symmetrical.",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/4732.json)",
+   "record year 1943 omitted as doubtful"
+  ],
+  "name": "The Oaks"
+ },
+ "2701": {
+  "short": "Sage House",
+  "zone": "East Hill",
+  "built": 1876,
+  "architect": "William Henry Miller",
+  "styleLabel": "High Victorian / Queen Anne",
+  "use": "Cornell University Press",
+  "enterable": false,
+  "blurb": "The villa of Henry W. Sage, the lumber magnate often called Cornell's third founder, built 1877-80 on a terrace above downtown. His sons gave it to the university as an infirmary; today it houses Cornell University Press.",
+  "name": "Sage House",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/2701.json)"
+  ]
+ },
+ "4778": {
+  "short": "109 McGraw",
+  "zone": "University Hill",
+  "built": 1965,
+  "architect": "Clark, Clark, Millis & Gilson",
+  "styleLabel": "Mid-century modern",
+  "use": "Fraternity house",
+  "enterable": false,
+  "blurb": "One of the modern small-group houses Cornell put up in the mid-1960s: tan brick, a flat roof and projecting balconies among much older neighbours.",
+  "name": "109 McGraw Place",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/4778.json)"
+  ]
+ },
+ "4716": {
+  "short": "Chi Phi",
+  "built": 1890,
+  "architect": "William Henry Miller & Arthur N. Gibb",
+  "styleLabel": "Tudor Revival",
+  "use": "Fraternity house",
+  "enterable": false,
+  "blurb": "A half-timbered lodge on the edge of Cascadilla gorge by the architect of Uris Library. A fire gutted it in 1903 and Miller came back with his partner Gibb to rebuild it.",
+  "name": "Chi Phi (Craigielea)",
+  "zone": "West Campus",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/4716.json)"
+  ]
+ },
+ "4761": {
+  "short": "660 Stewart",
+  "zone": "University Hill",
+  "built": 1902,
+  "architect": "William Henry Miller",
+  "styleLabel": "Colonial Revival",
+  "use": "Cornell cooperative residence",
+  "enterable": false,
+  "blurb": "The centrepiece of three houses built side by side for the Treman family of Ithaca bankers. Its west porches were placed to take in the view across the valley.",
+  "name": "660 Stewart Avenue",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/4761.json)"
+  ]
+ },
+ "4736": {
+  "short": "Kahin Center",
+  "zone": "University Hill",
+  "built": 1902,
+  "architect": "William Henry Miller",
+  "styleLabel": "Tudor Revival",
+  "use": "George McT. Kahin Center for Advanced Research on Southeast Asia",
+  "enterable": true,
+  "blurb": "Built for banker and trustee Robert H. Treman with a hand-operated elevator, speaking tubes and central heating. After spells as a fraternity and a department building it became the home of Cornell's Southeast Asia Program in 1992.",
+  "name": "Kahin Center",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/4736.json)"
+  ]
+ },
+ "4727": {
+  "short": "Kappa Sig",
+  "zone": "University Hill",
+  "built": 1902,
+  "architect": "William Henry Miller",
+  "styleLabel": "Colonial Revival",
+  "use": "Fraternity house",
+  "enterable": false,
+  "blurb": "A massive, symmetrical 1902 house on a stone base at the bend of University Avenue, one of several West Hill lodges by Ithaca architect William Henry Miller.",
+  "name": "Kappa Sigma",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/4727.json)"
+  ]
+ },
+ "3121": {
+  "short": "Von Cramm",
+  "zone": "University Hill",
+  "built": 1955,
+  "architect": "Starrett & Van Vleck; Reginald E. Marsh",
+  "styleLabel": "Tudor Revival",
+  "use": "Von Cramm cooperative residence",
+  "enterable": false,
+  "blurb": "A 1955 cooperative house built in half-timber style to echo the Treman family mansion that stood here until it burned in 1944.",
+  "name": "Von Cramm Hall",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/3121.json)"
+  ]
+ },
+ "4748": {
+  "short": "112 Edgemoor",
+  "built": 1880,
+  "styleLabel": "Colonial Revival",
+  "use": "Cornell-owned residence",
+  "enterable": false,
+  "blurb": "A white three-storey house above Cascadilla gorge, dressed up in Colonial Revival style with a cornice, corner pilasters and a deep columned porch.",
+  "name": "112 Edgemoor Lane",
+  "zone": "West Campus",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/4748.json)"
+  ]
+ },
+ "4758": {
+  "short": "Watermargin",
+  "zone": "University Hill",
+  "built": 1890,
+  "styleLabel": "Colonial Revival",
+  "use": "Watermargin cooperative residence",
+  "enterable": false,
+  "blurb": "Home of the Watermargin cooperative, named after the Chinese classic that Pearl Buck translated as 'All Men Are Brothers'.",
+  "name": "Watermargin",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/4758.json)"
+  ]
+ },
+ "4703": {
+  "short": "726 University",
+  "zone": "University Hill",
+  "built": 1929,
+  "styleLabel": "Colonial Revival",
+  "use": "College of Arts & Sciences offices",
+  "enterable": false,
+  "blurb": "A 1929 brick house across University Avenue from Boldt Hall, with a pedimented centre and a doorway topped by a broken segmental pediment.",
+  "name": "726 University Avenue",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/4703.json)"
+  ]
+ },
+ "4753": {
+  "short": "Telluride",
+  "built": 1910,
+  "styleLabel": "Prairie / Arts and Crafts",
+  "use": "Cornell Branch of the Telluride Association (self-governing scholarship house)",
+  "enterable": false,
+  "blurb": "Home since 1910 of the Cornell Branch of the Telluride Association, founded by mining-power pioneer L. L. Nunn. Residents receive room and board scholarships and run the house themselves.",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/4753.json)",
+   "researcher's general knowledge (1910 date, association)"
+  ],
+  "name": "Telluride House",
+  "zone": "West Campus"
+ },
+ "4719": {
+  "short": "Deke House",
+  "built": 1893,
+  "architect": "William Henry Miller; Gibb & Waltz",
+  "styleLabel": "Romanesque Revival",
+  "use": "Fraternity house",
+  "enterable": false,
+  "blurb": "One of Cornell's oldest fraternity lodges, built of rusticated marble from Gouverneur, New York and occupied by the same chapter ever since. It is on the National Register of Historic Places.",
+  "name": "Delta Kappa Epsilon",
+  "zone": "West Campus",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/4719.json)"
+  ]
+ },
+ "4705": {
+  "short": "Alpha Delt",
+  "zone": "University Hill",
+  "styleLabel": "Collegiate Gothic / Tudor",
+  "use": "Fraternity house",
+  "enterable": false,
+  "blurb": "A stone manor on the south rim of Fall Creek gorge. The small windowless star-shaped building on its lawn is the chapter's meeting room.",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4705.jpg)",
+   "NYS orthoimagery"
+  ],
+  "name": "Alpha Delta Phi"
+ },
+ "4759": {
+  "short": "104West!",
+  "styleLabel": "Colonial Revival",
+  "use": "Center for Jewish Living and the 104West! kosher dining room",
+  "enterable": true,
+  "blurb": "A turn-of-the-century house with a long dining wing added behind it; Cornell Dining runs its kosher dining room here.",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4759.jpg)",
+   "researcher's general knowledge (use)"
+  ],
+  "name": "104 West Avenue",
+  "zone": "West Campus"
+ },
+ "4722": {
+  "short": "DU",
+  "built": 1890,
+  "styleLabel": "Arts and Crafts",
+  "use": "Fraternity house",
+  "enterable": false,
+  "blurb": "Delta Upsilon was among the first seven fraternities founded in Cornell's opening year. Its lodge is easy to spot by the red tile roof and yellow stucco corner pavilions.",
+  "name": "Delta Upsilon",
+  "zone": "West Campus",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/4722.json)"
+  ]
+ },
+ "4724": {
+  "short": "14 South Ave",
+  "built": 1957,
+  "architect": "Vincent C. Cerasi",
+  "styleLabel": "Mid-century chalet",
+  "use": "Greek-letter chapter house",
+  "enterable": false,
+  "blurb": "A stone-and-wood lodge from Cornell's 1950s return to small-group housing, built to recall a chalet with deep roof overhangs.",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/4724.json)",
+   "occupant differs between GIS (Phi Sigma Sigma) and facility page (Sigma Alpha Mu / Kappa Alpha)"
+  ],
+  "name": "14 South Avenue",
+  "zone": "West Campus"
+ },
+ "4755": {
+  "short": "Theta Delt",
+  "zone": "University Hill",
+  "styleLabel": "Tudor Revival",
+  "use": "Fraternity house",
+  "enterable": false,
+  "blurb": "A stone and half-timber lodge on the bank above University Avenue, just north of the Gothics.",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4755.jpg)"
+  ],
+  "name": "Theta Delta Chi"
+ },
+ "4728": {
+  "short": "Lambda Chi",
+  "styleLabel": "Tudor Revival",
+  "use": "Fraternity house",
+  "enterable": false,
+  "blurb": "A half-timbered lodge with twin pyramid-roofed corner pavilions, on Edgemoor Lane above Cascadilla gorge.",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4728.jpg)"
+  ],
+  "name": "Lambda Chi Alpha",
+  "zone": "West Campus"
+ },
+ "4745": {
+  "short": "Sigma Chi",
+  "zone": "Cornell Heights",
+  "styleLabel": "Arts and Crafts",
+  "use": "Fraternity house",
+  "enterable": false,
+  "blurb": "A fieldstone and stucco house in the Cornell Heights historic district, north of Fall Creek.",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4745.jpg)"
+  ],
+  "name": "Sigma Chi"
+ },
+ "4737": {
+  "short": "702 University",
+  "zone": "University Hill",
+  "styleLabel": "Colonial Revival",
+  "use": "Fraternity house",
+  "enterable": false,
+  "blurb": "A white clapboard Colonial Revival house on the north side of University Avenue.",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4737.jpg)"
+  ],
+  "name": "702 University Avenue"
+ },
+ "4711": {
+  "short": "625 University",
+  "zone": "University Hill",
+  "styleLabel": "Colonial Revival",
+  "use": "Cornell-owned residence",
+  "enterable": false,
+  "blurb": "A shingle-and-brick foursquare in the University Hill historic district.",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4711.jpg)"
+  ],
+  "name": "625 University Avenue"
+ },
+ "4749": {
+  "short": "Sigma Pi",
+  "zone": "University Hill",
+  "styleLabel": "Colonial Revival",
+  "use": "Fraternity house",
+  "enterable": false,
+  "blurb": "A white-painted brick house with black shutters and a dark mansard roof, facing University Avenue opposite the Gothics.",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4749.jpg)"
+  ],
+  "name": "Sigma Pi"
+ },
+ "4738": {
+  "short": "Pike",
+  "styleLabel": "Tudor Revival",
+  "use": "Fraternity house",
+  "enterable": false,
+  "blurb": "A shingled lodge with a pair of patterned half-timber gables looking over South Avenue.",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4738.jpg)"
+  ],
+  "name": "Pi Kappa Alpha",
+  "zone": "West Campus"
+ },
+ "4702": {
+  "short": "Algonquin Lodge",
+  "zone": "University Hill",
+  "styleLabel": "Queen Anne",
+  "use": "Cornell-owned house",
+  "enterable": false,
+  "blurb": "A shingled Queen Anne house on the brick-paved stretch of Stewart Avenue north of Cascadilla Creek.",
+  "sources": [
+   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4702.jpg)"
+  ],
+  "name": "Algonquin Lodge"
+ },
+ "2422": {
+  "zone": "University Hill",
+  "built": 1926,
+  "styleLabel": "Bungalow",
+  "use": "Cornell-owned house",
+  "enterable": false,
+  "blurb": "A small 1920s bungalow on the lane behind Ezra Cornell's villa, Llenroc.",
+  "name": "107 Llenroc Court",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/2422.json)"
+  ]
+ },
+ "2423": {
+  "zone": "University Hill",
+  "built": 1910,
+  "styleLabel": "American Foursquare",
+  "use": "Cornell-owned house",
+  "enterable": false,
+  "blurb": "A 1910 foursquare house in the University Hill historic district.",
+  "name": "109 Llenroc Court",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/2423.json)"
+  ]
+ },
+ "6079": {
+  "zone": "University Hill",
+  "built": 1928,
+  "styleLabel": "Dutch Colonial Revival",
+  "use": "Cornell-owned house",
+  "enterable": false,
+  "blurb": "A gambrel-roofed 1928 house near Ezra Cornell's Llenroc.",
+  "name": "115 Llenroc Court",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/6079.json)"
+  ]
+ },
+ "4717": {
+  "zone": "University Hill",
+  "use": "Fraternity house",
+  "enterable": false,
+  "blurb": "Chi Psi's lodge stands on the site of the Fiske-McGraw mansion, which burned in 1906 while the fraternity was living in it.",
+  "name": "Chi Psi",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/4717.json)"
+  ]
+ },
+ "4710": {
+  "zone": "University Hill",
+  "use": "Fraternity or sorority house",
+  "enterable": false,
+  "blurb": "Rockledge sits on the south rim of Fall Creek gorge beside the Stewart Avenue bridge.",
+  "short": "Rockledge",
+  "name": "Rockledge (804 Stewart Avenue)",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/4710.json)"
+  ]
+ },
+ "4714": {
+  "zone": "Cornell Heights",
+  "use": "Fraternity or sorority house",
+  "enterable": false,
+  "blurb": "A large lodge in the Cornell Heights historic district north of Fall Creek.",
+  "name": "Beta Theta Pi",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/4714.json)"
+  ]
+ },
+ "4750": {
+  "zone": "Cornell Heights",
+  "use": "Sorority house",
+  "enterable": false,
+  "name": "Alpha Xi Delta",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/4750.json)"
+  ]
+ },
+ "4730": {
+  "zone": "Cornell Heights",
+  "use": "Fraternity or sorority house",
+  "enterable": false,
+  "blurb": "A red-roofed lodge at the foot of Ridgewood Road in the Cornell Heights historic district.",
+  "name": "Phi Delta Theta",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/4730.json)"
+  ]
+ },
+ "4734": {
+  "zone": "Cornell Heights",
+  "use": "Fraternity or sorority house",
+  "enterable": false,
+  "name": "Pi Kappa Phi",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/4734.json)"
+  ]
+ },
+ "4775": {
+  "zone": "Cornell Heights",
+  "use": "Sorority house",
+  "enterable": false,
+  "name": "Sigma Delta Tau",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/4775.json)"
+  ]
+ },
+ "4718": {
+  "zone": "Cornell Heights",
+  "use": "Fraternity or sorority house",
+  "enterable": false,
+  "blurb": "Delta Chi's house on The Knoll, on the north rim of Fall Creek gorge, is recognisable from above by its green roof.",
+  "short": "Delta Chi",
+  "name": "Delta Chi (The Knoll)",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/4718.json)"
+  ]
+ },
+ "4735": {
+  "zone": "Cornell Heights",
+  "use": "Fraternity or sorority house",
+  "enterable": false,
+  "name": "Phi Kappa Tau",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/4735.json)"
+  ]
+ },
+ "4760": {
+  "zone": "Cornell Heights",
+  "use": "Fraternity or sorority house",
+  "enterable": false,
+  "name": "Zeta Beta Tau",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/4760.json)"
+  ]
+ },
+ "4729": {
+  "zone": "University Hill",
+  "use": "Veterinary fraternity house",
+  "enterable": false,
+  "name": "Omega Tau Sigma",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/4729.json)"
+  ]
+ },
+ "4715": {
+  "zone": "University Hill",
+  "use": "Cooperative residence",
+  "enterable": false,
+  "blurb": "Cornell's records identify Cayuga Lodge as the former carriage house of Llenroc, Ezra Cornell's stone villa just below it.",
+  "name": "Cayuga Lodge",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/4715.json)"
+  ]
+ },
+ "2436": {
+  "zone": "University Hill",
+  "use": "Cornell-owned apartments",
+  "enterable": false,
+  "built": 1985,
+  "name": "618 Stewart Avenue",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/2436.json)"
+  ]
+ },
+ "6260A": {
+  "zone": "University Hill",
+  "use": "Cornell-owned apartments",
+  "enterable": false,
+  "built": 1985,
+  "name": "636 Stewart Avenue",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/6260A.json)"
+  ]
+ },
+ "6260B": {
+  "zone": "University Hill",
+  "use": "Cornell-owned house",
+  "enterable": false,
+  "name": "638 Stewart Avenue",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/6260B.json)"
+  ]
+ },
+ "6319": {
+  "zone": "University Hill",
+  "use": "Episcopal diocese / chaplaincy house",
+  "enterable": false,
+  "name": "101 Llenroc Court",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/6319.json)"
+  ]
+ },
+ "2702": {
+  "zone": "East Hill",
+  "use": "Graduate housing",
+  "enterable": false,
+  "styleLabel": "Greek Revival",
+  "built": 1840,
+  "blurb": "An 1840 Greek Revival house on Seneca Street, stuccoed in 1911 to match the student infirmary built against it.",
+  "short": "Schuyler House",
+  "name": "Schuyler House (original section)",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/2702.json)"
+  ]
+ },
+ "2703": {
+  "zone": "East Hill",
+  "use": "Graduate housing",
+  "enterable": false,
+  "styleLabel": "Early 20th-century institutional",
+  "built": 1911,
+  "blurb": "William Henry Miller's 1911 student infirmary, given many windows and porches so the wards got sun and air; later converted to graduate housing.",
+  "short": "Schuyler House",
+  "name": "Schuyler House (infirmary wing)",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/2703.json)"
+  ],
+  "architect": "William Henry Miller"
+ },
+ "3933": {
+  "zone": "Downtown Ithaca",
+  "use": "Hotel and Cornell administrative offices",
+  "enterable": false,
+  "built": 2005,
+  "blurb": "A downtown tower beside the Ithaca Commons where Cornell leases several floors of office space above a hotel.",
+  "name": "Seneca Place on the Commons",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/3933.json)"
+  ]
+ },
+ "3932A": {
+  "zone": "Downtown Ithaca",
+  "use": "Offices and apartments; Rev: Ithaca Startup Works",
+  "enterable": false,
+  "blurb": "A 1920s downtown commercial building, extended upward in the 2010s, that houses the Rev startup incubator Cornell helps run.",
+  "name": "Carey Building",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/3932A.json)"
+  ]
+ },
+ "3932B": {
+  "zone": "Downtown Ithaca",
+  "use": "Retail storefront",
+  "enterable": true,
+  "name": "102 East State Street",
+  "sources": [
+   "Cornell Facilities description (data/raw/facilities/3932B.json)"
+  ]
  }
 }

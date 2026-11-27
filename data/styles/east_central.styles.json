@@ -700,7 +700,7 @@
    "type": "rect_sash",
    "w": 1.2,
    "h": 2.4,
-   "spacing": 3.6,
+   "spacing": 3.4,
    "sill": 0.9,
    "frame": "#3e3c39",
    "glass": "clear",
@@ -715,7 +715,7 @@
   "features": [
    {
     "type": "pilasters",
-    "spacing": 3.6
+    "spacing": 3.4
    },
    {
     "type": "belt_courses",
@@ -798,6 +798,1319 @@
   "sources": [
    "Cornell Facilities photo (ref/fac/1040.jpg)",
    "Cornell Facilities record data/raw/facilities/1040.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "1081": {
+  "archetype": "brutalist",
+  "wall": {
+   "material": "brick_red",
+   "color": "#7a5a52",
+   "coursing": "panel"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 6,
+  "floorHeight": 4.4,
+  "windows": {
+   "type": "none",
+   "w": 1,
+   "h": 1,
+   "spacing": 4
+  },
+  "groundWindows": {
+   "type": "ribbon",
+   "w": 6.0,
+   "h": 1.6,
+   "spacing": 7.3,
+   "sill": 1.0,
+   "frame": "#3a2c26",
+   "glass": "bronze",
+   "surround": "none"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "W"
+  },
+  "notes": "Big purplish-brown brick block along Garden Ave (73 m west front). A low horizontal base (two storeys) has deep-set strip windows of brown glass in dark brown frames, alternating long and short; set back on top of it is a tall WINDOWLESS brick mass whose only relief is a grid of large raised brick panels, stepping up in three blocks. Second entrance from the Biological Sciences quad on the east.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/1081.jpg)",
+   "Cornell Facilities record data/raw/facilities/1081.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "1019W": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "brick_red",
+   "color": "#6e4744",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 3,
+  "floorHeight": 4.3,
+  "windows": {
+   "type": "ribbon",
+   "w": 5.5,
+   "h": 1.5,
+   "spacing": 6.5,
+   "sill": 1.0,
+   "frame": "#2e2a28",
+   "glass": "bronze",
+   "surround": "none"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "N"
+  },
+  "features": [
+   {
+    "type": "stair_tower",
+    "where": "N"
+   },
+   {
+    "type": "sign",
+    "text": "SEELEY G. MUDD HALL",
+    "side": "N"
+   }
+  ],
+  "notes": "Corson-Mudd complex (1981) on the south side of Tower Road: two dark maroon/plum brick lab wings (Mudd west, Corson east) joined by a recessed glass atrium (1019A). Long horizontal strip windows with dark frames, three storeys; rounded brick stair drums at the inside corners; each wing carries a tall tan-grey ribbed metal-panel mechanical penthouse with round exhaust stacks. Mudd: a glass GREENHOUSE runs along the roof of the north wing above Tower Road.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/1019W.jpg)",
+   "Cornell Facilities record data/raw/facilities/1019W.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "1019E": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "brick_red",
+   "color": "#6e4744",
+   "coursing": "running_bond"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 3,
+  "floorHeight": 4.3,
+  "windows": {
+   "type": "ribbon",
+   "w": 5.5,
+   "h": 1.5,
+   "spacing": 6.5,
+   "sill": 1.0,
+   "frame": "#2e2a28",
+   "glass": "bronze",
+   "surround": "none"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "N"
+  },
+  "features": [
+   {
+    "type": "sign",
+    "text": "DALE R. CORSON HALL",
+    "side": "N"
+   }
+  ],
+  "notes": "Corson-Mudd complex (1981) on the south side of Tower Road: two dark maroon/plum brick lab wings (Mudd west, Corson east) joined by a recessed glass atrium (1019A). Long horizontal strip windows with dark frames, three storeys; rounded brick stair drums at the inside corners; each wing carries a tall tan-grey ribbed metal-panel mechanical penthouse with round exhaust stacks. Corson: name in small metal letters on the blank brick block beside the atrium; the penthouse above is as tall as two more storeys.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/1019E.jpg)",
+   "Cornell Facilities record data/raw/facilities/1019E.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "1019A": {
+  "archetype": "contemporary_glass",
+  "wall": {
+   "material": "glass_curtain",
+   "color": "#4a5a5e",
+   "accent": "#8c8078"
+  },
+  "trim": {
+   "material": "concrete",
+   "color": "#8a8f92"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 4,
+  "floorHeight": 4.3,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 2.2,
+   "h": 3.6,
+   "spacing": 2.3,
+   "sill": 0.2,
+   "frame": "#2e2a28",
+   "glass": "dark"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "N"
+  },
+  "features": [
+   {
+    "type": "cantilever",
+    "side": "N",
+    "depth": 2
+   }
+  ],
+  "notes": "Corson-Mudd complex (1981) on the south side of Tower Road: two dark maroon/plum brick lab wings (Mudd west, Corson east) joined by a recessed glass atrium (1019A). Long horizontal strip windows with dark frames, three storeys; rounded brick stair drums at the inside corners; each wing carries a tall tan-grey ribbed metal-panel mechanical penthouse with round exhaust stacks. This piece is the link: a recessed wall of dark glass several storeys high, with a concrete balcony slab and railing projecting across it above the ground-floor doors, all under the same tan metal penthouse.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/1019A.jpg)",
+   "Cornell Facilities record data/raw/facilities/1019A.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "1014": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "metal_panel",
+   "color": "#e4e5e6",
+   "coursing": "panel"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#f0f0f0"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "floors": 4,
+  "floorHeight": 4.9,
+  "windows": {
+   "type": "ribbon",
+   "w": 7.0,
+   "h": 1.9,
+   "spacing": 8.6,
+   "sill": 1.0,
+   "frame": "#d9dbdd",
+   "glass": "dark",
+   "surround": "none"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "W"
+  },
+  "features": [
+   {
+    "type": "fins",
+    "spacing": 8.6,
+    "color": "#ecedee"
+   },
+   {
+    "type": "canopy",
+    "side": "W",
+    "width": 10
+   }
+  ],
+  "sides": {
+   "W": {
+    "windows": {
+     "type": "ribbon"
+    }
+   }
+  },
+  "notes": "Richard Meier's pure WHITE building: a 126 m long, four-storey bar running north-south between the Biotech quad and Alumni Field, clad in a grid of square white enamelled-metal panels. Each floor has a ribbon of dark glass broken into bays, with thin white horizontal sunshade blades projecting above each window. On the west face a full-height clear-glass atrium wall (about 12 m wide) marks the entrance where a lower two-storey white wing with a green roof and a glazed ground-floor colonnade reaches west. Above the main roof a set-back white mechanical storey (about 8 m) carries a long row of identical angled white exhaust hoods - a sawtooth skyline. The small second footprint with this code (SW, 26 m square, 6 m high) is a low white service pavilion.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/1014.jpg)",
+   "Cornell Facilities record data/raw/facilities/1014.json",
+   "footprint client/public/campus/buildings.json",
+   "NYS orthoimagery crop"
+  ]
+ },
+ "1018": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "limestone",
+   "color": "#cbcac4",
+   "accent": "#9a4e3e",
+   "coursing": "panel"
+  },
+  "trim": {
+   "material": "brick",
+   "color": "#9a4e3e"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 4,
+  "floorHeight": 4.6,
+  "windows": {
+   "type": "punched_modern",
+   "w": 1.9,
+   "h": 1.9,
+   "spacing": 3.9,
+   "sill": 0.9,
+   "frame": "#eef0ef",
+   "glass": "reflective_green",
+   "surround": "flat_band"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "E"
+  },
+  "features": [
+   {
+    "type": "colonnade",
+    "side": "E",
+    "columns": 17
+   },
+   {
+    "type": "stair_tower",
+    "where": "W"
+   },
+   {
+    "type": "stair_tower",
+    "where": "N"
+   },
+   {
+    "type": "bay_windows",
+    "side": "W",
+    "count": 3
+   }
+  ],
+  "notes": "Pale grey limestone-faced lab block with thin RED-BRICK edging around every bay and large SQUARE windows (four square panes of green glass, white mullions). East front (17 bays) has a ground-floor loggia of square limestone-and-brick piers linked by stone benches; it now faces a courtyard shared with Weill Hall. The plan steps back in notches on the west and north, and in the notches stand CYLINDRICAL stair turrets banded in white panel and green glass. Four white exhaust towers rise from the flat roof. Single-storey conference wing at the NW. Photo was a dusk shot of the stepped rear, so colours follow Cornell's description.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/1018.jpg)",
+   "Cornell Facilities record data/raw/facilities/1018.json",
+   "footprint client/public/campus/buildings.json",
+   "NYS orthoimagery crop"
+  ]
+ },
+ "1011": {
+  "archetype": "contemporary_glass",
+  "wall": {
+   "material": "glass_curtain",
+   "color": "#9db0bd",
+   "accent": "#b6b9b1"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#c8cacb"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "floors": 4,
+  "floorHeight": 4.3,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 1.5,
+   "h": 3.9,
+   "spacing": 1.6,
+   "sill": 0.1,
+   "frame": "#c8cacb",
+   "glass": "reflective_blue"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "S",
+   "color": "#c8cacb"
+  },
+  "sides": {
+   "W": {
+    "wall": {
+     "material": "terracotta",
+     "color": "#b9bcb4",
+     "coursing": "panel"
+    },
+    "blank": true
+   }
+  },
+  "notes": "Glass box on top of the stone-walled garage (1011P), north of Martha Van Rensselaer Hall above Beebe Lake. The curtain wall is a patchwork of pale blue-grey glass panels of different sizes with scattered WHITE horizontal spandrel bars; end walls are blank planes of pale grey-white ceramic tile in a tight vertical grid; a carnelian-red panel marks the plaza-level entrance on the south. LiDAR height includes the podium.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/1011.jpg)",
+   "Cornell Facilities record data/raw/facilities/1011.json",
+   "footprint client/public/campus/buildings.json",
+   "Cornell Facilities photo (ref/fac/1011P.jpg)"
+  ]
+ },
+ "1011P": {
+  "archetype": "parking",
+  "wall": {
+   "material": "bluestone_ashlar",
+   "color": "#6c7479",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "concrete",
+   "edge": "parapet"
+  },
+  "floors": 2,
+  "floorHeight": 4.2,
+  "windows": {
+   "type": "ribbon",
+   "w": 14,
+   "h": 1.6,
+   "spacing": 18,
+   "sill": 1.4,
+   "frame": "#9aa3a8",
+   "glass": "reflective_blue",
+   "surround": "none"
+  },
+  "entrance": {
+   "type": "storefront",
+   "side": "N"
+  },
+  "notes": "Podium garage under the Human Ecology Building, entered from Forest Home Drive on the north (downhill) side. Walls are thin, dry-stacked courses of blue-grey bluestone with rounded corners; one long ribbon window is cut into the stone; open vehicle entry on concrete columns. Its roof is the plaza/terrace. Real podium height about 9 m - LiDAR height here includes the building above.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/1011P.jpg)",
+   "Cornell Facilities record data/raw/facilities/1011P.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "1015A": {
+  "archetype": "georgian",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#ccb48e",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#d8ccb9"
+  },
+  "plinth": {
+   "height": 1.2,
+   "color": "#cfc4b2"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#76726a",
+   "edge": "cornice"
+  },
+  "floors": 4,
+  "floorHeight": 3.9,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.1,
+   "h": 1.9,
+   "spacing": 3.2,
+   "sill": 0.9,
+   "frame": "#f2f0ea",
+   "glass": "clear",
+   "surround": "lintel_sill"
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "S",
+   "color": "#2b2b2b",
+   "steps": 8
+  },
+  "features": [
+   {
+    "type": "portico",
+    "side": "S",
+    "columns": 2,
+    "order": "ionic",
+    "pediment": true,
+    "width": 4.5,
+    "depth": 0.6,
+    "height": 11
+   },
+   {
+    "type": "dormers",
+    "kind": "gabled",
+    "count": 6
+   },
+   {
+    "type": "chimneys",
+    "count": 2
+   },
+   {
+    "type": "belt_courses",
+    "every": 4
+   }
+  ],
+  "notes": "Georgian Revival in warm BUFF (not red) brick. South front: four storeys of white 8-over-12 sashes, 19 bays; the five centre bays step forward under a white-trimmed PEDIMENT containing a round oculus window with carved stone swags. Centre bay has a stone frontispiece three storeys high: Ionic pilasters, a broken segmental pediment, and a balustraded stone balcony with urns over the dark double door, reached by a broad flight of steps. Brown-grey slate hip roof with small white pedimented dormers and a tall buff chimney at each end. Two wings project south to form a forecourt; lower two-storey sections have stone balustrades.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/1015A.jpg)",
+   "Cornell Facilities record data/raw/facilities/1015A.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "1015E": {
+  "archetype": "georgian",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#c6b596",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#d8ccb9"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#8d9494",
+   "edge": "cornice"
+  },
+  "floors": 4,
+  "floorHeight": 3.8,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.1,
+   "h": 1.9,
+   "spacing": 3.3,
+   "sill": 0.9,
+   "frame": "#f2f0ea",
+   "glass": "clear",
+   "surround": "lintel_sill"
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "S",
+   "color": "#f2f0ea"
+  },
+  "features": [
+   {
+    "type": "bay_windows",
+    "side": "S",
+    "count": 1
+   },
+   {
+    "type": "chimneys",
+    "count": 1
+   },
+   {
+    "type": "belt_courses",
+    "every": 1
+   }
+  ],
+  "notes": "East wing of MVR in the same buff brick and white sash. South side: a three-storey canted bay window with a small grey metal roof above a one-storey base that has three round porthole windows and a white pedimented door; grey slate hip roof, small louvred cupola block, one tall chimney.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/1015E.jpg)",
+   "Cornell Facilities record data/raw/facilities/1015E.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "1015W": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#c1b79f",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#d6d5cf"
+  },
+  "roof": {
+   "material": "metal_standing_seam",
+   "color": "#7b8b99",
+   "edge": "parapet"
+  },
+  "floors": 4,
+  "floorHeight": 4.2,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.3,
+   "h": 1.6,
+   "spacing": 4.3,
+   "group": 2,
+   "sill": 1.0,
+   "frame": "#f2f0ea",
+   "glass": "clear",
+   "surround": "lintel_sill"
+  },
+  "entrance": {
+   "type": "round_arch",
+   "side": "W",
+   "color": "#f2f0ea"
+  },
+  "features": [
+   {
+    "type": "belt_courses",
+    "every": 1
+   }
+  ],
+  "notes": "2002 lab wing stepping down the slope west of MVR, in pale buff brick meant to match it. White-framed paired windows, flat white stone panels above and between some windows, one grey metal gable breaking the roofline, a row of steel lab exhaust stacks, and an arched white-trimmed doorway set into a brown-brick ramp wall on the west.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/1015W.jpg)",
+   "Cornell Facilities record data/raw/facilities/1015W.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "2032A": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#b3a88c",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#575a5c"
+  },
+  "roof": {
+   "material": "metal_standing_seam",
+   "color": "#575a5c",
+   "edge": "parapet"
+  },
+  "floors": 3,
+  "floorHeight": 4.0,
+  "windows": {
+   "type": "punched_modern",
+   "w": 1.5,
+   "h": 1.8,
+   "spacing": 4.5,
+   "sill": 0.9,
+   "frame": "#2d2d2c",
+   "glass": "dark",
+   "surround": "none"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "S",
+   "steps": 5
+  },
+  "features": [
+   {
+    "type": "sign",
+    "text": "KINZELBERG HALL",
+    "side": "E"
+   }
+  ],
+  "notes": "Plain buff-brick lab box behind Savage Hall: square dark-glass punched windows flush in the wall, and a tall slanted dark-grey metal band (a mansard-like screen) wrapping the top. Steel exhaust stacks on the roof; name in metal letters low on the wall.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2032A.jpg)",
+   "Cornell Facilities record data/raw/facilities/2032A.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "2611": {
+  "archetype": "collegiate_gothic",
+  "wall": {
+   "material": "llenroc",
+   "color": "#777565",
+   "coursing": "random_ashlar"
+  },
+  "trim": {
+   "material": "limestone",
+   "color": "#b9b29f"
+  },
+  "roof": {
+   "material": "slate",
+   "color": "#80827c",
+   "edge": "parapet"
+  },
+  "floors": 2,
+  "floorHeight": 4.8,
+  "windows": {
+   "type": "mullioned_group",
+   "w": 0.8,
+   "h": 1.9,
+   "spacing": 7.5,
+   "group": 4,
+   "sill": 1.0,
+   "frame": "#b9b29f",
+   "glass": "clear",
+   "surround": "stone"
+  },
+  "entrance": {
+   "type": "gothic_arch",
+   "side": "S",
+   "color": "#7a4a2a",
+   "steps": 1
+  },
+  "features": [
+   {
+    "type": "tower",
+    "where": [
+     401,
+     165
+    ],
+    "w": 11.5,
+    "h": 16.5,
+    "top": "crenellated",
+    "clock": true
+   },
+   {
+    "type": "quoins"
+   },
+   {
+    "type": "sign",
+    "text": "TEAGLE HALL",
+    "side": "S"
+   }
+  ],
+  "notes": "Last of Cornell's Collegiate Gothic: grey-brown native stone in random ashlar with cream limestone trim, built to match Barton Hall across Garden Ave. Front is the 77 m SOUTH side on Campus Road. A squat square TOWER (about 11.5 m wide, 16.5 m high) stands left of centre on that front, crenellated with a limestone-capped parapet and a small raised corner turret, a limestone band below the battlements and one round dial high on its face. Left (west) of the tower runs a one-storey wing under a steep grey slate gable roof with stone-coped parapet gable ends, banks of four-light limestone-mullioned windows, and a wide flattened (Tudor) arched limestone doorway with wooden doors beside the tower base. Slate-roofed ranges wrap the south and east edges; the pool and gym halls behind have flat dark roofs.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2611.jpg)",
+   "Cornell Facilities record data/raw/facilities/2611.json",
+   "footprint client/public/campus/buildings.json",
+   "NYS orthoimagery crop (athletics complex)"
+  ]
+ },
+ "2613": {
+  "archetype": "arena",
+  "wall": {
+   "material": "brick_red",
+   "color": "#8c6d5b",
+   "accent": "#5b4a40",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#dfe4e6"
+  },
+  "roof": {
+   "material": "metal_standing_seam",
+   "color": "#f1f3f3",
+   "edge": "eave"
+  },
+  "floors": 1,
+  "floorHeight": 5.5,
+  "windows": {
+   "type": "rect_casement",
+   "w": 2.2,
+   "h": 1.9,
+   "spacing": 4.2,
+   "sill": 1.2,
+   "frame": "#3c4f50",
+   "glass": "dark",
+   "surround": "lintel_sill"
+  },
+  "entrance": {
+   "type": "modern_canopy",
+   "side": "W",
+   "color": "#3c4f50",
+   "steps": 8
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": "W",
+    "width": 8
+   },
+   {
+    "type": "sign",
+    "text": "LYNAH RINK",
+    "side": "W"
+   }
+  ],
+  "notes": "Home of Big Red hockey. A low, wide Quonset-style hall: one shallow BARREL-VAULT roof of white ribbed metal covers the rink (ridge running east-west) and comes down almost to the walls. What you see from Campus Road (south) is a one-storey flat-topped wing of mottled red-brown brick (orange, tan, brown and near-black bricks mixed) with grouped dark-framed windows on stone sills and a thin silver roof edge. Main public entrance is at the SW corner: a flat grey canopy lettered LYNAH RINK up a flight of steps, beside a slightly taller brick block. East wall is shared with Bartels Hall.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2613.jpg)",
+   "Cornell Facilities record data/raw/facilities/2613.json",
+   "footprint client/public/campus/buildings.json",
+   "NYS orthoimagery crop (athletics complex)"
+  ]
+ },
+ "2631": {
+  "archetype": "arena",
+  "wall": {
+   "material": "limestone",
+   "color": "#b9b3a6",
+   "accent": "#a8948a",
+   "coursing": "coursed"
+  },
+  "trim": {
+   "material": "concrete",
+   "color": "#c5c0b4"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "color": "#f5f3f1",
+   "edge": "parapet"
+  },
+  "floors": 2,
+  "floorHeight": 6.5,
+  "windows": {
+   "type": "ribbon",
+   "w": 4.0,
+   "h": 1.1,
+   "spacing": 7.4,
+   "sill": 2.2,
+   "frame": "#55584f",
+   "glass": "dark",
+   "surround": "none"
+  },
+  "topWindows": {
+   "type": "rect_casement",
+   "w": 1.2,
+   "h": 1.4,
+   "spacing": 3.7,
+   "sill": 1.2
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "S"
+  },
+  "features": [
+   {
+    "type": "colonnade",
+    "side": "S",
+    "columns": 8
+   },
+   {
+    "type": "colonnade",
+    "side": "N",
+    "columns": 8
+   },
+   {
+    "type": "bay_windows",
+    "side": "S",
+    "count": 1
+   },
+   {
+    "type": "sign",
+    "text": "BARTELS HALL",
+    "side": "S"
+   }
+  ],
+  "notes": "Very large flat-roofed field house (119 x 77 m) directly east of Lynah. Walls are pale warm-grey masonry in smooth courses with a thin PINKISH stripe every fourth course and a darker pink-granite base; long recessed strips of glass block and small awning windows. South (Campus Road) front: two-storey recessed loggias behind tall square striped piers, with a projecting two-storey square-gridded glass bay near the centre and a low penthouse block on the roof. North side has a matching loggia with two crossing outdoor stairs. White roof. Friedman Strength and Conditioning Center (2631A) is attached at the SE corner.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2631.jpg)",
+   "Cornell Facilities record data/raw/facilities/2631.json",
+   "footprint client/public/campus/buildings.json",
+   "NYS orthoimagery crop (athletics complex)"
+  ]
+ },
+ "2631A": {
+  "archetype": "arena",
+  "wall": {
+   "material": "concrete",
+   "color": "#a3a39c",
+   "accent": "#8a877c",
+   "coursing": "coursed"
+  },
+  "roof": {
+   "material": "metal_standing_seam",
+   "color": "#4f6274",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 9,
+  "windows": {
+   "type": "industrial_grid",
+   "w": 3.6,
+   "h": 1.6,
+   "spacing": 8.0,
+   "sill": 1.2,
+   "frame": "#2b2b2b",
+   "glass": "dark",
+   "surround": "none"
+  },
+  "entrance": {
+   "type": "double_door",
+   "side": "W",
+   "color": "#e8e8e4"
+  },
+  "notes": "Plain grey concrete-block box attached to the SE corner of Bartels, facing Campus Road. Lower wall has four large WHITE panels each holding a black multi-pane window; a darker band of block with louvre strips runs under the parapet; small white lettering near the west corner.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2631A.jpg)",
+   "Cornell Facilities record data/raw/facilities/2631A.json",
+   "footprint client/public/campus/buildings.json",
+   "NYS orthoimagery crop (athletics complex)"
+  ]
+ },
+ "2638": {
+  "archetype": "arena",
+  "wall": {
+   "material": "concrete",
+   "color": "#8d847a",
+   "accent": "#e6e2d9",
+   "coursing": "coursed"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#9a9c9c"
+  },
+  "roof": {
+   "material": "metal_standing_seam",
+   "color": "#cdcfcf",
+   "edge": "eave"
+  },
+  "floors": 2,
+  "floorHeight": 4.6,
+  "windows": {
+   "type": "punched_modern",
+   "w": 1.2,
+   "h": 2.6,
+   "spacing": 4.5,
+   "sill": 0.4,
+   "frame": "#3a3d40",
+   "glass": "dark",
+   "surround": "none"
+  },
+  "topWindows": {
+   "type": "curtain_wall",
+   "w": 1.4,
+   "h": 3.2,
+   "spacing": 1.5,
+   "sill": 0.6,
+   "frame": "#dfe2e2",
+   "glass": "reflective_blue"
+  },
+  "entrance": {
+   "type": "modern_canopy",
+   "side": "S",
+   "color": "#3a3d40"
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": "S",
+    "width": 16
+   },
+   {
+    "type": "sign",
+    "text": "FRIEDMAN WRESTLING CENTER",
+    "side": "S"
+   }
+  ],
+  "notes": "Compact hall with a shallow CURVED (segmental-arch) metal roof, east of Bartels on Campus Road. Walls are grey split-face block striped with wide bands of near-white block on the upper half. On the entrance (south) end the top of the wall is a tall band of blue glass that follows the curve of the roof, fan-like; below it a one-storey charcoal block entrance wing with a flat grey metal canopy and glass doors. A glazed corner slot at the SW. Building is turned about 12 degrees off the campus grid.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2638.jpg)",
+   "Cornell Facilities record data/raw/facilities/2638.json",
+   "footprint client/public/campus/buildings.json",
+   "NYS orthoimagery crop (athletics complex)"
+  ]
+ },
+ "2631G": {
+  "archetype": "arena",
+  "wall": {
+   "material": "metal_panel",
+   "color": "#46505f",
+   "coursing": "panel"
+  },
+  "roof": {
+   "material": "membrane_light",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 13,
+  "windows": {
+   "type": "none",
+   "w": 1,
+   "h": 1,
+   "spacing": 4
+  },
+  "groundWindows": {
+   "type": "curtain_wall",
+   "w": 1.8,
+   "h": 3.0,
+   "spacing": 1.9,
+   "sill": 0.1,
+   "frame": "#2c3138",
+   "glass": "dark"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "S"
+  },
+  "notes": "Brand-new indoor fieldhouse (119 x 77 m) on the former Alumni Fields north of Bartels. A huge dark graphite/blue-grey metal-panel box in horizontal bands with crisply FOLDED, faceted corners; the only openings are a continuous strip of glass along the base, whose top edge angles up and down, and angled glazed corner entries. Pale roof. IMPORTANT: the LiDAR and aerial predate it (LiDAR height 2 m) - real height is roughly 13-15 m, estimated from Cornell's photo; massing should be a simple box.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2631G.jpg)",
+   "Cornell Facilities record data/raw/facilities/2631G.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "2603B": {
+  "archetype": "stadium",
+  "wall": {
+   "material": "concrete",
+   "color": "#d3c8b4"
+  },
+  "roof": {
+   "material": "tile_red",
+   "color": "#a26a5c",
+   "edge": "cornice"
+  },
+  "floors": 2,
+  "floorHeight": 7,
+  "windows": {
+   "type": "punched_modern",
+   "w": 0.9,
+   "h": 0.9,
+   "spacing": 6.5,
+   "sill": 4.5,
+   "frame": "#d3c8b4",
+   "glass": "dark",
+   "surround": "none"
+  },
+  "groundWindows": {
+   "type": "round_arch",
+   "w": 4.2,
+   "h": 6.2,
+   "spacing": 6.5,
+   "sill": 0.0,
+   "surround": "none"
+  },
+  "entrance": {
+   "type": "round_arch",
+   "side": "E"
+  },
+  "features": [
+   {
+    "type": "arcade",
+    "side": "E",
+    "arch": "round",
+    "bays": 17
+   },
+   {
+    "type": "belt_courses",
+    "every": 1
+   }
+  ],
+  "sides": {
+   "W": {
+    "blank": true
+   }
+  },
+  "notes": "THE Crescent: the big east grandstand of Schoellkopf Field, 191 m long, straight along the field (west) side and bowed out in a crescent at the back so the stand is deepest at midfield. From the Kite Hill lot (east) it is a tall curved wall of cream weathered CONCRETE: a ring of about 17 tall round-headed open arches at ground level showing the dark steel and seating structure inside, a moulded string course, then a band of small square openings under a plain coping; round medallions on a few piers. A narrow strip of red Spanish tile roof caps the top rim. Field side is open tiered seating: silver aluminium benches with the lower centre sections painted red. The turf has red end zones lettered BIG RED and CORNELL and a red C at midfield.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2603B.jpg)",
+   "Cornell Facilities record data/raw/facilities/2603B.json",
+   "footprint client/public/campus/buildings.json",
+   "NYS orthoimagery crop (athletics complex)"
+  ]
+ },
+ "2629": {
+  "archetype": "utility",
+  "wall": {
+   "material": "concrete",
+   "color": "#bdb8ab",
+   "accent": "#9a2f33"
+  },
+  "roof": {
+   "material": "metal_standing_seam",
+   "color": "#3a3536",
+   "edge": "eave"
+  },
+  "floors": 5,
+  "floorHeight": 4.6,
+  "windows": {
+   "type": "none",
+   "w": 1,
+   "h": 1,
+   "spacing": 4
+  },
+  "topWindows": {
+   "type": "ribbon",
+   "w": 8,
+   "h": 1.6,
+   "spacing": 10,
+   "sill": 0.9,
+   "frame": "#2b2b2b",
+   "glass": "dark"
+  },
+  "sides": {
+   "W": {
+    "blank": true
+   }
+  },
+  "notes": "Tall thin slab (7 x 31 m, 24 m high) rising from the top deck of the Hoy Road Garage behind the west stands: cream concrete with thin red stripes and a red vertical pipe on its narrow ends, a dark pitched (gabled) roof, and press-box glazing facing east over the field near the top; open at the base on concrete legs.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2629.jpg)",
+   "Cornell Facilities record data/raw/facilities/2629.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "2602B": {
+  "archetype": "house_masonry",
+  "wall": {
+   "material": "brick_brown",
+   "color": "#9a7d5f",
+   "accent": "#6e5743",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "wood",
+   "color": "#ebe7dd"
+  },
+  "roof": {
+   "material": "tile_red",
+   "color": "#a65a44",
+   "edge": "bracketed_cornice"
+  },
+  "floors": 2,
+  "floorHeight": 3.9,
+  "windows": {
+   "type": "rect_sash",
+   "w": 1.3,
+   "h": 2.2,
+   "spacing": 4.2,
+   "group": 2,
+   "sill": 0.8,
+   "frame": "#ebe7dd",
+   "glass": "clear",
+   "surround": "lintel_sill"
+  },
+  "entrance": {
+   "type": "round_arch",
+   "side": "N",
+   "color": "#4a3526",
+   "steps": 4
+  },
+  "features": [
+   {
+    "type": "portico",
+    "side": "N",
+    "columns": 2,
+    "order": "tuscan",
+    "pediment": false,
+    "width": 5,
+    "depth": 1.5,
+    "height": 5
+   },
+   {
+    "type": "dormers",
+    "kind": "shed",
+    "count": 6
+   },
+   {
+    "type": "chimneys",
+    "count": 1
+   },
+   {
+    "type": "belt_courses",
+    "every": 1
+   }
+  ],
+  "notes": "Italian Renaissance-style field house at the north end of Schoellkopf Field, long side (59 m) to Campus Road. Unmistakable RED SPANISH TILE hipped roofs with wide overhanging eaves on wooden brackets and low hipped dormers; tan-brown tapestry brick in Flemish bond (Cornell calls it yellow brick; photo is in shade) with two belt courses of upright brick framing a diamond pattern of darker brick; white multi-pane windows with sidelights and transoms. A two-storey centre wing projects on the north with an arched doorway flanked by classical columns. On the south (field) side the lower storey is rough native stone and a concrete balustrade overlooks the field.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2602B.jpg)",
+   "Cornell Facilities record data/raw/facilities/2602B.json",
+   "footprint client/public/campus/buildings.json",
+   "NYS orthoimagery crop (athletics complex)"
+  ]
+ },
+ "2602A": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "brick_brown",
+   "color": "#5e4b45",
+   "accent": "#2f2a2a",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "concrete",
+   "color": "#a3a6a8"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "cornice"
+  },
+  "floors": 1,
+  "floorHeight": 5.0,
+  "windows": {
+   "type": "slit",
+   "w": 0.6,
+   "h": 2.6,
+   "spacing": 6.0,
+   "sill": 0.3,
+   "frame": "#1e1e1e",
+   "glass": "dark",
+   "surround": "none"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "N",
+   "steps": 6
+  },
+  "notes": "Small square one-storey pavilion west of Schoellkopf Hall: dark brown-and-black brick under a very deep, plain grey tooled-stone fascia that overhangs like a lid; recessed black-glass slots and one square window; stone-sided entrance stair with the name on it.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2602A.jpg)",
+   "Cornell Facilities record data/raw/facilities/2602A.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "2603C": {
+  "archetype": "contemporary_panel",
+  "wall": {
+   "material": "metal_panel",
+   "color": "#4a4240",
+   "accent": "#a32a2a",
+   "coursing": "panel"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#2c2d2d"
+  },
+  "roof": {
+   "material": "metal_standing_seam",
+   "color": "#8f9498",
+   "edge": "eave"
+  },
+  "floors": 2,
+  "floorHeight": 5.5,
+  "windows": {
+   "type": "curtain_wall",
+   "w": 1.6,
+   "h": 4.5,
+   "spacing": 1.8,
+   "sill": 0.5,
+   "frame": "#2c2d2d",
+   "glass": "dark"
+  },
+  "entrance": {
+   "type": "recessed_glass",
+   "side": "W",
+   "color": "#2c2d2d"
+  },
+  "sides": {
+   "N": {
+    "blank": true
+   },
+   "E": {
+    "blank": true
+   }
+  },
+  "notes": "Home of the Big Red Marching Band, tucked behind the south end of the Crescent. Dark bronze-brown vertical standing-seam metal walls, black flat fascia panels, a single-pitch metal roof, and one giant glass HANGAR DOOR that folds up and out so the rehearsal room opens to the plaza; a carnelian-red column inside the opening.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2603C.jpg)",
+   "Cornell Facilities record data/raw/facilities/2603C.json",
+   "footprint client/public/campus/buildings.json"
+  ]
+ },
+ "2776": {
+  "archetype": "parking",
+  "wall": {
+   "material": "brick_brown",
+   "color": "#8a7a70",
+   "accent": "#b8b7b4",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "concrete",
+   "color": "#b8b7b4"
+  },
+  "roof": {
+   "material": "concrete",
+   "color": "#d4cdc4",
+   "edge": "parapet"
+  },
+  "floors": 4,
+  "floorHeight": 3.2,
+  "windows": {
+   "type": "ribbon",
+   "w": 9.0,
+   "h": 1.2,
+   "spacing": 10.5,
+   "sill": 1.1,
+   "frame": "#a6323a",
+   "glass": "dark",
+   "surround": "flat_band"
+  },
+  "groundWindows": {
+   "type": "segmental_arch",
+   "w": 9.0,
+   "h": 2.4,
+   "spacing": 10.5,
+   "sill": 0.8
+  },
+  "entrance": {
+   "type": "storefront",
+   "side": "N"
+  },
+  "features": [
+   {
+    "type": "stair_tower",
+    "where": "N"
+   },
+   {
+    "type": "arcade",
+    "side": "N",
+    "arch": "round",
+    "bays": 3
+   }
+  ],
+  "notes": "Long (142 m) open-deck parking structure along Hoy Road, forming the west side of Schoellkopf Field. Brown-grey brick spandrels between pale precast concrete bands and piers; the openings are unglazed, with RED pipe guard-rails; one level has wide shallow ARCHED openings echoing the Crescent. Small square brick stair pavilions with red tile hipped roofs. The west stands and press box (2629) sit on its field side.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2776.jpg)",
+   "Cornell Facilities record data/raw/facilities/2776.json",
+   "footprint client/public/campus/buildings.json",
+   "NYS orthoimagery crop (athletics complex)"
+  ]
+ },
+ "2610": {
+  "archetype": "midcentury",
+  "wall": {
+   "material": "brick_buff",
+   "color": "#a8957a",
+   "coursing": "running_bond"
+  },
+  "trim": {
+   "material": "metal",
+   "color": "#555b60"
+  },
+  "roof": {
+   "material": "membrane_dark",
+   "edge": "parapet"
+  },
+  "floors": 1,
+  "floorHeight": 5.0,
+  "windows": {
+   "type": "none",
+   "w": 1,
+   "h": 1,
+   "spacing": 4
+  },
+  "entrance": {
+   "type": "modern_canopy",
+   "side": "N",
+   "color": "#b8762f"
+  },
+  "features": [
+   {
+    "type": "canopy",
+    "side": "N",
+    "width": 8
+   }
+  ],
+  "sides": {
+   "N": {
+    "wall": {
+     "material": "llenroc",
+     "color": "#77705f",
+     "coursing": "random_ashlar"
+    }
+   }
+  },
+  "notes": "Low windowless courts building on the south side of Campus Road opposite Teagle. The street front is random-coursed grey-brown native stone, one storey, with a flat projecting grey canopy over a recessed doorway whose doors are orange-varnished wood; the rest is light brown brick stepping down the slope to the west, with a second brick block linked by a glazed walkway.",
+  "confidence": "photo",
+  "sources": [
+   "Cornell Facilities photo (ref/fac/2610.jpg)",
+   "Cornell Facilities record data/raw/facilities/2610.json",
    "footprint client/public/campus/buildings.json"
   ]
  }

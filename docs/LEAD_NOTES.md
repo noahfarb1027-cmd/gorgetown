@@ -42,3 +42,11 @@ McGraw belfry view, night pass (lamps, clock faces), QA sweep vs facility photos
 - Machine: 4 cores / 15 GB shared by all agents.
 - Code only exists in this container (no GitHub remote yet) — Noah must create a repo; remind him.
 - Commit attribution: Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com> + Claude-Session line.
+
+## Research hand-backs
+- west: DONE, 70 styles/places (49 photo). Gaps to feed the arch generator: tall plinth = different ground-storey material; half-timber pattern
+  (timber colour in wall.accent); tower `where:[x,z]` = absolute game coords; round towers; through-arch passages written as 1-bay arcade;
+  unglazed tracery (War Memorial) in notes. Data oddities: 3013 War Memorial LiDAR top polluted by towers (cloister ~6-7 m); 4776/4778/4728
+  tops look like trees; 4705 part 2 is a windowless pavilion; Llenroc villa has no footprint/code; West Gothic stone measures #857a65, slate #93979a.
+  Chi Psi (4717) has no photo. West also specced a few buildings just east of x=-330 (Founders, Lyon, McFaddin, War Memorial…): on merge,
+  prefer the region whose bbox contains the centroid unless confidence is higher.
