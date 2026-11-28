@@ -402,6 +402,11 @@ engine.ts, `ScreenPin` / `ArrivalBanner` in hud.ts):
   the real door once the building's near geometry streams in), 2 m from the NPC on the open side, 2.2 m from an
   activity marker, inside a go-ring, or 2–2.6 m from the nearest unfound ID / plaque (collect steps are travellable now).
   Inside the target building Travel is hidden (the indoor pin takes over).
+- **Door beats plaque**: many entrances (McGraw Tower, Olin, Uris, Sibley…) have a historical plaque within its 5 m
+  read radius, so "press E at the door" read the plaque instead. Now a door within reach wins unless you stand right
+  at the plaque (< 1.5 m) — `extras.ts`, applies in free roam too.
+- **Field-sized go targets** (Schoellkopf, the Botanic Gardens): Travel lands outside the venue's main door inside
+  the ring instead of at the footprint centre (inside the stands).
 - Fixed hidden condition: the Daily Sun's junior-year club quest waited on a random free-food event; it now offers
   *or get a quote from Riley on Ho Plaza*.
 

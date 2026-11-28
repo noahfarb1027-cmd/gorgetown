@@ -70,3 +70,4 @@ P0 = breaks the core loop or looks broken; P1 = clearly below the bar; P2 = poli
 - Sit step-detection false positives on plinth/terrain edges (e.g. beside Willard Straight).
 - Default lobby furnishing puts a display case right in front of the entry door (Morrill etc.).
 - Research interiors: Human Ecology 1011, Fischell 2603C, Savage 2032, Biotech 1018, Cornell Health 2704, Atkinson 1037 (Firecrawl credits refresh ~17h).
+- Uris Library 1982 underground reading-room glass band; Duffield stacks; Tjaden steep front mansard (mansard feature broke the wall).
