@@ -544,20 +544,38 @@ function toTex(data: Uint8Array, N: number, aniso: number): THREE.DataTexture {
   return t;
 }
 
+/** A texture pair as raw RGBA8 arrays (made on the main thread or in the near-build worker; same result). */
+export interface TexData { key: string; map: Uint8Array; normal: Uint8Array; tile: number; jointFrac: number }
+
+/** Generate the texture pair for "w:<WallMaterial>" / "r:<RoofMaterial>" at N×N. Pure (no DOM, no GPU). */
+export function texData(key: string, N: number): TexData {
+  const wall = key.startsWith("w:"), m = key.slice(2);
+  const rc = wall ? WALL[m as WallMaterial] ?? WALL.concrete : ROOF[m as RoofMaterial] ?? ROOF.membrane_light;
+  const seed = Math.floor((wall ? hash01(m.length, m.charCodeAt(0), m.charCodeAt(m.length - 1)) : hash01(m.length * 3, m.charCodeAt(0), m.charCodeAt(m.length - 1))) * 1e6);
+  const o = rc.build(seed);
+  o.rects = scaleRects(o.rects, N);
+  const r = makeTextures(N, o, seed);
+  return { key, map: r.map, normal: r.normal, tile: rc.tile, jointFrac: o.mortar ? r.jointFrac : 0 };
+}
+
 export class TextureLib {
   private cache = new Map<string, TexSet>();
-  constructor(private N: number, private aniso: number) {}
-  wall(m: WallMaterial): TexSet { return this.get("w:" + m, WALL[m] ?? WALL.concrete, hash01(m.length, m.charCodeAt(0), m.charCodeAt(m.length - 1)) * 1e6); }
-  roof(m: RoofMaterial): TexSet { return this.get("r:" + m, ROOF[m] ?? ROOF.membrane_light, hash01(m.length * 3, m.charCodeAt(0), m.charCodeAt(m.length - 1)) * 1e6); }
-  private get(key: string, rc: Recipe, seed: number): TexSet {
+  constructor(readonly N: number, private aniso: number) {}
+  wall(m: WallMaterial): TexSet { return this.get("w:" + m); }
+  roof(m: RoofMaterial): TexSet { return this.get("r:" + m); }
+  has(key: string) { return this.cache.has(key); }
+  /** Add a pair generated elsewhere (the near-build worker). */
+  put(d: TexData) { if (!this.cache.has(d.key)) this.cache.set(d.key, this.make(d)); }
+  private make(d: TexData): TexSet {
+    const t = { map: toTex(d.map, this.N, this.aniso), normal: toTex(d.normal, this.N, this.aniso), tile: d.tile, jointFrac: d.jointFrac };
+    t.map.repeat.set(1 / d.tile, 1 / d.tile);
+    t.normal.repeat.set(1 / d.tile, 1 / d.tile);
+    return t;
+  }
+  private get(key: string): TexSet {
     let t = this.cache.get(key);
     if (t) return t;
-    const o = rc.build(Math.floor(seed));
-    o.rects = scaleRects(o.rects, this.N);
-    const r = makeTextures(this.N, o, Math.floor(seed));
-    t = { map: toTex(r.map, this.N, this.aniso), normal: toTex(r.normal, this.N, this.aniso), tile: rc.tile, jointFrac: o.mortar ? r.jointFrac : 0 };
-    t.map.repeat.set(1 / rc.tile, 1 / rc.tile);
-    t.normal.repeat.set(1 / rc.tile, 1 / rc.tile);
+    t = this.make(texData(key, this.N));
     this.cache.set(key, t);
     return t;
   }

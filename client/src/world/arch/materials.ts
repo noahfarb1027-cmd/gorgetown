@@ -95,6 +95,13 @@ export class Materials {
     return m;
   }
 
+  /** Texture key ("w:…" / "r:…") a bucket's material is generated from, when not made yet; else null. */
+  texNeeded(name: string): string | null {
+    if (this.cache.has(name)) return null;
+    const k = name.startsWith("w:") || name.startsWith("r:") ? name : name === "trim" ? "w:limestone" : null;
+    return k && !this.tex.has(k) ? k : null;
+  }
+
   /** Material for a bucket name. */
   get(name: string): THREE.Material {
     let m = this.cache.get(name);

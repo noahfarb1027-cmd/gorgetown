@@ -6,6 +6,7 @@ import { isBespokeShell } from "./venues/bespoke"; // venues/: bespoke models re
 import { SolidMap } from "./solid";
 import { NearWorker, type NearResult } from "./nearworker";
 import type { NearData } from "./arch/core";
+import type { TexData } from "./arch/textures";
 export { SolidMap } from "./solid";
 
 // The architecture system is built by a separate workstream; load it if present.
@@ -113,6 +114,8 @@ interface ArchSystem {
   buildNear(rec: BuildingRecord, roof: RoofMesh | null, style: BuildingStyle, entrances?: { x: number; z: number; main?: boolean }[]): NearBuilding;
   buildFar(rec: BuildingRecord, roof: RoofMesh | null, style: BuildingStyle): THREE.BufferGeometry;
   assemble?(d: NearData, spheres?: ArrayLike<number>): NearBuilding;
+  texNeeded?(names: string[]): string[];
+  texPut?(d: TexData): void;
   farMaterial: THREE.Material;
   setLook(look: WorldLook): void;
   dispose(b: NearBuilding): void;
@@ -545,14 +548,17 @@ export class Buildings {
     const t0 = performance.now(), nw = this.syncNear ? null : this.nearWorker();
     const dist = (b: Building) => Math.hypot(b.cx - px, b.cz - pz) - b.radius;
     if (nw) {
+      for (const t of nw.drainTex()) this.arch.texPut?.(t);
       // the generator runs in the worker; here only the mesh assembly (≤ NEAR_MS a frame), except that anything
       // within TOUCH is finished now (on this thread if its worker result is late)
       while (this.queue.length && dist(this.queue[0]) < TOUCH) { const b = this.queue.shift()!; if (b.near) continue; const r = nw.take(b); if (!r) nw.cancel(b); this.makeNear(b, r); }
       for (let i = 0; i < this.queue.length && performance.now() - t0 < NEAR_MS;) {
         const b = this.queue[i];
         if (b.near || dist(b) > this.nearOut) { this.queue.splice(i, 1); nw.cancel(b); continue; }
-        const r = nw.take(b);
-        if (r) { this.queue.splice(i, 1); this.makeNear(b, r); } else i++;
+        const r = nw.peek(b);
+        // its materials' textures come from the worker too (generating one here is a 60–130 ms task)
+        const tex = r && this.arch.texNeeded ? this.arch.texNeeded(r.data.buckets.map((q) => q.name)) : [];
+        if (r && !tex.length) { nw.take(b); this.queue.splice(i, 1); this.makeNear(b, r); } else { for (const k of tex) nw.requestTex(k, this.texN); i++; }
       }
       // keep the worker busy, the building nearest the lead point first
       while (nw.inFlight < 2) {
@@ -584,6 +590,8 @@ export class Buildings {
   private makeNear(b: Building, r?: NearResult) {
     try {
       b.near = r ? this.arch!.assemble!(r.data, r.spheres) : this.arch!.buildNear(b.rec, this.roofOf(b.rec), b.style!, b.entrances);
+      this.nearStats[r ? "worker" : "here"]++;
+      if (!r) this.nw?.cancel(b); // built here: drop any worker job for it
       if (r?.solid) b.near.solid = SolidMap.unpack(r.solid);
       b.near.surfaces = prepSurfaces(b.near.surfaces, (x, z) => this.terrain.heightAt(x, z),
         (x, z) => this.near2d(x, z).some((q) => q !== b && q.solid && q.rec.top > b.rec.base + 2 && pointInRing(x, z, q.rec.ring)));
@@ -591,6 +599,9 @@ export class Buildings {
       b.doors = b.near.doors.map((d) => ({ ...d, b }));
       this.makeShadow(b);
       this.group.add(b.near.group);
+      // static: world matrices once, not recomposed every frame
+      b.near.group.updateMatrixWorld(true);
+      b.near.group.traverse((o) => { o.matrixAutoUpdate = false; });
       this.setFarVisible(b, false);
       this.nearList.push(b);
       this.nearCount++;
@@ -598,6 +609,9 @@ export class Buildings {
   }
   /** QA: build near buildings on this thread, at once (walkqa.ensureNear loops update() synchronously). */
   syncNear = false;
+  /** Near builds by where they were made (debug: __gt.world.buildings.nearStats). */
+  nearStats = { worker: 0, here: 0 };
+  private get texN() { return this.quality === "low" ? 512 : 1024; }
   private vel = { x: 0, z: 0 }; private lastPos = { x: 0, z: 0 };
   private nw: NearWorker | null | undefined;
   private nearWorker(): NearWorker | null {
@@ -626,7 +640,8 @@ export class Buildings {
     try {
       if (!job) {
         const g = b.rec.grade?.length ? Math.min(...b.rec.grade) : b.rec.base;
-        this.solidJobs.set(n, (job = SolidMap.build(n.group, Math.min(g, b.rec.base) - 1, b.rec.top)));
+        job = SolidMap.build(n.group, Math.min(g, b.rec.base) - 1, b.rec.top);
+        this.solidJobs.set(n, job);
       }
       for (;;) {
         const r = job.next();

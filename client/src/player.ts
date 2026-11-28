@@ -14,6 +14,8 @@ export const SPEED = { JOG: 7.0, BOOST: 14.5, SCOOT: 20, IN_JOG: 4.6, IN_BOOST: 
 const JUMP = 5.4, GRAV = 20; // real human scale (1.75 m)
 const RADIUS = 0.32, SUBSTEP = 0.2; // substep < radius: no tunnelling through walls, trunks or lamp posts
 const FOV = 58;
+/** Per-frame scratch vectors (tick / updateCamera run every frame: no garbage). */
+const _target = new THREE.Vector3(), _back = new THREE.Vector3(), _kick = new THREE.Vector3(), _head = new THREE.Vector3(), _want = new THREE.Vector3();
 
 export class Input {
   keys = new Set<string>();
@@ -230,7 +232,7 @@ export class Player {
     const mag = Math.min(1, Math.hypot(m.x, m.y));
     const scoot = this.scooting;
     const top = scoot ? SPEED.SCOOT : this.indoor ? (m.boost ? SPEED.IN_BOOST : SPEED.IN_JOG) : m.boost ? SPEED.BOOST : SPEED.JOG;
-    const target = new THREE.Vector3(dx, 0, dz);
+    const target = _target.set(dx, 0, dz);
     if (target.lengthSq() > 1e-8) target.normalize().multiplyScalar(top * mag); else target.set(0, 0, 0);
     if (this.auto) target.copy(this.auto);
     const hs0 = Math.hypot(this.vel.x, this.vel.z), ts = target.length();
@@ -278,9 +280,9 @@ export class Player {
     // dust: a kick when the boost bites, then a puff on footfalls while sprinting; scooter skids on hard turns
     const par = this.avatar.root.parent;
     if (par && this.dust.group.parent !== par) par.add(this.dust.group);
-    const back = new THREE.Vector3(-this.vel.x, 0, -this.vel.z).multiplyScalar(hs > 0.1 ? 1 / hs : 0);
+    const back = _back.set(-this.vel.x, 0, -this.vel.z).multiplyScalar(hs > 0.1 ? 1 / hs : 0);
     const boosting = !scoot && m.boost && mag > 0.2 && this.grounded;
-    if (boosting && !this.wasBoost && !this.indoor) this.dust.emit(this.pos, back.clone().multiplyScalar(2.2), 9, 1.3);
+    if (boosting && !this.wasBoost && !this.indoor) this.dust.emit(this.pos, _kick.copy(back).multiplyScalar(2.2), 9, 1.3);
     this.wasBoost = boosting;
     if (this.grounded && !this.indoor && gs > 9 && (this.stepT -= dt) <= 0) { this.dust.emit(this.pos, back, scoot ? 1 : 2, 0.6); this.stepT = scoot ? 0.16 : 0.13; }
     this.dust.tick(dt);
@@ -293,10 +295,10 @@ export class Player {
     // Head height eased a touch so stairs and kerbs don't jolt the view; horizontal follow is rigid (no lag at 20 m/s).
     if (!this.camInit || Math.abs(this.pos.y - this.headY) > 3) this.headY = this.pos.y;
     else this.headY += (this.pos.y - this.headY) * Math.min(1, dt * 14);
-    const head = new THREE.Vector3(this.pos.x, this.headY + 1.35, this.pos.z);
+    const head = _head.set(this.pos.x, this.headY + 1.35, this.pos.z);
     // portrait phones: the horizontal view is narrow, so the same distance makes the avatar fill the screen — pull back
     const p = this.input.pitch, d = this.input.dist * (this.camera.aspect < 1 && !this.indoor ? 1.4 : 1);
-    const want = new THREE.Vector3(
+    const want = _want.set(
       head.x + Math.sin(yaw) * Math.cos(p) * d,
       head.y + Math.sin(p) * d,
       head.z + Math.cos(yaw) * Math.cos(p) * d,

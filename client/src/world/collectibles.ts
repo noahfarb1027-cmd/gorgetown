@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import type { Terrain } from "./terrain";
 
+const UP = new THREE.Vector3(0, 1, 0);
+
 export interface IdItem { id: string; x: number; z: number; hidden?: boolean }
 export interface Plaque { id: string; fac: string; x: number; z: number; title: string; built?: number; architect?: string; text: string }
 interface File { ids: IdItem[]; plaques: Plaque[]; rewards: { id: number; plaque: number; idSet: [number, number]; plaqueSet: [number, number] } }
@@ -54,11 +56,15 @@ export class Collectibles {
     this.layoutIds();
   }
 
+  private groundY = new WeakMap<object, number>();
   private layoutIds() {
     if (!this.idMesh) return;
+    // every frame: no allocation, ground height looked up once per ID
     this.idIndex.forEach((it, i) => {
-      this.Q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), this.t * 1.6 + i);
-      this.P.set(it.x, this.terrain.heightAt(it.x, it.z) + 0.75 + Math.sin(this.t * 2 + i) * 0.08, it.z);
+      this.Q.setFromAxisAngle(UP, this.t * 1.6 + i);
+      let gy = this.groundY.get(it);
+      if (gy === undefined) { gy = this.terrain.heightAt(it.x, it.z); this.groundY.set(it, gy); }
+      this.P.set(it.x, gy + 0.75 + Math.sin(this.t * 2 + i) * 0.08, it.z);
       this.M.compose(this.P, this.Q, this.S); this.idMesh!.setMatrixAt(i, this.M);
     });
     this.idMesh.instanceMatrix.needsUpdate = true;

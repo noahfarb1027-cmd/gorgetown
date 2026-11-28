@@ -41,8 +41,10 @@ export class WalkQA {
   /** Build every near building around (x,z) now (as if the player stood there). */
   async ensureNear(x: number, z: number) {
     const B = this.w.buildings;
+    B.syncNear = true; // build on this thread now (in play the near-build worker makes them over the next frames)
     for (let i = 0; i < 400; i++) { B.update(x, z, 1); if (!B.pendingNear && i > 1) break; }
     B.update(x, z, 0); B.finishSolids(x, z); // solid maps (time-sliced in play)
+    B.syncNear = false;
   }
 
   /** Solid buildings with a near build, centre within R of (x,z). */
