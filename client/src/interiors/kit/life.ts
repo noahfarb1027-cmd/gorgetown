@@ -18,6 +18,88 @@ export interface Seat { x: number; y: number; z: number; ry: number; kind: "chai
 export interface Surface { x0: number; z0: number; x1: number; z1: number; y: number; ry: number }
 
 const SKIN_N = 6; // shaders.ts uSkin tones
+/** Staff crews: dark crew tops with a cap; chef whites at the hot line. */
+const STAFF = ["#1d1f22", "#22252b", "#ecebe6", "#2c3a2f"].map((h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b] as readonly number[]; });
+
+// ───────────────────────── eateries: dining halls, cafés, markets ─────────────────────────
+/** A standing figure the room's furniture asked for: staff behind a counter, a diner in line, a shopper in an aisle. */
+export interface Stand { x: number; y: number; z: number; ry: number; role: "staff" | "queue" | "browse" }
+/** Food places (rooms/eatery.ts): clutter becomes plates, trays and cups in front of the diners (seated first), the
+ *  room's furniture places staff and queues, and nobody brings a laptop to the salad bar. */
+export interface Eatery { kind: "dining" | "cafe" | "market"; stands: Stand[]; diners: Seat[]; /** the whole room is a food place (else: only counter staff / a queue in a mixed room) */ full: boolean }
+const EAT = new WeakMap<Room, Eatery>();
+export function eateryOf(R: Room): Eatery | undefined { return EAT.get(R); }
+/** Mark a room as an eatery (idempotent; the first kind wins unless `force`). */
+export function markEatery(R: Room, kind: Eatery["kind"], full = false): Eatery {
+  let e = EAT.get(R); if (!e) { e = { kind, stands: [], diners: [], full }; EAT.set(R, e); } else if (full) { e.kind = kind; e.full = true; }
+  return e;
+}
+/**
+ * A standing figure at local (x, 0, z) of the builder's current frame, facing local +z. Registers a solid (so walkers
+ * and the furniture sealer treat them like furniture); staff get a baked bib apron.
+ */
+export function stand(R: Room, x: number, z: number, role: Stand["role"], kind: Eatery["kind"] = "dining", apron = "#f4f2ec") {
+  const b = R.b, p = b.world(x, 0, z), f = b.world(x, 0, z + 1), ry = Math.atan2(f[0] - p[0], f[2] - p[2]);
+  markEatery(R, kind).stands.push({ x: p[0], y: p[1], z: p[2], ry, role });
+  R.space.circle(p[0], p[2], 0.27, p[1] - 0.2, p[1] + 1.85);
+  if (role === "staff") b.at(x, 0, z, 0, () => { // bib apron + cap brim (the figure itself wears a dark crew top and a cap)
+    const fl = R.flat; b.color(apron); b.box(fl, -0.15, 0.5, 0.1, 0.15, 0.86, 0.135, "xXyZ"); b.box(fl, -0.11, 0.86, 0.12, 0.11, 1.16, 0.15, "xXYZ");
+    b.color("#2b2622"); b.box(fl, -0.16, 0.84, 0.095, 0.16, 0.87, 0.125, "Z");
+  });
+}
+
+/** Plates, bowls, cups, trays and cutlery at a diner's place (local frame of the place: the diner on +z). */
+const FOOD = ["#c8782a", "#6a9a3a", "#d9c070", "#a8402a", "#e6dcc0", "#7a4a2a", "#c9a23a", "#5a8a4a", "#d96a3a", "#efe3c0"];
+function place(R: Room, r: () => number, kind: Eatery["kind"]): number {
+  const b = R.b, f = R.flat; let t = 0;
+  if (kind === "cafe") { // cup + saucer, maybe a pastry plate, sometimes a laptop
+    b.color("#f4f2ec"); b.cyl(f, 0.08, 0, 0.05, 0.075, 0.008, 10); b.cyl(f, 0.08, 0.008, 0.05, 0.045, 0.08, 9, { top: true }); b.color("#3a2416"); b.cyl(f, 0.08, 0.082, 0.05, 0.038, 0.004, 9); t += 70;
+    if (r() < 0.6) { b.color("#f4f2ec"); b.cyl(f, -0.12, 0, 0, 0.1, 0.012, 10); b.color(["#c8823a", "#a86a2a", "#e0b060", "#7a3a2a"][(r() * 4) | 0]); b.cbox(f, -0.12, 0.012, 0, 0.11, 0.045, 0.07, "xXYzZ"); t += 50; }
+    else if (r() < 0.25) { b.color("#3a3d40"); b.box(f, -0.3, 0, -0.18, 0.02, 0.018, 0.04, "xXYzZ"); b.color("#2b2d2f"); b.box(f, -0.3, 0.018, -0.19, 0.02, 0.21, -0.175, "xXYzZ"); b.occ = false; b.glow([0.42, 0.5, 0.62], [0.5, 0.62, 0.8]); b.box(f, -0.29, 0.03, -0.174, 0.01, 0.2, -0.172, "Z"); b.glow(null); b.occ = true; t += 30; }
+    return t;
+  }
+  // dining: a tray (often), a plate of food, a glass, sometimes a bowl
+  if (r() < 0.55) { b.color(["#7a2a24", "#3a3d40", "#5a4a3a", "#2f4a6e"][(r() * 4) | 0]); b.box(f, -0.22, 0, -0.16, 0.22, 0.015, 0.16, "xXYzZ"); t += 10; }
+  const y = 0.015;
+  b.color("#f4f2ec"); b.cyl(f, 0, y, 0, 0.13, 0.016, 10, { top: true }); t += 40;
+  for (let i = 0; i < 2 + ((r() * 2) | 0); i++) { b.color(FOOD[(r() * FOOD.length) | 0]); const a = r() * 6.28, d = 0.05; b.at(Math.cos(a) * d, y + 0.016, Math.sin(a) * d, a, () => b.box(f, -0.045, 0, -0.035, 0.045, 0.02 + r() * 0.025, 0.035, "xXYzZ")); t += 10; }
+  b.color(["#c8452a", "#e8a030", "#efe3c0", "#3a2416", "#dfe6e8"][(r() * 5) | 0]); b.cyl(f, 0.17, y, -0.09, 0.033, 0.11, 6, { top: true }); t += 24;
+  b.color("#b9bcc0"); b.box(f, -0.17, y, -0.06, -0.155, y + 0.006, 0.1, "Y"); t += 2;
+  if (r() < 0.35) { b.color("#efece4"); b.at(-0.03, y, -0.15, 0, () => b.lathe(f, [[0.02, 0], [0.07, 0.01], [0.085, 0.06]], 9, false)); b.color(FOOD[(r() * FOOD.length) | 0]); b.cyl(f, -0.03, y + 0.045, -0.15, 0.075, 0.005, 9); t += 40; }
+  return t;
+}
+/** Eatery clutter: a place setting in front of the chosen diners; trays, condiments and napkins on other tables. */
+function eateryClutter(R: Room, e: Eatery, budget: number, seed: number): number {
+  const r = rng(seed ^ 0x2c1b), b = R.b, f = R.flat, exits = R.exits.map((x) => x.pos);
+  const seats = R.seats.filter((s) => (s.kind === "chair" || s.kind === "bench" || s.kind === "sofa") && exits.every((p) => Math.hypot(p.x - s.x, p.z - s.z) > 1.7 || Math.abs(p.y - s.y) > 2)).sort(() => r() - 0.5);
+  const share = e.kind === "cafe" ? 0.4 : 0.42;
+  let tt = 0;
+  const top = (x: number, z: number, y0: number) => R.surfaces.find((s) => x > s.x0 - 0.02 && x < s.x1 + 0.02 && z > s.z0 - 0.02 && z < s.z1 + 0.02 && s.y > y0 + 0.1 && s.y < y0 + 0.75);
+  // only as many places set as there will be diners to sit at them (the people budget is what is left of 39.5k
+  // triangles once the room and this clutter are in: addPeople)
+  const { near: tN, far: tF } = tris(), stands = Math.min(e.stands.length, 32);
+  let nd = Math.min(26, Math.round(seats.length * share));
+  const fit = (n: number) => { const m = n + stands, left = 39500 - R.b.tris - n * 130 - 400; return m * tF + Math.min(m, 6) * (tN - tF) <= left; };
+  while (nd > 0 && !fit(nd)) nd--;
+  for (const s of seats.slice(0, nd)) {
+    if (tt > budget) break;
+    const fx = Math.sin(s.ry), fz = Math.cos(s.ry), sf = top(s.x + fx * 0.42, s.z + fz * 0.42, s.y); if (!sf) continue;
+    // the setting's centre: in from the table edge, toward the table
+    let px = s.x + fx * 0.45, pz = s.z + fz * 0.45; px = Math.min(sf.x1 - 0.16, Math.max(sf.x0 + 0.16, px)); pz = Math.min(sf.z1 - 0.16, Math.max(sf.z0 + 0.16, pz));
+    e.diners.push(s);
+    b.at(px, sf.y, pz, s.ry + Math.PI, () => { tt += place(R, r, e.kind); });
+  }
+  // napkin dispensers + salt/pepper on some tables, an empty tray left behind on others
+  for (const s of R.surfaces) {
+    if (tt > budget || r() < 0.55) continue;
+    const cx = (s.x0 + s.x1) / 2, cz = (s.z0 + s.z1) / 2;
+    b.at(cx, s.y, cz, s.ry, () => {
+      if (e.kind === "dining" && r() < 0.5) { b.color("#b9bcc0"); b.box(f, -0.05, 0, -0.04, 0.05, 0.13, 0.04, "xXYzZ"); b.color("#f4f2ec"); b.box(f, -0.04, 0.13, -0.03, 0.04, 0.15, 0.03, "xXYzZ"); b.color("#efece4"); b.cyl(f, 0.09, 0, 0, 0.018, 0.08, 6, { top: true }); b.color("#2b2622"); b.cyl(f, 0.13, 0, 0, 0.018, 0.08, 6, { top: true }); tt += 50; }
+      else if (e.kind === "cafe") { b.color("#c9a23a"); b.cyl(f, 0, 0, 0, 0.03, 0.09, 7, { top: true }); b.color("#efece4"); b.box(f, 0.06, 0, -0.03, 0.12, 0.08, 0.03, "xXYzZ"); tt += 30; }
+    });
+  }
+  return tt;
+}
 
 // ───────────────────────── figures: the shared avatar rig, instanced ─────────────────────────
 // Same geometry and vertex-shader posing as campus pedestrians (world/life geo.ts + shaders.ts): one InstancedMesh per
@@ -132,6 +214,8 @@ function clutter(R: Room, s: Surface, r: () => number): number {
 /** Bake clutter onto registered table tops (call before the bake). Returns triangles added. */
 export function addClutter(R: Room, budget: number, seed: number): number {
   if (new URLSearchParams(location.search).has("noclutter")) return 0;
+  const e = EAT.get(R);
+  if (e?.full) return e.kind === "market" ? 0 : eateryClutter(R, e, Math.max(budget, Math.min(3800, 37000 - R.b.tris - 7000)), seed);
   const r = rng(seed ^ 0x51ab), list = R.surfaces.slice().sort(() => r() - 0.5);
   let tris = 0;
   for (const s of list) { if (tris > budget) break; if (r() < 0.3) continue; tris += clutter(R, s, r); }
@@ -146,13 +230,22 @@ export function addPeople(R: Room, spawn: { pos: [number, number, number]; ry: n
   const far = (x: number, y: number, z: number, d: number) => avoid.every((a) => Math.hypot(a[0] - x, a[2] - z) > d || Math.abs(a[1] - y) > 2);
   // budget: every figure at far LOD, plus the full rig for at least the nearest few (≤ 6) of them
   const { near: tNear, far: tFar } = tris(), minNear = 6;
-  let maxN = Math.max(0, Math.round(16 * Math.min(1.5, k)));
+  const e = EAT.get(R);
+  let maxN = Math.max(0, Math.round((e ? 24 + Math.min(8, e.stands.length) : 16) * Math.min(1.5, k)));
   while (maxN > 0 && maxN * tFar + Math.min(maxN, minNear) * (tNear - tFar) > budgetTris) maxN--;
   const figs: Fig[] = [];
-  // seated: ~1 in 4 seats, spread through the room
-  const seats = R.seats.filter((s) => far(s.x, s.y, s.z, 1.6)).sort(() => r() - 0.5);
-  const seatedOnly = R.o.crowd === "seated", nSit = seatedOnly ? Math.min(maxN, seats.length) : Math.min(Math.ceil(maxN * 0.75), Math.round(seats.length * (0.18 + r() * 0.12) * k));
-  for (const s of seats.slice(0, nSit)) {
+  // eateries: staff behind the counters and people in line first (their solids are already in the room's space)
+  if (e) for (const role of ["staff", "queue", "browse"] as const) for (const st of e.stands) {
+    if (st.role !== role || figs.length >= maxN) continue;
+    const sc = role === "staff" ? 0.98 + r() * 0.05 : 0.93 + r() * 0.12, fr = rng((seed + 77 + figs.length * 7919) >>> 0), d = dress(fr, false);
+    if (role === "staff") { const crew = pick(STAFF, fr()); Object.assign(d, { top: crew, pants: PANTS[2], acc: crew === STAFF[2] ? STAFF[1] : STAFF[0], st: 3 | 8, flags: 2 }); }
+    else d.flags &= ~8; // coats off at the counter
+    figs.push({ x: st.x, y: st.y + ORIGIN * sc, z: st.z, yaw: st.ry + Math.PI + (role === "staff" ? 0 : (r() - 0.5) * 0.4), sc, sit: 0, ...d });
+  }
+  // seated: ~1 in 4 seats, spread through the room (eateries: the diners with a plate in front of them)
+  const seats = (e?.full ? e.diners : R.seats).filter((s) => far(s.x, s.y, s.z, 1.6)).sort(() => r() - 0.5);
+  const seatedOnly = R.o.crowd === "seated", nSit = e?.full ? Math.min(maxN - figs.length, Math.round(seats.length * Math.min(1, 0.8 * k))) : seatedOnly ? Math.min(maxN, seats.length) : Math.min(Math.ceil(maxN * 0.75), Math.round(seats.length * (0.18 + r() * 0.12) * k));
+  for (const s of seats.slice(0, Math.max(0, nSit))) {
     s.taken = true; // the player can't sit on a student
     const sc = 0.94 + r() * 0.1, c = Math.cos(s.ry), sn = Math.sin(s.ry), fr = rng((seed + figs.length * 7919) >>> 0);
     // the seat faces (sin ry, cos ry); hips 7.5 cm above the seat (as the Avatar sits, avatar.ts), a touch back on
@@ -165,11 +258,11 @@ export function addPeople(R: Room, spawn: { pos: [number, number, number]; ry: n
   }
   // standing pairs in open floor, away from doors and the spawn point
   const E = S.extent(), y0 = spawn.pos[1], area = (E.x1 - E.x0) * (E.z1 - E.z0);
-  const pairs = seatedOnly ? 0 : Math.min(Math.floor((maxN - figs.length) / 2), Math.round((R.o.pairs ?? (area > 400 ? 3 : area > 150 ? 2 : area > 90 ? 1 : 0)) * k));
+  const pairs = seatedOnly ? 0 : e?.full ? Math.min(1, Math.floor((maxN - figs.length) / 2)) : Math.min(Math.floor((maxN - figs.length) / 2), Math.round((R.o.pairs ?? (area > 400 ? 3 : area > 150 ? 2 : area > 90 ? 1 : 0)) * k));
   const p = new THREE.Vector3(), clear = (x: number, z: number, rad: number) => { if (!S.has(x, z)) return false; const y = S.floorAt(x, z, y0); if (Math.abs(y - y0) > 0.6) return false; p.set(x, y, z); S.collide(p, rad); return Math.hypot(p.x - x, p.z - z) < 1e-3; };
   for (let k = 0, tries = 0; k < pairs && tries < 80; tries++) {
     const x = E.x0 + 1 + r() * (E.x1 - E.x0 - 2), z = E.z0 + 1 + r() * (E.z1 - E.z0 - 2), a = r() * Math.PI, dx = Math.cos(a) * 0.45, dz = Math.sin(a) * 0.45;
-    const cr = 1.35; if (!far(x, y0, z, R.o.pairs ? 2 : 3) || !clear(x, z, cr) || !clear(x + dx, z + dz, cr * 0.9) || !clear(x - dx, z - dz, cr * 0.9)) continue;
+    const cr = 1.6; if (!far(x, y0, z, R.o.pairs ? 2 : 3) || !clear(x, z, cr) || !clear(x + dx, z + dz, cr * 0.9) || !clear(x - dx, z - dz, cr * 0.9)) continue;
     const y = S.floorAt(x, z, y0), face = Math.atan2(dx, dz); // the pair face each other along the axis between them
     for (const [sx, ry] of [[1, face + Math.PI], [-1, face]] as [number, number][]) {
       const sc = 0.93 + r() * 0.12, fr = rng((seed + 31 + figs.length * 7919) >>> 0);

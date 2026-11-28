@@ -114,7 +114,7 @@ const COMPS: Record<Comp, (x: Fx) => void> = {
     F.put(cx, cz + 0.1, 1.2, 0.6, 0, () => lowTable(R, 1.1, 0.55, t.wood), 0.3);
     for (const s of [-1, 1]) F.put(cx + s * 1.8, cz + 0.1, 0.95, 0.9, -s * Math.PI / 2, () => sofa(R, 0.9, t.seat), 0.1);
     F.put(-cx * 1.1, -F.d * 0.4, 1.8, 1.8, 0, () => { table(R, 0.9, 0.9, 0.75, t.wood); for (const a of [0, Math.PI]) R.b.at(Math.sin(a) * 0.65, 0, Math.cos(a) * 0.65, a + Math.PI, () => chair(R, t.wood, t.seat)); }, 0.3);
-    F.put(F.w / 2 - 0.6, -F.d + 0.7, 0.6, 0.6, 0, () => plant(R, 1.5, x.seed), 0.1);
+    F.put(F.w / 2 - 0.65, -F.d + 0.65, 1.1, 1.1, 0, () => plant(R, 1.5, x.seed), 0.1); // footprint = the pot + foliage solid (r 0.54)
   },
   notices(x) {
     const { F, R } = x; let k = 0;

@@ -10,7 +10,7 @@
  */
 import type { Room } from "../kit/room";
 import { put, door, rect, sill, plaque, bench, sofa, table, chair, rug, fireplace, deskLamp, pendant, sconce, boxL, segL, type Surf, type Col } from "../kit/parts";
-import { lowTable, plant, painting, labBench } from "../kit/furniture";
+import { lowTable, plant, painting, labBench, circL } from "../kit/furniture";
 import type { Cell } from "./plan";
 import type { VX } from "./vocab";
 import type { Sig } from "./signature";
@@ -115,9 +115,9 @@ export const DICKSON: Sig = {
     put(R, L, "n", L.x0 + 2.2, () => { fireplace(R, 1.5, 1.15, { mat: "marble", color: "#e6ddd0" }, 0); });
     put(R, L, "s", L.x0 + 2.2, () => { painting(R, 0, 1.7, 0.8, 3018, { kind: "landscape", aspect: 1.4, frame: "#8a6a3a" }); });
     b.at(L.x0 + 2.6, 0, mz, Math.PI / 2, () => sofa(R, 2.2, "#7a2e2a")); b.at(L.x0 + 3.8, 0, mz, 0, () => lowTable(R, 0.6, 1.1, "#5a3a22"));
-    for (const dz of [-1.6, 1.6]) b.at(L.x0 + 4.4, 0, mz + dz * 0.9, -Math.PI / 2 + Math.sign(dz) * 0.4, () => sofa(R, 0.95, "#c9a35a"));
+    for (const dz of [-1.6, 1.6]) b.at(L.x0 + 4.4, 0, mz + dz * 0.9, -Math.PI / 2 + Math.sign(dz) * 0.4, () => { sofa(R, 0.95, "#c9a35a"); circL(R, 0, 0, 0.62, 0, 1.0); }); // turned armchairs: a round solid covers the turned box
     b.at(L.x0 + 1.0, 0, mz - 2.5, 0, () => { table(R, 0.9, 0.9, 0.75, "#5a3a22"); deskLamp(R, 0.2, 0.75, 0.1, 0.6, "#e8dcc0"); b.at(0, 0, 0.65, Math.PI, () => chair(R, "#5a3a22", "#7a2e2a")); });
-    b.at(L.x1 - 0.7, 0, L.z0 + 0.6, 0, () => plant(R, 1.4, 18));
+    b.at(L.x1 - 0.7, 0, L.z0 + 0.6, 0, () => plant(R, 1.4, 18)); R.space.box(L.x1 - 2.15, L.z0, L.x1, mz - 1.35, 0, 1.0); // armchair + plant corner: one solid (no slot between them)
     pool(R, L.x0 + 3, c.h - 0.5, mz, 1.8, 7, "#ffe2b8", 0.7); b.color("#b08d57"); b.cyl(f, L.x0 + 3, c.h - 0.4, mz, 0.02, 0.4, 6); b.occ = false; b.glow([2.2, 1.8, 1.2], [2.8, 2.2, 1.4]); b.lathe(f, [[0.01, 0], [0.22, 0.06], [0.2, 0.2], [0.01, 0.22]].map(([r, y]) => [r, c.h - 0.62 + y] as [number, number]), 10); b.glow(null); b.occ = true;
     const lb = R.label([["Floor Lounge", 1]], { font: "serif", px: 32, ink: "#2a241c", bg: "#e8dcc0" }); put(R, c, "w", mz + 1.9, () => R.sign(lb, 0, 2.3, 0.02, 0.16));
     put(R, c, "e", mz, () => { b.color("#5d4532"); b.box(f, -0.8, 1.0, 0, 0.8, 1.9, 0.03, "xXyYZ"); b.color("#b48a5a"); b.box(f, -0.74, 1.06, 0.03, 0.74, 1.84, 0.034, "Z"); for (let i = 0; i < 6; i++) { b.color(["#f3efe2", "#e9d98a", "#a8c8de", "#e8b0a0", "#bcd9a8", "#f6f3ea"][i]); b.box(f, -0.6 + (i % 3) * 0.45, 1.15 + ((i / 3) | 0) * 0.35, 0.034, -0.4 + (i % 3) * 0.45, 1.43 + ((i / 3) | 0) * 0.35, 0.04, "Z"); } plaque(R, "From your RAs", 0, 1.94, 0.08, { font: "sans", px: 26, ink: "#2a241c", bg: "#e9d98a" }, null); });

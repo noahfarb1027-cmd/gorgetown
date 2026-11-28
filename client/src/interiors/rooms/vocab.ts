@@ -452,7 +452,7 @@ function catalogue(x: VX) {
 }
 function stations(x: VX) {
   const { F, R } = x, names = ["Grill", "Hot Entrées", "Salad Bar", "Deli", "Pizza", "Soup", "Bakery"], ns = Math.max(2, Math.min(4, Math.floor((F.w - 2) / 3.4)));
-  if (x.flags.has("dining")) return;
+  if (x.flags.has("dining") || x.flags.has("eatery")) return;
   for (let i = 0; i < ns; i++) F.put(-((ns - 1) * 3.4) / 2 + i * 3.4, -F.d + 1.2, 3.0, 0.9, 0, () => station(R, 2.8, names[(i + x.seed) % names.length], { seed: x.seed + i }), 0.25);
 }
 function pool(x: VX, t: string) {
@@ -549,6 +549,7 @@ function deskFeat(x: VX, t: string) {
   F.put(0, -Math.min(F.d * 0.42, 7), w + 0.4, 1.6, 0, () => { counter(R, w, 0.8, 1.05, P.theme.wood, "#e4e2dc", "grain"); for (let i = 0; i < Math.max(1, Math.round(w / 2.4)); i++) R.b.at(-w / 2 + 1.2 + i * 2.4, 0, -0.8, 0, () => chair(R, "#2f3336", "#3a3f44")); }, 0.8);
 }
 function cafeFeat(x: VX, t: string) {
+  if (x.flags.has("eatery")) return; // the eatery programme builds the counter (rooms/eatery.ts)
   const { F, R, P } = x, cw = Math.min(5, F.w * 0.45), m = /(?:'|‘|")?([A-Z][\w'’ ]{3,28}(?:Café|Cafe|Deli|Coffee))/.exec(t);
   F.put(F.w / 2 - cw / 2 - 0.6, -F.d + 1.9, cw, 2.0, 0, () => cafeCounter(R, cw, m ? m[1].trim() : P.cafe ?? "Café", ["Coffee  ·  Espresso  ·  Tea", "Pastries  ·  Sandwiches"], { body: P.theme.wood as string }), 0.4);
 }
@@ -761,6 +762,7 @@ function viewWindow(x: VX) {
   F.wall(wh, -F.d * 0.5, () => { b.glow([1.3, 1.35, 1.35], [0.9, 0.95, 1.0]); b.box(R.flat, -2.2, 0.9, 0.01, 2.2, 2.7, 0.015, "Z"); b.glow(null); b.color("#b9bcc0"); for (const px of [-1.4, 0, 1.4]) b.box(R.flat, px - 0.45, 0.95, 0.016, px + 0.45, 2.5, 0.018, "Z"); b.color("#8f9499"); b.box(R.flat, -2.2, 2.2, 0.019, 2.2, 2.28, 0.02, "Z"); b.color("#3a3d40"); b.box(R.flat, -2.3, 0.8, 0, 2.3, 0.9, 0.12, "xXyYZ"); b.box(R.flat, -2.3, 2.7, 0, 2.3, 2.8, 0.08); for (const px of [-2.25, 2.25]) b.box(R.flat, px - 0.05, 0.9, 0, px + 0.05, 2.7, 0.08); });
 }
 function storeRows(x: VX) {
+  if (x.flags.has("eatery")) return;
   const { F, R } = x; for (let z = -2.6; z > -F.d + 1.6; z -= 2.2) for (const s of [-1, 1]) F.put(s * F.w * 0.22, z, Math.min(4, F.w * 0.3) + 0.1, 0.9, 0, () => gondola(R, Math.min(4, F.w * 0.3), x.seed + Math.round(z * 3 + s)), 0.4);
 }
 function mailWall(x: VX) {

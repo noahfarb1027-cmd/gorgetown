@@ -6,6 +6,7 @@ import { curMood } from "../kit/mood";
 import type { Ctx } from "../ctx";
 import { rng } from "../kit/builder";
 import type { Col, Surf } from "../kit/parts";
+import { cafeName } from "./eatery";
 
 export type Era = "gothic" | "romanesque" | "tudor" | "victorian" | "beaux" | "georgian" | "deco" | "midcentury" | "brutalist" | "contemporary" | "house" | "industrial";
 export type Use = "lobby" | "classroom" | "lecture" | "seminar" | "lab" | "computer" | "studio" | "artstudio" | "library" | "reading" | "stacks" | "office" | "lounge" | "dorm" | "dining" | "cafe" | "gallery" | "chapel" | "gym" | "theatre" | "music" | "store" | "plant" | "clinic" | "greenhouse";
@@ -20,7 +21,7 @@ export interface Theme {
   storeyH: number; hallFactor: number;
   arch: "none" | "round" | "pointed" | "tudor"; leaded: boolean; winFrame: Col;
   radiators: boolean; crown: boolean; base: Col;
-  ceilFeature: "beams" | "trusses" | "coffers" | "acoustic" | "waffle" | "slats" | "plain";
+  ceilFeature: "beams" | "trusses" | "coffers" | "acoustic" | "waffle" | "slats" | "plain" | "exposed" | "tin";
   rail: "iron" | "wood" | "glass" | "steel"; columns: "none" | "round" | "square" | "pilaster" | "octagon";
   sign: { font: "serif" | "sans"; ink: string; bg: string; frame: Col | null };
   stair: Surf;
@@ -38,6 +39,8 @@ export interface Profile {
   win: { w: number; h: number; sill: number; spacing: number };
   /** Name of the in-house café when known (bespoke rooms). */
   cafe?: string;
+  /** Facility code of the building (eateries look up their real names / stations by it). */
+  fac?: string;
 }
 
 export function hash(s: string) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -131,7 +134,69 @@ const PLASTER: Record<string, Col[]> = {
 };
 const ACCENT = ["#7a2e26", "#2f4a5e", "#3d5a4c", "#8a5a2c", "#4a3d5e", "#6b2a3a", "#2f5a5e"];
 
+/**
+ * Per-building variation over the era theme (seeded by the building id, so one building is always the same and two
+ * buildings of an era are not): which ceiling the halls and rooms have (plaster, acoustic tile, exposed structure,
+ * pressed tin, coffers, wood slats, beams), floor finishes, wall tints taken from the building's real colours
+ * (styles.json wall / trim), window-frame and door colours.
+ */
 export function themeOf(c: Ctx, era: Era, r: () => number): Theme {
+  const t = themeBase(c, era, r);
+  const h = hash(`${c.rec.fac ?? c.rec.id}|theme`), q = rng(h), pick = <T,>(a: T[]) => a[(q() * a.length) | 0];
+  const st = c.style, sw = st?.wall?.color, mixC = (a: string, b: string, k: number) => { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16), m = (s: number) => Math.round(((A >> s) & 255) * (1 - k) + ((B >> s) & 255) * k); return `#${[16, 8, 0].map((s) => m(s).toString(16).padStart(2, "0")).join("")}`; };
+  const okHex = (x: unknown): x is string => typeof x === "string" && /^#[0-9a-f]{6}$/i.test(x);
+  const tint = (base: string, k: number) => (okHex(sw) ? mixC(base, sw, k) : base);
+  const T2 = t as Theme & { roomCF?: string; exposedCol?: string };
+  switch (era) {
+    case "contemporary": {
+      T2.ceilFeature = pick(["plain", "plain", "acoustic", "exposed", "exposed", "slats"]) as Theme["ceilFeature"];
+      T2.roomCF = pick(["acoustic", "plain", "exposed", "plain"]);
+      T2.exposedCol = pick(["#3a3d40", "#e9e8e4", "#5a5e62", "#d9d6cf"]);
+      if (T2.ceilFeature === "acoustic") t.ceil = { mat: "acoustic", color: "#f0efea" };
+      const wall = pick(["#f2f1ed", "#ece8df", "#e6e9e7", "#cfd8c4", "#c9d3da", "#e3d3b8", "#e6c9b5", "#d8d0e0", "#efe9df"]);
+      t.wall = { mat: "flat", color: tint(wall, 0.08) }; t.hallWall = { mat: "flat", color: tint(q() < 0.45 ? wall : pick(["#f4f3ef", "#eeebe4", "#e8e6e0", "#d9dde0", "#e9dfcf"]), 0.06) };
+      const fl = pick([0, 1, 2, 3, 4]);
+      t.floor = [{ mat: "tileBig", color: pick(["#c9c6be", "#b9b8b2", "#d2cdc2", "#a9a59c"]) }, { mat: "concrete", color: pick(["#a9a69e", "#8f8d88", "#b8b2a6"]) }, { mat: "planks", color: pick(["#c9a271", "#b08a5e", "#d8bc90"]) }, { mat: "terrazzo", color: pick(["#d4ccbb", "#c4c6c2", "#d9cfc0"]) }, { mat: "polish", color: pick(["#5f6a70", "#7a6e62", "#4a5a52"]) }][fl] as Surf;
+      t.roomFloor = pick([{ mat: "carpet", color: pick(["#8d8f8f", "#5d6670", "#6a7466", "#7a6a5e", "#3f4a5a", "#6b2a3a", "#2f5a5e"]) }, { mat: "planks", color: pick(["#b9946a", "#8a6238", "#d8bc90"]) }, { mat: "polish", color: pick(["#9a9a92", "#6f7a7e", "#a8402a", "#2f5a7a"]) }]) as Surf;
+      t.winFrame = pick(["#3a3d40", "#e8e8e4", "#6f6a62", "#2f3a2e", "#8f9499"]); t.trim = t.winFrame;
+      if (q() < 0.6) t.dado = { h: pick([1.1, 1.2, 2.2, 2.6]), mat: pick(["grain", "glazed", "slats", "flat"]), color: pick(["#c9a271", "#8a6a48", "#5e6a70", "#2f4a5e", "#7a2e26", "#3d5a4c", "#d9b12a"]) };
+      t.wood = pick(["#c9a271", "#a87a4a", "#d8c09a", "#6e4b2e"]);
+      t.lamp = [pick(["bar", "disc", "globe", "shade"]), pick(["bar", "disc"]), pick(["bar", "disc"])];
+      break;
+    }
+    case "midcentury": {
+      T2.ceilFeature = pick(["acoustic", "acoustic", "plain", "exposed"]) as Theme["ceilFeature"]; T2.roomCF = pick(["acoustic", "acoustic", "plain"]);
+      T2.exposedCol = pick(["#d9d6cf", "#e6e2d6"]);
+      const cm = pick(["#ece9df", "#e3e6e2", "#e8dfc9", "#dde3e8", "#e6ddd0"]); t.wall = { mat: pick(["cmu", "cmu", "flat"]), color: tint(cm, 0.1) }; t.hallWall = { mat: t.wall.mat, color: tint(cm, 0.06) };
+      t.floor = { mat: pick(["terrazzo", "polish", "tile"]), color: pick(["#bfb9a8", "#a8a394", "#c9bfa8", "#9aa3a0"]) };
+      t.roomFloor = { mat: pick(["tile", "polish", "carpet"]), color: pick(["#c4bfb2", "#b7a58a", "#8a8f86", "#7d6a5e"]) };
+      t.winFrame = pick(["#8f9499", "#6f6a62", "#3a3d40", "#c9c5bb"]);
+      t.lamp = [pick(["bar", "disc", "shade"]), pick(["bar", "bar", "disc"]), "bar"];
+      break;
+    }
+    case "brutalist": T2.ceilFeature = pick(["waffle", "waffle", "plain", "exposed"]) as Theme["ceilFeature"]; T2.roomCF = pick(["acoustic", "plain"]); T2.exposedCol = "#bdb9b0"; t.lamp = [pick(["disc", "shade", "bar"]), pick(["bar", "disc"]), "disc"]; break;
+    case "victorian": T2.ceilFeature = pick(["plain", "tin", "tin", "beams"]) as Theme["ceilFeature"]; T2.roomCF = pick(["plain", "tin", "plain"]); t.floor = { mat: pick(["planks", "tile", "planks"]), color: pick(["#8a5f3a", "#9a6c42", "#b7a58a"]) }; t.lamp = [pick(["globe", "lantern", "shade"]), pick(["globe", "shade"]), "globe"]; break;
+    case "georgian": T2.ceilFeature = pick(["plain", "plain", "coffers"]) as Theme["ceilFeature"]; T2.roomCF = "plain"; t.floor = { mat: pick(["checker", "planks", "marble"]), color: "#ffffff" }; if (t.floor.mat === "planks") t.floor.color = "#9a7048"; if (t.floor.mat === "marble") t.floor.color = "#e2dccf"; break;
+    case "beaux": T2.ceilFeature = pick(["coffers", "coffers", "plain"]) as Theme["ceilFeature"]; T2.roomCF = pick(["plain", "coffers"]); break;
+    case "deco": T2.ceilFeature = pick(["plain", "coffers", "tin"]) as Theme["ceilFeature"]; T2.roomCF = pick(["acoustic", "plain"]); break;
+    case "house": T2.ceilFeature = pick(["plain", "plain", "beams", "tin"]) as Theme["ceilFeature"]; T2.roomCF = pick(["plain", "plain", "beams"]); t.wall = { mat: "flat", color: pick(["#e6dcc4", "#dfe1d2", "#ece2cf", "#d9dccf", "#e8d8c4", "#d6dde2"]) }; t.hallWall = t.wall; t.floor = { mat: pick(["planks", "planks", "chevron"]), color: pick(["#9a6c42", "#8a5f3a", "#b08a5e"]) }; break;
+    case "gothic": case "romanesque": case "tudor": T2.roomCF = pick(["plain", "beams", "plain"]);
+      if (t.dado) t.dado = { h: pick([1.2, 1.5, 2.1, 2.4]), mat: pick(["grain", "grain", "limestone"]), color: pick(["#6e4b2e", "#4e3220", "#8a6238", "#a08a6a"]) }; if (t.dado?.mat === "limestone") t.dado.color = "#cfc4ae";
+      t.floor = { mat: pick(["flags", "flags", "terrazzo", "planks", "tile"]), color: pick(["#b8ae9c", "#a89e8a", "#c4b8a2", "#8a6a4a"]) };
+      if (era === "gothic" && q() < 0.3) t.arch = "tudor"; t.roomFloor = { mat: pick(["planks", "planks", "carpet"]), color: pick(["#9a7048", "#7a5232", "#6b3a2a"]) }; if (t.roomFloor.mat === "carpet") t.roomFloor.color = pick(["#6b2a2a", "#3d4a3a", "#4a3a2c"]); break;
+    case "industrial": T2.ceilFeature = "exposed" as Theme["ceilFeature"]; T2.roomCF = pick(["exposed", "plain"]); T2.exposedCol = pick(["#5a5e62", "#8f908a", "#3a3d40"]); break;
+  }
+  if (okHex(st?.trim?.color) && /victorian|georgian|house|beaux|deco/.test(era) && q() < 0.5) t.trim = st!.trim!.color!;
+  // doors: the entrance (aluminium storefront, glazed timber, solid panelled) and the room doors' finish
+  const modern = /contemporary|midcentury|brutalist|industrial/.test(era);
+  const D = modern ? pick([{ style: "storefront", color: pick(["#8f9499", "#2b2d2f", "#6f6a62"]) }, { style: "storefront", color: "#2b2d2f" }, { style: "glazed", color: pick(["#2f4a5e", "#7a2e26", "#3d5a4c", "#c9a271", "#4a4d50"]) }, { style: "solid", color: pick(["#c9a271", "#5e6a70", "#8a3a2c", "#d9b12a"]) }])
+    : pick([{ style: "glazed", color: t.wood as string }, { style: "solid", color: pick(["#4e3220", "#2f4a3a", "#5a1f22", "#1f2226", "#6e4b2e"]) }, { style: "glazed", color: pick(["#2f4a3a", "#3a2a1e", "#f1ece0"]) }]);
+  (t as Theme & { door?: { style: string; color: string; w: number } }).door = { ...D, w: pick([1.9, 1.9, 2.4, 2.8, 1.6]) } as { style: string; color: string; w: number };
+  (t as Theme & { doorCol?: string }).doorCol = modern ? pick(["#c9a271", "#8a6a48", "#5e6a70", "#d9d4c8", "#2f4a5e", "#a8402a"]) : pick([t.wood as string, "#4e3220", "#2f4a3a", "#f1ece0", "#5a1f22"]);
+  (t as Theme & { entryDress?: number }).entryDress = (q() * 6) | 0;
+  return t;
+}
+function themeBase(c: Ctx, era: Era, r: () => number): Theme {
   const st = c.style, wallC = st?.wall?.color ?? "#b9b2a4", trimC = st?.trim?.color ?? "#d8cfb8", pick = <T,>(a: T[]) => a[(r() * a.length) | 0];
   const plaster = pick(PLASTER[era]), accent = pick(ACCENT), seat = pick(["#6b3027", "#3d5a4c", "#2f4a5e", "#7a5a2c", "#5a3a4a"]);
   const wm = st?.wall?.material ?? "", stoneWall: Surf = { mat: /brick/.test(wm) ? "brick" : /llenroc|bluestone|sandstone/.test(wm) ? "llenroc" : "limestone", color: wallC };
@@ -203,11 +268,11 @@ export function makeProfile(c: Ctx, kind: string): Profile {
   const primary = uses[0];
   const tpl = pickTemplate(era, primary, uses, ob.l / Math.max(1, ob.s), fill, area, floors, small, r);
   const nm = c.name, short = c.facts?.short ?? nm.replace(/\s+(Hall|Building|Laboratory|Center|Library)$/i, "");
-  return { seed, r, long: ob.l, shortSide: ob.s, area, fill, floors, storeyH, W, D, era, theme, uses, primary, depts, template: tpl, year: c.year, name: nm, short, arch: c.style?.archetype ?? "", win };
+  return { seed, r, long: ob.l, shortSide: ob.s, area, fill, floors, storeyH, W, D, era, theme, uses, primary, depts, template: tpl, year: c.year, name: nm, short, arch: c.style?.archetype ?? "", win, fac: c.rec.fac ?? undefined, cafe: cafeName(c.rec.fac ?? "") };
 }
 
 function pickTemplate(era: Era, primary: Use, uses: Use[], aspect: number, fill: number, area: number, floors: number, small: boolean, r: () => number): Template {
-  if (small) return r() < 0.5 ? "hall" : "corridor";
+  if (small) return primary === "dining" ? "open" : r() < 0.5 ? "hall" : "corridor"; // a small dining building (104West!) is its dining room
   const big = new Set<Use>(["dining", "gym", "chapel", "theatre", "studio", "artstudio", "plant", "greenhouse", "store"]);
   const cands: Template[] = [];
   if (primary === "gallery") cands.push("enfilade", "enfilade", "atrium");

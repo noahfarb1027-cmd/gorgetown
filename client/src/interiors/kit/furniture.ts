@@ -8,6 +8,7 @@ import * as THREE from "three";
 import type { Room } from "./room";
 import type { RGB, V3 } from "./builder";
 import { boxL, table, chair, sofa, bookcase, deskLamp, pendant, type Col, type Surf } from "./parts";
+import { stand } from "./life";
 
 const WHITE_GLOW: [RGB, RGB] = [[1.6, 1.6, 1.55], [1.9, 1.85, 1.7]];
 
@@ -353,20 +354,52 @@ export function station(R: Room, w: number, name: string, o: { body?: Col; top?:
   R.sign(lb, 0, 2.45, 0.02, 0.32);
   boxL(R, 0, 0.16, w + 0.06, 1.2, 0, 1.45);
 }
-/** Café counter with espresso machine, pastry case and a menu board above. */
-export function cafeCounter(R: Room, w: number, name: string, menu: string[], o: { body?: Col; top?: Col } = {}) {
-  const b = R.b, f = R.flat;
-  b.color(o.body ?? "#4a3a2c"); b.box(R.mat("slats"), -w / 2, 0, -0.35, w / 2, 1.05, 0.35, "xXzZ");
+/**
+ * Espresso bar: front counter (z −0.38…0.38) with register at the −x end, a lit pastry case (or, `ice`, an ice-cream
+ * dipping cabinet) at the +x end; back counter (z −1.6…−1.0) with espresso machine, grinder, cup stacks, a syrup shelf
+ * and the menu board on the wall behind; baristas in the aisle between (kit/life.ts stand).
+ */
+export function cafeCounter(R: Room, w: number, name: string, menu: string[], o: { body?: Col; top?: Col; ice?: boolean; staff?: boolean } = {}) {
+  const b = R.b, f = R.flat, body = o.body ?? "#4a3a2c";
+  b.color(body); b.box(R.mat("slats"), -w / 2, 0, -0.35, w / 2, 1.05, 0.35, "xXzZ");
   b.color(o.top ?? "#d9d4c8"); b.box(f, -w / 2 - 0.03, 1.05, -0.38, w / 2 + 0.03, 1.1, 0.38);
-  b.color("#b9bcc0"); b.box(f, -w / 2 + 0.3, 1.1, -0.3, -w / 2 + 0.95, 1.55, 0.1, "xXYzZ"); b.color("#2a2c2e"); b.box(f, -w / 2 + 0.35, 1.2, 0.1, -w / 2 + 0.9, 1.3, 0.14, "Z");
-  b.glow([1.5, 1.4, 1.2], [1.8, 1.6, 1.3]); b.box(f, w / 2 - 1.3, 1.1, -0.3, w / 2 - 0.2, 1.45, 0.3, "xXYZ"); b.glow(null);
-  b.color("#c8823a"); for (let i = 0; i < 5; i++) b.cbox(f, w / 2 - 1.15 + i * 0.2, 1.2, 0, 0.12, 0.05, 0.12);
-  b.color("#e6e2d8"); for (let i = 0; i < 4; i++) b.cyl(f, -0.2 + i * 0.15, 1.1, -0.15, 0.04, 0.1, 8);
+  // register + card reader + tip jar at the −x end
+  const rx = -w / 2 + 0.75;
+  b.color("#2b2d2f"); b.box(f, rx - 0.2, 1.1, -0.2, rx + 0.2, 1.2, 0.1, "xXYzZ"); b.at(rx, 1.2, -0.05, 0, () => { b.box(f, -0.02, 0, -0.02, 0.02, 0.12, 0.02, "xXzZ"); b.box(f, -0.17, 0.12, -0.05, 0.17, 0.36, 0.02, "xXYzZ"); b.glow([0.5, 0.7, 1.0]); b.box(f, -0.15, 0.14, 0.021, 0.15, 0.34, 0.024, "Z"); b.glow(null); });
+  b.color("#dfe6e8"); b.cyl(f, rx + 0.35, 1.1, 0.2, 0.06, 0.16, 8, { top: false }); b.color("#7a9a5a"); b.box(f, rx + 0.31, 1.12, 0.17, rx + 0.39, 1.18, 0.23);
+  // the case: pastries, or tubs of ice cream under a curved glass front
+  const cw = o.ice ? Math.min(w - 1.6, 3.2) : Math.min(1.5, w * 0.35), cx0 = w / 2 - 0.1 - cw;
+  if (o.ice) {
+    const cols = ["#f4ecd8", "#5a3a22", "#e8a0b0", "#a8d8a0", "#e8c860", "#7a3a5a", "#c8823a", "#f4f2ec", "#b5332e"];
+    for (let i = 0; i < Math.floor(cw / 0.3); i++) for (const z of [-0.18, 0.12]) { const x = cx0 + 0.18 + i * 0.3; b.color("#d6d8da"); b.box(f, x - 0.13, 1.1, z - 0.12, x + 0.13, 1.12, z + 0.12, "Y"); b.color(cols[(i * 2 + (z > 0 ? 1 : 0)) % cols.length]); b.box(f, x - 0.11, 1.12, z - 0.1, x + 0.11, 1.16, z + 0.1, "xXYzZ"); }
+    b.occ = false; b.color("#dfe6e8"); b.quad(R.mat("glass"), [cx0, 1.1, 0.38], [cx0 + cw, 1.1, 0.38], [cx0 + cw, 1.45, 0.08], [cx0, 1.45, 0.08], undefined, 99); b.box(R.mat("glass"), cx0, 1.43, -0.3, cx0 + cw, 1.45, 0.08, "Y"); b.occ = true;
+    b.glow([1.4, 1.4, 1.35]); b.box(f, cx0 + 0.05, 1.42, -0.28, cx0 + cw - 0.05, 1.43, 0.05, "y"); b.glow(null);
+    b.color("#c8823a"); for (let i = 0; i < 5; i++) b.at(rx + 0.65 + i * 0.12, 1.1, 0.15, 0, () => b.lathe(f, [[0.0, 0], [0.035, 0.14], [0.0, 0.14]], 6, false)); // cones
+  } else {
+    b.occ = false; b.color("#dfe6e8"); b.box(R.mat("glass"), cx0, 1.1, -0.3, cx0 + cw, 1.52, 0.33, "xXYzZ"); b.occ = true;
+    b.glow([1.5, 1.4, 1.2], [1.8, 1.6, 1.3]); b.box(f, cx0 + 0.04, 1.5, -0.26, cx0 + cw - 0.04, 1.51, 0.29, "y"); b.glow(null);
+    const pc = ["#c8823a", "#a86a2a", "#e0b060", "#7a3a2a", "#efe3c0", "#d98aa0"];
+    for (const [y, z] of [[1.12, 0.12], [1.3, -0.08]] as [number, number][]) { b.color("#9a9da0"); b.box(f, cx0 + 0.04, y - 0.01, z - 0.2, cx0 + cw - 0.04, y, z + 0.14, "Y"); for (let i = 0; i < Math.floor((cw - 0.1) / 0.17); i++) { b.color(pc[(i + (y > 1.2 ? 3 : 0)) % pc.length]); b.cbox(f, cx0 + 0.13 + i * 0.17, y + 0.035, z - 0.03, 0.12, 0.07, 0.1); } }
+  }
+  // back counter: espresso machine, grinder, cups; shelf of syrups + cups on the wall
+  b.color(body); b.box(f, -w / 2, 0, -1.6, w / 2, 0.92, -1.0, "xXYZ"); b.color("#d9d4c8"); b.box(f, -w / 2, 0.92, -1.62, w / 2, 0.95, -0.98, "Y");
+  const ex = -w / 2 + 0.55, ew = Math.min(1.0, w * 0.25);
+  b.color("#c9ccd0"); b.box(f, ex - ew / 2 + 0.3, 0.95, -1.5, ex + ew / 2 + 0.3, 1.42, -1.08, "xXYZ"); b.color("#8a1f1f"); b.box(f, ex - ew / 2 + 0.3, 1.18, -1.079, ex + ew / 2 + 0.3, 1.3, -1.075, "Z");
+  b.color("#2b2d2f"); for (const gx of [-0.2, 0.2]) { b.box(f, ex + 0.3 + gx - 0.05, 1.08, -1.07, ex + 0.3 + gx + 0.05, 1.13, -0.95, "xXyYZ"); b.box(f, ex + 0.3 + gx - 0.01, 1.1, -0.95, ex + 0.3 + gx + 0.01, 1.12, -0.82); }
+  b.color("#f4f2ec"); for (let i = 0; i < 6; i++) b.cyl(f, ex + 0.3 - ew / 2 + 0.1 + i * (ew - 0.2) / 5, 1.42, -1.3, 0.04, 0.06, 7);
+  b.color("#2b2622"); b.cyl(f, ex + ew / 2 + 0.6, 0.95, -1.3, 0.08, 0.32, 8); b.color("#3a2416"); b.at(ex + ew / 2 + 0.6, 1.27, -1.3, 0, () => b.lathe(f, [[0.04, 0], [0.12, 0.18], [0.11, 0.2]], 8, true));
+  b.color("#efece4"); for (let i = 0; i < 4; i++) b.cyl(f, w / 2 - 0.3 - i * 0.16, 0.95, -1.3, 0.045, 0.28, 8, { top: true });
+  b.color("#7a5a3c"); b.box(f, -w / 2 + 0.1, 1.5, -1.6, w / 2 - 0.1, 1.53, -1.42, "yYZ");
+  const syr = ["#b5332e", "#e8a030", "#6a3a2a", "#3f7d3a", "#d9c070", "#7a2a6a", "#c8823a", "#efe3c0"];
+  for (let i = 0; i < Math.floor((w - 0.3) / 0.11); i++) { b.color(syr[i % syr.length]); b.cyl(f, -w / 2 + 0.2 + i * 0.11, 1.53, -1.51, 0.03, 0.26, 6, { top: true }); }
   boxL(R, 0, 0, w + 0.06, 0.76, 0, 1.1);
-  // back counter + menu board (on the wall behind, at z = −1.3)
-  b.color(o.body ?? "#4a3a2c"); b.box(f, -w / 2, 0, -1.6, w / 2, 0.92, -1.0, "xXYZ"); boxL(R, 0, -1.3, w, 0.6, 0, 0.95);
+  boxL(R, 0, -1.3, w, 0.6, 0, 0.95);
+  // menu boards on the wall behind
   const lb = R.label([[name, 1.2], ...menu], { font: "sans", px: 34, ink: "#f4efe2", bg: "#22211f", gap: 0.45 });
-  R.sign(lb, 0, 2.35, -1.58, Math.min(1.1, (w * 0.8) / lb.aspect));
+  const mh = Math.min(1.1, (w * 0.62) / lb.aspect); R.sign(lb, w > 4 ? -w * 0.12 : 0, 2.3, -1.58, mh);
+  if (w > 4) { const lb2 = R.label([["Today", 1.1], o.ice ? "Flavour of the day" : "Seasonal latte", o.ice ? "Sundaes · Shakes" : "Soup of the day", "Fresh-baked pastries"], { font: "sans", px: 30, ink: "#f4efe2", bg: "#2f3a30", gap: 0.4 }); R.sign(lb2, w * 0.33, 2.3, -1.58, Math.min(0.8, mh)); }
+  R.lamp([0, 2.3, -0.4], "#ffd9a0", 1.0, 5, { shadow: false });
+  if (o.staff !== false) { stand(R, rx, -0.69, "staff", "cafe", "#3a2a1e"); if (w >= 3.6) R.b.at(ex + 0.3, 0, -0.69, Math.PI, () => stand(R, 0, 0, "staff", "cafe", "#3a2a1e")); }
 }
 /** Round café table with two or three chairs. */
 export function cafeTable(R: Room, color: Col, chairCol: Col, n = 2, seed = 1) {
@@ -391,7 +424,7 @@ export function gondola(R: Room, len: number, seed = 1, color: Col = "#d9d6cf") 
   const cols = ["#b5332e", "#1f4e8c", "#e6dcc0", "#3f7d5a", "#2b2b2b", "#d9b12a", "#7a2e26"]; let s = seed * 31;
   for (const sd of [-1, 1]) for (let j = 0; j < 4; j++) {
     const y = 0.15 + j * 0.38; b.color(color); b.box(f, -len / 2, y, sd < 0 ? -0.45 : 0.05, len / 2, y + 0.03, sd < 0 ? -0.05 : 0.45, "yYzZ");
-    for (let i = 0; i < Math.floor(len / 0.3); i++) { b.color(cols[(s++ * 7) % 7]); const x = -len / 2 + 0.05 + i * 0.3; b.box(f, x, y + 0.03, sd < 0 ? -0.4 : 0.1, x + 0.24, y + 0.03 + 0.18 + ((s * 3) % 5) * 0.03, sd < 0 ? -0.1 : 0.4, sd < 0 ? "xXYz" : "xXYZ"); }
+    for (let i = 0; i < Math.floor(len / 0.3); i++) { b.color(cols[(s++ * 5 + i + j * 3) % 7]); const x = -len / 2 + 0.05 + i * 0.3; b.box(f, x, y + 0.03, sd < 0 ? -0.4 : 0.1, x + 0.24, y + 0.03 + 0.18 + ((s * 3) % 5) * 0.03, sd < 0 ? -0.1 : 0.4, sd < 0 ? "xXYz" : "xXYZ"); }
   }
   boxL(R, 0, 0, len, 0.95, 0, 1.6);
 }

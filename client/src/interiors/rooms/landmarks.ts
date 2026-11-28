@@ -17,6 +17,8 @@ import { build as vbuild, chandelier, type VX } from "./vocab";
 import { pal } from "./specdata";
 import { trussRoof } from "../kit/furniture";
 import { LINKS, linkId } from "./links";
+import { servery, trayStand, swipeStand, dishReturn, drinkIsland, soupBar, queue } from "./eatery";
+import { markEatery } from "../kit/life";
 
 /** Exit through a door into a connected building (rooms/links.ts): `n` = which link of this room. */
 const linkExit = (R: Room, key: string, n: number, p: [number, number, number], r = 1.2) => { const l = LINKS[key]?.[n]; if (l) R.exit(p, l.label, linkId(l, key.split(":")[0]), r); };
@@ -33,6 +35,7 @@ function sideEntrance(s: Setup, c: Cell, side: "w" | "e" | "n", u: number, label
 interface Setup { P: Profile; R: Room; pl: Plan }
 function setup(c: Ctx, id: string, title: string, era: Era, kind: string, o: { storeyH?: number; win?: Partial<Profile["win"]>; cafe?: string; amb?: [number, number, number]; floors?: number; tess?: number } = {}): Setup {
   const P = makeProfile(c, kind); P.era = era; P.theme = themeOf(c, era, P.r);
+  { const dd = (P.theme as { door?: { w: number } }).door; if (dd) dd.w = 0; } // bespoke rooms keep their measured entrance widths
   if (o.storeyH) P.storeyH = o.storeyH; P.theme.storeyH = P.storeyH; if (o.win) Object.assign(P.win, o.win); if (o.cafe) P.cafe = o.cafe; if (o.floors) P.floors = o.floors;
   const R = new Room({ id, title, crumbs: [c.zone.toUpperCase(), c.name.toUpperCase()], quality: c.quality, bg: "#14110d", ambDay: o.amb ?? [0.36, 0.35, 0.33], ambNight: [0.05, 0.05, 0.065], tess: o.tess ?? 0.75, aoDist: 1.6 });
   return { P, R, pl: new Plan(R, P) };
@@ -259,7 +262,7 @@ export function sageNave(c: Ctx): InteriorHandle {
 // ───────────────────────── Duffield Hall (2000) / Klarman Hall (2013A) ─────────────────────────
 export function duffieldAtrium(c: Ctx): InteriorHandle {
   const s = setup(c, "2000:atrium", "Duffield Atrium", "contemporary", "lab", { storeyH: 4.4, cafe: "Mattin's Café", floors: 3 }), { P, R, pl } = s;
-  P.W = 38; P.D = 30; P.uses = ["lab", "office", "seminar", "computer"]; P.depts = ["Cornell NanoScale Facility", "Atrium study space", "Mattin's Café"];
+  P.W = 38; P.D = 30; P.uses = ["lab", "office", "seminar", "computer", "cafe"]; P.depts = ["Cornell NanoScale Facility", "Atrium study space", "Mattin's Café"];
   const o = TPL.atrium(pl), A = pl.cells[0], D = A.z1 - A.z0;
   // the indoor street: Upson Hall (south) and Phillips Hall (east) open off the atrium
   pl.closed(A, "w", A.z1 - D * 0.62, "Upson Hall"); pl.closed(A, "n", A.x1 - 3.5, "Phillips Hall");
@@ -306,7 +309,11 @@ export function klarmanAtrium(c: Ctx): InteriorHandle {
   const F = frameFor(R, A);
   // Temple of Zeus café (here since 2016, data/interiors/2013A.json + 2013.json): counter at the north end, round
   // wooden tables with red chairs across the floor in front of Goldwin Smith's rotunda, casts on plinths at its door
+  markEatery(R, "cafe", true);
   F.put(3.6, -F.d + 1.6, 4.8, 1.8, 0, () => cafeCounter(R, 4.4, "Temple of Zeus", ["Soup  ·  Sandwiches  ·  Pastries", "Espresso  ·  Coffee  ·  Tea"], { body: "#5b3f2a", top: "#e8e2d6" }), 0.4);
+  // the lunch line from the register end, and the soup kettles the café is known for beside the counter
+  F.put(2.45, -F.d + 3.8, 1.6, 2.4, 0, () => R.b.at(-0.3, 0, -1.2, 0, () => queue(R, 3, "cafe", true)), 0.0);
+  F.put(7.3, -F.d + 0.5, 2.0, 0.9, 0, () => soupBar(R, 1.8), 0.2);
   for (let z = -4.2; z > -25; z -= 2.9) for (const x of [-6.2, -3.2, -0.2]) F.put(x, z, 2.1, 2.1, 0, () => cafeTable(R, "#9a6c40", "#b0242a", 4, (x * 7 + z) | 0), 0.1);
   for (const z of [-10.6, -19.4]) F.put(-8.4, z, 0.9, 0.9, 0, () => plinth(R, 0.75, 1.1, "form", "#efece6", z | 0), 0.2);
   for (const z of [-8, -16, -24]) F.put(2.6, z, 2.4, 0.9, Math.PI / 2, () => sofa(R, 2.2, "#39566b"), 0.5);
@@ -513,8 +520,18 @@ export function risleyDining(c: Ctx): InteriorHandle {
   pl.entry(D, -4.5, 1.6, 2.4); pl.closed(D, "s", 4.5, "Lounge"); pl.closed(D, "n", -5.2, "Servery"); pl.render();
   R.exit([4.5, 0, -0.9], "To the lounge", "lounge", 1.3);
   const F = frameFor(R, D);
-  F.wall("back", 0, () => { fireplace(R, 2.8, 1.8, { mat: "limestone", color: "#d8cfb8" }, 1.4); painting(R, 0, 4.4, 1.3, 77, { kind: "portrait", aspect: 0.8 }); });
-  for (const x of [-4.4, 0, 4.4]) F.put(x, -F.d * 0.5 + 0.8, 2.2, 19.5, 0, () => { table(R, 1.0, 18, 0.76, "#5a3a24"); for (const q of [-1, 1]) R.b.at(q * 0.75, 0, 0, -q * Math.PI / 2, () => bench(R, 17.6, "#5a3a24", false)); }, 0.25);
+  F.wall("back", 0, () => { fireplace(R, 2.8, 1.8, { mat: "limestone", color: "#d8cfb8" }, 1.4); painting(R, 0, 4.4, 1.3, 77, { kind: "landscape", aspect: 1.3 }); });
+  // the serving line either side of the hearth (gluten- and nut-free kitchen: hot line, grill, deli, desserts),
+  // trays and cutlery, drinks, a swipe stand at the door and the dish return by the lounge door
+  markEatery(R, "dining", true);
+  const RS: [string, "hot" | "grill" | "deli" | "dessert"][] = [["Hot Entrées", "hot"], ["Grill", "grill"]];
+  RS.forEach(([nm, k], i) => F.put((i ? 1 : -1) * 4.7, -F.d + 1.31, 2.9, 2.62, 0, () => servery(R, 2.8, nm, k, { seed: 3 + i, body: "#4e3220", tile: "#e9e1cf", signY: 2.6 }), 0.0));
+  for (const s2 of [-1, 1]) F.put(s2 * 4.2, -F.d + 2.95, 0.6, 0.6, Math.PI, () => R.b.at(0, 0, -0.3, 0, () => queue(R, 1)), 0.0);
+  F.put(-F.w / 2 + 0.35, -F.d + 4.2, 1.4, 0.66, Math.PI / 2, () => trayStand(R), 0.1);
+  F.put(F.w / 2 - 0.5, -F.d + 4.4, 2.4, 1.0, -Math.PI / 2, () => drinkIsland(R, 2.2, 5), 0.1);
+  F.put(-1.9, -1.8, 1.1, 1.6, 0, () => swipeStand(R, "dining"), 0.15);
+  F.put(F.w / 2 - 0.3, -5.6, 2.9, 0.62, -Math.PI / 2, () => R.b.at(0, 0, -0.31, 0, () => dishReturn(R, 2.4)), 0.2);
+  for (const x of [-4.4, 0, 4.4]) F.put(x, -F.d * 0.5 + 0.6, 2.2, 15.5, 0, () => { table(R, 1.0, 14, 0.76, "#5a3a24"); for (const q of [-1, 1]) R.b.at(q * 0.75, 0, 0, -q * Math.PI / 2, () => { bench(R, 13.6, "#5a3a24", false); for (let i = 0; i < 20; i++) R.seat(-6.55 + i * 0.69, 0.46, 0, "bench"); }); }, 0.25);
   // portraits hung on the panelling along both long walls
   for (const wh of ["left", "right"] as const) for (const z of [-7, -14, -21]) F.wall(wh, z, () => painting(R, 0, 2.3, 0.9, 61 + z + wh.length, { kind: "portrait", aspect: 0.8, frame: "#3a2a1a" }));
   F.seal();

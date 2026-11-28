@@ -1,0 +1,548 @@
+{
+ "base": "http://127.0.0.1:4386",
+ "rooms": 40,
+ "views": 2,
+ "weights": "0.4 hist + 0.3 edge + 0.3 thumb",
+ "all": {
+  "n": 780,
+  "mean": 0.6608,
+  "median": 0.6804,
+  "p90": 0.7589,
+  "max": 0.8334
+ },
+ "hist": {
+  "n": 780,
+  "mean": 0.512,
+  "median": 0.5627,
+  "p90": 0.7268,
+  "max": 0.9046
+ },
+ "edge": {
+  "n": 780,
+  "mean": 0.8377,
+  "median": 0.8373,
+  "p90": 0.8617,
+  "max": 0.9037
+ },
+ "thumb": {
+  "n": 780,
+  "mean": 0.6824,
+  "median": 0.6891,
+  "p90": 0.7777,
+  "max": 0.8755
+ },
+ "specSpec": {
+  "n": 465,
+  "mean": 0.6613,
+  "median": 0.6781,
+  "p90": 0.7693,
+  "max": 0.8334
+ },
+ "genGen": {
+  "n": 36,
+  "mean": 0.6673,
+  "median": 0.697,
+  "p90": 0.7342,
+  "max": 0.7612
+ },
+ "cross": {
+  "n": 279,
+  "mean": 0.6592,
+  "median": 0.6799,
+  "p90": 0.7474,
+  "max": 0.8323
+ },
+ "sameKindGeneric": {
+  "n": 13,
+  "mean": 0.6993,
+  "median": 0.7003,
+  "p90": 0.7262,
+  "max": 0.7342
+ },
+ "over080": 17,
+ "over085": 0,
+ "perRoom": [
+  {
+   "fac": "1081",
+   "room": "r0",
+   "spec": true,
+   "kind": "r0",
+   "name": "Comstock Hall",
+   "meanSim": 0.7239
+  },
+  {
+   "fac": "1027A",
+   "room": null,
+   "spec": true,
+   "kind": "entry",
+   "name": "Mann Library Addition",
+   "meanSim": 0.7146
+  },
+  {
+   "fac": "2029",
+   "room": null,
+   "spec": true,
+   "kind": "entry",
+   "name": "Newman Laboratory",
+   "meanSim": 0.7099
+  },
+  {
+   "fac": "2610",
+   "room": null,
+   "spec": true,
+   "kind": "entry",
+   "name": "Grumman Squash Courts",
+   "meanSim": 0.7087
+  },
+  {
+   "fac": "2051",
+   "room": "r3",
+   "spec": true,
+   "kind": "r3",
+   "name": "Frank H. T. Rhodes Hall",
+   "meanSim": 0.7026
+  },
+  {
+   "fac": "1018",
+   "room": "r1",
+   "spec": true,
+   "kind": "r1",
+   "name": "Biotechnology Building",
+   "meanSim": 0.7019
+  },
+  {
+   "fac": "3209",
+   "room": null,
+   "spec": true,
+   "kind": "entry",
+   "name": "Just About Music (Low Rise 9)",
+   "meanSim": 0.7009
+  },
+  {
+   "fac": "3222",
+   "room": "r2",
+   "spec": true,
+   "kind": "r2",
+   "name": "Ganędagǫ: Hall",
+   "meanSim": 0.6975
+  },
+  {
+   "fac": "3212",
+   "room": "r0",
+   "spec": true,
+   "kind": "r0",
+   "name": "Robert Purcell Community Center",
+   "meanSim": 0.6946
+  },
+  {
+   "fac": "1168",
+   "room": null,
+   "spec": true,
+   "kind": "entry",
+   "name": "Small Animal Community Practice",
+   "meanSim": 0.6933
+  },
+  {
+   "fac": "2583D",
+   "room": null,
+   "spec": false,
+   "kind": "hall",
+   "name": "East Hill Plaza",
+   "meanSim": 0.6927
+  },
+  {
+   "fac": "2631G",
+   "room": "r0",
+   "spec": true,
+   "kind": "r0",
+   "name": "Meinig Fieldhouse",
+   "meanSim": 0.6906
+  },
+  {
+   "fac": "2033",
+   "room": "r1",
+   "spec": true,
+   "kind": "lobby",
+   "name": "Statler Hall",
+   "meanSim": 0.6904
+  },
+  {
+   "fac": "2084",
+   "room": null,
+   "spec": true,
+   "kind": "entry",
+   "name": "Space Sciences Building",
+   "meanSim": 0.6901
+  },
+  {
+   "fac": "2070",
+   "room": null,
+   "spec": true,
+   "kind": "entry",
+   "name": "Bard Hall",
+   "meanSim": 0.6891
+  },
+  {
+   "fac": "6583H",
+   "room": null,
+   "spec": false,
+   "kind": "open",
+   "name": "East Hill Plaza",
+   "meanSim": 0.6837
+  },
+  {
+   "fac": "3932B",
+   "room": null,
+   "spec": false,
+   "kind": "hall",
+   "name": "102 East State Street",
+   "meanSim": 0.6836
+  },
+  {
+   "fac": "3032",
+   "room": "r2",
+   "spec": true,
+   "kind": "r2",
+   "name": "Carl Becker House",
+   "meanSim": 0.68
+  },
+  {
+   "fac": "1041A",
+   "room": null,
+   "spec": true,
+   "kind": "entry",
+   "name": "Stocking Hall (Food Science Laboratories)",
+   "meanSim": 0.6793
+  },
+  {
+   "fac": "2044A",
+   "room": null,
+   "spec": true,
+   "kind": "entry",
+   "name": "Bowers CIS Building (Computing and Information Science Building)",
+   "meanSim": 0.6772
+  },
+  {
+   "fac": "6583J",
+   "room": null,
+   "spec": false,
+   "kind": "open",
+   "name": "East Hill Plaza",
+   "meanSim": 0.6746
+  },
+  {
+   "fac": "2631",
+   "room": "r3",
+   "spec": true,
+   "kind": "r3",
+   "name": "Bartels Hall (Newman Arena)",
+   "meanSim": 0.6737
+  },
+  {
+   "fac": "2001",
+   "room": "r3",
+   "spec": true,
+   "kind": "r3",
+   "name": "Morrill Hall",
+   "meanSim": 0.6716
+  },
+  {
+   "fac": "1024",
+   "room": null,
+   "spec": true,
+   "kind": "entry",
+   "name": "Bailey Hall",
+   "meanSim": 0.6711
+  },
+  {
+   "fac": "2583J",
+   "room": null,
+   "spec": false,
+   "kind": "open",
+   "name": "East Hill Plaza",
+   "meanSim": 0.6697
+  },
+  {
+   "fac": "2583H",
+   "room": null,
+   "spec": false,
+   "kind": "hall",
+   "name": "East Hill Plaza",
+   "meanSim": 0.6626
+  },
+  {
+   "fac": "3223",
+   "room": "r1",
+   "spec": true,
+   "kind": "r1",
+   "name": "Hu Shih Hall",
+   "meanSim": 0.6626
+  },
+  {
+   "fac": "2583N",
+   "room": null,
+   "spec": false,
+   "kind": "open",
+   "name": "East Hill Plaza",
+   "meanSim": 0.6596
+  },
+  {
+   "fac": "2583G",
+   "room": null,
+   "spec": false,
+   "kind": "open",
+   "name": "East Hill Plaza",
+   "meanSim": 0.6589
+  },
+  {
+   "fac": "3207",
+   "room": null,
+   "spec": true,
+   "kind": "entry",
+   "name": "Low Rise 7",
+   "meanSim": 0.6584
+  },
+  {
+   "fac": "1015W",
+   "room": null,
+   "spec": true,
+   "kind": "entry",
+   "name": "Martha Van Rensselaer Hall West",
+   "meanSim": 0.6567
+  },
+  {
+   "fac": "1164",
+   "room": null,
+   "spec": true,
+   "kind": "entry",
+   "name": "Veterinary Medical Center (Cornell University Hospital for Animals)",
+   "meanSim": 0.6302
+  },
+  {
+   "fac": "1063A",
+   "room": null,
+   "spec": true,
+   "kind": "r0",
+   "name": "Stocking Hall (Cornell Dairy & Dairy Bar)",
+   "meanSim": 0.6192
+  },
+  {
+   "fac": "2704",
+   "room": "r1",
+   "spec": true,
+   "kind": "r1",
+   "name": "Cornell Health",
+   "meanSim": 0.6052
+  },
+  {
+   "fac": "3006H",
+   "room": "r2",
+   "spec": true,
+   "kind": "r2",
+   "name": "Boldt Hall",
+   "meanSim": 0.6048
+  },
+  {
+   "fac": "3006T",
+   "room": "r0",
+   "spec": true,
+   "kind": "r0",
+   "name": "Boldt Tower",
+   "meanSim": 0.5705
+  },
+  {
+   "fac": "2010T",
+   "room": null,
+   "spec": false,
+   "kind": "stair",
+   "name": "McGraw Tower",
+   "meanSim": 0.5622
+  },
+  {
+   "fac": "2010",
+   "room": null,
+   "spec": true,
+   "kind": "adwhite",
+   "name": "Uris Library",
+   "meanSim": 0.5463
+  },
+  {
+   "fac": "3003",
+   "room": null,
+   "spec": true,
+   "kind": "dining",
+   "name": "Prudence Risley Residential College",
+   "meanSim": 0.5401
+  },
+  {
+   "fac": "2040",
+   "room": "r0",
+   "spec": true,
+   "kind": "r0",
+   "name": "Big Red Barn",
+   "meanSim": 0.5308
+  }
+ ],
+ "top": [
+  {
+   "a": "2084 Space Sciences Building [entry]",
+   "b": "1081:r0 Comstock Hall [r0]",
+   "score": 0.8334,
+   "hist": 0.814,
+   "edge": 0.866,
+   "thumb": 0.827
+  },
+  {
+   "a": "2631G:r0 Meinig Fieldhouse [r0]",
+   "b": "2610 Grumman Squash Courts [entry]",
+   "score": 0.8327,
+   "hist": 0.813,
+   "edge": 0.865,
+   "thumb": 0.827
+  },
+  {
+   "a": "2583D East Hill Plaza [hall]",
+   "b": "1027A Mann Library Addition [entry]",
+   "score": 0.8323,
+   "hist": 0.905,
+   "edge": 0.8,
+   "thumb": 0.768
+  },
+  {
+   "a": "2631G:r0 Meinig Fieldhouse [r0]",
+   "b": "1041A Stocking Hall (Food Science Laboratories) [entry]",
+   "score": 0.8297,
+   "hist": 0.876,
+   "edge": 0.855,
+   "thumb": 0.742
+  },
+  {
+   "a": "2070 Bard Hall [entry]",
+   "b": "1081:r0 Comstock Hall [r0]",
+   "score": 0.8263,
+   "hist": 0.812,
+   "edge": 0.872,
+   "thumb": 0.801
+  },
+  {
+   "a": "2610 Grumman Squash Courts [entry]",
+   "b": "1018:r1 Biotechnology Building [r1]",
+   "score": 0.8197,
+   "hist": 0.789,
+   "edge": 0.861,
+   "thumb": 0.82
+  },
+  {
+   "a": "1027A Mann Library Addition [entry]",
+   "b": "1081:r0 Comstock Hall [r0]",
+   "score": 0.8162,
+   "hist": 0.804,
+   "edge": 0.835,
+   "thumb": 0.813
+  },
+  {
+   "a": "1027A Mann Library Addition [entry]",
+   "b": "1018:r1 Biotechnology Building [r1]",
+   "score": 0.8138,
+   "hist": 0.806,
+   "edge": 0.844,
+   "thumb": 0.795
+  },
+  {
+   "a": "1168 Small Animal Community Practice [entry]",
+   "b": "1081:r0 Comstock Hall [r0]",
+   "score": 0.8121,
+   "hist": 0.814,
+   "edge": 0.863,
+   "thumb": 0.759
+  },
+  {
+   "a": "2084 Space Sciences Building [entry]",
+   "b": "3212:r0 Robert Purcell Community Center [r0]",
+   "score": 0.8087,
+   "hist": 0.795,
+   "edge": 0.85,
+   "thumb": 0.787
+  },
+  {
+   "a": "2583D East Hill Plaza [hall]",
+   "b": "1018:r1 Biotechnology Building [r1]",
+   "score": 0.8073,
+   "hist": 0.839,
+   "edge": 0.838,
+   "thumb": 0.735
+  },
+  {
+   "a": "2583J East Hill Plaza [open]",
+   "b": "1018:r1 Biotechnology Building [r1]",
+   "score": 0.8072,
+   "hist": 0.835,
+   "edge": 0.85,
+   "thumb": 0.728
+  },
+  {
+   "a": "1168 Small Animal Community Practice [entry]",
+   "b": "3212:r0 Robert Purcell Community Center [r0]",
+   "score": 0.8062,
+   "hist": 0.774,
+   "edge": 0.846,
+   "thumb": 0.81
+  },
+  {
+   "a": "2029 Newman Laboratory [entry]",
+   "b": "1081:r0 Comstock Hall [r0]",
+   "score": 0.8061,
+   "hist": 0.776,
+   "edge": 0.859,
+   "thumb": 0.793
+  },
+  {
+   "a": "2631G:r0 Meinig Fieldhouse [r0]",
+   "b": "2631:r3 Bartels Hall (Newman Arena) [r3]",
+   "score": 0.803,
+   "hist": 0.714,
+   "edge": 0.886,
+   "thumb": 0.84
+  },
+  {
+   "a": "2029 Newman Laboratory [entry]",
+   "b": "1027A Mann Library Addition [entry]",
+   "score": 0.8015,
+   "hist": 0.81,
+   "edge": 0.828,
+   "thumb": 0.764
+  },
+  {
+   "a": "2033:r1 Statler Hall [lobby]",
+   "b": "3212:r0 Robert Purcell Community Center [r0]",
+   "score": 0.8002,
+   "hist": 0.843,
+   "edge": 0.831,
+   "thumb": 0.712
+  },
+  {
+   "a": "2631G:r0 Meinig Fieldhouse [r0]",
+   "b": "1027A Mann Library Addition [entry]",
+   "score": 0.7967,
+   "hist": 0.748,
+   "edge": 0.834,
+   "thumb": 0.824
+  },
+  {
+   "a": "3212:r0 Robert Purcell Community Center [r0]",
+   "b": "1081:r0 Comstock Hall [r0]",
+   "score": 0.7946,
+   "hist": 0.747,
+   "edge": 0.857,
+   "thumb": 0.795
+  },
+  {
+   "a": "1027A Mann Library Addition [entry]",
+   "b": "2610 Grumman Squash Courts [entry]",
+   "score": 0.7943,
+   "hist": 0.777,
+   "edge": 0.82,
+   "thumb": 0.791
+  }
+ ]
+}

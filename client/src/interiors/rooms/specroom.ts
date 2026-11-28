@@ -21,6 +21,7 @@ import { prepare, build, specLights, type VX } from "./vocab";
 import { entryComposition } from "./entries";
 import { entryShell } from "./shells";
 import { signatureOf } from "./signature";
+import { eateryOf, furnishEatery, placeOf } from "./eatery";
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const short = (s: string, n = 30) => { const t = s.replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s+/g, " ").trim(); if (t.length <= n) return t; const c = t.slice(0, n); return c.slice(0, Math.max(12, c.lastIndexOf(" "))).replace(/[\s,/–-]+$/, "") + "…"; };
@@ -75,6 +76,10 @@ function eraOf(s: Spec, d: Era): Era {
   if (/mid-?century|international|modernis|1950|1960/.test(t)) return "midcentury";
   if (/contemporary|20[012]\d|glass|sustainab/.test(t)) return "contemporary";
   if (/barn|industrial|loft|factory/.test(t)) return d === "contemporary" ? d : "industrial";
+  // no style word: the build year decides (a "1969-75 brick low-rise" is a midcentury building, not a Gothic one)
+  const y = +(/\b(1[89]\d\d|20[0-3]\d)\b/.exec(t)?.[1] ?? 0);
+  if (y) return y >= 1995 ? "contemporary" : y >= 1945 ? (/concrete|brutal/.test(t) ? "brutalist" : "midcentury") : y >= 1928 ? "deco" : y >= 1890 ? (/house|cottage|residence of|villa/.test(t) ? "house" : "beaux") : /house|cottage/.test(t) ? "house" : "victorian";
+  if (/house|cottage|farmhouse/.test(t)) return "house";
   return d;
 }
 
@@ -82,15 +87,33 @@ export interface Setup { c: Ctx; spec: Spec; P: Profile; R: Room; pl: Plan; fac:
 function setup(c: Ctx, spec: Spec, fac: string, id: string, title: string): Setup {
   const kind = pickKind(c), P = makeProfile(c, kind);
   P.era = eraOf(spec, P.era); P.theme = themeOf(c, P.era, P.r); P.theme.storeyH = P.storeyH;
+  paletteTheme(P, [...(spec.mood?.pal ?? []), ...(spec.pal ?? [])]);
   const R = new Room({ id, title, crumbs: [c.zone.toUpperCase(), (spec.name ?? c.name).toUpperCase()], quality: c.quality, bg: "#14110d", ambDay: [0.36, 0.35, 0.33], ambNight: [0.05, 0.05, 0.065], exposure: 1, tess: 0.75, aoDist: 1.6 });
   return { c, spec, P, R, pl: new Plan(R, P), fac };
 }
 
+const sat = (x: string) => { const n = parseInt(x.slice(1), 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255; return (Math.max(r, g, b) - Math.min(r, g, b)) / 255; };
+const mix = (a: string, b: string, k: number) => { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16), m = (s: number) => Math.round(((A >> s) & 255) * (1 - k) + ((B >> s) & 255) * k); return `#${[16, 8, 0].map((s) => m(s).toString(16).padStart(2, "0")).join("")}`; };
+/**
+ * The spec's photographed palette (building + mood palettes) over the era theme: the lightest real colour tints the
+ * walls, a saturated one becomes the accent (seats, upholstery, carpets, painted dado bands), a dark neutral the
+ * window frames and trim of modern buildings.
+ */
+export function paletteTheme(P: Profile, cols: string[]) {
+  const c = cols.filter((x) => /^#[0-9a-f]{6}$/i.test(x)); if (!c.length) return;
+  const t = P.theme, modern = /contemporary|midcentury|brutalist|industrial/.test(t.era);
+  const light = c.filter((x) => lum(x) > 0.7).sort((a, b) => lum(b) - lum(a))[0];
+  const acc = c.filter((x) => sat(x) > 0.25 && lum(x) > 0.12 && lum(x) < 0.75).sort((a, b) => sat(b) - sat(a))[0];
+  const dark = c.filter((x) => lum(x) < 0.3 && sat(x) < 0.2)[0];
+  if (light) { const w = mix(t.wall.color as string, light, 0.65); if (t.wall.mat === "flat" || t.wall.mat === "concrete" || t.wall.mat === "cmu") t.wall = { ...t.wall, color: w }; if (t.hallWall.mat === "flat" || t.hallWall.mat === "concrete" || t.hallWall.mat === "cmu") t.hallWall = { ...t.hallWall, color: mix(t.hallWall.color as string, light, 0.55) }; }
+  if (acc) { t.accent = acc; t.seat = acc; t.rug = acc; if (t.roomFloor.mat === "carpet") t.roomFloor = { mat: "carpet", color: mix(acc, "#3a3836", 0.45) }; if (modern && t.dado && /glazed|flat|slats/.test(t.dado.mat)) t.dado = { ...t.dado, h: Math.min(t.dado.h, 1.2), mat: "glazed", color: mix(acc, "#ffffff", 0.45) }; }
+  if (dark && modern) { t.winFrame = dark; t.trim = dark; }
+}
 /** Materials of a cell from spec text + palette, over the era theme. */
 export function dress(s: Setup, cell: Cell, d: { floor?: string; walls?: string; ceiling?: string }, cols: string[] | undefined, hall: boolean) {
-  const t = s.P.theme, p = pal([...(cols ?? []), ...(s.spec.pal ?? [])]);
+  const t = s.P.theme, p = pal([...(cols ?? []), ...(s.spec.pal ?? []), ...(s.spec.mood?.pal ?? [])]);
   const plaster = p.light && lum(p.light) > 0.62 ? p.light : undefined;
-  const fl = floorSurf(d.floor), wl = wallSurf(d.walls, plaster);
+  const fl = floorSurf(d.floor, p.accent && lum(p.accent) < 0.6 ? mix(p.accent, "#3a3836", 0.35) : undefined), wl = wallSurf(d.walls, plaster);
   if (fl) cell.floor = fl;
   if (wl) { cell.wall = wl.wall; if (wl.dado !== undefined) cell.dado = wl.dado; else if (/brick|llenroc|limestone|sandstone|boardform|concrete|marble|grain/.test(wl.wall.mat)) cell.dado = null; }
   else if (plaster) cell.wall = { mat: (hall ? t.hallWall : t.wall).mat === "flat" || (hall ? t.hallWall : t.wall).mat === "concrete" ? (hall ? t.hallWall : t.wall).mat : "flat", color: plaster };
@@ -145,7 +168,7 @@ export function roomDoors(s: Setup, c: Cell, list: { id: string; name: string }[
 }
 
 /** Main space of a room spec: cell, prepare, render, features, programme, lights. */
-function roomCell(s: Setup, r: SpecRoom, o: { entry: boolean; others: { id: string; name: string }[]; back?: { to: string; label: string }; entryFeat?: string[]; light?: string }): { spawn: [number, number, number] } {
+function roomCell(s: Setup, r: SpecRoom, o: { entry: boolean; others: { id: string; name: string }[]; back?: { to: string; label: string }; entryFeat?: string[]; light?: string }): { spawn: [number, number, number]; ry: number } {
   const { P, pl, R } = s, prog = progOf(r), sz = r.size ?? [];
   const def: Record<string, [number, number, number]> = { chapel: [12, 24, 10], theatre: [18, 22, 9], lecture: [14, 13, 6], reading: [16, 12, 5], stacks: [16, 14, 3.2], dining: [20, 14, 4.5], gym: [26, 32, 8], pool: [20, 30, 7], rink: [30, 60, 11], atrium: [16, 14, 12], corridor: [3, 24, 3.4], lobby: [10, 8, 4.2] };
   const d0 = def[prog] ?? [10, 8, 3.6];
@@ -158,7 +181,7 @@ function roomCell(s: Setup, r: SpecRoom, o: { entry: boolean; others: { id: stri
   if (w * d > cap) { const k = Math.sqrt(cap / (w * d)); w *= k; d *= k; }
   w = Math.max(w, prog === "corridor" ? 3 : 5.5); d = Math.max(d, o.entry ? 6.5 : 5.5);
   if (prog === "corridor") { w = clamp(w, 3, 4.2); d = clamp(d, 14, 34); }
-  const sig = signatureOf(s.fac, r);
+  const sig = signatureOf(s.fac, r), eat = sig ? null : eateryOf(s.fac, r);
   if (sig?.size) [w, d, h] = sig.size;
   const raked = RAKED.has(prog) || /raked|tiered|rake/.test(`${r.floor ?? ""} ${(r.furn ?? []).join(" ")}`);
   const sd = prog === "theatre" ? Math.min(6, d * 0.26) : 2.6, rise = prog === "theatre" ? 0.32 : 0.3, rows = raked ? clamp(Math.floor((d - 1.6 - sd - 1.4) / 0.95), 3, 14) : 0;
@@ -167,7 +190,7 @@ function roomCell(s: Setup, r: SpecRoom, o: { entry: boolean; others: { id: stri
   if (h > 10) R.b.tess = Math.max(R.b.tess, c0q(s) ? 1.8 : 1.15);
   if (w * d > 420) R.b.tess = Math.min(1.6, 0.75 * Math.sqrt(w * d / 420)) * (c0q(s) ? 1.6 : 1);
   const flags = new Set<string>(), feats = [...(r.feat ?? []), ...(o.entryFeat ?? [])], text = [r.name, r.kind, r.floor, r.walls, r.ceiling, ...(r.furn ?? []), ...feats].join(" ").toLowerCase();
-  const p = dress(s, cell, r, r.col, cell.role === "hall");
+  const p = dress(s, cell, r, [...(r.col ?? []), ...(r.mood?.pal ?? [])], cell.role === "hall");
   prepare(cell, [...feats, r.ceiling ?? "", r.walls ?? ""].filter(Boolean), flags);
   if (prog === "chapel" || /chapel|church/.test(text)) (cell as any).stained = (cell as any).stained ?? /stained|glass/.test(text);
   if (flags.has("roundArch")) P.theme.arch = "round"; if (flags.has("pointArch")) P.theme.arch = "pointed";
@@ -179,7 +202,11 @@ function roomCell(s: Setup, r: SpecRoom, o: { entry: boolean; others: { id: stri
   if (prog === "theatre" || prog === "rink" || /below ground|underground|basement/.test(text)) cell.ext = o.entry ? "s" : "";
   if (flags.has("pano")) { const n = Math.max(2, Math.round(w / 3.4)), ww = w / n - 0.5, top = Math.min(h - 0.4, 3.6); for (let i = 0; i < n; i++) { const u = -w / 2 + (i + 0.5) * (w / n); cell.ops.n.push({ u, w: ww, y0: 0.5, y1: top, r: 0.4 }); cell.wins.push({ side: "n", u, w: ww, h: top - 0.5, sill: 0.5 }); } }
   if (sig?.prep) sig.prep(cell, flags, R);
-  { const sz = -Math.min(2.6, d * 0.4); cell.clear.push({ x0: -0.75, x1: 0.75, z0: sz - 0.75, z1: 0 }); } // keep the arrival spot clear
+  // arrival spot: off the room's axis by a per-room amount (not every room seen dead-centre from its door)
+  const hv = (P.seed ^ Math.imul(cell.id + 1, 0x9e3779b1) ^ Math.imul(r.name.length + 7, 131)) >>> 0;
+  const sx = sig || prog === "corridor" || RAKED.has(prog) || rows > 0 || w < 5 ? 0 : clamp(((hv % 1000) / 1000 - 0.5) * w * 0.55, -(w / 2 - 1.7), w / 2 - 1.7);
+  const spz = -Math.min(2.6 + (sx ? 2.0 * (((hv >>> 20) % 1000) / 1000) : 0), d * 0.42); // and a step or two further in
+  cell.clear.push({ x0: sx - 0.75, x1: sx + 0.75, z0: spz - 0.75, z1: 0 }); // keep the arrival spot clear
   // doors
   const after: (() => void)[] = [];
   if (o.entry) {
@@ -202,16 +229,18 @@ function roomCell(s: Setup, r: SpecRoom, o: { entry: boolean; others: { id: stri
   if (prog === "atrium" && h >= 8 && !/stair tower|drum/.test(text)) feats.push("atrium galleries");
   if (prog === "atrium" && !/dome/.test(text) && cell.ceil !== null && /glass|sky|daylit|roof|clerest/.test(text + (r.ceiling ?? ""))) feats.push("skylight");
   if (prog === "dining") flags.add("dining");
+  if (eat) flags.add("eatery");
   const keep = (f: string) => !sig?.skip?.test(f.toLowerCase());
   build(x, feats.filter(keep), (r.furn ?? []).filter(keep));
-  if (!sig?.noProg) programme(x, prog, rows, rise, text);
+  if (eat && !rows) { furnishEatery(x, { kind: eat, fac: s.fac, name: r.name, text, place: placeOf(s.fac, r.name) }); F.seal(); }
+  else if (!sig?.noProg) programme(x, prog, rows, rise, text);
   if (sig) sig.build(x);
   // lights
-  const lk = lampKind(o.light) ?? (/chandelier/.test(text) ? "chandelier" : /sconce/.test(text) ? "sconce" : null);
+  const lk = lampKind(o.light) ?? (/chandelier/.test(text) ? "chandelier" : /sconce/.test(text) ? "sconce" : null) ?? (eat === "market" ? "bar" : eat === "cafe" || eat === "icecream" ? "globe" : eat ? "shade" : null);
   if (sig?.lights) { /* the signature lit the room */ }
   else if (!(lk && specLights(R, cell, lk, P.theme.metal, /low/.test(o.light ?? text))))
     pl.lights(cell, lk && !(rows && /globe|lantern|shade/.test(lk)) ? lk : rows ? "disc" : (prog === "gym" || prog === "pool" || prog === "rink" ? "shade" : prog === "stacks" || prog === "lab" || prog === "computer" || prog === "office" || prog === "corridor" ? "bar" : undefined), prog === "gym" || prog === "rink" ? 6 : 2.6, prog === "gym" || prog === "rink" ? 7 : 4.6);
-  return { spawn: sig?.spawn?.(cell) ?? [0, 0, -Math.min(2.6, d * 0.4)] };
+  return { spawn: sig?.spawn?.(cell) ?? [sx, 0, sx ? spz : -Math.min(2.6, d * 0.4)], ry: sig?.spawn ? 0 : sx / Math.max(4, w) * 1.2 + (((hv >>> 12) % 1000) / 1000 - 0.5) * 0.5 };
 }
 
 const c0q = (s: Setup) => s.c.quality === "low";
@@ -242,17 +271,17 @@ function programme(x: VX, prog: Prog, rows: number, rise: number, text: string) 
       for (const sx of [-1, 1]) F.put(sx * (F.w / 2 - 2.2), -F.d * 0.5, 2.3, 0.9, 0, () => FURNISH_SOFA0(R, 2.2, t.seat), 0.4);
       F.seal(); return;
     }
-    case "hall": { furnish(R, P, c, /table|seat|chair/.test(text) ? "seminar" : "lobby", F); return; }
+    case "hall": { furnish(R, P, c, /table|seat|chair/.test(text) ? "seminar" : "lobby", F, text); return; }
     case "corridor": { furnish(R, P, c, "corridor", F); return; }
-    case "reading": if (F.w * F.d < 75) { furnish(R, P, c, "seminar", F); return; } furnish(R, P, c, "reading", F); return;
-    default: furnish(R, P, c, prog in FURNISH ? prog : "office", F);
+    case "reading": if (F.w * F.d < 75) { furnish(R, P, c, "seminar", F, text); return; } furnish(R, P, c, "reading", F, text); return;
+    default: furnish(R, P, c, prog in FURNISH ? prog : "office", F, text);
   }
 }
 import { sofa as FURNISH_SOFA0, chair as CHAIR } from "../kit/parts";
 const FURNISH_SOFA = (R: Room, col: Surf["color"]) => FURNISH_SOFA0(R, 0.9, col);
 
 /** Entrance: the spec's entry (type, materials, lighting, features) + doors to the real rooms. */
-function entryRoom(s: Setup, list: { id: string; name: string }[]): { spawn: [number, number, number]; title: string } {
+function entryRoom(s: Setup, list: { id: string; name: string }[]): { spawn: [number, number, number]; title: string; ry?: number } {
   const { spec, P, pl, R } = s, e = spec.entry ?? {}, type = (e.type ?? "lobby").toLowerCase(), feats = e.feat ?? [];
   const text = [e.floor, e.walls, e.ceiling, e.light, ...feats].join(" ").toLowerCase();
   const sh = clamp(P.storeyH - 0.35, 3, 5);
@@ -261,21 +290,25 @@ function entryRoom(s: Setup, list: { id: string; name: string }[]): { spawn: [nu
   if (/atrium|galleria|court/.test(type)) {
     const room: SpecRoom = { name: "Atrium", kind: "atrium", size: [clamp(P.W * 0.6, 10, 22), clamp(P.D * 0.55, 10, 18), clamp(H ?? P.floors * 4, 8, 16)], floor: e.floor, walls: e.walls, ceiling: e.ceiling, feat: feats };
     const o = roomCell(s, room, { entry: true, others: list, light: e.light });
-    return { spawn: o.spawn, title: "Atrium" };
+    return { spawn: o.spawn, title: "Atrium", ry: o.ry };
   }
   if (/stair/.test(type)) {
-    const rise = sh + 0.3, run = rise * 1.62, sw = clamp(P.W * 0.42, 10, 14), sd = Math.max(clamp(P.D * 0.55, 11, 15), run + 6), hh = rise + sh + 0.6;
-    const S = pl.cell({ x0: -sw / 2, z0: -sd, x1: sw / 2, z1: 0 }, "hall", "lobby", hh, { name: "Stair Hall", ext: "swe" });
+    // a residence's stair hall is a plain side stair; a split-level one climbs half a storey to the next landing
+    const resi = /residen|dorm|low-?rise|house|suite|unit|student|apartment|tower/.test(`${type} ${spec.era ?? ""} ${spec.name ?? ""} ${e.desc ?? ""}`.toLowerCase());
+    const split = /split|half-level|half level|unit stair/.test(`${type} ${e.desc ?? ""}`.toLowerCase());
+    const rise = split ? (sh + 0.3) / 2 : sh + 0.3, run = rise * 1.62, sw = resi ? clamp(P.W * 0.3, 7, 10) : clamp(P.W * 0.42, 10, 14), sd = Math.max(resi ? clamp(P.D * 0.4, 8, 11) : clamp(P.D * 0.55, 11, 15), run + 6), hh = rise + sh + 0.6;
+    const S = pl.cell({ x0: -sw / 2, z0: -sd, x1: sw / 2, z1: 0 }, "hall", "lobby", hh, { name: "Stair Hall", ext: "swe", ...(resi ? { ceilFeature: "plain" } : {}) });
     const p = dress(s, S, e, undefined, true), flags = new Set<string>(); prepare(S, feats, flags);
     pl.entry(S, 0, 2.2, 2.7);
-    const skind = P.era === "house" || /house|residence|mansion|villa/.test(`${spec.name} ${spec.era}`.toLowerCase()) ? "side" : /gothic|tudor|romanesque/.test(P.era) ? "twin" : "centre";
+    const skind = resi || P.era === "house" || /house|residence|mansion|villa/.test(`${spec.name} ${spec.era}`.toLowerCase()) ? "side" : /gothic|tudor|romanesque/.test(P.era) ? "twin" : "centre";
     if (skind === "centre") roomDoors(s, S, list, true, ["w", "e"]);
     else if (skind === "twin") roomDoors(s, S, list, true, ["w", "e"], [0.25], [0]);
+    else if (split) roomDoors(s, S, list, true, ["e"], [0.2, 0.42, 0.62]); // the half-landing is too low to pass under: no door beneath it
     else roomDoors(s, S, list, true, ["e"], [0.3, 0.6], [sw / 4]);
     pl.exterior(sw, sd); pl.render();
     // stair form from the real building: a house stair climbs along a side wall, Gothic/Tudor halls rise in twin
     // flights to the landing, classical halls in one central flight
-    const gd = 2.4, kind = P.era === "house" || /house|residence|mansion|villa/.test(`${spec.name} ${spec.era}`.toLowerCase()) ? "side" : /gothic|tudor|romanesque/.test(P.era) ? "twin" : "centre";
+    const gd = 2.4, kind = skind;
     const fw = kind === "centre" ? 3.0 : kind === "twin" ? 1.7 : 1.4, xs = kind === "centre" ? [0] : kind === "twin" ? [-sw / 2 + fw / 2 + 0.15, sw / 2 - fw / 2 - 0.15] : [-sw / 2 + fw / 2 + 0.1];
     for (const sx of xs) { stairUp(pl, S, sx, -sd + gd + run, fw, rise); S.clear.push({ x0: sx - fw / 2 - 0.6, x1: sx + fw / 2 + 0.6, z0: -sd, z1: -sd + gd + run + 1.8 }); }
     const gaps = xs.map((sx) => [sx - fw / 2 - 0.05, sx + fw / 2 + 0.05]).sort((a, b) => a[0] - b[0]); const rails: [number, number, number, number][] = []; let gx = -sw / 2;
@@ -286,9 +319,9 @@ function entryRoom(s: Setup, list: { id: string; name: string }[]): { spawn: [nu
     build(x, feats);
     entryComposition(x, kind === "side" ? "front" : kind === "twin" ? "benches" : "display");
     F.seal();
-    const lk = lampKind(e.light) ?? (/chandelier/.test(text) ? "chandelier" : null);
+    const lk = lampKind(e.light) ?? (/chandelier/.test(text) && !resi ? "chandelier" : null);
     if (!(lk === "chandelier" && specLights(R, S, lk, P.theme.metal))) pl.lights(S, "disc", 2.6, 5); // flush: the landing is a walkable level
-    return { spawn: [0, 0, -2.4], title: "Stair Hall" };
+    return { spawn: [kind === "side" ? 0.6 : 0, 0, -2.4], title: split ? "Stair Hall (split level)" : "Stair Hall", ry: kind === "side" ? 0.25 : 0 };
   }
   if (/vestibule|arcade|porch/.test(type)) {
     // a real vestibule: a small draft lobby, then inner doors into the hall beyond
@@ -312,13 +345,13 @@ function entryRoom(s: Setup, list: { id: string; name: string }[]): { spawn: [nu
   if (/corridor/.test(type)) {
     const room: SpecRoom = { name: "Corridor", kind: "office corridor", size: [3.2, clamp(P.long * 0.7, 16, 34), sh], floor: e.floor, walls: e.walls, ceiling: e.ceiling, feat: feats };
     const o = roomCell(s, room, { entry: true, others: list, light: e.light });
-    return { spawn: o.spawn, title: "Corridor" };
+    return { spawn: o.spawn, title: "Corridor", ry: o.ry };
   }
   // lobby (default)
   const grandE = /gothic|beaux|victorian|tudor|romanesque|deco|georgian/.test(P.era);
   const room: SpecRoom = { name: "Lobby", kind: "lobby", size: [clamp(P.W * 0.45, 8, 18), clamp(P.D * 0.45, 7, 13), clamp(H ?? (grandE ? sh * 1.4 : sh + 0.5), 3, 9)], floor: e.floor, walls: e.walls, ceiling: e.ceiling, feat: feats };
   const o = roomCell(s, room, { entry: true, others: list, light: e.light });
-  return { spawn: o.spawn, title: /below street/.test(text) ? "Lower Lobby" : P.era === "house" ? "Front Hall" : "Lobby" };
+  return { spawn: o.spawn, title: /below street/.test(text) ? "Lower Lobby" : P.era === "house" ? "Front Hall" : "Lobby", ry: o.ry };
 }
 
 // ───────────────────────── public ─────────────────────────
@@ -348,19 +381,19 @@ export function buildSpec(c: Ctx, fac: string, spec: Spec, room?: string, o: { s
   const name = spec.name ?? c.name;
   if (id === "entry" && direct) id = `${pre}0`;
   const s = setup({ ...c, name }, spec, fac, `${fac}:${id}`, "");
-  let spawn: [number, number, number], title: string;
+  let spawn: [number, number, number], title: string, ry = (((s.P.seed >>> 7) % 1000) / 1000 - 0.5) * 0.7;
   if (id === "entry") {
-    const t = entryRoom(s, list); spawn = t.spawn; title = t.title;
+    const t = entryRoom(s, list); spawn = t.spawn; title = t.title; if (t.ry !== undefined) ry = t.ry;
   } else {
     const i = +id.slice(pre.length), r = rooms[i] ?? rooms[0];
     const first = direct && i === 0;
     const back = o.back ?? { to: direct ? `${pre}0` : "entry", label: `Back to the ${(direct ? rooms[0].name : specTitle(spec)).toLowerCase()}` };
     const t = roomCell(s, r, { entry: first, others: first ? list.filter((q) => q.id !== id) : [], back, light: first ? spec.entry?.light : undefined, entryFeat: first ? spec.entry?.feat : undefined });
-    spawn = t.spawn; title = r.name.replace(/\s*\(([^)]*)\)\s*$/, "");
+    spawn = t.spawn; ry = t.ry; title = r.name.replace(/\s*\(([^)]*)\)\s*$/, "");
   }
   s.R.o.title = title;
   if (spec.era || spec.name) s.R.fact(name, [spec.era ? `${spec.era}.` : "", s.c.facts?.use ? `Today: ${s.c.facts.use}.` : "", `Interior modelled on ${spec.src} real-life source${spec.src === 1 ? "" : "s"}${spec.conf ? ` (${spec.conf} confidence)` : ""}.`].filter(Boolean).join(" "));
-  const h = s.R.finish({ pos: spawn, ry: 0 });
+  const h = s.R.finish({ pos: spawn, ry });
   h.title = title;
   return h;
 }

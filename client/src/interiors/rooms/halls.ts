@@ -1,5 +1,7 @@
 /** Big rooms: Barton Hall (1001), Lynah Rink (2613), Helen Newman pool (2616), Morrison Dining (3221). */
 import { LINKS, linkId } from "./links";
+import { swipeStand, dishReturn, trayStand, queue } from "./eatery";
+import { markEatery, stand } from "../kit/life";
 import * as THREE from "three";
 import type { InteriorHandle } from "../index";
 import type { Ctx } from "../ctx";
@@ -193,7 +195,14 @@ export function morrisonDining(c: Ctx): InteriorHandle {
     if (name === "WOK") for (const x of [-1.5, -0.5, 0.5, 1.5]) { b.color("#1c1f22"); b.at(x, 0.9, -2.9, 0, () => b.lathe(f, [[0.02, 0.02], [0.2, 0.06], [0.3, 0.16]], 12, true)); b.glow([2.2, 0.9, 0.2], [2.6, 1.0, 0.25]); b.cbox(f, x, 0.91, -2.9, 0.22, 0.02, 0.22, "Y"); b.glow(null); }
     else { const food = ["#c8782a", "#6a9a3a", "#d9c070", "#a8402a", "#e6dcc0"]; for (let i = 0; i < 5; i++) { b.color(food[(i + name.length) % 5]); b.box(f, -2.2 + i * 0.9, 0.95, -0.3, -1.5 + i * 0.9, 0.99, 0.25, "Y"); } }
     R.lamp([0, 2.5, -1.2], name === "WOK" ? "#ffb070" : "#fff0d8", 3, 7, { day: 0.8, shadow: false });
+    // cooks on the line (facing the street), diners waiting at the rail
+    for (const sx of name === "WOK" ? [-1.0, 1.0] : [0.6]) stand(R, sx, -1.6, "staff", "dining", name === "GREENS" ? "#2f4a3a" : "#f4f2ec");
+    for (const sx of name === "GREENS" ? [-1.4] : [-1.2, 1.1]) b.at(sx, 0, 1.0, 0, () => queue(R, 1));
   });
+  markEatery(R, "dining", true);
+  put(R, S, "s", 3.5, () => dishReturn(R, 2.4));
+  b.at(-2.6, 0, -2.0, 0, () => swipeStand(R, "dining"));
+  put(R, S, "s", 13.4, () => b.at(0, 0, 0.32, 0, () => trayStand(R)));
   put(R, S, "s", 9.5, () => { b.at(0, 0, 0.5, 0, () => counter(R, 5, 0.9, 0.95, wood, "#3a3d40", "grain")); plaque(R, [["DRINKS", 1.3], ["Water · milk · juice · coffee · tea", 0.6]], 0, 2.6, 0.5, { font: "sans", bold: true, px: 48, ink: "#ffffff", bg: "#2f3336" }, null); });
   R.hotspot("stirfry", [9.6, 0, -22.5], "Work the stir-fry line", 2.2);
   // street floor: two long community tables, high-tops along the servery; under the mezzanine: four-tops and a banquette

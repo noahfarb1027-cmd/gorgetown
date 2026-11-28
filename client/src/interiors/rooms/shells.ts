@@ -31,7 +31,8 @@ export function shellOf(s: Setup): Shell | null {
   const all = `${type} ${d} ${e.walls ?? ""} ${e.ceiling ?? ""} ${(e.feat ?? []).join(" ")}`.toLowerCase();
   if (/atrium/.test(type) && /courtyard/.test(all) && /glass/.test(all) && /brick/.test(all)) return "court";
   if (/dome/.test(all) && /suspended|hub|looming/.test(all)) return "domehub";
-  if (/stair/.test(type) && (s.P.era === "house" || /residence|president's house|\bhouse\b/.test(`${name} ${era} ${d}`))) return "house";
+  // a period house's front hall — not a 1970s "program house" low-rise or a modern residence hall
+  if (/stair/.test(type) && (s.P.era === "house" || /residence|president's house|\bhouse\b/.test(`${name} ${era} ${d}`)) && !/program house|low-?rise|tower|19[4-9]\d|20[0-3]\d/.test(`${era} ${name}`) && !/midcentury|brutalist|contemporary/.test(s.P.era)) return "house";
   if (/stair/.test(type) && /gothic/.test(era) && /stone|hall/.test(all)) return "cloister";
   if (/industrial|loft/.test(era) || /i-beam|steel-sash|loft/.test(all)) return "loft";
   if (/lobby/.test(type) && /auditorium|rectilinear entry hall/.test(d)) return "foyer";
@@ -246,7 +247,7 @@ const SHELLS: Record<Shell, (s: Setup, list: List) => Out> = {
     const x = vx(s, Hc, text, flags), { F } = x; build(x, e.feat ?? []);
     F.run(() => rug(R, -0.1, -D + 0.6, 1.7, -0.8, "#7a2e26", "#c9a35a"));
     const fz = -D * 0.5;
-    if (F.wallFree("right", fz, 1.1, 2.4)) { F.wall("right", fz, () => { fireplace(R, 1.6, 1.25, { mat: "marble", color: "#d9cfc0" }, 0); R.b.color("#8a6a3a"); R.b.box(R.flat, -0.55, 1.9, 0, 0.55, 2.7, 0.05, "xXyYZ"); R.b.color("#2a2620"); R.b.box(R.flat, -0.48, 1.97, 0.05, 0.48, 2.63, 0.055, "Z"); }); F.placed.push(F.foot(W / 2 - 0.35, fz, 0.7, 1.9)); F.run(() => boxL(R, W / 2 - 0.3, fz, 0.6, 1.8, 0, 1.3)); }
+    if (F.wallFree("right", fz, 1.1, 2.4)) { F.wall("right", fz, () => { fireplace(R, 1.6, 1.25, { mat: "marble", color: "#d9cfc0" }, 0); R.b.color("#8a6a3a"); R.b.box(R.flat, -0.55, 1.9, 0, 0.55, 2.7, 0.05, "xXyYZ"); R.b.color("#2a2620"); R.b.box(R.flat, -0.48, 1.97, 0.05, 0.48, 2.63, 0.055, "Z"); }); F.placed.push(F.foot(W / 2 - 0.35, fz, 0.7, 1.9)); F.run(() => boxL(R, W / 2 - 0.3, fz, 0.6, 2.3, 0, 1.3)); }
     F.put(1.9, -1.6, 0.5, 1.2, -Math.PI / 2, () => { table(R, 1.1, 0.42, 0.82, "#4a2e1c", { solid: true }); deskLamp(R, 0.3, 0.82, 0, 0.6, "#c9b98c"); }, 0.1);
     F.put(-0.4, -D + 0.5, 1.5, 0.5, 0, () => bench(R, 1.4, "#4a2e1c", true), 0.1);
     for (const tt of [-2.6, -D + 2.2]) if (F.wallFree("left", tt, 0.5, 3)) F.wall("left", tt, () => painting(R, 0, 2.1, 0.7, x.seed + Math.round(tt), { kind: "landscape", aspect: 1.3, frame: "#8a6a3a" }));

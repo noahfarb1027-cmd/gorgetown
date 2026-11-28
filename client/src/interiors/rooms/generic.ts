@@ -60,7 +60,7 @@ export function buildGeneric(c: Ctx, forced?: string): InteriorHandle {
   R.o.title = o.title;
   const yr = P.year ? `Built ${P.year}.` : "";
   if (yr || c.facts?.blurb || c.facts?.use) R.fact(c.name, [yr, c.facts?.architect ? `Architect: ${c.facts.architect}.` : "", c.facts?.use ? `Today: ${c.facts.use}.` : "", c.facts?.blurb ?? ""].filter(Boolean).join(" "));
-  const h = R.finish({ pos: o.spawn, ry: 0 });
+  const h = R.finish({ pos: o.spawn, ry: (((P.seed >>> 7) % 1000) / 1000 - 0.5) * 1.1 }); // each building's first view turns a little differently
   h.title = o.title;
   return h;
 }

@@ -58,6 +58,11 @@ export function deriveMood(o: { era: string; kind: string; use?: string; name?: 
   else if (/contemporary/.test(e)) { bright += 0.12; day += 0.25; win += 0.3; k += 600; if (feel === "utilitarian") feel = "cheerful"; if (ceil === "mixed") ceil = "downlights"; }
   else if (/industrial/.test(e)) { k += 300; contrast = "high"; }
   else if (/house/.test(e)) { k = Math.min(k, 3000); feel = feel === "utilitarian" ? "cosy" : feel; }
+  // per building: no two derived buildings of a kind light alike (a warmer or cooler lamp, more or less daylight)
+  let hh = 2166136261; for (const ch of `${o.name ?? ""}|${o.kind}|${o.year ?? ""}`) { hh ^= ch.charCodeAt(0); hh = Math.imul(hh, 16777619); }
+  const j = (n: number) => (((hh >>> (n * 5)) & 31) / 31 - 0.5);
+  bright += j(0) * 0.26; day += j(1) * 0.3; win += j(2) * 0.2; k += Math.round(j(3) * 1800);
+  if (contrast === "medium" && j(4) > 0.3) contrast = "high"; else if (contrast === "medium" && j(4) < -0.3) contrast = "low";
   const cl = (v: number) => Math.max(0.05, Math.min(0.95, v));
   return { bright: cl(bright), day: cl(day), win: cl(win), k, temp: k < 3400 ? "warm" : k > 4400 ? "cool" : "neutral", contrast, feel, ceil, pal: [], real: false };
 }

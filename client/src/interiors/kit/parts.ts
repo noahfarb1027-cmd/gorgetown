@@ -114,15 +114,25 @@ export function rect(R: Room, o: RectOpts) {
 }
 
 /** Door set in an opening (local frame: wall plane z = 0, opening centred on x = 0, floor y = 0). */
-export function door(R: Room, w: number, h: number, o: { color?: Col; frame?: Col; glass?: boolean; exit?: boolean; double?: boolean; label?: string; depth?: number; open?: boolean } = {}) {
+export function door(R: Room, w: number, h: number, o: { color?: Col; frame?: Col; glass?: boolean; exit?: boolean; double?: boolean; label?: string; depth?: number; open?: boolean; style?: "glazed" | "storefront" | "solid" } = {}) {
   const b = R.b, f = R.flat, z = o.label && o.depth === undefined && !o.exit ? 0.045 : -(o.depth ?? 0.3) + 0.06, fr = o.frame ?? o.color ?? "#5a4030";
   b.color(fr); b.box(f, -w / 2 - 0.09, 0, -0.02, -w / 2, h + 0.09, 0.035, "xXYZ"); b.box(f, w / 2, 0, -0.02, w / 2 + 0.09, h + 0.09, 0.035, "xXYZ"); b.box(f, -w / 2, h, -0.02, w / 2, h + 0.09, 0.035, "yYZ");
-  if (!o.open) {
+  if (!o.open && o.style === "storefront") {
+    // aluminium storefront: full-height glass leaves in thin frames, a push bar across each
+    const n = w > 1.5 ? 2 : 1, lw = w / n;
+    for (let i = 0; i < n; i++) {
+      const x0 = -w / 2 + i * lw, x1 = x0 + lw; b.color(o.color ?? "#8f9499");
+      b.box(f, x0 + 0.01, 0, z - 0.05, x0 + 0.08, h, z, "xXZ"); b.box(f, x1 - 0.08, 0, z - 0.05, x1 - 0.01, h, z, "xXZ"); b.box(f, x0 + 0.08, 0, z - 0.05, x1 - 0.08, 0.22, z, "YZ"); b.box(f, x0 + 0.08, h - 0.08, z - 0.05, x1 - 0.08, h, z, "yZ");
+      b.glow(SKY_DAY, SKY_NIGHT); b.box(f, x0 + 0.08, 0.22, z - 0.03, x1 - 0.08, h - 0.08, z - 0.02, "Z"); b.glow(null);
+      b.color("#c9ccd0"); b.box(f, x0 + 0.1, 0.98, z + 0.01, x1 - 0.1, 1.04, z + 0.05, "yYZ");
+    }
+    if (o.exit) segL(R, -w / 2 - 0.1, -0.1, w / 2 + 0.1, -0.1, 0.2, 0, h); else segL(R, -w / 2, z - 0.1, w / 2, z - 0.1, 0.2, 0, h);
+  } else if (!o.open) {
     const n = o.double ?? w > 1.5 ? 2 : 1, lw = w / n;
     for (let i = 0; i < n; i++) {
       const x0 = -w / 2 + i * lw, x1 = x0 + lw;
       b.color(o.color ?? "#6b4a30"); b.box(f, x0 + 0.01, 0, z - 0.05, x1 - 0.01, h, z, "Z");
-      const gl = o.glass || o.exit;
+      const gl = o.style === "solid" ? false : o.glass || o.exit;
       b.color(o.color ?? "#6b4a30", 0.8); b.box(f, x0 + 0.14, 0.2, z, x1 - 0.14, gl ? 0.95 : h * 0.45, z + 0.012, "Z");
       if (gl) { b.glow(SKY_DAY, SKY_NIGHT); b.box(f, x0 + 0.14, 1.1, z, x1 - 0.14, h - 0.16, z + 0.012, "Z"); b.glow(null); }
       else b.box(f, x0 + 0.14, h * 0.45 + 0.12, z, x1 - 0.14, h - 0.16, z + 0.012, "Z");
@@ -166,7 +176,16 @@ export function win(R: Room, w: number, h: number, sill: number, o: WinOpts = {}
     for (let i = 1; i < nx; i++) { const x = -w / 2 + (i * w) / nx, hh = archY(w, o.arch, x) + ys; b.box(f, x - bar / 2, sill, z, x + bar / 2, hh, z + 0.05, "xXZ"); }
     b.box(f, -w / 2, ys - bar / 2, z, w / 2, ys + bar / 2, z + 0.05, "yYZ");
   } else {
-    b.glow(day, night); b.quad(pm, [-w / 2, sill, z], [w / 2, sill, z], [w / 2, top, z], [-w / 2, top, z], undefined, 99); b.glow(null);
+    // the view out: plain glass shows campus below a horizon (lawn and trees, sometimes a neighbouring building) and
+    // sky above it, rather than a blank white pane; the horizon height and the scene vary window to window
+    const wp = b.world(0, 0, 0), hh = (Math.imul(Math.round(wp[0] * 7) | 0, 73856093) ^ Math.imul(Math.round(wp[2] * 7) | 0, 19349663)) >>> 0;
+    const yh = 1.15 + ((hh % 97) / 97) * 1.2, plain = !o.block && !o.leaded && !o.tint && w > 0.5;
+    if (plain && yh > sill + 0.15 && yh < top - 0.2) {
+      const g: RGB[] = [[0.045, 0.11, 0.02], [0.07, 0.14, 0.03], [0.15, 0.07, 0.045], [0.12, 0.12, 0.11]], gc = g[(hh >>> 8) % 4], gn: RGB = [0.01, 0.012, 0.015];
+      b.glow(gc, gn); b.quad(pm, [-w / 2, sill, z], [w / 2, sill, z], [w / 2, yh, z], [-w / 2, yh, z], undefined, 99);
+      if ((hh >>> 12) % 3 === 0) { b.glow([gc[0] * 1.3, gc[1] * 1.15, gc[2] * 1.05], gn); const x0 = -w / 2 + ((hh >>> 14) % 10) / 10 * w * 0.5, x1 = Math.min(w / 2, x0 + w * 0.45); b.quad(pm, [x0, yh, z + 0.001], [x1, yh, z + 0.001], [x1, Math.min(top, yh + 0.35), z + 0.001], [x0, Math.min(top, yh + 0.35), z + 0.001], undefined, 99); }
+      b.glow(day, night); b.quad(pm, [-w / 2, yh, z], [w / 2, yh, z], [w / 2, top, z], [-w / 2, top, z], undefined, 99); b.glow(null);
+    } else { b.glow(day, night); b.quad(pm, [-w / 2, sill, z], [w / 2, sill, z], [w / 2, top, z], [-w / 2, top, z], undefined, 99); b.glow(null); }
     b.color(fr);
     for (let i = 1; i < nx; i++) { const x = -w / 2 + (i * w) / nx; b.box(f, x - bar / 2, sill, z, x + bar / 2, top, z + 0.05, "xXZ"); }
   }
@@ -279,7 +298,7 @@ export function stair(R: Room, w: number, rise: number, run: number, o: { color?
   const sides = o.sides ?? "lr";
   for (const s of sides) {
     const x = s === "l" ? -w / 2 : w / 2;
-    segL(R, x, 0.2, x, -run, 0.1, -1, rise + 1.1);
+    segL(R, x, 0.2, x, -run, 0.22, -1, rise + 1.1); // wide enough that a walker on the treads keeps clear of the handrail
     if (o.rail !== null) {
       b.occ = false; b.color(o.rail ?? "#2b2622");
       const xi = x + (s === "l" ? 0.05 : -0.05);

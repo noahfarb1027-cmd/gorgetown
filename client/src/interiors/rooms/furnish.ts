@@ -10,6 +10,7 @@ import { stool, lowTable, bed, wardrobe, desk, filing, plant, stacks, carrel, dr
 import type { Cell, Side, Box } from "./plan";
 import { overlaps, zone } from "./plan";
 import { entryComposition } from "./entries";
+import { furnishEatery, placeOf } from "./eatery";
 import type { Profile } from "./profile";
 
 const ROT: Record<Side, number> = { s: 0, n: Math.PI, w: -Math.PI / 2, e: Math.PI / 2 };
@@ -159,7 +160,7 @@ function pictures(x: Fx, n: number, kind?: string, h = 0.8, y = 1.7, frame?: Col
 }
 function plants(x: Fx, n: number) {
   const { F, R, r } = x; const spots: [number, number][] = [[-F.w / 2 + 0.6, -F.d + 0.6], [F.w / 2 - 0.6, -F.d + 0.6], [-F.w / 2 + 0.6, -0.9], [F.w / 2 - 0.6, -0.9]];
-  let k = 0; for (const [px, pz] of spots) { if (k >= n) break; const s = 0.8 + r() * 1.0; if (F.put(px, pz, s * 0.45, s * 0.45, 0, () => plant(R, s, x.seed + k), 0.1)) k++; }
+  let k = 0; for (const [px, pz] of spots) { if (k >= n) break; const s = 0.8 + r() * 1.0; if (F.put(px, pz, s * 0.72, s * 0.72, 0, () => plant(R, s, x.seed + k), 0.1)) k++; }
 }
 
 // ───────────────────────── programmes ─────────────────────────
@@ -198,11 +199,14 @@ export const FURNISH: Record<string, (x: Fx) => void> = {
     pictures(x, 2);
   },
   lab(x) {
-    const { F, R, r } = x, len = Math.min(F.d - 4.2, 7.5);
-    if (len > 2) { const n = Math.max(1, Math.floor((F.w - 1.4) / 3.3)); for (let i = 0; i < n; i++) F.put(-((n - 1) * 3.3) / 2 + i * 3.3, -F.d / 2 - 0.2, 2.6, len + 0.3, 0, () => labBench(R, len, x.seed + i), 0.05); }
-    const nh = Math.max(1, Math.floor((F.w - 2) / 2.3));
-    for (let i = 0; i < Math.min(nh, 4); i++) { const tt = -F.w / 2 + 1.2 + i * 2.3; if (F.wallFree("back", tt, 1)) F.wall("back", tt, () => fumeHood(R, 1.8)); }
-    for (const wh of ["left", "right"] as const) if (F.wallFree(wh, -1.6, 1.3)) F.wall(wh, -1.6, () => { R.b.color("#d9dcd8"); R.b.box(R.flat, -1.2, 0, 0, 1.2, 0.9, 0.65, "xXYZ"); R.b.color("#2b2d2f"); R.b.box(R.flat, -1.22, 0.9, 0, 1.22, 0.94, 0.68); boxL(R, 0, 0.33, 2.44, 0.68, 0, 0.94); });
+    // bench layout, casework colours and hood wall vary per building: islands front-to-back or rows across, black
+    // epoxy / white resin / grey phenolic tops, painted or wood base cabinets
+    const { F, R, r } = x, v = x.seed % 2, base = (["#5f6b70", "#2f5a7a", "#8a6a45", "#3d5a6a", "#7a8a6a"] as Col[])[(x.seed >>> 2) % 5], top = (["#2b2d2f", "#e9e8e4", "#5a5e62"] as Col[])[(x.seed >>> 5) % 3];
+    if (v === 0) { const len = Math.min(F.d - 4.2, 7.5); if (len > 2) { const n = Math.max(1, Math.floor((F.w - 1.4) / 3.3)); for (let i = 0; i < n; i++) F.put(-((n - 1) * 3.3) / 2 + i * 3.3, -F.d / 2 - 0.2, 2.6, len + 0.3, 0, () => labBench(R, len, x.seed + i, base, top), 0.05); } }
+    else { const len = Math.min(F.w - 3.2, 7); if (len > 2) for (let z = -F.d + 2.4; z < -3.6; z += 3.6) F.put(0.4, z, 2.6, len + 0.3, Math.PI / 2, () => labBench(R, len, x.seed + Math.round(z), base, top), 0.05); }
+    const hw = v === 0 ? "back" : (x.seed >>> 7) & 1 ? "left" : "right", nh = Math.max(1, Math.floor(((hw === "back" ? F.w : F.d) - 2) / 2.3));
+    for (let i = 0; i < Math.min(nh, 4); i++) { const tt = hw === "back" ? -F.w / 2 + 1.2 + i * 2.3 : -F.d + 1.4 + i * 2.3; if (F.wallFree(hw, tt, 1)) F.wall(hw, tt, () => fumeHood(R, 1.8)); }
+    for (const wh of ["left", "right"] as const) if (wh !== hw && F.wallFree(wh, -1.6, 1.3)) F.wall(wh, -1.6, () => { R.b.color(base); R.b.box(R.flat, -1.2, 0, 0, 1.2, 0.9, 0.65, "xXYZ"); R.b.color(top); R.b.box(R.flat, -1.22, 0.9, 0, 1.22, 0.94, 0.68); boxL(R, 0, 0.33, 2.44, 0.68, 0, 0.94); });
     F.wall("entry", F.ex + (F.ex > 0 ? -1.8 : 1.8), () => { const lb = R.label(["SAFETY GLASSES", ["required beyond this point", 0.6]], { font: "sans", bold: true, px: 34, ink: "#1d1f21", bg: "#e0c23a" }); R.sign(lb, 0, 1.9, 0.02, 0.26); });
     void r;
   },
@@ -269,19 +273,17 @@ export const FURNISH: Record<string, (x: Fx) => void> = {
     F.run(() => rug(R, -0.8, -F.d * 0.55 - 0.9, 0.8, -F.d * 0.55 + 0.9, cover[x.seed % 5]));
     pictures(x, 2, "abstract", 0.5);
   },
+  /** Food places: servery line, islands, mixed seating, staff and diners (rooms/eatery.ts). */
   dining(x) {
-    const { F, R, P } = x, t = P.theme, names = ["Grill", "Hot Entrées", "Pasta", "Salad Bar", "Bakery", "World Flavors", "Deli", "Soup"];
-    const ns = Math.max(2, Math.min(5, Math.floor((F.w - 2) / 3.4)));
-    for (let i = 0; i < ns; i++) F.put(-((ns - 1) * 3.4) / 2 + i * 3.4, -F.d + 1.2, 3.0, 0.9, 0, () => station(R, 2.8, names[(i + x.seed) % names.length], { seed: x.seed + i, body: t.era === "contemporary" ? "#e9e7e1" : undefined }), 0.25);
-    for (let z = -F.d + 4.2; z < -1.8; z += 2.2) for (let xx = -F.w / 2 + 1.8; xx < F.w / 2 - 1.4; xx += 2.6) F.put(xx, z, 1.9, 1.75, 0, () => { table(R, 1.6, 0.9, 0.75, t.wood); for (const sx of [-0.4, 0.4]) { R.b.at(sx, 0, -0.65, 0, () => chair(R, t.wood, t.seat)); R.b.at(sx, 0, 0.65, Math.PI, () => chair(R, t.wood, t.seat)); } }, 0.05);
-    boards(x, 1);
-  },
-  cafe(x) {
-    const { F, R, P, r } = x, t = P.theme, cw = Math.min(5, F.w * 0.5);
-    F.put(F.w / 2 - cw / 2 - 0.6, -F.d + 1.9, cw, 2.0, 0, () => cafeCounter(R, cw, P.cafe ?? "Café", ["Espresso  ·  Drip coffee  ·  Tea", "Pastries  ·  Sandwiches  ·  Soup"], { body: t.wood as string }), 0.4);
-    for (let z = -F.d + 4.2; z < -1.6; z += 2.5) for (let xx = -F.w / 2 + 1.3; xx < F.w / 2 - 1.1; xx += 2.6) if (Math.abs(xx) > 1.1) F.put(xx, z, 1.75, 1.75, 0, () => cafeTable(R, "#e9e4d8", t.seat, 2 + ((r() * 2) | 0), x.seed + xx), 0.0);
-    plants(x, 2); pictures(x, 2);
-  },
+    const { F, R, P } = x, t = P.theme;
+    // a house's dining room (or any small one) is a family table, not a servery
+    if (!placeOf(P.fac ?? "", "dining") && (F.w * F.d < 70 || P.era === "house")) {
+      const tw = Math.min(F.w - 2.6, 3.2); F.put(0, -F.d / 2, tw + 1.2, 2.4, 0, () => { table(R, tw, 1.0, 0.75, t.wood); const n = Math.max(1, Math.floor(tw / 0.75)); for (let i = 0; i < n; i++) { const cx = -tw / 2 + (i + 0.5) * (tw / n); R.b.at(cx, 0, -0.8, 0, () => chair(R, t.wood, t.seat)); R.b.at(cx, 0, 0.8, Math.PI, () => chair(R, t.wood, t.seat)); } }, 0.3);
+      if (F.wallFree("back", 0, 1.0)) F.wall("back", 0, () => counter(R, 1.8, 0.5, 0.9, t.wood, "#d8cdb6", "grain")); pictures(x, 2); return;
+    }
+    const pl = placeOf(x.P.fac ?? "", "dining"); furnishEatery(x, { kind: pl?.kind && pl.kind !== "cafe" && pl.kind !== "icecream" ? pl.kind : "dining", fac: x.P.fac ?? "", name: x.P.name, place: pl?.kind === "cafe" ? undefined : pl }); },
+  cafe(x) { const pl = placeOf(x.P.fac ?? "", "café"); furnishEatery(x, { kind: pl?.kind === "icecream" ? "icecream" : "cafe", fac: x.P.fac ?? "", place: pl?.kind === "cafe" || pl?.kind === "icecream" ? pl : undefined }); },
+  market(x) { furnishEatery(x, { kind: "market", fac: x.P.fac ?? "", place: placeOf(x.P.fac ?? "", "market") }); },
   gallery(x) {
     const { F, R, r } = x;
     for (const wh of ["left", "right", "back"] as const) {
@@ -330,10 +332,14 @@ export const FURNISH: Record<string, (x: Fx) => void> = {
     pictures(x, 2, "portrait", 0.7);
   },
   store(x) {
-    const { F, R, P } = x, t = P.theme;
-    for (let z = -F.d + 2.4; z < -3.4; z += 2.2) for (const s of [-1, 1]) F.put(s * (F.w * 0.22 + 0.4), z, Math.min(3.6, F.w * 0.32) + 0.1, 1.0, 0, () => gondola(R, Math.min(3.6, F.w * 0.32), x.seed + ((z * 7) | 0) + s), 0.4);
-    F.put(-F.w / 2 + 2.2, -1.8, 2.6, 0.8, 0, () => counter(R, 2.4, 0.7, 1.0, t.wood, "#d8cdb6", "grain"), 0.3);
-    for (const wh of ["left", "right", "back"] as const) for (const tt of wh === "back" ? [-F.w * 0.25, F.w * 0.25] : [-F.d * 0.4, -F.d * 0.75]) if (F.wallFree(wh, tt, 1.3)) F.wall(wh, tt, () => wallCase(R, 2.4, 2.1, t.wood, x.seed));
+    // a shop's fixtures vary per building: aisle direction, shelf colour, display tables, where the till is
+    const { F, R, P, r } = x, t = P.theme, v = x.seed % 3, col = (["#d9d6cf", "#3a3d40", "#c9a271", "#e8e4dc", "#7a8a8a", "#8a3a2c"] as Col[])[(x.seed >>> 3) % 6], side = (x.seed >>> 6) & 1 ? 1 : -1;
+    const gl = Math.min(3.6, F.w * 0.32);
+    if (v === 0) for (let z = -F.d + 2.4; z < -3.4; z += 2.2) for (const s of [-1, 1]) F.put(s * (F.w * 0.22 + 0.4), z, gl + 0.1, 1.0, 0, () => gondola(R, gl, x.seed + ((z * 7) | 0) + s, col), 0.4);
+    else if (v === 1) { const len = Math.min(5, F.d - 6); if (len > 2) for (let xx = -F.w / 2 + 2.2; xx < F.w / 2 - 1.8; xx += 2.3) if (Math.abs(xx) > 1.6) F.put(xx, -F.d / 2 - 0.8, 1.0, len + 0.1, Math.PI / 2, () => gondola(R, len, x.seed + ((xx * 5) | 0), col), 0.4); }
+    else for (let z = -F.d + 2.6; z < -3.6; z += 2.8) for (const s of [-1, 1]) F.put(s * F.w * 0.2, z, 2.0, 1.2, 0, () => { table(R, 1.8, 1.0, 0.8, t.wood, { solid: true }); const b = R.b; for (let i = 0; i < 6; i++) { b.color(["#b5332e", "#1f4e8c", "#e6dcc0", "#3f7d5a", "#2b2b2b", "#d9b12a"][(i + x.seed) % 6]); b.box(R.flat, -0.75 + i * 0.26, 0.8, -0.3, -0.55 + i * 0.26, 0.86 + r() * 0.12, 0.3, "xXYzZ"); } }, 0.4);
+    F.put(side * (F.w / 2 - 2.2), -1.8, 2.6, 0.8, 0, () => counter(R, 2.4, 0.7, 1.0, t.wood, "#d8cdb6", "grain"), 0.3);
+    for (const wh of ["left", "right", "back"] as const) for (const tt of wh === "back" ? [-F.w * 0.25, F.w * 0.25] : [-F.d * 0.4, -F.d * 0.75]) if (F.wallFree(wh, tt, 1.3)) F.wall(wh, tt, () => wallCase(R, 2.4, 2.1, v === 1 ? col : t.wood, x.seed));
   },
   clinic(x) {
     const { F, R, P } = x, t = P.theme;
@@ -396,10 +402,49 @@ export function rake(x: Fx, rows: number, rise: number, o: { ca?: number; depth?
   return { pit, front: -ca - (rows - 1) * d };
 }
 
-export function furnish(R: Room, P: Profile, c: Cell, use?: string, F?: Frame) {
+export function furnish(R: Room, P: Profile, c: Cell, use?: string, F?: Frame, text = "") {
   const fr = F ?? frameFor(R, c), seed = (P.seed + c.id * 7919) >>> 0, x: Fx = { R, P, c, F: fr, r: rng(seed), seed: seed % 100000 };
   (FURNISH[use ?? c.use] ?? FURNISH.office)(x);
+  if (use !== "corridor" && use !== "none" && (use !== "lobby" || text)) topUp(x, `${use ?? c.use} ${text}`.toLowerCase());
   fr.seal();
   return x;
+}
+
+/**
+ * Furniture the room's description lists that its programme did not place (a lounge's mini-kitchen, a piano, beds,
+ * lockers, a TV), and — when the programme could not place much (small rooms, where the 3 m door approaches leave
+ * little floor) — a scan of the free floor for pieces that fit the room's use, so no room renders empty.
+ */
+export function topUp(x: Fx, text: string) {
+  const { F, R, P, r } = x, t = P.theme, area = F.w * F.d;
+  if (area < 9) return;
+  const wallRun = (len: number, fn: () => void) => { for (const wh of ["left", "right", "back"] as const) for (const tt of wh === "back" ? [-F.w * 0.3, F.w * 0.3, 0] : [-F.d * 0.55, -F.d * 0.8, -F.d * 0.35]) if (F.wallFree(wh, tt, len / 2 + 0.1, 2.0)) { const s = wh === "left" ? -1 : wh === "right" ? 1 : 0, px = wh === "back" ? tt : s * (F.w / 2 - 0.35), pz = wh === "back" ? -F.d + 0.35 : tt, ry = wh === "back" ? 0 : -s * Math.PI / 2; if (F.put(px, pz, len, 0.7, ry, () => R.b.at(0, 0, -0.0, 0, fn), 0.1)) return true; } return false; };
+  // listed pieces
+  if (/kitchen|kitchenette|counter, range|sink|range\b|fridge/.test(text)) wallRun(2.6, () => { counter(R, 2.4, 0.6, 0.92, t.wood, "#d8d4ca", "grain"); R.b.color("#d9dcdc"); R.b.box(R.flat, 0.9, 0.92, -0.2, 1.1, 0.95, 0.2, "Y"); R.b.color("#e8e8e4"); R.b.at(-1.55, 0, 0, 0, () => { R.b.box(R.flat, -0.35, 0, -0.3, 0.35, 1.8, 0.3, "xXYZ"); R.b.color("#9a9da0"); R.b.box(R.flat, 0.25, 0.9, 0.3, 0.28, 1.5, 0.33, "Z"); boxL(R, 0, 0, 0.7, 0.6, 0, 1.8); }); });
+  if (/\bpiano\b/.test(text) && !/grand/.test(text)) { for (const wh of ["left", "right", "back"] as const) if (F.wallFree(wh, wh === "back" ? F.w * 0.25 : -F.d * 0.5, 0.9)) { F.wall(wh, wh === "back" ? F.w * 0.25 : -F.d * 0.5, () => piano(R)); break; } }
+  if (/locker/.test(text)) for (const wh of ["left", "right"] as const) if (F.wallFree(wh, -F.d * 0.5, 1.0)) { F.wall(wh, -F.d * 0.5, () => lockers(R, 1.8, t.seat)); break; }
+  if (/\bbeds?\b|bunk|bedroom/.test(text) && !/bedside/.test(text)) { for (const s of [-1, 1]) F.put(s * (F.w / 2 - 0.55), -F.d + 1.1, 1.0, 2.1, 0, () => bed(R, t.wood, ["#3d5a78", "#8a3b34", "#4a6a4a", "#c9a23a"][(x.seed + s + 2) % 4], false), 0.05); }
+  if (/book|shel/.test(text)) for (const wh of ["left", "right", "back"] as const) { const tt = wh === "back" ? -F.w * 0.2 : -F.d * 0.45; if (F.wallFree(wh, tt, 1.3, 2.3)) { F.wall(wh, tt, () => bookcase(R, 2.4, 2.1, 0.34, t.wood)); break; } }
+  // sparse: fill free floor with pieces for the use
+  const lob = /^lobby/.test(text), want = lob ? Math.min(3, Math.round(area / 30)) : Math.max(2, Math.min(9, Math.round(area / 14)));
+  if (F.placed.length >= want) return;
+  const lounge = /lounge|common|living|commons|social|soft|sofa|couch|tv|family|parlou?r|music|reception|waiting/.test(text), office = /office|admin|staff|workstation|desk|clinic|reception desk/.test(text), study = /study|reading|library|seminar|meeting|conference|classroom|table/.test(text), store = /storage|archive|collection|stor(e|age) room/.test(text);
+  const pieces: [number, number, () => void][] = [];
+  const sofaSet: [number, number, () => void] = [2.5, 2.3, () => { sofa(R, 2.1, t.seat); R.b.at(0, 0, 1.0, 0, () => lowTable(R, 1.0, 0.5, t.wood)); }];
+  const chairs: [number, number, () => void] = [2.4, 1.0, () => { for (const sx of [-0.6, 0.6]) R.b.at(sx, 0, 0, 0, () => sofa(R, 0.9, t.accent)); }];
+  const table4: [number, number, () => void] = [1.9, 1.9, () => { table(R, 1.2, 0.8, 0.75, t.wood); for (const [cx, cz, ry] of [[-0.3, -0.7, 0], [0.3, -0.7, 0], [-0.3, 0.7, Math.PI], [0.3, 0.7, Math.PI]] as [number, number, number][]) R.b.at(cx, 0, cz, ry, () => chair(R, t.wood, t.seat)); }];
+  const deskP: [number, number, () => void] = [1.6, 1.6, () => desk(R, 1.4, 0.7, t.wood, { pc: r() < 0.8, chair: t.seat, lamp: r() < 0.3 })];
+  const shelf: [number, number, () => void] = [2.6, 0.8, () => stacks(R, 2.4, 2.0, "#8a8f8a", t.wood)];
+  const cycle = lob ? [sofaSet, chairs] : store ? [shelf, shelf, table4] : lounge ? [sofaSet, table4, chairs] : office ? [deskP, deskP, table4] : study ? [table4, table4, chairs] : [table4, sofaSet, deskP];
+  for (const p of cycle) pieces.push(p);
+  let k = 0, n = F.placed.length;
+  // scan positions back → front, sides alternating (an asymmetric layout per room seed)
+  const sx0 = r() < 0.5 ? -1 : 1;
+  for (let z = -F.d + 1.2; z < -1.0 && n < want; z += 0.6) for (const fx of [0.2, 0.8, 0.5, 0.35, 0.65]) {
+    if (n >= want) break;
+    const [pw, pd, fn] = pieces[k % pieces.length], xx = sx0 * (-F.w / 2 + pw / 2 + 0.4 + (F.w - pw - 0.8) * fx);
+    if (Math.abs(xx) + pw / 2 > F.w / 2 - 0.05) continue;
+    if (F.put(xx, z, pw, pd, 0, fn, 0.35)) { n++; k++; }
+  }
 }
 export { stool, plant, painting };

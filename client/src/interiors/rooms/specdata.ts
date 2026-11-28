@@ -5,9 +5,9 @@
  */
 import type { Surf, Col } from "../kit/parts";
 
-export interface SpecRoom { name: string; kind: string; size?: number[]; floor?: string; walls?: string; ceiling?: string; furn?: string[]; feat?: string[]; col?: string[]; cap?: number }
+export interface SpecRoom { name: string; kind: string; size?: number[]; floor?: string; walls?: string; ceiling?: string; furn?: string[]; feat?: string[]; col?: string[]; cap?: number; mood?: { pal?: string[]; k?: number; bright?: number; temp?: string } }
 export interface Spec {
-  name?: string; src: number; conf?: string; era?: string; pal?: string[];
+  name?: string; src: number; conf?: string; era?: string; pal?: string[]; mood?: { pal?: string[]; k?: number; bright?: number; temp?: string };
   entry?: { type?: string; desc?: string; floor?: string; walls?: string; ceiling?: string; light?: string; feat?: string[] };
   rooms?: SpecRoom[];
 }
