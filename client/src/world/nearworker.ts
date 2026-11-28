@@ -23,7 +23,7 @@ export class NearWorker {
   private constructor(private w: Worker) {
     w.onmessage = (e: MessageEvent<{ type: "done" | "fail" | "tex"; id: number; key?: string; data?: NearData | TexData; spheres?: number[]; solid?: PackedSolid | null; error?: string }>) => {
       const m = e.data;
-      if (m.type === "tex") { this.texDone.push(m.data as TexData); return; }
+      if (m.type === "tex") { const d = m.data as TexData; this.texDone.push(d); const f = this.texWait.get(d.key); if (f) { this.texWait.delete(d.key); f(d); } return; }
       const key = this.byId.get(m.id);
       this.outstanding--;
       this.byId.delete(m.id);
@@ -51,6 +51,11 @@ export class NearWorker {
   private texDone: TexData[] = [];
   /** Generate a material texture pair in the worker (once per key). */
   requestTex(key: string, N: number) { if (this.texAsked.has(key)) return; this.texAsked.add(key); this.w.postMessage({ type: "tex", key, N }); }
+  private texWait = new Map<string, (d: TexData) => void>();
+  /** Generate these texture pairs in the worker now (loading: the arch system's up-front set); resolves with them all. */
+  texAll(keys: string[], N: number): Promise<TexData[]> {
+    return Promise.all(keys.map((k) => new Promise<TexData>((res) => { this.texWait.set(k, res); this.texAsked.add(k); this.w.postMessage({ type: "tex", key: k, N }); })));
+  }
   /** Texture pairs finished since the last call. */
   drainTex(): TexData[] { const t = this.texDone; this.texDone = []; return t; }
   /** The finished result for key without taking it. */

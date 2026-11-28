@@ -46,12 +46,14 @@ class Kit {
 }
 let fenceMat: THREE.MeshStandardMaterial;
 
-export function buildOthers(t: Terrain, V: Venues, q: Q) {
+export function buildOthers(t: Terrain, V: Venues, q: Q) { const it = buildOthersSteps(t, V, q); while (!it.next().done) { /* whole */ } }
+/** buildOthers one venue per step (loading yields between them). */
+export function* buildOthersSteps(t: Terrain, V: Venues, q: Q): Generator<void, void, void> {
   fenceMat ??= chainlinkMaterial();
-  bermanField(t, V, q);
-  tennis(t, V, q, new Frame(342, 495.6, 0.056), 46.5, 18.5, [-40, -25.6, -11.4, 3.1, 18, 32.6], "#4d7457", "#5e8566", "cascadilla-tennis");
-  tennis(t, V, q, new Frame(1441, 1336.5, 0.03), 27, 18.5, [-18, 0.2, 18.6], "#3b6fa8", "#3f6b4a", "reis-tennis-n");
-  tennis(t, V, q, new Frame(1445, 1382, 0.03), 27, 18.5, [-18, -0.3, 18.2], "#3b6fa8", "#3f6b4a", "reis-tennis-s");
+  bermanField(t, V, q); yield;
+  tennis(t, V, q, new Frame(342, 495.6, 0.056), 46.5, 18.5, [-40, -25.6, -11.4, 3.1, 18, 32.6], "#4d7457", "#5e8566", "cascadilla-tennis"); yield;
+  tennis(t, V, q, new Frame(1441, 1336.5, 0.03), 27, 18.5, [-18, 0.2, 18.6], "#3b6fa8", "#3f6b4a", "reis-tennis-n"); yield;
+  tennis(t, V, q, new Frame(1445, 1382, 0.03), 27, 18.5, [-18, -0.3, 18.2], "#3b6fa8", "#3f6b4a", "reis-tennis-s"); yield;
   softball(t, V, q);
 }
 

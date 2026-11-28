@@ -110,10 +110,11 @@ function inPassage(b: { near: NearBuilding | null }, x: number, z: number, y: nu
   return false;
 }
 interface ArchSystem {
+  texReady?: Promise<void>;
   resolveStyle(rec: BuildingRecord, authored?: Partial<BuildingStyle> | null): BuildingStyle;
-  buildNear(rec: BuildingRecord, roof: RoofMesh | null, style: BuildingStyle, entrances?: { x: number; z: number; main?: boolean; w?: number }[]): NearBuilding;
+  buildNear(rec: BuildingRecord, roof: RoofMesh | null, style: BuildingStyle, entrances?: { x: number; z: number; main?: boolean; w?: number }[], lazyTex?: (key: string) => void): NearBuilding;
   buildFar(rec: BuildingRecord, roof: RoofMesh | null, style: BuildingStyle): THREE.BufferGeometry;
-  assemble?(d: NearData, spheres?: ArrayLike<number>): NearBuilding;
+  assemble?(d: NearData, spheres?: ArrayLike<number>, lazyTex?: (key: string) => void): NearBuilding;
   texNeeded?(names: string[]): string[];
   texPut?(d: TexData): void;
   farMaterial: THREE.Material;
@@ -274,11 +275,18 @@ export class Buildings {
     if (mod) {
       try {
         onProgress?.("Raising the stonework");
-        const m = (await mod()) as { createArch: (o: { renderer: THREE.WebGLRenderer; quality: "high" | "low"; ground?: (x: number, z: number) => number }) => Promise<ArchSystem> };
-        this.arch = await m.createArch({ renderer: this.renderer, quality: this.quality, ground: (x, z) => this.terrain.heightAt(x, z) });
+        const m = (await mod()) as { createArch: (o: { renderer: THREE.WebGLRenderer; quality: "high" | "low"; ground?: (x: number, z: number) => number; pretex?: (keys: string[], N: number) => Promise<TexData[]> }) => Promise<ArchSystem> };
+        // the near-build worker starts now and paints the arch system's up-front textures (≈ 1 s of 60–130 ms
+        // main-thread tasks otherwise)
+        const nw = this.syncNear ? null : (this.nw = NearWorker.start(this.terrain, this.quality === "low"));
+        const pretex = nw ? (keys: string[], N: number) => Promise.race([nw.texAll(keys, N), new Promise<TexData[]>((r) => setTimeout(() => r([]), 15000))]) : undefined;
+        this.arch = await m.createArch({ renderer: this.renderer, quality: this.quality, ground: (x, z) => this.terrain.heightAt(x, z), pretex });
       } catch (e) { console.warn("arch system failed to start; using fallback boxes", e); }
     }
+    let tY = performance.now();
     for (const rec of recs) {
+      // style inference + far geometry for ~1,400 buildings: give the event loop a turn every ~30 ms
+      if (performance.now() - tY > 30) { await new Promise<void>((r) => setTimeout(r, 0)); tY = performance.now(); }
       if (!rec.ring || rec.ring.length < 3) continue;
       let cx = 0, cz = 0; for (const p of rec.ring) { cx += p[0]; cz += p[1]; }
       cx /= rec.ring.length; cz /= rec.ring.length;
@@ -334,6 +342,8 @@ export class Buildings {
 
   /** Near builds still queued (QA: wait until everything around a spot is built). */
   get pendingNear() { return this.queue.length; }
+  /** The arch system's up-front textures are ready (painted in the near worker while the rest of the world loads). */
+  get texReady(): Promise<void> { return this.arch?.texReady ?? Promise.resolve(); }
   /** Buildings registered in the grid cell of (x,z) (QA). */
   around(x: number, z: number): Building[] { return this.near2d(x, z); }
   inPassage(b: Building, x: number, z: number, y: number) { return inPassage(b, x, z, y); }
@@ -523,9 +533,13 @@ export class Buildings {
     if (!this.arch) return;
     // movement lead for prefetch: where the player will be in ~1.5 s (bounded so a prefetched building is never
     // already past nearOut, which would drop and requeue it)
-    if (dt > 0 && dt < 0.5) {
+    const step = Math.hypot(px - this.lastPos.x, pz - this.lastPos.z);
+    let inst = 0; // this frame's speed (m/s)
+    if (step > 30) { this.vel.x = this.vel.z = 0; } // a teleport (bus, travel, map): not a velocity
+    else if (dt > 0 && dt < 0.5) {
       const k = Math.min(1, dt * 4);
       this.vel.x += ((px - this.lastPos.x) / dt - this.vel.x) * k; this.vel.z += ((pz - this.lastPos.z) / dt - this.vel.z) * k;
+      inst = step / dt;
     }
     this.lastPos.x = px; this.lastPos.z = pz;
     const vl = Math.hypot(this.vel.x, this.vel.z), lead = vl > 40 ? 0 : Math.min(LEAD_MAX, vl * 1.5) / (vl || 1);
@@ -551,7 +565,11 @@ export class Buildings {
       for (const t of nw.drainTex()) this.arch.texPut?.(t);
       // the generator runs in the worker; here only the mesh assembly (≤ NEAR_MS a frame), except that anything
       // within TOUCH is finished now (on this thread if its worker result is late)
-      while (this.queue.length && dist(this.queue[0]) < TOUCH) { const b = this.queue.shift()!; if (b.near) continue; const r = nw.take(b); if (!r) nw.cancel(b); this.makeNear(b, r); }
+      // reach: what the player could touch before the worker delivers. Standing still (just arrived by bus / travel /
+      // teleport) that is nothing — the worker builds the buildings around the arrival point instead of one long
+      // main-thread task; the moment the player moves, everything within reach of their speed is finished here.
+      const sp = Math.max(inst, Math.hypot(this.vel.x, this.vel.z)), reach = sp < 0.25 ? 0 : Math.min(TOUCH, 8 + sp * 2.5);
+      while (this.queue.length && dist(this.queue[0]) < reach) { const b = this.queue.shift()!; if (b.near) continue; const r = nw.take(b); if (!r) nw.cancel(b); this.makeNear(b, r); }
       for (let i = 0; i < this.queue.length && performance.now() - t0 < NEAR_MS;) {
         const b = this.queue[i];
         if (b.near || dist(b) > this.nearOut) { this.queue.splice(i, 1); nw.cancel(b); continue; }
@@ -589,7 +607,9 @@ export class Buildings {
   /** Make b near: from the worker's result when there is one, else built here and now. */
   private makeNear(b: Building, r?: NearResult) {
     try {
-      b.near = r ? this.arch!.assemble!(r.data, r.spheres) : this.arch!.buildNear(b.rec, this.roofOf(b.rec), b.style!, b.entrances);
+      // with the worker: a texture pair it hasn't painted yet is asked for, not painted here (a 60–130 ms task each)
+      const nw = this.syncNear ? null : this.nw, lazy = nw && !nw.broken ? (k: string) => nw.requestTex(k, this.texN) : undefined;
+      b.near = r ? this.arch!.assemble!(r.data, r.spheres, lazy) : this.arch!.buildNear(b.rec, this.roofOf(b.rec), b.style!, b.entrances, lazy);
       this.nearStats[r ? "worker" : "here"]++;
       if (!r) this.nw?.cancel(b); // built here: drop any worker job for it
       if (r?.solid) b.near.solid = SolidMap.unpack(r.solid);

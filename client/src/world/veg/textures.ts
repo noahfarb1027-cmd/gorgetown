@@ -37,7 +37,7 @@ export interface VegTextures {
   dispose(): void;
 }
 
-type Ctx = CanvasRenderingContext2D;
+type Ctx = CanvasRenderingContext2D; // (an OffscreenCanvas 2D context in the texture worker: same API)
 type LeafShape = "ovate" | "oak" | "maple" | "round";
 
 interface SprayStyle {
@@ -104,14 +104,14 @@ function grey(v: number): string {
 
 class TilePainter {
   tw: Ctx; lc: Ctx; li: Ctx; ls: Ctx;
-  private canvases: HTMLCanvasElement[] = [];
+  private canvases: (HTMLCanvasElement | OffscreenCanvas)[] = [];
   private poly: number[] = [];
   constructor(public S: number) {
     const mk = (): Ctx => {
-      const c = document.createElement("canvas");
+      const c = typeof document !== "undefined" ? document.createElement("canvas") : new OffscreenCanvas(S, S);
       c.width = c.height = S;
       this.canvases.push(c);
-      const ctx = c.getContext("2d", { willReadFrequently: true })!;
+      const ctx = c.getContext("2d", { willReadFrequently: true }) as Ctx;
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
       return ctx;
@@ -513,16 +513,48 @@ export function makeVegTextures(tilePx: number, maxAniso: number, spring = false
   for (;;) { const r = it.next(); if (r.done) return r.value; }
 }
 
-/** As makeVegTextures, but painting one tile per event-loop turn (≈ 40 ms each) so loading never freezes. */
+/**
+ * As makeVegTextures, but the atlas is painted in the texture worker (veg/tex.worker.ts, OffscreenCanvas); without
+ * one, painted here one tile per event-loop turn (≈ 40 ms each) so loading never freezes.
+ */
 export async function makeVegTexturesAsync(tilePx: number, maxAniso: number, spring = false, pause: () => Promise<void> = () => new Promise((r) => setTimeout(r, 0))): Promise<VegTextures> {
+  const data = await paintAtlasOffThread(tilePx, spring);
+  if (data) { await pause(); return wrapTextures(data, tilePx, maxAniso, makeBark()); }
   const it = vegTextureSteps(tilePx, maxAniso, spring);
   for (;;) { const r = it.next(); if (r.done) return r.value; await pause(); }
 }
 
-function* vegTextureSteps(tilePx: number, maxAniso: number, spring: boolean): Generator<void, VegTextures, void> {
-  const S = tilePx;
-  const W = S * ATLAS_COLS, H = S * ATLAS_ROWS;
-  const data = new Uint8Array(W * H * 4);
+/** Just the leaf atlas for `spring` (season change: the bark never changes), painted off the main thread when possible. */
+export async function makeAtlasAsync(tilePx: number, maxAniso: number, spring: boolean): Promise<THREE.DataTexture> {
+  const data = await paintAtlasOffThread(tilePx, spring);
+  if (data) return atlasTexture(data, tilePx, maxAniso);
+  const it = atlasSteps(tilePx, spring);
+  for (;;) { const r = it.next(); if (r.done) return atlasTexture(r.value, tilePx, maxAniso); await new Promise((res) => setTimeout(res, 0)); }
+}
+
+let texWorker: Worker | null | undefined, texSeq = 0;
+const texWait = new Map<number, (d: Uint8Array | null) => void>();
+function paintAtlasOffThread(S: number, spring: boolean): Promise<Uint8Array | null> {
+  if (texWorker === undefined) {
+    try {
+      texWorker = typeof Worker !== "undefined" && typeof OffscreenCanvas !== "undefined" && !(typeof location !== "undefined" && new URLSearchParams(location.search).get("vegworker") === "0")
+        ? new Worker(new URL("./tex.worker.ts", import.meta.url), { type: "module" }) : null;
+      if (texWorker) {
+        texWorker.onmessage = (e: MessageEvent<{ id: number; data: Uint8Array | null }>) => { const f = texWait.get(e.data.id); texWait.delete(e.data.id); f?.(e.data.data); };
+        texWorker.onerror = (e) => { console.warn("veg texture worker", e.message); texWorker = null; for (const f of texWait.values()) f(null); texWait.clear(); };
+      }
+    } catch { texWorker = null; }
+  }
+  const w = texWorker;
+  if (!w) return Promise.resolve(null);
+  const id = ++texSeq;
+  return new Promise((r) => { texWait.set(id, r); w.postMessage({ id, S, spring }); });
+}
+
+/** Paint the atlas (RGBA8, ATLAS_COLS × ATLAS_ROWS tiles of S px), one tile per step. */
+export function* atlasSteps(S: number, spring: boolean): Generator<void, Uint8Array, void> {
+  const W = S * ATLAS_COLS;
+  const data = new Uint8Array(W * S * ATLAS_ROWS * 4);
   const P = new TilePainter(S);
   const broad = (tile: number, style: string, seed: number, lenFrac = 0.9): void => {
     const rng = new Rng(seed);
@@ -546,10 +578,13 @@ function* vegTextureSteps(tilePx: number, maxAniso: number, spring: boolean): Ge
   for (const [i, t] of TILES.spruce.entries()) { conif(t, "spruce", 701 + i * 7); yield; }
   for (const [i, t] of TILES.hemlock.entries()) { conif(t, "hemlock", 751 + i * 7); yield; }
   for (const [i, t] of TILES.pine.entries()) { conif(t, "pine", 801 + i * 7); yield; }
-  for (const [i, t] of TILES.scale.entries()) { conif(t, "scale", 901 + i * 7); yield; }
+  for (const [i, t] of TILES.scale.entries()) { conif(t, "scale", 901 + i * 7); }
   P.dispose();
+  return data;
+}
 
-  const atlas = new THREE.DataTexture(data, W, H, THREE.RGBAFormat, THREE.UnsignedByteType);
+function atlasTexture(data: Uint8Array, S: number, maxAniso: number): THREE.DataTexture {
+  const atlas = new THREE.DataTexture(data, S * ATLAS_COLS, S * ATLAS_ROWS, THREE.RGBAFormat, THREE.UnsignedByteType);
   atlas.wrapS = atlas.wrapT = THREE.ClampToEdgeWrapping;
   atlas.minFilter = THREE.LinearMipmapLinearFilter;
   atlas.magFilter = THREE.LinearFilter;
@@ -557,13 +592,19 @@ function* vegTextureSteps(tilePx: number, maxAniso: number, spring: boolean): Ge
   atlas.anisotropy = Math.max(1, Math.min(4, maxAniso));
   atlas.colorSpace = THREE.NoColorSpace;
   atlas.needsUpdate = true;
-  yield;
-  const bark = makeBark();
+  return atlas;
+}
+
+function wrapTextures(data: Uint8Array, S: number, maxAniso: number, bark: THREE.DataTexture): VegTextures {
+  const atlas = atlasTexture(data, S, maxAniso);
   bark.anisotropy = Math.max(1, Math.min(4, maxAniso));
-  return {
-    atlas, bark, atlasPx: W,
-    dispose() { atlas.dispose(); bark.dispose(); },
-  };
+  return { atlas, bark, atlasPx: S * ATLAS_COLS, dispose() { atlas.dispose(); bark.dispose(); } };
+}
+
+function* vegTextureSteps(tilePx: number, maxAniso: number, spring: boolean): Generator<void, VegTextures, void> {
+  const data = yield* atlasSteps(tilePx, spring);
+  yield;
+  return wrapTextures(data, tilePx, maxAniso, makeBark());
 }
 
 /** UV rect of a tile: [u0, vTip, u1, vBase] (v grows downward in the image; base of the spray is at the bottom). */

@@ -55,6 +55,9 @@ export class RoomCamera {
       if (m.name.startsWith("decal:") || !m.geometry?.attributes?.position) return;
       const mats = Array.isArray(m.material) ? m.material : [m.material];
       if (mats.every((q) => q.transparent || q.blending !== THREE.NormalBlending || q.depthWrite === false || !q.visible)) return;
+      // interiors build the hull ahead, one mesh per task, while the door fade is down (kit/room.ts finishSteps)
+      const pre = m.userData.hull as { bvh: MeshBVH; geo: THREE.BufferGeometry } | undefined;
+      if (pre) { this.hulls.push({ bvh: pre.bvh, geo: pre.geo, mesh: m, identity: m.matrixWorld.equals(new THREE.Matrix4()) }); return; }
       const src = m.geometry, g = new THREE.BufferGeometry();
       g.setAttribute("position", src.attributes.position);
       if (src.index) g.setIndex(src.index.clone());

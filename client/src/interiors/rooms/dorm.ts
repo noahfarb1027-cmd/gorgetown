@@ -123,7 +123,11 @@ export function buildDorm(c: Ctx, room: string, back: string): InteriorHandle {
   const h = R.finish({ pos: [T.door, 0, -1.25], ry: 0 });
   h.title = R.o.title;
   const scene = h.scene, space = h.space as unknown as RoomSpace;
-  const roomMeshes = scene.children.filter((o): o is THREE.Mesh => (o as THREE.Mesh).isMesh && !((o as THREE.Mesh).material as THREE.Material).transparent && !/glass|water|lace|text|decal/.test(o.name));
+  // the room's own surfaces (decor placement raycasts): once its meshes exist (after the bake when it runs in the worker)
+  // (what finish() put in the scene: the children now, plus those its later steps add after this builder is done)
+  const roomMeshes: THREE.Mesh[] = [], shell0 = [...scene.children];
+  let built: Set<THREE.Object3D> | null = null;
+  const pickRoom = () => { roomMeshes.push(...[...shell0, ...(built ? scene.children.filter((o) => !built!.has(o)) : [])].filter((o): o is THREE.Mesh => (o as THREE.Mesh).isMesh && !((o as THREE.Mesh).material as THREE.Material).transparent && !/glass|water|lace|text|decal/.test(o.name))); };
 
   // painted views through each window (day + night layers, crossfaded)
   const views: THREE.MeshBasicMaterial[] = [], trash: { dispose(): void }[] = [];
@@ -182,6 +186,7 @@ export function buildDorm(c: Ctx, room: string, back: string): InteriorHandle {
   };
   scene.userData.dorm = { layer, editor, template: t, mode };
   dormState.current = mode;
+  if (h.ready) { built = new Set(scene.children); h.ready.then(pickRoom, () => {}); } else pickRoom();
   return h;
 }
 

@@ -10,7 +10,7 @@
  */
 import * as THREE from "three";
 import type { World } from "../world";
-import { buildGraph, carSpeed, field, footTraffic, hotspots, ithacaClock, loadLifeData, spotWeights, weatherFactor, weatherNow, FOOT_KINDS, Grid, type Clock, type Entrance, type Graph, type Spot } from "./data";
+import { buildGraphAsync, carSpeed, field, footTraffic, hotspots, ithacaClock, loadLifeData, spotWeights, weatherFactor, weatherNow, FOOT_KINDS, Grid, type Clock, type Entrance, type Graph, type Spot } from "./data";
 import { Pedestrians } from "./pedestrians";
 import { Traffic } from "./traffic";
 import { Wildlife } from "./wildlife";
@@ -47,9 +47,9 @@ export class CampusLife {
     const { world } = this.h;
     const low = world.quality === "low", shadows = !low;
     const data = await loadLifeData();
-    const foot = buildGraph(data.roads.filter((w) => FOOT_KINDS.has(w.kind) && !w.tunnel), world, 10, () => 1);
+    const foot = await buildGraphAsync(data.roads.filter((w) => FOOT_KINDS.has(w.kind) && !w.tunnel), world, 10, () => 1);
     const roadWays = data.roads.filter((w) => carSpeed(w.kind) > 0 && !w.tunnel);
-    const road = buildGraph(roadWays, world, 8, (w) => carSpeed(w.kind));
+    const road = await buildGraphAsync(roadWays, world, 8, (w) => carSpeed(w.kind));
     this.foot = foot;
     this.spots = hotspots(world);
     this.tickClock();
@@ -63,7 +63,10 @@ export class CampusLife {
     this.wild = new Wildlife(world, this.spots, data.water, data.trees, foot, low ? 10 : 22, shadows);
     // the main camera (perspective) is caught as it renders us: used next frame for frustum culling and LOD distance
     const grab = (_r: unknown, _s: unknown, camera: THREE.Camera) => { if ((camera as THREE.PerspectiveCamera).isPerspectiveCamera) { this.cam = camera; this.camT = 0; } };
-    for (const m of [this.peds.near, this.peds.far, this.traffic.cars, this.traffic.buses, this.wild.geese, this.wild.squirrels]) { m.onBeforeRender = grab; this.group.add(m); }
+    const meshes = [this.peds.near, this.peds.far, this.traffic.cars, this.traffic.buses, this.wild.geese, this.wild.squirrels];
+    // their programs before their first frame (a 150–200 ms first-use compile otherwise)
+    await Promise.all(meshes.map((m) => world.precompile?.(m)));
+    for (const m of meshes) { m.onBeforeRender = grab; this.group.add(m); }
     this.group.visible = this.visible;
   }
 

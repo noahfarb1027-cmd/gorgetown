@@ -1,7 +1,8 @@
 /** Room = builder + space + scene + materials + text atlas + lighting recipe → InteriorHandle. */
 import * as THREE from "three";
+import { MeshBVH } from "three-mesh-bvh";
 import type { WorldLook } from "../../world/types";
-import { Builder, type MatDef, type RGB, type V3, hex, mul, rng } from "./builder";
+import { Builder, type BakeOpts, type MatDef, type RGB, type V3, hex, mul, rng } from "./builder";
 import { RoomSpace } from "./space";
 import { makeTexture, photoTile } from "./tex";
 import type { Exit, Hotspot, InteriorHandle } from "../index";
@@ -118,6 +119,8 @@ export interface RoomOpts {
 
 /** Global vertex-lighting coarseness (interiors/index.ts raises it to rebuild a room that went over budget). */
 let TESS_K = 1;
+/** Set by interiors/index.ts around a room build: finish() bakes in the worker (handle.ready resolves when lit). */
+export const ASYNC_BAKE = { on: false };
 export function setTessK(k: number) { TESS_K = k; }
 
 interface SunWin { c: V3; n: V3; w: number; h: number; ax: V3 }
@@ -342,7 +345,34 @@ export class Room {
   }
 
   finish(spawn: { pos: V3; ry: number }): InteriorHandle {
+    const o = this.o, scene = this.scene, self = this;
+    const meshes: THREE.Mesh[] = [];
+    let upd: ((dt: number, look: WorldLook) => void) | null = null;
+    scene.userData.stats = { tris: this.b.tris, bakeMs: 0, meshes: 0, people: 0 };
+    const steps = this.finishSteps(spawn, meshes, (f) => (upd = f));
+    // ASYNC_BAKE (index.ts): the steps run across tasks with the bake in the worker (handle.ready); else all here
+    let ready: Promise<void> | undefined;
+    if (ASYNC_BAKE.on) ready = (async () => { for (let r = steps.next(); !r.done; r = steps.next()) { if (r.value) await this.b.bakeAsync(r.value); else await new Promise<void>((res) => setTimeout(res, 0)); } })();
+    else for (let r = steps.next(); !r.done; r = steps.next()) if (r.value) this.b.bake(r.value);
+    const handle: InteriorHandle = {
+      id: o.id, title: o.title, crumbs: o.crumbs, scene, space: this.space, ready,
+      spawn: { pos: new THREE.Vector3(...spawn.pos), ry: spawn.ry },
+      exits: this.exits, hotspots: this.hotspots, seats: this.seats, facts: this.facts.length ? this.facts : undefined,
+      update(dt, look) { upd?.(dt, look); },
+      dispose() {
+        for (const m of meshes) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); }
+        for (const t of self.tex.values()) t.dispose();
+        for (const t of self.trash) t.dispose();
+        scene.clear();
+      },
+    };
+    return handle;
+  }
+
+  /** finish() in steps: yields the bake options when it is time to bake, null where it may give the event loop a turn. */
+  private *finishSteps(spawn: { pos: V3; ry: number }, meshes: THREE.Mesh[], setUpd: (f: (dt: number, look: WorldLook) => void) => void): Generator<BakeOpts | null, void, void> {
     const o = this.o, b = this.b, scene = this.scene;
+    yield null; // (async: the room's geometry was this task; clutter, bake, meshes and people follow in their own)
     let ambDay = o.ambDay ?? [0.34, 0.33, 0.32], ambNight = o.ambNight ?? [0.035, 0.04, 0.06], bounce = o.bounce ?? 0.35;
     const mood = this.mood, life = feelLife(mood);
     // lived-in clutter on the room's tables, baked with everything else (keeps the room ≤ 40k triangles)
@@ -350,25 +380,42 @@ export class Room {
     addClutter(this, Math.min(3000, 38500 - b.tris) * Math.min(1, life.clutter), seed);
     if (mood) ({ ambDay, ambNight, bounce } = this.applyMood(mood, ambDay, ambNight, bounce));
     const t0 = performance.now();
-    b.bake({ ambDay, ambNight, aoDist: o.aoDist ?? 1.8, ao: o.ao ?? 0.55, bounce, cell: o.cell, quality: o.quality });
-    const raw = { ...b.irr };
-    let lit = { day: 1, night: 1 };
-    if (mood && !new URLSearchParams(location.search).has("nomood")) {
-      // normalise the baked light to the room's real brightness: grim rooms are dim on purpose, skylit atria glow
-      const T = targetIrr(mood), ref = (a: number, m: number) => Math.max(1e-3, a * 0.6 + m * 0.4);
-      lit = { day: THREE.MathUtils.clamp(T.day / ref(raw.day, raw.medDay), 0.3, 4), night: THREE.MathUtils.clamp(T.night / ref(raw.night, raw.medNight), 0.3, 4) };
-      b.scaleLit(lit.day, lit.night);
+    const bo = { ambDay, ambNight, aoDist: o.aoDist ?? 1.8, ao: o.ao ?? 0.55, bounce, cell: o.cell, quality: o.quality };
+    const tris = b.tris;
+    let raw = { ...b.irr }, lit = { day: 1, night: 1 }, bakeMs = 0;
+    const afterBake = () => {
+      raw = { ...b.irr };
+      if (mood && !new URLSearchParams(location.search).has("nomood")) {
+        // normalise the baked light to the room's real brightness: grim rooms are dim on purpose, skylit atria glow
+        const T = targetIrr(mood), ref = (a: number, m: number) => Math.max(1e-3, a * 0.6 + m * 0.4);
+        lit = { day: THREE.MathUtils.clamp(T.day / ref(raw.day, raw.medDay), 0.3, 4), night: THREE.MathUtils.clamp(T.night / ref(raw.night, raw.medNight), 0.3, 4) };
+        b.scaleLit(lit.day, lit.night);
+      }
+      bakeMs = performance.now() - t0;
+      if (b.vol && !new URLSearchParams(location.search).has("novao")) {
+        const v = b.vol, t = new THREE.Data3DTexture(v.data, v.nx, v.ny, v.nz);
+        t.format = THREE.RedFormat; t.type = THREE.UnsignedByteType; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+        t.wrapS = t.wrapT = t.wrapR = THREE.ClampToEdgeWrapping; t.generateMipmaps = true; t.unpackAlignment = 1; t.needsUpdate = true;
+        this.aoU.uOcc.value = t; this.aoU.uOccMin.value.set(v.x0, v.y0, v.z0); this.aoU.uOccInv.value.set(1 / (v.nx * v.cell), 1 / (v.ny * v.cell), 1 / (v.nz * v.cell));
+        this.aoU.uOccCell.value = v.cell; this.aoU.uAOk.value = o.vao ?? 1.5; this.trash.push(t); b.vol = null;
+      }
+    };
+    // the bake: in place, or in the bake worker (ASYNC_BAKE: finish() drives these steps across tasks)
+    yield bo;
+    yield null;
+    afterBake();
+    for (const m of b.meshes(this.uNight)) { meshes.push(m); scene.add(m); }
+    // the camera's collision hulls (doorway.ts RoomCamera), a mesh per step: same filter, same build
+    for (const m of meshes) {
+      const mt = m.material as THREE.Material;
+      if (m.name.startsWith("decal:") || mt.transparent || mt.blending !== THREE.NormalBlending || mt.depthWrite === false || !mt.visible) continue;
+      yield null;
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", m.geometry.attributes.position);
+      if (m.geometry.index) g.setIndex(m.geometry.index.clone());
+      try { m.userData.hull = { bvh: new MeshBVH(g), geo: g }; } catch { g.dispose(); }
     }
-    const bakeMs = performance.now() - t0, tris = b.tris;
-    if (b.vol && !new URLSearchParams(location.search).has("novao")) {
-      const v = b.vol, t = new THREE.Data3DTexture(v.data, v.nx, v.ny, v.nz);
-      t.format = THREE.RedFormat; t.type = THREE.UnsignedByteType; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
-      t.wrapS = t.wrapT = t.wrapR = THREE.ClampToEdgeWrapping; t.generateMipmaps = true; t.unpackAlignment = 1; t.needsUpdate = true;
-      this.aoU.uOcc.value = t; this.aoU.uOccMin.value.set(v.x0, v.y0, v.z0); this.aoU.uOccInv.value.set(1 / (v.nx * v.cell), 1 / (v.ny * v.cell), 1 / (v.nz * v.cell));
-      this.aoU.uOccCell.value = v.cell; this.aoU.uAOk.value = o.vao ?? 1.5; this.trash.push(t); b.vol = null;
-    }
-    const meshes = b.meshes(this.uNight);
-    for (const m of meshes) scene.add(m);
+    yield null;
     // generic students (instanced; colliders added to the room space)
     const ppl = addPeople(this, spawn, seed, Math.max(0, 39500 - tris), life.people);
     for (const m of ppl.meshes) { scene.add(m); this.trash.push(m.geometry); }
@@ -431,33 +478,24 @@ export class Room {
     const mb = mood ? 0.55 + 0.75 * mood.bright : 1;
     const eDay = (mood ? 0.62 : mean(ambDay) * 2.2 + 0.25) * mb, eNight = (mood ? 0.42 : mean(ambNight) * 2 + 0.3) * mb;
     const kc = mood ? kelvinRGB(mood.k).map((v) => 1 + (v - 1) * 0.55) : null;
-    const self = this;
     scene.userData.exposure = o.exposure ?? 1;
-    scene.userData.mood = mood ? { ...mood, irr: { day: +raw.day.toFixed(3), med: +raw.medDay.toFixed(3), night: +raw.night.toFixed(3) }, scale: { day: +lit.day.toFixed(2), night: +lit.night.toFixed(2) } } : null;
-    scene.userData.stats = { tris: tris + ppl.tris, bakeMs: Math.round(bakeMs), meshes: meshes.length + ppl.meshes.length + (haloMat ? 1 : 0) + (sunMesh ? 1 : 0), people: ppl.people };
-    const handle: InteriorHandle = {
-      id: o.id, title: o.title, crumbs: o.crumbs, scene, space: this.space,
-      spawn: { pos: new THREE.Vector3(...spawn.pos), ry: spawn.ry },
-      exits: this.exits, hotspots: this.hotspots, seats: this.seats, facts: this.facts.length ? this.facts : undefined,
-      update(dt, look) {
-        const target = THREE.MathUtils.clamp(look.night, 0, 1);
-        self.night = self.night < 0 ? target : self.night + (target - self.night) * Math.min(1, dt * 3);
-        const n = self.night; self.uNight.value = n;
-        const e = eDay + (eNight - eDay) * n;
-        hemi.intensity = Math.PI * e * 0.75; key.intensity = Math.PI * e * 0.55;
-        hemi.color.set(n > 0.5 ? "#ffe6c4" : "#fff4e6");
-        if (kc) { const c = new THREE.Color(kc[0], kc[1], kc[2]); c.multiplyScalar(1 / Math.max(c.r, c.g, c.b)); hemi.color.lerp(c, 0.6); key.color.copy(hemi.color); }
-        if (haloMat) haloMat.uniforms.uK.value = 0.1 + 0.32 * n;
-        setSun(look, n);
-        for (const f of self.tick) f(dt, look, n);
-      },
-      dispose() {
-        for (const m of meshes) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); }
-        for (const t of self.tex.values()) t.dispose();
-        for (const t of self.trash) t.dispose();
-        scene.clear();
-      },
+    const stats = () => {
+      scene.userData.mood = mood ? { ...mood, irr: { day: +raw.day.toFixed(3), med: +raw.medDay.toFixed(3), night: +raw.night.toFixed(3) }, scale: { day: +lit.day.toFixed(2), night: +lit.night.toFixed(2) } } : null;
+      scene.userData.stats = { tris: tris + ppl.tris, bakeMs: Math.round(bakeMs), meshes: meshes.length + ppl.meshes.length + (haloMat ? 1 : 0) + (sunMesh ? 1 : 0), people: ppl.people };
     };
-    return handle;
+    stats();
+    const self = this;
+    setUpd((dt, look) => {
+      const target = THREE.MathUtils.clamp(look.night, 0, 1);
+      self.night = self.night < 0 ? target : self.night + (target - self.night) * Math.min(1, dt * 3);
+      const n = self.night; self.uNight.value = n;
+      const e = eDay + (eNight - eDay) * n;
+      hemi.intensity = Math.PI * e * 0.75; key.intensity = Math.PI * e * 0.55;
+      hemi.color.set(n > 0.5 ? "#ffe6c4" : "#fff4e6");
+      if (kc) { const c = new THREE.Color(kc[0], kc[1], kc[2]); c.multiplyScalar(1 / Math.max(c.r, c.g, c.b)); hemi.color.lerp(c, 0.6); key.color.copy(hemi.color); }
+      if (haloMat) haloMat.uniforms.uK.value = 0.1 + 0.32 * n;
+      setSun(look, n);
+      for (const f of self.tick) f(dt, look, n);
+    });
   }
 }

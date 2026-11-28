@@ -254,6 +254,7 @@ async function boot() {
       // the veil is down: hold still while the room bakes (the first entry also fetches material photos)
       player.auto = null; player.frozen = true; player.vel.set(0, 0, 0);
       const h = await interiors.enter(b.rec, b.style, b.facts, room, door ? { x: door.x, z: door.z } : { x: outPos.x, z: outPos.z }); // the door used picks the real entrance
+      await Promise.all([renderer.compileAsync(h.scene, camera), renderer.compileAsync(avatar.root, camera, h.scene)]).catch(() => {}); // programs under the veil, not on the first frame inside
       player.frozen = false;
       const cam = new RoomCamera(h.scene, h.space as WalkSpace & { has?(x: number, z: number): boolean }, h.spawn.pos);
       const back = new RoomBackdrop(h.scene);

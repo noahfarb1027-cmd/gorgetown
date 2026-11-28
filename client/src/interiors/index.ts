@@ -17,7 +17,7 @@ import { loadSpecs, specFor, type Spec, type SpecRoom } from "./rooms/specdata";
 import { buildSpec, specTitle, specRoomList } from "./rooms/specroom";
 import { dormState } from "../dorm/state";
 import { loadPhotoTextures } from "./kit/tex";
-import { setTessK } from "./kit/room";
+import { setTessK, ASYNC_BAKE } from "./kit/room";
 import { setMood, completeMood, deriveMood, type Mood, type RawMood } from "./kit/mood";
 import { makeProfile } from "./rooms/profile";
 import { LINKS, MAIN, ENTRANCES, linkId, type Entrance } from "./rooms/links";
@@ -35,6 +35,8 @@ export interface InteriorHandle {
   /** Chairs, benches, pews and sofas the player can sit on (seat top y, sitter faces (sin ry, cos ry); taken = a student sits there). */
   seats?: { x: number; y: number; z: number; ry: number; kind: string; taken?: boolean }[];
   facts?: { heading: string; body: string }[];
+  /** Resolves once the room's light bake (in the bake worker) has landed; enter() / prewarm() wait for it. */
+  ready?: Promise<void>;
   update(dt: number, look: WorldLook): void;
   dispose(): void;
 }
@@ -96,21 +98,26 @@ export function createInteriors(opts: { renderer: THREE.WebGLRenderer; quality: 
       let [room, from] = (room0 ?? "").split("|from=") as [string | undefined, string | undefined]; // eslint-disable-line prefer-const
       if (!room) room = undefined;
       // personal dorm room (SPECS §10): "dorm", "dorm:movein", "dorm:visit", "dorm:<template>[:demo]"
-      if (room && /^dorm(:|$)/.test(room)) return buildDorm(c, room, b ? b.first : "lobby");
+      if (room && /^dorm(:|$)/.test(room)) {
+        ASYNC_BAKE.on = true;
+        let h: InteriorHandle; try { h = buildDorm(c, room, b ? b.first : "lobby"); } finally { ASYNC_BAKE.on = false; }
+        await h.ready; // light bake in the worker
+        return h;
+      }
       // real-life interior specs: lazy-loaded on the first entry (cached afterwards)
       const sp = f ? specFor(f) ?? (await loadSpecs())[f] ?? null : null;
       let h!: InteriorHandle;
       const mood = typeof location !== "undefined" && new URLSearchParams(location.search).get("nomood") === "all" ? null : moodOf(c, sp, b, room);
       // per-room budget (≤ 40k triangles): a room that comes out over it is rebuilt once with coarser vertex lighting
       for (let pass = 0; pass < 2; pass++) {
-      setMood(mood); setTessK(pass ? 1.7 : 1);
+      setMood(mood); setTessK(pass ? 1.7 : 1); ASYNC_BAKE.on = true;
       try {
       if (b && sp && room && /^s\d+$/.test(room)) h = buildSpec(c, f, sp, room, { prefix: "s", skip: covered(f, b, sp), back: { to: b.first, label: `Back to ${b.title}` } });
       else if (b) { const [rid, variant] = (room ?? b.first).split(":"); c.variant = variant; h = (b.rooms[rid] ?? b.rooms[b.first])(c);
         if (sp && (!room || room === b.first)) specMarkers(h, specRoomList(sp).map((r, i) => ({ id: `s${i}`, name: r.name, i })).filter((r) => !covered(f, b, sp).has(r.i)).slice(0, 4)); }
       else if (sp && (!room || room === "lobby" || room === "entry" || /^r\d+$/.test(room))) h = buildSpec(c, f, sp, room === "lobby" ? undefined : room, { links: (LINKS[`${f}:entry`] ?? []).map((l) => ({ id: linkId(l, f), name: l.door })) });
       else h = buildGeneric(c, room);
-      } finally { setMood(null); setTessK(1); }
+      } finally { setMood(null); setTessK(1); ASYNC_BAKE.on = false; }
       if ((h.scene.userData.stats?.tris ?? 0) <= 40000 || pass) break;
       h.dispose();
       }
@@ -121,6 +128,7 @@ export function createInteriors(opts: { renderer: THREE.WebGLRenderer; quality: 
         if (home?.fac === hl.fac) roomDoor(h, "Go to your room", "dorm");
         else if (!home) roomDoor(h, `Move in: make ${hl.name} your home dorm`, "dorm:movein");
       }
+      await h.ready; // the rest of the room (clutter, light bake in the worker, meshes, people) in later tasks
       linkUp(h, f, b, sp, room, from);
       orientSun(h, rec);
       return h;
@@ -238,7 +246,10 @@ function roomDoor(h: InteriorHandle, label: string, to: string) {
   const c = document.createElement("canvas"); c.width = 256; c.height = 96; const g = c.getContext("2d")!;
   g.fillStyle = "rgba(30,31,27,.88)"; g.beginPath(); g.roundRect(4, 4, 248, 88, 14); g.fill();
   g.fillStyle = "#f3efe7"; g.font = "500 34px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
-  g.fillText(to === "dorm" ? "Your room ↑" : "Move in ↑", 128, 50);
+  // the arrow is drawn, not typed: a "↑" glyph sends the first sign through a 100–180 ms font-fallback lookup
+  const txt = to === "dorm" ? "Your room" : "Move in", w = g.measureText(txt).width, ax = 114 + w / 2 + 18;
+  g.fillText(txt, 114, 50);
+  g.beginPath(); g.moveTo(ax, 32); g.lineTo(ax + 11, 46); g.lineTo(ax + 4, 46); g.lineTo(ax + 4, 64); g.lineTo(ax - 4, 64); g.lineTo(ax - 4, 46); g.lineTo(ax - 11, 46); g.closePath(); g.fill();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true }));
   sp.scale.set(0.9, 0.34, 1); sp.position.copy(p).add(new THREE.Vector3(0, 2.05, 0)); sp.renderOrder = 9; sp.name = "decal:roomsign";

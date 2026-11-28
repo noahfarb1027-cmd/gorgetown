@@ -8,6 +8,9 @@
  */
 import * as THREE from "three";
 
+/** The render target frames are really drawn into (post.ts: the composer's buffer), so warmed programs match. */
+export const WARM: { target: THREE.WebGLRenderTarget | null } = { target: null };
+
 export async function warmGpu(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, onStep?: (frac: number) => void) {
   const objs: THREE.Object3D[] = [];
   scene.traverseVisible((o) => { if ((o as THREE.Mesh).isMesh || (o as THREE.Points).isPoints || (o as THREE.Line).isLine) objs.push(o); });
@@ -44,6 +47,8 @@ export async function warmGpu(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
     }
     gl2.deleteSync(f);
   };
+  const rt = WARM.target, rtS = rt ? [rt.scissor.clone(), rt.scissorTest] as const : null;
+  if (rt) { rt.scissor.set(0, 0, 1, 1); rt.scissorTest = true; renderer.setRenderTarget(rt); }
   try {
     for (const o of objs) o.visible = false;
     let queued = 0, tq = performance.now();
@@ -58,6 +63,7 @@ export async function warmGpu(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
     }
   } finally {
     for (const [o, [v, f]] of vis) { o.visible = v; o.frustumCulled = f; }
+    if (rt && rtS) { rt.scissor.copy(rtS[0]); rt.scissorTest = rtS[1]; renderer.setRenderTarget(null); }
     renderer.setScissorTest(sc); renderer.setScissor(scR); renderer.setViewport(vp); renderer.autoClear = auto;
   }
 }

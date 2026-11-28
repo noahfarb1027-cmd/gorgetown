@@ -10,7 +10,7 @@ import { Obstacles } from "./obstacles";
 import { Collectibles } from "./collectibles";
 import { buildLandmarks, LANDMARK_BOXES, LANDMARK_SOLIDS } from "./landmarks";
 import { installWalkQA } from "./walkqa";
-import { buildVenues, type Venues } from "./venues"; // venues/: bespoke athletic venues
+import { buildVenuesAsync, type Venues } from "./venues"; // venues/: bespoke athletic venues
 import type { Space, WorldLook } from "./types";
 
 interface Vegetation {
@@ -60,7 +60,8 @@ export class World implements Space {
     await this.buildings.load(base, (l, f) => P(0.25 + 0.43 * (f ?? 0), l));
     const bridges = new Bridges(this.terrain); bridges.build(this.buildings.list.map((b) => b.rec)); this.scene.add(bridges.group); this.bridges = bridges;
     this.scene.add(buildLandmarks(this.terrain));
-    try { this.venues = buildVenues(this.terrain, () => this.env.look.night, this.quality); this.scene.add(this.venues.group); } catch (e) { console.warn("venues", e); } // venues/
+    await new Promise<void>((r) => setTimeout(r, 0));
+    try { this.venues = await buildVenuesAsync(this.terrain, () => this.env.look.night, this.quality); this.scene.add(this.venues.group); } catch (e) { console.warn("venues", e); } // venues/ (one venue per task)
     P(0.7, "Planting trees");
     this.props = new Props(this.terrain, this.quality);
     this.scene.add(this.props.group, this.water.group, this.backdrop.group);
@@ -75,6 +76,7 @@ export class World implements Space {
     this.collectibles = new Collectibles(this.terrain); this.scene.add(this.collectibles.group); await this.collectibles.load(base);
     for (const o of LANDMARK_BOXES) this.obstacles.addBox(o.x, o.z, o.hx, o.hz, o.rot, o.kind);
     installWalkQA(this);
+    await this.buildings.texReady;
     P(1, "Ready");
     this.pushLook(true);
   }
@@ -111,12 +113,27 @@ export class World implements Space {
       if (camera) {
         // compile the tree shaders off the visible frame (parallel compile where supported)
         await new Promise<void>((r) => setTimeout(r, 0));
-        try { await this.renderer.compileAsync(veg.group, camera, this.scene); } catch { /* compiled on first draw instead */ }
+        await this.precompile(veg.group, camera);
       }
       this.scene.add(veg.group);
       this.veg = veg;
     } catch (e) { console.warn("vegetation unavailable", e); }
   }
+
+  /**
+   * Compile obj's programs (with this scene's lights) before it is first drawn — parallel where
+   * KHR_parallel_shader_compile exists. Hidden parts count too (pools that start invisible), so their first frame
+   * doesn't compile them.
+   */
+  async precompile(obj: THREE.Object3D, camera: THREE.Camera = (this.pcam ??= new THREE.PerspectiveCamera())): Promise<void> {
+    const hid: THREE.Object3D[] = [];
+    obj.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } });
+    let p: Promise<unknown> | null = null;
+    try { p = this.renderer.compileAsync(obj, camera, this.scene); } catch { /* compiled on first draw instead */ }
+    for (const o of hid) o.visible = false; // compile() walked the objects already; only the GPU-side wait remains
+    try { await p; } catch { /* compiled on first draw instead */ }
+  }
+  private pcam: THREE.PerspectiveCamera | null = null;
 
   get look(): WorldLook { return this.env.look; }
 

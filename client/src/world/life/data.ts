@@ -42,6 +42,16 @@ export interface Graph {
  * segments are split to ≤ maxSeg so node heights follow the terrain. Bridges interpolate between their landfalls.
  */
 export function buildGraph(ways: RoadWay[], world: World, maxSeg: number, cls: (w: RoadWay) => number): Graph {
+  const it = buildGraphSteps(ways, world, maxSeg, cls);
+  for (;;) { const r = it.next(); if (r.done) return r.value; }
+}
+/** buildGraph in ≤ ~8 ms steps (loading yields between them: the whole campus graph is a 90–170 ms task). */
+export async function buildGraphAsync(ways: RoadWay[], world: World, maxSeg: number, cls: (w: RoadWay) => number): Promise<Graph> {
+  const it = buildGraphSteps(ways, world, maxSeg, cls);
+  for (;;) { const r = it.next(); if (r.done) return r.value; await new Promise<void>((res) => setTimeout(res, 0)); }
+}
+function* buildGraphSteps(ways: RoadWay[], world: World, maxSeg: number, cls: (w: RoadWay) => number): Generator<void, Graph, void> {
+  let tY = performance.now();
   const ids = new Map<number, number>();
   const X: number[] = [], Z: number[] = [], Y: number[] = [];
   const ea: number[] = [], eb: number[] = [], ew: number[] = [], ec: number[] = [];
@@ -56,6 +66,7 @@ export function buildGraph(ways: RoadWay[], world: World, maxSeg: number, cls: (
     X.push(x); Z.push(z); Y.push(y); return X.length - 1;
   };
   for (const w of ways) {
+    if (performance.now() - tY > 8) { yield; tY = performance.now(); }
     const P = w.pts; if (P.length < 2) continue;
     const c = cls(w);
     // arc length for bridge interpolation

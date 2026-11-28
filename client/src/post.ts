@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { Effect, EffectComposer, RenderPass, EffectPass, BloomEffect, SMAAEffect, SMAAPreset, ToneMappingEffect, ToneMappingMode, VignetteEffect, KernelSize } from "postprocessing";
 import { N8AOPostPass } from "n8ao";
+import { WARM } from "./gpuwarm";
 
 export type Quality = "high" | "low";
 
@@ -65,6 +66,19 @@ export class Pipeline {
     composer.addPass(qp.has("bloom") ? new EffectPass(camera, this.bloom, this.tone, vig) : new EffectPass(camera, this.tone, vig));
     composer.addPass(new EffectPass(camera, smaa));
     this.composer = composer;
+    // The scene is drawn into the composer's half-float buffer (linear output), not the canvas (sRGB output): a
+    // program compiled for the canvas is a different program. Compile (compileAsync, warmGpu) for the buffer too, so
+    // warmed programs are the ones the first frames really use (else every one is compiled again on first draw).
+    const rt = (composer as unknown as { inputBuffer?: THREE.WebGLRenderTarget }).inputBuffer;
+    if (rt?.isWebGLRenderTarget) {
+      WARM.target = rt;
+      const c0 = renderer.compile.bind(renderer);
+      renderer.compile = ((s: THREE.Object3D, cam: THREE.Camera, t?: THREE.Scene | null) => {
+        if (renderer.getRenderTarget()) return c0(s, cam, t);
+        renderer.setRenderTarget(rt);
+        try { return c0(s, cam, t); } finally { renderer.setRenderTarget(null); }
+      }) as typeof renderer.compile;
+    }
   }
 
   /** Swap what is being rendered (exterior world ↔ an interior scene). */

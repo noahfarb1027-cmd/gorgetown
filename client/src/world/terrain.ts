@@ -250,11 +250,21 @@ export class Ground {
 
   update(px: number, pz: number) {
     this.tiles.update(px, pz);
-    if (Math.hypot(px - this.lastX, pz - this.lastZ) > 40) this.rebuild(px, pz);
+    if (Math.hypot(px - this.lastX, pz - this.lastZ) > 40) {
+      // the first build is whole (nothing to show yet); later ones are built in ≤ 4 ms slices into a scratch copy
+      // and swapped in when done (a whole rebuild is a 30–80 ms task, every 40 m walked and after every teleport)
+      const first = this.lastX > 1e8;
+      this.lastX = px; this.lastZ = pz;
+      this.job = this.rebuild(px, pz, !first);
+      if (first) { while (!this.job.next().done) { /* whole */ } this.job = null; }
+    }
+    if (this.job) { const t0 = performance.now(); while (performance.now() - t0 < 4) if (this.job.next().done) { this.job = null; break; } }
   }
+  private job: Generator<void, void, void> | null = null;
+  private scratch: { pos: Float32Array; nor: Float32Array; idx: Uint32Array } | null = null;
 
-  private rebuild(px: number, pz: number) {
-    this.lastX = px; this.lastZ = pz;
+  private *rebuild(px: number, pz: number, sliced: boolean): Generator<void, void, void> {
+    let tY = performance.now();
     const t = this.terrain, m = t.meta, cs = m.cellSize;
     const ncx = Math.ceil((m.cols - 1) / CHUNK), ncz = Math.ceil((m.rows - 1) / CHUNK);
     // pass 1: sizes
@@ -271,6 +281,7 @@ export class Ground {
     }
     const nsx = Math.ceil(ncx / SUPER), nsz = Math.ceil(ncz / SUPER);
     if (nv > this.cap) {
+      sliced = false; // new buffers: build them whole (the old ones are gone)
       this.cap = Math.ceil(nv * 1.25);
       this.geo.dispose(); this.geo = new THREE.BufferGeometry();
       this.geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(this.cap * 3), 3));
@@ -289,9 +300,12 @@ export class Ground {
     // a skirt is only needed where the neighbouring chunk has another step (equal steps share their edge vertices
     // exactly) or at the outer edge
     const stepAt = (cx: number, cz: number) => (cx < 0 || cz < 0 || cx >= ncx || cz >= ncz ? 0 : steps[cz * ncx + cx]);
-    const pos = (this.geo.attributes.position as THREE.BufferAttribute).array as Float32Array;
-    const nor = (this.geo.attributes.normal as THREE.BufferAttribute).array as Float32Array;
-    const idx = this.geo.index!.array as Uint32Array;
+    const livePos = (this.geo.attributes.position as THREE.BufferAttribute).array as Float32Array;
+    const liveNor = (this.geo.attributes.normal as THREE.BufferAttribute).array as Float32Array;
+    const liveIdx = this.geo.index!.array as Uint32Array;
+    if (sliced && (!this.scratch || this.scratch.pos.length !== livePos.length)) this.scratch = { pos: new Float32Array(livePos.length), nor: new Float32Array(liveNor.length), idx: new Uint32Array(liveIdx.length) };
+    const pos = sliced ? this.scratch!.pos : livePos, nor = sliced ? this.scratch!.nor : liveNor, idx = sliced ? this.scratch!.idx : liveIdx;
+    const ranges: { k0: number; k: number; sx: number; sz: number; yLo: number; yHi: number }[] = [];
     let v = 0, k = 0, yLo = Infinity, yHi = -Infinity;
     const put = (c: number, r: number, drop: number) => {
       const x = m.minX + c * cs, z = m.minZ + r * cs, y = t.h(c, r) - drop;
@@ -305,6 +319,7 @@ export class Ground {
     for (let sz = 0; sz < nsz; sz++) for (let sx = 0; sx < nsx; sx++) {
     const k0 = k; yLo = Infinity; yHi = -Infinity;
     for (let cz = sz * SUPER; cz < Math.min(ncz, (sz + 1) * SUPER); cz++) for (let cx = sx * SUPER; cx < Math.min(ncx, (sx + 1) * SUPER); cx++) {
+      if (sliced && performance.now() - tY > 3) { yield; tY = performance.now(); }
       const s = steps[cz * ncx + cx];
       const c0 = cx * CHUNK, r0 = cz * CHUNK;
       const c1 = Math.min(c0 + CHUNK, m.cols - 1), r1 = Math.min(r0 + CHUNK, m.rows - 1);
@@ -332,17 +347,25 @@ export class Ground {
       if (stepAt(cx - 1, cz) !== s) skirt(nz, (q) => [c0, Math.min(r0 + q * s, r1), base + q * W], true); // west
       if (stepAt(cx + 1, cz) !== s) skirt(nz, (q) => [c1, Math.min(r0 + q * s, r1), base + q * W + nx], false); // east
     }
-    // this square's draw
+    ranges.push({ k0, k, sx, sz, yLo, yHi });
+    }
+    if (sliced) { yield; livePos.set(pos.subarray(0, v * 3)); liveNor.set(nor.subarray(0, v * 3)); liveIdx.set(idx.subarray(0, k)); }
+    // each square's draw
+    for (const R of ranges) {
+    const { k0, sx, sz } = R;
     const part = this.parts[sz * nsx + sx], g = part.geometry;
-    g.setDrawRange(k0, k - k0);
-    part.visible = k > k0;
+    g.setDrawRange(k0, R.k - k0);
+    part.visible = R.k > k0;
     const x0 = m.minX + sx * SUPER * CHUNK * cs, z0 = m.minZ + sz * SUPER * CHUNK * cs, w = SUPER * CHUNK * cs;
-    if (k > k0) {
+    if (R.k > k0) {
       const bx = Math.min(w, m.minX + (m.cols - 1) * cs - x0), bz = Math.min(w, m.minZ + (m.rows - 1) * cs - z0);
-      g.boundingSphere!.center.set(x0 + bx / 2, (yLo + yHi) / 2, z0 + bz / 2);
-      g.boundingSphere!.radius = Math.hypot(bx / 2, (yHi - yLo) / 2, bz / 2) + 1;
+      g.boundingSphere!.center.set(x0 + bx / 2, (R.yLo + R.yHi) / 2, z0 + bz / 2);
+      g.boundingSphere!.radius = Math.hypot(bx / 2, (R.yHi - R.yLo) / 2, bz / 2) + 1;
     }
     }
+    const pa = this.geo.attributes.position as THREE.BufferAttribute, na = this.geo.attributes.normal as THREE.BufferAttribute, ia = this.geo.index!;
+    // upload only what this build wrote
+    pa.clearUpdateRanges(); pa.addUpdateRange(0, v * 3); na.clearUpdateRanges(); na.addUpdateRange(0, v * 3); ia.clearUpdateRanges(); ia.addUpdateRange(0, k);
     this.geo.attributes.position.needsUpdate = true;
     this.geo.attributes.normal.needsUpdate = true;
     this.geo.index!.needsUpdate = true;

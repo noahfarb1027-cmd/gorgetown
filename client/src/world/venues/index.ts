@@ -3,7 +3,7 @@ import type { Terrain } from "../terrain";
 import { COLLIDE, pushOutBox, STEP } from "../buildings";
 import { Frame, MAT, frameGround, type Phys, type VCollider, type VSurface } from "./kit";
 import { buildSchoellkopf, SCHOELLKOPF } from "./schoellkopf";
-import { buildOthers } from "./others";
+import { buildOthersSteps } from "./others";
 import { buildPressbox, PRESSBOX } from "./pressbox";
 
 /**
@@ -102,6 +102,15 @@ export class Venues {
 
 /** Build every venue onto the terrain. `night` reads the world's current darkness (0 day … 1 night). */
 export function buildVenues(t: Terrain, night: () => number, quality: "high" | "low" = "low"): Venues {
+  const it = buildVenuesSteps(t, night, quality);
+  for (;;) { const r = it.next(); if (r.done) return r.value; }
+}
+/** As buildVenues, yielding to the event loop between venues (each is a 20–130 ms build). */
+export async function buildVenuesAsync(t: Terrain, night: () => number, quality: "high" | "low" = "low"): Promise<Venues> {
+  const it = buildVenuesSteps(t, night, quality);
+  for (;;) { const r = it.next(); if (r.done) return r.value; await new Promise<void>((res) => setTimeout(res, 0)); }
+}
+function* buildVenuesSteps(t: Terrain, night: () => number, quality: "high" | "low"): Generator<void, Venues, void> {
   const V = new Venues(night);
   // Schoellkopf
   {
@@ -119,6 +128,7 @@ export function buildVenues(t: Terrain, night: () => number, quality: "high" | "
     m.field.onBeforeRender = () => V.tickLights();
     V.stats.schoellkopf = Math.round(m.tris);
   }
+  yield;
   // Schoellkopf press box (2629) on the Hoy Road Garage deck, west of the field
   try {
     const f = new Frame(PRESSBOX.cx, PRESSBOX.cz, PRESSBOX.rot);
@@ -126,6 +136,7 @@ export function buildVenues(t: Terrain, night: () => number, quality: "high" | "
     V.group.add(pb.group); V.add(pb.phys); V.lit(pb.glass);
     V.stats.pressbox = Math.round(pb.tris);
   } catch (e) { console.warn("venues: press box", e); }
-  try { buildOthers(t, V, quality); } catch (e) { console.warn("venues: other fields", e); }
+  yield;
+  try { yield* buildOthersSteps(t, V, quality); } catch (e) { console.warn("venues: other fields", e); }
   return V;
 }

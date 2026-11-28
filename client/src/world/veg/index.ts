@@ -19,7 +19,7 @@ import { TREE_STRIDE, type WorldLook } from "../types";
 import { ImpostorAtlas } from "./impostor";
 import { makeDepthMaterial, makeImpostorMaterial, makeTreeMaterial, makeUniforms, type VegUniforms } from "./material";
 import { classify, seasonLeafGrow, seasonLook, seasonMaxDensity, type Classified, type Profile, type SeasonLook } from "./species";
-import { makeVegTextures, makeVegTexturesAsync, type VegTextures } from "./textures";
+import { makeAtlasAsync, makeVegTexturesAsync, type VegTextures } from "./textures";
 import { generateVariant, type GeoData, type VariantGeo } from "./treegen";
 import { VARIANTS, type VariantDef } from "./variants";
 
@@ -325,12 +325,19 @@ export async function createVegetation(opts: { renderer: THREE.WebGLRenderer; qu
     impGeo.instanceCount = 0;
     impMesh.geometry = impGeo;
     statsOut.trees = n;
+    seasonJob = null;
     if (season >= 0) applySeason();
     needImpFill = true;
   }
 
   function applySeason(): void {
+    const it = applySeasonSteps();
+    while (!it.next().done) { /* all at once */ }
+  }
+  let seasonJob: Generator<void, void, void> | null = null, firstLook = true;
+  function* applySeasonSteps(): Generator<void, void, void> {
     for (let k = 0; k < nTrees; k++) {
+      if ((k & 255) === 255) yield;
       const v = tVar[k];
       const everg = defs[v].evergreen;
       seasonLook(tProf[k], everg, season, tSeed[k], _look);
@@ -444,14 +451,30 @@ export async function createVegetation(opts: { renderer: THREE.WebGLRenderer; qu
       season = look.season;
       const spring = season === 1;
       if (spring !== texSpring) {
-        tex.dispose();
-        tex = makeVegTextures(Q.tilePx, maxAniso, spring);
+        // the spring / other leaf atlas is painted off the main thread (a 1–1.5 s paint here); swapped in when ready
         texSpring = spring;
-        U.uAtlas.value = tex.atlas; U.uBark.value = tex.bark; U.uAtlasPx.value = tex.atlasPx;
+        makeAtlasAsync(Q.tilePx, maxAniso, spring).then((atlas) => {
+          if (texSpring !== spring || disposed) { atlas.dispose(); return; }
+          const old = tex.atlas, bark = tex.bark;
+          old.dispose();
+          tex = { atlas, bark, atlasPx: tex.atlasPx, dispose() { atlas.dispose(); bark.dispose(); } };
+          U.uAtlas.value = atlas;
+          needBake = true;
+        }).catch((e) => console.warn("veg atlas", e));
       }
       U.uLeafGrow.value = seasonLeafGrow(season);
-      applySeason();
-      needBake = true;
+      // per-tree colours for the new season: a few thousand trees per frame (one pass is a 60–120 ms task); the very
+      // first colours (just loaded) are hidden until complete, so no tree is ever drawn without them
+      if (!seasonJob && firstLook) group.visible = false;
+      const job = (seasonJob = applySeasonSteps());
+      // pumped in its own short tasks (not per frame: a slow-frame device would take seconds)
+      const pump = () => {
+        if (seasonJob !== job) return;
+        const t0 = performance.now(), budget = firstLook ? 40 : 6; // first look: few tasks, each under the 50 ms mark
+        while (performance.now() - t0 < budget) if (job.next().done) { seasonJob = null; needBake = true; if (firstLook) { firstLook = false; group.visible = true; } return; }
+        setTimeout(pump, 0);
+      };
+      pump();
     }
     if (needBake) {
       atlas.bake((i) => seasonMaxDensity(season, defs[i].evergreen));
@@ -600,7 +623,9 @@ export async function createVegetation(opts: { renderer: THREE.WebGLRenderer; qu
     statsOut.drawCalls = c0 + c1 + cs + (impMesh.visible ? 1 : 0);
   }
 
+  let disposed = false;
   function dispose(): void {
+    disposed = true;
     for (const b of base1) b.dispose();
     for (let i = 0; i < NV; i++) if (pool0[i]) base0[i].dispose();
     for (const p of [...pool0, ...pool1, ...poolS]) if (p) { p.geo.index = null; p.geo.dispose(); }
