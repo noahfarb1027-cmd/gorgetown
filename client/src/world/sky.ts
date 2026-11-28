@@ -41,8 +41,19 @@ export function seasonFor(d: Date): WorldLook["season"] {
 
 const q = () => new URLSearchParams(location.search);
 
+// Story Mode clock override (client/src/story/clock.ts): while set, the game's "now" is the story's date and time
+// instead of Ithaca's real clock — sun, season, lamps, campus life and calendar gates all follow it.
+let clockOverride: (() => Date) | null = null;
+/** Drive gameNow() from `fn` (null = back to the real clock / ?hour= / ?date=). */
+export function setClockOverride(fn: (() => Date) | null) { clockOverride = fn; }
+export const clockOverridden = () => clockOverride !== null;
+let nudged = false;
+/** The story clock is time-lapsing: refresh the sun every frame instead of every 0.5 s. */
+export function nudgeSky() { nudged = true; }
+
 /** Wall-clock "now", honouring ?hour=15.5 (Ithaca local) and ?date=2026-10-15 for testing. */
 export function gameNow(): Date {
+  if (clockOverride) return clockOverride();
   let d = new Date();
   const p = q();
   const ds = p.get("date");
@@ -58,6 +69,15 @@ export function gameNow(): Date {
 export class Environment {
   look: WorldLook = { night: 0, sunDir: new THREE.Vector3(0.3, 0.8, 0.3), snow: 0, wet: 0, season: 4, time: 0 };
   weather: Weather | null = null;
+  /** Live (Open-Meteo, ?wx=) weather; `weather` is this unless an override is set. */
+  private live: Weather | null = null;
+  private wxOverride: Weather | null = null;
+  /** Cloud cover actually rendered: eases toward weather.cloud so overrides fade instead of popping. */
+  private cloudNow = -1;
+  private snowTarget = 0; private wetTarget = 0; private fading = false;
+  /** True when the look changed outside the 20 s cadence (overrides, fades): the world re-applies sky + look. */
+  dirty = false;
+  private dirtyT = 0; private lastBake = 0; private lastTick = 0;
   sun = new THREE.DirectionalLight("#fff3e0", 3);
   moon = new THREE.DirectionalLight("#9db4ff", 0);
   hemi = new THREE.HemisphereLight("#cfe4ff", "#6b6a52", 0.6);
@@ -122,17 +142,36 @@ export class Environment {
 
   async loadWeather() {
     const p = q();
-    this.weather = await fetchWeather();
-    if (p.get("wx") === "snow" && this.weather) { this.weather.snowing = true; this.weather.snowDepth = 0.1; this.weather.cloud = 1; this.weather.label = "Snow"; }
-    if (p.get("wx") === "clear" && this.weather) { this.weather.snowing = this.weather.raining = false; this.weather.cloud = 0.15; this.weather.snowDepth = 0; this.weather.code = 0; this.weather.label = "Clear"; }
-    if (p.get("wx") === "rain" && this.weather) { this.weather.raining = true; this.weather.cloud = 1; this.weather.label = "Rain"; }
-    const w = this.weather;
-    if (w) {
-      this.look.snow = Math.min(1, Math.max(w.snowDepth * 12, w.snowing ? 0.35 : 0));
-      this.look.wet = w.raining ? 1 : 0;
-      if (w.snowing || w.raining) this.makePrecip(w.snowing);
-    }
+    const w = await fetchWeather();
+    if (p.get("wx") === "snow" && w) { w.snowing = true; w.snowDepth = 0.1; w.cloud = 1; w.label = "Snow"; }
+    if (p.get("wx") === "clear" && w) { w.snowing = w.raining = false; w.cloud = 0.15; w.snowDepth = 0; w.code = 0; w.label = "Clear"; }
+    if (p.get("wx") === "rain" && w) { w.raining = true; w.cloud = 1; w.label = "Rain"; }
+    this.live = w;
+    this.applyWeather(true);
     this.update(gameNow(), true);
+  }
+
+  /** Story Mode weather (typical Ithaca climate for the story date); null = live weather again. Fades over a few seconds. */
+  setWeatherOverride(w: Weather | null) {
+    const was = this.weather;
+    this.wxOverride = w;
+    if (was === (w ?? this.live)) return;
+    this.applyWeather(false);
+  }
+  get weatherOverridden() { return this.wxOverride !== null; }
+
+  private applyWeather(instant: boolean) {
+    const w = (this.weather = this.wxOverride ?? this.live);
+    this.snowTarget = w ? Math.min(1, Math.max(w.snowDepth * 12, w.snowing ? 0.35 : 0)) : 0;
+    this.wetTarget = w?.raining ? 1 : 0;
+    if (instant) { this.look.snow = this.snowTarget; this.look.wet = this.wetTarget; this.cloudNow = w?.cloud ?? 0.25; }
+    else this.fading = true;
+    const want = w?.snowing ? "snow" : w?.raining ? "rain" : null, have = this.precip ? (this.precip.userData.snow ? "snow" : "rain") : null;
+    if (want !== have) {
+      if (this.precip) { this.dying.push(this.precip); this.precip = null; }
+      if (want) this.makePrecip(want === "snow", !instant);
+    }
+    this.dirty = true;
   }
 
   /** Recompute sun/moon/sky for `date`. Game axes: x east, z south, y up. */
@@ -143,7 +182,8 @@ export class Environment {
     // suncalc v2: degrees; azimuth clockwise from north
     const D2R = Math.PI / 180, alt = sp.altitude * D2R, az = sp.azimuth * D2R;
     L.sunDir.set(Math.sin(az) * Math.cos(alt), Math.sin(alt), -Math.cos(az) * Math.cos(alt));
-    const cloud = this.weather?.cloud ?? 0.25;
+    if (this.cloudNow < 0) this.cloudNow = this.weather?.cloud ?? 0.25;
+    const cloud = this.cloudNow;
     const day = THREE.MathUtils.smoothstep(alt, -0.13, 0.09); // light holds until the sun is actually down
     L.night = 1 - THREE.MathUtils.smoothstep(alt, -0.12, 0.03);
     const golden = THREE.MathUtils.smoothstep(alt, -0.02, 0.06) * (1 - THREE.MathUtils.smoothstep(alt, 0.14, 0.36));
@@ -184,7 +224,9 @@ export class Environment {
     this.sky.material.uniforms.uTwi.value = 0.8 * (1 - cloud * 0.6) * THREE.MathUtils.smoothstep(alt, -0.16, -0.02) * (1 - THREE.MathUtils.smoothstep(alt, 0.06, 0.22));
     (this.stars.material as THREE.PointsMaterial).opacity = L.night * (1 - cloud) * 0.9;
 
-    if (force || Math.abs(alt - this.lastEnvAlt) > 0.02) { this.lastEnvAlt = alt; this.bakeEnv(day, cloud); }
+    // re-bake the environment map when the sun moved; at most every 2.5 s while the story clock or a fade is running
+    const now = performance.now();
+    if (force || (Math.abs(alt - this.lastEnvAlt) > 0.02 && now - this.lastBake > 2500)) { this.lastEnvAlt = alt; this.lastBake = now; this.bakeEnv(day, cloud); }
   }
 
   private moonDir = new THREE.Vector3(0.3, 0.8, 0.2);
@@ -213,22 +255,41 @@ export class Environment {
     this.moon.target.position.set(tx, target.y, tz);
   }
 
-  private makePrecip(snow: boolean) {
-    if (this.precip) return;
+  private dying: THREE.Points[] = [];
+  private makePrecip(snow: boolean, fadeIn = false) {
+    if (this.precip) { this.dying.push(this.precip); this.precip = null; }
     const n = snow ? 7000 : 5000, pos = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) pos.set([(Math.random() - 0.5) * 110, Math.random() * 55, (Math.random() - 0.5) * 110], i * 3);
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    this.precip = new THREE.Points(g, new THREE.PointsMaterial({ color: snow ? "#ffffff" : "#aab6c4", size: snow ? 0.16 : 0.06, transparent: true, opacity: snow ? 0.9 : 0.5, depthWrite: false }));
-    this.precip.frustumCulled = false; this.precip.userData.snow = snow;
+    const full = snow ? 0.9 : 0.5;
+    this.precip = new THREE.Points(g, new THREE.PointsMaterial({ color: snow ? "#ffffff" : "#aab6c4", size: snow ? 0.16 : 0.06, transparent: true, opacity: fadeIn ? 0 : full, depthWrite: false }));
+    this.precip.frustumCulled = false; this.precip.userData.snow = snow; this.precip.userData.full = full;
     this.scene.add(this.precip);
   }
 
   tick(dt: number, center: THREE.Vector3) {
     this.look.time += dt; this.sky.material.uniforms.time.value = this.look.time % 100000; // seconds: the cloud shader's drift/evolve rates are per second — passing ms made the clouds boil ~1000× too fast (visible flashing)
+    // weather overrides fade over ~4 s of wall time (snow cover, wet ground, cloud), precipitation fades in/out
+    const nowMs = performance.now(), rdt = Math.min(0.5, Math.max(0, (nowMs - (this.lastTick || nowMs)) / 1000)); this.lastTick = nowMs;
+    if (this.fading) {
+      const k = Math.min(1, rdt * 0.6), L = this.look, tc = this.weather?.cloud ?? 0.25;
+      const step = (a: number, b: number) => (Math.abs(b - a) < 0.01 ? b : a + (b - a) * k + Math.sign(b - a) * rdt * 0.08);
+      L.snow = Math.min(1, Math.max(0, step(L.snow, this.snowTarget))); L.wet = Math.min(1, Math.max(0, step(L.wet, this.wetTarget))); this.cloudNow = step(this.cloudNow, tc);
+      if (L.snow === this.snowTarget && L.wet === this.wetTarget && this.cloudNow === tc) this.fading = false;
+    }
+    for (let i = this.dying.length - 1; i >= 0; i--) { const d = this.dying[i], m = d.material as THREE.PointsMaterial; m.opacity -= rdt * 0.35; if (m.opacity <= 0) { this.scene.remove(d); d.geometry.dispose(); m.dispose(); this.dying.splice(i, 1); } }
+    if (this.precip) { const m = this.precip.material as THREE.PointsMaterial; if (m.opacity < this.precip.userData.full) m.opacity = Math.min(this.precip.userData.full, m.opacity + rdt * 0.3); }
+    // the story clock moves the sun continuously: ask the world for a sky + look refresh a few times a second
+    if (nudged || ((this.fading || clockOverride) && (this.dirtyT += dt) > 0.5)) { this.dirtyT = 0; this.dirty = true; nudged = false; }
+    for (const d of this.dying) this.movePrecip(d, dt, center);
     if (!this.precip) return;
-    const snow = this.precip.userData.snow as boolean;
-    this.precip.position.set(center.x, center.y - 8, center.z);
-    const a = this.precip.geometry.attributes.position as THREE.BufferAttribute, arr = a.array as Float32Array;
+    this.movePrecip(this.precip, dt, center);
+  }
+
+  private movePrecip(pts: THREE.Points, dt: number, center: THREE.Vector3) {
+    const snow = pts.userData.snow as boolean;
+    pts.position.set(center.x, center.y - 8, center.z);
+    const a = pts.geometry.attributes.position as THREE.BufferAttribute, arr = a.array as Float32Array;
     const fall = snow ? 1.5 : 16, wind = (this.weather?.windMs ?? 1) * 0.25;
     for (let i = 0; i < a.count; i++) {
       let y = arr[i * 3 + 1] - dt * fall; if (y < 0) y += 55;

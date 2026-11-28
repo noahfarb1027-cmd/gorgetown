@@ -10,6 +10,7 @@ import type { Net } from "./net";
 import type { Hud } from "./ui/index";
 import type { Activity, ActivityResult } from "./activities/types";
 import { EventDirector } from "./events/director";
+import { gameNow } from "./world/sky";
 import { SnowballFight } from "./events/snowball";
 import { TriviaNight } from "./events/trivia";
 import { DragonParade } from "./events/dragon";
@@ -82,6 +83,7 @@ export function setupExtras(h: ExtrasHost) {
   const events = new EventDirector({
     world: h.world, scene: h.scene, player: () => h.player.pos,
     toast: (t, ms) => h.hud.toast(t, ms), prompt: (t, a) => h.setPromptOverride(t, a), pay, rand, travel: (x, z) => h.teleport(x, z),
+    busOnDemand: () => !!storyRef?.active && !storyRef.s.gradAt, // STORY: "Wait for the next bus" at real stops
   });
 
   // ── snowball fight (SPECS §11) ──
@@ -166,6 +168,8 @@ export function setupExtras(h: ExtrasHost) {
     name: () => { const me = (h.net.room?.state as { players?: Map<string, { name?: string }> } | undefined)?.players?.get(h.net.sessionId); return (me?.name ?? h.net.joinOpts?.guestName ?? "You").replace(/ \(guest\)$/, ""); },
     changed: () => { try { phone.refresh(); } catch { /* phone not built yet */ } },
     openPhone: () => phone.open("Story"),
+    setWeather: (w) => h.world.env.setWeatherOverride(w),
+    setClockText: (t) => h.hud.setClockOverride?.(t),
     devPlace: async (n) => { // QA bots (scripts/qa/story.cjs): place owned decor through dormState.saveLayout, then re-enter to show it
       const hl = dormState.home(); if (!hl) return;
       const L = dormState.layout(hl.t), T = TEMPLATES[hl.t], counts = dormState.inv.counts(), used = dormState.placed();
@@ -182,7 +186,7 @@ export function setupExtras(h: ExtrasHost) {
   // ── phone ──
   const badges = () => { const c = C?.counts(); const b: string[] = []; if (c && c.ids >= 25) b.push("Lost & Found"); if (c && c.plaquesTotal && c.plaques >= c.plaquesTotal) b.push("Campus Historian"); return b; };
   const phone = createPhone({
-    activities: () => h.activities().map((a) => ({ key: a.key, title: a.title, kicker: a.kicker, best: h.bestOf(a.key), units: a.units, x: a.venue.marker?.x ?? venueXZ(a)?.x, z: a.venue.marker?.z ?? venueXZ(a)?.z, where: a.kicker.split("·")[0].trim(), unavailable: a.unavailable?.(h.world.look, new Date()) ?? null })),
+    activities: () => h.activities().map((a) => ({ key: a.key, title: a.title, kicker: a.kicker, best: h.bestOf(a.key), units: a.units, x: a.venue.marker?.x ?? venueXZ(a)?.x, z: a.venue.marker?.z ?? venueXZ(a)?.z, where: a.kicker.split("·")[0].trim(), unavailable: a.unavailable?.(h.world.look, gameNow()) ?? null })),
     missions: () => progress.current().map(({ m, step, index }) => ({ title: m.title, step: step.text, from: step.from, sms: step.sms, index, total: m.steps.length, ...goalXZ(step.goal) })),
     collection: () => ({ ...(C?.counts() ?? { ids: 0, idsTotal: 0, plaques: 0, plaquesTotal: 0 }), badges: badges() }),
     friends: () => [...h.net.remotes.entries()].map(([id, r]) => ({ id, name: r.name, x: r.avatar.root.position.x, z: r.avatar.root.position.z })),
@@ -236,7 +240,7 @@ export function setupExtras(h: ExtrasHost) {
   const towerDist = () => (tower ? Math.hypot(h.player.pos.x - tower.cx, h.player.pos.z - tower.cz) : 400);
   const concert = () => import("./activities/games/chimes").then((m) => { audio.concert(m.ALMA_MATER, m.CHIME_MIDI, m.ALMA_BPM, towerDist); h.hud.toast("🔔 The chimes are playing from McGraw Tower.", 4000); }).catch(() => {});
 
-  let lampT = 0, lampDist = 99;
+  let lampT = 0, lampDist = 99, concertT = 0;
   let t = 0, nearT = 0, missionT = 0, lastFac: string | null = null;
   return {
     phone, progress, audio, inventory: inv, events, life,
@@ -261,9 +265,13 @@ export function setupExtras(h: ExtrasHost) {
       if ((lampT -= dt) <= 0) { lampT = 0.4; lampDist = 99; const lp = h.world.props?.lampPos; if (lp && h.world.look.night > 0.6) for (let i = 0; i < lp.length; i += 3) { const d = Math.hypot(lp[i] - P.x, lp[i + 2] - P.z); if (d < lampDist) lampDist = d; } }
       audio.update(dt, { speed: sp, grounded: h.player.grounded, surface, look: h.world.look, windMs: h.world.env.weather?.windMs ?? 2, raining: !!h.world.env.weather?.raining, indoors: h.isInside(), nearPlayers: h.isInside() ? 0 : nearPlayers, lampDist });
       // concerts at real times
-      const ny = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" }));
-      const key = `${ny.toDateString()} ${ny.getHours()}:${ny.getMinutes()}`;
-      if (CONCERTS.some(([hh, mm]) => ny.getHours() === hh && ny.getMinutes() === mm) && key !== lastConcert && ny.getDay() !== 0 && ny.getDay() !== 6) { lastConcert = key; concert(); }
+      // (toLocaleString with a time zone is ~0.3 ms: twice a second is plenty for minute-resolution concerts)
+      if ((concertT -= dt) <= 0) {
+        concertT = 0.5;
+        const ny = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" }));
+        const key = `${ny.toDateString()} ${ny.getHours()}:${ny.getMinutes()}`;
+        if (CONCERTS.some(([hh, mm]) => ny.getHours() === hh && ny.getMinutes() === mm) && key !== lastConcert && ny.getDay() !== 0 && ny.getDay() !== 6) { lastConcert = key; concert(); }
+      }
       trivia.update(dt); // before the indoor early return: trivia happens inside Willard Straight
       dragon.update(dt); // also before it: parade timing + toasts keep running while you're indoors
       life?.setVisible(!h.isInside());

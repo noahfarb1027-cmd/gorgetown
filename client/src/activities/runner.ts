@@ -8,6 +8,7 @@ import "./activity.css";
 import { GAME } from "../../../shared/config";
 import { track } from "../analytics";
 import type { WorldLook } from "../world/types";
+import { gameNow } from "../world/sky";
 import type { Activity, ActivityContext, ActivityInput, ActivityResult, ActivityRun } from "./types";
 import { createSfx, type Sfx } from "./sfx";
 import { createWallet, type Outcome, type Standing, type Wallet, type WalletSession } from "./wallet";
@@ -239,7 +240,7 @@ export function createRunner(opts: RunnerOptions): Runner {
 
   function showIntro(a: Activity) {
     setState("intro");
-    const reason = a.unavailable?.(val(opts.look), new Date()) ?? null;
+    const reason = a.unavailable?.(val(opts.look), gameNow()) ?? null;
     layer.innerHTML = `<article class="ga-card ga-intro" role="dialog" aria-label="${esc(a.title)}">
       <header class="ga-mast"><span>${esc(GAME.displayName)} · Activities</span><span>${esc(today())}</span></header>
       <p class="ga-kicker">${esc(a.kicker)}</p>
@@ -271,7 +272,7 @@ export function createRunner(opts: RunnerOptions): Runner {
 
   async function play() {
     const a = act; if (!a || (state !== "intro" && state !== "results")) return;
-    if (a.unavailable?.(val(opts.look), new Date())) return;
+    if (a.unavailable?.(val(opts.look), gameNow())) return;
     setState("loading");
     const btn = layer.querySelector<HTMLButtonElement>('[data-a="play"], [data-a="again"]');
     if (btn) { btn.disabled = true; btn.textContent = "Loading…"; }

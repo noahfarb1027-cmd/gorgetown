@@ -130,7 +130,7 @@ export class World implements Space {
   }
 
   update(dt: number, focus: THREE.Vector3, camera: THREE.PerspectiveCamera) {
-    if ((this.envT += dt) > 20) { this.envT = 0; this.env.update(gameNow()); this.pushLook(); }
+    if ((this.envT += dt) > 20 || this.env.dirty) { this.envT = 0; this.env.dirty = false; this.env.update(gameNow()); this.pushLook(); } // dirty: story clock / weather override
     this.env.follow(focus, camera);
     this.env.tick(dt, focus);
     this.ground.update(focus.x, focus.z);

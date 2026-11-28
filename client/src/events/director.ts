@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { Avatar } from "../avatar";
 import type { Building } from "../world/buildings";
 import type { World } from "../world/world";
+import { gameNow } from "../world/sky";
 
 /**
  * Random events (docs/SPECS.md §2): short emergent moments near the player, at most one at a time,
@@ -17,6 +18,8 @@ export interface EventHost {
   rand(): number;
   /** Fast travel (bus): move the player to x,z. */
   travel?(x: number, z: number, label: string): void;
+  /** Story Mode: offer "Wait for the next bus" at any real stop (a bus then arrives within ~20 s). */
+  busOnDemand?(): boolean;
 }
 
 interface GameEvent { id: string; update(dt: number): boolean /* false = finished */; dispose(): void }
@@ -31,17 +34,34 @@ export class EventDirector {
     if (q) this.wait = 2, (this.forced = q);
   }
   private forced: string | null = null;
+  private offered = false; private called = false;
+  /** Story Mode bus stops: standing within 14 m of one offers a bus; it pulls in 6–18 s after you ask. */
+  private busOffer() {
+    const at = this.h.busOnDemand?.() && !this.called ? nearStop(this.h, 14) : null;
+    if (at) { // re-asserted every frame: the plaque prompt clears the shared prompt slot when no plaque is near
+      this.offered = true;
+      this.h.prompt(`Wait for the next bus at ${at.name}`, () => {
+        this.called = true; this.offered = false; this.h.prompt(null);
+        this.forced = "bus"; this.wait = 6 + this.h.rand() * 12;
+        this.h.toast(`🚌 Next bus at ${at.name} in about ${Math.round(this.wait)} s.`, 4000);
+      });
+    } else if (!at && this.offered) { this.offered = false; this.h.prompt(null); }
+    if (this.called && this.forced === "bus" && !nearStop(this.h, 60)) { this.forced = null; this.wait = 30; } // walked off: cancel
+    if (this.called && this.forced !== "bus") this.called = false;
+  }
 
   update(dt: number) {
     if (this.active) {
       if (!this.active.update(dt)) { this.active.dispose(); this.active = null; this.wait = COOLDOWN * (0.7 + 0.6 * this.h.rand()); }
       return;
     }
+    this.busOffer();
     if ((this.wait -= dt) > 0) return;
-    const hour = new Date().getHours();
+    const hour = +new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" }).format(gameNow());
     const pool = ["goose", "tourist", ...(nearStop(this.h) ? ["bus", "bus"] : []), ...((hour >= 11 && hour < 14) || (hour >= 17 && hour < 21) || this.forced ? ["food"] : [])];
     const wasForced = this.forced, pick = this.forced ?? pool[Math.floor(this.h.rand() * pool.length)];
     this.forced = null;
+    if (this.offered) { this.offered = false; this.h.prompt(null); }
     this.active = pick === "goose" ? goose(this.h) : pick === "food" ? food(this.h) : pick === "bus" ? bus(this.h) : tourist(this.h);
     if (!this.active) { this.wait = wasForced ? 0.3 : 30; this.forced = wasForced; } // a forced event retries until its conditions hold
   }

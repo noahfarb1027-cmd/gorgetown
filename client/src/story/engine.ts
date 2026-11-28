@@ -6,7 +6,9 @@
 import type * as THREE from "three";
 import type { Activity, ActivityResult } from "../activities/types";
 import type { Building } from "../world/buildings";
-import { gameNow } from "../world/sky";
+import { gameNow, nudgeSky, setClockOverride, type Weather } from "../world/sky";
+import { StoryClock, chapterYear, ithacaInstant, ithacaParts, objHour, questDay, type Ymd } from "./clock";
+import { forecastText, storyWeather } from "./climate";
 import { HALLS, firstYearOk, hallKind, upperYearOk, type Hall } from "../dorm/halls";
 import { CHAPTERS, ORD, QUEST_BY_ID } from "./quests";
 import type { ChoiceDef, Obj, Place, Quest, Track } from "./types";
@@ -44,6 +46,10 @@ export interface StoryHost {
   name(): string;
   changed(): void;
   openPhone(): void;
+  /** Story weather (typical Ithaca climate for the story date) into the sky / ground / life; null = live weather. */
+  setWeather?(w: Weather | null): void;
+  /** The HUD clock chip: story date · time · term · weather; null = the normal clock + live weather. */
+  setClockText?(t: string | null): void;
   /** QA only: place n owned decor items in the home room through the real save path. */
   devPlace?(n: number): Promise<void>;
 }
@@ -77,6 +83,11 @@ export class Story {
   private timeAt = new Map<string, number>();
   private promptNpc: string | null = null;
   private evalT = 0;
+  /** The story clock (clock.ts): drives gameNow() while a story run is active. */
+  clock = new StoryClock();
+  private clockOn = false;
+  private wxKey = ""; private hudKey = "";
+  wx: Weather | null = null;
 
   constructor(private h: StoryHost) {
     this.world = new StoryWorld({ scene: h.scene, floorAt: (x, z) => h.floorAt(x, z), player: () => h.player().pos });
@@ -113,6 +124,13 @@ export class Story {
 
   // ───────────────────────── frame ─────────────────────────
   update(dt: number) {
+    const on = this.active && !this.s.gradAt;
+    if (on !== this.clockOn) {
+      this.clockOn = on;
+      setClockOverride(on ? () => this.clock.now() : null);
+      if (!on) { this.h.setWeather?.(null); this.h.setClockText?.(null); this.wxKey = this.hudKey = this.clock.key = ""; this.wx = null; }
+    }
+    if (on) this.storyTime(dt);
     if (!this.active) { this.tracker.hide(); this.world.setBeacon(null); return; }
     if (!this.s.intro) { this.tracker.hide(); if (!this.busy) void this.intro(); return; }
     this.world.setVisible(!this.h.inside());
@@ -127,6 +145,43 @@ export class Story {
     this.placeNpcs();
     this.renderTracker();
   }
+
+  // ───────────────────────── story clock, weather, HUD date ─────────────────────────
+  private startYear() { return new Date(this.s.startedAt).getFullYear(); }
+  /** Date + time of the current required objective; the clock time-lapses to it, then runs a gentle day cycle. */
+  private storyTime(dt: number) {
+    const c = S.chapter(this.s), cur = S.currentRequired(this.s), o = cur ? S.objOf(cur, this.s) : null;
+    const key = `${this.s.ch}|${cur?.id ?? "-"}|${cur ? this.s.prog[cur.id]?.o ?? 0 : -1}`;
+    if (key !== this.clock.key) {
+      const first = !this.clock.key; this.clock.key = key;
+      const day = questDay(cur, chapterYear(this.startYear(), c.year, c.term), c.term, !cur);
+      this.clock.set(ithacaInstant(day.y, day.m, day.d, objHour(cur, o)), first);
+      if (this.s.intro && cur) this.forecast(day, cur === S.requiredOf(c, this.s)[0]);
+    }
+    this.clock.tick(dt, UI.overlays === 0 && !this.busy);
+    if (this.clock.animating) nudgeSky();
+    const p = ithacaParts(this.clock.now());
+    const wk = `${p.y}-${p.m}-${p.d}-${Math.floor(p.h)}`;
+    if (wk !== this.wxKey) { this.wxKey = wk; this.wx = storyWeather(p.y, p.m, p.d, p.h); this.h.setWeather?.(this.wx); }
+    const hk = `${wk}:${Math.floor((p.h % 1) * 12)}`;
+    if (hk !== this.hudKey && this.wx) {
+      this.hudKey = hk;
+      const mon = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][p.m];
+      const hh = Math.floor(p.h), mm = Math.floor((p.h % 1) * 12) * 5;
+      const time = `${hh % 12 || 12}:${String(mm).padStart(2, "0")} ${hh < 12 ? "AM" : "PM"}`;
+      const term = c.term === "Commencement" ? "Commencement" : `${YEAR_NAME[c.year]} ${c.term}`;
+      this.h.setClockText?.(`${p.wd} ${mon} ${p.d} · ${time} · ${term} · ${Math.round(this.wx.tempC * 9 / 5 + 32)}°F ${this.wx.label}`);
+    }
+  }
+  /** The family chat sends the day's forecast when it's worth a text (and on the first day of each semester). */
+  private forecast(day: Ymd, firstOfTerm: boolean) {
+    const k = `wx:${day.y}-${day.m + 1}-${day.d}`; if (this.s.sent[k]) return;
+    const f = forecastText(day.y, day.m, day.d);
+    if (!f.notable && !firstOfTerm) return;
+    this.s.sent[k] = 1; this.text("fam", f.text, f.notable); this.save();
+  }
+  /** QA / dev: the story date (ISO) and weather. */
+  storyNow() { return { at: this.clock.now().toISOString(), parts: ithacaParts(this.clock.now()), wx: this.wx }; }
 
   private deliver() {
     const cur = S.currentRequired(this.s);
@@ -384,7 +439,7 @@ export class Story {
         if (a.venue.fac) { const b = this.h.building(a.venue.fac); if (b) return { ...this.spotFor(b), r: 6, name: b.facts?.name ?? a.title, fac: a.venue.fac }; }
         return null;
       }
-      case "any": { for (const l of o.of) { if (l.k === "play") { const a = this.h.activities().find((x) => x.key === l.key); if (a?.unavailable?.({} as never, new Date())) continue; } const t = this.target(l); if (t) return t; } return null; }
+      case "any": { for (const l of o.of) { if (l.k === "play") { const a = this.h.activities().find((x) => x.key === l.key); if (a?.unavailable?.({ snow: Math.min(1, (this.wx?.snowDepth ?? 0) * 12), season: 0, night: 0 } as never, gameNow())) continue; } const t = this.target(l); if (t) return t; } return null; }
       default: return null;
     }
   }
@@ -513,5 +568,7 @@ export class Story {
     reset: () => { this.s = S.reset(); this.save(); },
     place: (n: number) => this.h.devPlace?.(n),
     ords: () => Object.fromEntries(ORD),
+    /** Story date, Ithaca parts and weather. */
+    now: () => this.storyNow(),
   };
 }

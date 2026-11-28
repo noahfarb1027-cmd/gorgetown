@@ -24,6 +24,8 @@ export interface Hud {
   setFocus(place: PlaceEntry | null): void;
   setPrompt(text: string | null, onAct?: () => void): void;
   setOnline(n: number): void; setBux(n: number): void; setWeather(text: string): void; setClock(text: string): void;
+  /** Story Mode: the clock chip shows the story date, term and weather instead (null = back to clock + live weather). */
+  setClockOverride?(text: string | null): void;
   toast(text: string, ms?: number): void;
   openMap(): void; closePanels(): void;
   dispose(): void;

@@ -146,7 +146,8 @@ export function createHud(session: Session, host: HudHost, opts: HudOptions = {}
   addEventListener("keydown", onKey);
 
   const fmtClock = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
-  const tickClock = () => { if (ownClock) $("[data-clock]", root).textContent = fmtClock.format(new Date()); };
+  let wxText = "", clockText = "", clockOver: string | null = null; // story mode overrides the chip (setClockOverride)
+  const tickClock = () => { if (ownClock && clockOver === null) $("[data-clock]", root).textContent = fmtClock.format(new Date()); };
   tickClock();
   const timers = [window.setInterval(() => { if (open) view?.tick?.(); }, 250), window.setInterval(tickClock, 15000)];
 
@@ -179,8 +180,14 @@ export function createHud(session: Session, host: HudHost, opts: HudOptions = {}
       const was = b.textContent; b.textContent = s;
       if (was !== "0" || n) { const c = $(".gt-bux", root); c.classList.remove("is-pulse"); void c.offsetWidth; c.classList.add("is-pulse"); }
     },
-    setWeather(t) { $("[data-wx]", root).textContent = t; },
-    setClock(t) { ownClock = false; $("[data-clock]", root).textContent = t; },
+    setWeather(t) { wxText = t; if (clockOver === null) $("[data-wx]", root).textContent = t; },
+    setClock(t) { ownClock = false; clockText = t; if (clockOver === null) $("[data-clock]", root).textContent = t; },
+    setClockOverride(t) {
+      if (t === clockOver) return;
+      clockOver = t;
+      $("[data-wx]", root).textContent = t === null ? wxText : "";
+      $("[data-clock]", root).textContent = t ?? (ownClock ? fmtClock.format(new Date()) : clockText);
+    },
     toast(text, ms = 3500) {
       const n = el("div", "gt-toast"); n.textContent = text;
       toasts.appendChild(n);

@@ -33,8 +33,11 @@ async function run(b, college, club, runIdx) {
   await p.waitForSelector("input", { timeout: 90000 }); await p.fill("input", "Fast Forward"); await p.keyboard.press("Enter");
   ok("world loads", await p.waitForFunction(() => window.__gt && window.__gt.extras && window.__gt.extras.story, null, { timeout: 240000 }).then(() => true).catch(() => false));
   const chapters = new Set(); let shotT = false, shotG = false, steps = 0, picks = 0;
+  // seasons follow the story clock (story/clock.ts + climate.ts): snapshot + check three dates on the way through
+  const SNAP = { y1f_fws: { name: "freshman_fall_october", x: -40, z: -265 }, y1s_fws2: { name: "freshman_spring_february", x: -146, z: -134 }, y4s_slope: { name: "senior_spring_may", x: -215, z: -118 } };
+  const seen = {};
   const t0 = Date.now();
-  const limit = +(process.env.GT_QA_MINUTES || 12) * 60000;
+  const limit = +(process.env.GT_QA_MINUTES || 18) * 60000;
   while (Date.now() - t0 < limit) {
     if (process.env.GT_QA_DEBUG) console.log("tick", JSON.stringify(await S(() => window.__gt.extras.story.dev.current())).slice(0, 160));
     const st = await S(() => { const s = window.__gt.extras.story.dev.state(); return { ch: s.ch, grad: !!s.gradAt }; });
@@ -58,6 +61,14 @@ async function run(b, college, club, runIdx) {
         const c = await S(() => window.__gt.extras.story.dev.current());
         if (!c || c.busy) { await p.waitForTimeout(400); continue; }
         const k = c.obj && c.obj.k;
+        const sn = SNAP[c.id];
+        if (sn && !seen[c.id]) {
+          await S(([x, z]) => window.__gt.tp(x, z), [sn.x, sn.z]);
+          await p.waitForTimeout(7000); // clock time-lapse (≤ 3 s) + weather fades (~4 s)
+          seen[c.id] = await S(() => ({ now: window.__gt.extras.story.dev.now(), season: window.__gt.world.look.season, snow: +window.__gt.world.look.snow.toFixed(2), chip: document.querySelector(".gt-wx")?.textContent ?? "" }));
+          if (runIdx === 0) await shot(sn.name);
+          continue;
+        }
         if (k === "talk") await S(() => { void window.__gt.extras.story.dev.talk(); });
         else if (k === "choice" || k === "dorm" || k === "move") await click('.sy-tracker [data-b="act"]');
         else if (k === "ceremony") await p.waitForTimeout(600);
@@ -82,6 +93,10 @@ async function run(b, college, club, runIdx) {
   ok(`8 ${college} course quests + capstone done (${variants.length})`, variants.length === 8 && !!s.done[`y4s_cap.${college}`]);
   ok(`club ${s.choices.club}: 3 club quests (${clubDone.length})`, s.choices.club === club && clubDone.length === 3);
   ok("housing moves: " + s.dorms.join(" > "), s.dorms.length >= 3);
+  const f = seen.y1f_fws, w = seen.y1s_fws2, m = seen.y4s_slope;
+  ok(`Freshman Fall: fall colour in October (season ${f?.season}, "${f?.chip}")`, f && f.season === 3 && /Oct/.test(f.chip) && /Freshman Fall/.test(f.chip));
+  ok(`Freshman Spring: snow on the ground in February (snow ${w?.snow}, season ${w?.season}, "${w?.chip}")`, w && w.season === 0 && w.snow > 0.3 && /Feb/.test(w.chip));
+  ok(`Senior Spring: May green, no snow (season ${m?.season}, snow ${m?.snow}, "${m?.chip}")`, m && m.season === 1 && m.snow === 0 && /May/.test(m.chip) && /Senior Spring/.test(m.chip));
   ok("graduated (score " + s.gradScore + ")", !!s.gradAt);
   ok("grad_walk done", !!s.done.grad_walk);
   ok("no page errors (" + errors.length + ")", errors.length === 0);

@@ -354,9 +354,10 @@ async function boot() {
   }
 
   // ── main loop ──
-  let last = performance.now(), slowT = 0, envT = 15;
+  let last = performance.now(), slowT = 0, envT = 15, frameMs = 16; // frameMs: smoothed frame interval (prewarm gate)
   const loop = () => {
-    const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000);
+    frameMs += (Math.min(500, now - last) - frameMs) * 0.1; last = now;
     if (!runner.busy) { player.tick(dt); doorway(); }
     net.tick(dt);
     if (!runner.active || runner.usesWorld) world.update(dt, inside ? inside.outPos : player.pos, camera);
@@ -375,7 +376,9 @@ async function boot() {
   let warmFor: Door | null = null, warmBusy = false;
   function prewarmNear() {
     // not while sprinting / riding: the bake is one CPU task, best spent while the player slows toward a door
-    if (inside || transit || warmBusy || !interiors?.prewarm || runner.busy || player.speed > 4.5) return;
+    // nor when frames are already slow (> 45 ms): the bake is a single long task that such a device can't hide
+    // (walking in then bakes under the door fade instead)
+    if (inside || transit || warmBusy || !interiors?.prewarm || runner.busy || player.speed > 4.5 || frameMs > 45) return;
     const P = player.pos;
     let best: Door | null = null, bd = 30;
     const seen = new Set<Building>();

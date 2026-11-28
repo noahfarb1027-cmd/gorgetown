@@ -257,3 +257,34 @@ North / undecided), career-fair pitch (story / grades / honest / outside class /
 (swim test / gorges / people / office hours + Cornell Health / ClubFest), plus per-college and per-club choices
 (crits, juries, demos, negotiations, testimony, pitches, subteams, songs, motions).
 
+
+## 13. Story clock, seasons and Ithaca weather
+
+Story Mode ignores the real time of day: `story/clock.ts` drives `gameNow()` (via `setClockOverride` in
+`world/sky.ts`) whenever a story run is active, so the sun, the season, lamps, campus life, the Dragon Day gate and
+sledding all follow the story date. Free roam (and an alum after graduation) keeps Ithaca's real clock and live weather.
+
+- **Calendar.** Each chapter is a real semester for your class: fall runs late August → mid December, spring late
+  January → mid May, Commencement on the last Sunday of May. Every required quest has a date (`AT` in clock.ts):
+  move-in Aug 22, Convocation Aug 24, the Swim Test in the first week, prelims in late September, Harvard weekend in
+  February, Dragon Day on the real "Friday before spring break" (`events/dragon_calendar.ts`), finals in May, Slope Day
+  on the first Thursday on or after May 4, the senior Chimes climb in early December.
+- **Time of day.** Each objective has an hour: a `time` gate's window, the activity's usual hour (7:30 PM prelims,
+  9:30 PM stargazing, 7 PM hockey, 1:30 PM football, 8:30 AM bus dash), a few fixed ones (Convocation 4 PM, floor
+  meeting 7:30 PM, Commencement 10 AM), or a class hour. Moving to the next objective time-lapses the clock forward
+  (≤ 3 s, hours only); while you play it runs a gentle day cycle (1 game hour ≈ 2 real minutes, at most 5 h past the
+  objective's hour). Night objectives no longer need the real clock or the "Wait" button.
+- **Seasons** follow the date (`seasonFor`): summer green at move-in, fall colour from late September, bare late fall
+  in November, winter from early December, spring green and blooms from April to mid May.
+- **Weather** (`story/climate.ts`) is typical Ithaca weather for the date, seeded per day (same day, same weather),
+  built on the NOAA 1991–2020 normals for Ithaca (Cornell station, via the Northeast Regional Climate Center):
+  monthly max/min temperatures (Jan 31/14.6 °F … Jul 79.9/57.9 °F), precipitation and snowfall (62.9" a year:
+  Jan 16.6", Feb 14.5", Mar 12", Dec 12.2"). Multi-day temperature anomalies, February/late-January cold snaps
+  (−15 °F, clear and bitter), lake-effect snow showers Dec–Mar, grey November drizzle, autumn morning fog, a sunny May.
+  Snow on the ground is a 60-day seeded snowfall/melt/compaction budget (typically 5–8" in Jan–Feb, gone in April).
+  `Environment.setWeatherOverride` feeds it to the sky, fog, precipitation, the ground and tree snow shaders, wet
+  roads and campus life (umbrellas, puffers); changes fade over ~4 s. Snowball fights and sledding key off it.
+- **HUD.** The clock chip shows `Tue Oct 14 · 2:05 PM · Freshman Fall · 52°F Overcast`; the family chat texts the
+  forecast on the first day of each semester and on notable days (snow, cold snaps, drizzle, sunny May).
+- **Buses.** Standing at any real bus stop in Story Mode offers *Wait for the next bus*; one pulls in within ~6–18 s
+  (`events/director.ts`) and rides to a stop across campus. The tracker's *Travel* still goes to the current objective.

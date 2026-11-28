@@ -65,7 +65,7 @@ export const Y1F: Chapter = {
       enter(F.goldwin, "Go to your seminar in Goldwin Smith Hall"),
       collect(3, "Find 3 sources: lost IDs or historical plaques"),
     ], 90, "explore", 50, { req: "fws" }),
-    q("y1f_chimes", "The Chimes", "priya", "You survived the first month 🎉 The chimesmasters let first-years play a tune up McGraw Tower. 161 steps. Worth it.", [enter(F.tower, "Climb McGraw Tower"), play("chimes", "Play the Chimes")], 100, "social", 80,
+    q("y1f_chimes", "The Chimes", "priya", "Almost through your first semester 🎉 The chimesmasters let first-years play a tune up McGraw Tower. 161 steps. Worth it.", [enter(F.tower, "Climb McGraw Tower"), play("chimes", "Play the Chimes")], 100, "social", 80,
       { done: "Half of campus just heard you play. Riley in the floor chat: \"was that YOU?? the bells??\"" }),
   ],
   sides: [
@@ -131,7 +131,7 @@ export const Y1S: Chapter = {
       any([play("dragon_build", "Build a dragon segment in Rand Hall"), talk("crew", SPOT.artsQuad, ["You came! The parade route runs right across the Arts Quad, toward the engineers' phoenix.", "Every year since 1901, more or less. Every year the dragon is bigger than it should be. That's the point."], "Watch the route on the Arts Quad with the build crew")], "Build in Rand Hall — or watch on the Arts Quad"),
     ], 90, "social", 50),
     q("y1s_finals", "Finals at Olin", "jordan", "finals szn 😩 Olin is the move. I saved you a carrel (I did not). Then the econ final in Barton.", [enter(F.olin, "Study at Olin Library"), play("prelim", "Pass your ECON 1110 final", { pass: true, aplus: 850 })], 120, "acad", 70),
-    q("y1s_housing", "Housing Lottery", "maya", "Housing selection is open! Most sophomores move down to West Campus — the Gothics or one of the five Houses — but there's a lot more. Pick a vibe.", [
+    q("y1s_housing", "Housing Lottery", "maya", "Housing assignments for next year come out this week! Most sophomores move down to West Campus — the Gothics or one of the five Houses — but there's a lot more. Pick a vibe.", [
       choose({ id: "west_vibe", title: "Next year on West", prompt: "You'll choose your actual hall when you move in next fall.", options: [
         { id: "gothic", label: "The Gothics", blurb: "Stone, slate roofs, Baker Tower. Like living in a castle with bad Wi-Fi." },
         { id: "house", label: "A West Campus House", blurb: "Alice Cook, Becker, Bethe, Keeton or Rose: dining hall downstairs, house professor upstairs." },
