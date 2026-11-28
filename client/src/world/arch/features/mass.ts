@@ -589,16 +589,26 @@ function stacks(c: Ctx, roof: RoofMesh | null) {
   const { mb, rec } = c;
   const bb = obb(c), n = st.count;
   const P = mb.bucket("plain"), col = lin(st.color);
-  const rows = n > 6 && bb.wv > 18 ? 2 : 1, per = Math.ceil(n / rows);
+  const rows = st.rows ?? (n > 6 && bb.wv > 18 ? 2 : 1), per = Math.ceil(n / rows);
+  // centre of the row(s): the spec's `at` (campus x, z) or the building's centre
+  const cx = st.at ? st.at[0] : bb.cx, cz = st.at ? st.at[1] : bb.cz;
   let k = 0;
   for (let j = 0; j < rows && k < n; j++) for (let i = 0; i < per && k < n; i++, k++) {
-    const t = per === 1 ? 0.15 : (i / (per - 1) - 0.5) * Math.min(0.7, (per * st.r * 5) / Math.max(1, bb.wu));
-    const sv = rows === 1 ? 0.12 : (j ? 0.22 : -0.22);
-    const x = bb.cx + bb.ax * t * bb.wu - bb.az * sv * bb.wv, z = bb.cz + bb.az * t * bb.wu + bb.ax * sv * bb.wv;
+    let x: number, z: number;
+    if (st.at) {
+      // placed row: `span` m along `dir` (default the long axis) through `at`, rows 2.5 m apart
+      const dx = st.dir === "x" ? 1 : st.dir === "z" ? 0 : bb.ax, dz = st.dir === "x" ? 0 : st.dir === "z" ? 1 : bb.az;
+      const o = per === 1 ? 0 : (i / (per - 1) - 0.5) * (st.span ?? per * st.r * 5), sv = rows === 1 ? 0 : (j - (rows - 1) / 2) * 2.5;
+      x = cx + dx * o - dz * sv; z = cz + dz * o + dx * sv;
+    } else {
+      const t = per === 1 ? 0.15 : (i / (per - 1) - 0.5) * (st.span !== undefined ? st.span / Math.max(1, bb.wu) : Math.min(0.7, (per * st.r * 5) / Math.max(1, bb.wu)));
+      const sv = rows === 1 ? 0.12 : (j ? 0.22 : -0.22);
+      x = cx + bb.ax * t * bb.wu - bb.az * sv * bb.wv; z = cz + bb.az * t * bb.wu + bb.ax * sv * bb.wv;
+    }
     if (!pointInRing(x, z, rec.ring)) continue;
     let ry = c.roofField ? c.roofField.at(x, z) : roofYAt(roof, x, z);
     if (!Number.isFinite(ry)) ry = c.eave;
-    const h = st.h * (0.9 + 0.2 * ((k * 0.618) % 1)), r = st.r;
+    const h = st.h * (st.span !== undefined ? 0.8 + 0.4 * ((k * 0.618) % 1) : 0.9 + 0.2 * ((k * 0.618) % 1)), r = st.r;
     mb.identity(x, 0, z); mb.noAO();
     mb.color(col);
     mb.lathe(P, 0, 0, [r * 1.25, ry - 0.2, r * 1.25, ry + 0.5, r, ry + 0.62, r, ry + h, r * 1.08, ry + h, r * 1.08, ry + h + 0.18], c.far ? 6 : 10);

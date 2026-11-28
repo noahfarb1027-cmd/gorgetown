@@ -13,7 +13,9 @@
 import type { BuildingStyle } from "../types";
 
 export interface Extras {
-  stacks: { count: number; color: string; r: number; h: number } | null;
+  /** Optional placement from a loose entry: `rows`, `span` (m), `at` (campus [x, z] centre of the row), `dir` ("x" | "z":
+   * the row's direction; default the building's long axis). */
+  stacks: { count: number; color: string; r: number; h: number; rows?: number; span?: number; at?: [number, number]; dir?: "x" | "z" } | null;
   /** monitors = rows of raised glazed skylight monitors along the crown (0 = none). */
   barrel: { glazedEnds: boolean; monitors: number } | null;
   /** Tower feature index → shape. */
@@ -49,7 +51,8 @@ export function extrasOf(style: BuildingStyle): Extras {
     const ctx = m?.[0] ?? "";
     const color = (loose?.color as string | undefined) ?? (/silver|stainless|metal/i.test(ctx) ? "#c3c7ca" : /white/i.test(ctx) ? "#e4e4e0" : /grey|gray|pale/i.test(ctx) ? "#bfc1c0" : "#c9cbcb");
     const big = /big|fat|large|tall|towers/i.test(ctx);
-    x.stacks = { count: Math.max(1, Math.min(16, cnt)), color, r: big ? 0.85 : 0.45, h: big ? 4.2 : 2.8 };
+    x.stacks = { count: Math.max(1, Math.min(16, cnt)), color, r: (loose?.r as number | undefined) ?? (big ? 0.85 : 0.45), h: (loose?.h as number | undefined) ?? (big ? 4.2 : 2.8),
+      rows: loose?.rows as number | undefined, span: loose?.span as number | undefined, at: loose?.at as [number, number] | undefined, dir: loose?.dir as "x" | "z" | undefined };
   }
 
   // ── barrel vault ── (the sentence must be about the roof, not a canopy or one end / wing of the building)

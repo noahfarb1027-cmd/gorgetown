@@ -32,6 +32,9 @@ varying vec3 vWP;
 uniform vec4 uLook;
 uniform vec3 uMortar;
 float ahash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
+// sine-free 2D hash (Hoskins): neighbouring integer cells get unrelated values. ahash on cell ids that step by a
+// constant (curtain-wall columns, 53 apart) walks the sine almost in phase, so whole runs of cells lit together.
+float chash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 `;
 const SURF_COLOR = /* glsl */ `
 {
@@ -160,7 +163,9 @@ export class Materials {
           float cz = vX.z - 2.0, isCell = step(0.0, cz);
           float cSt = floor(max(cz, 0.0) / 2048.0 + 1e-4), cCol = floor(max(cz, 0.0) - cSt * 2048.0);
           float cid = wid + isCell * (cSt * 389.0 + cCol * 53.0);
-          float stDark = isCell * step(0.8, ahash(wid * 0.0213 + cSt * 1.913 + 7.0));
+          // cells: per-cell randoms from the sine-free hash of (column, storey), offset per building
+          vec2 cKey = vec2(cCol, cSt) + mod(wid, 997.0) * vec2(0.731, 1.379);
+          float stDark = isCell * step(0.8, chash(vec2(cSt * 1.913 + 7.0, mod(wid, 997.0) * 0.37)));
           vec3 wV = normalize(cameraPosition - vWP);
           vec3 wN = dot(vWN, vWN) > 1e-10 ? normalize(vWN) : vec3(0.0, 1.0, 0.0);
           vec3 R = reflect(-wV, wN);
@@ -170,7 +175,7 @@ export class Materials {
           sky = mix(vec3(0.20, 0.21, 0.19), sky, smoothstep(-0.25, 0.05, R.y));
           sky = mix(sky * vec3(0.06, 0.08, 0.14), sky, day);
           // per-window variation (stable): reflections of sky vs trees/buildings opposite, curtains, open panes
-          float wv = ahash(cid * 0.0531 + 1.7);
+          float wv = mix(ahash(cid * 0.0531 + 1.7), chash(cKey + 1.7), isCell);
           // stained glass (rose windows, chapel tracery): flagged by +10 on the reflectivity channel; always lit at night
           float stain = step(5.0, vX.y);
           float ry = vX.y - 10.0 * stain;
@@ -178,12 +183,13 @@ export class Materials {
           // soft horizon band: the lower part of a pane reflects darker ground / buildings
           sky *= mix(0.72, 1.08, smoothstep(0.0, 0.85, vX.w));
           // faint interior: darker toward the top (ceiling), blinds on some windows
-          float blind = step(0.72, ahash(cid * 0.00731 + 2.0)) * step(0.55, vX.w);
+          float blind = step(0.72, mix(ahash(cid * 0.00731 + 2.0), chash(cKey * 2.3 + 2.0), isCell)) * step(0.55, vX.w);
           vec3 inside = gt * (0.55 + 0.35 * (1.0 - vX.w)) + vec3(0.5, 0.48, 0.44) * blind * 0.5;
           diffuseColor.rgb = inside * day * 0.6;
-          // cells: ~62 % of cells on lit storeys, ~20 % of storeys dark → about half the glass lit
-          float lit = max(step(mix(0.52, 0.38, isCell), ahash(cid * 0.0917 + 0.37)) * (1.0 - stDark), stain) * uLook.x;
-          vec3 warm = mix(vec3(1.0, 0.66, 0.30), vec3(1.0, 0.86, 0.60), ahash(cid * 0.0031 + 5.0));
+          // cells: ~45 % of cells on lit storeys, ~20 % of storeys dark → about a third of a curtain wall lit, bay by bay
+          float rLit = mix(ahash(cid * 0.0917 + 0.37), chash(cKey + 0.37), isCell);
+          float lit = max(step(mix(0.52, 0.55, isCell), rLit) * (1.0 - stDark), stain) * uLook.x;
+          vec3 warm = mix(vec3(1.0, 0.66, 0.30), vec3(1.0, 0.86, 0.60), mix(ahash(cid * 0.0031 + 5.0), chash(cKey * 1.7 + 5.0), isCell));
           // jewel-toned stained glass: the glow takes the glass colour, with warm light through the pale panes
           warm = mix(warm, clamp(gt * 3.2 + vec3(0.18, 0.12, 0.08), 0.0, 1.2), stain * 0.75);
           diffuseColor.rgb = mix(diffuseColor.rgb, gt * 0.9 + 0.04, stain * day);
@@ -228,10 +234,36 @@ export class Materials {
             float inr = step(0.0, g.y) * step(g.y, floors);
             // fade to the average when cells get smaller than a pixel
             float vis = clamp(1.0 - max(fw.x, fw.y) * 1.2, 0.0, 1.0);
-            float mask = mix(vW2.x * vW2.y, mx * my, vis) * inr;
-            // seed quantised before use; +2 flags curtain-wall / ribbon cells (see far.ts)
-            float sq = floor(vW2.z * 4096.0 + 0.5), big = step(8191.5, sq);
+            // seed quantised before use; +1 paired windows, +2 curtain-wall / ribbon cells, +4 × arch kind (1 round,
+            // 2 pointed, 3 segmental) arched windows (see far.ts)
+            float sq = floor(vW2.z * 4096.0 + 0.5), kk = floor(sq / 4096.0);
+            float pair = mod(kk, 2.0), big = step(1.5, mod(kk, 4.0)), arch = floor(kk / 4.0 + 1e-3);
             float seed = mod(sq, 4096.0) / 4096.0;
+            float top = sill + vW2.y;
+            // a pair: two lights in the bay's window band, split by a pier
+            float lx = (f.x - 0.5) / max(hw, 1e-3), hwE = hw, ax = clamp(lx, -1.0, 1.0);
+            if (pair > 0.5) {
+              hwE = hw * 0.42;
+              float axP = (abs(lx) - 0.5) / 0.42, fl = fw.x / max(hwE, 1e-3);
+              mx *= smoothstep(1.0 + fl, 1.0 - fl, abs(axP));
+              ax = clamp(axP, -1.0, 1.0);
+            }
+            if (arch > 0.5) {
+              // light half-width in cell-height units: the arch rise follows the opening's real proportions
+              float hwY = hwE * vW.z / max(vW.w, 1e-3);
+              float rise = min(vW2.y * 0.5, hwY * (arch < 1.5 ? 1.0 : arch < 2.5 ? 1.48 : 0.34));
+              float pr = arch < 1.5 ? sqrt(max(0.0, 1.0 - ax * ax))
+                : arch < 2.5 ? sqrt(max(0.0, 2.56 - (abs(ax) + 0.6) * (abs(ax) + 0.6))) / 1.4832
+                : 1.0 - ax * ax;
+              float aTop = top - rise + rise * pr;
+              my *= smoothstep(aTop + fw.y, aTop - fw.y, f.y);
+              // centre mullion and a transom at the springing line (stone tracery / glazing bars)
+              float tx = 0.05 / max(vW.z, 0.1), ty = 0.05 / max(vW.w, 0.1);
+              float bars = max(step(0.45, hwE * vW.z) * smoothstep(tx + fw.x, tx - fw.x, abs(ax * hwE)),
+                               step(arch, 2.5) * smoothstep(ty + fw.y, ty - fw.y, abs(f.y - (top - rise))));
+              my *= 1.0 - 0.85 * bars;
+            }
+            float mask = mix(vW2.x * vW2.y * (arch > 0.5 ? 0.88 : 1.0) * (pair > 0.5 ? 0.84 : 1.0), mx * my, vis) * inr;
             float stDark = big * step(0.8, fhash(vec2(cell.y * 1.37 + 3.1, seed * 53.0)));
             float lit = step(mix(0.52, 0.38, big), fhash(cell + seed * 37.0)) * (1.0 - stDark) * uLook.x;
             vec3 warm = mix(vec3(1.0, 0.66, 0.30), vec3(1.0, 0.86, 0.60), fhash(cell.yx + seed));

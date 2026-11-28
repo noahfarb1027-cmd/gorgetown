@@ -477,7 +477,7 @@
    "color": "#cdbf9f"
   },
   "plinth": {
-   "height": 1.0,
+   "height": 1,
    "color": "#8d6a55"
   },
   "roof": {
@@ -489,19 +489,13 @@
   "floorHeight": 4.3,
   "windows": {
    "type": "segmental_arch",
-   "w": 1.0,
+   "w": 1,
    "h": 2.3,
    "spacing": 3.4,
    "sill": 0.9,
    "frame": "#2b2b2d",
    "glass": "clear",
    "surround": "brick_arch"
-  },
-  "topWindows": {
-   "type": "rect_sash",
-   "w": 0.9,
-   "h": 1.5,
-   "surround": "lintel_sill"
   },
   "entrance": {
    "type": "porch",
@@ -511,16 +505,25 @@
   },
   "features": [
    {
-    "type": "dormers",
-    "kind": "gothic",
-    "count": 24
+    "type": "tower",
+    "where": [
+     28.3,
+     121.8
+    ],
+    "w": 5.6,
+    "h": 30.6,
+    "shaft": 19.5,
+    "top": "spire"
    },
    {
-    "type": "tower",
-    "where": "W",
-    "w": 7,
-    "h": 30,
-    "top": "spire"
+    "type": "mansard",
+    "h": 4.6,
+    "inset": 1.2,
+    "dormers": "gothic",
+    "every": 2,
+    "dw": 1.6,
+    "dh": 2.5,
+    "foot": 13.3
    },
    {
     "type": "belt_courses",
@@ -534,12 +537,159 @@
     "count": 4
    },
    {
-    "type": "colonnade",
+    "type": "zone",
+    "box": [
+     79,
+     112.3,
+     96,
+     158
+    ],
+    "wall": {
+     "material": "brick_red",
+     "color": "#5c3c45",
+     "accent": "#b39a80",
+     "coursing": "running_bond"
+    },
+    "windows": {
+     "type": "rect_casement",
+     "w": 0.95,
+     "h": 2.1,
+     "spacing": 3.1,
+     "group": 1,
+     "sill": 0.9,
+     "frame": "#2e2a2c",
+     "glass": "dark",
+     "surround": "none"
+    }
+   },
+   {
+    "type": "zone",
+    "box": [
+     86.4,
+     112.3,
+     96,
+     119.6
+    ],
+    "outer": true,
+    "wall": {
+     "material": "glass_curtain",
+     "color": "#7f8f96",
+     "coursing": "panel"
+    },
+    "windows": {
+     "type": "curtain_wall",
+     "w": 1.5,
+     "h": 3,
+     "spacing": 1.5,
+     "frame": "#7d8a92",
+     "glass": "clear"
+    }
+   },
+   {
+    "type": "zone",
+    "box": [
+     83.2,
+     124.4,
+     96,
+     158
+    ],
+    "outer": true,
+    "wall": {
+     "material": "glass_curtain",
+     "color": "#7f8f96",
+     "coursing": "panel"
+    },
+    "windows": {
+     "type": "curtain_wall",
+     "w": 1.5,
+     "h": 3,
+     "spacing": 1.5,
+     "frame": "#7d8a92",
+     "glass": "clear"
+    }
+   },
+   {
+    "type": "conservatory",
+    "box": [
+     88.8,
+     112.8,
+     91.75,
+     118.4
+    ],
+    "high": "W",
+    "color": "#7d8a92"
+   },
+   {
+    "type": "conservatory",
+    "box": [
+     88.8,
+     124.9,
+     92.3,
+     135.2
+    ],
+    "high": "W",
+    "color": "#7d8a92"
+   },
+   {
+    "type": "conservatory",
+    "box": [
+     84.1,
+     135.2,
+     92.4,
+     157.7
+    ],
+    "high": "W",
+    "color": "#7d8a92"
+   },
+   {
+    "type": "gables",
     "side": "E",
-    "columns": 6
+    "box": [
+     90,
+     119.6,
+     96,
+     124.4
+    ],
+    "fit": true,
+    "h": 6.5,
+    "depth": 6.6,
+    "roof": "#5d6266",
+    "roofBox": [
+     85,
+     118.3,
+     91.9,
+     122.7
+    ]
+   },
+   {
+    "type": "gables",
+    "side": "E",
+    "box": [
+     79,
+     112.3,
+     89.5,
+     147.5
+    ],
+    "w": 2.6,
+    "h": 2.8,
+    "every": 2,
+    "depth": 2.2,
+    "roof": "#5d6266"
+   },
+   {
+    "type": "skylight",
+    "box": [
+     44.6,
+     113.2,
+     58.4,
+     132.8
+    ],
+    "hip": 2.4,
+    "color": "#eef0ee",
+    "curb": "#d9dbd8"
    }
   ],
-  "notes": "Bright orange-red brick with cream and black brick bands at every sill/arch line, three storeys under a steep pale-grey slate MANSARD studded with tall pointed (triangular-hooded) dormers. Corner pavilions rise a storey higher. Round/segmental polychrome arches on the middle floor; one pavilion has a recessed loggia of slim stone columns. A slender slate spire marks the main tower. The 1998 Johnson School renovation added a dark purple-brown brick wing with steep triangular gables and metal roofs, and a curved glass-roofed atrium/conservatory on the east (East Ave) side \u2014 hand detail. Tower/entrance side W (toward Ho Plaza/Central Ave lawn) is from memory; the photo shows the east side.",
+  "notes": "Bright orange-red brick with cream and black brick bands at every sill/arch line, three storeys under a steep pale-grey slate MANSARD studded with tall pointed (triangular-hooded) dormers. Corner pavilions rise a storey higher. Round/segmental polychrome arches on the middle floor; one pavilion has a recessed loggia of slim stone columns. A slender slate spire marks the main tower. The 1998 Johnson School renovation added a dark purple-brown brick wing with steep triangular gables and metal roofs, and a curved glass-roofed atrium/conservatory on the east (East Ave) side — hand detail. Tower/entrance side W (toward Ho Plaza/Central Ave lawn) is from memory; the photo shows the east side. [ext5] 1998 Johnson School wing (Hillier Group) modelled from the Cornell Facilities photo (East Ave side) and ortho: purple-brown brick zone with pale bands, triangular gablets along its upper wall and a steep metal-roofed gabled entrance pavilion; curved glass conservatories (the 1920s-lost conservatory 'replaced in modern form', Cornell Chronicle 1998) north and south of the pavilion replace the old colonnade; the enclosed U courtyard is the atrium under a hipped glass roof (ortho). Gablet count/spacing and the brick tone are approximate.",
   "confidence": "photo",
   "sources": [
    "Cornell facilities photo 3002.jpg",
@@ -1391,6 +1541,20 @@
    {
     "type": "chimneys",
     "count": 8
+   },
+   {
+    "type": "stacks",
+    "count": 8,
+    "r": 0.55,
+    "h": 7,
+    "rows": 1,
+    "span": 46,
+    "at": [
+     110,
+     260
+    ],
+    "dir": "z",
+    "color": "#dfe1e0"
    }
   ],
   "sides": {
@@ -1408,7 +1572,7 @@
     }
    }
   },
-  "notes": "Long crisp WHITE metal-panel lab bar (51 x 113 m) with tall rectangular green-glass window bays set in a regular rhythm and a row of big white cylindrical EXHAUST STACKS standing along the roof ('chimneys' = ~8 fat lab stacks, each c.4 m tall). At the north (Campus Rd) end a white framed box with a recessed balcony projects over the glass entrance. The east side, facing the quad, is the glass-roofed ATRIUM that joins Duffield to Phillips and Upson \u2014 a student study street. Atrium side (E) is from memory.",
+  "notes": "Long crisp WHITE metal-panel lab bar (51 x 113 m) with tall rectangular green-glass window bays set in a regular rhythm and a row of big white cylindrical EXHAUST STACKS standing along the roof ('chimneys' = ~8 fat lab stacks, each c.4 m tall). At the north (Campus Rd) end a white framed box with a recessed balcony projects over the glass entrance. The east side, facing the quad, is the glass-roofed ATRIUM that joins Duffield to Phillips and Upson — a student study street. Atrium side (E) is from memory. [ext5] Stacks: one row of eight slim tall silver-white exhaust stacks of mixed height along the main lab bar's ridge (Cornell Facilities photo), placed by a loose `stacks` entry (count, r, h, rows, span, at, dir) instead of the two short fat clusters the `chimneys` inference gave.",
   "confidence": "photo",
   "sources": [
    "Cornell facilities photo 2000.jpg",

@@ -2,13 +2,16 @@
 import * as THREE from "three";
 import type { RoofMesh } from "../types";
 import type { Ctx } from "./near";
-import { evalPoly } from "./near";
+import { evalPoly, rowBot } from "./near";
+import { pickFacade } from "./features/mass";
+import type { FeatureSide } from "../types";
 import { emitRoof } from "./roof";
 import { lowBlockSlabs } from "./features/lowblock";
 import { massFeatures } from "./features/mass";
 import { hash01 } from "./util";
 import { emitVoidLining } from "./features/void";
 import { farGableFeatures } from "./features/gable";
+import { glassHouseFeatures } from "./features/glasshouse";
 import { offset, outline } from "./windows";
 import { lin, mulRGB } from "./util";
 
@@ -32,6 +35,50 @@ function farPassages(c: Ctx) {
     for (let i = 1; i < o.pts.length / 2; i++) path.push(o.pts[i * 2], o.pts[i * 2 + 1]);
     path.push(o.pts[0], o.pts[1]);
     mb.band(mb.bucket("trim"), path, offset(path, 0.42, false), false, 0.09);
+  }
+}
+
+/**
+ * Far LOD arcades and colonnades (near-only features): a shallow slab standing off the facade with dark arched (or
+ * square, between column strips) openings baked in as vertical-coloured decals, and the stone entablature on top —
+ * about a dozen triangles a bay, all in the one merged far mesh (no extra draw calls).
+ */
+function farArcades(c: Ctx) {
+  const { mb } = c;
+  if (c.n < 1) return;
+  for (const f of (c.style.features ?? []) as { type: string; side?: FeatureSide; arch?: string; bays?: number; columns?: number }[]) {
+    if (f.type !== "arcade" && f.type !== "colonnade") continue;
+    const arc = f.type === "arcade";
+    const Fa = pickFacade(c, f.side, arc ? 5 : 6);
+    if (!Fa) continue;
+    const P = mb.bucket("plain"), T = mb.bucket("trim"), floorY = c.f0, H = rowBot(c, 1) - floorY + (arc ? 0.3 : 0.25);
+    const depth = arc ? 2.8 : 2.6, g0 = Fa.minG - 0.5, dark = mulRGB(Fa.wallC, 0.14);
+    mb.frame(Fa.ax, 0, Fa.az, Fa.tx, Fa.tz); mb.noAO();
+    if (arc) {
+      const nb = Math.max(1, Math.min(f.bays ?? Math.round(Fa.len / 3.4), Math.floor(Fa.len / 2.2)));
+      const span = Math.min(Fa.len, nb * 3.6 + 0.8), u0 = (Fa.len - span) / 2, bw = (span - 0.8) / nb;
+      const o = outline(f.arch === "pointed" ? "pointed" : "round", bw - 0.7, Math.min(H - 0.7, (bw - 0.7) * 1.6 + 0.6), 5);
+      mb.color(Fa.wallC, 0.95);
+      mb.box(mb.bucket(Fa.wallB), u0, u0 + span, g0, floorY + H, 0, depth, 13);
+      for (let i = 0; i < nb; i++) {
+        const sv = mb.saveFrame();
+        mb.shift(u0 + 0.4 + bw * (i + 0.5), floorY, depth + 0.03);
+        mb.color(dark); mb.fan(P, o.pts, 0);
+        mb.restoreFrame(sv);
+      }
+      mb.color(c.trimC);
+      mb.box(T, u0 - 0.06, u0 + span + 0.06, floorY + H, floorY + H + 0.16, 0, depth + 0.06, 61);
+    } else {
+      // colonnade: the shadowed porch behind, column shafts as light strips, entablature box
+      const colH = H - 0.55, r = colH / 16, N = Math.max(2, f.columns ?? Math.round(Fa.len / 3.2) + 1);
+      mb.color(dark);
+      mb.rect(P, 0.2, floorY, Fa.len - 0.2, floorY + colH, 0.04);
+      mb.color(c.trimC, 0.92);
+      mb.box(T, 0.2, Fa.len - 0.2, g0, floorY, 0, depth + 0.3, 29);
+      mb.color(c.trimC);
+      for (let i = 0; i < N; i++) { const u = 0.2 + 1.5 * r + ((Fa.len - 0.4 - 3 * r) * i) / (N - 1); mb.box(T, u - r, u + r, floorY, floorY + colH, depth - 2.5 * r, depth - 0.5 * r, 13); }
+      mb.box(T, 0.2, Fa.len - 0.2, floorY + colH, floorY + H, 0, depth, 61);
+    }
   }
 }
 
@@ -63,7 +110,12 @@ export function buildFarGeometry(c: Ctx, roof: RoofMesh | null, own: boolean): T
       cellW = (uR - uL) / Math.max(1, Math.round((uR - uL) / me));
       if (w.type === "curtain_wall") wf = Math.max(0.8, 1 - 0.07 / cellW);
     }
-    const fseed = big ? seed + 2 : seed;
+    // arched windows: the far shader cuts each light's top to the arch (+4 round, +8 pointed, +12 segmental on the
+    // seed) and draws a centre mullion and spring transom (a cheap impression of the near glazing bars / tracery)
+    // (+1: a pair of windows per bay, drawn as two lights)
+    const pair = !big && g === 2 ? 1 : 0;
+    const arch = g > 2 ? 0 : w.type === "round_arch" ? 1 : w.type === "pointed_arch" ? 2 : w.type === "segmental_arch" ? 3 : 0;
+    const fseed = seed + pair + (big ? 2 : 0) + arch * 4;
     const us = [0];
     for (const p of [F.top, F.grd]) for (let i = 0; i < p.length; i += 2) if (p[i] > 1e-3 && p[i] < F.len - 1e-3) us.push(p[i]);
     if (has) { if (uL > 0.05) us.push(uL); if (uR < F.len - 0.05) us.push(uR); }
@@ -109,7 +161,8 @@ export function buildFarGeometry(c: Ctx, roof: RoofMesh | null, own: boolean): T
     for (const D of holes) if (D.hole!.first) { emitVoidLining(c, F, D); mb.frame(F.ax, 0, F.az, F.tx, F.tz); }
   }
   mb.noAO();
-  if (!own && c.rec.kind !== "bridge") { farPassages(c); farGableFeatures(c); }
+  if (!own && c.rec.kind !== "bridge") { farPassages(c); farGableFeatures(c); farArcades(c); }
+  if (!own && c.rec.kind !== "bridge") glassHouseFeatures(c);
   if (!own) { emitRoof(c, roof); lowBlockSlabs(c); }
   massFeatures(c, roof, own);
   // merge all buckets

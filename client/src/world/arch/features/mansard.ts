@@ -9,16 +9,60 @@
  *     h: mansard height (m); inset: how far its top curb stands behind the wall line (for height h); foot: the eave it
  *     rises from, m above the footprint base (see planMansard); dormers sit over every `every`-th window bay
  *     (dw × dh window-frame size; gothic = steep pointed hood).
+ *   Run mode — `box: [x0, z0, x1, z1]` (several mansard entries may each carry one) and `side`: only the outer walls whose
+ *     midpoint lies in the box come down by h — every one of them, however short, so a front whose LiDAR outline is a
+ *     sawtooth of shallow piers and recesses (Tjaden Hall) drops as one wall — and the walls facing `side` get ONE
+ *     straight mansard face spanning the whole run, standing on the outermost wall line (not a zig-zag per segment),
+ *     closed by slate cheeks at its ends, with `count` dormers (default one per ~4.4 m × every) spaced evenly along
+ *     it. `color` tints the dormer frames.
  */
 import type { Ctx, Facade } from "../near";
 import { evalPoly } from "../near";
 import { glazing, outline } from "../windows";
-import type { WindowSpec } from "../../types";
+import type { FeatureSide, WindowSpec } from "../../types";
+import { angDiff, lin, sideBearing } from "../util";
 
-type MSpec = { type: "mansard"; h?: number; inset?: number; foot?: number; dormers?: "gothic" | "gabled" | "shed" | "none"; every?: number; dw?: number; dh?: number };
+type MSpec = { type: "mansard"; h?: number; inset?: number; foot?: number; dormers?: "gothic" | "gabled" | "shed" | "none"; every?: number; dw?: number; dh?: number; box?: [number, number, number, number]; side?: FeatureSide; color?: string; count?: number };
 
 export function mansardSpec(c: Ctx): MSpec | null {
-  return ((c.style.features ?? []) as { type: string }[]).find((f) => f.type === "mansard") as MSpec | undefined ?? null;
+  return ((c.style.features ?? []) as { type: string }[]).find((f) => f.type === "mansard" && !(f as MSpec).box) as MSpec | undefined ?? null;
+}
+const runSpecs = (c: Ctx): MSpec[] => ((c.style.features ?? []) as { type: string }[]).filter((f) => f.type === "mansard" && Array.isArray((f as MSpec).box)) as MSpec[];
+
+/** One straight mansard face over a run of walls (run mode). Frame: origin at the run's start on the outer wall line. */
+interface MRun { ox: number; oz: number; tx: number; tz: number; len: number; lo: number; h: number; inset: number; m: MSpec }
+const runs = new WeakMap<Ctx, MRun[]>();
+
+function planRun(c: Ctx, m: MSpec) {
+  const b = m.box!, h = m.h ?? 4.5;
+  const x0 = Math.min(b[0], b[2]), x1 = Math.max(b[0], b[2]), z0 = Math.min(b[1], b[3]), z1 = Math.max(b[1], b[3]);
+  const inb = (F: Facade) => { const x = F.ax + F.tx * F.len / 2, z = F.az + F.tz * F.len / 2; return x >= x0 && x <= x1 && z >= z0 && z <= z1; };
+  const fs = c.fac.filter((F) => !F.hole && inb(F));
+  const want = m.side !== undefined ? sideBearing(m.side) : null;
+  const front = fs.filter((F) => F.len >= 1 && (want === null || angDiff(F.bearing, want) <= 40));
+  if (!front.length) return;
+  // the run's orientation: its longest facing wall
+  const G = front.reduce((a, q) => (q.len > a.len ? q : a));
+  let dOut = -Infinity, uMin = Infinity, uMax = -Infinity, hi = 0, wsum = 0;
+  for (const F of fs) for (const u of [0, F.len]) {
+    const x = F.ax + F.tx * u - G.ax, z = F.az + F.tz * u - G.az;
+    dOut = Math.max(dOut, x * G.nx + z * G.nz);
+    uMin = Math.min(uMin, x * G.tx + z * G.tz); uMax = Math.max(uMax, x * G.tx + z * G.tz);
+  }
+  for (const F of front) { hi += F.minTop * F.len; wsum += F.len; }
+  hi /= wsum;
+  // every wall in the box comes down by h (only where a full storey remains below)
+  for (const F of fs) {
+    if (F.minTop - h < F.maxG + 3.2) continue;
+    const top = F.top.map((v, k) => (k & 1 ? v - h : v));
+    F.top = top;
+    const ys = top.filter((_, k) => k & 1);
+    F.minTop = Math.min(...ys); F.maxTop = Math.max(...ys);
+  }
+  const inset = Math.min(2, m.inset ?? Math.min(1.4, h * 0.27));
+  const list = runs.get(c) ?? [];
+  list.push({ ox: G.ax + G.tx * uMin + G.nx * dOut, oz: G.az + G.tz * uMin + G.nz * dOut, tx: G.tx, tz: G.tz, len: uMax - uMin, lo: hi - h, h, inset, m });
+  runs.set(c, list);
 }
 
 /**
@@ -28,6 +72,7 @@ export function mansardSpec(c: Ctx): MSpec | null {
  * mansard faces themselves.
  */
 export function planMansard(c: Ctx) {
+  for (const r of runSpecs(c)) planRun(c, r);
   const m = mansardSpec(c);
   if (!m) return;
   const h = m.h ?? 4.5, slope = (m.inset ?? Math.min(1.4, h * 0.27)) / h;
@@ -57,7 +102,12 @@ export function planMansard(c: Ctx) {
   else if (tot > 0) c.eave = Math.max(c.eave, acc / tot);
 }
 
+const emitted = new WeakSet<Ctx>();
+/** Draws every mansard of the building (once, however many mansard entries the spec has). */
 export function emitMansard(c: Ctx) {
+  if (emitted.has(c)) return;
+  emitted.add(c);
+  emitRuns(c);
   const m = mansardSpec(c);
   if (!m) return;
   const { mb } = c, R = mb.bucket(c.roofB);
@@ -89,6 +139,48 @@ export function emitMansard(c: Ctx) {
       }
     }
     if (!c.far && (m.dormers ?? "gabled") !== "none") dormersOn(c, F, m);
+  }
+  mb.noAO();
+}
+
+function emitRuns(c: Ctx) {
+  const list = runs.get(c);
+  if (!list) return;
+  const { mb } = c, R = mb.bucket(c.roofB);
+  for (const r of list) {
+    mb.frame(r.ox, 0, r.oz, r.tx, r.tz); mb.uvU = 0; mb.uvV = 0; mb.noAO();
+    // the measured roof deck runs out to the outer wall line at the top, so the face leans out from there: its foot
+    // stands `inset` proud of the lowered wall (over the cornice), its top just inside the deck edge
+    mb.shift(0, 0, r.inset);
+    const L = r.len, lo = r.lo, hi = r.lo + r.h, D = -r.inset - 0.12, ov = 0.25;
+    // the slate face, a touch proud of the wall line at its foot so the cornice reads under it
+    // slate courses: the roof's bands (roof.bands) when it has them, else plain roof colour
+    const B = (c.style.roof as { bands?: { colors: string[]; h?: number } }).bands;
+    const cols = B?.colors?.length ? B.colors.map((x) => lin(x)) : [c.roofC], bh = B?.colors?.length ? Math.max(0.1, B.h ?? 0.4) : r.h;
+    const at = (y: number): [number, number, number] => { const t = (y - lo) / r.h; return [-ov * (1 - t), L + ov * (1 - t), ov * 0.6 + (D - ov * 0.6) * t]; };
+    for (let k = 0, y = lo; y < hi - 1e-3; k++, y += bh) {
+      const y2 = Math.min(hi, y + bh), A = at(y), Z = at(y2);
+      mb.color(cols[k % cols.length]);
+      mb.q(R, A[0], y, A[2], A[1], y, A[2], Z[1], y2, Z[2], Z[0], y2, Z[2]);
+    }
+    // cheeks at both ends (slate triangles back to the roof)
+    mb.color(c.roofC, 0.88);
+    mb.t3(R, -ov, lo, ov * 0.6, 0, hi, D, -ov, lo, D);
+    mb.t3(R, L + ov, lo, ov * 0.6, L + ov, lo, D, L, hi, D);
+    // a thin cresting / curb on the top edge
+    mb.color(c.trimC, 0.85);
+    mb.box(mb.bucket("trim"), 0, L, hi - 0.06, hi + 0.12, D - 0.1, D + 0.08, 1 | 16 | 4 | 8);
+    if (!c.far && (r.m.dormers ?? "gabled") !== "none") {
+      const F = { ax: r.ox, az: r.oz, tx: r.tx, tz: r.tz, len: L, u0: 0, bays: [] as number[], top: [0, lo, L, lo], mans: { top: [0, hi, L, hi], h: r.h, inset: r.inset } } as unknown as Facade;
+      const n = Math.max(1, r.m.count ?? Math.round((L - 2) / (4.4 * Math.max(1, r.m.every ?? 1))));
+      // evenly between the end margins dormersOn keeps clear
+      const room = r.inset * 0.5 + (r.m.dw ?? 1.5) / 2 + 0.3;
+      for (let i = 0; i < n; i++) F.bays.push(room + ((L - 2 * room) * (i + 0.5)) / n);
+      const tc = c.trimC;
+      if (r.m.color) c.trimC = lin(r.m.color);
+      dormersOn(c, F, { ...r.m, every: 1 });
+      c.trimC = tc;
+    }
   }
   mb.noAO();
 }

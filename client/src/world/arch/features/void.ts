@@ -192,9 +192,18 @@ function emitVoidExtras(c: Ctx, D: DoorPlan) {
         for (let i = 1; i < n; i++) { const u = -(L - 2.7) / 2 + ((L - 2.7) * i) / n; mb.box(P, u - 0.04, u + 0.04, 0, hr, 0, 0.04, 1); }
         mb.restoreFrame(sv);
       }
-      const ys = yr + hr + 1.1, ns = Math.max(2, Math.floor((L - 3) / 1.7));
-      mb.color(mulRGB(F.wallC, 0.28));
-      for (let i = 0; i < ns; i++) { const u = 1.5 + ((L - 3) * (i + 0.5)) / ns; mb.rect(P, u - 0.5, ys, u + 0.5, ys + 0.55, dp + 0.02); }
+      // a row of deep horizontal slot windows above the strip (the gallery's clerestory slots), lit at night
+      const ys = yr + hr + 0.75, hs = Math.min(0.75, Math.max(0.35, (K.y1 - 0.6 - ys) * 0.6)), sw = 1.15, ns = Math.max(2, Math.floor((L - 2.4) / (sw + 0.6)));
+      for (let i = 0; i < ns; i++) {
+        const u = 1.2 + ((L - 2.4) * (i + 0.5)) / ns;
+        // (the box's front face is solid: the recess is painted on it — shadowed soffit band, dark back, lit sill)
+        mb.color(mulRGB(F.wallC, 0.2));
+        mb.rect(P, u - sw / 2, ys, u + sw / 2, ys + hs, dp + 0.02);
+        mb.color(mulRGB(F.wallC, 0.85));
+        mb.rect(P, u - sw / 2, ys, u + sw / 2, ys + 0.07, dp + 0.025);
+        if (c.far) { mb.color(lin("#3a3630")); mb.rect(mb.bucket("farglow"), u - sw / 2 + 0.15, ys + 0.12, u + sw / 2 - 0.15, ys + hs - 0.14, dp + 0.03); }
+        else glassPoly({ ...c.kit, mb }, [u - sw / 2 + 0.15, ys + 0.12, u + sw / 2 - 0.15, ys + 0.12, u + sw / 2 - 0.15, ys + hs - 0.14, u - sw / 2 + 0.15, ys + hs - 0.14], dp + 0.03, "dark", hs - 0.26, ys + 0.12);
+      }
     }
   }
   const S = X.split;

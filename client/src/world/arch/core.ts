@@ -12,6 +12,7 @@ import { planPassages } from "./features/passage";
 import { planVoids } from "./features/void";
 import { emitCantilevers, planCantilevers } from "./features/cantilever";
 import { shadingFeatures } from "./features/skylight";
+import { glassHouseFeatures } from "./features/glasshouse";
 import { planMansard } from "./features/mansard";
 import { cutRim, cutRoof, lowBlockSlabs } from "./features/lowblock";
 import { isTowerBuilding, massFeatures, planDomes, planTower } from "./features/mass";
@@ -141,7 +142,7 @@ export function nearData(rec: BuildingRecord, roof0: RoofMesh | null, style: Bui
   else {
     if (!own) { planPassages(c); planDoors(c, entrances); planVoids(c); planCantilevers(c); gableFeaturesBeforeWalls(c); emitWalls(c); emitCantilevers(c); gableFeatures(c); }
     massFeatures(c, roof, own);
-    if (!own) { facadeFeatures(c); shadingFeatures(c); emitRoof(c, roof); emitEdges(c); lowBlockSlabs(c); }
+    if (!own) { facadeFeatures(c); shadingFeatures(c); glassHouseFeatures(c); emitRoof(c, roof); emitEdges(c); lowBlockSlabs(c); }
   }
   let triangles = 0;
   const buckets: BucketData[] = [];

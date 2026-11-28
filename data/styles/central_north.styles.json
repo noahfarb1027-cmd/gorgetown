@@ -75,7 +75,7 @@
   },
   "roof": {
    "material": "slate",
-   "color": "#8e9396",
+   "color": "#6d7277",
    "edge": "eave"
   },
   "floors": 3,
@@ -86,7 +86,7 @@
    "h": 3.4,
    "spacing": 3.6,
    "group": 1,
-   "sill": 1.0,
+   "sill": 1,
    "glass": "dark",
    "surround": "stone"
   },
@@ -94,7 +94,7 @@
    "type": "rect_sash",
    "w": 1.1,
    "h": 1.8,
-   "sill": 1.0
+   "sill": 1
   },
   "entrance": {
    "type": "round_arch",
@@ -114,9 +114,24 @@
    {
     "type": "buttresses",
     "spacing": 7
+   },
+   {
+    "type": "glass_band",
+    "at": [
+     -128,
+     -76
+    ],
+    "r": 20,
+    "from": 212,
+    "to": 286,
+    "h": 2.7,
+    "depth": 9,
+    "rim": "#bdb7ab",
+    "grass": "#6d8048",
+    "glass": "reflective_blue"
    }
   ],
-  "notes": "Same pale buff-grey coursed stone as McGraw Tower (which stands at its NE corner, code 2010T). Irregular cruciform Romanesque mass with steep slate gable roofs and big gable ends; tall round-arched windows, some stacked in tall vertical strips (the old iron book-stack wing on the west/downhill side shows many narrow windows between pier-buttresses, four-plus levels tall). Round-arched entrance porch beside the tower facing the Arts Quad (side from memory). On the west, dug into Libe Slope below the building, is the 1982 underground reading room (the 'Cocktail Lounge'): a low curved band of glass under a grass roof with a curved concrete rim. The Cornell photo is in orange sunset light, so colour is taken from the tower photo.",
+  "notes": "Same pale buff-grey coursed stone as McGraw Tower (which stands at its NE corner, code 2010T). Irregular cruciform Romanesque mass with steep slate gable roofs and big gable ends; tall round-arched windows, some stacked in tall vertical strips (the old iron book-stack wing on the west/downhill side shows many narrow windows between pier-buttresses, four-plus levels tall). Round-arched entrance porch beside the tower facing the Arts Quad (side from memory). On the west, dug into Libe Slope below the building, is the 1982 underground reading room (the 'Cocktail Lounge'): a low curved band of glass under a grass roof with a curved concrete rim. The Cornell photo is in orange sunset light, so colour is taken from the tower photo. [ext5] The 1982 underground reading room (Gunnar Birkerts) is drawn as a `glass_band`: a curved strip of glazing set into Libe Slope west/south-west of the library under a concrete rim and a grass roof, lit cell by cell at night. Its exact arc, radius and height are approximate (no photo of it viewed); the ortho shows a curved rim at the SW corner.",
   "confidence": "photo",
   "sources": [
    "Cornell Facilities photo (ref/fac/2010.jpg)",
@@ -787,28 +802,37 @@
   "archetype": "victorian_gothic",
   "wall": {
    "material": "sandstone_red",
-   "color": "#84635a",
-   "accent": "#b3a093",
+   "color": "#6a4a42",
+   "accent": "#a8978a",
    "coursing": "random_ashlar"
   },
   "trim": {
    "material": "sandstone",
-   "color": "#a8948a"
+   "color": "#a8978a"
   },
   "plinth": {
    "height": 1.5,
-   "color": "#6e5550"
+   "color": "#58403a"
   },
   "roof": {
    "material": "slate",
-   "color": "#8f8787",
-   "edge": "bracketed_cornice"
+   "color": "#9a9595",
+   "edge": "bracketed_cornice",
+   "bands": {
+    "colors": [
+     "#9a9595",
+     "#9a9595",
+     "#9a9595",
+     "#a35f57"
+    ],
+    "h": 0.34
+   }
   },
   "floors": 3,
   "floorHeight": 4.4,
   "windows": {
    "type": "segmental_arch",
-   "w": 1.0,
+   "w": 1,
    "h": 2.4,
    "spacing": 3.9,
    "group": 2,
@@ -833,32 +857,56 @@
     "where": "W",
     "w": 8,
     "h": 26,
-    "top": "pyramid"
-   },
-   {
-    "type": "dormers",
-    "kind": "gabled",
-    "count": 4
+    "top": "pyramid",
+    "roof_bands": [
+     "#8f8787",
+     "#a35f57",
+     "#8f8787",
+     "#6f6a6c"
+    ]
    },
    {
     "type": "belt_courses",
     "every": 1
    },
    {
-    "type": "quoins"
-   },
-   {
     "type": "chimneys",
     "count": 2
+   },
+   {
+    "type": "mansard",
+    "box": [
+     -120.6,
+     -427.4,
+     -106.6,
+     -423.9
+    ],
+    "side": "S",
+    "h": 4.6,
+    "inset": 1.5,
+    "dormers": "gabled",
+    "count": 4,
+    "dw": 1.7,
+    "dh": 2.4,
+    "color": "#a85a5e"
    }
   ],
-  "notes": "Asymmetrical High Victorian block of dark red-brown stone on the north side of the Arts Quad beside Sibley, front facing SOUTH. Lighter stone belt courses, a corbelled/arcaded cornice, and round stone portrait medallions of scientists set into the wall. Left (west) end: a square tower one storey taller than the rest, capped by a tall slate pyramid with red and grey horizontal bands. Right of centre: a projecting gabled entrance bay with a round-arched doorway and dusty-red doors. Between them, four gabled dormers painted dark red (#a85a5e) on a slate roof with horizontal red/grey bands, and a tall brick-red chimney. Photo was overcast; stone is a little warmer in sun.",
+  "notes": "Asymmetrical High Victorian block of dark red-brown stone on the north side of the Arts Quad beside Sibley, front facing SOUTH. Lighter stone belt courses, a corbelled/arcaded cornice, and round stone portrait medallions of scientists set into the wall. Left (west) end: a square tower one storey taller than the rest, capped by a tall slate pyramid with red and grey horizontal bands. Right of centre: a projecting gabled entrance bay with a round-arched doorway and dusty-red doors. Between them, four gabled dormers painted dark red (#a85a5e) on a slate roof with horizontal red/grey bands, and a tall brick-red chimney. Photo was overcast; stone is a little warmer in sun. [ext3] Red Medina sandstone with grey Medina sandstone trim (Cornell Library record, Franklin Hall 1883): body warmed toward the photo's orange-red-brown, trim lightened to the grey-tan stone. Quoins removed: the photo shows no light corner quoins, only the grey-stone belt courses and arch trim. [ext4] Main slate roof: light grey slate with thin red slate stripes every ~1.4 m (roof.bands), as on the tower cap (Cornell Facilities photo). The LiDAR main roof is mostly flat decks, so the stripes only show on its few steep faces; a mansard feature was tried for the photo's steep front slope but breaks the pier-sawtooth front wall, so it is not used. Sweep: the south (quad) front rendered almost blank: LiDAR picks up the shallow stone piers as a sawtooth of ~2.5 m wall segments, too short for the paired windows (2 x 1 m), so no bays were laid out. The S side now takes one 1.15 m window per pier bay (sides.S), restoring the photo's regular window rhythm. [ext5] Steep front mansard restored in run mode (features/mansard.ts box/side): the walls of the front between the tower and the gabled entrance bay come down one storey as a unit (the LiDAR pier sawtooth no longer breaks it), with one straight striped slate face on the outer wall line and four dark-red gabled dormers (photo). The separate roof `dormers` entry is dropped (the mansard carries them). East of the entrance bay the photo shows full-height walls, so no mansard there.",
   "confidence": "photo",
   "sources": [
    "Cornell Facilities photo (ref/fac/2007.jpg)",
    "Cornell Facilities record data/raw/facilities/2007.json",
    "footprint client/public/campus/buildings.json"
-  ]
+  ],
+  "sides": {
+   "S": {
+    "windows": {
+     "group": 1,
+     "w": 1.15,
+     "spacing": 2.4
+    }
+   }
+  }
  },
  "2017": {
   "archetype": "industrial",
@@ -997,18 +1045,20 @@
   "floorHeight": 5.2,
   "windows": {
    "type": "ribbon",
-   "w": 8.0,
-   "h": 1.6,
-   "spacing": 9.0,
+   "w": 8,
+   "h": 0.3,
+   "spacing": 9,
    "sill": 1.2,
    "frame": "#3a3a38",
    "glass": "dark"
   },
   "topWindows": {
    "type": "ribbon",
-   "w": 14.0,
-   "h": 2.4,
-   "spacing": 16.0,
+   "w": 14,
+   "h": 1.9,
+   "spacing": 16,
+   "sill": 1.6,
+   "frame": "#3a3a38",
    "glass": "reflective_blue"
   },
   "entrance": {
@@ -1019,12 +1069,33 @@
   },
   "features": [
    {
-    "type": "cantilever",
-    "side": "N",
-    "depth": 8
+    "type": "void",
+    "side": "E",
+    "at": [
+     -165,
+     -409
+    ],
+    "w": 15.3,
+    "y0": 13,
+    "y1": 22.2,
+    "soffit": "#5d5a55",
+    "floor": "#a29c90",
+    "cantilever": {
+     "side": "S",
+     "depth": 7
+    },
+    "split": {
+     "at": [
+      -165.5,
+      -424.5
+     ],
+     "w": 1.6,
+     "depth": 2.2,
+     "y0": 4
+    }
    }
   ],
-  "notes": "I.M. Pei's concrete tower on the brow of Libe Slope, 34 m tall, warm light-grey board-formed concrete with crisp formwork lines (photo is at dusk and reads brown; colour corrected to pale buff-grey). Not a box: a thick vertical slab and a separate pier carry a deep, mostly blank fifth-floor gallery box across the top, leaving a giant rectangular VOID through the middle of the building several storeys high, so you see sky and lake through it. The top box has long horizontal strip windows and narrow slots; its soffit over the void is covered with a grid of LED lights (Leo Villareal's 'Cosmos'). Lower levels step out as low blank concrete blocks with a recessed glass lobby. Almost no ordinary windows. The `cantilever` direction is a guess: use the LiDAR massing to place the void and overhang.",
+  "notes": "I.M. Pei's concrete tower on the brow of Libe Slope, 34 m tall, warm light-grey board-formed concrete with crisp formwork lines (photo is at dusk and reads brown; colour corrected to pale buff-grey). Not a box: a thick vertical slab and a separate pier carry a deep, mostly blank fifth-floor gallery box across the top, leaving a giant rectangular VOID through the middle of the building several storeys high, so you see sky and lake through it. The top box has long horizontal strip windows and narrow slots; its soffit over the void is covered with a grid of LED lights (Leo Villareal's 'Cosmos'). Lower levels step out as low blank concrete blocks with a recessed glass lobby. Almost no ordinary windows. The `cantilever` direction is a guess: use the LiDAR massing to place the void and overhang. [ext5] The top gallery bridge now runs 7 m past the south pier (it was 4.5 m and read as a lip); the shadow joint splitting the core is wider and the outer slab stands 2.2 m proud, so the core reads as two slabs; and the bridge carries the long strip window under a row of deep horizontal slot windows (photo).",
   "confidence": "photo",
   "sources": [
    "Cornell Facilities photo (ref/fac/2086.jpg)",
