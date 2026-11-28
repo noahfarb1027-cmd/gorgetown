@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { Activity, ActivityContext, ActivityRun } from "../types";
+import { coach, flash, pop, qa } from "../fx";
 
 /**
  * THE PRELIM — rapid-fire campus questions in a packed Barton Hall exam. 12 questions, 12 s each,
@@ -63,7 +64,8 @@ const prelim: Activity = {
   kicker: "BARTON HALL · ROOM: THE WHOLE DRILL HALL",
   headline: "Prelim Moved to Barton. You Have 10 Minutes.",
   dek: "Twelve questions about the campus you walk every day — every answer comes from Cornell's own building records.",
-  controls: [{ key: "1–4 / tap", does: "Answer" }, { key: "Faster", does: "More points" }],
+  goal: "Get 8 of 12 right to pass. Faster answers and streaks score more.",
+  controls: [{ key: "1–4 / tap an answer", does: "Answer the question" }, { key: "Answer fast", does: "More points (12 s per question)" }],
   venue: { fac: "1001", marker: { x: 236, z: 78, label: "The Prelim" } },
   units: "points",
   higherIsBetter: true,
@@ -82,7 +84,7 @@ const prelim: Activity = {
     const style = document.createElement("style");
     style.textContent = `.pr-wrap{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:16px;pointer-events:none;font-family:var(--sans,system-ui)}
       .pr-top{position:absolute;top:16px;left:16px;right:16px;display:flex;gap:10px;justify-content:space-between;color:#1e1f1b;font-weight:600}
-      .pr-top span{background:#f3efe7;padding:8px 12px;border-radius:3px;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+      .pr-top span:empty{visibility:hidden}.pr-top span{background:#f3efe7;padding:8px 12px;border-radius:3px;box-shadow:0 4px 14px rgba(0,0,0,.15)}
       .pr-score{font-family:var(--serif,Georgia);font-size:22px;font-weight:400}
       .pr-card{pointer-events:auto;width:min(720px,100%);background:#f8f5ee;color:#1e1f1b;border-top:3px solid #b31b1b;border-radius:4px;padding:18px 20px 14px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
       .pr-k{font-size:10.5px;letter-spacing:.18em;color:#7a776c;font-weight:600}
@@ -93,7 +95,7 @@ const prelim: Activity = {
       .pr-opts button.right{background:#2f6b45;color:#fff;border-color:#2f6b45}.pr-opts button.wrong{background:#b31b1b;color:#fff;border-color:#b31b1b}
       .pr-timer{height:5px;background:#e6dfd1;margin-top:12px;border-radius:3px;overflow:hidden}.pr-timer i{display:block;height:100%;background:#1e1f1b;transform-origin:left}
       .pr-src{font-size:11px;color:#8a877c;margin-top:8px;min-height:14px}
-      @media(max-width:560px){.pr-opts{grid-template-columns:1fr}}`;
+      @media(max-width:560px){.pr-opts{grid-template-columns:1fr}.pr-wrap{padding-bottom:calc(70px + var(--sab,0px))}}`;
     hud.appendChild(style);
     const $ = <T extends HTMLElement>(s: string) => hud.querySelector(s) as T;
     let i = -1, t = 0, score = 0, streak = 0, best = 0, right = 0, locked = false, lockT = 0, elapsed = 0, ended = false;
@@ -114,8 +116,9 @@ const prelim: Activity = {
       const q = pick[i], ok = k === q.answer, btns = hud.querySelectorAll<HTMLButtonElement>(".pr-opts button");
       btns[q.answer]?.classList.add("right"); if (!ok && k >= 0) btns[k]?.classList.add("wrong");
       $(".pr-src").textContent = `Source: ${q.source}`;
-      if (ok) { right++; streak++; best = Math.max(best, streak); const pts = Math.round((50 + 30 * Math.max(0, 1 - t / PER)) * (1 + Math.min(streak - 1, 4) * 0.1)); score += pts; ctx.sfx("good"); }
-      else { streak = 0; ctx.sfx("bad"); }
+      if (ok) { right++; streak++; best = Math.max(best, streak); const pts = Math.round((50 + 30 * Math.max(0, 1 - t / PER)) * (1 + Math.min(streak - 1, 4) * 0.1)); score += pts; ctx.sfx("good"); flash(hud, "good"); pop(hud, `+${pts}${streak > 1 ? `  streak ×${streak}` : ""}`, "gold", 50, 22); }
+      else { streak = 0; ctx.sfx("bad"); flash(hud, "bad"); pop(hud, k < 0 ? "Time!" : "Wrong", "bad", 50, 22); }
+      if (i === 0) coach(hud, "");
       $(".pr-score").textContent = String(Math.min(1000, score));
       $(".pr-streak").textContent = streak > 1 ? `Streak ×${streak}` : "";
     };
@@ -125,11 +128,13 @@ const prelim: Activity = {
       const final = Math.min(1000, score);
       ctx.finish({ score: final, passed: right >= Math.ceil(pick.length * 0.6), display: `${right} of ${pick.length} correct`, stats: [["Score", String(final)], ["Best streak", String(best)], ["Grade", right >= 11 ? "A+" : right >= 10 ? "A" : right >= 8 ? "B" : right >= 7 ? "C" : "See you at office hours"]] });
     };
-    show();
+    if (pick.length) show(); // (an empty bank ends on the first frame instead, once the runner is in "play")
+    coach(hud, ctx.input.touch ? "Tap the right answer. The bar under the options is your clock." : "Press <kbd>1</kbd>–<kbd>4</kbd> (or click). The bar under the options is your clock.");
     return {
       scene: S.scene, camera: S.camera,
       update(dt) {
         if (ended) return;
+        if (i < 0) { show(); return; }
         elapsed += dt; t += dt;
         S.clockHand.rotation.z = -((elapsed / (N * PER)) * Math.PI * 2);
         S.pencil.rotation.y = Math.sin(elapsed * 9) * 0.2 * (locked ? 0 : 1);
@@ -138,6 +143,7 @@ const prelim: Activity = {
         if (!locked && t >= PER) { answer(-1); }
         if (locked) { lockT += dt; if (lockT > 1.1 && t > MIN_REVEAL) show(); }
         if (!locked && Math.floor(t) !== Math.floor(t - dt) && PER - t < 4) ctx.sfx("tick");
+        qa({ i, locked, answer: pick[i]?.answer ?? -1, right, n: pick.length });
       },
       dispose() { unsub(); hud.innerHTML = ""; },
     };

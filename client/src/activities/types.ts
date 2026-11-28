@@ -81,6 +81,8 @@ export interface Activity {
   kicker: string; // "HELEN NEWMAN HALL · GRADUATION REQUIREMENT"
   headline: string; // "Can You Pass the Swim Test?"
   dek: string; // one sentence of setup, true to the real thing
+  /** Optional one-line win condition shown on the intro card and over the countdown ("Make 6 of 10 kicks"). */
+  goal?: string;
   controls: { key: string; does: string }[]; // [{key:"Space / tap", does:"Stroke"}]
   /** Where it's triggered: an interior hotspot id, and/or an exterior marker position (game coords). */
   venue: { hotspot?: string; fac?: string; marker?: { x: number; z: number; label: string } };

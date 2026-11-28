@@ -83,7 +83,7 @@ export function createRunner(opts: RunnerOptions): Runner {
   let state: State = "idle", act: Activity | null = null, run: ActivityRun | null = null, sess: WalletSession | null = null;
   let resolveRun: ((r: ActivityResult | null) => void) | null = null, lastResult: ActivityResult | null = null;
   let startT = 0, finished = false, standing: Standing | null = null, outcomeP: Promise<Outcome> | null = null, lastOutcome: Outcome | null = null;
-  let resultsShownAt = 0, timers: number[] = [];
+  let resultsShownAt = 0, timers: number[] = [], curHud: HTMLElement | null = null;
   const presses = new Set<(code: string) => void>();
   const unmounts: (() => void)[] = [];
 
@@ -195,10 +195,13 @@ export function createRunner(opts: RunnerOptions): Runner {
 
   // ── context ──
   function makeCtx(a: Activity, seed: number): ActivityContext {
-    hudEl.innerHTML = ""; btnsEl.innerHTML = ""; presses.clear();
+    // each run gets its own HUD layer: on "Play again" the previous run is disposed only after the new one has
+    // started, and its dispose() (which usually empties its hud) must not wipe the new run's HUD
+    btnsEl.innerHTML = ""; presses.clear();
+    const runHud = document.createElement("div"); runHud.className = "ga-run"; hudEl.appendChild(runHud); curHud = runHud;
     let done = false;
     return {
-      renderer: opts.renderer, hud: hudEl, input,
+      renderer: opts.renderer, hud: runHud, input,
       button(id, label, keyHint) {
         const b = document.createElement("button");
         b.type = "button"; b.className = "ga-btn"; b.dataset.id = id;
@@ -246,6 +249,7 @@ export function createRunner(opts: RunnerOptions): Runner {
       <p class="ga-kicker">${esc(a.kicker)}</p>
       <h1 class="ga-h">${esc(a.headline)}</h1>
       <p class="ga-dek">${esc(a.dek)}</p>
+      ${a.goal ? `<p class="ga-goal"><b>Goal</b>${esc(a.goal)}</p>` : ""}
       <table class="ga-controls">${a.controls.map((c) => `<tr><th>${keyCaps(c.key)}</th><td>${esc(c.does)}</td></tr>`).join("")}</table>
       <div class="ga-cols">
         <div class="ga-best"><p class="ga-lbl">Your best</p><p class="ga-num" data-best>—</p><small>${esc(a.units)}</small></div>
@@ -278,17 +282,19 @@ export function createRunner(opts: RunnerOptions): Runner {
     if (btn) { btn.disabled = true; btn.textContent = "Loading…"; }
     timers.forEach(clearTimeout); timers = [];
     finished = false; outcomeP = null; lastOutcome = null;
-    const old = run; // keep drawing the last stage behind the card until the new one is ready
+    const old = run, oldHud = curHud; // keep drawing the last stage behind the card until the new one is ready
     try {
       sess = await wallet.start(a);
       if ((state as State) !== "loading") return;
       const ctx = makeCtx(a, sess.seed);
       const next = await a.start(ctx);
       if (old) { try { old.dispose(); } catch (e) { console.error(e); } }
+      if (oldHud && oldHud !== curHud) oldHud.remove();
       run = next;
       if ((state as State) !== "loading") { disposeRun(); return; }
     } catch (e) {
       if (old && run === old) { try { old.dispose(); } catch { /* ignore */ } run = null; }
+      hudEl.innerHTML = ""; curHud = null; btnsEl.innerHTML = "";
       console.error(`activity ${a.key} failed to start`, e);
       setState("intro"); showIntro(a);
       const note = layer.querySelector("[data-note]"); if (note) { note.className = "ga-note is-warn"; note.textContent = "That didn't load. Try again in a moment."; }
@@ -308,7 +314,7 @@ export function createRunner(opts: RunnerOptions): Runner {
       if (state !== "count") return;
       if (i >= steps.length) { countEl.innerHTML = ""; return; }
       const s = steps[i++];
-      countEl.innerHTML = `<b class="${s === "Go" ? "is-go" : ""}">${s}</b>`;
+      countEl.innerHTML = `<b class="${s === "Go" ? "is-go" : ""}">${s}</b>${act?.goal ? `<p class="ga-count-goal">${esc(act.goal)}</p>` : ""}`;
       if (s === "Go") { sfx.play("go"); setState("play"); startT = performance.now(); timers.push(window.setTimeout(() => { if (countEl.firstChild) countEl.innerHTML = ""; }, 800)); }
       else { sfx.play("count"); timers.push(window.setTimeout(step, 700)); }
     };
@@ -371,11 +377,12 @@ export function createRunner(opts: RunnerOptions): Runner {
       <div class="ga-score"><b class="ga-big" data-score>0</b><span class="ga-units">${esc(a.units)}</span></div>
       ${showDisplay ? `<p class="ga-display">${esc(r.display)}</p>` : ""}
       <div data-pb></div>
+      <p class="ga-bestline" data-bestline>${standing?.best != null ? `Your best: <b>${fmt(standing.best)}</b> ${esc(a.units)}` : "First run on record"}</p>
       ${r.stats?.length ? `<dl class="ga-stats">${r.stats.slice(0, 3).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : ""}
       <p class="ga-pct" data-pct hidden></p>
       <div class="ga-bux" data-bux><i></i><b>+0</b><span>${esc(GAME.currency)}</span></div>
       <p class="ga-note" data-note>Counting your ${esc(GAME.currencyShort)}…</p>
-      <div class="ga-actions"><button type="button" class="ga-primary" data-a="again">Play again</button><button type="button" data-a="share">Share</button><button type="button" class="ga-ghost" data-a="back">Back to campus</button></div>
+      <div class="ga-actions"><button type="button" class="ga-primary" data-a="again">Play again</button><button type="button" data-a="share">Share</button><button type="button" class="ga-ghost" data-a="back">Done</button></div>
     </article>`;
     layer.querySelector<HTMLButtonElement>('[data-a="again"]')!.onclick = () => again();
     layer.querySelector<HTMLButtonElement>('[data-a="share"]')!.onclick = () => openShare();
@@ -397,6 +404,8 @@ export function createRunner(opts: RunnerOptions): Runner {
       if (layer.firstElementChild !== card) return;
       const bux = layer.querySelector<HTMLElement>("[data-bux]")!, note = layer.querySelector<HTMLElement>("[data-note]")!, b = bux.querySelector("b")!;
       if (o.newBest) layer.querySelector("[data-pb]")!.innerHTML = `<span class="ga-pb">Personal best</span>`;
+      const bl = layer.querySelector<HTMLElement>("[data-bestline]");
+      if (bl && o.best != null) bl.innerHTML = o.newBest ? `New best: <b>${fmt(o.best)}</b> ${esc(a.units)}` : `Your best: <b>${fmt(o.best)}</b> ${esc(a.units)}`;
       if (o.rankPct != null && !o.rejected) {
         const pct = layer.querySelector<HTMLElement>("[data-pct]")!;
         const verb = /sec|time/i.test(a.units) || isTimeLike(r.display) ? "Faster" : "Better";
@@ -408,6 +417,7 @@ export function createRunner(opts: RunnerOptions): Runner {
         hourly_cap: `You've hit this hour's ${GAME.currencyShort} limit here — scores still count.`,
         error: "Couldn't reach the scorekeeper. Your Bux weren't counted.",
       };
+      if (o.rejected === "implausible_time" && !r.passed) msgs.implausible_time = "Over too quickly to count — no Bux this time. Give it another go!"; // an honest early fail, not a cheat
       note.innerHTML = o.rejected ? esc(msgs[o.rejected] ?? "This run didn't count.") : o.preview ? `<b>Preview ${esc(GAME.currencyShort)}</b> — sign in with Cornell to keep them.` : o.balance != null ? `Balance: <b>${fmt(o.balance)} ${esc(GAME.currencyShort)}</b>` : "";
       if (o.rejected) note.classList.add("is-warn");
       if (o.payout <= 0) { bux.classList.add("is-zero"); b.textContent = "+0"; return; }
@@ -445,6 +455,7 @@ export function createRunner(opts: RunnerOptions): Runner {
 
   function disposeRun() {
     timers.forEach(clearTimeout); timers = [];
+    (window as unknown as { __act?: unknown }).__act = null;
     if (run) { try { run.dispose(); } catch (e) { console.error(e); } run = null; }
     hudEl.innerHTML = ""; btnsEl.innerHTML = ""; presses.clear(); countEl.innerHTML = "";
   }

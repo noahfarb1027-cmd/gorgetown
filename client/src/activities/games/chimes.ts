@@ -9,6 +9,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Activity, ActivityContext, ActivityRun } from "../types";
+import { qa } from "../fx";
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -172,6 +173,7 @@ const chimes: Activity = {
   kicker: "MCGRAW TOWER · 161 STEPS UP",
   headline: "Can You Play the Chimes?",
   dek: "Cornell's chimes are played by hand from a stand of wooden levers below the bells. Pull the right lever on the beat and ring out the alma mater over campus.",
+  goal: "Ring at least half the notes on the beat through three tunes (Westminster, the alma mater, Ode to Joy).",
   controls: [
     { key: "A S D F G H J K", does: "Pull a lever (low F → high F)" },
     { key: "Tap a lever", does: "Pull it (touch)" },
@@ -535,6 +537,8 @@ const chimes: Activity = {
       elCombo.textContent = combo >= 5 ? `${combo} in a row` : "";
       const pk = clamp(popT / 0.7, 0, 1); elPop.style.opacity = String(pk < 1 ? 1 - pk * pk : 0); elPop.style.transform = `translate(-50%,-50%) scale(${1 + 0.22 * (1 - Math.min(1, popT * 7))}) translateY(${-pk * 18}px)`;
       void si2; void good; void great; void miss;
+      const up: [number, number][] = []; for (let i = nextIdx; i < notes.length && up.length < 6; i++) { const n = notes[i]; if (!n.judged && !n.ghost) up.push([n.lane, n.t]); }
+      qa({ phase, songT, up, screen: screen.slice(), acc });
     }
 
     // scripted bot (dev harness ?auto=1)

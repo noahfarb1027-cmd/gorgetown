@@ -3,6 +3,7 @@
  *  pick from the bins, toss in the green of the sizzle meter (twice), sauce it, serve before the customer gives up. */
 import * as THREE from "three";
 import type { Activity, ActivityContext, ActivityRun } from "../types";
+import { qa } from "../fx";
 import { Avatar } from "../../avatar";
 import { Batch, canvasTex, Particles, h, css, SERIF, SANS, INK, RED, popText, toScreen, clamp, lerp, damp, chromeRect } from "./stir_fry/kit";
 
@@ -602,6 +603,7 @@ function start(ctx: ActivityContext): ActivityRun {
   let lastClock = "";
   updScore(); refreshTickets();
   function update(dtRaw: number) {
+    if (botView) qa({ ...botView() });
     const dt = Math.min(dtRaw, 0.05);
     frame();
     if (!ended) {
@@ -748,6 +750,7 @@ const stirFry: Activity = {
   kicker: "TONI MORRISON HALL · NORTH CAMPUS DINING",
   headline: "Can You Survive the Dinner Rush at the Wok?",
   dek: "The line at Morrison's stir-fry station is out the door. Read the tickets, work the wok, and get every bowl out before the next wave of hungry first-years.",
+  goal: "Serve at least 4 bowls: add each ticket's ingredients and sauce, toss twice in the green, then serve.",
   controls: [
     { key: "Tap bins / 1–8", does: "Add an ingredient" },
     { key: "Sauce / Q–T", does: "Add the sauce" },

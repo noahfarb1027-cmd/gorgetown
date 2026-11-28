@@ -16,6 +16,16 @@ export const PAYOUT: Record<string, PayoutRule> = {
   chimes: { base: 60, perPoint: 0.03, cap: 220, perHour: 6 },
   slope_sled: { base: 40, perPoint: 0.04, cap: 220, perHour: 8 },
   tcat_catch: { base: 50, perPoint: 0.1, cap: 150, perHour: 8 },
+  // supabase/migrations/0002_world.sql
+  prelim: { base: 40, perPoint: 0.12, cap: 160, perHour: 6 },
+  run_400: { base: 40, perPoint: 0.1, cap: 140, perHour: 8 },
+  dairy_scoop: { base: 40, perPoint: 0.05, cap: 190, perHour: 8 },
+  fish_toss: { base: 30, perPoint: 0.06, cap: 150, perHour: 8 },
+  field_goal: { base: 30, perPoint: 12, cap: 150, perHour: 8 },
+  stargazing: { base: 40, perPoint: 0.1, cap: 140, perHour: 6 },
+  shelver: { base: 40, perPoint: 0.06, cap: 160, perHour: 8 },
+  tour_guide: { base: 60, perPoint: 0.12, cap: 180, perHour: 4 },
+  dragon_build: { base: 40, perPoint: 0.1, cap: 140, perHour: 4 }, // 0005_dragon.sql
 };
 const DEFAULT_RULE: PayoutRule = { base: 20, perPoint: 0.05, cap: 60, perHour: 6 };
 export const ruleFor = (key: string) => PAYOUT[key] ?? DEFAULT_RULE;

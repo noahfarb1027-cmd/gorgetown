@@ -8,6 +8,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Activity, ActivityContext, ActivityRun } from "../types";
+import { qa, toLeftThumb } from "../fx";
 
 // ---- room / pool geometry (same frame as halls.ts newmanPool) ----
 const PX = 6.86, PZ0 = -29, PZ1 = PZ0 + 22.86, WY = -0.22, LANE_W = (2 * PX) / 6, RX0 = -12, RX1 = 12, RZ0 = -34, RZ1 = 0, RH = 7;
@@ -238,6 +239,7 @@ const swimTest: Activity = {
   kicker: "HELEN NEWMAN HALL · GRADUATION REQUIREMENT",
   headline: "Can You Pass the Swim Test?",
   dek: "Every Cornell undergrad has to pass it to graduate: jump in feet-first at the deep end, tread water, then swim to the wall and back.",
+  goal: "Jump in, tread water in the green band, then swim to the wall and back without sinking or running out of time.",
   controls: [
     { key: "← / → (or A / D) · tap Left / Right", does: "Alternate arms — keep the rhythm" },
     { key: "Any arm in the tread", does: "Kick to keep your head in the band" },
@@ -414,6 +416,7 @@ const swimTest: Activity = {
     const elTitle = $(".st-t"), elClock = $(".st-clock b"), elTread = $(".st-tread"), elBand = $(".st-band"), elBob = $(".st-bob"), elMeters = $(".st-meters");
     const elNeedle = $(".st-needle"), elStam = $(".st-stam"), elPop = $(".st-pop"), elPrompt = $(".st-prompt"), elRing = $(".st-ring"), elRingC = $(".st-ringc"), elWarn = $(".st-warn");
     const bL = ctx.button("L", "Left arm", "←"), bR = ctx.button("R", "Right arm", "→");
+    if (ctx.input.touch) toLeftThumb(bL); // left arm under the left thumb, right arm under the right
     let popT = 9;
     const pop = (txt: string, color = "#fff") => { elPop.textContent = txt; elPop.style.color = color; popT = 0; };
     const prompt = (txt: string | null) => { if (txt) elPrompt.textContent = txt; elPrompt.style.opacity = txt ? "1" : "0"; };
@@ -453,7 +456,7 @@ const swimTest: Activity = {
       if (phase === "tread") { treadV += 0.95; armPh[side] = 0; stamina -= 1.2; if (R() < 0.6) spray.emit(x + (side === "L" ? -0.25 : 0.25), WY, z, 3, 0.4, R); ctx.sfx("tick"); return; }
       if (phase === "swim") {
         const head = headZ(), dist = dir > 0 ? PZ1 - head : head - PZ0;
-        if (lengthNo < LENGTHS && dist < 1.7 && !turnPressed) { // wall turn timing
+        if (lengthNo < LENGTHS && dist < 1.7 && !turnPressed && v > 0.45) { // wall turn timing (stalled short of the wall: that press is a stroke)
           turnPressed = true;
           if (dist <= 0.85) { turnQuality = dist < 0.25 ? "Good turn" : "Great turn!"; startTurn(dist < 0.25 ? 1.7 : 2.6); pop(turnQuality, "#fbe3a0"); ctx.sfx("good"); cheerT = 0; }
           else { turnQuality = "Early turn"; pop("Too early", "#f2b8a8"); ctx.sfx("bad"); }
@@ -632,6 +635,7 @@ const swimTest: Activity = {
       bR.style.boxShadow = next === "R" && glowOn ? "0 0 0 3px #f3efe7, 0 0 22px rgba(243,239,231,.8)" : "none";
       const pk = clamp(popT / 0.9, 0, 1);
       elPop.style.opacity = String(pk < 1 ? 1 - pk * pk : 0); elPop.style.transform = `translate(-50%,-50%) scale(${1 + 0.25 * (1 - Math.min(1, popT * 6))}) translateY(${-pk * 24}px)`;
+      { const head = headZ(); qa({ phase, whistle: whistleT, treadH, bandC, treadV, dist: dir > 0 ? PZ1 - head : head - PZ0, turnPressed, lengthNo, lengths: LENGTHS, stamina, sinceStroke, v }); }
     }
 
     // scripted bot (dev harness ?auto=1): presses on the beat, treads in the band, times the turn

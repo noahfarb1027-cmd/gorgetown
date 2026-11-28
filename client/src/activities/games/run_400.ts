@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { Activity, ActivityContext, ActivityRun } from "../types";
 import { Avatar } from "../../avatar";
+import { coach, flash, pop, qa } from "../fx";
 
 /**
  * BARTON 400 — one lap of the indoor track under Barton Hall's arched trusses against three pacers.
@@ -27,7 +28,8 @@ const run400: Activity = {
   kicker: "BARTON HALL · INDOOR TRACK",
   headline: "One Lap. Three Pacers. Don't Go Out Too Fast.",
   dek: "Barton's indoor track runs under the steel arches of the old drill hall. Pace yourself against three runners over one full 400.",
-  controls: [{ key: "← → alternate / two buttons", does: "Stride in rhythm" }, { key: "Space (last 100 m)", does: "Kick" }],
+  goal: "Run the lap in under 75 s. Alternate left/right in time with the pacing light; kick in the last 100 m.",
+  controls: [{ key: "← → / tap left & right side", does: "Alternate strides with the pacing light" }, { key: "Space / Kick (last 100 m)", does: "Sprint finish" }],
   venue: { hotspot: "run400", fac: "1001" },
   units: "points",
   higherIsBetter: true,
@@ -78,29 +80,40 @@ const run400: Activity = {
         <div style="font:600 10px var(--sans);letter-spacing:.16em;color:#7a776c">ENERGY</div><div style="height:8px;background:#e1d9c8;border-radius:4px;overflow:hidden;margin-top:6px"><i class="r4-e" style="display:block;height:100%;background:#2f6b45"></i></div>
         <div style="font:600 10px var(--sans);letter-spacing:.16em;color:#7a776c;margin-top:10px">RHYTHM</div><div style="height:8px;background:#e1d9c8;border-radius:4px;overflow:hidden;margin-top:6px"><i class="r4-r" style="display:block;height:100%;background:#1e1f1b"></i></div>
       </div>
+      <div class="r4-pace" style="position:absolute;left:50%;bottom:calc(120px + var(--sab,0px));transform:translateX(-50%);width:min(300px,64vw);height:44px;background:rgba(20,21,18,.75);border-radius:22px">
+        <b class="r4-pl" style="position:absolute;left:8px;top:8px;width:28px;height:28px;border-radius:50%;border:2px solid #f3efe7;color:#f3efe7;font:600 12px/24px var(--sans);text-align:center">L</b>
+        <b class="r4-pr" style="position:absolute;right:8px;top:8px;width:28px;height:28px;border-radius:50%;border:2px solid #f3efe7;color:#f3efe7;font:600 12px/24px var(--sans);text-align:center">R</b>
+        <i class="r4-dot" style="position:absolute;top:13px;left:0;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:#ffd27a;box-shadow:0 0 12px #ffd27a"></i></div>
       <div class="r4-msg" style="position:absolute;top:40%;width:100%;text-align:center;font-family:var(--serif,Georgia);font-size:44px;color:#fff;text-shadow:0 3px 20px rgba(0,0,0,.4)"></div></div>`;
     const $ = (s: string) => hud.querySelector(s) as HTMLElement;
-    const L = ctx.button("left", "Left", "←"), Rb = ctx.button("right", "Right", "→"), K = ctx.button("kick", "Kick", "Space");
-    void L; void Rb; void K;
+    const K = ctx.button("kick", "Kick", "Space");
+    K.style.opacity = "0.35";
+    if (!ctx.input.touch) { ctx.button("right", "Right", "→"); ctx.button("left", "Left", "←"); }
 
     let s = 0, speed = 0, energy = 1, rhythm = 0, lastFoot = "", lastStep = 0, t = 0, kick = false, done = false, beat = 0.34;
     const step = (foot: "L" | "R") => {
       if (done) return;
-      if (foot === lastFoot) { rhythm = Math.max(0, rhythm - 0.25); ctx.sfx("bad"); return; } // same foot twice: stumble
+      if (foot === lastFoot) { rhythm = Math.max(0, rhythm - 0.25); ctx.sfx("bad"); flash(hud, "bad"); pop(hud, "Same foot! Alternate", "bad", 50, 62); return; } // same foot twice: stumble
       const dt = t - lastStep; lastStep = t; lastFoot = foot;
       const err = Math.abs(dt - beat) / beat; // ideal cadence ≈ 0.34 s per step
       rhythm = Math.min(1, Math.max(0, rhythm + (err < 0.25 ? 0.18 : err < 0.5 ? 0.06 : -0.12)));
       energy = Math.max(0, energy - (dt < beat * 0.6 ? 0.018 : 0.004)); // mashing burns energy
+      if (dt < beat * 0.6) { if (++mash % 4 === 0) pop(hud, "Too fast: you're burning energy", "bad", 50, 62); }
+      else if (err < 0.25 && ++good % 8 === 0) pop(hud, "Smooth stride", "good", 50, 62);
+      if (good === 3 && !coached) { coached = true; coach(hud, "That's the rhythm. Keep it steady; save energy for the last 100 m.", 2600); }
       ctx.sfx("tick");
     };
+    let mash = 0, good = 0, coached = false;
     const unsub = ctx.input.onPress((c) => {
-      if (c === "ArrowLeft" || c === "KeyA" || c === "Btn:left") step("L");
+      if (c === "Tap") step(ctx.input.pointer.x < 0 ? "L" : "R");
+      else if (c === "ArrowLeft" || c === "KeyA" || c === "Btn:left") step("L");
       else if (c === "ArrowRight" || c === "KeyD" || c === "Btn:right") step("R");
-      else if ((c === "Space" || c === "Btn:kick") && s > 300 && !kick) { kick = true; ctx.sfx("cheer"); $(".r4-msg").textContent = "KICK!"; setTimeout(() => ($(".r4-msg").textContent = ""), 900); }
+      else if ((c === "Space" || c === "Btn:kick") && s > 300 && !kick) { kick = true; ctx.sfx("cheer"); flash(hud, "gold"); $(".r4-msg").textContent = "KICK!"; setTimeout(() => ($(".r4-msg").textContent = ""), 900); }
+      else if ((c === "Space" || c === "Btn:kick") && s <= 300) pop(hud, `Kick unlocks in ${Math.ceil(300 - s)} m`, "info", 50, 62);
     });
-    $(".r4-msg").textContent = "Find your rhythm";
-    setTimeout(() => ($(".r4-msg").textContent = ""), 1800);
+    coach(hud, ctx.input.touch ? "Tap the <b>left</b> and <b>right</b> side of the screen in turn, each time the light reaches that side." : "Press <kbd>←</kbd> and <kbd>→</kbd> in turn, each time the light reaches that side.");
     const pos = new THREE.Vector3(), ahead = new THREE.Vector3();
+    let kickHint = false;
 
     return {
       scene, camera,
@@ -115,18 +128,25 @@ const run400: Activity = {
         for (const p of pacers) {
           const frac = p.s / LAP, sp = (LAP / p.T) * (frac < 0.5 ? p.shape : 2 - p.shape);
           p.s += sp * dt; trackPoint(p.s, p.lane, pos); p.a.root.position.copy(pos);
-          trackPoint(p.s + 1, p.lane, ahead); p.a.root.lookAt(ahead); p.a.anim = 2; p.a.tick(dt, sp);
+          trackPoint(p.s + 1, p.lane, ahead); p.a.root.lookAt(ahead); p.a.root.rotateY(Math.PI); p.a.anim = 2; p.a.tick(dt, sp);
         }
-        trackPoint(s, 1, pos); me.root.position.copy(pos); trackPoint(s + 1, 1, ahead); me.root.lookAt(ahead);
+        trackPoint(s, 1, pos); me.root.position.copy(pos); trackPoint(s + 1, 1, ahead); me.root.lookAt(ahead); me.root.rotateY(Math.PI);
         me.anim = speed > 5 ? 2 : speed > 0.5 ? 1 : 0; me.tick(dt, speed);
         // chase camera
         const back = trackPoint(Math.max(0, s - 6), 0.2, new THREE.Vector3());
         camera.position.lerp(back.setY(2.6), Math.min(1, dt * 4)); camera.lookAt(ahead.x, 1.2, ahead.z);
         $(".r4-t").textContent = t.toFixed(1);
+        // pacing light: one side per ideal step
+        const cyc = (t % (2 * beat)) / (2 * beat), side = cyc < 0.5 ? cyc * 2 : 2 - cyc * 2; // 0 = left … 1 = right
+        ($(".r4-dot")).style.left = `${8 + 14 + side * (($(".r4-pace")).clientWidth - 44)}px`;
+        ($(".r4-pl")).style.background = side < 0.12 ? "#ffd27a" : "transparent"; ($(".r4-pr")).style.background = side > 0.88 ? "#ffd27a" : "transparent";
+        const kickable = s > 300 && !kick; K.style.opacity = kickable || kick ? "1" : "0.35";
+        if (kickable && !kickHint) { kickHint = true; coach(hud, "Last 100 m: <b>KICK</b> now!", 2500); ctx.sfx("whistle"); }
+        qa({ t, s, side, lastFoot, kickable, beat, rhythm, energy });
         $(".r4-d").textContent = s < LAP ? `${Math.max(0, Math.ceil(LAP - s))} m to go` : "Finished";
         ($(".r4-e")).style.width = `${energy * 100}%`; ($(".r4-r")).style.width = `${rhythm * 100}%`;
         if (s >= LAP) {
-          done = true; ctx.sfx("whistle");
+          done = true; ctx.sfx("whistle"); coach(hud, "");
           const place = 1 + pacers.filter((p) => p.s >= LAP).length;
           const score = Math.max(0, Math.min(1000, Math.round(1000 - (t - 52) * 28)));
           ctx.finish({ score, passed: t < 75, display: `${t.toFixed(1)} s · ${["1st", "2nd", "3rd", "4th"][place - 1]} place`, stats: [["Time", `${t.toFixed(2)} s`], ["Place", `${place} of 4`], ["Kick used", kick ? "Yes" : "No"]] });

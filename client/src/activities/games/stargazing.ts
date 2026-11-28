@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { Activity, ActivityContext, ActivityRun } from "../types";
+import { coach, flash, pop, qa } from "../fx";
 
 /**
  * FUERTES STARGAZING — the REAL sky over Ithaca right now (RA/Dec → alt/az via local sidereal time).
@@ -36,7 +37,8 @@ const stargazing: Activity = {
   kicker: "FUERTES OBSERVATORY · TONIGHT'S REAL SKY",
   headline: "Find the Constellations Over Ithaca Right Now.",
   dek: "These are the stars actually above campus at this moment. Trace each constellation by tapping its stars in order.",
-  controls: [{ key: "Tap / click", does: "Select the next star" }, { key: "Drag", does: "Look around" }],
+  goal: "Trace every constellation listed, star by star, before the 2-minute clock runs out. The next star pulses.",
+  controls: [{ key: "Tap / click", does: "Select the next star (it pulses, with its name)" }, { key: "Drag / arrows", does: "Look around (the view follows on its own)" }],
   venue: { fac: "2018", marker: { x: 792, z: -618, label: "Stargazing" } },
   units: "points",
   higherIsBetter: true,
@@ -57,73 +59,117 @@ const stargazing: Activity = {
     const ground = new THREE.Mesh(new THREE.CylinderGeometry(Rr * 0.9, Rr * 0.9, 40, 64, 1, true), new THREE.MeshBasicMaterial({ color: "#04060c", side: THREE.BackSide }));
     ground.position.y = -10; scene.add(ground);
     const dome = new THREE.Mesh(new THREE.SphereGeometry(6, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#20242c" })); dome.position.set(18, -6, -30); scene.add(dome);
-    // the constellations that are up
-    const up = C.map((c) => ({ ...c, pos: c.stars.map(([, ra, dec]) => altAz(ra, dec, L)) })).filter((c) => c.pos.every(([alt]) => alt > (8 * Math.PI) / 180));
+    // the constellations that are up (the dippers and Cassiopeia are circumpolar from Ithaca: always at least three)
+    const up = C.map((c) => ({ ...c, pos: c.stars.map(([, ra, dec]) => altAz(ra, dec, L)) })).filter((c) => c.pos.every(([alt]) => alt > (3 * Math.PI) / 180));
     const targets = up.slice(0, 4);
+    const TIME = 120;
     const starMeshes: { mesh: THREE.Mesh; ci: number; si: number }[] = [];
+    const starGeo = new THREE.SphereGeometry(1, 12, 8);
     targets.forEach((c, ci) => c.pos.forEach(([alt, az], si) => {
-      const m = new THREE.Mesh(new THREE.SphereGeometry(2.4 + Math.max(0, 2 - c.stars[si][3]) * 1.1, 12, 8), new THREE.MeshBasicMaterial({ color: "#fff7e8" }));
+      const m = new THREE.Mesh(starGeo, new THREE.MeshBasicMaterial({ color: "#fff7e8" }));
+      m.scale.setScalar(2.4 + Math.max(0, 2 - c.stars[si][3]) * 1.1);
       m.position.copy(toVec(alt, az)); scene.add(m); starMeshes.push({ mesh: m, ci, si });
     }));
-    // aim camera at the first target's centroid
-    let yaw = 0, pitch = 0.5;
-    if (targets[0]) { const [alt, az] = targets[0].pos[0]; yaw = az; pitch = Math.min(1.2, Math.max(0.15, alt)); }
+    // faint dotted guide of the current constellation's shape + a pulsing ring on the next star
+    const guide = new THREE.Group(); scene.add(guide);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(7, 8.5, 32), new THREE.MeshBasicMaterial({ color: "#ffd27a", transparent: true, side: THREE.DoubleSide, depthTest: false }));
+    scene.add(ring);
     const lines = new THREE.Group(); scene.add(lines);
+    let yaw = 0, pitch = 0.5, tYaw = 0, tPitch = 0.5, userT = 0;
+    const centroid = (ci: number) => {
+      const v = new THREE.Vector3(); for (const [alt, az] of targets[ci].pos) v.add(toVec(alt, az).normalize()); v.normalize();
+      return { yaw: Math.atan2(v.x, -v.z), pitch: THREE.MathUtils.clamp(Math.asin(v.y), 0.12, 1.3) };
+    };
     const hud = ctx.hud;
     hud.innerHTML = `<div style="position:absolute;inset:0;pointer-events:none;font-family:var(--sans,system-ui);color:#f3efe7">
-      <div style="position:absolute;top:16px;left:16px;background:rgba(10,14,28,.75);padding:10px 14px;border-radius:3px;border:1px solid rgba(255,255,255,.15)">
-        <div style="font:600 10px var(--sans);letter-spacing:.16em;opacity:.7">TRACE</div><div class="sg-c" style="font-family:var(--serif,Georgia);font-size:24px"></div><div class="sg-n" style="font:500 13px var(--sans);opacity:.85"></div></div>
-      <div style="position:absolute;top:16px;right:16px;background:rgba(10,14,28,.75);padding:10px 14px;border-radius:3px;text-align:right;border:1px solid rgba(255,255,255,.15)">
-        <div style="font:600 10px var(--sans);letter-spacing:.16em;opacity:.7">ITHACA · ${now.toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" })}</div><div class="sg-s" style="font-family:var(--serif,Georgia);font-size:24px">0</div></div>
-      <div class="sg-msg" style="position:absolute;bottom:30px;width:100%;text-align:center;font-family:var(--serif,Georgia);font-size:26px"></div></div>`;
+      <div style="position:absolute;top:16px;left:16px;background:rgba(10,14,28,.8);padding:10px 14px;border-radius:3px;border:1px solid rgba(255,255,255,.15);max-width:48%">
+        <div style="font:600 10px var(--sans);letter-spacing:.16em;opacity:.7">TRACE <span class="sg-p"></span></div><div class="sg-c" style="font-family:var(--serif,Georgia);font-size:24px"></div><div class="sg-n" style="font:500 13px var(--sans);opacity:.9"></div></div>
+      <div style="position:absolute;top:16px;right:16px;background:rgba(10,14,28,.8);padding:10px 14px;border-radius:3px;text-align:right;border:1px solid rgba(255,255,255,.15)">
+        <div style="font:600 10px var(--sans);letter-spacing:.16em;opacity:.7">ITHACA · ${now.toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" })}</div><div class="sg-s" style="font-family:var(--serif,Georgia);font-size:24px">0</div><div class="sg-t" style="font:500 12px var(--sans);opacity:.85"></div></div>
+      <div class="sg-lab" style="position:absolute;transform:translate(-50%,-190%);font:600 13px var(--sans);color:#ffd27a;text-shadow:0 1px 6px #000;white-space:nowrap"></div></div>`;
     const $ = (s: string) => hud.querySelector(s) as HTMLElement;
     let ci = 0, si = 0, score = 0, mistakes = 0, t = 0, done = false, prev: THREE.Vector3 | null = null;
     const show = () => {
       if (ci >= targets.length) return finish();
-      const c = targets[ci]; $(".sg-c").textContent = c.name; $(".sg-n").textContent = `Next: ${c.stars[si][0]} (${si + 1} of ${c.stars.length})`;
-      const [alt, az] = c.pos[si]; // nudge the view toward the next star
-      yaw += (((az - yaw + Math.PI) % (2 * Math.PI)) - Math.PI) * 0.0;
-      void alt;
+      const c = targets[ci]; $(".sg-c").textContent = c.name; $(".sg-p").textContent = `· ${ci + 1} OF ${targets.length}`;
+      $(".sg-n").textContent = `Next: ${c.stars[si][0]} (${si + 1} of ${c.stars.length})`; $(".sg-lab").textContent = c.stars[si][0];
+      if (si === 0) {
+        guide.clear();
+        const pts = c.pos.map(([alt, az]) => toVec(alt, az));
+        const g = new THREE.BufferGeometry().setFromPoints(pts);
+        guide.add(new THREE.Line(g, new THREE.LineDashedMaterial({ color: "#8ea3d8", dashSize: 6, gapSize: 6, transparent: true, opacity: 0.6 })));
+        (guide.children[0] as THREE.Line).computeLineDistances();
+        const cc = centroid(ci); tYaw = cc.yaw; tPitch = cc.pitch; userT = 0;
+      }
     };
     const finish = () => {
-      if (done) return; done = true;
-      const final = Math.max(0, Math.min(1000, score - mistakes * 15 + Math.max(0, 300 - Math.round(t * 2))));
-      ctx.finish({ score: final, passed: ci >= targets.length, display: `${ci} constellation${ci === 1 ? "" : "s"} traced`, stats: [["Sky", now.toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })], ["Misses", String(mistakes)]] });
+      if (done) return; done = true; coach(hud, "");
+      const final = Math.max(0, Math.min(1000, score - mistakes * 15 + (ci >= targets.length ? Math.max(0, 240 - Math.round(t * 2)) : 0)));
+      ctx.finish({ score: final, passed: ci >= targets.length, display: `${ci} of ${targets.length} constellation${targets.length === 1 ? "" : "s"} traced`, stats: [["Sky", now.toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })], ["Misses", String(mistakes)], ["Time", `${Math.round(t)} s`]] });
     };
-    if (!targets.length) { $(".sg-msg").textContent = "Clouds over Ithaca. Try again later."; setTimeout(finish, 31000); }
-    const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-    let dragging = false, lx = 0, ly = 0, moved = 0;
-    const el = ctx.renderer.domElement;
-    const down = (e: PointerEvent) => { dragging = true; lx = e.clientX; ly = e.clientY; moved = 0; };
-    const move = (e: PointerEvent) => { if (!dragging) return; yaw -= (e.clientX - lx) * 0.004; pitch = Math.max(0.05, Math.min(1.45, pitch + (e.clientY - ly) * 0.004)); moved += Math.abs(e.clientX - lx) + Math.abs(e.clientY - ly); lx = e.clientX; ly = e.clientY; };
-    const up_ = (e: PointerEvent) => {
-      dragging = false; if (moved > 8 || done || !targets[ci]) return;
-      const r = el.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-      ray.setFromCamera(ndc, camera); ray.params.Points = { threshold: 6 };
-      let best: (typeof starMeshes)[number] | null = null, bd = 0.04;
-      for (const s of starMeshes) { const d = ray.ray.direction.angleTo(s.mesh.position.clone().normalize()); if (d < bd) { bd = d; best = s; } }
-      if (!best) return;
+    const ndc = new THREE.Vector2(), dir = new THREE.Vector3();
+    const select = (nx: number, ny: number) => {
+      if (done || !targets[ci]) return;
+      ndc.set(nx, ny); dir.set(nx, ny, 0.5).unproject(camera).sub(camera.position).normalize();
+      let best: (typeof starMeshes)[number] | null = null, bd = 0.07;
+      for (const s of starMeshes) { const d = dir.angleTo(s.mesh.position.clone().normalize()); if (d < bd) { bd = d; best = s; } }
+      if (!best) return; // empty sky: no penalty
       if (best.ci === ci && best.si === si) {
         ctx.sfx("chime:" + (72 + si * 2));
         (best.mesh.material as THREE.MeshBasicMaterial).color.set("#ffd27a");
         if (prev) { const g = new THREE.BufferGeometry().setFromPoints([prev, best.mesh.position.clone()]); lines.add(new THREE.Line(g, new THREE.LineBasicMaterial({ color: "#ffd27a" }))); }
-        prev = best.mesh.position.clone(); si++; score += 40;
-        if (si >= targets[ci].stars.length) { score += 120; ctx.sfx("good"); $(".sg-msg").textContent = `${targets[ci].name} ✓`; setTimeout(() => ($(".sg-msg").textContent = ""), 1200); ci++; si = 0; prev = null; }
+        prev = best.mesh.position.clone(); si++; score += 25;
+        const v = best.mesh.position.clone().project(camera); pop(hud, "+25", "gold", (v.x * 0.5 + 0.5) * 100, (0.5 - v.y * 0.5) * 100 - 4);
+        if (ci === 0 && si === 1) coach(hud, "That's it. Follow the dotted shape to the next star.", 2600);
+        if (si >= targets[ci].stars.length) { score += 80; ctx.sfx("good"); flash(hud, "gold"); pop(hud, `${targets[ci].name} ✓  +80`, "gold", 50, 30, true); ci++; si = 0; prev = null; }
         show();
-      } else { mistakes++; ctx.sfx("bad"); }
+      } else if (best.ci === ci) { mistakes++; ctx.sfx("bad"); flash(hud, "bad"); pop(hud, `That's ${targets[ci].stars[best.si][0]}. Find ${targets[ci].stars[si][0]}`, "bad", 50, 60); }
+      else { mistakes++; ctx.sfx("bad"); pop(hud, "Not in this constellation", "bad", 50, 60); }
     };
-    el.addEventListener("pointerdown", down); addEventListener("pointermove", move); addEventListener("pointerup", up_);
-    show();
+    // drag to look around (from the runner's pointer), release without dragging = select
+    let pending = false, lx = 0, ly = 0, tx = 0, ty = 0, moved = 0;
+    const P = ctx.input.pointer;
+    const unsub = ctx.input.onPress((c) => { if (c === "Tap") { pending = true; lx = tx = P.x; ly = ty = P.y; moved = 0; } });
+    if (!targets.length) { $(".sg-c").textContent = "Clouds"; coach(hud, "Clouds over Ithaca. Try again later."); setTimeout(finish, 31000); }
+    else { show(); coach(hud, ctx.input.touch ? "Tap the <b>pulsing star</b>. Drag to look around." : "Click the <b>pulsing star</b>. Drag or use the arrows to look around."); }
+    const hudLab = $(".sg-lab");
     return {
       scene, camera,
       update(dt) {
+        if (done) return;
         t += dt;
+        // pointer drag / tap
+        if (P.down && pending) {
+          const dx = P.x - lx, dy = P.y - ly; moved += Math.abs(dx) + Math.abs(dy);
+          if (moved > 0.03) { yaw -= dx * 1.4; pitch = THREE.MathUtils.clamp(pitch - dy * 1.0, 0.05, 1.45); userT = 2.5; }
+          lx = P.x; ly = P.y;
+        }
+        if (!P.down && pending) { pending = false; if (moved <= 0.03) select(tx, ty); }
+        const k = ctx.input.keys;
+        if (k.has("ArrowLeft") || k.has("KeyA")) { yaw -= dt * 1.2; userT = 2.5; } if (k.has("ArrowRight") || k.has("KeyD")) { yaw += dt * 1.2; userT = 2.5; }
+        if (k.has("ArrowUp") || k.has("KeyW")) { pitch = Math.min(1.45, pitch + dt); userT = 2.5; } if (k.has("ArrowDown") || k.has("KeyS")) { pitch = Math.max(0.05, pitch - dt); userT = 2.5; }
+        // the view eases toward the current constellation unless you've just looked around yourself
+        if ((userT -= dt) <= 0 && targets[ci]) {
+          const dy = Math.atan2(Math.sin(tYaw - yaw), Math.cos(tYaw - yaw)); yaw += dy * Math.min(1, dt * 2); pitch += (tPitch - pitch) * Math.min(1, dt * 2);
+        }
+        // wide enough on phones (tall screens) to hold a whole constellation
+        camera.fov = camera.aspect < 0.8 ? 84 : 56; camera.updateProjectionMatrix();
         camera.position.set(0, 0, 0);
         camera.lookAt(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
-        for (const s of starMeshes) s.mesh.scale.setScalar(1 + 0.08 * Math.sin(t * 3 + s.si));
-        if (t > 170) finish();
+        for (const s of starMeshes) { const b = 3.4 + Math.max(0, 2 - targets[s.ci].stars[s.si][3]) * 1.2; s.mesh.scale.setScalar(b * (1 + 0.08 * Math.sin(t * 3 + s.si))); }
+        const next = targets[ci] ? starMeshes.find((s) => s.ci === ci && s.si === si) : null;
+        let sx = -1, sy = -1, vis = false;
+        if (next) {
+          ring.visible = true; ring.position.copy(next.mesh.position); ring.lookAt(0, 0, 0); ring.scale.setScalar(1 + 0.25 * Math.sin(t * 6));
+          const v = next.mesh.position.clone().project(camera); vis = v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1;
+          sx = v.x * 0.5 + 0.5; sy = 0.5 - v.y * 0.5;
+          hudLab.style.display = vis ? "" : "none"; hudLab.style.left = `${sx * 100}%`; hudLab.style.top = `${sy * 100}%`;
+        } else { ring.visible = false; hudLab.style.display = "none"; }
+        $(".sg-s").textContent = String(Math.max(0, score - mistakes * 15)); $(".sg-t").textContent = `${Math.max(0, Math.ceil(TIME - t))} s left`;
+        qa({ ci, si, n: targets.length, sx, sy, vis, mistakes });
+        if (t > TIME) finish();
       },
-      dispose() { el.removeEventListener("pointerdown", down); removeEventListener("pointermove", move); removeEventListener("pointerup", up_); hud.innerHTML = ""; },
+      dispose() { unsub(); hud.innerHTML = ""; starGeo.dispose(); },
     };
   },
 };

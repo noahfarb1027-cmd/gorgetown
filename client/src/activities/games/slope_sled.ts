@@ -7,6 +7,7 @@
 import * as THREE from "three";
 import type { Activity, ActivityContext, ActivityInput, ActivityRun } from "../types";
 import type { WorldLook } from "../../world/types";
+import { qa, toLeftThumb } from "../fx";
 import { Avatar } from "../../avatar";
 import {
   makeStage, treesIn, Ped, hudRoot, el, pop, holdable, clamp, damp, wrapAngle, paint, merge, roundedBox, makeSnowfall, softDot, ribbon, type Stage,
@@ -71,6 +72,7 @@ const activity: Activity = {
   kicker: "LIBE SLOPE · A WINTER TRADITION",
   headline: "Three Runs Down Libe Slope",
   dek: "The first real snow turns the steepest lawn on campus into a sled run. Thread the gates, catch some air off the kickers, and please don't hit a tree.",
+  goal: "Thread at least 9 of the 18 gates over three runs. Spin off the kickers for big points, and land straight.",
   controls: [
     { key: "A D / ← → / stick", does: "Steer" },
     { key: "Hold Space / SPIN", does: "Tuck on the snow · spin in the air (land straight!)" },
@@ -218,7 +220,7 @@ const activity: Activity = {
     const flash = el("div", "og-flash", ui);
     const hint = el("div", "og-hint", ui, ctx.input.touch ? "Hold SPIN in the air · let go to land straight" : "Hold Space in the air to spin · let go to land straight");
     setTimeout(() => (hint.style.opacity = "0"), 5000);
-    const leftBtn = ctx.input.touch ? holdable(ctx.button("left", "◀")) : null;
+    const leftBtn = ctx.input.touch ? holdable((() => { const b = ctx.button("left", "◀"); toLeftThumb(b); return b; })()) : null;
     const spinBtn = holdable(ctx.button("spin", "SPIN", "Space"));
     const rightBtn = ctx.input.touch ? holdable(ctx.button("right", "▶")) : null;
 
@@ -365,6 +367,8 @@ const activity: Activity = {
           topSpeed = Math.max(topSpeed, sp);
           // ── run end ──
           if (phase === "go" && s.x <= XFIN) { phase = "end"; phaseT = 0; flashRun(); }
+          // a run can't last forever (steering into the trees / across the slope): the lift attendant calls it at 75 s
+          if (phase === "go" && runT > 75) { phase = "end"; phaseT = 0; pop(ui, "Run called", "75 s on the clock", "bad"); flashRun(); }
           if (phase === "go" && sp < 0.7 && s.crash <= 0 && phaseT > 3 && runT > 4) {
             // stalled: nudge downhill
             s.vx -= 2;
@@ -375,7 +379,7 @@ const activity: Activity = {
               phaseT = 100;
               const score = Math.min(5000, Math.round(total));
               ctx.finish({
-                score, passed: true,
+                score, passed: gatesHit >= 9,
                 display: `${score.toLocaleString()} pts over ${RUNS} runs`,
                 stats: [["Gates", `${gatesHit} of ${gatesAll}`], ["Best trick", bestTrick], ["Top speed", `${Math.round(topSpeed * 3.6)} km/h`]],
               });
@@ -421,6 +425,8 @@ const activity: Activity = {
         camera.lookAt(camLook);
         stage.follow(s.x, s.y, s.z);
         flakes.tick(dt, camera.position.x, camera.position.y, camera.position.z);
+        { const ng = gates.find((g) => !g.done && g.x < s.x - 1); const tr = trees.filter((q) => s.x - q.x > 0 && s.x - q.x < 12 && Math.abs(q.z - s.z) < 2.2).map((q) => [q.x, q.z]);
+          qa({ phase, run, x: s.x, z: s.z, yaw: s.yaw, air: s.air, crash: s.crash > 0, gate: ng ? [ng.x, ng.z, ng.w] : null, trees: tr, gatesHit, xfin: XFIN }); }
       },
       dispose() { stage.dispose(); },
       __bot(input, _dt) {

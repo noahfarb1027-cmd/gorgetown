@@ -56,6 +56,6 @@ export function judge(p: Pose, tx: number, ty: number, challenge = 0): Outcome {
 }
 
 /** Shot accuracy from release power (0..1.25; 0.75–0.95 is the sweet spot). */
-export function powerSigma(power: number) { return power > 0.95 ? 0.07 + (power - 0.95) * 1.1 : power < 0.75 ? 0.05 : 0.025; }
+export function powerSigma(power: number) { return power > 0.95 ? 0.07 + (power - 0.95) * 1.1 : power < 0.75 ? 0.05 + (0.75 - power) * 0.4 : 0.025; } // a soft, early release sprays (≈0.3 m at 0.15)
 export function puckSpeed(power: number) { return 12 + 24 * Math.min(power, 1); }
 export const SWEET0 = 0.75, SWEET1 = 0.95;

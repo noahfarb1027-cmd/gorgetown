@@ -1,5 +1,5 @@
 /**
- * TCAT CATCH — your bus leaves from Campus Road in 75 seconds and you're down in Collegetown. Run up the real
+ * TCAT CATCH — your bus leaves from Campus Road in 85 seconds and you're down in Collegetown. Run up the real
  * College Avenue (roads/sidewalks/crosswalks from roads.json, over the Cascadilla Gorge bridge), dodge pedestrians,
  * grab coffee for a boost, and cross at the crosswalks: jaywalking costs time (cars stop and honk — never injury).
  * The bus is a generic blue/white city bus labelled only with a route number.
@@ -11,10 +11,11 @@ import {
   makeStage, getRoads, isSnowy, Ped, hudRoot, el, pop, holdable, horn, clamp, damp, wrapAngle, segDist, paint, merge, roundedBox, ribbon, fmtTime,
   type Stage, type Road,
 } from "./slope_sprint/common";
+import { qa, toLeftThumb } from "../fx";
 
 const START = { x: -105.2, z: 579.5 }; // "College @ Dryden"
 const STOP = { x: -107.7, z: 202.1 }; // "Campus @ College (eastbound)"
-const T_LEAVE = 75;
+const T_LEAVE = 85; // ~390 m at a 5.7 m/s jog is ~68 s: room for one wrong turn
 const ROUTE = "10";
 const BOX = { x0: -136, x1: -66, z0: 186, z1: 612 };
 // Campus Road eastbound, west → east (roads.json), offset to the right lane.
@@ -113,7 +114,8 @@ const activity: Activity = {
   title: "TCAT Catch",
   kicker: "COLLEGETOWN · COLLEGE AVENUE",
   headline: "Can You Catch the Bus?",
-  dek: "Your bus leaves the Campus Road stop in 75 seconds and you're still at College & Dryden. Run up College Avenue, use the crosswalks, and maybe grab a coffee on the way.",
+  dek: "Your bus leaves the Campus Road stop in 85 seconds and you're still at College & Dryden. Run up College Avenue, use the crosswalks, and maybe grab a coffee on the way.",
+  goal: "Get to the Campus Road stop before the bus leaves. Follow the arrow, cross at crosswalks, grab coffee for a boost.",
   controls: [
     { key: "A D / ← → / stick", does: "Steer (you run automatically)" },
     { key: "S / ↓", does: "Stop and wait" },
@@ -253,7 +255,7 @@ const activity: Activity = {
     const hint = el("div", "og-hint", ui, "Cross College Ave at a crosswalk — jaywalking costs 3 s");
     setTimeout(() => (hint.style.opacity = "0"), 5000);
     const banner = el("div", "og-banner", ui, ""); banner.style.transition = "opacity .4s";
-    const leftBtn = ctx.input.touch ? holdable(ctx.button("left", "◀")) : null;
+    const leftBtn = ctx.input.touch ? holdable((() => { const b = ctx.button("left", "◀"); toLeftThumb(b); return b; })()) : null;
     const waitBtn = ctx.input.touch ? holdable(ctx.button("wait", "WAIT")) : null;
     const rightBtn = ctx.input.touch ? holdable(ctx.button("right", "▶")) : null;
 
@@ -416,6 +418,7 @@ const activity: Activity = {
         camLook.set(pl.x + fx * 7, pl.y + 1.4, pl.z + fz * 7).lerp(new THREE.Vector3(bs.s >= 0 ? bc.x : STOP.x, pl.y + 1.6, bs.s >= 0 ? bc.z : STOP.z), k);
         camera.lookAt(camLook);
         stage.follow(pl.x, pl.y, pl.z);
+        qa({ x: pl.x, z: pl.z, yaw: pl.yaw, done: pl.done, stop: [STOP.x, STOP.z], peds: peds.filter((q) => Math.hypot(q.x - pl.x, q.z - pl.z) < 6).map((q) => [q.x, q.z]) });
       },
       dispose() { for (const q of peds) q.p.dispose(); stage.dispose(); },
       __bot(input) {

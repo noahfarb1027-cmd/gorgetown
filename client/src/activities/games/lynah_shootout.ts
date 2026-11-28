@@ -4,6 +4,7 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { Activity, ActivityContext, ActivityRun } from "../types";
+import { qa } from "../fx";
 import { Avatar } from "../../avatar";
 import { Batch, canvasTex, softTex as softTexture, Particles, h, css, SERIF, SANS, INK, RED, clamp, lerp, damp, chromeRect } from "./stir_fry/kit";
 import { difficulty, planGoalie, poseAt, judge, gauss, powerSigma, puckSpeed, SWEET0, SWEET1, POST_X, BAR_Y, type Plan, type Pose, type Outcome } from "./lynah_shootout/model";
@@ -669,6 +670,8 @@ function start(ctx: ActivityContext): ActivityRun {
     trail.update(real); spray.update(real);
     if ((phase === "skate" || phase === "deke") && rand() < 0.5) spray.emit(skx + (rand() - 0.5) * 0.4, 0.03, skz + 0.3, (rand() - 0.5) * 0.6, 0.4 + rand() * 0.4, 0.8, 0.05, 0.4, fireUp, 0.5, 1.2);
     updateCamera(real);
+    const pj = (x: number, y: number) => { const v = new THREE.Vector3(x, y, 0).project(camera); return [v.x * 0.5 + 0.5, 0.5 - v.y * 0.5]; };
+    qa({ phase, z: skz, power, charging, sweet: [SWEET0, SWEET1], aimX: aim.x, aimY: aim.y, corners: [pj(-0.62, 0.95), pj(0.62, 0.95), pj(-0.62, 0.2), pj(0.62, 0.2)], goals, shot: shotIdx });
   }
 
   bot = { phase: () => phase, z: () => skz, power: () => power, charging: () => charging, aim: (x, y) => aim.set(x, y), charge: () => beginCharge("ptr"), release: () => releaseCharge(), deke: () => startDeke(), shot: () => shotIdx };
@@ -704,6 +707,7 @@ const lynahShootout: Activity = {
   kicker: "LYNAH RINK · HOME ICE SINCE 1957",
   headline: "Ten Shots. One Goalie. Can You Make Lynah Roar?",
   dek: "The student section is on its feet. Skate in, pick a corner, and beat a goalie who gets sharper every time you light the lamp.",
+  goal: "Score 3 of 10 shots. Aim at a corner, hold SHOOT and let go while the meter is in the green.",
   controls: [
     { key: "Mouse / drag", does: "Aim at the net" },
     { key: "Hold Space / click / SHOOT", does: "Wind up — release in the green" },

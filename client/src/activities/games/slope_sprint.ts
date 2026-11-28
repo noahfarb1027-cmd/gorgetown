@@ -9,10 +9,11 @@ import { Avatar } from "../../avatar";
 import {
   makeStage, treesIn, isSnowy, Ped, Goose, hudRoot, el, pop, holdable, horn, clamp, damp, fmtTime, type Stage,
 } from "./slope_sprint/common";
+import { qa, toLeftThumb } from "../fx";
 
 // Real layout (game coords): bottom of Libe Slope by West Campus → top between Uris Library and Morrill Hall.
 const X0 = -292, XF = -128, ZC = -132;
-const BELL_S = 50; // the run starts at 7:59:10
+const BELL_S = 40; // the run starts at 7:59:20 (jogging the whole way is ~45 s: you have to sprint)
 const zMin = (_x: number) => -163;
 const zMax = (x: number) => (x > -150 ? -117 : -101);
 
@@ -51,6 +52,7 @@ const activity: Activity = {
   kicker: "LIBE SLOPE · WEST CAMPUS TO THE ARTS QUAD",
   headline: "Can You Beat the 8:00 Bell?",
   dek: "Your alarm didn't go off. Class starts when McGraw Tower strikes eight, and between you and the Arts Quad is the steepest lawn on campus.",
+  goal: "Reach the Arts Quad before McGraw Tower strikes eight. Sprint in bursts and dodge students and geese.",
   controls: [
     { key: "Hold Space / SPRINT", does: "Sprint (drains stamina; let go to recover)" },
     { key: "A D / ← → / stick", does: "Dodge students and geese" },
@@ -129,7 +131,7 @@ const activity: Activity = {
 
     // ── HUD ──
     const ui = hudRoot(ctx.hud);
-    const clockCard = el("div", "og-card og-tl", ui, `<div class="og-kick">Late for class</div><div class="og-big">7:59:10</div><div class="og-kick" style="margin-top:3px">Bell in <b>0:50</b></div>`);
+    const clockCard = el("div", "og-card og-tl", ui, `<div class="og-kick">Late for class</div><div class="og-big">7:59:${60 - BELL_S}</div><div class="og-kick" style="margin-top:3px">Bell in <b>0:${BELL_S}</b></div>`);
     const clockBig = clockCard.querySelector(".og-big") as HTMLElement, bellIn = clockCard.querySelector("b") as HTMLElement;
     const stamCard = el("div", "og-card og-tr", ui, `<div class="og-kick">Stamina</div><div class="og-bar" style="width:150px"><i></i></div><div class="og-kick" style="margin-top:5px">${ctx.input.touch ? "Hold Sprint" : "Hold Space to sprint"}</div>`);
     const stamBar = stamCard.querySelector("i") as HTMLElement;
@@ -139,7 +141,7 @@ const activity: Activity = {
     const hint = el("div", "og-hint", ui, winter ? "Ice patches are slippery — steer early" : "Pace yourself: sprint, recover, sprint");
     setTimeout(() => (hint.style.opacity = "0"), 4500);
 
-    const leftBtn = ctx.input.touch ? holdable(ctx.button("left", "◀")) : null;
+    const leftBtn = ctx.input.touch ? holdable((() => { const b = ctx.button("left", "◀"); toLeftThumb(b); return b; })()) : null;
     const sprintBtn = holdable(ctx.button("sprint", "SPRINT", "Space"));
     const rightBtn = ctx.input.touch ? holdable(ctx.button("right", "▶")) : null;
 
@@ -247,7 +249,7 @@ const activity: Activity = {
         // ── clock / bell ──
         const left = BELL_S - t;
         if (!pl.done) {
-          const secs = Math.floor(10 + t);
+          const secs = Math.floor(60 - BELL_S + t);
           clockBig.textContent = secs < 60 ? `7:59:${String(secs).padStart(2, "0")}` : `8:00:${String(secs - 60).padStart(2, "0")}`;
           bellIn.textContent = left > 0 ? `0:${String(Math.ceil(left)).padStart(2, "0")}` : "NOW";
           clockBig.classList.toggle("og-red", left < 10);
@@ -298,6 +300,8 @@ const activity: Activity = {
         if (pl.done && t - finishT > 0.6) { const r = avatar.root.rotation, w = Math.atan2(pl.x - camera.position.x, pl.z - camera.position.z); r.y = damp(r.y, r.y + Math.atan2(Math.sin(w - r.y), Math.cos(w - r.y)), 6, dt); }
         camera.lookAt(camLook);
         stage.follow(pl.x, pl.y, pl.z);
+        { const obs = [...peds.map((q) => [q.x, q.z]), ...geese.map((g) => [g.x, g.z]), ...trees.map((q) => [q.x, q.z]), ...ice.map((e) => [e.x, e.z])].filter(([x, z]) => x - pl.x > -0.5 && x - pl.x < 9 && Math.abs(z - pl.z) < 2.6);
+          qa({ x: pl.x, z: pl.z, zc: ZC, stam: pl.stam, tired: pl.tired > 0, done: pl.done, late: pl.late, obs }); }
       },
       dispose() {
         for (const s of peds) s.p.dispose();

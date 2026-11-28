@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { Activity, ActivityContext, ActivityRun } from "../types";
+import { coach, pop, qa } from "../fx";
 import { DRAGON_COLOURS, DRAGON_PATTERNS, DRAGON_PATTERN_LABEL, DRAGON_SEG_KEY, type DragonPattern, type DragonSeg } from "../../../../shared/dragon";
 import { isDragonWeek, loadDragonCalendar, nextDragonDayLabel } from "../../events/dragon_calendar";
 
@@ -85,7 +86,8 @@ const dragonBuild: Activity = {
   kicker: "RAND HALL · DRAGON DAY WEEK",
   headline: "Build a Segment of the Dragon",
   dek: "Every spring, first-year architecture students build a giant dragon and parade it across the Arts Quad. Design your segment, fit the ribs and paper panels, and it marches in the parade.",
-  controls: [{ key: "1–4 · Q W E", does: "Pattern · colours" }, { key: "Space / tap", does: "Drop the piece onto the frame" }],
+  goal: "Design your segment, then drop all 8 pieces onto the glowing ghosts. 400+ points (good fits, quick build) passes.",
+  controls: [{ key: "1–4 · Q W E / tap swatches", does: "Pattern · colours" }, { key: "Enter / Build it", does: "Start building" }, { key: "Space / tap / Drop", does: "Drop the piece when the red marker is in the green" }],
   venue: { fac: "2017", marker: { x: 88.6, z: -447.5, label: "Dragon Build" } }, // Rand Hall main entrance (props.json 2017-4), 4 m out
   units: "points",
   higherIsBetter: true,
@@ -176,6 +178,7 @@ const dragonBuild: Activity = {
     hud.querySelectorAll<HTMLButtonElement>("[data-pat]").forEach((b) => (b.onclick = () => { if (phase !== "design") return; design.p = b.dataset.pat as DragonPattern; ctx.sfx("tick"); refreshDesign(); }));
     hud.querySelectorAll<HTMLButtonElement>("[data-col]").forEach((b) => (b.onclick = () => { if (phase !== "design") return; design.c[+b.dataset.ci!] = b.dataset.col!; ctx.sfx("tick"); refreshDesign(); }));
     refreshDesign();
+    coach(hud, ctx.input.touch ? "Pick a pattern and three colours, then tap <b>Build it</b>." : "Pick a pattern (<kbd>1</kbd>–<kbd>4</kbd>) and colours (<kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd>), then press <kbd>Enter</kbd> to build.");
     const cycle = (ci: number) => { const i = DRAGON_COLOURS.indexOf(design.c[ci] as (typeof DRAGON_COLOURS)[number]); design.c[ci] = DRAGON_COLOURS[(i + 1) % DRAGON_COLOURS.length]; ctx.sfx("tick"); refreshDesign(); };
 
     // ── build ──
@@ -205,6 +208,7 @@ const dragonBuild: Activity = {
       if (preview) { seg.remove(preview); preview = null; }
       try { localStorage.setItem(DRAGON_SEG_KEY, JSON.stringify({ p: design.p, c: design.c, t: Date.now() })); } catch { /* ignore */ }
       ctx.sfx("whistle");
+      coach(hud, ctx.input.touch ? "Tap <b>Drop</b> when the piece lines up with the gold ghost." : "Press <kbd>Space</kbd> when the piece lines up with the gold ghost.", 3500);
       nextPiece();
     };
     const drop = () => {
@@ -216,6 +220,8 @@ const dragonBuild: Activity = {
       if (Math.abs(off) < 0.06) { perfect++; flash("Perfect fit"); ctx.sfx("good"); }
       else if (Math.abs(off) < 0.22) { flash("Good"); ctx.sfx("good"); }
       else { flash("Crooked"); ctx.sfx("bad"); }
+      pop(hud, `+${pts}`, pts >= 80 ? "gold" : pts >= 40 ? "good" : "bad", 50, 40);
+      if (piece === 0) coach(hud, "Each piece swings faster. Watch the bar: drop when the red marker is in the green.", 3000);
       activeOff = Math.max(-0.35, Math.min(0.35, off)); // it stays a little crooked where you dropped it
       dropping = piece; dropT = 0;
     };
@@ -261,7 +267,7 @@ const dragonBuild: Activity = {
           $("[data-t]").textContent = `${buildT.toFixed(1)} s`;
           const p = PIECES[piece];
           if (active && dropping < 0) {
-            const w = 2.0 + piece * 0.32; // swings faster as the segment fills up
+            const w = 1.6 + piece * 0.15; // swings a little faster as the segment fills up (≤ 2.7 rad/s: still catchable by eye)
             const enter = Math.min(1, pieceT / 1.0); // slides in from the side first
             active.position.x = p.x + SWING * (enter < 1 ? 2 - enter : Math.cos((pieceT - 1) * w));
             active.position.y = 1.45 + Math.sin(t * 3) * 0.03;
@@ -288,6 +294,7 @@ const dragonBuild: Activity = {
           if (endT > 1.8) finish();
         }
         camera.lookAt(0, 1.35, 0);
+        qa({ phase, off: active && dropping < 0 && phase === "build" ? active.position.x - PIECES[piece].x : null, ready: pieceT >= 1.0, piece, n: PIECES.length });
       },
       dispose() { unsub(); hud.innerHTML = ""; },
     };
