@@ -6,7 +6,7 @@ All the code exists only inside this cloud container. If the container is reclai
 1. Create an empty private repo on GitHub (e.g. `gorgetown`), no README.
 2. Tell me its name in chat. I'll attach it to this session and push the full history (≈40 commits).
 
-## 1. Fly.io for the multiplayer server (~5 min, ~$2–5/month)
+## 1. Fly.io — DONE (gorgetown-game-server.fly.dev, auto-deploys from GitHub on server changes)
 Deploys automatically from GitHub (`.github/workflows/fly-server.yml`); you only add one secret.
 1. Sign up at https://fly.io and add a card (Billing).
 2. Create an **org** token: Dashboard → your org (Personal) → Tokens → Create token (type: Org / "Org deploy"), name it `github`. Copy it (it starts with `FlyV1 `).

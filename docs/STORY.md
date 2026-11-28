@@ -6,8 +6,8 @@ activities, plus a handful of lightweight objectives (go, enter, talk, find, dec
 Free roam stays exactly as it is today; Story is a mode you pick after the avatar creator and can toggle in
 Phone → Settings (or Phone → Story).
 
-Code: `client/src/story/**`. Save: localStorage `gt_story_v1`. Server: `supabase/migrations/0009_story.sql`.
-QA: `scripts/qa/story.cjs` (chapter 1 through the real UI), `scripts/qa/story_ff.cjs` (fast-forward through all 4 years + Commencement), `scripts/qa/db/story.sql` (server claims, run by `db_test.sh`).
+Code: `client/src/story/**`. Save: localStorage `gt_story_v1` (+ `gt_story_yearbook_v1` for photos). Server: `supabase/migrations/0009_story.sql` + `0010_story_v2.sql`.
+QA: `scripts/qa/story.cjs` (chapter 1 through the real UI, incl. the move-in sweep, unpack coach, an encounter and the yearbook), `scripts/qa/story_ff.cjs` (fast-forward through all 4 years + Commencement), `scripts/qa/story_balance.mjs` (points table + balance checks, §2), `scripts/qa/db/story.sql` (server claims, run by `db_test.sh`).
 
 ## 1. The loop
 
@@ -40,10 +40,33 @@ Each semester is a **chapter**:
 - **Your college's capstone** — one per college (§12): Engineering senior design, A&S honors essay, Hotel's
   student-run hotel weekend, CALS poster, AAP final jury, Bowers hackathon, HumEc design/nutrition project, ILR mock
   negotiation, Brooks policy brief, Dyson business pitch.
-- **6,000 Big Red Points.** Required quests (≈5,000 before the degree audit) plus choices and activity bonuses get you close; a handful of side quests closes the gap.
+- **6,400 Big Red Points.** Required quests plus their activity bonuses get every path to 87–89 % by the degree
+  audit; choices, a few side quests or encounters close the gap. Doing *everything* by the end of junior year still
+  leaves you short (max 6,195), so it can't be wrapped up early.
 
-**Graduation score** = points + 250 × GPA. Honors: *cum laude* 7,600 · *magna cum laude* 8,200 · *summa cum laude*
-8,800. Commencement pays a gift of 500 Bux + 20 per side quest completed (once; derived server-side online).
+**Graduation score** = points + 250 × GPA. Honors: *cum laude* 7,900 · *magna cum laude* 8,500 · *summa cum laude*
+9,100 (summa needs nearly every side quest and encounter plus mostly A/A+ grades).
+
+**Balance table** (`node scripts/qa/story_balance.mjs [--md]`, which bundles the quest data with esbuild and walks all
+10 colleges × 19 clubs = 190 paths; points before the degree audit):
+
+| Year | required (worst picks) | best-pick bonus | activity bonus | side quests (+play) | encounters (avg) |
+| --- | --- | --- | --- | --- | --- |
+| Freshman | 1440–1460 | 50–70 | 105–135 | 580 | 93 |
+| Sophomore | 1220–1230 | 10–20 | 90–120 | 525 | 93 |
+| Junior | 1210–1230 | 20–40 | 90–135 | 450 | 63 |
+| Senior | 1230–1260 | 10–40 | 90–120 | 550 | 40 |
+
+| Path total by the audit | min–max over 190 paths | vs 6,400 |
+| --- | --- | --- |
+| Required + activity bonus, worst picks, no sides | 5,545–5,690 | 87–89 % |
+| "Reasonable" (average picks, half the sides/encounters) | 6,808–6,933 | +408–533 slack |
+| Everything | 8,070–8,175 | |
+| Everything by the end of junior year | 6,105–6,195 | < 6,400 ✓ |
+
+Per college the spread is ≤ 90 points (AAP lowest, Engineering/CALS/Hotel highest — only from how many graded
+activities their course quests use); clubs move a path by ≤ 55. The script fails if any path can't make it with
+reasonable play, if required quests alone suffice, if it's reachable by junior year, or if a variant slot pays unevenly. Commencement pays a gift of 500 Bux + 20 per side quest completed (once; derived server-side online).
 
 ## 3. Onboarding (Chapter 1 opener)
 
@@ -56,15 +79,24 @@ Each semester is a **chapter**:
    me** for a random one. First-years live on North; typing a West, co-op or Collegetown place gets a gentle "that's
    for later years".
 4. That sets the home dorm (`dormState.moveIn`) and drops a **move-in box** into storage (pennant, lake print, desk
-   lamp, succulent trio). First quest: **Unpack** — go to your room and place 2 things.
-5. **Text from Maya (your RA)**: floor meeting out front. Then the First Week proper.
+   lamp, succulent trio).
+5. **The move-in sweep** (`moveInSweep` in engine.ts, shots in `story/cine.ts`): a letterboxed camera move over your
+   actual hall — a high establishing shot circling in (caption: hall name + area; the first yearbook photo is taken
+   here), a swoop down to its real main entrance ("Room 2xx"), a fade, and the cut into your own room with a short
+   dolly-out ("Empty — for now."). ~7 s of camera time on wall-clock time (the room load comes on top), any key / click
+   / tap or *Skip* jumps straight into the room. The camera is overridden after `player.tick` each frame, so nothing
+   in main.ts changes; player input is frozen while it plays.
+6. **Guided unpack** (`UnpackCoach`): while Unpack asks for 2 placed things in your room, a small card walks you
+   through the real dorm builder — Step 1 *Decorate* (the button pulses), Step 2 pick something from the move-in box,
+   Step 3 click the floor / a wall and *Place* — with a 0/2 counter. It disappears once both are placed.
+7. **Text from Maya (your RA)**: floor meeting out front. Then the First Week proper.
 
 ## 4. The cast (invented; illustrated initials only)
 
 | Who | Role | Arc |
 | --- | --- | --- |
 | **Maya** | Your RA on North | Floor meetings, care, the swim-test nag; senior year she's a grad TA and asks you to mentor a frosh. |
-| **Riley** | Your freshman roommate | Cereal wars, the 2 a.m. desk lamp; you choose how to handle it (Social). Later your West housemate, Collegetown landlord drama, and the one who cries at commencement. |
+| **Riley** | Your freshman roommate (personality rolled per story: night owl, neat freak, plant parent, music head) | The room pact (§14), cereal wars, the 2 a.m. desk lamp; you choose how to handle it (Social). Later your West housemate, Collegetown landlord drama, and the one who cries at commencement. |
 | **Jordan** | Pre-med, 3 alarms set | Study partner; Olin carrels, finals, the prelim schedule. |
 | **Sam** | Engineering, hasn't slept | Prelims in Barton, Duffield all-nighters, the capstone bridge. |
 | **Priya** | Hotelie | Dairy Bar runs, Statler, Hotel Ezra Cornell-style student-run weekend. |
@@ -104,7 +136,7 @@ Each semester is a **chapter**:
 **Y1 Fall — Welcome to the Hill.** Move-in → Unpack (decorate 2) → Floor meeting (Maya, Riley at your hall) →
 New Student Convocation at Schoellkopf (choose college) → ID card at Day Hall → **Swim Test** → First prelim in
 Barton → First-Year Writing Seminar (Goldwin Smith + find 3 IDs/plaques for sources) → The Chimes for first-years.
-*Sides:* Dairy Bar run (Priya), first gorge walk (suspension bridge — stay on the trail, no swimming), Arts Quad
+*Sides:* the room pact with Riley (§14), Dairy Bar run (Priya), first gorge walk (suspension bridge — stay on the trail, no swimming), Arts Quad
 statues tour, free food (random event).
 
 **Y1 Spring — Winter on the Hill.** Snow on the slope (sled, or climb Libe Slope if there's no snow) → Track PE at
@@ -134,6 +166,7 @@ Bar, tour guide encore.
 
 **Y4 Spring — The Last Prelim.** Capstone (graded) → Last Dragon Day → Senior Dairy Bar → **Slope Day** on Libe
 Slope (music, water and sunscreen; no alcohol in this game) → Cleared for graduation (requirements check).
+*Sides:* one more gorge, the last lost IDs, senior sled, **The Last Walk** (§14).
 
 **Commencement.** Walk to Schoellkopf, talk to Prof. Alvarez, and the ceremony plays: name called, diploma, **cap
 toss** (mortarboards and confetti), then the **credits roll** while the camera's real campus drifts past
@@ -161,12 +194,15 @@ card: name, college, GPA, honors, points, Class of YYYY. Story stays open afterw
 | `ceremony` | — | commencement finale played |
 
 Quests: `{ id, title, from, sms, objs[], reward: { pts, track, bux, gift? }, course?, req?, only?, side? }`;
-`only: { college?, club? }` makes a variant. Chapters list required quests in order and side quests.
+`only: { college?, club?, mate? }` makes a variant (`byCollege` / `byClub` / `byMate` in kit.ts); `photo: "caption"`
+takes a yearbook photo on completion; `walk: true` plays the last-walk montage on completion. Chapters list required quests in order and side quests.
 
 ## 8. Save, sync, validation
 
 - `gt_story_v1`: `{ v, mode, ch, done{}, prog{}, choices{}, grades{}, pts{}, plays{}, inbox[], dorms[], startedAt, gradAt }`.
-- Online (`0009_story.sql`): `story_quests` (seeded from the client data by `scripts/story_seed.mjs`; variant rows
+- `gt_story_v1` v2 fields: `enc` (encounters opened → chapter), `seen` (places you went for quests, for the last walk),
+  `choices.mate` (Riley's personality). `gt_story_yearbook_v1`: `[{ id, caption, sub, img (JPEG data URL), at }]`.
+- Online (`0009_story.sql`, plus `0010_story_v2.sql` for the v2 side quests — 0009 is never edited): `story_quests` (seeded from the client data by `scripts/story_seed.mjs`; variant rows
   `quest.variant` share an `ord`), `story_progress` (next required `ord`, `updated_at`) and `story_claims`
   (one row per quest). `claim_story_quest(p_quest)` follows `claim_mission_step`: sign-in, **order** for required
   quests, **once** per quest (side quests too), activity goals need a valid `activity_session` (score ≥ `min_score`)
@@ -183,6 +219,8 @@ Quests: `{ id, title, from, sms, objs[], reward: { pts, track, bux, gift? }, cou
   locked during a story run (`story/lock.ts`); scripted moves are move-in day, moving day between years and the
   commencement credits.
 - **World beacon**: a soft carnelian light column + ground ring at the target.
+- **Move-in sweep / last walk** letterbox (`.sy-sweep`), **unpack coach** (`.sy-coach`, highlights `.sy-hl`),
+  **yearbook page** (between the credits and the diploma; also Phone → Story → Record).
 - **Title card**, **dialogue card** (initials avatar, name, role, lines, choices), **choice card**, **dorm picker**,
   **transcript**, **graduation + credits**, **mode chooser**, **cinematic captions**.
 - **Phone → Story** tab: chapter, current objective, quests (track a side quest), inbox threads with initials
@@ -202,7 +240,9 @@ All wiring is in `extras.ts` (marked `// STORY`): `story.update(dt)` every frame
 `story.onActivity` from `onActivity`, `story.onPay(reason)` from the shared `pay()`, collectibles, the prompt override
 (story prompts yield to plaques/events), the mode chooser after the creator, a Phone "Story" tab and a Settings row
 (`ui/phone.ts` gained an optional `settings.extra` render hook). `dorm/halls.ts` gained the Collegetown halls, co-ops, Townhouses, upper-year program houses and two generic chapter houses (with `kind`, `yr`, `area`).
-No edits to `main.ts`, `player.ts`, `avatar.ts`, `world/**` or `interiors/**`.
+v2 adds two host hooks in `extras.ts`: `camera()` (the world camera, for scripted shots) and `freeze(on)` (player
+input off/on, camera snapped back afterwards). No edits to `main.ts`, `player.ts`, `avatar.ts`, `world/**` or `interiors/**`;
+the unpack coach only reads the dorm builder's DOM (`.dm-ui`) and adds a highlight class.
 
 ## 12. Final option lists
 
@@ -288,3 +328,84 @@ sledding all follow the story date. Free roam (and an alum after graduation) kee
   forecast on the first day of each semester and on notable days (snow, cold snaps, drizzle, sunny May).
 - **Buses.** Standing at any real bus stop in Story Mode offers *Wait for the next bus*; one pulls in within ~6–18 s
   (`events/director.ts`) and rides to a stop across campus. The tracker's *Travel* still goes to the current objective.
+
+
+## 14. Memories, roommate, encounters, the last walk (v2)
+
+**Roommate personality** (`choices.mate`, `MATES` in types.ts). Rolled from the save at move-in: *night owl*, *neat
+freak*, *plant parent* or *music head*. Freshman fall side quest **The Room Pact** (`y1f_s_pact.<mate>`, a `byMate`
+slot): Riley's lines match the personality, you pick the pact (your side / my side, share everything, quiet hours —
+same points, different track), and Riley's peace offering lands in your decor storage for the room: a lava lamp, a
+round cream rug, a pothos cutting ("Gerald") or a gig poster. Server: each variant row carries its own gift.
+
+**Yearbook** (`story/yearbook.ts`). Quests with `photo:` take a memory photo when they complete: Move-in day (from the
+sweep's establishing shot), Convocation, Dragon Day (freshman and junior), Homecoming, Slope Day, and the 3 a.m. fire
+alarm / rainbow / snow-day encounters. The photo is rendered from the live world with its own camera into a 360×240
+offscreen target (no on-screen flash; the renderer comes from an invisible probe mesh in StoryWorld), framed on you
+if you're outdoors nearby, else on the place, then given a print look (filmic curve, warm lift, vignette) and stored
+as a ~15–25 KB JPEG. At Commencement the finale shows a **yearbook page** of polaroids between the credits and the
+diploma (Skip / *Next: your diploma*); Phone → Story → Record keeps it.
+
+**Random campus encounters** (`story/encounters.ts`). After a required quest the engine rolls (40 %, seeded by the
+save) for one encounter: at most one open at a time and one per semester, each at most once per story, gated by year
+and by the story season. Opening one texts you, tracks it in the HUD (Travel works for it; it's the current objective)
+and untracks when done. While the fire alarm is tracked the story clock holds at 3 a.m. that night; a seasonal
+encounter left open past its season (a snow day still open in April) quietly closes and may come back another year.
+`?enc=0` turns them off for scripted QA (story.cjs opens the goose with a dev hook instead).
+
+| id | who | when | what | pts |
+| --- | --- | --- | --- | --- |
+| `enc_goose` The Lost Goose | goose | any year | A goose (a goose-plush model, goose-sized) on the Arts Quad; talk to it, then walk it home to Beebe Lake | 60 |
+| `enc_hours` Office Hours | Prof. Alvarez | years 1–3, 3 PM | Day Hall; ask about your major, summer research, or just say hi | 30 + 40 |
+| `enc_alarm` 3 A.M. Fire Alarm | Maya | years 1–2, Dec–Mar, 3 AM | The story clock jumps to 3 a.m.; get out of your hall and check in with Maya (popcorn, third floor). Photo | 60 |
+| `enc_rainbow` Rainbow Over the Lake | Jordan | Apr–Oct, 5:30 PM | Run to the top of Libe Slope. Photo | 50 |
+| `enc_snowman` Snow Day | Dev | Dec–Mar | Ezra's statue, then a snowman mid-Arts Quad ("Ezra Jr."). Photo | 50 |
+
+**The Last Walk** (`y4s_s_walk`, senior spring side quest, `walk: true`). Meet Riley at the top of Libe Slope at
+sunset; completing it plays a montage: the camera circles up to six real places you went for quests — your freshman
+hall first, then one stop per semester where possible (from `seen`), each captioned with the semester and the quest —
+and returns you to the slope ("Four years. Same slope."). Scripted moves like the commencement credits; skippable.
+
+**Server** (`0010_story_v2.sql`, generated with `npx tsx scripts/story_seed.ts --since supabase/migrations/0009_story.sql`):
+the four pact variants (chapter 0, own gifts), `y4s_s_walk` (chapter 7) and the five encounters (chapter 0, so they are
+claimable whenever they open). No required quest, order or Bux reward changed; points are client-side, so the balance
+pass (GRAD_POINTS 6,000 → 6,400, honors, three senior-spring rewards) needs no server change.
+
+Screenshots: `docs/screens/story-sweep-hall.png` / `story-sweep-door.png` (the move-in sweep), `story-unpack-coach.png`,
+`story-encounter-goose.png`, `story-yearbook.png` (the Commencement page, from a story_ff run) and
+`story-yearbook-phone.png` (Phone → Story → Record).
+
+## 15. Objective guidance: "what do I do here?"
+
+Player feedback: after Travel (or walking) to an objective it was often unclear what to do. Every objective now says
+exactly what to do, shows where, and tells you what a gated step is waiting for (`guide()` / `approach()` in
+engine.ts, `ScreenPin` / `ArrivalBanner` in hud.ts):
+
+- **Action line** in the tracker (gold, under the objective), per objective kind: *Walk into the glowing ring at
+  Ezra Cornell's statue* · *Walk into Olin Library through the door under the pin — or stand at the door and press E* ·
+  *Walk up to Maya (pinned) and press E — or tap "Talk to Maya"* · *Press E at the glowing "The Prelim" marker
+  (pinned) to start The Prelim. Pass it to finish this step (you can retry)* · indoor activities: *Walk into Helen
+  Newman Hall (door pinned); inside, the pin leads to The Swim Test — press E there*, then inside *Walk to "Pool deck"
+  (pinned) and press E* or *… is further in: go through "…" (pinned)* · collect: *Find 2 more lost IDs or plaques —
+  the pin shows the nearest* · decorate / room / decide buttons · `any` steps name the other option too.
+- **Waiting line** (⏳) whenever a step depends on something you can't see: a time window (*Unlocks at 7 PM (it's 2 PM
+  in the story). Once you're there, press "Skip to 7 PM"* — the skip now appears as soon as you're on the spot, not
+  after 20 s), a closed activity (*The dragon is built in the week before Dragon Day… Use the other option.*), a live
+  random event (free food, lost visitor, snowball fight, Trivia Night) or the degree audit (*Missing: 6,400 Big Red
+  Points (6,120 so far…)*).
+- **Screen pin** on the precise interaction point — the door, the NPC, the activity marker, the nearest lost ID or
+  plaque — with its name and distance, clamped to the screen edge with an arrow when it's off-screen or behind you.
+  Indoors it pins the activity's hotspot (or the exit that leads toward it), and for an outdoor goal the way out.
+- **Arrival banner**: the first time you're within ~20 m of the spot (or right after Travel, or inside the right
+  building), a card names the place and repeats the exact action and any wait.
+- **Travel lands you at the interaction point, facing it**: 2.2 m outside the building's main door (re-snapped onto
+  the real door once the building's near geometry streams in), 2 m from the NPC on the open side, 2.2 m from an
+  activity marker, inside a go-ring, or 2–2.6 m from the nearest unfound ID / plaque (collect steps are travellable now).
+  Inside the target building Travel is hidden (the indoor pin takes over).
+- Fixed hidden condition: the Daily Sun's junior-year club quest waited on a random free-food event; it now offers
+  *or get a quote from Riley on Ho Plaza*.
+
+QA: `node scripts/qa/story_guide.cjs [url] --md` (GT_QA_PATH=college,club, GT_QA_MINUTES) audits every required
+objective of every variant statically, then live-checks one full path plus every other variant's distinct place with
+the real Travel button (banner, pin, the prompt the hint names; it walks into indoor-activity buildings to check the
+indoor pin reaches the hotspot).
