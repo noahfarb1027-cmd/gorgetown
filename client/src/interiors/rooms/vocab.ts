@@ -554,8 +554,23 @@ function cafeFeat(x: VX, t: string) {
 }
 function bleachers(x: VX) {
   const { F, R } = x, b = R.b, rows = Math.min(6, Math.floor((F.w * 0.2) / 0.8)); if (rows < 2 || x.c.y < 0) return; // a raked room already is the seating
-  F.placed.push(F.foot(-F.w / 2 + rows * 0.4, -F.d / 2, rows * 0.8, F.d - 4));
-  F.run(() => { for (let i = 0; i < rows; i++) { const x0 = -F.w / 2 + i * 0.8; b.color(i % 2 ? "#8a6a45" : "#9a7650"); b.box(R.mat("grain"), x0, 0, -F.d + 2, x0 + 0.8, 0.42 + i * 0.42, -2, "XYzZ"); boxL(R, x0 + 0.4, -F.d / 2, 0.8, F.d - 4, -1, 0.42 + i * 0.42); } });
+  // a side wall's run between its doors: the stands never stand in a door's approach (closed doors to other rooms,
+  // links, side entrances), so pick the longer clear stretch of the left or right wall, sampled in 0.25 m slices
+  const dep = rows * 0.8, st = 0.25, za = -F.d + 2, zb = -2;
+  let best: [number, number, number] | null = null; // [side, z0, z1]
+  for (const sd of [-1, 1]) {
+    const xc = sd * (F.w / 2 - dep / 2); let run0: number | null = null;
+    for (let z = za; z <= zb + 1e-6; z += st) {
+      const free = z + st <= zb + 1e-6 && F.ok(F.foot(xc, z + st / 2, dep, st));
+      if (free && run0 === null) run0 = z;
+      if (!free && run0 !== null) { if (!best || z - run0 > best[2] - best[1]) best = [sd, run0, z]; run0 = null; }
+    }
+  }
+  if (!best || best[2] - best[1] < 4) return;
+  const [sd, z0, z1] = best, zm = (z0 + z1) / 2, len = z1 - z0;
+  F.placed.push(F.foot(sd * (F.w / 2 - dep / 2), zm, dep, len));
+  // tiers rise toward the wall, facing into the room
+  F.run(() => { for (let i = 0; i < rows; i++) { const xa = sd * (F.w / 2 - i * 0.8), xb = sd * (F.w / 2 - (i + 1) * 0.8), top = 0.42 * (rows - i); b.color(i % 2 ? "#8a6a45" : "#9a7650"); b.box(R.mat("grain"), Math.min(xa, xb), 0, z0, Math.max(xa, xb), top, z1, sd < 0 ? "XYzZ" : "xYzZ"); boxL(R, (xa + xb) / 2, zm, 0.8, len, -1, top); } });
 }
 function scaffold(x: VX) {
   const { F, R } = x, b = R.b;
@@ -695,7 +710,9 @@ function climbWall(x: VX, t: string) {
     for (let k = 0; k < Math.round(w * h * 1.2); k++) { const px = -w / 2 + 0.3 + r() * (w - 0.6), py = 0.4 + r() * (h - 0.6), c = cols[(r() * cols.length) | 0]; b.color(c); b.box(R.flat, px - 0.07, py - 0.05, 0.38, px + 0.07, py + 0.06, 0.48, "xXyYZ"); }
     if (h > 6) { b.occ = false; b.color("#e8e2d0"); for (let i = 0; i < 4; i++) { const px = -w / 2 + (i + 0.5) * (w / 4); b.box(R.flat, px - 0.012, 0.3, 0.6, px + 0.012, h, 0.62, "xXzZ"); } b.occ = true; }
     b.color("#2f4a6a"); b.box(R.flat, -w / 2, 0, 0.5, w / 2, 0.32, 2.3, "xXYZ"); boxL(R, 0, 0.3, w, 0.6, 0, h);
+    floorL(R, -w / 2, 0.5, w / 2, 2.3, 0.32); // the crash pads are walkable (a step up), not a slab to sink into
   });
+  F.placed.push(wh === "back" ? F.foot(0, -F.d + 1.4, w, 1.8) : F.foot(-F.w / 2 + 1.4, -F.d / 2, 1.8, w)); // nothing stands on the pads
   x.flags.add("backUsed");
 }
 function mats(x: VX, t: string) {
@@ -827,7 +844,7 @@ const WORDS: Word[] = [
   { id: "partitions", re: /partition|freestanding wall|movable wall|exhibition wall/, build: partitions },
   { id: "carrels", re: /carrel/, build: carrels },
   { id: "catalogue", re: /card catalog/, build: catalogue },
-  { id: "stations", re: /servery|serving station|food station|buffet|all-you-care|stations/, build: stations },
+  { id: "stations", re: /servery|serving station|food station|buffet|all-you-care|(?<!belay )stations/, build: stations },
   { id: "desk", re: /service desk|circulation desk|reception desk|reception area|information desk|front desk|help desk|check-?in desk|reference desk|ticket office|house office/, build: deskFeat },
   { id: "cafe", re: /café|cafe|coffee bar|snack counter|espresso|ice cream counter|open kitchen/, build: cafeFeat },
   { id: "grand", re: /grand piano|concert grand|steinway/, build: grandPiano },

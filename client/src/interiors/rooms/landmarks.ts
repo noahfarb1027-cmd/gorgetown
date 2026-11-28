@@ -109,13 +109,17 @@ export function kaufmann(c: Ctx): InteriorHandle {
   // rows: top surfaces, risers, seats; floors + colliders
   const rows: number[] = []; for (let k = 0; k < N; k++) rows.push(k);
   const tread = R.mat("carpet");
+  // radius of the 26-segment polyline the tread / riser grids draw at radius r, along polar angle a
+  const chordR = (r: number, a: number) => { const tm = tmax(r) * 0.999, d = (2 * tm) / 26, i = Math.max(0, Math.min(25, Math.floor((a + tm) / d))), am = -tm + (i + 0.5) * d; return (r * Math.cos(d / 2)) / Math.cos(Math.min(1.2, Math.abs(a - am))); };
   for (const k of [...rows, N]) {
     const ri = r0 + k * DR, ro = k === N ? rW : ri + DR, y = pit + (k + 1) * RISE - (k === N ? RISE : 0) * 0 , yy = k === N ? 0 : pit + (k + 1) * RISE, yPrev = k === 0 ? pit : pit + k * RISE;
     void y;
     b.color(k === N ? "#8a6a55" : "#7a5a48");
     b.grid(tread, 26, 1, (u, v) => { const r = ri + (ro - ri) * v, a = (u * 2 - 1) * tmax(r) * 0.999, [x, z] = P2(r, a); return [x, yy, z, 0, 1, 0]; }, true);
     b.color("#5e4334"); b.grid(R.flat, 26, 1, (u, v) => { const a = (u * 2 - 1) * tmax(ri) * 0.999, [x, z] = P2(ri, a); return [x, yPrev + (yy - yPrev) * v, z, -Math.sin(a), 0, -Math.cos(a)]; });
-    R.space.patch(-W1, OZ - 1, W1, 0.1, () => yy, (x, z) => { const r = Math.hypot(x, z - OZ); return r >= ri && r < ro && z >= OZ - 0.01 && Math.abs(x) <= W1; });
+    // the tread is drawn as a 26-chord fan: bound the walkable patch by those chords, not the true circle, or a
+    // walker within the chord sag (~1-2 cm) stands on the row below with the next tread's edge over their feet
+    R.space.patch(-W1, OZ - 1, W1, 0.1, () => yy, (x, z) => { const r = Math.hypot(x, z - OZ), a = Math.atan2(x, z - OZ); return r >= chordR(ri, a) && (k === N ? r < ro : r < chordR(ro, a)) && z >= OZ - 0.01 && Math.abs(x) <= W1; });
     // solid under this row for walkers more than a step below
     const n = 30;
     for (let i = 0; i < n; i++) { const a0 = (-1 + (2 * i) / n) * tmax(ri + DR / 2), a1 = (-1 + (2 * (i + 1)) / n) * tmax(ri + DR / 2), am = (a0 + a1) / 2, rm = ri + (ro - ri) / 2, [x, z] = P2(rm, am), len = (a1 - a0) * ro + 0.12;

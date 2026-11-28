@@ -9,6 +9,7 @@ import type { Room } from "../kit/room";
 import { table, chair, bench, sofa, counter, rug, board, bookcase, deskLamp, boxL, segL, type Col } from "../kit/parts";
 import { plant, vitrine, wallCase, lowTable, monitor, painting, filing } from "../kit/furniture";
 import type { Fx } from "./furnish";
+import { overlaps } from "./plan";
 
 export type Comp = "vestibule" | "reception" | "display" | "lounge" | "notices" | "benches" | "mail" | "trophy" | "front" | "bare";
 
@@ -29,8 +30,12 @@ export function entryChoices(x: Fx): Comp[] {
   if (e === "deco") c.push("vestibule", "display");
   if (!c.length) c.push("notices", "benches", "lounge");
   // a draft vestibule needs depth in front of the spawn point and no side doors in its line
-  const zs = F.wxz(0, -3.7)[1], sideDoor = (["w", "e"] as const).some((sd) => x.c.ops[sd].some((o) => o.walk && Math.abs(o.u - zs) < o.w / 2 + 0.8));
-  const ok = F.side === "s" && F.d >= 6.5 && F.w >= 4.5 && !sideDoor;
+  // (closed doors to other rooms count too: the screen would run into their frames), and the hall just behind the
+  // inner doors must be free of furniture already placed (a feature table across the axis would seal the screen's
+  // only opening, cutting the entrance off from every door beyond it)
+  const zs = F.wxz(0, -3.7)[1], sideDoor = (["w", "e"] as const).some((sd) => x.c.ops[sd].some((o) => o.walk && Math.abs(o.u - zs) < o.w / 2 + 0.8) || x.c.doors.some((d) => d.side === sd && Math.abs(d.u - zs) < 0.5 + 0.8));
+  const behind = F.foot(0, -3.7 - 1.4, F.w, 2.6), blocked = F.placed.some((q) => overlaps(q, behind));
+  const ok = F.side === "s" && F.d >= 6.5 && F.w >= 4.5 && !sideDoor && !blocked;
   const out = c.filter((k) => k !== "vestibule" || ok);
   return out.length ? out : ["notices"];
 }
