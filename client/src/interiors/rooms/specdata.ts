@@ -58,6 +58,7 @@ export function floorSurf(s: string | undefined, fallbackCol?: Col): Surf | null
   if (/checker|black and white|black-and-white/.test(t)) return { mat: "checker", color: "#ffffff" };
   if (/mosaic|encaustic|quarry|ceramic|\btile/.test(t)) return { mat: /large|porcelain/.test(t) ? "tileBig" : "tile", color: namedColour(t) ?? "#b9a88e" };
   if (/parquet|herringbone|chevron/.test(t)) return { mat: "chevron", color: namedColour(t) ?? "#9a6c40" };
+  if (/turf|artificial grass|synthetic grass|astroturf/.test(t)) return { mat: "turf", color: "#3f7f3a" };
   if (/carpet/.test(t)) return { mat: "carpet", color: namedColour(t.replace(/carpet/, "")) ?? (fallbackCol as string) ?? "#7d6a5e" };
   if (/ice/.test(t) && !/office|service/.test(t)) return { mat: "ice", color: "#eef4f7" };
   if (/rubber|sport|resilient|linoleum|vinyl|vct/.test(t)) return { mat: "polish", color: namedColour(t) ?? "#8a8a84" };

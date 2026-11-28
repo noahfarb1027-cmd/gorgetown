@@ -287,11 +287,18 @@ export const TPL: Record<Template, Tpl> = {
       const cw = stairAt === "centre" ? 2.6 : 1.7, sx = stairAt === "centre" ? 0 : m * (aw / 2 - (layout === "back" ? cw / 2 : gs + 1.1)), zStart = zg + run;
       stairUp(pl, A, sx, zStart, cw, sh);
       const side1 = layout === "U" ? [-1, 1] : layout === "L" ? [m] : [];
-      const sides = (k: number): number[] => (layout !== "U" ? (k === 1 ? side1 : []) : k === 1 ? [-1, 1] : k < top ? [sideOf(k)] : []);
+      // the flight from level k to k+1 climbs along a side gallery at level k (U: alternating sides; L: its own side
+      // first; back: the side away from the ground flight), so L / back layouts gain a side gallery where it starts
+      const flightSide = (k: number) => (layout === "L" ? (k % 2 ? m : -m) : sideOf(k));
+      const sides = (k: number): number[] => {
+        const out = layout !== "U" ? (k === 1 ? side1.slice() : []) : k === 1 ? [-1, 1] : k < top ? [sideOf(k)] : [];
+        if (layout !== "U" && k < top && !out.includes(flightSide(k))) out.push(flightSide(k));
+        return out;
+      };
       const backRails = (k: number): [number, number, number, number][] => {
         const gaps: [number, number][] = k === 1 ? [[sx - cw / 2 - 0.1, sx + cw / 2 + 0.1]] : [];
         for (const s of sides(k)) gaps.push(strip(s));
-        if (layout === "U" && k >= 2) { const fx = flightX(sideOf(k - 1)); gaps.push([fx - sw / 2 - 0.12, fx + sw / 2 + 0.12]); }
+        if (k >= 2) { const fx = flightX(flightSide(k - 1)); gaps.push([fx - sw / 2 - 0.12, fx + sw / 2 + 0.12]); }
         gaps.sort((a, c) => a[0] - c[0]);
         const out: [number, number, number, number][] = []; let x = -aw / 2;
         for (const [a, c] of gaps) { if (a - x > 0.2) out.push([x, zg, a, zg]); x = Math.max(x, c); }
@@ -310,11 +317,11 @@ export const TPL: Record<Template, Tpl> = {
         const rails: [number, number, number, number][] = k === 1 && bridge ? [[xe, zg, xe, zb - 1.1], [xe, zb + 1.1, xe, -2.4]] : [[xe, zg, xe, -2.4]]; rails.push([x0, -2.4, x1, -2.4]);
         const higher = sides(k + 1).includes(s);
         pl.gallery({ x0, z0: zg, x1, z1: -2.4 }, yk, rails, higher ? [] : [[xe - s * 0.3, (zg - 2.4) / 2]]);
-        if (layout === "U" && k < top && s === sideOf(k)) R.b.at(flightX(s), yk, zg + run, 0, () => stair(R, sw, sh, run, { color: P.theme.stair.color, mat: P.theme.stair.mat, rail: P.theme.metal, sides: "lr" }));
+        if (k < top && s === flightSide(k)) R.b.at(flightX(s), yk, zg + run, 0, () => stair(R, sw, sh, run, { color: P.theme.stair.color, mat: P.theme.stair.mat, rail: P.theme.metal, sides: "lr" }));
       }
       if (bridge) pl.gallery({ x0: -aw / 2 + gs, z0: zb - 1.1, x1: aw / 2 - gs, z1: zb + 1.1 }, y1, [[-aw / 2 + gs, zb - 1.1, aw / 2 - gs, zb - 1.1], [-aw / 2 + gs, zb + 1.1, aw / 2 - gs, zb + 1.1]]);
       // a decorative bridge across the void higher up (L / back layouts with ≥ 3 levels)
-      if (layout !== "U" && levels >= 3) { const yb = 2 * sh, zz = -ad * 0.55; b.color(P.theme.era === "contemporary" ? "#f1f0ec" : P.theme.wood); b.box(R.mat("concrete"), -aw / 2, yb - 0.4, zz - 1.0, aw / 2, yb, zz + 1.0, "yxXzZ"); for (const s of [-1, 1]) R.b.at(0, 0, zz + s * 1.0, 0, () => railing(R, -aw / 2, aw / 2, yb, { color: P.theme.metal, collide: false })); }
+      if (layout !== "U" && levels >= 3 && Math.abs(-ad * 0.55 - (zg + run / 2)) > run / 2 + 1.6) { const yb = 2 * sh, zz = -ad * 0.55; b.color(P.theme.era === "contemporary" ? "#f1f0ec" : P.theme.wood); b.box(R.mat("concrete"), -aw / 2, yb - 0.4, zz - 1.0, aw / 2, yb, zz + 1.0, "yxXzZ"); for (const s of [-1, 1]) R.b.at(0, 0, zz + s * 1.0, 0, () => railing(R, -aw / 2, aw / 2, yb, { color: P.theme.metal, collide: false })); }
       // roof
       const yr = A.h, sky = (): void => { b.glow([1.45, 1.62, 1.9], [0.035, 0.05, 0.1]); };
       const frame = P.theme.era === "contemporary" ? "#e9e9e6" : "#8f8b83";

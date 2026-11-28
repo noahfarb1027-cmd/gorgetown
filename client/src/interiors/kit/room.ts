@@ -40,6 +40,7 @@ const MATS: Record<string, MatSpec> = {
   acoustic: { tex: "acoustic", uv: 2.4 },
   boardform: { tex: "boardform", uv: 2.4 },
   carpet: { tex: "carpet", uv: 2 },
+  turf: { tex: "turf", uv: 9 },
   slats: { tex: "slats", uv: 1.2 },
   glazed: { tex: "glazed", uv: 1.6, sheen: 0.12 },
   flags: { tex: "flags", uv: 2.4, sheen: 0.04 },

@@ -132,6 +132,19 @@ const P: Record<string, { size: number; paint: Painter; alpha?: boolean }> = {
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const q = ((x / s) | 0) + ((y / s) | 0), v = 226 + (q % 2 ? 8 : 0) + r() * 22; const i = (y * w + x) * 4; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; }
     g.putImageData(im, 0, 0);
   } },
+  // Synthetic turf: fine blade noise, tufted rows and two mowing stripes (light / dark) across U. Tile = 9 m.
+  turf: { size: 1024, paint: (g, w, h, r) => {
+    const im = g.createImageData(w, h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const stripe = x < w / 2 ? 14 : -10, row = (y % 6) < 1 ? -10 : 0, v = 206 + stripe + row + (r() - 0.5) * 46, i = (y * w + x) * 4;
+      im.data[i] = im.data[i + 1] = im.data[i + 2] = Math.max(0, Math.min(255, v)); im.data[i + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+    // blade tips catching light
+    g.globalAlpha = 0.18; g.strokeStyle = "#ffffff"; g.lineWidth = 1;
+    for (let k = 0; k < 9000; k++) { const x = r() * w, y = r() * h; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 3, y - 2 - r() * 4); g.stroke(); }
+    g.globalAlpha = 1; mottle(g, w, h, r, 0.05, 9);
+  } },
   // Vertical timber slats with dark gaps. Tile = 1.2 m.
   slats: { size: 512, paint: (g, w, h, r) => {
     g.fillStyle = "#3a3026"; g.fillRect(0, 0, w, h);

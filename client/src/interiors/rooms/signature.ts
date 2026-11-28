@@ -8,16 +8,20 @@
  *   gould   — Gould Reading Room: 55 × 14.6 × 15.2 m, pointed rib vaults springing from wall shafts, tall lancet windows
  *   muiho   — Mui Ho Fine Arts Library: steel book mezzanines hung from the roof on rods, the lowest 1.2 m off the slab
  *   bailey  — Bailey Hall: U-shaped (horseshoe) balcony on silver columns, thistle-blue ceiling under a rotunda saucer
+ *   neylan, gamelan, lincoln — Lincoln Hall's rehearsal hall, gamelan room and atrium (music.ts)
+ *   field   — Meinig Fieldhouse: a column-free synthetic-turf field (mown stripes, white markings, goals at both ends)
+ *             under long-span steel trusses, low side stands, a scoreboard, the glazed team-room mezzanine overlooking it
  */
 import type { Room } from "../kit/room";
-import { table, chair, sofa, railing, stair, bookcase, board, rug, boxL, segL, deskLamp, type Col } from "../kit/parts";
+import { table, chair, sofa, railing, stair, bookcase, board, rug, boxL, segL, deskLamp, plaque, type Col } from "../kit/parts";
 import { lowTable, plant, circL, stacks, stool, floorL } from "../kit/furniture";
 import * as THREE from "three";
 import type { Cell } from "./plan";
 import type { VX } from "./vocab";
 import type { SpecRoom } from "./specdata";
 import { ribVault, archH } from "./shells";
-import { RILEY, DICKSON, SAVAGE } from "./entrysig";
+import { RILEY, DICKSON, SAVAGE, OLIN } from "./entrysig";
+import { NEYLAN, GAMELAN, LINCOLN } from "./music";
 
 export interface Sig {
   id: string;
@@ -45,6 +49,11 @@ export function signatureOf(fac: string, r: SpecRoom): Sig | null {
   if (fac === "1062" && /^lobby/.test(n)) return RILEY;
   if (fac === "3018" && /^corridor/.test(n)) return DICKSON;
   if (fac === "2032" && /^corridor/.test(n)) return SAVAGE;
+  if (fac === "2024" && /^lobby/.test(n)) return OLIN;
+  if (fac === "2008" && /neylan|rehearsal hall/.test(n)) return NEYLAN;
+  if (fac === "2008" && /gamelan/.test(n)) return GAMELAN;
+  if (fac === "2008" && /^atrium/.test(n)) return LINCOLN;
+  if (fac === "2631G" && /turf/.test(n)) return FIELD;
   return null;
 }
 
@@ -269,4 +278,76 @@ const BAILEY: Sig = {
     void segL; void table; void stool;
   },
   spawn: () => [0, 0, -3.0],
+};
+
+// ───────────────────────── Meinig Fieldhouse: the turf field ─────────────────────────
+const FIELD: Sig = {
+  id: "field", size: [40, 60, 13], noProg: true, lights: true,
+  skip: /turf|goal|scoreboard|spectator/,
+  prep(c, flags, R) {
+    flags.delete("dome"); c.floor = { mat: "turf", color: "#3f7f3a" }; c.wall = { mat: "flat", color: "#e6e8e9" }; c.dado = { h: 2.4, mat: "flat", color: "#26313b" };
+    c.ceil = { mat: "flat", color: "#dfe2e4" }; c.ceilFeature = "plain"; R.b.tess = Math.max(R.b.tess, R.o.quality === "low" ? 2.2 : 1.7);
+  },
+  build(x) {
+    const { R, F } = x, b = R.b, f = R.flat, W = F.w, D = F.d, H = x.h, white = "#f4f4ef", steel = "#7d8489";
+    // the pitch: touchlines 3 m in from the side walls, goal lines 6 m from the ends
+    const px = W / 2 - 3.2, z0 = -D + 8, z1 = -8, zc = (z0 + z1) / 2, L = z1 - z0;
+    const ln = (xa: number, za: number, xb: number, zb: number) => rug(R, Math.min(xa, xb), Math.min(za, zb), Math.max(xa, xb), Math.max(za, zb), white, undefined, 0.004, "decal");
+    const ring = (cx: number, cz: number, r: number, a0: number, a1: number) => { b.color(white); const n = 40; for (let i = 0; i < n; i++) { const p = a0 + ((a1 - a0) * i) / n, q = a0 + ((a1 - a0) * (i + 1)) / n, r0 = r - 0.06, r1 = r + 0.06; b.quad(R.mat("decal"), [cx + Math.cos(p) * r1, 0.006, cz + Math.sin(p) * r1], [cx + Math.cos(q) * r1, 0.006, cz + Math.sin(q) * r1], [cx + Math.cos(q) * r0, 0.006, cz + Math.sin(q) * r0], [cx + Math.cos(p) * r0, 0.006, cz + Math.sin(p) * r0], undefined, 99); } };
+    F.run(() => {
+      ln(-px, z0, px, z0 + 0.12); ln(-px, z1 - 0.12, px, z1); ln(-px, z0, -px + 0.12, z1); ln(px - 0.12, z0, px, z1); ln(-px, zc - 0.06, px, zc + 0.06);
+      ring(0, zc, Math.min(6.5, px * 0.4), 0, Math.PI * 2);
+      for (const s of [-1, 1]) {
+        const g = s < 0 ? z0 : z1, pa = Math.min(16, L * 0.27), pw = Math.min(20, px * 1.2), ga = 5.5 * pa / 16, gw = 9.2 * pw / 20;
+        ln(-pw, g - s * pa - 0.06, pw, g - s * pa + 0.06); ln(-pw - 0.06, Math.min(g, g - s * pa), -pw + 0.06, Math.max(g, g - s * pa)); ln(pw - 0.06, Math.min(g, g - s * pa), pw + 0.06, Math.max(g, g - s * pa));
+        ln(-gw, g - s * ga - 0.06, gw, g - s * ga + 0.06); ln(-gw - 0.06, Math.min(g, g - s * ga), -gw + 0.06, Math.max(g, g - s * ga)); ln(gw - 0.06, Math.min(g, g - s * ga), gw + 0.06, Math.max(g, g - s * ga));
+        ring(0, g - s * pa, 4.0, s < 0 ? 0.35 : Math.PI + 0.35, s < 0 ? Math.PI - 0.35 : Math.PI * 2 - 0.35);
+        // goal: white posts + crossbar, back frame, net
+        b.at(0, 0, g, s < 0 ? 0 : Math.PI, () => {
+          const gh = 2.44, gww = 7.32 / 2, dd = 1.8; b.occ = false; b.color(white);
+          for (const sx of [-1, 1]) { b.box(f, sx * gww - 0.06, 0, -0.06, sx * gww + 0.06, gh, 0.06, "xXzZ"); b.box(f, sx * gww - 0.03, 0, -dd, sx * gww + 0.03, 0.06, 0, "xXyzZ"); b.beam(f, [sx * gww, gh, 0], [sx * gww, 0.06, -dd], 0.05, 0.05); }
+          b.box(f, -gww - 0.06, gh - 0.12, -0.06, gww + 0.06, gh, 0.06, "yYzZ"); b.box(f, -gww, 0, -dd - 0.03, gww, 0.06, -dd + 0.03, "yzZ");
+          // the net: a sparse mesh of white cords down the sloping back and the two side triangles
+          b.color("#eef0ec"); const nk = 0.3, cord = 0.007;
+          for (let u = -gww + nk; u < gww - 0.05; u += nk) b.beam(f, [u, gh, 0], [u, 0.06, -dd], cord, cord);
+          for (let v = nk; v < 1; v += nk / Math.hypot(gh, dd)) b.box(f, -gww, gh * (1 - v) + 0.06 * v - cord, -dd * v - cord, gww, gh * (1 - v) + 0.06 * v + cord, -dd * v + cord, "yYzZ");
+          for (const sx of [-1, 1]) { for (let y = nk; y < gh; y += nk) b.box(f, sx * gww - cord, y - cord, -dd * (1 - y / gh), sx * gww + cord, y + cord, 0, "xXyY"); for (let z = -nk; z > -dd; z += -nk) b.box(f, sx * gww - cord, 0, z - cord, sx * gww + cord, gh * (1 + z / dd), z + cord, "xXzZ"); }
+          b.occ = true; boxL(R, 0, -dd / 2, 2 * gww + 0.4, dd + 0.3, 0, gh + 0.1);
+        });
+        F.placed.push(F.foot(0, g + s * 0.9, 8.2, 2.6));
+      }
+      // low spectator stands along the left wall (the right one when a door opens behind them): four tiers, a rail
+      const sz0 = zc - L * 0.3, sz1 = zc + L * 0.3, wz0 = F.wxz(0, sz0)[1], wz1 = F.wxz(0, sz1)[1];
+      const sideOf = (sx: number): string => { const [px] = F.wxz(sx * W / 2, zc), [cx] = F.wxz(0, zc); return px < cx ? "w" : "e"; };
+      const ss = x.c.doors.some((q) => q.side === sideOf(-1) && q.u > Math.min(wz0, wz1) - 2 && q.u < Math.max(wz0, wz1) + 2) ? -1 : 1;
+      for (let i = 0; i < 4; i++) { const xa = ss * (-W / 2 + i * 0.75), xb = ss * (-W / 2 + (i + 1) * 0.75); b.color(i % 2 ? "#5d6670" : "#6b747d"); b.box(R.mat("concrete"), Math.min(xa, xb), 0, sz0, Math.max(xa, xb), 0.4 + i * 0.4, sz1, ss > 0 ? "XYzZ" : "xYzZ"); b.color("#b31b1b"); for (let z = sz0 + 0.4; z < sz1 - 0.3; z += 0.55) b.box(f, Math.min(xa, xb) + 0.15, 0.4 + i * 0.4, z, Math.max(xa, xb) - 0.25, 0.48 + i * 0.4, z + 0.42, "xXYzZ"); boxL(R, (xa + xb) / 2, (sz0 + sz1) / 2, 0.75, sz1 - sz0, -1, 0.42 + i * 0.4); }
+      b.color(steel); b.at(ss * (-W / 2 + 3.0), 0, sz1, Math.PI / 2, () => railing(R, 0, sz1 - sz0, 1.6, { color: steel, collide: false }));
+      // the team-room mezzanine along the right wall: a glazed band at 5 m, lit rooms behind the glass
+      const my = 5.0, md = 3.2, mz0 = -D + 10, mz1 = -10;
+      b.color("#d9dcde"); b.box(R.mat("concrete"), W / 2 - md, my - 0.45, mz0, W / 2, my, mz1, "yxzZ");
+      b.occ = false; b.glow([1.25, 1.22, 1.15], [1.6, 1.45, 1.2]); b.box(f, W / 2 - 0.02, my, mz0, W / 2, my + 2.9, mz1, "x"); b.glow(null);
+      b.color("#dfe8ea"); b.quad(R.mat("glass"), [W / 2 - md, my, mz1], [W / 2 - md, my, mz0], [W / 2 - md, my + 3.0, mz0], [W / 2 - md, my + 3.0, mz1]);
+      b.color("#3a3f44"); for (let z = mz0; z <= mz1 + 0.01; z += (mz1 - mz0) / 10) b.box(f, W / 2 - md - 0.04, my, z - 0.04, W / 2 - md + 0.04, my + 3.0, z + 0.04, "xXzZ");
+      b.box(f, W / 2 - md - 0.05, my + 2.95, mz0, W / 2, my + 3.1, mz1, "xyY"); b.occ = true;
+      for (let z = mz0 + 3; z < mz1 - 1; z += 7) { b.color("#b31b1b"); b.box(f, W / 2 - 0.1, my + 0.4, z - 1.2, W / 2 - 0.05, my + 1.4, z + 1.2, "x"); }
+      // scoreboard high on the back wall
+      b.color("#16191c"); b.box(f, -4.2, H - 4.6, -D, 4.2, H - 1.6, -D + 0.3, "xXyYZ");
+      b.at(0, 0, -D + 0.31, 0, () => plaque(R, [["CORNELL  0", 1.1], ["VISITORS  0", 1.1], ["1ST   45:00", 0.8]], 0, H - 3.1, 2.4, { font: "sans", bold: true, px: 40, ink: "#ffcf3a", bg: "#101214", gap: 0.4 }, null));
+      // long-span roof: steel trusses across the width every 6 m, purlins, high-bay lamps between them
+      for (let z = -4; z > -D + 2; z -= 6) {
+        b.color(steel); b.box(f, -W / 2, H - 0.25, z - 0.1, W / 2, H - 0.05, z + 0.1, "yxXzZ"); b.box(f, -W / 2, H - 2.25, z - 0.12, W / 2, H - 2.05, z + 0.12, "yYxXzZ");
+        const n = 12; for (let i = 0; i < n; i++) { const xa = -W / 2 + (i * W) / n, xb = -W / 2 + ((i + 1) * W) / n; b.beam(f, [xa, H - 2.1, z], [xb, H - 0.2, z], 0.07, 0.07, [0, 0, 1]); b.box(f, xa - 0.04, H - 2.1, z - 0.04, xa + 0.04, H - 0.2, z + 0.04, "xXzZ"); }
+      }
+      b.color("#b8bdc1"); for (let i = 1; i < 8; i++) { const xx = -W / 2 + (i * W) / 8; b.box(f, xx - 0.06, H - 0.4, -D, xx + 0.06, H - 0.1, 0, "yxX"); }
+      for (let z = -7; z > -D + 2; z -= 12) for (const xx of [-W * 0.3, 0, W * 0.3]) {
+        b.color("#3a3f44"); b.box(f, xx - 0.01, H - 2.3, z - 0.01, xx + 0.01, H, z + 0.01, "xXzZ"); b.cyl(f, xx, H - 2.8, z, 0.42, 0.5, 14, { r1: 0.2, top: true, bot: false });
+        b.occ = false; b.glow([2.2, 2.2, 2.1], [2.6, 2.6, 2.4]); b.cyl(f, xx, H - 2.81, z, 0.38, 0.01, 14, { top: false, bot: true }); b.glow(null); b.occ = true;
+        R.lamp([xx, H - 3.0, z], "#f4f6ff", 5.5, 22, { size: 1.2, down: 0.6 });
+      }
+      // clerestory daylight along both long walls
+      for (const s of [-1, 1]) R.daylight([s * (W / 2 - 0.2), H - 2.0, -D / 2], [-s, 0, 0], D * 0.8, 2.6, 0.45, false);
+    });
+    F.seal();
+  },
+  spawn: (c) => [-(c.x1 - c.x0) * 0.18, 0, -2.6],
 };

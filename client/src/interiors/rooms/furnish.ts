@@ -135,7 +135,7 @@ export class Frame {
   }
 }
 
-export interface Fx { R: Room; P: Profile; c: Cell; F: Frame; r: () => number; seed: number }
+export interface Fx { R: Room; P: Profile; c: Cell; F: Frame; r: () => number; seed: number; /** Vocabulary flags of a spec room (e.g. "backUsed": a feature took the back wall). */ flags?: Set<string> }
 
 /** Choose the frame: entry side of the cell (first walk-through opening) or a given one. */
 export function frameFor(R: Room, c: Cell): Frame {
@@ -307,14 +307,20 @@ export const FURNISH: Record<string, (x: Fx) => void> = {
     for (let z = -F.d + dz + 2.0; z < -2.0; z += 1.15) for (const s of [-1, 1]) F.put(s * (1.0 + pw / 2), z, pw + 0.1, 0.7, Math.PI, () => pew(R, pw, t.wood), -0.25); // facing the altar (−z), back to the door
   },
   gym(x) {
-    const { F, R, P } = x, cw = Math.min(15, F.w - 6), cd = Math.min(28, F.d - 4), cz = -F.d / 2 - 0.5;
-    F.run(() => {
+    // a feature on the back wall (climbing wall + crash pads, x.flags "backUsed"): the court turns crosswise so its
+    // hoops face the side walls, in the clear floor between the entrance and the pads (no backboard against the wall)
+    const { F, R, P } = x, cross = !!x.flags?.has("backUsed");
+    const zf = -2.5, zb = cross ? -F.d + 3.6 : -F.d + 1.5, cz = cross ? (zf + zb) / 2 : -F.d / 2 - 0.5;
+    const cd = cross ? Math.min(28, F.w - 8.6) : Math.min(28, F.d - 4), cw = cross ? Math.min(15, zf - zb - 1.0) : Math.min(15, F.w - 6);
+    if (cd < 10 || cw < 7) return;
+    F.run(() => R.b.at(0, 0, cz, cross ? Math.PI / 2 : 0, () => {
       const ln = (x0: number, z0: number, x1: number, z1: number, c: Col = "#f4f1e8") => rug(R, x0, z0, x1, z1, c, undefined, 0, "decal");
-      ln(-cw / 2, cz - cd / 2, cw / 2, cz - cd / 2 + 0.08); ln(-cw / 2, cz + cd / 2 - 0.08, cw / 2, cz + cd / 2); ln(-cw / 2, cz - cd / 2, -cw / 2 + 0.08, cz + cd / 2); ln(cw / 2 - 0.08, cz - cd / 2, cw / 2, cz + cd / 2); ln(-cw / 2, cz - 0.04, cw / 2, cz + 0.04);
-      for (const s of [-1, 1]) { const z = cz + s * cd / 2; rug(R, -2.45, Math.min(z, z - s * 5.8), 2.45, Math.max(z, z - s * 5.8), P.theme.accent, "#f4f1e8", 0, "decal");
+      ln(-cw / 2, -cd / 2, cw / 2, -cd / 2 + 0.08); ln(-cw / 2, cd / 2 - 0.08, cw / 2, cd / 2); ln(-cw / 2, -cd / 2, -cw / 2 + 0.08, cd / 2); ln(cw / 2 - 0.08, -cd / 2, cw / 2, cd / 2); ln(-cw / 2, -0.04, cw / 2, 0.04);
+      for (const s of [-1, 1]) { const z = s * cd / 2; rug(R, -2.45, Math.min(z, z - s * 5.8), 2.45, Math.max(z, z - s * 5.8), P.theme.accent, "#f4f1e8", 0, "decal");
         R.b.at(0, 0, z + s * 1.0, s > 0 ? Math.PI : 0, () => { const b = R.b; b.occ = false; b.color("#6f7478"); b.box(R.flat, -0.08, 3.4, -1.2, 0.08, 3.56, 1.2); b.box(R.flat, -0.08, 3.5, -1.2, 0.08, x.c.h, -1.04, "xXzZ");
           b.color("#f4f4f0"); b.box(R.flat, -0.9, 2.9, 1.2, 0.9, 3.95, 1.24); b.color("#d9541e"); b.at(0, 3.05, 1.47, 0, () => b.cyl(R.flat, 0, 0, 0, 0.23, 0.02, 12, { top: false })); b.occ = true; }); }
-    });
+    }));
+    if (cross) return;
     // bleachers along the left wall
     F.run(() => { for (let i = 0; i < 4; i++) { const x0 = -F.w / 2 + i * 0.8; R.b.color(i % 2 ? "#8a6a45" : "#9a7650"); R.b.box(R.mat("grain"), x0, 0, -F.d + 2, x0 + 0.8, 0.42 + i * 0.42, -3, "XYzZ"); boxL(R, x0 + 0.4, (-F.d - 1) / 2, 0.8, F.d - 5, -1, 0.42 + i * 0.42); } });
     x.c.clear.push(F.foot(-F.w / 2 + 1.6, (-F.d - 1) / 2, 3.2, F.d - 5));
@@ -402,8 +408,8 @@ export function rake(x: Fx, rows: number, rise: number, o: { ca?: number; depth?
   return { pit, front: -ca - (rows - 1) * d };
 }
 
-export function furnish(R: Room, P: Profile, c: Cell, use?: string, F?: Frame, text = "") {
-  const fr = F ?? frameFor(R, c), seed = (P.seed + c.id * 7919) >>> 0, x: Fx = { R, P, c, F: fr, r: rng(seed), seed: seed % 100000 };
+export function furnish(R: Room, P: Profile, c: Cell, use?: string, F?: Frame, text = "", flags?: Set<string>) {
+  const fr = F ?? frameFor(R, c), seed = (P.seed + c.id * 7919) >>> 0, x: Fx = { R, P, c, F: fr, r: rng(seed), seed: seed % 100000, flags };
   (FURNISH[use ?? c.use] ?? FURNISH.office)(x);
   if (use !== "corridor" && use !== "none" && (use !== "lobby" || text)) topUp(x, `${use ?? c.use} ${text}`.toLowerCase());
   fr.seal();

@@ -6,11 +6,15 @@
  *             cornice, six-panel doors with transoms, a runner, brass sconces, the mid-corridor floor lounge opening off it
  *   savage  — Savage Hall (2032): 1948 SOM teaching-lab corridor lobby — glazed tile, terrazzo with metal strips,
  *             school-globe pendants, recessed display case, wall clock, a lab seen through its open glazed doors
+ *   olin    — Olin Hall (2024): 1942 Art Moderne (Shreve, Lamb & Harmon) — the first-floor "heart area" student lounge
+ *             the twin west doors open into: terrazzo racetrack border, dark stone wainscot with aluminium speed lines,
+ *             a lit ceiling cove, glass-block panels flanking the opening to the L-plan corridor, a benzene-ring frieze
+ *             for the chemical engineers, and the 2020s lounge (sofa groups, study tables, a counter with stools)
  * Each one models what its spec text says (data/interiors/<fac>.json) and adds a view into the next space.
  */
 import type { Room } from "../kit/room";
-import { put, door, rect, sill, plaque, bench, sofa, table, chair, rug, fireplace, deskLamp, pendant, sconce, boxL, segL, type Surf, type Col } from "../kit/parts";
-import { lowTable, plant, painting, labBench, circL } from "../kit/furniture";
+import { put, door, rect, sill, plaque, bench, sofa, table, chair, rug, fireplace, deskLamp, pendant, sconce, boxL, segL, counter, type Surf, type Col } from "../kit/parts";
+import { lowTable, plant, painting, labBench, circL, stool } from "../kit/furniture";
 import type { Cell } from "./plan";
 import type { VX } from "./vocab";
 import type { Sig } from "./signature";
@@ -156,6 +160,75 @@ export const SAVAGE: Sig = {
     for (const zz of [lz - 2.4, lz + 2.4]) b.at(L.x0 + 4.4, 0, zz, Math.PI / 2, () => labBench(R, 4.0, (zz * 7) | 0));
     for (const zz of [lz - 2.4, lz + 2.4]) for (let i = -1; i <= 1; i += 2) pool(R, L.x0 + 4.4, c.h - 0.4, zz + i * 1.2, 1.4, 5, "#f4f6ff", 0.35);
     for (const zz of [lz - 2.4, lz + 2.4]) b.at(L.x0 + 4.4, c.h, zz, 0, () => { b.color("#c9ccce"); b.box(f, -2.0, -0.08, -0.18, 2.0, 0, 0.18, "xXzZy"); b.occ = false; b.glow([2.0, 2.05, 2.1], [2.4, 2.45, 2.5]); b.box(f, -1.9, -0.085, -0.12, 1.9, -0.08, 0.12, "y"); b.glow(null); b.occ = true; });
+  },
+};
+
+// ───────────────────────── Olin Hall (2024) ─────────────────────────
+const ALU = "#c9ccce", STONE = "#4d4440", RED = "#b31b1b";
+export const OLIN: Sig = {
+  id: "olin", size: [14, 11, 3.9], lights: true, noProg: true,
+  skip: /lounge|heart area|sofa|study table/,
+  prep(c) {
+    c.wall = { mat: "flat", color: "#ebe5d8" }; c.dado = { h: 1.15, mat: "marble", color: STONE }; c.floor = { mat: "terrazzo", color: "#cbc2b2" };
+    c.ceil = { mat: "flat", color: "#f4f2ec" }; c.ceilFeature = "plain"; c.ext = "s";
+    opening(c, "n", 0, 2.6, 2.8);
+  },
+  build(x) {
+    const { R, c, F } = x, b = R.b, f = R.flat, w = c.x1 - c.x0, d = c.z1 - c.z0, h = c.h;
+    R.o.pairs = 2;
+    // terrazzo: a dark racetrack border with rounded ends inside an aluminium strip, the Moderne floor of the 1942 lobby
+    b.color("#5a514b"); for (const [x0, z0, x1, z1] of [[c.x0 + 0.5, c.z0 + 0.5, c.x1 - 0.5, c.z0 + 0.9], [c.x0 + 0.5, c.z1 - 0.9, c.x1 - 0.5, c.z1 - 0.5], [c.x0 + 0.5, c.z0 + 0.9, c.x0 + 0.9, c.z1 - 0.9], [c.x1 - 0.9, c.z0 + 0.9, c.x1 - 0.5, c.z1 - 0.9]]) b.box(R.mat("decal"), x0, 0, z0, x1, 0.004, z1, "Y");
+    b.color("#a9a39a"); for (const [x0, z0, x1, z1] of [[c.x0 + 1.05, c.z0 + 1.05, c.x1 - 1.05, c.z0 + 1.07], [c.x0 + 1.05, c.z1 - 1.07, c.x1 - 1.05, c.z1 - 1.05], [c.x0 + 1.05, c.z0 + 1.05, c.x0 + 1.07, c.z1 - 1.05], [c.x1 - 1.07, c.z0 + 1.05, c.x1 - 1.05, c.z1 - 1.05]]) b.box(R.mat("decal"), x0, 0, z0, x1, 0.005, z1, "Y");
+    // aluminium speed lines above the stone wainscot, a polished cap on it
+    for (const sd of ["w", "e", "n", "s"] as const) {
+      const L = sd === "w" || sd === "e" ? d : w, mid = sd === "w" || sd === "e" ? c.z1 - d / 2 : 0;
+      put(R, c, sd, mid, () => { const sp: [number, number][] = sd === "w" || sd === "e" ? spans(c, sd, mid, L) : sd === "n" ? [[-L / 2, -1.5], [1.5, L / 2]] : [[-L / 2, -1.2], [1.2, L / 2]]; // clear of the corridor opening / entry door
+        for (const [a, e] of sp) { b.color(ALU); b.box(R.mat("polish"), a, 1.15, 0, e, 1.19, 0.035, "xXyYZ"); for (const y of [2.45, 2.56, 2.67]) b.box(R.mat("polish"), a, y, 0, e, y + 0.035, 0.02, "xXyYZ"); } });
+    }
+    // lit ceiling cove: a dropped soffit round the room with a glowing reveal toward the centre
+    const cv = 0.55; b.color("#f4f2ec");
+    b.box(f, c.x0, h - 0.32, c.z0, c.x1, h, c.z0 + cv, "yzZ"); b.box(f, c.x0, h - 0.32, c.z1 - cv, c.x1, h, c.z1, "yzZ");
+    b.box(f, c.x0, h - 0.32, c.z0 + cv, c.x0 + cv, h, c.z1 - cv, "yxX"); b.box(f, c.x1 - cv, h - 0.32, c.z0 + cv, c.x1, h, c.z1 - cv, "yxX");
+    b.occ = false; b.glow([2.1, 1.9, 1.6], [2.6, 2.3, 1.8]);
+    b.box(f, c.x0 + cv, h - 0.06, c.z0 + cv, c.x1 - cv, h - 0.04, c.z0 + cv + 0.12, "y"); b.box(f, c.x0 + cv, h - 0.06, c.z1 - cv - 0.12, c.x1 - cv, h - 0.04, c.z1 - cv, "y");
+    b.box(f, c.x0 + cv, h - 0.06, c.z0 + cv, c.x0 + cv + 0.12, h - 0.04, c.z1 - cv, "y"); b.box(f, c.x1 - cv - 0.12, h - 0.06, c.z0 + cv, c.x1 - cv, h - 0.04, c.z1 - cv, "y");
+    b.glow(null); b.occ = true;
+    for (const [px, pz] of [[c.x0 + 1, c.z0 + 1], [c.x1 - 1, c.z0 + 1], [c.x0 + 1, c.z1 - 1.5], [c.x1 - 1, c.z1 - 1.5]] as [number, number][]) R.lamp([px, h - 0.4, pz], "#ffe2b8", 1.2, 6, { size: 0.6, day: 0.4 });
+    // the opening to the corridor: polished aluminium surround, glass-block panels either side, the name over it
+    put(R, c, "n", 0, () => {
+      b.color(ALU); b.box(R.mat("polish"), -1.45, 0, 0, -1.3, 2.95, 0.07, "xXZ"); b.box(R.mat("polish"), 1.3, 0, 0, 1.45, 2.95, 0.07, "xXZ"); b.box(R.mat("polish"), -1.45, 2.8, 0, 1.45, 2.95, 0.07, "yYZ");
+      for (const sx of [-1, 1]) { b.occ = false; b.glow([1.5, 1.6, 1.7], [0.6, 0.6, 0.55]); b.color("#e6eef0"); b.box(R.mat("glassblock"), sx * 1.6, 0.2, 0, sx * 2.6, 2.6, 0.04, "Z"); b.glow(null); b.occ = true; b.color(ALU); b.box(f, sx * 1.55 - 0.03, 0.15, 0, sx * 1.55 + 0.03, 2.65, 0.06, "xXZ"); b.box(f, sx * 2.65 - 0.03, 0.15, 0, sx * 2.65 + 0.03, 2.65, 0.06, "xXZ"); }
+      plaque(R, [["OLIN HALL", 1]], 0, 3.25, 0.42, { font: "sans", bold: true, px: 44, ink: "#e7e9ea", bg: "#3a3634", pad: 12 }, ALU);
+    });
+    // a frieze of benzene rings above the doors on both side walls (the Smith School of Chemical and Biomolecular Engineering)
+    for (const sd of ["w", "e"] as const) put(R, c, sd, c.z1 - d / 2, () => {
+      const r0 = 0.24, y0 = 3.15, n = Math.floor((d - 1.4) / (r0 * 1.8));
+      for (let i = 0; i < n; i++) {
+        const cx = -d / 2 + 0.7 + (i + 0.5) * ((d - 1.4) / n), cy = y0 + (i % 2 ? 0.12 : -0.12);
+        b.color(i % 3 ? "#8c8f91" : RED);
+        for (let k = 0; k < 6; k++) { const a0 = (k / 6) * Math.PI * 2 + Math.PI / 6, a1 = ((k + 1) / 6) * Math.PI * 2 + Math.PI / 6; b.beam(f, [cx + Math.cos(a0) * r0, cy + Math.sin(a0) * r0, 0.02], [cx + Math.cos(a1) * r0, cy + Math.sin(a1) * r0, 0.02], 0.035, 0.02, [0, 0, 1]); }
+        if (i % 3 === 0) { b.color("#8c8f91"); b.cyl(f, cx, cy, 0.0, r0 * 0.5, 0.02, 12, { top: true, bot: false }); }
+      }
+    });
+    // the 2020s lounge: sofa groups on rugs, study tables with task lights, a counter with stools under a display
+    const cols = [RED, "#3a3d40", "#2f6a7a"];
+    for (const [px, pz, k] of [[-F.w * 0.24, -F.d * 0.38, 0], [F.w * 0.24, -F.d * 0.38, 1]] as [number, number, number][]) {
+      F.run(() => rug(R, px - 1.7, pz - 1.5, px + 1.7, pz + 1.5, k ? "#4a5560" : "#6b3a34", "#c9ccce"));
+      F.put(px, pz - 1.0, 2.3, 0.85, 0, () => sofa(R, 2.2, cols[k]), 0.05);
+      F.put(px, pz + 0.15, 1.1, 0.6, 0, () => lowTable(R, 1.1, 0.55, "#e9e5dc"), 0.25);
+      for (const q of [-1, 1]) F.put(px + q * 1.45, pz + 0.3, 0.95, 0.85, -q * Math.PI / 2, () => sofa(R, 0.9, cols[(k + 1 + (q > 0 ? 1 : 0)) % 3]), 0.05);
+    }
+    for (const px of [-F.w * 0.22, F.w * 0.22]) F.put(px, -F.d * 0.78, 2.0, 2.0, 0, () => { table(R, 1.8, 0.9, 0.75, "#d8d2c4"); for (const q of [-0.45, 0.45]) { R.b.at(q, 0, -0.75, 0, () => chair(R, "#3a3d40", "#3a3d40")); R.b.at(q, 0, 0.75, Math.PI, () => chair(R, "#3a3d40", RED)); } deskLamp(R, 0, 0.75, 0, 0.45, "#c9ccce"); }, 0.3);
+    if (F.wallFree("right", -F.d * 0.5, 2.4)) {
+      F.put(F.w / 2 - 0.45, -F.d * 0.5, 0.6, 3.2, 0, () => counter(R, 0.55, 3.0, 1.05, "#3a3634", "#e9e5dc"), 0.15);
+      for (const q of [-1.0, 0, 1.0]) F.put(F.w / 2 - 1.05, -F.d * 0.5 + q, 0.45, 0.45, 0, () => stool(R, 0.72, "#2f3336", RED), 0.1);
+    }
+    F.put(-F.w / 2 + 0.6, -0.9, 0.9, 0.9, 0, () => plant(R, 1.5, 24), 0.1);
+    F.seal();
+    // linear pendants over the lounge groups
+    for (const sx of [-1, 1]) for (const pz of [c.z1 - d * 0.38, c.z1 - d * 0.78]) { const px = sx * w * 0.24; pendant(R, px, h, pz, 1.1, "bar", 0, 1, "#fff1dc", "#3a3d40"); pool(R, px, h - 1.25, pz, 1.6, 6, "#fff1dc", 0.5); }
+    vista(R, c, { len: 12, wid: 3.0, h: 3.2, floor: { mat: "terrazzo", color: "#c3baa9" }, wall: { mat: "flat", color: "#e6e1d6" }, dado: { mat: "marble", color: STONE, h: 1.15 }, lamp: "bar", doors: ["155", "165", "145 Offices", "Unit Ops Lab", "120", "Stairs"], end: true });
+    R.fact("Olin Hall", "Built in 1942 for chemical engineering to designs by Shreve, Lamb & Harmon, the architects of the Empire State Building; its first floor was renovated as a student \"heart area\" lounge.");
   },
 };
 

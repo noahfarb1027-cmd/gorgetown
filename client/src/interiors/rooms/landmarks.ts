@@ -7,7 +7,7 @@
 import type { InteriorHandle } from "../index";
 import type { Ctx } from "../ctx";
 import { Room } from "../kit/room";
-import { put, door, win, plaque, table, chair, bench, sofa, bookcase, counter, pendant, sconce, rug, fireplace, board, boxL } from "../kit/parts";
+import { put, door, win, plaque, table, chair, bench, sofa, bookcase, counter, pendant, sconce, rug, fireplace, board, boxL, stair } from "../kit/parts";
 import { cafeCounter, cafeTable, plant, painting, plinth, sculpture, vitrine, lectern, piano, stage, organ, pew, elevator, desk } from "../kit/furniture";
 import { Plan, signage, stairUp, colm, T, type Cell } from "./plan";
 import { furnish, frameFor } from "./furnish";
@@ -298,8 +298,13 @@ export function klarmanAtrium(c: Ctx): InteriorHandle {
   const zTop = -7 - sh * 1.62;
   stairUp(pl, A, gx - 1.1, -7, 1.7, sh);
   pl.gallery({ x0: gx - 2.0, z0: zTop - 1.8, x1: gx, z1: zTop }, sh, [[gx - 2.0, zTop - 1.8, gx - 2.0, zTop], [gx - 2.0, zTop - 1.8, gx, zTop - 1.8], [gx - 2.0, zTop, gx - 1.95, zTop]]);
-  for (const k of [1, 2]) { const y = k * sh; pl.gallery({ x0: gx, z0: -28, x1: 11, z1: -1.5 }, y, k === 1 ? [[gx, -28, gx, zTop - 1.8], [gx, zTop, gx, -1.5], [gx, -1.5, 11, -1.5]] : [[gx, -28, gx, -1.5], [gx, -1.5, 11, -1.5]], k === 1 ? [[gx + 0.3, -22], [gx + 0.3, -6]] : []);
-    for (let z = -25; z < -4; z += 5) pl.closed(A, "e", z, `${k + 1}${10 + Math.round(-z)}`, y); }
+  // the second gallery: a flight against the east wall on the first, rising north; the upper gallery is cut open over it
+  const fw = 1.2, fxc = 11 - 0.05 - fw / 2, fz0 = -3.4, frun = sh * 1.62, fz1 = fz0 - frun, lane = 11 - 0.05 - fw;
+  for (const k of [1, 2]) { const y = k * sh;
+    if (k === 1) pl.gallery({ x0: gx, z0: -28, x1: 11, z1: -1.5 }, y, [[gx, -28, gx, zTop - 1.8], [gx, zTop, gx, -1.5], [gx, -1.5, 11, -1.5]], [[gx + 0.3, -22], [gx + 0.3, -6]]);
+    else { pl.gallery({ x0: gx, z0: -28, x1: lane, z1: -1.5 }, y, [[gx, -28, gx, -1.5], [gx, -1.5, lane, -1.5], [lane, fz1, lane, -1.5]]); pl.gallery({ x0: lane, z0: -28, x1: 11, z1: fz1 }, y, []); }
+    for (let z = -25; z < -4; z += 5) if (z < fz1 - 0.8) pl.closed(A, "e", z, `${k + 1}${10 + Math.round(-z)}`, y); }
+  R.b.at(fxc, sh, fz0, 0, () => stair(R, fw, sh, frun, { color: "#e2ddd2", mat: "flat", rail: "#9aa0a4", sides: "lr" }));
   // glass roof on slender steel
   const yr = 13; b.glow([1.5, 1.66, 1.95], [0.035, 0.05, 0.1]); b.box(R.flat, -11, yr - 0.01, -28, 11, yr, 0, "y"); b.glow(null);
   b.color("#dcdcd8"); for (let x = -11; x <= 11.01; x += 2.2) b.box(R.flat, x - 0.05, yr - 0.6, -28, x + 0.05, yr, 0, "yxX"); for (let z = -28; z <= 0.01; z += 4) b.box(R.flat, -11, yr - 0.35, z - 0.05, 11, yr, z + 0.05, "yzZ");
@@ -353,13 +358,22 @@ export function statlerLobby(c: Ctx): InteriorHandle {
   pl.gallery({ x0: A.x0, z0: A.z0, x1: gx, z1: -1.5 }, SH, [[gx, zTop, gx, -1.5], [A.x0, -1.5, gx, -1.5]], [[gx - 0.3, -6], [gx - 0.3, -1.9]]);
   // Park: the stacked gallery rings (U on west, north and east) at the first and second floors
   const kw = K.x0 + 2.2, ke = K.x1 - 2.2, kn = K.z0 + 2.2;
+  // the stair between the rings: a flight against the north wall on the first ring, rising east to the second ring,
+  // which is cut open above it (the inner half of the north gallery runs past the stairwell behind a rail)
+  const fw = 1.15, fz = K.z0 + 0.05 + fw / 2, fx0 = -4.5, frun = SH * 1.62, fx1 = fx0 + frun, lane = K.z0 + 0.05 + fw;
   for (const k of [1, 2]) {
     const y = k * SH;
     pl.gallery({ x0: K.x0, z0: K.z0, x1: kw, z1: K.z1 }, y, [[kw, kn, kw, K.z1]], k === 1 ? [[kw + 0.3, -16], [kw + 0.3, -21]] : []);
-    pl.gallery({ x0: kw, z0: K.z0, x1: ke, z1: kn }, y, [[kw, kn, ke, kn]], k === 1 ? [[-3, kn + 0.3], [3, kn + 0.3]] : []);
+    if (k === 1) pl.gallery({ x0: kw, z0: K.z0, x1: ke, z1: kn }, y, [[kw, kn, ke, kn]], [[-3, kn + 0.3], [3, kn + 0.3]]);
+    else {
+      pl.gallery({ x0: kw, z0: K.z0, x1: fx0, z1: lane }, y, [[fx0, K.z0, fx0, lane]]);
+      pl.gallery({ x0: fx1, z0: K.z0, x1: ke, z1: lane }, y, []);
+      pl.gallery({ x0: kw, z0: lane, x1: ke, z1: kn }, y, [[kw, kn, ke, kn], [fx0, lane, fx1, lane]]);
+    }
     pl.gallery({ x0: ke, z0: K.z0, x1: K.x1, z1: K.z1 }, y, [[ke, kn, ke, K.z1]], k === 1 ? [[ke - 0.3, -16], [ke - 0.3, -21]] : []);
     for (const z of [-15, -20]) { pl.closed(K, "w", z, `${k + 1}${z === -15 ? "15" : "20"}`, y); pl.closed(K, "e", z, `${k + 1}${z === -15 ? "16" : "21"}`, y); }
   }
+  R.b.at(fx0, SH, fz, -Math.PI / 2, () => stair(R, fw, SH, frun, { color: "#e2d9c8", mat: "limestone", rail: "#9aa0a4", sides: "lr" }));
   // the Park's glass roof on slender steel; the Tsai's maple ceiling with a lit cove
   const yr = SH * 3; b.glow([1.5, 1.66, 1.95], [0.035, 0.05, 0.1]); b.box(R.flat, K.x0, yr - 0.01, K.z0, K.x1, yr, K.z1, "y"); b.glow(null);
   b.color("#dcdcd8"); for (let x = K.x0; x <= K.x1 + 0.01; x += 2.5) b.box(R.flat, x - 0.05, yr - 0.55, K.z0, x + 0.05, yr, K.z1, "yxX"); for (let z = K.z0; z <= K.z1 + 0.01; z += 3.5) b.box(R.flat, K.x0, yr - 0.3, z - 0.05, K.x1, yr, z + 0.05, "yzZ");
@@ -383,7 +397,7 @@ export function statlerLobby(c: Ctx): InteriorHandle {
   for (const [x, z] of [[-3, -4], [3, -4], [0, -8.5]] as [number, number][]) pendant(R, x, SH * 2, z, 4.0, "globe", 4.0, 11, "#fff0dc", "#9aa0a4");
   for (const [x, z] of [[-4.5, -17], [4.5, -17], [0, -21.5]] as [number, number][]) { pendant(R, x, yr - 0.6, z, 6.4, "globe", 5.0, 14, "#ffe6c4", "#9aa0a4"); for (const a of [0, 2.1, 4.2]) pendant(R, x + Math.cos(a) * 0.6, yr - 0.6, z + Math.sin(a) * 0.6, 6.9 + (a > 3 ? 0.4 : 0), "globe", 0.5, 4, "#ffe6c4", "#9aa0a4"); }
   // gallery soffit downlights: the rings read as lit bands at night
-  for (const k of [1, 2]) for (const [x, z] of [[-8.9, -15], [-8.9, -21], [8.9, -15], [8.9, -21], [-4, -25.2], [4, -25.2]] as [number, number][]) pendant(R, x, k * SH - 0.32, z, 0, "disc", 1.4, 6, "#ffe6c4", "#9aa0a4");
+  for (const k of [1, 2]) for (const [x, z] of [[-8.9, -15], [-8.9, -21], [8.9, -15], [8.9, -21], [-6.4, -24.6], [5.4, -25.2]] as [number, number][]) pendant(R, x, k * SH - 0.32, z, 0, "disc", 1.4, 6, "#ffe6c4", "#9aa0a4");
   for (const z of [-3, -7, -10.5]) pendant(R, -7.8, SH - 0.32, z, 0, "disc", 1.4, 6, "#ffe6c4", "#9aa0a4");
   signage(pl, A, { nameSide: "s", dirSide: "s" });
   void gz;

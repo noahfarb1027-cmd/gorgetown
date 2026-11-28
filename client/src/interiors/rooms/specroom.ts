@@ -274,7 +274,7 @@ function programme(x: VX, prog: Prog, rows: number, rise: number, text: string) 
     case "hall": { furnish(R, P, c, /table|seat|chair/.test(text) ? "seminar" : "lobby", F, text); return; }
     case "corridor": { furnish(R, P, c, "corridor", F); return; }
     case "reading": if (F.w * F.d < 75) { furnish(R, P, c, "seminar", F, text); return; } furnish(R, P, c, "reading", F, text); return;
-    default: furnish(R, P, c, prog in FURNISH ? prog : "office", F, text);
+    default: furnish(R, P, c, prog in FURNISH ? prog : "office", F, text, x.flags);
   }
 }
 import { sofa as FURNISH_SOFA0, chair as CHAIR } from "../kit/parts";

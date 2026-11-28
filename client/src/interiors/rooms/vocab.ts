@@ -287,13 +287,54 @@ function organFeat(x: VX) {
     F.placed.push(foot); F.wall(which, t, () => organ(R, w, h, "#4a3323", "#c9b98c", d)); return;
   }
 }
+/**
+ * Walkable atrium galleries: a switchback stair standing in the void beside the side gallery of side `s` — flights in
+ * two lanes (A against the gallery edge, B further out), alternating direction, with a landing at every level that
+ * opens onto that level's gallery (back landings on odd levels, front landings on even ones). Null when it will not
+ * fit (too shallow for a flight plus two landings, too narrow to stay clear of the entry lane, over a keep-clear zone).
+ */
+interface Core { s: number; edge: number; la: number; lb: number; xin: number; sw: number; zf: number; run: number; ld: number }
+function atriumCore(x: VX, TH: number, gd: number, sides: number[], zBack: number): Core | null {
+  const { F } = x, sw = 1.2, ld = 1.5, run = TH * 1.62, zf = -1.0 - ld;
+  if (zf - run - ld < zBack + 0.4) return null;
+  for (const s of sides) {
+    const edge = s * (F.w / 2 - gd), la = edge - s * (0.1 + sw / 2), lb = la - s * (sw + 0.12), xin = lb - s * sw / 2;
+    if (Math.abs(xin) < 2.0) continue;
+    const f = F.foot((edge + xin) / 2, zf - (run + ld) / 2 + ld / 2, Math.abs(edge - xin) + 0.5, run + 2 * ld + 0.6);
+    if (x.c.clear.some((z) => overlaps(z, f)) || F.placed.some((q) => overlaps(q, f))) continue;
+    F.placed.push(f);
+    return { s, edge, la, lb, xin, sw, zf, run, ld };
+  }
+  return null;
+}
+const overlaps = (a: { x0: number; x1: number; z0: number; z1: number }, b: { x0: number; x1: number; z0: number; z1: number }) => a.x0 < b.x1 && a.x1 > b.x0 && a.z0 < b.z1 && a.z1 > b.z0;
+/** Rail segments along a side-gallery edge from z = −0.3 back to zEnd, leaving `gaps` ([z0, z1]) open. */
+function edgeRuns(zEnd: number, gaps: [number, number][]): [number, number][] {
+  const out: [number, number][] = []; let za = -0.3;
+  for (const [g0, g1] of gaps.slice().sort((a, b) => b[1] - a[1])) { if (za - g1 > 0.2) out.push([za, g1]); za = Math.min(za, g0); }
+  if (za - zEnd > 0.2) out.push([za, zEnd]);
+  return out;
+}
+
 function tiers(x: VX, t: string) {
   const { F, R } = x, b = R.b, books = /book|stack|librar|reading/.test(t + " " + x.text) && !/auditorium|theat|horseshoe|atrium|lounge/.test(t);
   const hh = x.h - Math.max(0, -x.c.y), n = Math.max(1, Math.min(3, Math.floor(hh / 3.0) - 1)), TH = Math.max(2.7, hh / (n + 1)), gd = Math.min(1.6, F.w * 0.14), modernA = /atrium/.test(t) && /contemporary|midcentury|brutalist/.test(x.P.era), iron = /iron|cast/.test(t) || books ? IRON : modernA ? "#ecebe6" : "#8f9499", deck = modernA ? "#cfcbc3" : "#7a5a3c";
   if (hh < 5.6) return;
-  const GS = ((x as any).galSides as string | undefined) ?? "lrb", gL = GS.includes("l"), gR = GS.includes("r"), gB = GS.includes("b");
-  const lace = /scroll|wrought|ornate|lace/.test(t), sides = (["left", "right", "back"] as const).filter((w) => (w === "left" ? gL : w === "right" ? gR : gB)), y0 = Math.max(0, -x.c.y), raked = y0 > 0;
+  let GS = ((x as any).galSides as string | undefined) ?? "lrb";
+  const y0 = Math.max(0, -x.c.y), raked = y0 > 0;
+  // a spec atrium's galleries are walkable, reached by a stair (a back-only ring gains a side gallery to carry it)
+  let core: Core | null = null;
+  if ((x as any).galSides !== undefined && !raked && !books && gd >= 1.2) {
+    if (!/[lr]/.test(GS)) GS = (x.seed % 2 ? "l" : "r") + GS;
+    const zBack = GS.includes("b") ? -F.d + gd : -F.d + 0.3, sides = GS.includes("l") && GS.includes("r") ? (x.seed % 2 ? [-1, 1] : [1, -1]) : GS.includes("l") ? [-1] : [1];
+    core = atriumCore(x, TH, gd, sides, zBack);
+    if (!core) GS = ((x as any).galSides as string);
+  }
+  const walk = !!core, gL = GS.includes("l"), gR = GS.includes("r"), gB = GS.includes("b");
+  const lace = /scroll|wrought|ornate|lace/.test(t), sides = (["left", "right", "back"] as const).filter((w) => (w === "left" ? gL : w === "right" ? gR : gB));
   const bx0 = gL ? -F.w / 2 + gd : -F.w / 2, bx1 = gR ? F.w / 2 - gd : F.w / 2, zEnd = gB ? -F.d + gd : -F.d;
+  // landings of the stair core per level: back (odd levels) or front (even levels)
+  const landing = (k: number): [number, number] | null => !core || k < 1 || k > n ? null : k % 2 ? [core.zf - core.run - core.ld, core.zf - core.run] : [core.zf, core.zf + core.ld];
   F.run(() => R.b.at(0, y0, 0, 0, () => {
     for (let k = 1; k <= n; k++) {
       const y = k * TH, back = -F.d + gd;
@@ -308,13 +349,46 @@ function tiers(x: VX, t: string) {
       b.color(BRASS);
       if (gL) b.box(R.flat, -F.w / 2 + gd - 0.02, y - 0.24, zEnd, -F.w / 2 + gd + 0.02, y - 0.18, -0.3, "xXy");
       if (gR) b.box(R.flat, F.w / 2 - gd - 0.02, y - 0.24, zEnd, F.w / 2 - gd + 0.02, y - 0.18, -0.3, "xXy");
-      if (gL) R.b.at(-F.w / 2 + gd, 0, -0.3, Math.PI / 2, () => railing(R, 0, -0.3 - zEnd, y, { color: iron, lace, h: 1.0, collide: false }));
-      if (gR) R.b.at(F.w / 2 - gd, 0, -0.3, Math.PI / 2, () => railing(R, 0, -0.3 - zEnd, y, { color: iron, lace, h: 1.0, collide: false }));
-      if (gB) R.b.at(0, 0, back, 0, () => railing(R, bx0, bx1, y, { color: iron, lace, h: 1.0, collide: false }));
+      const lg = landing(k);
+      for (const sd of [-1, 1]) {
+        if (sd < 0 ? !gL : !gR) continue;
+        const runs = edgeRuns(zEnd, core && core.s === sd && lg ? [lg] : []);
+        for (const [za, zb] of runs) R.b.at(sd * (F.w / 2 - gd), 0, za, Math.PI / 2, () => railing(R, 0, za - zb, y, { color: iron, lace, h: 1.0, collide: walk }));
+        if (walk) R.b.at(sd < 0 ? -F.w / 2 : F.w / 2 - gd, 0, -0.3, 0, () => railing(R, 0, gd, y, { color: iron, lace, h: 1.0, collide: true }));
+      }
+      if (gB) R.b.at(0, 0, back, 0, () => railing(R, bx0, bx1, y, { color: iron, lace, h: 1.0, collide: walk }));
+      if (walk) {
+        const S = R.space, fl = (x0: number, z0: number, x1: number, z1: number) => { const f = F.foot((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0); S.floor(f.x0, f.z0, f.x1, f.z1, x.c.y + y0 + y); };
+        if (gL) fl(-F.w / 2, -F.d, -F.w / 2 + gd, -0.3);
+        if (gR) fl(F.w / 2 - gd, -F.d, F.w / 2, -0.3);
+        if (gB) fl(bx0, -F.d, bx1, back);
+      }
+    }
+    // the stair core: flights (lane A even, lane B odd), a landing slab with rails at every level
+    if (core) {
+      const C = core, st = x.P.theme.stair, xs = [Math.min(C.edge, C.xin), Math.max(C.edge, C.xin)];
+      for (let k = 0; k < n; k++) {
+        const lane = k % 2 ? C.lb : C.la;
+        R.b.at(lane, k * TH, k % 2 ? C.zf - C.run : C.zf, k % 2 ? Math.PI : 0, () => {
+          stair(R, C.sw, TH, C.run, { color: k ? deck : st.color, mat: k ? "planks" : st.mat, rail: iron, sides: "lr", closed: k === 0 });
+          if (k) { b.color(iron); for (const sx of [-1, 1]) b.beam(R.flat, [sx * (C.sw / 2 - 0.04), -0.12, 0.1], [sx * (C.sw / 2 - 0.04), TH - 0.12, -C.run], 0.08, 0.26); }
+        });
+      }
+      for (let k = 1; k <= n; k++) {
+        const [z0, z1] = landing(k)!, y = k * TH, far = k % 2 ? z0 : z1;
+        b.color(iron); b.box(R.flat, xs[0], y - 0.3, z0, xs[1], y - 0.004, z1, "yxXzZ");
+        b.color(deck); b.box(R.mat("planks"), xs[0], y - 0.004, z0, xs[1], y + 0.004, z1, "Y");
+        const f = F.foot((xs[0] + xs[1]) / 2, (z0 + z1) / 2, xs[1] - xs[0], z1 - z0); R.space.floor(f.x0, f.z0, f.x1, f.z1, x.c.y + y0 + y);
+        R.b.at(C.xin, 0, z1, Math.PI / 2, () => railing(R, 0, z1 - z0, y, { color: iron, h: 1.0 }));
+        R.b.at(xs[0], 0, far, 0, () => railing(R, 0, xs[1] - xs[0], y, { color: iron, h: 1.0 }));
+      }
+      // posts carrying the landings
+      for (let k = 1; k <= n; k++) { const [z0, z1] = landing(k)!; for (const zz of [z0 + 0.1, z1 - 0.1]) { b.color(iron); b.cyl(R.flat, C.xin + C.s * 0.06, 0, zz, 0.06, k * TH - 0.3, 8, { top: false }); circL(R, C.xin + C.s * 0.06, zz, 0.07, 0, k * TH - 0.3); } }
     }
     // slender iron columns at the gallery edges, ground floor to the top tier
     if (!raked) {
-      for (const s of [-1, 1]) { if (s < 0 ? !gL : !gR) continue; for (let z = -0.3 - 3; z > zEnd + 0.5; z -= 3.4) { const xx = s * (F.w / 2 - gd); b.color(iron); b.cyl(R.flat, xx, 0, z, 0.07, n * TH - 0.18, 8, { top: false }); b.color(BRASS); b.cyl(R.flat, xx, 0, z, 0.12, 0.25, 8); circL(R, xx, z, 0.12, 0, n * TH); } }
+      const inCore = (sd: number, z: number) => !!core && core.s === sd && z > core.zf - core.run - core.ld - 0.6 && z < -0.3;
+      for (const s of [-1, 1]) { if (s < 0 ? !gL : !gR) continue; for (let z = -0.3 - 3; z > zEnd + 0.5; z -= 3.4) { if (inCore(s, z)) continue; const xx = s * (F.w / 2 - gd); b.color(iron); b.cyl(R.flat, xx, 0, z, 0.07, n * TH - 0.18, 8, { top: false }); b.color(BRASS); b.cyl(R.flat, xx, 0, z, 0.12, 0.25, 8); circL(R, xx, z, 0.12, 0, n * TH); } }
       if (gB && !gL && !gR) for (const xx of [-F.w / 4, F.w / 4]) { b.color(iron); b.cyl(R.flat, xx, 0, -F.d + gd, 0.07, n * TH - 0.18, 8, { top: false }); circL(R, xx, -F.d + gd, 0.12, 0, n * TH); }
     }
   }));
@@ -326,9 +400,10 @@ function tiers(x: VX, t: string) {
     if (!F.ok(foot)) continue; F.placed.push(foot); F.wall(wh, tt, () => bookcase(R, 2.5, 2.4, 0.32, "#5a3a24"));
   }
   x.flags.add("tiers"); (x as any).tierY = TH;
+  if (walk) x.flags.add("tiersWalk");
 }
 function bridges(x: VX) {
-  const { F, R } = x, b = R.b, y = (x as any).tierY ?? Math.max(3.4, x.h * 0.5); if (x.h < 5.6) return;
+  const { F, R } = x, b = R.b, y = (x as any).tierY ?? Math.max(3.4, x.h * 0.5); if (x.h < 5.6 || x.flags.has("tiersWalk")) return;
   const gw = 1.4, zs = x.flags.has("tiers") ? [-F.d * 0.5] : [-F.d * 0.45];
   F.run(() => { for (const z of zs) {
     b.color(IRON); b.box(R.flat, -F.w / 2, y - 0.2, z - gw / 2, F.w / 2, y, z + gw / 2, "yzZ"); b.color("#7a5a3c"); b.box(R.mat("planks"), -F.w / 2, y, z - gw / 2, F.w / 2, y + 0.004, z + gw / 2, "Y");
@@ -690,7 +765,7 @@ function crossStairs(x: VX) {
     b.occ = false; b.color("#dfe8ea"); b.quad(R.mat("glass"), [-s * run / 2, y0 + 0.9, -F.d * 0.5 - 0.62], [s * run / 2, y0 + 4.9, -F.d * 0.5 - 0.62], [s * run / 2, y0 + 3.9, -F.d * 0.5 - 0.62], [-s * run / 2, y0 - 0.1, -F.d * 0.5 - 0.62]); b.occ = true; } });
 }
 function cables(x: VX) {
-  const { F, R } = x, b = R.b, y = (x as any).tierY ?? 3; if (!x.flags.has("tiers")) return;
+  const { F, R } = x, b = R.b, y = (x as any).tierY ?? 3; if (!x.flags.has("tiers") || x.flags.has("tiersWalk")) return;
   F.run(() => { b.occ = false; b.color("#3a3d40"); for (const s of [-1, 1]) for (let z = -2; z > -F.d + 1; z -= 3) { const xx = s * (F.w / 2 - 1.2); b.box(R.flat, xx - 0.01, y, z - 0.01, xx + 0.01, x.h, z + 0.01, "xXzZ"); } b.occ = true; });
 }
 
