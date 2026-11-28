@@ -68,3 +68,5 @@ P0 = breaks the core loop or looks broken; P1 = clearly below the bar; P2 = poli
 - WARNING: client/public/campus/styles.json has hand edits not in data/styles/* — do not re-run scripts/merge_styles.mjs until they are back-ported.
 - Interior NPCs (interiors/kit/life.ts) still use old blocky bodies — port to avatar_rig.
 - Sit step-detection false positives on plinth/terrain edges (e.g. beside Willard Straight).
+- Default lobby furnishing puts a display case right in front of the entry door (Morrill etc.).
+- Research interiors: Human Ecology 1011, Fischell 2603C, Savage 2032, Biotech 1018, Cornell Health 2704, Atkinson 1037 (Firecrawl credits refresh ~17h).
