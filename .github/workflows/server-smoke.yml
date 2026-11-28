@@ -1,0 +1,37 @@
+# Manual check of the live game server: joins the campus room like a browser would, then prints recent Fly logs.
+name: Game server smoke test
+on: workflow_dispatch
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: HTTP + CORS preflight
+        run: |
+          curl -sS -o /dev/null -w "GET / -> %{http_code}\n" https://gorgetown-game-server.fly.dev/ || true
+          curl -sS -i -X OPTIONS https://gorgetown-game-server.fly.dev/matchmake/joinOrCreate/campus \
+            -H "Origin: https://gorgetown-hjw77092v-farb.vercel.app" -H "Access-Control-Request-Method: POST" \
+            -H "Access-Control-Request-Headers: content-type" | head -20 || true
+      - name: Join the room
+        run: |
+          mkdir -p /tmp/s && cd /tmp/s && npm init -y >/dev/null && npm i @colyseus/sdk@0.18 >/dev/null 2>&1
+          cat > j.mjs <<'J'
+          import { Client } from "@colyseus/sdk";
+          const name = process.argv[2];
+          const c = new Client("wss://gorgetown-game-server.fly.dev");
+          const t = setTimeout(() => { console.log("TIMEOUT"); process.exit(2); }, 20000);
+          try { const r = await c.joinOrCreate(name, { guestName: "Smoke", x: 0, z: 0 }); console.log("JOINED", name, r.roomId, r.sessionId); clearTimeout(t); await new Promise(r=>setTimeout(r,2000)); r.leave(); process.exit(0); }
+          catch (e) { console.log("FAILED", name, e?.code, e?.message ?? e); process.exit(1); }
+          J
+          ROOM=$(node -e "import('$GITHUB_WORKSPACE/shared/config.ts').catch(()=>null)" 2>/dev/null; grep -oE 'roomName: *"[^"]+"' $GITHUB_WORKSPACE/shared/config.ts | head -1 | sed -E 's/.*"([^"]+)"/\1/')
+          echo "room name: $ROOM"
+          node j.mjs "$ROOM" || true
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - name: Fly status + logs
+        run: |
+          flyctl status --config server/fly.toml || true
+          timeout 15 flyctl logs --config server/fly.toml --no-tail | tail -60 || true
