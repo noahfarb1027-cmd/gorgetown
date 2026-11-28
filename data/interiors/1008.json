@@ -1,0 +1,108 @@
+{
+  "fac": "1008",
+  "name": "Ives Hall East",
+  "sources": [
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/1008",
+      "what": "Find Facilities 1008: 1962, Coffin & Coffin; stripped Collegiate Gothic, gray-brown stone with limestone window frames, flat roof, aluminium mullions; C-plan courtyard with old Moore Lab, linked by an open loggia"
+    },
+    {
+      "url": "https://cornellsun.com/2001/03/08/ilr-continues-catherwood-library-construction-project",
+      "what": "east wing remodel: larger Catherwood reading rooms, new reference and reserve area"
+    },
+    {
+      "url": "https://www.ilr.cornell.edu/faculty-staff-resources/facilities",
+      "what": "Ives Hall East card access for faculty/staff with offices"
+    },
+    {
+      "url": "https://tdx.cornell.edu/TDClient/82/Portal/KB/Article/1717/Ives-Hall-109-and-115-Classroom-Technology-Guide",
+      "what": "Ives flat classrooms and amphitheatres (e.g. 109 Ives, 34 tiered fixed seats)"
+    }
+  ],
+  "entry": {
+    "description": "1962 flat-roofed stripped-Gothic wing; enter off the open loggia that ties it to old Moore Lab, into terrazzo-and-block corridors (finishes typical of the date, not documented).",
+    "type": "loggia entry",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": [
+      "open loggia"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Catherwood Library east-wing reading room",
+      "kind": "reading room",
+      "size_m": [
+        24,
+        12,
+        3.6
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "long reading tables",
+        "carrels",
+        "reference/reserve desk"
+      ],
+      "signature_features": [
+        "east wing opened 2002 with larger reading rooms"
+      ],
+      "colors": [
+        "#e9e2d2",
+        "#6a5038",
+        "#2b4a6b"
+      ],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Tiered classroom",
+      "kind": "lecture hall",
+      "size_m": [
+        10,
+        9,
+        3.6
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "34 tiered fixed seats with fixed tables",
+        "lectern",
+        "projector"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "capacity": 34,
+      "notes": "Ives 109 configuration; which wing it sits in is not documented."
+    }
+  ],
+  "palette": [
+    "#e9e2d2",
+    "#6a5038",
+    "#8a8478",
+    "#2b4a6b"
+  ],
+  "era_style": "1962 stripped Collegiate Gothic; library wing remodelled 2002",
+  "confidence": "low",
+  "mood": {
+    "brightness": 0.7,
+    "daylight": 0.45,
+    "colorTemp": "neutral",
+    "kelvin": 4000,
+    "contrast": "low",
+    "palette": [
+      "#e9e2d2",
+      "#6a5038",
+      "#8a8478"
+    ],
+    "feel": "serene",
+    "ceilingLight": "troffers",
+    "windowWall": 0.4,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

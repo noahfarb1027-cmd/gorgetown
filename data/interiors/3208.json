@@ -1,0 +1,154 @@
+{
+  "fac": "3208",
+  "name": "Holland International Living Center (Low Rise 8)",
+  "sources": [
+    {
+      "url": "https://scl.cornell.edu/residential-life/housing/campus-housing/upper-level-undergraduates/program-houses/holland-international-living-center-hilc",
+      "what": "HILC program house"
+    },
+    {
+      "url": "https://cornell.campusgroups.com/HILC/blog/welcome-holland-international-living-center-(hilc)-residents!/24557/",
+      "what": "each unit has a Unit Lounge and Kitchen (oven, stovetop, microwave, fridge, sink); HILC Main Lounge between Units 3 and 4"
+    },
+    {
+      "url": "https://scl.cornell.edu/sub/news-events/news/program-house-spotlight-hilc",
+      "what": "PHOTO SEEN: study lounge with a wall painted with national flags; main lounge with ping-pong table, upright piano, cream walls, pitched ceiling"
+    },
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/3208",
+      "what": "Find Facilities 3208: built 1975, 40,301 gsf"
+    }
+  ],
+  "entry": {
+    "description": "1970s brick low-rise of four units, each with stairs up/down to six suites, a unit lounge and kitchen; the Main Lounge sits between Units 3 and 4.",
+    "type": "unit stair hall",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "HILC Main Lounge",
+      "kind": "lounge",
+      "size_m": [
+        13,
+        9,
+        4
+      ],
+      "floor": "not documented",
+      "walls": "cream paint",
+      "ceiling": "pitched",
+      "furniture": [
+        "ping-pong table",
+        "upright piano",
+        "blue lounge chairs",
+        "chalkboard"
+      ],
+      "signature_features": [],
+      "colors": [
+        "#efe6d0",
+        "#2f5ea8",
+        "#1f1f1f"
+      ],
+      "notes": "Size estimate.",
+      "mood": {
+        "brightness": 0.7,
+        "daylight": 0.45,
+        "colorTemp": "neutral",
+        "kelvin": 4000,
+        "contrast": "medium",
+        "palette": [
+          "#efe6d0",
+          "#2f5ea8",
+          "#1f1f1f"
+        ],
+        "feel": "lively",
+        "ceilingLight": "troffers",
+        "windowWall": 0.35,
+        "notes": "Photo: pitched cream ceiling, fluorescent strips, ping-pong.",
+        "sources": [
+          {
+            "url": "https://scl.cornell.edu/sub/news-events/news/program-house-spotlight-hilc",
+            "what": "photo viewed"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Study lounge with flag mural",
+      "kind": "study room",
+      "size_m": [
+        7,
+        6,
+        2.6
+      ],
+      "floor": "not documented",
+      "walls": "mural of national flags",
+      "ceiling": "not documented",
+      "furniture": [
+        "wooden study tables",
+        "grey sofa"
+      ],
+      "signature_features": [
+        "painted wall of world flags"
+      ],
+      "colors": [
+        "#d62828",
+        "#2a9d8f",
+        "#f4d35e",
+        "#264653"
+      ],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Unit kitchen",
+      "kind": "kitchen",
+      "size_m": [
+        3.5,
+        2.5,
+        2.5
+      ],
+      "floor": "brown quarry tile (seen in the identical JAM low-rise; not photographed at HILC)",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "oven",
+        "stovetop",
+        "microwave",
+        "fridge",
+        "sink"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#efe6d0",
+    "#9a3b2a",
+    "#2f5ea8",
+    "#d62828"
+  ],
+  "era_style": "1970s North Campus brick low-rise (program house)",
+  "confidence": "medium",
+  "mood": {
+    "brightness": 0.7,
+    "daylight": 0.45,
+    "colorTemp": "neutral",
+    "kelvin": 4000,
+    "contrast": "medium",
+    "palette": [
+      "#efe6d0",
+      "#2f5ea8",
+      "#d62828"
+    ],
+    "feel": "lively",
+    "ceilingLight": "troffers",
+    "windowWall": 0.35,
+    "notes": "From SCL spotlight photos.",
+    "sources": []
+  },
+  "photo_seen": true
+}

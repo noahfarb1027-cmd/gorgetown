@@ -1,0 +1,103 @@
+{
+  "fac": "4741",
+  "name": "2 Forest Park Lane (Equity and Engagement LLC, former Psi Upsilon)",
+  "sources": [
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/4741",
+      "what": "Find Facilities 4741: built 1932, Frederick L. Ackermann; palatial brick English-mode fraternity, tall chimneys, slate roof with dormers, leaded glass windows, rich ornament, blind arcade with windows on the first floor; 23,120 gsf"
+    },
+    {
+      "url": "https://cornellsun.com/2018/10/09/equity-engagement-living-learning-community-opens-in-former-psi-upsilon-fraternity-house-after-multi-million-dollar-renovation/",
+      "what": "Equity and Engagement LLC opened Aug 2018 after multi-million-dollar renovation"
+    },
+    {
+      "url": "https://assembly.cornell.edu/sites/default/files/resolution_9_converting_2_forest_park.pdf",
+      "what": "assembly resolution on converting 2 Forest Park Lane"
+    }
+  ],
+  "entry": {
+    "description": "1932 brick English-manor fraternity house renovated 2018; ground floor of grand reception rooms behind a blind arcade of leaded windows.",
+    "type": "Tudor-revival great hall",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": [
+      "leaded glass windows",
+      "blind arcade on ground floor"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Great room",
+      "kind": "lounge",
+      "size_m": [
+        14,
+        8,
+        4
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "lounge seating",
+        "meeting tables"
+      ],
+      "signature_features": [
+        "leaded glass windows",
+        "fireplace (tall chimneys; interior not documented)"
+      ],
+      "colors": [
+        "#7a3a2a",
+        "#e7dcc6",
+        "#4a3a2a"
+      ],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Seminar / community room",
+      "kind": "multipurpose",
+      "size_m": [
+        10,
+        7,
+        3.4
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "movable tables",
+        "chairs"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "LLC programme room; not documented in detail."
+    }
+  ],
+  "palette": [
+    "#7a3a2a",
+    "#e7dcc6",
+    "#4a3a2a",
+    "#2f4a6a"
+  ],
+  "era_style": "1932 English-manor fraternity house, renovated 2018",
+  "confidence": "low",
+  "mood": {
+    "brightness": 0.55,
+    "daylight": 0.45,
+    "colorTemp": "warm",
+    "kelvin": 3000,
+    "contrast": "medium",
+    "palette": [
+      "#7a3a2a",
+      "#e7dcc6",
+      "#4a3a2a"
+    ],
+    "feel": "grand",
+    "ceilingLight": "chandeliers",
+    "windowWall": 0.4,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

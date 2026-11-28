@@ -1,0 +1,120 @@
+{
+  "fac": "4706",
+  "name": "Africana Studies and Research Center",
+  "sources": [
+    {
+      "url": "https://en.wikipedia.org/wiki/Cornell_Africana_Studies_and_Research_Center",
+      "what": "310 Triphammer Rd; moved after the 1970 fire; renovated/rededicated 2005; library of 17,000+ volumes"
+    },
+    {
+      "url": "https://news.cornell.edu/node/281241",
+      "what": "2004 groundbreaking: renovation/expansion plus additional building for the John Henrik Clarke Library and a multipurpose room"
+    },
+    {
+      "url": "https://africana.library.cornell.edu/about/",
+      "what": "John Henrik Clarke Africana Library"
+    },
+    {
+      "url": "https://africana.cornell.edu/the-center",
+      "what": "lecture room; reservable spaces"
+    }
+  ],
+  "entry": {
+    "description": "1971 building renovated and extended 2005; lobby connecting classrooms, offices, the John Henrik Clarke Africana Library and a multipurpose room.",
+    "type": "centre lobby",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "John Henrik Clarke Africana Library",
+      "kind": "library",
+      "size_m": [
+        16,
+        12,
+        3.6
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "stacks (~17,000 volumes)",
+        "reading tables"
+      ],
+      "signature_features": [],
+      "colors": [
+        "#e9e1cf",
+        "#7a4a2a",
+        "#2f6a3a"
+      ],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Multipurpose room",
+      "kind": "multipurpose",
+      "size_m": [
+        14,
+        10,
+        4
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "stacking chairs",
+        "lectern"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Lecture room",
+      "kind": "classroom",
+      "size_m": [
+        10,
+        8,
+        3.2
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "tables",
+        "projector"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#e9e1cf",
+    "#7a4a2a",
+    "#2f6a3a",
+    "#c9a24a"
+  ],
+  "era_style": "1971 building, 2005 renovation/addition",
+  "confidence": "low",
+  "mood": {
+    "brightness": 0.7,
+    "daylight": 0.5,
+    "colorTemp": "warm",
+    "kelvin": 3500,
+    "contrast": "medium",
+    "palette": [
+      "#e9e1cf",
+      "#7a4a2a",
+      "#2f6a3a"
+    ],
+    "feel": "serene",
+    "ceilingLight": "mixed",
+    "windowWall": 0.4,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

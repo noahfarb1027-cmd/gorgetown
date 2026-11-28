@@ -1,0 +1,126 @@
+{
+  "fac": "3004T",
+  "name": "Baker Tower",
+  "sources": [
+    {
+      "url": "https://en.wikipedia.org/wiki/Cornell_West_Campus",
+      "what": "Baker dormitories / Gothics: Collegiate Gothic, local bluestone trimmed in Indiana limestone"
+    },
+    {
+      "url": "https://scl.cornell.edu/sub/residential-life/housing/housing-details/residence-hall-configurations",
+      "what": "Gothic halls have corridor- and suite-style layouts; all Gothics have lounge spaces, some laundry"
+    },
+    {
+      "url": "https://cornellsun.com/2023/09/06/students-question-hygiene-safety-of-west-campus-gothics-living-conditions/",
+      "what": "condition complaints in the Gothics (wasps in a Baker Tower bathroom)"
+    },
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/3004T",
+      "what": "Find Facilities 3004T: built 1913, Frank Miles Day & Charles Z. Klauder, Collegiate Gothic men's residence; 31,354 gsf"
+    },
+    {
+      "url": "https://scl.cornell.edu/residential-life/housing/facilities/alice-cook-house",
+      "what": "Baker Tower is part of Alice Cook House"
+    }
+  ],
+  "entry": {
+    "description": "1913 Collegiate Gothic tower hall of bluestone with limestone trim; a stone-arched entry opens onto a stair serving corridor rooms on each floor.",
+    "type": "Gothic entry stair",
+    "floor": "not documented",
+    "walls": "plaster",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": [
+      "stone-arched doorway",
+      "leaded casement windows (exterior)"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Gothic double room",
+      "kind": "bedroom",
+      "size_m": [
+        5,
+        4,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "two beds",
+        "desks",
+        "dressers"
+      ],
+      "signature_features": [
+        "deep-set stone window reveals"
+      ],
+      "colors": [],
+      "notes": "Room style inferred from Gothic halls; fit-out not documented."
+    },
+    {
+      "name": "Floor lounge",
+      "kind": "lounge",
+      "size_m": [
+        8,
+        5,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "sofas",
+        "study tables"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Communal bathroom",
+      "kind": "utility",
+      "size_m": [
+        6,
+        4,
+        3
+      ],
+      "floor": "tile",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "sinks",
+        "shower stalls"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Mentioned in Cornell Sun 2023 conditions article."
+    }
+  ],
+  "palette": [
+    "#6f6f68",
+    "#d9d2c2",
+    "#5a3d2a",
+    "#b31b1b"
+  ],
+  "era_style": "1913 Collegiate Gothic residence (Day & Klauder)",
+  "confidence": "low",
+  "mood": {
+    "brightness": 0.45,
+    "daylight": 0.4,
+    "colorTemp": "warm",
+    "kelvin": 3000,
+    "contrast": "medium",
+    "palette": [
+      "#6f6f68",
+      "#d9d2c2",
+      "#5a3d2a"
+    ],
+    "feel": "austere",
+    "ceilingLight": "mixed",
+    "windowWall": 0.3,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

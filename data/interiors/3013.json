@@ -1,0 +1,106 @@
+{
+  "fac": "3013",
+  "name": "War Memorial (Army and Navy Towers, Memorial Cloister)",
+  "sources": [
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/3013",
+      "what": "Find Facilities 3013: 1928, Charles Z. Klauder; twin Army and Navy towers with connecting cloister; 264 names inscribed on plaques between unglazed tracery windows; battle names above the windows"
+    },
+    {
+      "url": "https://veteransmemorials.cornell.edu/?p=182",
+      "what": "dedicated 1932; cloister with 16 panels of 264 names; memorial shrine in a tower; bronze tablets on room doors in the towers and Lyon Hall (~40 memorials)"
+    },
+    {
+      "url": "https://doughboy.org/cornell-university-honors-world-war-i-veterans-at-at-lyon-and-mcfaddin-halls/",
+      "what": "Army Tower (north, Lyon Hall) and Navy Tower (south, McFaddin Hall)"
+    },
+    {
+      "url": "https://alumni.cornell.edu/cornellians/memorials",
+      "what": "cloister arches frame the landscape"
+    }
+  ],
+  "entry": {
+    "description": "Open stone cloister between the Army and Navy towers: unglazed Gothic tracery windows alternate with bronze/stone panels carrying 264 names, battle names carved above.",
+    "type": "memorial cloister",
+    "floor": "stone flags",
+    "walls": "bluestone with limestone tracery",
+    "ceiling": "timber or stone vault (not documented)",
+    "lighting": "daylight through unglazed tracery",
+    "signature_features": [
+      "16 name panels",
+      "unglazed tracery windows",
+      "carved battle names"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Memorial cloister",
+      "kind": "corridor",
+      "size_m": [
+        40,
+        4,
+        4.5
+      ],
+      "floor": "stone flags",
+      "walls": "bluestone, limestone tracery",
+      "ceiling": "not documented",
+      "furniture": [],
+      "signature_features": [
+        "264 names on 16 panels",
+        "open-air arcade"
+      ],
+      "colors": [
+        "#6f6f68",
+        "#cfc6b0",
+        "#8a6a3a"
+      ],
+      "notes": "Length estimate from the gap between the towers."
+    },
+    {
+      "name": "Navy Tower stair",
+      "kind": "corridor",
+      "size_m": [
+        5,
+        5,
+        12
+      ],
+      "floor": "not documented",
+      "walls": "bluestone",
+      "ceiling": "not documented",
+      "furniture": [
+        "stone newel stair"
+      ],
+      "signature_features": [
+        "bronze memorial tablets on tower room doors"
+      ],
+      "colors": [],
+      "notes": "Door tablets per veteransmemorials.cornell.edu; the octagonal Memorial Shrine itself is specced in Lyon Hall (3011.json)."
+    }
+  ],
+  "palette": [
+    "#6f6f68",
+    "#cfc6b0",
+    "#8a6a3a",
+    "#3e4a3a"
+  ],
+  "era_style": "1928-32 Collegiate Gothic war memorial (Klauder)",
+  "confidence": "medium",
+  "mood": {
+    "brightness": 0.55,
+    "daylight": 0.9,
+    "colorTemp": "neutral",
+    "kelvin": 5500,
+    "contrast": "high",
+    "palette": [
+      "#6f6f68",
+      "#cfc6b0",
+      "#8a6a3a"
+    ],
+    "feel": "grand",
+    "ceilingLight": "mixed",
+    "windowWall": 0.6,
+    "notes": "Estimated from text sources and era (no interior photo viewed). Open-air arcade: outdoor light through tracery.",
+    "sources": []
+  },
+  "photo_seen": false
+}

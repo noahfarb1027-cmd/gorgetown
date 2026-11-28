@@ -1,0 +1,82 @@
+{
+  "fac": "1043",
+  "name": "Livestock Pavilion",
+  "sources": [
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/1043",
+      "what": "Find Facilities 1043: 1913 Green & Wicks; brown brick, exposed-rafter cornice, slate roof with full clerestory; 15,405 gsf"
+    },
+    {
+      "url": "https://cornellsun.com/2022/03/20/student-organization-educates-cornellians-on-dairy-farming-at-open-house",
+      "what": "Dairy Science Club open house held in the Livestock Pavilion"
+    },
+    {
+      "url": "https://fcs.cornell.edu/node/15055",
+      "what": "project to convert ~15,400 sq ft of the pavilion into surge lab/office space"
+    }
+  ],
+  "entry": {
+    "description": "1913 brick livestock judging pavilion lit by a full-length roof clerestory over the show ring (slated for conversion to surge lab/office space).",
+    "type": "arena door",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "clerestory daylight",
+    "signature_features": [
+      "roof clerestory"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Show arena",
+      "kind": "arena",
+      "size_m": [
+        36,
+        18,
+        9
+      ],
+      "floor": "dirt / shavings ring (typical; not documented)",
+      "walls": "not documented",
+      "ceiling": "exposed timber roof structure with clerestory",
+      "furniture": [
+        "pipe-rail ring fence",
+        "bleacher seating"
+      ],
+      "signature_features": [
+        "full clerestory"
+      ],
+      "colors": [
+        "#7a5a3a",
+        "#5c3a22",
+        "#c9b48a"
+      ],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#7a5a3a",
+    "#5c3a22",
+    "#c9b48a",
+    "#8a8a80"
+  ],
+  "era_style": "1913 agricultural pavilion",
+  "confidence": "low",
+  "mood": {
+    "brightness": 0.55,
+    "daylight": 0.85,
+    "colorTemp": "neutral",
+    "kelvin": 5000,
+    "contrast": "medium",
+    "palette": [
+      "#7a5a3a",
+      "#5c3a22",
+      "#c9b48a"
+    ],
+    "feel": "utilitarian",
+    "ceilingLight": "skylight",
+    "windowWall": 0.25,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

@@ -1,0 +1,105 @@
+{
+  "fac": "2085",
+  "name": "Wilson Synchrotron Laboratory",
+  "sources": [
+    {
+      "url": "https://www.classe.cornell.edu/public/lab-info/wilson.html",
+      "what": "houses CESR storage ring, CLEO detector and offices, CHESS, LNS electronics shop"
+    },
+    {
+      "url": "https://www.chess.cornell.edu/alongside-enormous-construction-project-chess-restarts-deliver-beam-users",
+      "what": "10,000 sq ft experiment hall, three-storey lab/office wing; concrete floor pockmarked by holes from an upgrade; new experimental hall alongside"
+    },
+    {
+      "url": "https://www.classe.cornell.edu/NewsAndEvents/50YearsLaterOct18.html",
+      "what": "dedicated 1968; 800 m ring tunnel ~60 ft underground dug with a sewer-tunnelling machine"
+    },
+    {
+      "url": "https://wiki.lepp.cornell.edu/CHESS/SOP-OPS-003",
+      "what": "CHESS computer room 315"
+    }
+  ],
+  "entry": {
+    "description": "1968 accelerator lab: a three-storey office/lab wing beside a 10,000 sq ft experiment hall where X-ray beamlines emerge from the underground ring.",
+    "type": "lab wing lobby",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "CHESS experiment hall",
+      "kind": "laboratory hall",
+      "size_m": [
+        40,
+        23,
+        10
+      ],
+      "floor": "concrete, pockmarked by drilled holes",
+      "walls": "concrete shielding walls",
+      "ceiling": "not documented",
+      "furniture": [
+        "lead-shielded beamline hutches",
+        "racks",
+        "crane"
+      ],
+      "signature_features": [],
+      "colors": [
+        "#9a9a94",
+        "#3a5a7a",
+        "#d4a017"
+      ],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "CESR ring tunnel",
+      "kind": "corridor",
+      "size_m": [
+        60,
+        3,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "tunnel lining",
+      "ceiling": "not documented",
+      "furniture": [
+        "magnets",
+        "beam pipe",
+        "cable trays"
+      ],
+      "signature_features": [
+        "~60 ft underground"
+      ],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#9a9a94",
+    "#3a5a7a",
+    "#d4a017",
+    "#e6e2d8"
+  ],
+  "era_style": "1968 accelerator laboratory",
+  "confidence": "medium",
+  "mood": {
+    "brightness": 0.5,
+    "daylight": 0.05,
+    "colorTemp": "cool",
+    "kelvin": 5000,
+    "contrast": "high",
+    "palette": [
+      "#9a9a94",
+      "#3a5a7a",
+      "#d4a017"
+    ],
+    "feel": "utilitarian",
+    "ceilingLight": "pendants",
+    "windowWall": 0,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

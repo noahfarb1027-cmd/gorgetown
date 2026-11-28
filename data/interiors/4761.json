@@ -1,0 +1,98 @@
+{
+  "fac": "4761",
+  "name": "660 Stewart Avenue (Stewart House co-op)",
+  "sources": [
+    {
+      "url": "https://scl.cornell.edu/sub/residential-life/housing/campus-housing/upper-level-undergraduates/cooperative-housing/660-stewart-avenue",
+      "what": "single, double and triple rooms with shared bathrooms; ~20-25 residents"
+    },
+    {
+      "url": "https://scl.cornell.edu/news-events/news/inside-creative-collaboration-660-stewart-avenue",
+      "what": "creative bunch: several artists and musicians; house manager role"
+    },
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/4761",
+      "what": "Find Facilities 4761: 1902 William Henry Miller; rusticated stone, light brick, tiled roof, modified Colonial Revival; side porches on the west with views to the valley"
+    }
+  ],
+  "entry": {
+    "description": "1902 William Henry Miller house, centrepiece of the Treman family group; hall leads to common rooms and west porches that look out over the lake valley.",
+    "type": "Colonial Revival hall",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": [
+      "west porches with valley views"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Common room",
+      "kind": "lounge",
+      "size_m": [
+        9,
+        6,
+        3.2
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "sofas",
+        "instruments and art supplies (residents' own)",
+        "piano (not documented)"
+      ],
+      "signature_features": [
+        "west-facing views to Cayuga valley"
+      ],
+      "colors": [],
+      "notes": "Artists and musicians live here; no studio room is documented."
+    },
+    {
+      "name": "Kitchen",
+      "kind": "kitchen",
+      "size_m": [
+        6,
+        4,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "shared range",
+        "table"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#e6dcc6",
+    "#8a6a48",
+    "#9aa7a0",
+    "#b5452b"
+  ],
+  "era_style": "1902 Miller-designed Colonial Revival mansion; co-op",
+  "confidence": "low",
+  "mood": {
+    "brightness": 0.6,
+    "daylight": 0.6,
+    "colorTemp": "warm",
+    "kelvin": 3200,
+    "contrast": "medium",
+    "palette": [
+      "#e6dcc6",
+      "#8a6a48",
+      "#9aa7a0"
+    ],
+    "feel": "lively",
+    "ceilingLight": "mixed",
+    "windowWall": 0.45,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

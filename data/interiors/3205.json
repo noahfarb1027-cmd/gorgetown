@@ -1,0 +1,156 @@
+{
+  "fac": "3205",
+  "name": "High Rise 5",
+  "sources": [
+    {
+      "url": "https://scl.cornell.edu/residential-life/housing/campus-housing/first-year-undergraduates/residence-halls/high-rise-5",
+      "what": "suites of single/double/triple rooms with shared bath; no AC. PHOTO SEEN (gallery): lounge with exposed red-brick piers, tall steel-framed window walls opening to a balcony, royal-blue upholstered armchairs and loveseats, oak block tables, grey patterned carpet; floor kitchen with white-painted concrete block, granite-look counter, oak cabinets; rooms with blue carpet"
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Cornell_North_Campus",
+      "what": "each of five floors: 6 suites, a kitchen and a common lounge; top-floor Sky Lounge"
+    },
+    {
+      "url": "https://collegevine.com/faq/18619/high-rise-5-at-cornell-university-what-s-it-like",
+      "what": "Sky Lounge on the top floor with views"
+    },
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/3205",
+      "what": "Find Facilities 3205: built 1975, 64,790 gsf"
+    }
+  ],
+  "entry": {
+    "description": "1970s brick tower; small ground lobby and elevator up to floors of suites, each floor with kitchen and lounge, topped by the Sky Lounge.",
+    "type": "elevator lobby",
+    "floor": "not documented",
+    "walls": "painted concrete block",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Sky Lounge",
+      "kind": "lounge",
+      "size_m": [
+        14,
+        9,
+        3.4
+      ],
+      "floor": "grey patterned carpet",
+      "walls": "exposed red brick piers",
+      "ceiling": "not documented",
+      "furniture": [
+        "royal-blue armchairs and loveseats",
+        "oak block coffee tables",
+        "yellow-and-teal accent chair"
+      ],
+      "signature_features": [
+        "tall steel-framed window walls",
+        "balcony",
+        "views over North Campus and the golf course"
+      ],
+      "colors": [
+        "#9c4a32",
+        "#1f4fb0",
+        "#a8784a",
+        "#5e5e66"
+      ],
+      "notes": "Size estimate.",
+      "mood": {
+        "brightness": 0.8,
+        "daylight": 0.85,
+        "colorTemp": "neutral",
+        "kelvin": 5000,
+        "contrast": "medium",
+        "palette": [
+          "#9c4a32",
+          "#1f4fb0",
+          "#a8784a"
+        ],
+        "feel": "cheerful",
+        "ceilingLight": "downlights",
+        "windowWall": 0.8,
+        "notes": "Gallery photo of a High Rise 5 lounge.",
+        "sources": [
+          {
+            "url": "https://scl.cornell.edu/residential-life/housing/campus-housing/first-year-undergraduates/residence-halls/high-rise-5",
+            "what": "lounge photo"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Floor kitchen",
+      "kind": "kitchen",
+      "size_m": [
+        3.5,
+        3,
+        2.5
+      ],
+      "floor": "not documented",
+      "walls": "white-painted concrete block",
+      "ceiling": "not documented",
+      "furniture": [
+        "oak base cabinets",
+        "granite-look counter",
+        "white open shelving",
+        "microwave",
+        "sink"
+      ],
+      "signature_features": [],
+      "colors": [
+        "#f2f0ea",
+        "#b8874a",
+        "#5a5048"
+      ],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Suite double",
+      "kind": "bedroom",
+      "size_m": [
+        4,
+        3.5,
+        2.5
+      ],
+      "floor": "blue carpet",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "two twin beds",
+        "desks",
+        "armoires"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#9c4a32",
+    "#1f4fb0",
+    "#a8784a",
+    "#f2f0ea"
+  ],
+  "era_style": "1970s North Campus high-rise",
+  "confidence": "high",
+  "mood": {
+    "brightness": 0.75,
+    "daylight": 0.7,
+    "colorTemp": "neutral",
+    "kelvin": 4500,
+    "contrast": "medium",
+    "palette": [
+      "#9c4a32",
+      "#1f4fb0",
+      "#a8784a"
+    ],
+    "feel": "cheerful",
+    "ceilingLight": "mixed",
+    "windowWall": 0.6,
+    "notes": "From SCL gallery photos.",
+    "sources": []
+  },
+  "photo_seen": true
+}

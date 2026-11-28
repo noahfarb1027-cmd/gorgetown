@@ -1,0 +1,123 @@
+{
+  "fac": "3122",
+  "name": "Triphammer Cooperative (150 Triphammer Road)",
+  "sources": [
+    {
+      "url": "https://scl.cornell.edu/sub/residential-life/housing/campus-housing/upper-level-undergraduates/cooperative-housing/triphammer-cooperative",
+      "what": "3 double, 1 triple, 11 single rooms; mandatory house meal plan, homemade vegetarian dinner Sun-Thu; weekly cook groups"
+    },
+    {
+      "url": "https://scl.cornell.edu/news-events/news/triphammer-co-op-fosters-community-and-growth-cornellians",
+      "what": "PHOTO SEEN: residents at one long wooden table under a dark pressed-tin ceiling with a cluster of glass bell pendant lamps; walls covered with photos and posters; window at the end"
+    },
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/3122",
+      "what": "Find Facilities 3122: built 1912, 8,162 gsf"
+    }
+  ],
+  "entry": {
+    "description": "1912 house on Triphammer Road; the heart is a dining room where ~20 residents eat the cook-group dinner at one long table.",
+    "type": "house hall",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Dining room",
+      "kind": "dining",
+      "size_m": [
+        9,
+        4.5,
+        2.8
+      ],
+      "floor": "wood",
+      "walls": "cream, papered with photos, posters and notes",
+      "ceiling": "dark pressed tin",
+      "furniture": [
+        "one long wooden table",
+        "mixed wooden chairs",
+        "cluster of glass bell pendant lamps"
+      ],
+      "signature_features": [
+        "pressed-tin ceiling",
+        "photo-collage walls"
+      ],
+      "colors": [
+        "#5a4a3a",
+        "#f0e6cf",
+        "#a8743e"
+      ],
+      "notes": "Size estimate.",
+      "mood": {
+        "brightness": 0.6,
+        "daylight": 0.35,
+        "colorTemp": "warm",
+        "kelvin": 2700,
+        "contrast": "medium",
+        "palette": [
+          "#5a4a3a",
+          "#f0e6cf",
+          "#a8743e"
+        ],
+        "feel": "lively",
+        "ceilingLight": "pendants",
+        "windowWall": 0.3,
+        "notes": "Photo: warm pendant light, dark tin ceiling, busy collage walls.",
+        "sources": [
+          {
+            "url": "https://scl.cornell.edu/news-events/news/triphammer-co-op-fosters-community-and-growth-cornellians",
+            "what": "photo 'Triphammer residents sitting down at a kitchen table'"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Kitchen",
+      "kind": "kitchen",
+      "size_m": [
+        5,
+        4,
+        2.8
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "large range",
+        "prep counters for cook groups"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#5a4a3a",
+    "#f0e6cf",
+    "#a8743e",
+    "#3a6a8a"
+  ],
+  "era_style": "1912 house; vegetarian cook-group co-op",
+  "confidence": "medium",
+  "mood": {
+    "brightness": 0.6,
+    "daylight": 0.35,
+    "colorTemp": "warm",
+    "kelvin": 2700,
+    "contrast": "medium",
+    "palette": [
+      "#5a4a3a",
+      "#f0e6cf",
+      "#a8743e"
+    ],
+    "feel": "lively",
+    "ceilingLight": "pendants",
+    "windowWall": 0.3,
+    "notes": "From one SCL photo of the dining room.",
+    "sources": []
+  },
+  "photo_seen": true
+}

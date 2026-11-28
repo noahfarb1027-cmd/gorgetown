@@ -1,0 +1,548 @@
+{
+ "base": "http://localhost:4391",
+ "rooms": 40,
+ "views": 2,
+ "weights": "0.4 hist + 0.3 edge + 0.3 thumb",
+ "all": {
+  "n": 780,
+  "mean": 0.6937,
+  "median": 0.713,
+  "p90": 0.8213,
+  "max": 0.9413
+ },
+ "hist": {
+  "n": 780,
+  "mean": 0.5583,
+  "median": 0.6234,
+  "p90": 0.8349,
+  "max": 0.9499
+ },
+ "edge": {
+  "n": 780,
+  "mean": 0.8344,
+  "median": 0.8346,
+  "p90": 0.8647,
+  "max": 0.9646
+ },
+ "thumb": {
+  "n": 780,
+  "mean": 0.7336,
+  "median": 0.7408,
+  "p90": 0.8044,
+  "max": 0.9592
+ },
+ "specSpec": {
+  "n": 190,
+  "mean": 0.6573,
+  "median": 0.6608,
+  "p90": 0.7793,
+  "max": 0.8889
+ },
+ "genGen": {
+  "n": 190,
+  "mean": 0.7435,
+  "median": 0.7667,
+  "p90": 0.8507,
+  "max": 0.9413
+ },
+ "cross": {
+  "n": 400,
+  "mean": 0.6874,
+  "median": 0.714,
+  "p90": 0.8096,
+  "max": 0.8667
+ },
+ "sameKindGeneric": {
+  "n": 31,
+  "mean": 0.7844,
+  "median": 0.7854,
+  "p90": 0.8953,
+  "max": 0.9413
+ },
+ "over080": 146,
+ "over085": 27,
+ "perRoom": [
+  {
+   "fac": "2583D",
+   "room": null,
+   "spec": false,
+   "kind": "hall",
+   "name": "East Hill Plaza",
+   "meanSim": 0.7521
+  },
+  {
+   "fac": "2044A",
+   "room": null,
+   "spec": false,
+   "kind": "ell",
+   "name": "Computing and Information Science Building",
+   "meanSim": 0.7463
+  },
+  {
+   "fac": "1164",
+   "room": null,
+   "spec": false,
+   "kind": "corridor",
+   "name": "Veterinary Medical Center",
+   "meanSim": 0.7439
+  },
+  {
+   "fac": "6583H",
+   "room": null,
+   "spec": false,
+   "kind": "open",
+   "name": "East Hill Plaza",
+   "meanSim": 0.7432
+  },
+  {
+   "fac": "1168",
+   "room": null,
+   "spec": false,
+   "kind": "ell",
+   "name": "Small Animal Community Practice",
+   "meanSim": 0.743
+  },
+  {
+   "fac": "1063A",
+   "room": null,
+   "spec": true,
+   "kind": "r0",
+   "name": "Stocking Hall (Cornell Dairy & Dairy Bar)",
+   "meanSim": 0.7417
+  },
+  {
+   "fac": "6583J",
+   "room": null,
+   "spec": false,
+   "kind": "open",
+   "name": "East Hill Plaza",
+   "meanSim": 0.7409
+  },
+  {
+   "fac": "2583H",
+   "room": null,
+   "spec": false,
+   "kind": "hall",
+   "name": "East Hill Plaza",
+   "meanSim": 0.7405
+  },
+  {
+   "fac": "1041A",
+   "room": null,
+   "spec": false,
+   "kind": "atrium",
+   "name": "Stocking Hall (Food Science Laboratories)",
+   "meanSim": 0.7404
+  },
+  {
+   "fac": "1027A",
+   "room": null,
+   "spec": false,
+   "kind": "stairhall",
+   "name": "Mann Library Addition",
+   "meanSim": 0.7404
+  },
+  {
+   "fac": "2583J",
+   "room": null,
+   "spec": false,
+   "kind": "open",
+   "name": "East Hill Plaza",
+   "meanSim": 0.7398
+  },
+  {
+   "fac": "3032",
+   "room": "r2",
+   "spec": true,
+   "kind": "r2",
+   "name": "Carl Becker House",
+   "meanSim": 0.7388
+  },
+  {
+   "fac": "1015W",
+   "room": null,
+   "spec": false,
+   "kind": "corridor",
+   "name": "Martha Van Rensselaer Hall West",
+   "meanSim": 0.7323
+  },
+  {
+   "fac": "2631G",
+   "room": "r0",
+   "spec": true,
+   "kind": "r0",
+   "name": "Meinig Fieldhouse",
+   "meanSim": 0.7316
+  },
+  {
+   "fac": "2583N",
+   "room": null,
+   "spec": false,
+   "kind": "open",
+   "name": "East Hill Plaza",
+   "meanSim": 0.7311
+  },
+  {
+   "fac": "2583G",
+   "room": null,
+   "spec": false,
+   "kind": "open",
+   "name": "East Hill Plaza",
+   "meanSim": 0.7301
+  },
+  {
+   "fac": "2704",
+   "room": "r1",
+   "spec": true,
+   "kind": "r1",
+   "name": "Cornell Health",
+   "meanSim": 0.7295
+  },
+  {
+   "fac": "2029",
+   "room": null,
+   "spec": false,
+   "kind": "corridor",
+   "name": "Newman Laboratory",
+   "meanSim": 0.727
+  },
+  {
+   "fac": "1018",
+   "room": "r1",
+   "spec": true,
+   "kind": "r1",
+   "name": "Biotechnology Building",
+   "meanSim": 0.7242
+  },
+  {
+   "fac": "3223",
+   "room": "r1",
+   "spec": true,
+   "kind": "r1",
+   "name": "Hu Shih Hall",
+   "meanSim": 0.7205
+  },
+  {
+   "fac": "2084",
+   "room": null,
+   "spec": true,
+   "kind": "entry",
+   "name": "Space Sciences Building",
+   "meanSim": 0.7199
+  },
+  {
+   "fac": "2631",
+   "room": "r3",
+   "spec": true,
+   "kind": "r3",
+   "name": "Bartels Hall (Newman Arena)",
+   "meanSim": 0.7196
+  },
+  {
+   "fac": "2610",
+   "room": null,
+   "spec": false,
+   "kind": "open",
+   "name": "Grumman Squash Courts",
+   "meanSim": 0.7147
+  },
+  {
+   "fac": "2051",
+   "room": "r3",
+   "spec": true,
+   "kind": "r3",
+   "name": "Frank H. T. Rhodes Hall",
+   "meanSim": 0.7088
+  },
+  {
+   "fac": "1024",
+   "room": null,
+   "spec": true,
+   "kind": "entry",
+   "name": "Bailey Hall",
+   "meanSim": 0.6991
+  },
+  {
+   "fac": "3932B",
+   "room": null,
+   "spec": false,
+   "kind": "hall",
+   "name": "102 East State Street",
+   "meanSim": 0.6989
+  },
+  {
+   "fac": "2070",
+   "room": null,
+   "spec": false,
+   "kind": "corridor",
+   "name": "Bard Hall",
+   "meanSim": 0.6961
+  },
+  {
+   "fac": "2033",
+   "room": "r1",
+   "spec": true,
+   "kind": "lobby",
+   "name": "Statler Hall",
+   "meanSim": 0.6929
+  },
+  {
+   "fac": "3222",
+   "room": "r2",
+   "spec": true,
+   "kind": "r2",
+   "name": "Ganędagǫ: Hall",
+   "meanSim": 0.6903
+  },
+  {
+   "fac": "2001",
+   "room": "r3",
+   "spec": true,
+   "kind": "r3",
+   "name": "Morrill Hall",
+   "meanSim": 0.6791
+  },
+  {
+   "fac": "3209",
+   "room": null,
+   "spec": false,
+   "kind": "corridor",
+   "name": "Just About Music (Low Rise 9)",
+   "meanSim": 0.6457
+  },
+  {
+   "fac": "1081",
+   "room": "r0",
+   "spec": true,
+   "kind": "r0",
+   "name": "Comstock Hall",
+   "meanSim": 0.6388
+  },
+  {
+   "fac": "3212",
+   "room": "r0",
+   "spec": true,
+   "kind": "r0",
+   "name": "Robert Purcell Community Center",
+   "meanSim": 0.6296
+  },
+  {
+   "fac": "3006T",
+   "room": "r0",
+   "spec": true,
+   "kind": "r0",
+   "name": "Boldt Tower",
+   "meanSim": 0.6107
+  },
+  {
+   "fac": "3006H",
+   "room": "r2",
+   "spec": true,
+   "kind": "r2",
+   "name": "Boldt Hall",
+   "meanSim": 0.6079
+  },
+  {
+   "fac": "3207",
+   "room": null,
+   "spec": false,
+   "kind": "ell",
+   "name": "Low Rise 7",
+   "meanSim": 0.6073
+  },
+  {
+   "fac": "2010T",
+   "room": null,
+   "spec": false,
+   "kind": "stair",
+   "name": "McGraw Tower",
+   "meanSim": 0.5803
+  },
+  {
+   "fac": "2040",
+   "room": "r0",
+   "spec": true,
+   "kind": "r0",
+   "name": "Big Red Barn",
+   "meanSim": 0.5602
+  },
+  {
+   "fac": "2010",
+   "room": null,
+   "spec": true,
+   "kind": "adwhite",
+   "name": "Uris Library",
+   "meanSim": 0.5575
+  },
+  {
+   "fac": "3003",
+   "room": null,
+   "spec": true,
+   "kind": "dining",
+   "name": "Prudence Risley Residential College",
+   "meanSim": 0.5539
+  }
+ ],
+ "top": [
+  {
+   "a": "6583J East Hill Plaza [open]",
+   "b": "6583H East Hill Plaza [open]",
+   "score": 0.9413,
+   "hist": 0.911,
+   "edge": 0.965,
+   "thumb": 0.959
+  },
+  {
+   "a": "6583J East Hill Plaza [open]",
+   "b": "2583J East Hill Plaza [open]",
+   "score": 0.925,
+   "hist": 0.926,
+   "edge": 0.93,
+   "thumb": 0.918
+  },
+  {
+   "a": "6583H East Hill Plaza [open]",
+   "b": "2583J East Hill Plaza [open]",
+   "score": 0.9219,
+   "hist": 0.928,
+   "edge": 0.921,
+   "thumb": 0.915
+  },
+  {
+   "a": "2044A Computing and Information Science Building [ell]",
+   "b": "1168 Small Animal Community Practice [ell]",
+   "score": 0.8953,
+   "hist": 0.946,
+   "edge": 0.869,
+   "thumb": 0.854
+  },
+  {
+   "a": "6583H East Hill Plaza [open]",
+   "b": "2583G East Hill Plaza [open]",
+   "score": 0.8909,
+   "hist": 0.942,
+   "edge": 0.878,
+   "thumb": 0.836
+  },
+  {
+   "a": "2583H East Hill Plaza [hall]",
+   "b": "2044A Computing and Information Science Building [ell]",
+   "score": 0.889,
+   "hist": 0.928,
+   "edge": 0.868,
+   "thumb": 0.858
+  },
+  {
+   "a": "2051:r3 Frank H. T. Rhodes Hall [r3]",
+   "b": "1018:r1 Biotechnology Building [r1]",
+   "score": 0.8889,
+   "hist": 0.95,
+   "edge": 0.864,
+   "thumb": 0.832
+  },
+  {
+   "a": "2583N East Hill Plaza [open]",
+   "b": "2583G East Hill Plaza [open]",
+   "score": 0.8874,
+   "hist": 0.919,
+   "edge": 0.882,
+   "thumb": 0.85
+  },
+  {
+   "a": "6583H East Hill Plaza [open]",
+   "b": "2583N East Hill Plaza [open]",
+   "score": 0.8818,
+   "hist": 0.925,
+   "edge": 0.876,
+   "thumb": 0.83
+  },
+  {
+   "a": "2583H East Hill Plaza [hall]",
+   "b": "1168 Small Animal Community Practice [ell]",
+   "score": 0.8805,
+   "hist": 0.918,
+   "edge": 0.843,
+   "thumb": 0.869
+  },
+  {
+   "a": "2583J East Hill Plaza [open]",
+   "b": "2583G East Hill Plaza [open]",
+   "score": 0.8699,
+   "hist": 0.919,
+   "edge": 0.86,
+   "thumb": 0.815
+  },
+  {
+   "a": "6583J East Hill Plaza [open]",
+   "b": "2583G East Hill Plaza [open]",
+   "score": 0.8678,
+   "hist": 0.895,
+   "edge": 0.876,
+   "thumb": 0.823
+  },
+  {
+   "a": "2631G:r0 Meinig Fieldhouse [r0]",
+   "b": "2044A Computing and Information Science Building [ell]",
+   "score": 0.8667,
+   "hist": 0.909,
+   "edge": 0.853,
+   "thumb": 0.824
+  },
+  {
+   "a": "1027A Mann Library Addition [stairhall]",
+   "b": "1164 Veterinary Medical Center [corridor]",
+   "score": 0.861,
+   "hist": 0.919,
+   "edge": 0.846,
+   "thumb": 0.799
+  },
+  {
+   "a": "1015W Martha Van Rensselaer Hall West [corridor]",
+   "b": "1027A Mann Library Addition [stairhall]",
+   "score": 0.8602,
+   "hist": 0.907,
+   "edge": 0.852,
+   "thumb": 0.806
+  },
+  {
+   "a": "3223:r1 Hu Shih Hall [r1]",
+   "b": "3032:r2 Carl Becker House [r2]",
+   "score": 0.8592,
+   "hist": 0.856,
+   "edge": 0.874,
+   "thumb": 0.848
+  },
+  {
+   "a": "2631G:r0 Meinig Fieldhouse [r0]",
+   "b": "2583H East Hill Plaza [hall]",
+   "score": 0.8589,
+   "hist": 0.903,
+   "edge": 0.845,
+   "thumb": 0.814
+  },
+  {
+   "a": "1015W Martha Van Rensselaer Hall West [corridor]",
+   "b": "2044A Computing and Information Science Building [ell]",
+   "score": 0.8579,
+   "hist": 0.921,
+   "edge": 0.841,
+   "thumb": 0.791
+  },
+  {
+   "a": "1015W Martha Van Rensselaer Hall West [corridor]",
+   "b": "1168 Small Animal Community Practice [ell]",
+   "score": 0.8577,
+   "hist": 0.938,
+   "edge": 0.833,
+   "thumb": 0.776
+  },
+  {
+   "a": "1015W Martha Van Rensselaer Hall West [corridor]",
+   "b": "1164 Veterinary Medical Center [corridor]",
+   "score": 0.8525,
+   "hist": 0.897,
+   "edge": 0.842,
+   "thumb": 0.803
+  }
+ ]
+}

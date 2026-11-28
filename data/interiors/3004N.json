@@ -1,0 +1,122 @@
+{
+  "fac": "3004N",
+  "name": "North Baker Hall",
+  "sources": [
+    {
+      "url": "https://en.wikipedia.org/wiki/Cornell_West_Campus",
+      "what": "Baker dormitories / Gothics: Collegiate Gothic, local bluestone trimmed in Indiana limestone"
+    },
+    {
+      "url": "https://scl.cornell.edu/sub/residential-life/housing/housing-details/residence-hall-configurations",
+      "what": "Gothic halls have corridor- and suite-style layouts; all Gothics have lounge spaces, some laundry"
+    },
+    {
+      "url": "https://cornellsun.com/2023/09/06/students-question-hygiene-safety-of-west-campus-gothics-living-conditions/",
+      "what": "condition complaints in the Gothics (wasps in a Baker Tower bathroom)"
+    },
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/3004N",
+      "what": "Find Facilities 3004N: built 1915, Day & Klauder, 18,918 gsf"
+    },
+    {
+      "url": "https://cornell.campusgroups.com/culh/north-baker/",
+      "what": "North Baker: kitchen, common room with vending machine, study room; Alice Cook House"
+    }
+  ],
+  "entry": {
+    "description": "1915 bluestone Gothic hall entered through a stone arch to a stair hall; a common room with a vending machine and a separate study room sit off the ground floor.",
+    "type": "Gothic stair entry",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Common room",
+      "kind": "lounge",
+      "size_m": [
+        9,
+        6,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "sofas",
+        "vending machine",
+        "TV"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Study room",
+      "kind": "study room",
+      "size_m": [
+        6,
+        4,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "study tables",
+        "chairs"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Hall kitchen",
+      "kind": "kitchen",
+      "size_m": [
+        4,
+        3,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "range",
+        "fridge",
+        "sink"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#6f6f68",
+    "#e0d8c6",
+    "#5a3d2a",
+    "#3a4a6a"
+  ],
+  "era_style": "1915 Collegiate Gothic residence",
+  "confidence": "medium",
+  "mood": {
+    "brightness": 0.5,
+    "daylight": 0.4,
+    "colorTemp": "warm",
+    "kelvin": 3200,
+    "contrast": "medium",
+    "palette": [
+      "#6f6f68",
+      "#e0d8c6",
+      "#5a3d2a"
+    ],
+    "feel": "utilitarian",
+    "ceilingLight": "mixed",
+    "windowWall": 0.3,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

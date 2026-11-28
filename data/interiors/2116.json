@@ -1,0 +1,117 @@
+{
+  "fac": "2116",
+  "name": "Cornell Child Care Center",
+  "sources": [
+    {
+      "url": "https://news.cornell.edu/node/274457",
+      "what": "16,240 sq ft; six infant classrooms (8 each), five toddler (10), four preschool (15); staff offices, common play and meeting areas, play areas, garden"
+    },
+    {
+      "url": "https://hr.cornell.edu/understand-your-benefits/parenting/cornell-child-care-center",
+      "what": "150 Pleasant Grove Rd; operated by Bright Horizons"
+    }
+  ],
+  "entry": {
+    "description": "2008 single-storey child-care centre: entrance and reception off a corridor of 15 classrooms opening to play yards and a garden.",
+    "type": "family entrance",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Preschool classroom",
+      "kind": "classroom",
+      "size_m": [
+        10,
+        8,
+        3
+      ],
+      "floor": "vinyl and rug",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "low tables",
+        "cubbies",
+        "reading corner",
+        "toy shelves"
+      ],
+      "signature_features": [],
+      "colors": [
+        "#f4c542",
+        "#6abf69",
+        "#4a90d9"
+      ],
+      "capacity": 15,
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Infant room",
+      "kind": "classroom",
+      "size_m": [
+        8,
+        7,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "cribs",
+        "changing table",
+        "floor mats"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "capacity": 8,
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Common play area",
+      "kind": "multipurpose",
+      "size_m": [
+        12,
+        10,
+        3.5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "climbing structure",
+        "soft mats"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#f4c542",
+    "#6abf69",
+    "#4a90d9",
+    "#f6f2ea"
+  ],
+  "era_style": "2008 child-care centre",
+  "confidence": "medium",
+  "mood": {
+    "brightness": 0.85,
+    "daylight": 0.65,
+    "colorTemp": "warm",
+    "kelvin": 3800,
+    "contrast": "low",
+    "palette": [
+      "#f4c542",
+      "#6abf69",
+      "#4a90d9"
+    ],
+    "feel": "cheerful",
+    "ceilingLight": "troffers",
+    "windowWall": 0.5,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

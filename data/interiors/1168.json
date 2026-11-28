@@ -1,0 +1,113 @@
+{
+  "fac": "1168",
+  "name": "Small Animal Community Practice",
+  "sources": [
+    {
+      "url": "https://www.vet.cornell.edu/news/20180711/technology-and-care-combine-cornell-s-new-small-animal-community-practice",
+      "what": "new 2018 community practice building"
+    },
+    {
+      "url": "https://www.vet.cornell.edu/hospitals/community-practice/what-expect-during-your-appointment",
+      "what": "feline-friendly: separate waiting areas for dogs and cats, feline-friendly cages"
+    },
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/1168",
+      "what": "Find Facilities 1168: built 2018, 12,052 gsf"
+    }
+  ],
+  "entry": {
+    "description": "2018 primary-care clinic with a reception desk and separate dog and cat waiting areas.",
+    "type": "split reception",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": [
+      "separate dog and cat waiting areas"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Dog waiting area",
+      "kind": "lobby",
+      "size_m": [
+        7,
+        6,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "benches",
+        "water bowl"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Cat waiting area",
+      "kind": "lobby",
+      "size_m": [
+        5,
+        4,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "benches",
+        "carrier shelves"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Exam room",
+      "kind": "office",
+      "size_m": [
+        3.5,
+        3,
+        2.8
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "exam table",
+        "computer",
+        "sink"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#f2f0ea",
+    "#7fa7b8",
+    "#b31b1b"
+  ],
+  "era_style": "2018 clinic",
+  "confidence": "low",
+  "mood": {
+    "brightness": 0.8,
+    "daylight": 0.5,
+    "colorTemp": "neutral",
+    "kelvin": 4000,
+    "contrast": "low",
+    "palette": [
+      "#f2f0ea",
+      "#7fa7b8"
+    ],
+    "feel": "cheerful",
+    "ceilingLight": "downlights",
+    "windowWall": 0.45,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

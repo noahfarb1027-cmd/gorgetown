@@ -1,0 +1,119 @@
+{
+  "fac": "1024A",
+  "name": "Bailey Hall Addition",
+  "sources": [
+    {
+      "url": "https://news.cornell.edu/node/276889",
+      "what": "three-storey addition for mechanical systems, guests and performers; new green rooms; performers no longer run through the basement"
+    },
+    {
+      "url": "https://scl.cornell.edu/get-involved/event-planning/bailey-hall/technical-information",
+      "what": "Star dressing room off the green room with own shower and restroom; men's/women's dressing rooms in basement"
+    },
+    {
+      "url": "https://scl.cornell.edu/get-involved/event-planning/bailey-hall/history-bailey-hall",
+      "what": "renovation added green room, dressing rooms and rehearsal room"
+    },
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/1024A",
+      "what": "Find Facilities 1024A: built 2006, 8,877 gsf"
+    }
+  ],
+  "entry": {
+    "description": "2006 backstage addition: acoustically isolated three-storey block with green room, Star dressing room and rehearsal room behind Bailey's stage.",
+    "type": "stage door corridor",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Green room",
+      "kind": "lounge",
+      "size_m": [
+        8,
+        6,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "sofas",
+        "mirror",
+        "monitor feed"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Star dressing room",
+      "kind": "locker room",
+      "size_m": [
+        5,
+        4,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "make-up mirror with bulbs",
+        "counter",
+        "shower and restroom"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Rehearsal room",
+      "kind": "rehearsal room",
+      "size_m": [
+        14,
+        10,
+        4.5
+      ],
+      "floor": "wood",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "chairs",
+        "music stands",
+        "piano"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#efe9dc",
+    "#3a3a3a",
+    "#8a6a48",
+    "#b31b1b"
+  ],
+  "era_style": "2006 backstage addition",
+  "confidence": "medium",
+  "mood": {
+    "brightness": 0.65,
+    "daylight": 0.1,
+    "colorTemp": "warm",
+    "kelvin": 3200,
+    "contrast": "medium",
+    "palette": [
+      "#efe9dc",
+      "#3a3a3a",
+      "#8a6a48"
+    ],
+    "feel": "utilitarian",
+    "ceilingLight": "downlights",
+    "windowWall": 0.05,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

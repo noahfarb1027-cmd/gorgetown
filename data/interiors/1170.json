@@ -1,0 +1,104 @@
+{
+  "fac": "1170",
+  "name": "CVM Center",
+  "sources": [
+    {
+      "url": "https://buildwelliver.com/projects/cornell-university-college-of-veterinary-medicine-classroom-expansion",
+      "what": "expansion replaced James Law Auditorium with a three-storey building housing the Flower-Sprecher Veterinary Library, modular resource centre and administrative offices"
+    },
+    {
+      "url": "https://www.vet.cornell.edu/education/doctor-veterinary-medicine/why-cornell/learning-facilities",
+      "what": "Flower-Sprecher library founded 1897, renamed 1992"
+    },
+    {
+      "url": "https://www.weissmanfredi.com/projects/427-cornell-university-college-of-veterinary-medicine",
+      "what": "Weiss/Manfredi: sustainably harvested wood lining lecture halls and gallery"
+    },
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/1170",
+      "what": "Find Facilities 1170: built 2017, 82,812 gsf"
+    }
+  ],
+  "entry": {
+    "description": "2017 Weiss/Manfredi building: wood-lined gallery leading to the Flower-Sprecher library and college offices.",
+    "type": "wood-lined gallery",
+    "floor": "not documented",
+    "walls": "ribbed wood",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": [
+      "wood-lined gallery"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Flower-Sprecher Veterinary Library",
+      "kind": "library",
+      "size_m": [
+        24,
+        16,
+        4
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "study tables",
+        "carrels",
+        "stacks"
+      ],
+      "signature_features": [],
+      "colors": [
+        "#b98a5a",
+        "#f2efe8",
+        "#4a7a3a"
+      ],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Modular resource center",
+      "kind": "study room",
+      "size_m": [
+        12,
+        9,
+        3.4
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "anatomical models",
+        "study tables"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#b98a5a",
+    "#f2efe8",
+    "#4a7a3a",
+    "#2b2b2b"
+  ],
+  "era_style": "2017 contemporary (Weiss/Manfredi)",
+  "confidence": "medium",
+  "mood": {
+    "brightness": 0.8,
+    "daylight": 0.6,
+    "colorTemp": "warm",
+    "kelvin": 3800,
+    "contrast": "low",
+    "palette": [
+      "#b98a5a",
+      "#f2efe8",
+      "#4a7a3a"
+    ],
+    "feel": "serene",
+    "ceilingLight": "downlights",
+    "windowWall": 0.5,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

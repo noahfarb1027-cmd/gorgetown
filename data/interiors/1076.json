@@ -1,0 +1,94 @@
+{
+  "fac": "1076",
+  "name": "Boyce Thompson Institute",
+  "sources": [
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/1076",
+      "what": "Find Facilities 1076: 1978 Ulrich Franzen; brown brick, curves, recessed walls, strips of black glass; Tower Road entrance in a semi-enclosed loggia with double glass doors, sidelights and transom; 116,706 gsf"
+    },
+    {
+      "url": "https://projects.constructconnect.com/details/6380699-rfp-install-fire-protection-and-sprinkler-system-boyce-thompson-institute&find_loc=new-york-14853",
+      "what": "Ithaca BTI built 1978"
+    },
+    {
+      "url": "https://btiscience.org/?p=6393",
+      "what": "BTI moved from Yonkers to Cornell in 1978"
+    }
+  ],
+  "entry": {
+    "description": "1978 Ulrich Franzen brown-brick research building; a semi-enclosed loggia leads through glass doors to a lobby with curved brick walls.",
+    "type": "loggia lobby",
+    "floor": "not documented",
+    "walls": "brown brick",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": [
+      "curved brick walls",
+      "black glass window strips"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Plant science research lab",
+      "kind": "research lab",
+      "size_m": [
+        12,
+        8,
+        3.2
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "benches",
+        "growth chambers",
+        "fume hoods"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Lab corridor",
+      "kind": "corridor",
+      "size_m": [
+        40,
+        2.4,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "brick and block",
+      "ceiling": "not documented",
+      "furniture": [],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#6a4a34",
+    "#1b1b1b",
+    "#e8e4da",
+    "#3d6b3a"
+  ],
+  "era_style": "1978 brutalist brick research institute (Franzen)",
+  "confidence": "low",
+  "mood": {
+    "brightness": 0.55,
+    "daylight": 0.35,
+    "colorTemp": "cool",
+    "kelvin": 4200,
+    "contrast": "high",
+    "palette": [
+      "#6a4a34",
+      "#1b1b1b",
+      "#e8e4da"
+    ],
+    "feel": "austere",
+    "ceilingLight": "troffers",
+    "windowWall": 0.25,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

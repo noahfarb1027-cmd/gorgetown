@@ -1,0 +1,95 @@
+{
+  "fac": "1015W",
+  "name": "Martha Van Rensselaer Hall West",
+  "sources": [
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/1015W",
+      "what": "Find Facilities 1015W: 37,050 gsf, built 2002 (rebuild)"
+    },
+    {
+      "url": "https://cornellsun.com/2008/02/12/mvr-construction-continues-despite-past-hurdles",
+      "what": "$77.7M MVR addition with a new open commons"
+    },
+    {
+      "url": "https://www.human.cornell.edu/node/17301",
+      "what": "MVR rededicated after three-phase renovation"
+    }
+  ],
+  "entry": {
+    "description": "2000s rebuilt west wing of MVR with an open commons and Human Ecology teaching/research labs.",
+    "type": "commons",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Open commons",
+      "kind": "lounge",
+      "size_m": [
+        16,
+        12,
+        6
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "café tables",
+        "soft seating"
+      ],
+      "signature_features": [
+        "open commons (2008 addition)"
+      ],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Teaching lab",
+      "kind": "teaching lab",
+      "size_m": [
+        12,
+        8,
+        3.4
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "benches",
+        "sinks"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#f2f1ee",
+    "#c8c2b4",
+    "#2a2a2a",
+    "#b31b1b"
+  ],
+  "era_style": "2000s rebuild",
+  "confidence": "low",
+  "mood": {
+    "brightness": 0.8,
+    "daylight": 0.65,
+    "colorTemp": "neutral",
+    "kelvin": 4200,
+    "contrast": "low",
+    "palette": [
+      "#f2f1ee",
+      "#c8c2b4",
+      "#2a2a2a"
+    ],
+    "feel": "cheerful",
+    "ceilingLight": "downlights",
+    "windowWall": 0.6,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

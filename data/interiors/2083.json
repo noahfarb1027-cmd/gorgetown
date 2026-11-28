@@ -1,0 +1,84 @@
+{
+  "fac": "2083",
+  "name": "S.T. Olin Chemistry Research Laboratory",
+  "sources": [
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/2083",
+      "what": "Find Facilities 2083: 1967 Wank, Adams & Slavin; seven-storey yellow-brick block with thin vertical strips of dark windows; no entrance of its own (entered from Baker Lab)"
+    }
+  ],
+  "entry": {
+    "description": "Seven-storey 1967 chemistry tower entered only through Baker Laboratory; floors of research labs off a central corridor.",
+    "type": "connector from Baker Lab",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Chemistry research lab",
+      "kind": "research lab",
+      "size_m": [
+        12,
+        7,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "fume hoods",
+        "chemical benches",
+        "solvent cabinets"
+      ],
+      "signature_features": [],
+      "colors": [
+        "#e9e6dc",
+        "#2b2b2b"
+      ],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Lab corridor",
+      "kind": "corridor",
+      "size_m": [
+        45,
+        2.4,
+        2.8
+      ],
+      "floor": "not documented",
+      "walls": "painted block",
+      "ceiling": "not documented",
+      "furniture": [],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#e9e6dc",
+    "#d7c48a",
+    "#2b2b2b"
+  ],
+  "era_style": "1967 lab tower",
+  "confidence": "low",
+  "mood": {
+    "brightness": 0.6,
+    "daylight": 0.25,
+    "colorTemp": "cool",
+    "kelvin": 4800,
+    "contrast": "low",
+    "palette": [
+      "#e9e6dc",
+      "#2b2b2b"
+    ],
+    "feel": "utilitarian",
+    "ceilingLight": "troffers",
+    "windowWall": 0.2,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

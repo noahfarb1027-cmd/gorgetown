@@ -1,0 +1,120 @@
+{
+  "fac": "2501",
+  "name": "Wait Terrace (308 Wait Avenue)",
+  "sources": [
+    {
+      "url": "https://scl.cornell.edu/residential-life/housing/campus-housing/upper-level-undergraduates/cooperative-housing/wait-terrace",
+      "what": "13 residents, 7 single and 3 double rooms, shared bathrooms"
+    },
+    {
+      "url": "https://scl.cornell.edu/news-events/news/wait-terrace-co-op-provides-space-cornellians-cultivate-community",
+      "what": "communal kitchen supplies, basement washer/dryer, living room; porch with hammock, porch swing and barbecue"
+    },
+    {
+      "url": "https://cornellsun.com/2024/02/16/moseying-exploring-collaborative-cooking-in-cornell-co-ops/",
+      "what": "'iconic yellow house on North Campus' near Louie's and the Dickson volleyball courts"
+    },
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/2501",
+      "what": "Find Facilities 2501: built 1905, 5,081 gsf"
+    }
+  ],
+  "entry": {
+    "description": "Small yellow 1905 house; the deep front porch (hammock, swing, grill) leads into a modest hall and living room.",
+    "type": "porch and front hall",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": [
+      "porch swing",
+      "hammock"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Living room",
+      "kind": "lounge",
+      "size_m": [
+        5.5,
+        4.5,
+        2.7
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "sofas",
+        "shared bookshelf"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Listed, not described."
+    },
+    {
+      "name": "Kitchen",
+      "kind": "kitchen",
+      "size_m": [
+        4.5,
+        3.5,
+        2.7
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "communal pots and supplies bought with house money",
+        "range",
+        "table"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Basement laundry",
+      "kind": "utility",
+      "size_m": [
+        5,
+        4,
+        2.2
+      ],
+      "floor": "concrete",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "washer",
+        "dryer"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#f1d97a",
+    "#efe8d6",
+    "#6e5034",
+    "#5a7a4a"
+  ],
+  "era_style": "1905 frame house; small co-op",
+  "confidence": "medium",
+  "mood": {
+    "brightness": 0.55,
+    "daylight": 0.55,
+    "colorTemp": "warm",
+    "kelvin": 3000,
+    "contrast": "low",
+    "palette": [
+      "#efe8d6",
+      "#6e5034",
+      "#f1d97a"
+    ],
+    "feel": "cosy",
+    "ceilingLight": "mixed",
+    "windowWall": 0.35,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

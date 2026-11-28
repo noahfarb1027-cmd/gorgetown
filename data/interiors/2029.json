@@ -1,0 +1,123 @@
+{
+  "fac": "2029",
+  "name": "Newman Laboratory",
+  "sources": [
+    {
+      "url": "https://www.as.cornell.edu/news/newman-labs-75th-birthday-some-fascinating-facts",
+      "what": "opened 1948; machine and electronics shops; highest ceiling on campus, 28 ft 7 in, for a crane; clean room added later; 2.2 GeV synchrotron spanned the basement"
+    },
+    {
+      "url": "https://alumni.cornell.edu/cornellians/newman-lab/",
+      "what": "second electron synchrotron built in Newman Lab"
+    },
+    {
+      "url": "https://as.cornell.edu/news/after-75-years-accelerator-physics-still-going-strong-newman-lab",
+      "what": "accelerator and superconducting RF cavity work continues"
+    },
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/2029",
+      "what": "Find Facilities 2029: 1947, yellow brick"
+    }
+  ],
+  "entry": {
+    "description": "1948 yellow-brick accelerator lab; corridors lead to shops and a 28 ft 7 in crane high bay.",
+    "type": "lab corridor",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Accelerator high bay",
+      "kind": "lab",
+      "size_m": [
+        30,
+        15,
+        8.7
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "overhead crane",
+        "SRF cavity test stands",
+        "cryostats",
+        "racks"
+      ],
+      "signature_features": [
+        "28 ft 7 in ceiling, highest on campus"
+      ],
+      "colors": [
+        "#bdb8ac",
+        "#3a5a7a",
+        "#d4a017"
+      ],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Clean room",
+      "kind": "lab",
+      "size_m": [
+        10,
+        6,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "white panels",
+      "ceiling": "not documented",
+      "furniture": [
+        "laminar-flow benches"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Machine shop",
+      "kind": "workshop",
+      "size_m": [
+        18,
+        10,
+        4.5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "lathes",
+        "mills"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#bdb8ac",
+    "#3a5a7a",
+    "#d4a017",
+    "#e8e4da"
+  ],
+  "era_style": "1948 accelerator laboratory",
+  "confidence": "medium",
+  "mood": {
+    "brightness": 0.6,
+    "daylight": 0.2,
+    "colorTemp": "cool",
+    "kelvin": 4800,
+    "contrast": "high",
+    "palette": [
+      "#bdb8ac",
+      "#3a5a7a",
+      "#d4a017"
+    ],
+    "feel": "utilitarian",
+    "ceilingLight": "pendants",
+    "windowWall": 0.15,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

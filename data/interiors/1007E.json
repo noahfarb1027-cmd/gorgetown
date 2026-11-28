@@ -1,0 +1,96 @@
+{
+  "fac": "1007E",
+  "name": "Dolgen Hall",
+  "sources": [
+    {
+      "url": "https://news.cornell.edu/node/319610",
+      "what": "Renovated ILR complex grand opening (2004): $21.7M renovation of the 1911 Conference Center, Research and Extension buildings, exteriors kept"
+    },
+    {
+      "url": "https://www.ilr.cornell.edu/ilr-80-years-decade",
+      "what": "fall 2025 King-Shaw renovation; reopens 2027 as ILR Student Commons with an ILR Café; Dolgen Hall renovations"
+    },
+    {
+      "url": "https://cornellsun.com/2004/10/18/ilr-celebrates-facility-renovation",
+      "what": "ILR celebrates facility renovation"
+    },
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/1007E",
+      "what": "Find Facilities 1007E: built 1912, 13,268 gsf; former ILR Extension Building, renamed Dolgen Hall 2008; Yang-Tan Institute"
+    }
+  ],
+  "entry": {
+    "description": "1912 landmark building (former ILR Extension) with interior gutted and renewed in 2004; now Yang-Tan Institute offices and classrooms.",
+    "type": "office hall",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Yang-Tan Institute offices",
+      "kind": "office corridor",
+      "size_m": [
+        30,
+        2.4,
+        3.2
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "office doors",
+        "accessible signage"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Classroom",
+      "kind": "classroom",
+      "size_m": [
+        10,
+        8,
+        3.2
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "tables",
+        "projector"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#efe9dd",
+    "#7a6a55",
+    "#2b4a6b"
+  ],
+  "era_style": "1912 exterior, 2004 interior",
+  "confidence": "low",
+  "mood": {
+    "brightness": 0.7,
+    "daylight": 0.45,
+    "colorTemp": "neutral",
+    "kelvin": 4000,
+    "contrast": "low",
+    "palette": [
+      "#efe9dd",
+      "#7a6a55",
+      "#2b4a6b"
+    ],
+    "feel": "utilitarian",
+    "ceilingLight": "troffers",
+    "windowWall": 0.35,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

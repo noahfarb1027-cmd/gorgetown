@@ -1,0 +1,79 @@
+{
+  "fac": "2631A",
+  "name": "Friedman Strength and Conditioning Center",
+  "sources": [
+    {
+      "url": "https://cornellbigred.com/facilities/friedman-strength-conditioning-center/68",
+      "what": "8,000 sq ft; free-weight, selectorized, plyometric and cardiovascular equipment; varsity only; first floor of Bartels Hall"
+    },
+    {
+      "url": "https://cornellbigred.com/news/2017/6/27/cornell-strength-conditioning.aspx",
+      "what": "strength & conditioning programme"
+    }
+  ],
+  "entry": {
+    "description": "Varsity-only 8,000 sq ft weight room on the first floor of Bartels Hall.",
+    "type": "weight room door",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Weight room",
+      "kind": "gym",
+      "size_m": [
+        30,
+        25,
+        4.5
+      ],
+      "floor": "black rubber tile",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "power racks with platforms",
+        "dumbbell racks",
+        "selectorized machines",
+        "plyo boxes",
+        "bikes and treadmills"
+      ],
+      "signature_features": [
+        "Cornell red logo walls (typical; not documented)"
+      ],
+      "colors": [
+        "#1a1a1a",
+        "#b31b1b",
+        "#9a9a9a"
+      ],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#1a1a1a",
+    "#b31b1b",
+    "#9a9a9a",
+    "#f2f2f2"
+  ],
+  "era_style": "1990s athletics fit-out",
+  "confidence": "medium",
+  "mood": {
+    "brightness": 0.75,
+    "daylight": 0.15,
+    "colorTemp": "cool",
+    "kelvin": 5000,
+    "contrast": "high",
+    "palette": [
+      "#1a1a1a",
+      "#b31b1b",
+      "#9a9a9a"
+    ],
+    "feel": "lively",
+    "ceilingLight": "troffers",
+    "windowWall": 0.1,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

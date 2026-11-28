@@ -1,0 +1,69 @@
+{
+  "fac": "1008A",
+  "name": "Ives Hall West",
+  "sources": [
+    {
+      "url": "https://www.ilr.cornell.edu/faculty-staff-resources/facilities",
+      "what": "'Ives Hall Classroom/Library building including Ives Hall West' hours"
+    },
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/1008A",
+      "what": "Find Facilities 1008A: built 1962, 8,904 gsf"
+    }
+  ],
+  "entry": {
+    "description": "1962 classroom/library wing of Ives with its own hours.",
+    "type": "classroom corridor",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Flat classroom",
+      "kind": "classroom",
+      "size_m": [
+        10,
+        8,
+        3.2
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "movable tables",
+        "chairs",
+        "projector"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Ives flat classrooms (103-219) per Cornell classroom technology list."
+    }
+  ],
+  "palette": [
+    "#ebe5d6",
+    "#7a6a55",
+    "#30445a"
+  ],
+  "era_style": "1962 classroom wing",
+  "confidence": "low",
+  "mood": {
+    "brightness": 0.7,
+    "daylight": 0.45,
+    "colorTemp": "neutral",
+    "kelvin": 4000,
+    "contrast": "low",
+    "palette": [
+      "#ebe5d6",
+      "#7a6a55"
+    ],
+    "feel": "utilitarian",
+    "ceilingLight": "troffers",
+    "windowWall": 0.4,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

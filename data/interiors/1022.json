@@ -1,0 +1,146 @@
+{
+  "fac": "1022",
+  "name": "Plant Science Building",
+  "sources": [
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/1022",
+      "what": "Find Facilities 1022: 1931, Sullivan Jones; largest building on the Ag Quad; long block with projecting end and central bays; 171,914 gsf"
+    },
+    {
+      "url": "https://conservatory.cals.cornell.edu/plant-science-destinations",
+      "what": "fossils from the Bailey Hortorium Paleobotany Collection displayed in Room 135; Barbara McClintock exhibit and timeline on the third floor"
+    },
+    {
+      "url": "https://cals.cornell.edu/school-integrative-plant-science/about/internal-resources/renovation-updates",
+      "what": "phased gut renovation: reconfigured floors, envelope restoration, new windows and MEP"
+    },
+    {
+      "url": "https://www.ellenzweig.com/our-projects/new-york-state-college-of-agriculture-and-life-sciences-at-cornell-university/",
+      "what": "Beaux Arts 1931 building; renovation restores historic interior features such as the central entries"
+    },
+    {
+      "url": "https://news.cornell.edu/node/285498",
+      "what": "Liberty Hyde Bailey Conservatory adjoins the building"
+    }
+  ],
+  "entry": {
+    "description": "1931 Beaux Arts block (largest on the Ag Quad), mid-way through a phased gut renovation that restores its central entries; ground-floor display cases show paleobotany fossils.",
+    "type": "Beaux Arts central entry",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": [
+      "restored central entry",
+      "fossil display cases (Room 135)"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Fossil display corridor (Room 135 area)",
+      "kind": "gallery",
+      "size_m": [
+        20,
+        3.5,
+        3.6
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "glass display cases of Bailey Hortorium paleobotany fossils"
+      ],
+      "signature_features": [],
+      "colors": [
+        "#e8e2d4",
+        "#6a5a44"
+      ],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Barbara McClintock exhibit (third floor)",
+      "kind": "gallery",
+      "size_m": [
+        16,
+        3.5,
+        3.4
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "timeline panels",
+        "exhibit cases"
+      ],
+      "signature_features": [
+        "permanent exhibit on McClintock's career"
+      ],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Plant biology research lab",
+      "kind": "research lab",
+      "size_m": [
+        12,
+        8,
+        3.4
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "lab benches",
+        "growth chambers",
+        "microscopes"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Generic research lab type."
+    },
+    {
+      "name": "Renovation zone",
+      "kind": "storage",
+      "size_m": [
+        20,
+        12,
+        3.6
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "construction partitions"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Phased gut renovation underway (2024-)."
+    }
+  ],
+  "palette": [
+    "#e8e2d4",
+    "#6a5a44",
+    "#3d6b3a",
+    "#b8b0a0"
+  ],
+  "era_style": "1931 Beaux Arts lab building; phased gut renovation 2020s",
+  "confidence": "medium",
+  "mood": {
+    "brightness": 0.6,
+    "daylight": 0.45,
+    "colorTemp": "neutral",
+    "kelvin": 3800,
+    "contrast": "medium",
+    "palette": [
+      "#e8e2d4",
+      "#6a5a44",
+      "#3d6b3a"
+    ],
+    "feel": "austere",
+    "ceilingLight": "troffers",
+    "windowWall": 0.4,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

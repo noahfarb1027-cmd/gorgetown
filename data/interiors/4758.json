@@ -1,0 +1,108 @@
+{
+  "fac": "4758",
+  "name": "Watermargin",
+  "sources": [
+    {
+      "url": "https://scl.cornell.edu/residential-life/housing/campus-housing/upper-level-undergraduates/cooperative-housing/watermargin",
+      "what": "living room with TV, two fireplaces, ping-pong table and foosball table"
+    },
+    {
+      "url": "https://news.cornell.edu/node/327951",
+      "what": "For more than 75 years students have made Watermargin a home; founded 1948 by WWII veterans"
+    },
+    {
+      "url": "https://alumni.cornell.edu/cornellians/watermargin-75th/",
+      "what": "Eleanor Roosevelt visited in 1948"
+    },
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/4758",
+      "what": "Find Facilities 4758: 1890 Colonial Revival house, three stories, five bays, Ionic columns in antis and a modified Serliana arch at the entrance; name from the Chinese classic 'All Men Are Brothers'"
+    }
+  ],
+  "entry": {
+    "description": "Three-storey 1890 Colonial Revival house; the entrance framed by Ionic columns under a Serliana arch opens into the common living room.",
+    "type": "Colonial Revival entrance hall",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": [
+      "Ionic-columned entry",
+      "Serliana arch"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Living room",
+      "kind": "lounge",
+      "size_m": [
+        10,
+        7,
+        3.1
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "TV",
+        "sofas",
+        "ping-pong table",
+        "foosball table"
+      ],
+      "signature_features": [
+        "two fireplaces"
+      ],
+      "colors": [
+        "#e9dfc9",
+        "#6a4a2f",
+        "#2f5d3a"
+      ],
+      "notes": "Furnishings from Cornell Housing; size estimate."
+    },
+    {
+      "name": "Kitchen",
+      "kind": "kitchen",
+      "size_m": [
+        6,
+        4.5,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "shared range",
+        "large fridge"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "All co-ops have shared kitchens."
+    }
+  ],
+  "palette": [
+    "#e9dfc9",
+    "#6a4a2f",
+    "#2f5d3a",
+    "#f6f2e8"
+  ],
+  "era_style": "1890 Colonial Revival house; interracial cooperative since 1948",
+  "confidence": "medium",
+  "mood": {
+    "brightness": 0.55,
+    "daylight": 0.5,
+    "colorTemp": "warm",
+    "kelvin": 2900,
+    "contrast": "medium",
+    "palette": [
+      "#e9dfc9",
+      "#6a4a2f",
+      "#2f5d3a"
+    ],
+    "feel": "lively",
+    "ceilingLight": "mixed",
+    "windowWall": 0.4,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

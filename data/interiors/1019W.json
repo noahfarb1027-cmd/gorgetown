@@ -1,0 +1,89 @@
+{
+  "fac": "1019W",
+  "name": "Seeley G. Mudd Hall",
+  "sources": [
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/1019W",
+      "what": "Find Facilities 1019W: built 1981, 53,185 gsf"
+    },
+    {
+      "url": "https://fcs.cornell.edu/node/12799",
+      "what": "faculty start-up renovations at Corson-Mudd: new lab, office and storage space"
+    },
+    {
+      "url": "https://fcs.cornell.edu/node/12517",
+      "what": "Corson Mudd code compliance phase 1, building occupied during works (to Dec 2025)"
+    }
+  ],
+  "entry": {
+    "description": "1981 concrete-and-brick life-science lab building (Neurobiology & Behavior), joined to Corson Hall.",
+    "type": "lab corridor",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Neurobiology research lab",
+      "kind": "research lab",
+      "size_m": [
+        12,
+        8,
+        3.2
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "benches",
+        "electrophysiology rigs",
+        "fume hoods"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Office corridor",
+      "kind": "office corridor",
+      "size_m": [
+        40,
+        2.4,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#d9d4c8",
+    "#7a7064",
+    "#2f4a5a"
+  ],
+  "era_style": "1981 lab building",
+  "confidence": "low",
+  "mood": {
+    "brightness": 0.6,
+    "daylight": 0.3,
+    "colorTemp": "cool",
+    "kelvin": 4500,
+    "contrast": "low",
+    "palette": [
+      "#d9d4c8",
+      "#7a7064"
+    ],
+    "feel": "utilitarian",
+    "ceilingLight": "troffers",
+    "windowWall": 0.25,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

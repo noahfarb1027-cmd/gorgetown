@@ -1,0 +1,123 @@
+{
+  "fac": "2070",
+  "name": "Bard Hall",
+  "sources": [
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/2070",
+      "what": "Find Facilities 2070: 1963 Shreve, Lamb & Harmon; entry facade of limestone, aluminium, glass and gray-brown Ithaca stone"
+    },
+    {
+      "url": "https://www.duffield.cornell.edu/cornell-engineering-audio-walking-tours",
+      "what": "home of materials science; teaching and faculty labs"
+    },
+    {
+      "url": "https://digital.library.cornell.edu/catalog/ss:31876990",
+      "what": "dedication inscription in the entrance lobby (Francis Norwood Bard gift, 1963)"
+    },
+    {
+      "url": "https://www.ashleymcgraw.com/cornell-university-research-labs",
+      "what": "renovated sub-basement labs SB28 and SB47 (materials synthesis)"
+    },
+    {
+      "url": "https://www.duffield.cornell.edu/mse/about/",
+      "what": "MSE department office Bard 210"
+    }
+  ],
+  "entry": {
+    "description": "1963 glass-and-limestone entry lobby carrying the building's dedication inscription to Francis Norwood Bard.",
+    "type": "entrance lobby",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": [
+      "dedication inscription"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Materials synthesis lab (sub-basement)",
+      "kind": "research lab",
+      "size_m": [
+        12,
+        9,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "furnaces",
+        "glove box",
+        "fume hoods"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "MSE teaching lab",
+      "kind": "teaching lab",
+      "size_m": [
+        14,
+        9,
+        3.2
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "benches",
+        "microscopes",
+        "test rigs"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Department office (Bard 210)",
+      "kind": "office",
+      "size_m": [
+        8,
+        6,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "reception counter"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#d8d4cc",
+    "#8a8478",
+    "#9aa0a6",
+    "#2b2b2b"
+  ],
+  "era_style": "1963 Modernist engineering building",
+  "confidence": "low",
+  "mood": {
+    "brightness": 0.65,
+    "daylight": 0.35,
+    "colorTemp": "cool",
+    "kelvin": 4500,
+    "contrast": "medium",
+    "palette": [
+      "#d8d4cc",
+      "#8a8478",
+      "#9aa0a6"
+    ],
+    "feel": "utilitarian",
+    "ceilingLight": "troffers",
+    "windowWall": 0.35,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

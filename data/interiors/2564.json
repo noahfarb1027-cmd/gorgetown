@@ -1,0 +1,126 @@
+{
+  "fac": "2564",
+  "name": "Wari Cooperative (208 Dearborn Place)",
+  "sources": [
+    {
+      "url": "https://scl.cornell.edu/sub/residential-life/housing/campus-housing/upper-level-undergraduates/cooperative-housing/wari-cooperative",
+      "what": "close-knit community of 10 undergraduate women of colour"
+    },
+    {
+      "url": "https://scl.cornell.edu/sub/news-events/news/wari-co-op-creates-space-women-color-build-community",
+      "what": "Wanawake Wa Wari founded 1968 by Black women; PHOTO SEEN: residents on a grey sofa in a living room with pale blue walls, white-painted fireplace mantel with African-themed art, window blinds"
+    },
+    {
+      "url": "https://cornellsun.com/2023/03/06/underserved-and-minority-students-find-belonging-and-support-in-co-op-housing/",
+      "what": "Cornell Sun on co-op belonging"
+    },
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/2564",
+      "what": "Find Facilities 2564: built 1916, 4,812 gsf"
+    }
+  ],
+  "entry": {
+    "description": "Small 1916 North Campus house for ten women; front hall into a pale-blue living room with a white fireplace.",
+    "type": "house front hall",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Living room",
+      "kind": "lounge",
+      "size_m": [
+        6,
+        5,
+        2.8
+      ],
+      "floor": "not documented",
+      "walls": "pale blue paint",
+      "ceiling": "not documented",
+      "furniture": [
+        "grey sectional sofa",
+        "window blinds",
+        "framed art"
+      ],
+      "signature_features": [
+        "white-painted fireplace mantel with art on it"
+      ],
+      "colors": [
+        "#b9cfd9",
+        "#f4f4f2",
+        "#8e8e8e"
+      ],
+      "notes": "Seen in an SCL news photo; size estimate.",
+      "mood": {
+        "brightness": 0.6,
+        "daylight": 0.55,
+        "colorTemp": "neutral",
+        "kelvin": 3800,
+        "contrast": "low",
+        "palette": [
+          "#b9cfd9",
+          "#f4f4f2",
+          "#8e8e8e"
+        ],
+        "feel": "cosy",
+        "ceilingLight": "mixed",
+        "windowWall": 0.35,
+        "notes": "Photo: pale blue walls, white mantel, grey sofa, blinds.",
+        "sources": [
+          {
+            "url": "https://scl.cornell.edu/sub/news-events/news/wari-co-op-creates-space-women-color-build-community",
+            "what": "photo 'Wari residents laughing with one another on a couch'"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Kitchen",
+      "kind": "kitchen",
+      "size_m": [
+        4.5,
+        3.5,
+        2.7
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "domestic range",
+        "fridge"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Shared kitchen (all co-ops)."
+    }
+  ],
+  "palette": [
+    "#b9cfd9",
+    "#f4f4f2",
+    "#8e8e8e",
+    "#6b3fa0"
+  ],
+  "era_style": "1916 house; Black women's co-op since 1968",
+  "confidence": "medium",
+  "mood": {
+    "brightness": 0.6,
+    "daylight": 0.55,
+    "colorTemp": "neutral",
+    "kelvin": 3800,
+    "contrast": "low",
+    "palette": [
+      "#b9cfd9",
+      "#f4f4f2",
+      "#8e8e8e"
+    ],
+    "feel": "cosy",
+    "ceilingLight": "mixed",
+    "windowWall": 0.35,
+    "notes": "From one SCL photo of the living room.",
+    "sources": []
+  },
+  "photo_seen": true
+}

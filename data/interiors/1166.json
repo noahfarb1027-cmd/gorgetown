@@ -1,0 +1,92 @@
+{
+  "fac": "1166",
+  "name": "Animal Health Diagnostic Center (NYS Veterinary Diagnostic Laboratory)",
+  "sources": [
+    {
+      "url": "https://tradelineinc.com/news/2010-10/cornell-university-opens-new-york-state-animal-health-diagnostic-center",
+      "what": "three-storey 126,000 gsf; seven BSL-3 labs, BSL-2 labs, large-animal necropsy, diagnostic suites; CUH2A"
+    },
+    {
+      "url": "https://news.cornell.edu/node/274964",
+      "what": "opened Oct 1 2010"
+    },
+    {
+      "url": "https://www.news.cornell.edu/stories/2011/11/nys-vet-diagnostic-lab-gets-gold-its-green-features",
+      "what": "LEED Gold"
+    }
+  ],
+  "entry": {
+    "description": "2010 three-storey diagnostic lab building (CUH2A): public lobby and sample receiving in front of BSL-2/BSL-3 lab suites and a large-animal necropsy floor.",
+    "type": "sample-receiving lobby",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "BSL-2 diagnostic lab",
+      "kind": "research lab",
+      "size_m": [
+        12,
+        8,
+        3.2
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "biosafety cabinets",
+        "analyzers",
+        "benches"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Large-animal necropsy room",
+      "kind": "lab",
+      "size_m": [
+        18,
+        12,
+        6
+      ],
+      "floor": "sloped wash-down floor",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "overhead hoist",
+        "stainless tables"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#f0f0ee",
+    "#9aa7b0",
+    "#3a6a5a"
+  ],
+  "era_style": "2010 LEED Gold lab",
+  "confidence": "medium",
+  "mood": {
+    "brightness": 0.85,
+    "daylight": 0.3,
+    "colorTemp": "cool",
+    "kelvin": 5000,
+    "contrast": "low",
+    "palette": [
+      "#f0f0ee",
+      "#9aa7b0"
+    ],
+    "feel": "utilitarian",
+    "ceilingLight": "troffers",
+    "windowWall": 0.3,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

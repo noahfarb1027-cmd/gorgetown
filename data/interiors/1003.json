@@ -1,0 +1,86 @@
+{
+  "fac": "1003",
+  "name": "Ives Hall Faculty Wing",
+  "sources": [
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/1003",
+      "what": "Find Facilities 1003: 1938, William Haugaard; three-storey Collegiate Gothic, built for the old Veterinary College; gray-brown stone main facades, brownish-yellow brick, slate roof, three stone chimneys, wood-mullioned windows"
+    }
+  ],
+  "entry": {
+    "description": "1938 Collegiate Gothic former Vet College wing, now ILR faculty and administration offices.",
+    "type": "Gothic office stair hall",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": [
+      "wood-mullioned windows"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Faculty office corridor",
+      "kind": "office corridor",
+      "size_m": [
+        40,
+        2.4,
+        3.2
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "wood office doors",
+        "notice boards"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Dean's suite reception",
+      "kind": "office",
+      "size_m": [
+        8,
+        6,
+        3.2
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "reception desk",
+        "chairs"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#7a6f60",
+    "#e5dccb",
+    "#5a3d2a"
+  ],
+  "era_style": "1938 Collegiate Gothic",
+  "confidence": "low",
+  "mood": {
+    "brightness": 0.55,
+    "daylight": 0.45,
+    "colorTemp": "warm",
+    "kelvin": 3300,
+    "contrast": "medium",
+    "palette": [
+      "#7a6f60",
+      "#e5dccb",
+      "#5a3d2a"
+    ],
+    "feel": "austere",
+    "ceilingLight": "mixed",
+    "windowWall": 0.35,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

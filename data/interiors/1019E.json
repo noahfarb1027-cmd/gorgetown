@@ -1,0 +1,85 @@
+{
+  "fac": "1019E",
+  "name": "Dale R. Corson Hall",
+  "sources": [
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/1019E",
+      "what": "Find Facilities 1019E: built 1981, 50,411 gsf"
+    },
+    {
+      "url": "https://fcs.cornell.edu/node/12799",
+      "what": "faculty start-up renovations at Corson-Mudd"
+    }
+  ],
+  "entry": {
+    "description": "1981 lab building (Ecology & Evolutionary Biology), twin to Mudd Hall.",
+    "type": "lab corridor",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Ecology lab",
+      "kind": "research lab",
+      "size_m": [
+        12,
+        8,
+        3.2
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "benches",
+        "specimen jars",
+        "microscopes"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Office corridor",
+      "kind": "office corridor",
+      "size_m": [
+        40,
+        2.4,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#dcd6c8",
+    "#6f665a",
+    "#3d6b3a"
+  ],
+  "era_style": "1981 lab building",
+  "confidence": "low",
+  "mood": {
+    "brightness": 0.6,
+    "daylight": 0.3,
+    "colorTemp": "cool",
+    "kelvin": 4500,
+    "contrast": "low",
+    "palette": [
+      "#dcd6c8",
+      "#6f665a"
+    ],
+    "feel": "utilitarian",
+    "ceilingLight": "troffers",
+    "windowWall": 0.25,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

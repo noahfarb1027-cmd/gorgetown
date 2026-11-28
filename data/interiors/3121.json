@@ -1,0 +1,121 @@
+{
+  "fac": "3121",
+  "name": "Von Cramm Hall (Redbud Cooperative)",
+  "sources": [
+    {
+      "url": "https://scl.cornell.edu/residential-life/housing/campus-housing/upper-level-undergraduates/cooperative-housing/redbud-cooperative-von-cramm-hall",
+      "what": "common living room with fireplace, dining room, kitchen, laundry, piano, pool table, cable TV and projector, large back yard with grill; founded 1956; largest co-op"
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Von_Cramm_Cooperative_Hall",
+      "what": "first occupied Sept 1957, ~30 upperclassmen"
+    },
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/3121",
+      "what": "Find Facilities 3121: 1955, Starrett & Van Vleck / Reginald E. Marsh; Tudor style replacing the C.E. Treman house that burned in 1944"
+    }
+  ],
+  "entry": {
+    "description": "1955 Tudor-revival co-op on University Hill, the largest on campus; hall opens to a fireplace living room and a dining room big enough for ~30.",
+    "type": "Tudor-revival hall",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": [
+      "half-timber Tudor styling"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Common living room",
+      "kind": "lounge",
+      "size_m": [
+        12,
+        7,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "piano",
+        "pool table",
+        "projector screen",
+        "sofas"
+      ],
+      "signature_features": [
+        "fireplace"
+      ],
+      "colors": [
+        "#d9cbb0",
+        "#5a3a22",
+        "#2e5a3a"
+      ],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Dining room",
+      "kind": "dining",
+      "size_m": [
+        11,
+        6,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "long tables for ~30 residents"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Dining room listed by Cornell Housing; size scaled to ~30 residents."
+    },
+    {
+      "name": "Kitchen",
+      "kind": "kitchen",
+      "size_m": [
+        7,
+        5,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "institutional-size range",
+        "large fridge"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#d9cbb0",
+    "#5a3a22",
+    "#2e5a3a",
+    "#f1ebdc"
+  ],
+  "era_style": "1955 Tudor-revival cooperative hall",
+  "confidence": "medium",
+  "mood": {
+    "brightness": 0.55,
+    "daylight": 0.45,
+    "colorTemp": "warm",
+    "kelvin": 3000,
+    "contrast": "medium",
+    "palette": [
+      "#d9cbb0",
+      "#5a3a22",
+      "#2e5a3a"
+    ],
+    "feel": "cosy",
+    "ceilingLight": "mixed",
+    "windowWall": 0.35,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

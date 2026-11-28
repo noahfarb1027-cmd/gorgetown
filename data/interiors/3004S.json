@@ -1,0 +1,102 @@
+{
+  "fac": "3004S",
+  "name": "South Baker Hall",
+  "sources": [
+    {
+      "url": "https://en.wikipedia.org/wiki/Cornell_West_Campus",
+      "what": "Baker dormitories / Gothics: Collegiate Gothic, local bluestone trimmed in Indiana limestone"
+    },
+    {
+      "url": "https://scl.cornell.edu/sub/residential-life/housing/housing-details/residence-hall-configurations",
+      "what": "Gothic halls have corridor- and suite-style layouts; all Gothics have lounge spaces, some laundry"
+    },
+    {
+      "url": "https://cornellsun.com/2023/09/06/students-question-hygiene-safety-of-west-campus-gothics-living-conditions/",
+      "what": "condition complaints in the Gothics (wasps in a Baker Tower bathroom)"
+    },
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/3004S",
+      "what": "Find Facilities 3004S: built 1915, Day & Klauder, 18,945 gsf"
+    },
+    {
+      "url": "https://scl.cornell.edu/residential-life/housing/campus-housing/upper-level-undergraduates/west-campus-house-system/flora-rose-house",
+      "what": "South Baker belongs to Flora Rose House"
+    }
+  ],
+  "entry": {
+    "description": "1915 Gothic hall of the Baker group (Flora Rose House); stone-arched entry to a stair with corridor rooms and a lounge.",
+    "type": "Gothic stair entry",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Hall lounge",
+      "kind": "lounge",
+      "size_m": [
+        8,
+        5,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "sofas",
+        "table"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Gothic single room",
+      "kind": "bedroom",
+      "size_m": [
+        3.6,
+        3,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "bed",
+        "desk",
+        "dresser"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#6f6f68",
+    "#ddd4c0",
+    "#4e3624",
+    "#5a6e4a"
+  ],
+  "era_style": "1915 Collegiate Gothic residence",
+  "confidence": "low",
+  "mood": {
+    "brightness": 0.45,
+    "daylight": 0.4,
+    "colorTemp": "warm",
+    "kelvin": 3000,
+    "contrast": "medium",
+    "palette": [
+      "#6f6f68",
+      "#ddd4c0",
+      "#4e3624"
+    ],
+    "feel": "austere",
+    "ceilingLight": "mixed",
+    "windowWall": 0.3,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

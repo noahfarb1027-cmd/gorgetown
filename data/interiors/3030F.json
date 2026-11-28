@@ -1,0 +1,143 @@
+{
+  "fac": "3030F",
+  "name": "North Campus Townhouse F",
+  "sources": [
+    {
+      "url": "https://scl.cornell.edu/residential-life/housing/campus-housing/occupant/new-undergraduates/townhouse-community",
+      "what": "4- and 6-person townhouse apartments, 2-3 double bedrooms, large living room and kitchen, bathroom; eight clusters A-H"
+    },
+    {
+      "url": "https://cornell.campusgroups.com/thc/townhouse-examples/",
+      "what": "Example Townhouse Layouts (resident guide): most units two levels, living/kitchen/dining on 1st floor, bedrooms and bath on 2nd; some units have kitchen at the front with combined living/dining"
+    },
+    {
+      "url": "https://scl.cornell.edu/sub/sub/residential-life/housing/campus-housing/upper-level-undergraduates/residence-halls/townhouse-apartments",
+      "what": "kitchen with refrigerator and stove (no microwave); living/dining room furnished with table and chairs, loveseat, two cushioned chairs, coffee table, end tables, lamps; vinyl/tile flooring at front door, kitchen and bathrooms"
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Cornell_North_Campus",
+      "what": "Townhouses on Jessup Road; upper-level housing"
+    },
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/3030F",
+      "what": "Find Facilities 3030F: North Campus Townhouse F, Jessup Rd"
+    }
+  ],
+  "entry": {
+    "description": "Each two-level apartment opens straight from outside onto a small vinyl-tiled entry, with the shared living/dining room and kitchen on the ground floor and the stair up to the bedrooms.",
+    "type": "apartment front door",
+    "floor": "vinyl tile at the front door",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": [
+      "private front door per apartment",
+      "stair to bedroom level"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Living/dining room",
+      "kind": "lounge",
+      "size_m": [
+        6.5,
+        5,
+        2.5
+      ],
+      "floor": "carpet (living); vinyl tile at door",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "loveseat",
+        "two cushioned chairs",
+        "coffee table",
+        "end tables",
+        "lamps",
+        "dining table and chairs",
+        "TV table"
+      ],
+      "signature_features": [
+        "living/dining at the front, kitchen behind"
+      ],
+      "colors": [
+        "#e9e4d8",
+        "#6b7a8f",
+        "#a07a4f"
+      ],
+      "notes": "Furniture list from Cornell Housing; which clusters use which layout variant is not documented (variant assigned alternately). Size estimate."
+    },
+    {
+      "name": "Apartment kitchen",
+      "kind": "kitchen",
+      "size_m": [
+        3.5,
+        3,
+        2.5
+      ],
+      "floor": "vinyl/tile",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "full-size refrigerator",
+        "electric stove",
+        "counter and cabinets",
+        "sink"
+      ],
+      "signature_features": [
+        "no microwave provided"
+      ],
+      "colors": [
+        "#efece4",
+        "#b89a6a"
+      ],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Double bedroom",
+      "kind": "bedroom",
+      "size_m": [
+        4,
+        3.6,
+        2.5
+      ],
+      "floor": "carpet",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "two beds",
+        "two desks and chairs",
+        "dressers",
+        "closet"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "2-3 double bedrooms per apartment on the upper level."
+    }
+  ],
+  "palette": [
+    "#e9e4d8",
+    "#6b7a8f",
+    "#a07a4f",
+    "#8c3b2e"
+  ],
+  "era_style": "1980s North Campus garden-apartment townhouses (two-level units)",
+  "confidence": "medium",
+  "mood": {
+    "brightness": 0.6,
+    "daylight": 0.5,
+    "colorTemp": "warm",
+    "kelvin": 3200,
+    "contrast": "low",
+    "palette": [
+      "#e9e4d8",
+      "#6b7a8f",
+      "#a07a4f"
+    ],
+    "feel": "cosy",
+    "ceilingLight": "mixed",
+    "windowWall": 0.35,
+    "notes": "Estimated from text sources and era (no interior photo viewed). Domestic-scale rooms with lamps and a ceiling fixture.",
+    "sources": []
+  },
+  "photo_seen": false
+}

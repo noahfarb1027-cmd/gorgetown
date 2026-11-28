@@ -1,0 +1,141 @@
+{
+  "fac": "2044A",
+  "name": "Bowers CIS Building (Computing and Information Science Building)",
+  "sources": [
+    {
+      "url": "https://cis.cornell.edu/new-building-create-unified-complex-bowers-cis",
+      "what": "four storeys, ~135,000 sq ft, two wings forming an open L around a green shared with Gates Hall; ground floor: café, large common area, large classrooms, maker/builder labs; upper floors: offices, research labs, collaboration and meeting spaces"
+    },
+    {
+      "url": "https://news.cornell.edu/node/324202",
+      "what": "coffee from Gates moves to the Hoy Road entrance foyer; main entrance on Hoy Road"
+    },
+    {
+      "url": "https://prod.cis.cornell.edu/about-college/cornell-bowers-cis-milestones/new-building-cornell-bowers-cis",
+      "what": "robotics, builder and research labs, design studio, large active-learning classroom; opened Aug 2025, dedicated Oct 24"
+    },
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/2044A",
+      "what": "Find Facilities 2044A: 127 Hoy Rd, 132,191 gsf"
+    }
+  ],
+  "entry": {
+    "description": "2025 four-storey L-shaped building; the Hoy Road entrance foyer holds the café (moved from Gates) and opens to a large ground-floor commons.",
+    "type": "Hoy Road foyer with café",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": [
+      "café counter",
+      "commons"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Ground-floor commons",
+      "kind": "atrium",
+      "size_m": [
+        30,
+        16,
+        8
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "café tables",
+        "soft seating",
+        "stairs"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Large common area per college; materials not documented."
+    },
+    {
+      "name": "Active-learning classroom",
+      "kind": "classroom",
+      "size_m": [
+        20,
+        16,
+        4
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "round group tables",
+        "wall screens"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Robotics lab",
+      "kind": "lab",
+      "size_m": [
+        16,
+        12,
+        5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "robot arms",
+        "test arena",
+        "workbenches"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Maker/builder lab",
+      "kind": "workshop",
+      "size_m": [
+        14,
+        10,
+        4
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "3D printers",
+        "laser cutter",
+        "benches"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#f2f2ef",
+    "#b31b1b",
+    "#c49a6c",
+    "#3a3a3a"
+  ],
+  "era_style": "2025 contemporary academic building",
+  "confidence": "medium",
+  "mood": {
+    "brightness": 0.85,
+    "daylight": 0.65,
+    "colorTemp": "neutral",
+    "kelvin": 4000,
+    "contrast": "medium",
+    "palette": [
+      "#f2f2ef",
+      "#b31b1b",
+      "#c49a6c"
+    ],
+    "feel": "lively",
+    "ceilingLight": "downlights",
+    "windowWall": 0.6,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

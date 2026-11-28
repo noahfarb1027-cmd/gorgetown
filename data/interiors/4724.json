@@ -1,0 +1,107 @@
+{
+  "fac": "4724",
+  "name": "14 South Avenue (chapter house)",
+  "sources": [
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/4724",
+      "what": "Find Facilities 4724: built 1957, architect Vincent C. Cerasi; 'style recalls a chalet', stone and wood, pitched roof with deep overhangs, tall chimney stack; 14,722 gsf"
+    }
+  ],
+  "entry": {
+    "description": "1950s chalet-style chapter house of stone and timber under a deep-eaved pitched roof; the tall chimney stack implies a hearth in the main living room.",
+    "type": "chapter house hall",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": [
+      "chalet gable",
+      "tall stone chimney"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Chapter living room",
+      "kind": "lounge",
+      "size_m": [
+        12,
+        8,
+        3.2
+      ],
+      "floor": "not documented",
+      "walls": "stone chimney breast (inferred from the exterior chimney stack) with plain plaster",
+      "ceiling": "not documented",
+      "furniture": [
+        "fireplace",
+        "sofas",
+        "chapter composites on walls"
+      ],
+      "signature_features": [
+        "hearth"
+      ],
+      "colors": [],
+      "notes": "Room type inferred from small-group house programme; fittings not documented."
+    },
+    {
+      "name": "Dining room",
+      "kind": "dining",
+      "size_m": [
+        10,
+        7,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "long tables",
+        "chairs"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Chapter houses of this era have a communal dining room; not separately documented."
+    },
+    {
+      "name": "Bedroom corridor",
+      "kind": "corridor",
+      "size_m": [
+        24,
+        2,
+        2.6
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Upper-floor resident rooms; not documented."
+    }
+  ],
+  "palette": [
+    "#7a6a55",
+    "#d8cdb8",
+    "#5a3d26",
+    "#9a9a92"
+  ],
+  "era_style": "1957 chalet-style chapter house (stone and wood)",
+  "confidence": "low",
+  "mood": {
+    "brightness": 0.5,
+    "daylight": 0.45,
+    "colorTemp": "warm",
+    "kelvin": 3000,
+    "contrast": "medium",
+    "palette": [
+      "#7a6a55",
+      "#d8cdb8",
+      "#5a3d26"
+    ],
+    "feel": "cosy",
+    "ceilingLight": "mixed",
+    "windowWall": 0.35,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

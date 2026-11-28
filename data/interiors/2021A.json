@@ -1,0 +1,94 @@
+{
+  "fac": "2021A",
+  "name": "Jane Foster Library Addition (Law Library)",
+  "sources": [
+    {
+      "url": "https://www.mitchellgiurgola.com/portfolio/projects/myron-taylor-jane-foster-wing-law-library-renovation-cornell-university/",
+      "what": "ground-floor stack space unrenovated since the Jane Foster wing was added in 1988; daylit Jane Foster atrium"
+    },
+    {
+      "url": "https://law.library.cornell.edu/law-library-maps/",
+      "what": "law library maps"
+    },
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/2021A",
+      "what": "Find Facilities 2021A: built 1989, 67,042 gsf"
+    }
+  ],
+  "entry": {
+    "description": "1988 law-library wing behind Myron Taylor Hall, organised around a daylit atrium with stack floors around it.",
+    "type": "Jane Foster atrium",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "atrium daylight",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Jane Foster atrium",
+      "kind": "atrium",
+      "size_m": [
+        14,
+        10,
+        12
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "study tables"
+      ],
+      "signature_features": [
+        "daylit atrium"
+      ],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Ground-floor stacks",
+      "kind": "stacks",
+      "size_m": [
+        30,
+        18,
+        2.8
+      ],
+      "floor": "1980s carpet",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "steel shelving ranges",
+        "carrels"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Unrenovated since 1988 (Mitchell/Giurgola)."
+    }
+  ],
+  "palette": [
+    "#e6e0d2",
+    "#7a6a55",
+    "#4a5a3a",
+    "#b31b1b"
+  ],
+  "era_style": "1988 Postmodern library addition",
+  "confidence": "low",
+  "mood": {
+    "brightness": 0.6,
+    "daylight": 0.45,
+    "colorTemp": "warm",
+    "kelvin": 3500,
+    "contrast": "low",
+    "palette": [
+      "#e6e0d2",
+      "#7a6a55",
+      "#4a5a3a"
+    ],
+    "feel": "serene",
+    "ceilingLight": "mixed",
+    "windowWall": 0.35,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

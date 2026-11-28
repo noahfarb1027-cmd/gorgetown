@@ -1,0 +1,95 @@
+{
+  "fac": "1016",
+  "name": "Computing and Communications Center (Comstock Hall, 1912)",
+  "sources": [
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/1016",
+      "what": "Find Facilities 1016: 1912 Green & Wicks, originally Comstock Hall; Ionic-columned centre portico, limestone water table, tan brick"
+    },
+    {
+      "url": "https://fcs.cornell.edu/node/3041",
+      "what": "departments left off the elevator on every floor; stairwells at west and east ends; all bathrooms at the west end; accessible entry at west loading dock"
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Computing_and_Communications_Center,_Cornell_University",
+      "what": "NRHP 1984; ~60,100 sq ft; Cornell IT"
+    }
+  ],
+  "entry": {
+    "description": "1912 Neo-classical former Comstock Hall (entomology/home economics), now Cornell IT offices; long double-loaded corridors with stairs at each end.",
+    "type": "Ionic portico entry hall",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": [
+      "Ionic portico"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "IT office corridor",
+      "kind": "office corridor",
+      "size_m": [
+        50,
+        2.6,
+        3.4
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "office doors",
+        "cable trays"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Layout from Cornell Facilities access guide."
+    },
+    {
+      "name": "Open IT workroom",
+      "kind": "open office",
+      "size_m": [
+        16,
+        10,
+        3.4
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "cubicles",
+        "monitors"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#e7e2d6",
+    "#7a6a55",
+    "#30445a",
+    "#b31b1b"
+  ],
+  "era_style": "1912 Neoclassical lab building converted to IT offices",
+  "confidence": "low",
+  "mood": {
+    "brightness": 0.6,
+    "daylight": 0.4,
+    "colorTemp": "cool",
+    "kelvin": 4500,
+    "contrast": "low",
+    "palette": [
+      "#e7e2d6",
+      "#7a6a55",
+      "#30445a"
+    ],
+    "feel": "utilitarian",
+    "ceilingLight": "troffers",
+    "windowWall": 0.35,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

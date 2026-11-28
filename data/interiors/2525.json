@@ -1,0 +1,138 @@
+{
+  "fac": "2525",
+  "name": "302 Wait Avenue (Wait Avenue Cooperative)",
+  "sources": [
+    {
+      "url": "https://scl.cornell.edu/news-events/news/co-op-spotlight-302-wait-ave",
+      "what": "kitchen is the social hub; photos of former residents throughout; chore board; wooden sword signed by seniors. PHOTO SEEN: living room with pale blue walls, wooden stair with white balusters and dark carpet runner, wood floor, framed b/w group photos above an upright piano"
+    },
+    {
+      "url": "https://scl.cornell.edu/sub/residential-life/housing/campus-housing/upper-level-undergraduates/cooperative-housing/wait-avenue-cooperative",
+      "what": "living room with TV, full kitchen, front porch, free laundry; houses 14 women"
+    },
+    {
+      "url": "https://cornellsun.com/2024/02/16/moseying-exploring-collaborative-cooking-in-cornell-co-ops/",
+      "what": "kitchen modern and sunlit with ample fridge space"
+    },
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/2525",
+      "what": "Find Facilities 2525: built 1899, 5,961 gsf"
+    }
+  ],
+  "entry": {
+    "description": "1899 house; the front door opens beside a turned wooden stair (white balusters, dark runner) into the pale-blue living room.",
+    "type": "stair hall",
+    "floor": "wood boards",
+    "walls": "pale blue paint",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": [
+      "wooden stair with white balusters"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Living room",
+      "kind": "lounge",
+      "size_m": [
+        6.5,
+        5,
+        2.8
+      ],
+      "floor": "wood boards",
+      "walls": "pale blue paint",
+      "ceiling": "not documented",
+      "furniture": [
+        "upright piano",
+        "framed photos of past residents",
+        "study desk",
+        "TV",
+        "sofa"
+      ],
+      "signature_features": [
+        "wall of former-resident photos",
+        "chore board",
+        "senior-signed wooden sword"
+      ],
+      "colors": [
+        "#b8cbd6",
+        "#7a4f2d",
+        "#f2efe6"
+      ],
+      "notes": "Size estimate.",
+      "mood": {
+        "brightness": 0.65,
+        "daylight": 0.6,
+        "colorTemp": "neutral",
+        "kelvin": 4000,
+        "contrast": "medium",
+        "palette": [
+          "#b8cbd6",
+          "#7a4f2d",
+          "#f2efe6"
+        ],
+        "feel": "cosy",
+        "ceilingLight": "mixed",
+        "windowWall": 0.4,
+        "notes": "Photos: daylit pale blue room, warm wood stair and floor.",
+        "sources": [
+          {
+            "url": "https://scl.cornell.edu/news-events/news/co-op-spotlight-302-wait-ave",
+            "what": "photo set viewed"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Kitchen",
+      "kind": "kitchen",
+      "size_m": [
+        5,
+        4,
+        2.8
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "large fridge(s)",
+        "range",
+        "shared table"
+      ],
+      "signature_features": [
+        "sunlit, modern (Cornell Sun)"
+      ],
+      "colors": [
+        "#f4f1e8",
+        "#d4b98a"
+      ],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#b8cbd6",
+    "#7a4f2d",
+    "#f2efe6",
+    "#3b2b22"
+  ],
+  "era_style": "1899 Cornell Heights house; women's co-op",
+  "confidence": "medium",
+  "mood": {
+    "brightness": 0.65,
+    "daylight": 0.6,
+    "colorTemp": "neutral",
+    "kelvin": 4000,
+    "contrast": "medium",
+    "palette": [
+      "#b8cbd6",
+      "#7a4f2d",
+      "#f2efe6"
+    ],
+    "feel": "cosy",
+    "ceilingLight": "mixed",
+    "windowWall": 0.4,
+    "notes": "From SCL spotlight photos (living room, stair, piano wall).",
+    "sources": []
+  },
+  "photo_seen": true
+}

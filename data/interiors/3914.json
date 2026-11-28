@@ -1,0 +1,150 @@
+{
+  "fac": "3914",
+  "name": "Breazzano Family Center for Business Education",
+  "sources": [
+    {
+      "url": "https://business.cornell.edu/news/2017/11/01/cornell-dedicates-breazzano-family-center-for-business-education/",
+      "what": "modern, glass and natural wood; 120-seat flat-floor classroom; 19 breakout rooms; two HD broadcast studios"
+    },
+    {
+      "url": "https://2026old.johnson.cornell.edu/about/campus-virtual-tour/",
+      "what": "two 90-seat and two 75-seat tiered classrooms; lower level tables for snack breaks"
+    },
+    {
+      "url": "https://ikon5architects.com/studio/news/131-ikon-5-s-breazzano-family-center-for-business-education-opens-for-business",
+      "what": "ikon.5 architects"
+    },
+    {
+      "url": "https://architizer.com/projects/center-for-business-education-cornell-university",
+      "what": "seven-storey, 76,000 sq ft"
+    },
+    {
+      "url": "https://cornellsun.com/2017/10/19/cornell-dedicates-breazzano-family-center-in-college-of-business/",
+      "what": "dedication; glass walls with views of campus and Ithaca"
+    }
+  ],
+  "entry": {
+    "description": "2017 glass-and-wood MBA building in Collegetown with views across campus; lower level of café tables between classes.",
+    "type": "glazed lobby",
+    "floor": "not documented",
+    "walls": "glass and natural wood",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": [
+      "campus views"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Tiered classroom (90 seats)",
+      "kind": "lecture hall",
+      "size_m": [
+        16,
+        14,
+        4.5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "curved tiered desks with swivel chairs",
+        "name-card rails",
+        "video walls"
+      ],
+      "signature_features": [],
+      "colors": [
+        "#c89a64",
+        "#f2f0ea",
+        "#2b2b2b"
+      ],
+      "capacity": 90,
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Flat-floor classroom (120)",
+      "kind": "classroom",
+      "size_m": [
+        20,
+        14,
+        3.8
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "movable tables"
+      ],
+      "signature_features": [
+        "divisible into two"
+      ],
+      "colors": [],
+      "capacity": 120,
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Breakout room",
+      "kind": "meeting room",
+      "size_m": [
+        4,
+        3,
+        2.8
+      ],
+      "floor": "not documented",
+      "walls": "glass front",
+      "ceiling": "not documented",
+      "furniture": [
+        "table for 6",
+        "screen"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Broadcast studio",
+      "kind": "studio",
+      "size_m": [
+        7,
+        6,
+        3.4
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "cameras",
+        "lighting grid",
+        "desk"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#c89a64",
+    "#f2f0ea",
+    "#2b2b2b",
+    "#b31b1b"
+  ],
+  "era_style": "2017 contemporary (ikon.5)",
+  "confidence": "medium",
+  "mood": {
+    "brightness": 0.85,
+    "daylight": 0.7,
+    "colorTemp": "neutral",
+    "kelvin": 4000,
+    "contrast": "medium",
+    "palette": [
+      "#c89a64",
+      "#f2f0ea",
+      "#2b2b2b"
+    ],
+    "feel": "lively",
+    "ceilingLight": "downlights",
+    "windowWall": 0.7,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

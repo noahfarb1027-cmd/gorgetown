@@ -1,0 +1,127 @@
+{
+  "fac": "2015",
+  "name": "The Foundry",
+  "sources": [
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/2015",
+      "what": "Find Facilities 2015: 1883 Charles Babcock; long wooden 1.5-storey structure with monitor windows flooding light from above"
+    },
+    {
+      "url": "https://news.cornell.edu/node/325880",
+      "what": "2023-24 renovation: new metal insertions evoking metalworking, expanded sculpture area, insulation/ventilation; daylit central corridor doubling as pin-up space linking MFA studios, sculpture classrooms and a flexible exhibition space"
+    },
+    {
+      "url": "https://aap.cornell.edu/resources/art-studios",
+      "what": "Jack Squier Sculpture Studio: two large open work areas with hand and power tools; wood shop"
+    },
+    {
+      "url": "https://narchitects.com/work/the-foundry-at-cornell-university/",
+      "what": "nARCHITECTS renovation project"
+    }
+  ],
+  "entry": {
+    "description": "1883 timber blacksmith shop by Charles Babcock; a daylit central corridor (also a pin-up wall) runs the length of the building under monitor windows, with new metal insertions.",
+    "type": "daylit pin-up corridor",
+    "floor": "not documented",
+    "walls": "timber with pin-up surfaces",
+    "ceiling": "not documented",
+    "lighting": "monitor clerestory daylight",
+    "signature_features": [
+      "monitor windows",
+      "metal insertions"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Jack Squier Sculpture Studio",
+      "kind": "workshop",
+      "size_m": [
+        20,
+        12,
+        5.5
+      ],
+      "floor": "concrete",
+      "walls": "not documented",
+      "ceiling": "exposed timber trusses under monitor",
+      "furniture": [
+        "welding bays",
+        "workbenches",
+        "power tools",
+        "casting area"
+      ],
+      "signature_features": [
+        "two large open work areas"
+      ],
+      "colors": [
+        "#8a6a48",
+        "#6c6c6c",
+        "#d9cdb4"
+      ],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "MFA studio",
+      "kind": "studio",
+      "size_m": [
+        6,
+        5,
+        4
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "easels",
+        "pin-up walls",
+        "work tables"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Exhibition space",
+      "kind": "gallery",
+      "size_m": [
+        12,
+        8,
+        4.5
+      ],
+      "floor": "not documented",
+      "walls": "white",
+      "ceiling": "not documented",
+      "furniture": [
+        "plinths"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#8a6a48",
+    "#6c6c6c",
+    "#d9cdb4",
+    "#2b2b2b"
+  ],
+  "era_style": "1883 timber industrial shed, renovated 2023-24 (nARCHITECTS)",
+  "confidence": "medium",
+  "mood": {
+    "brightness": 0.75,
+    "daylight": 0.85,
+    "colorTemp": "neutral",
+    "kelvin": 5000,
+    "contrast": "medium",
+    "palette": [
+      "#8a6a48",
+      "#6c6c6c",
+      "#d9cdb4"
+    ],
+    "feel": "utilitarian",
+    "ceilingLight": "skylight",
+    "windowWall": 0.5,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

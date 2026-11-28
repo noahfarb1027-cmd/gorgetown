@@ -1,0 +1,124 @@
+{
+  "fac": "4764",
+  "name": "Prospect of Whitby (228 Wait Avenue)",
+  "sources": [
+    {
+      "url": "https://scl.cornell.edu/sub/residential-life/housing/campus-housing/upper-level-undergraduates/cooperative-housing/prospect-whitby",
+      "what": "19 residents, 7 single and 6 double rooms, shared bathrooms; all-vegetarian meal plan"
+    },
+    {
+      "url": "https://scl.cornell.edu/news-events/news/unexpected-delights-prospect-whitby",
+      "what": "founded 1965 in the former Alpha Xi Delta sorority house; ~20 members"
+    },
+    {
+      "url": "https://scl.cornell.edu/news-events/news/look-inside-cooperative-living-cornell",
+      "what": "A look inside cooperative living at Cornell: eight co-ops, shared kitchens, five with meal plans"
+    },
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/4764",
+      "what": "Find Facilities 4764: built 1899, 7,324 gsf, Cornell Heights historic district"
+    }
+  ],
+  "entry": {
+    "description": "1899 Cornell Heights house with a front porch sign reading 'Prospect of Whitby'; front hall opens to the common rooms where the co-op eats its vegetarian house dinners.",
+    "type": "Victorian house hall",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": [
+      "front porch",
+      "house sign"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Common living room",
+      "kind": "lounge",
+      "size_m": [
+        7,
+        5.5,
+        2.9
+      ],
+      "floor": "wood (period house; not documented)",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "mismatched sofas",
+        "bookshelves",
+        "piano or record player (not documented)"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Room type from co-op programme."
+    },
+    {
+      "name": "Kitchen and dining room",
+      "kind": "dining",
+      "size_m": [
+        8,
+        5,
+        2.9
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "long shared table",
+        "domestic range",
+        "bulk pantry shelves"
+      ],
+      "signature_features": [
+        "all-vegetarian house meal plan"
+      ],
+      "colors": [],
+      "notes": "Meal plan documented; layout not."
+    },
+    {
+      "name": "Single bedroom",
+      "kind": "bedroom",
+      "size_m": [
+        3.5,
+        3,
+        2.8
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "bed",
+        "desk",
+        "dresser"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#efe6d2",
+    "#7b5a3c",
+    "#5f7a5a",
+    "#c8b48a"
+  ],
+  "era_style": "1899 Cornell Heights house; co-op since 1965",
+  "confidence": "low",
+  "mood": {
+    "brightness": 0.55,
+    "daylight": 0.5,
+    "colorTemp": "warm",
+    "kelvin": 2900,
+    "contrast": "medium",
+    "palette": [
+      "#efe6d2",
+      "#7b5a3c",
+      "#5f7a5a"
+    ],
+    "feel": "cosy",
+    "ceilingLight": "mixed",
+    "windowWall": 0.4,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

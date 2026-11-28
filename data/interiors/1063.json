@@ -1,0 +1,112 @@
+{
+  "fac": "1063",
+  "name": "Stocking Hall (Dairy Building / Food Processing & Development Laboratory)",
+  "sources": [
+    {
+      "url": "https://cals.cornell.edu/food-science/outreach-extension/food-processing-and-development-laboratory",
+      "what": "Food Processing & Development Laboratory: 6,000 sq ft pilot plant; statewide centre for food and dairy processing education, product development and research; equipment for research, teaching and extension"
+    },
+    {
+      "url": "https://cals.cornell.edu/food-science/about/facilities",
+      "what": "also lists the Vinification and Brewing Technology Laboratory pilot plant"
+    },
+    {
+      "url": "https://news.cornell.edu/node/284929",
+      "what": "23,000 sq ft dairy plant built in the Stocking Hall project"
+    },
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/1063",
+      "what": "Find Facilities 1063 (Stocking Hall East), built 1988, 35,200 gsf"
+    }
+  ],
+  "entry": {
+    "description": "Back-of-house food plant: a gowning/hand-wash corridor leads to the 6,000 sq ft Food Processing & Development Laboratory. (The public Dairy Bar and viewing gallery are 1063A.)",
+    "type": "pilot-plant service corridor",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": [
+      "hand-wash station",
+      "hairnet dispenser (food-safety practice; not documented)"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Food Processing & Development Laboratory (pilot plant)",
+      "kind": "lab",
+      "size_m": [
+        30,
+        18,
+        6
+      ],
+      "floor": "sloped wash-down floor with trench drains (typical; not documented)",
+      "walls": "washable white panels (typical)",
+      "ceiling": "not documented",
+      "furniture": [
+        "steam-jacketed kettles",
+        "HTST pasteurizer",
+        "homogenizer",
+        "spray dryer",
+        "retort",
+        "stainless worktables"
+      ],
+      "signature_features": [
+        "6,000 sq ft pilot plant used for extension training"
+      ],
+      "colors": [
+        "#d6dadc",
+        "#f4f6f6",
+        "#3b6ea5"
+      ],
+      "notes": "Area from CALS; equipment generic for a dairy/food pilot plant."
+    },
+    {
+      "name": "Cold storage",
+      "kind": "storage",
+      "size_m": [
+        8,
+        6,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "steel shelving",
+        "milk crates"
+      ],
+      "signature_features": [
+        "insulated cooler doors"
+      ],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#f4f6f6",
+    "#d6dadc",
+    "#3b6ea5",
+    "#b31b1b"
+  ],
+  "era_style": "1988 dairy/pilot-plant block, re-equipped in the 2010s rebuild",
+  "confidence": "low",
+  "mood": {
+    "brightness": 0.9,
+    "daylight": 0.2,
+    "colorTemp": "cool",
+    "kelvin": 5000,
+    "contrast": "medium",
+    "palette": [
+      "#f4f6f6",
+      "#d6dadc",
+      "#3b6ea5"
+    ],
+    "feel": "utilitarian",
+    "ceilingLight": "troffers",
+    "windowWall": 0.15,
+    "notes": "Estimated from text sources and era (no interior photo viewed). Hygienic food-plant lighting, bright and cold.",
+    "sources": []
+  },
+  "photo_seen": false
+}

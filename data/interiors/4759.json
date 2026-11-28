@@ -1,0 +1,148 @@
+{
+  "fac": "4759",
+  "name": "104 West! (Center for Jewish Living dining)",
+  "sources": [
+    {
+      "url": "https://scl.cornell.edu/residential-life/dining/eateries-menus/all-you-care-eat-dining-rooms/104west",
+      "what": "Cornell's kosher and multicultural all-you-care-to-eat dining room next to the Center for Jewish Living"
+    },
+    {
+      "url": "https://scl.cornell.edu/news-events/news/kosher-dining-fall-2025",
+      "what": "summer renovation replaced lighting and ceiling tiles; reopened in August"
+    },
+    {
+      "url": "https://scl.cornell.edu/residential-life/dining/eateries-menus/nutrition-special-diets/kosher-resources",
+      "what": "separate dairy and meat kitchens, separate coolers/freezers, pareve baking room; Beit Midrash upstairs above the dining hall"
+    },
+    {
+      "url": "https://www.star-k.org/articles/news/4277/star-k-kosher-certification-goes-ivy-league-cornell-universitys-104-west/",
+      "what": "Star-K certification; ~250 meals"
+    },
+    {
+      "url": "https://cornellsun.com/2023/02/09/104-west-food-review/",
+      "what": "104 West food review"
+    }
+  ],
+  "entry": {
+    "description": "Converted c.1900 house on West Avenue: the ground floor is a kosher/multicultural dining room with serving line; the Beit Midrash (study hall) is upstairs.",
+    "type": "house entry to dining room",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "acoustic ceiling tiles (replaced in renovation)",
+    "lighting": "not documented",
+    "signature_features": [
+      "kosher supervision signage"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Dining room",
+      "kind": "dining",
+      "size_m": [
+        14,
+        9,
+        2.9
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "new acoustic tile ceiling and lighting (renovation)",
+      "furniture": [
+        "dining tables and chairs",
+        "serving line"
+      ],
+      "signature_features": [],
+      "colors": [
+        "#eee9df",
+        "#6b4f35",
+        "#2b4a6b"
+      ],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Meat kitchen",
+      "kind": "kitchen",
+      "size_m": [
+        8,
+        5,
+        2.9
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "commercial range",
+        "dedicated meat utensils and cooler"
+      ],
+      "signature_features": [
+        "separate from dairy kitchen"
+      ],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Dairy kitchen",
+      "kind": "kitchen",
+      "size_m": [
+        6,
+        4,
+        2.9
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "commercial range",
+        "dedicated dairy cooler"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Beit Midrash",
+      "kind": "study room",
+      "size_m": [
+        9,
+        6,
+        2.8
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "study tables",
+        "bookcases of sacred texts",
+        "chairs"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Upstairs above the dining hall (Cornell Dining kosher resources)."
+    }
+  ],
+  "palette": [
+    "#eee9df",
+    "#6b4f35",
+    "#2b4a6b",
+    "#c9a55a"
+  ],
+  "era_style": "c.1900 house converted to dining hall; lighting/ceilings renewed 2025",
+  "confidence": "medium",
+  "mood": {
+    "brightness": 0.7,
+    "daylight": 0.4,
+    "colorTemp": "neutral",
+    "kelvin": 3800,
+    "contrast": "low",
+    "palette": [
+      "#eee9df",
+      "#6b4f35",
+      "#2b4a6b"
+    ],
+    "feel": "cosy",
+    "ceilingLight": "troffers",
+    "windowWall": 0.35,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

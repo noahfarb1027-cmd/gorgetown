@@ -1,0 +1,117 @@
+{
+  "fac": "1164",
+  "name": "Veterinary Medical Center (Cornell University Hospital for Animals)",
+  "sources": [
+    {
+      "url": "https://www.vet.cornell.edu/about-us/facilities-services-and-resources/buildings-and-facilities",
+      "what": "VMC opened 1996: Companion Animal Hospital, Equine and Nemo Farm Animal Hospitals"
+    },
+    {
+      "url": "https://www.vet.cornell.edu/hospitals/frequently-asked-questions",
+      "what": "dogs leashed in entrance and reception; cats and exotics in carriers; emergencies at the Companion Animal Hospital front"
+    },
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/1164",
+      "what": "Find Facilities 1164: built 1995, 323,122 gsf"
+    }
+  ],
+  "entry": {
+    "description": "1990s teaching hospital: the Companion Animal Hospital entrance opens to a reception desk and waiting area where dogs must be leashed and cats carried.",
+    "type": "hospital reception",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": [
+      "reception desk",
+      "waiting area"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Companion Animal Hospital waiting room",
+      "kind": "lobby",
+      "size_m": [
+        14,
+        9,
+        3.2
+      ],
+      "floor": "sealed vinyl (typical; not documented)",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "reception desk",
+        "bench seating",
+        "scale"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Exam room",
+      "kind": "office",
+      "size_m": [
+        3.5,
+        3,
+        2.8
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "stainless exam table",
+        "sink",
+        "computer"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Equine hospital barn aisle",
+      "kind": "corridor",
+      "size_m": [
+        40,
+        4,
+        4.5
+      ],
+      "floor": "rubber pavers (typical)",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "stalls",
+        "hose bibs"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#e8e6e0",
+    "#6a8a9a",
+    "#b31b1b",
+    "#c0c0b8"
+  ],
+  "era_style": "1996 veterinary teaching hospital",
+  "confidence": "low",
+  "mood": {
+    "brightness": 0.75,
+    "daylight": 0.35,
+    "colorTemp": "cool",
+    "kelvin": 4500,
+    "contrast": "low",
+    "palette": [
+      "#e8e6e0",
+      "#6a8a9a",
+      "#c0c0b8"
+    ],
+    "feel": "utilitarian",
+    "ceilingLight": "troffers",
+    "windowWall": 0.3,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

@@ -1,0 +1,213 @@
+{
+  "fac": "3209",
+  "name": "Just About Music (Low Rise 9)",
+  "sources": [
+    {
+      "url": "https://scl.cornell.edu/residential-life/housing/campus-housing/upper-level-undergraduates/program-houses/just-about-music-jam",
+      "what": "concert stage with lighting and sound, recording studio, 24-hour piano/practice room, practice instruments. PHOTO SEEN (gallery): unit lounge with teal sofas, round table, full-height window wall, blue carpet; kitchen with brown quarry tile and white fridge beside an oak stair with orange doors"
+    },
+    {
+      "url": "https://scl.cornell.edu/news-events/news/just-about-music-program-house-sets-stage-student-growth",
+      "what": "PHOTO SEEN: open-mic band on a low stage, black chalkboard back wall chalked 'WELCOME', red side walls, mirror ball; painted 'JAM' toast mural"
+    },
+    {
+      "url": "https://cornell.campusgroups.com/JAM/blog/jam-x-hilc--the-weekly-beat-no.-7/25306/",
+      "what": "P-Space Recording Studio and Drum Practice Room need training"
+    },
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/3209",
+      "what": "Find Facilities 3209: built 1975, 41,272 gsf"
+    }
+  ],
+  "entry": {
+    "description": "1970s brick low-rise; split-level stair halls with honey oak rails and orange-painted doors lead to suites, the unit lounges and the basement performance space.",
+    "type": "unit stair hall",
+    "floor": "blue carpet",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": [
+      "oak stair rail",
+      "orange suite doors"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "JAM performance space (P-Space)",
+      "kind": "auditorium",
+      "size_m": [
+        14,
+        10,
+        3.2
+      ],
+      "floor": "not documented",
+      "walls": "black chalkboard end wall behind the stage; red side walls",
+      "ceiling": "not documented",
+      "furniture": [
+        "low stage",
+        "drum kit",
+        "amps and PA",
+        "keyboard"
+      ],
+      "signature_features": [
+        "mirror ball",
+        "stage lighting"
+      ],
+      "colors": [
+        "#151515",
+        "#9b1c1c",
+        "#f2f2f2"
+      ],
+      "notes": "Size estimate.",
+      "mood": {
+        "brightness": 0.25,
+        "daylight": 0,
+        "colorTemp": "warm",
+        "kelvin": 2800,
+        "contrast": "high",
+        "palette": [
+          "#151515",
+          "#9b1c1c",
+          "#f2f2f2"
+        ],
+        "feel": "lively",
+        "ceilingLight": "track",
+        "windowWall": 0,
+        "notes": "Photo: dark room, warm stage wash, chalk lettering.",
+        "sources": [
+          {
+            "url": "https://scl.cornell.edu/news-events/news/just-about-music-program-house-sets-stage-student-growth",
+            "what": "open mic photo"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Recording studio",
+      "kind": "sound booth",
+      "size_m": [
+        5,
+        4,
+        2.6
+      ],
+      "floor": "not documented",
+      "walls": "acoustic panels (typical; not documented)",
+      "ceiling": "not documented",
+      "furniture": [
+        "mixing desk",
+        "mic stands",
+        "monitors"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Drum practice room",
+      "kind": "practice room",
+      "size_m": [
+        3.5,
+        3,
+        2.6
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "drum kit"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "24-hour piano room",
+      "kind": "practice room",
+      "size_m": [
+        4,
+        3.5,
+        2.6
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "upright piano",
+        "bench"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Unit lounge",
+      "kind": "lounge",
+      "size_m": [
+        8,
+        7,
+        3.6
+      ],
+      "floor": "blue carpet",
+      "walls": "white paint, exposed white ductwork",
+      "ceiling": "not documented",
+      "furniture": [
+        "teal sofas",
+        "round table with chairs",
+        "TV"
+      ],
+      "signature_features": [
+        "full-height window wall"
+      ],
+      "colors": [
+        "#1f6f6a",
+        "#2a4a8a",
+        "#f3f1ea"
+      ],
+      "notes": "Size estimate.",
+      "mood": {
+        "brightness": 0.75,
+        "daylight": 0.7,
+        "colorTemp": "neutral",
+        "kelvin": 4500,
+        "contrast": "medium",
+        "palette": [
+          "#1f6f6a",
+          "#2a4a8a",
+          "#f3f1ea"
+        ],
+        "feel": "cheerful",
+        "ceilingLight": "troffers",
+        "windowWall": 0.6,
+        "notes": "Gallery photo.",
+        "sources": []
+      }
+    }
+  ],
+  "palette": [
+    "#151515",
+    "#9b1c1c",
+    "#1f6f6a",
+    "#2a4a8a",
+    "#d08a3a"
+  ],
+  "era_style": "1970s North Campus brick low-rise (music program house)",
+  "confidence": "medium",
+  "mood": {
+    "brightness": 0.55,
+    "daylight": 0.4,
+    "colorTemp": "warm",
+    "kelvin": 3500,
+    "contrast": "high",
+    "palette": [
+      "#151515",
+      "#9b1c1c",
+      "#1f6f6a"
+    ],
+    "feel": "lively",
+    "ceilingLight": "mixed",
+    "windowWall": 0.35,
+    "notes": "From SCL gallery and news photos.",
+    "sources": []
+  },
+  "photo_seen": true
+}

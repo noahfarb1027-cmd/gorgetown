@@ -1,0 +1,99 @@
+{
+  "fac": "1015E",
+  "name": "Martha Van Rensselaer Hall East",
+  "sources": [
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/1015E",
+      "what": "Find Facilities 1015E: 1933, William Haugaard; brickwork, fenestration and detailing match the main MVR building"
+    },
+    {
+      "url": "https://www.human.cornell.edu/node/14154",
+      "what": "MVR renovations: preserved formal entrances and historic spaces, daylit corridors with glass-walled offices"
+    },
+    {
+      "url": "https://news.cornell.edu/node/324421",
+      "what": "lighting and furnishings credited for inclusive design"
+    },
+    {
+      "url": "https://sustainable.cornell.edu/buildings-energy/green-buildings/martha-van-rensselaer-renovations",
+      "what": "three phases LEED Gold"
+    }
+  ],
+  "entry": {
+    "description": "1933 Georgian Revival wing matching MVR; renovated corridors run along windows with glass-walled offices.",
+    "type": "Georgian corridor",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "daylight along corridor",
+    "signature_features": [
+      "glass-walled offices"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Human Ecology office suite",
+      "kind": "office corridor",
+      "size_m": [
+        30,
+        3,
+        3.3
+      ],
+      "floor": "not documented",
+      "walls": "glass office fronts",
+      "ceiling": "not documented",
+      "furniture": [
+        "glass-fronted offices",
+        "inclusive-design seating"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Research lab",
+      "kind": "research lab",
+      "size_m": [
+        10,
+        7,
+        3.3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "benches",
+        "computers"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#f2f1ee",
+    "#1e1f21",
+    "#b31b1b",
+    "#c9b89a"
+  ],
+  "era_style": "1933 Georgian Revival, renovated 2005-2021",
+  "confidence": "low",
+  "mood": {
+    "brightness": 0.8,
+    "daylight": 0.6,
+    "colorTemp": "neutral",
+    "kelvin": 4000,
+    "contrast": "medium",
+    "palette": [
+      "#f2f1ee",
+      "#1e1f21",
+      "#b31b1b"
+    ],
+    "feel": "lively",
+    "ceilingLight": "downlights",
+    "windowWall": 0.55,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

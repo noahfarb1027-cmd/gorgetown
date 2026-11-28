@@ -1,0 +1,130 @@
+{
+  "fac": "1007A",
+  "name": "King-Shaw Hall (ILR Conference Center)",
+  "sources": [
+    {
+      "url": "https://www.ilr.cornell.edu/node/255846",
+      "what": "ILR Conference Center: 9 meeting rooms for 2-110, 36-seat amphitheater, 4 floors of meeting space, video conferencing"
+    },
+    {
+      "url": "https://archive.ilr.cornell.edu/news/about-ilr/king-shaw-hall-dedicated",
+      "what": "cupola and historic facade preserved"
+    },
+    {
+      "url": "https://www.wikiwand.com/en/articles/Master_of_Industrial_and_Labor_Relations",
+      "what": "1911-12 former veterinary clinic, designed after an 18th-century colonial estate"
+    },
+    {
+      "url": "https://news.cornell.edu/node/319610",
+      "what": "Renovated ILR complex grand opening (2004): $21.7M renovation of the 1911 Conference Center, Research and Extension buildings, exteriors kept"
+    },
+    {
+      "url": "https://www.ilr.cornell.edu/ilr-80-years-decade",
+      "what": "fall 2025 King-Shaw renovation; reopens 2027 as ILR Student Commons with an ILR Café; Dolgen Hall renovations"
+    },
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/1007A",
+      "what": "Find Facilities 1007A: built 1912, 30,607 gsf"
+    }
+  ],
+  "entry": {
+    "description": "1912 Colonial-estate-style former vet clinic under a cupola; renovated 2004 as a conference centre (closed for renovation into the ILR Student Commons, reopening 2027).",
+    "type": "conference lobby",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": [
+      "cupola",
+      "historic facade"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "36-seat amphitheater",
+      "kind": "lecture hall",
+      "size_m": [
+        10,
+        9,
+        4
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "tiered fixed seating with tables",
+        "lectern",
+        "projection"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "capacity": 36,
+      "notes": "Capacity from ILR; size estimate."
+    },
+    {
+      "name": "Large meeting room",
+      "kind": "meeting room",
+      "size_m": [
+        14,
+        9,
+        3.4
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "conference tables (reconfigurable)",
+        "video-conference AV"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "capacity": 110,
+      "notes": "Largest of 9 meeting rooms (2-110)."
+    },
+    {
+      "name": "ILR Student Commons (under construction 2025-27)",
+      "kind": "multipurpose",
+      "size_m": [
+        16,
+        10,
+        3.6
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "temporary partitions",
+        "construction materials"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Future commons with ILR Café; the building is closed for renovation as of 2026."
+    }
+  ],
+  "palette": [
+    "#efe8da",
+    "#8a2b22",
+    "#5c4a3a",
+    "#cfc8b8"
+  ],
+  "era_style": "1912 Colonial-Revival former clinic; 2004 conference centre; 2025-27 renovation",
+  "confidence": "medium",
+  "mood": {
+    "brightness": 0.7,
+    "daylight": 0.5,
+    "colorTemp": "neutral",
+    "kelvin": 3800,
+    "contrast": "medium",
+    "palette": [
+      "#efe8da",
+      "#8a2b22",
+      "#5c4a3a"
+    ],
+    "feel": "serene",
+    "ceilingLight": "troffers",
+    "windowWall": 0.4,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

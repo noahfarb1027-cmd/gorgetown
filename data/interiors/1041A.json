@@ -1,0 +1,158 @@
+{
+  "fac": "1041A",
+  "name": "Stocking Hall (Food Science Laboratories)",
+  "sources": [
+    {
+      "url": "https://news.cornell.edu/node/284929",
+      "what": "Stocking Hall dedication: $105M project, new 79,000 sq ft laboratory building; new food microbiology, food engineering and food chemistry labs, classrooms, conference centre"
+    },
+    {
+      "url": "https://news.cornell.edu/node/273317",
+      "what": "CALS plans major renovation of Stocking Hall: labs for food and health, food safety, food and biomaterial processing"
+    },
+    {
+      "url": "https://cals.cornell.edu/food-science/about/facilities",
+      "what": "Food Science Ithaca facilities incl. Stocking Hall West teaching laboratory"
+    },
+    {
+      "url": "https://mitchellgiurgola.com/portfolio/projects/stocking-hall-cornell-university",
+      "what": "architect Mitchell/Giurgola project page"
+    },
+    {
+      "url": "https://architizer.com/projects/stocking-hall-renovation-addition-cornell-university-lighting-design",
+      "what": "lighting design for the renovation/addition"
+    },
+    {
+      "url": "https://sustainable.cornell.edu/buildings-energy/green-buildings/stocking-hall",
+      "what": "LEED Gold"
+    },
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/1041A",
+      "what": "Find Facilities 1041A: built 2010, 76,972 gsf"
+    }
+  ],
+  "entry": {
+    "description": "2010s lab block of the Stocking Hall rebuild (Mitchell/Giurgola): bright corridors with glazed lab fronts onto food microbiology, food chemistry and food engineering labs. The atrium, winery and sensory centre are in Stocking Hall (1041); the Dairy Bar and plant are 1063A.",
+    "type": "lab-wing corridor",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "linear LED and corridor glazing",
+    "signature_features": [
+      "glass-fronted labs"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Food microbiology laboratory",
+      "kind": "research lab",
+      "size_m": [
+        14,
+        9,
+        3.4
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "biosafety cabinets",
+        "incubators",
+        "epoxy benches with reagent shelves"
+      ],
+      "signature_features": [
+        "food-safety research"
+      ],
+      "colors": [
+        "#f2f3f1",
+        "#4a7fa8",
+        "#2b2b2b"
+      ],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Food chemistry teaching laboratory",
+      "kind": "teaching lab",
+      "size_m": [
+        18,
+        10,
+        3.4
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "student bench rows",
+        "fume hoods",
+        "balances"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Food engineering laboratory",
+      "kind": "lab",
+      "size_m": [
+        16,
+        10,
+        4.5
+      ],
+      "floor": "sealed concrete with trench drains (typical; not documented)",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "bench-scale processing rigs",
+        "rheometers",
+        "small extruder"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Classroom",
+      "kind": "classroom",
+      "size_m": [
+        12,
+        9,
+        3.4
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "tables",
+        "projection"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#f2f3f1",
+    "#4a7fa8",
+    "#b31b1b",
+    "#9aa0a6"
+  ],
+  "era_style": "2010-2015 LEED Gold lab addition (Mitchell/Giurgola)",
+  "confidence": "medium",
+  "mood": {
+    "brightness": 0.85,
+    "daylight": 0.5,
+    "colorTemp": "cool",
+    "kelvin": 4800,
+    "contrast": "low",
+    "palette": [
+      "#f2f3f1",
+      "#4a7fa8",
+      "#9aa0a6"
+    ],
+    "feel": "utilitarian",
+    "ceilingLight": "troffers",
+    "windowWall": 0.45,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

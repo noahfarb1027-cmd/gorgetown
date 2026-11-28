@@ -1,0 +1,91 @@
+{
+  "fac": "1007R",
+  "name": "ILR Research Building",
+  "sources": [
+    {
+      "url": "https://news.cornell.edu/node/319610",
+      "what": "Renovated ILR complex grand opening (2004): $21.7M renovation of the 1911 Conference Center, Research and Extension buildings, exteriors kept"
+    },
+    {
+      "url": "https://www.ilr.cornell.edu/ilr-80-years-decade",
+      "what": "fall 2025 King-Shaw renovation; reopens 2027 as ILR Student Commons with an ILR Café; Dolgen Hall renovations"
+    },
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/1007R",
+      "what": "Find Facilities 1007R: built 1912, 12,065 gsf"
+    }
+  ],
+  "entry": {
+    "description": "1912 landmark former vet-college building, interior renewed 2004 for ILR research offices.",
+    "type": "office hall",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Research offices",
+      "kind": "office corridor",
+      "size_m": [
+        26,
+        2.4,
+        3.2
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "office doors",
+        "notice boards"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Seminar room",
+      "kind": "seminar room",
+      "size_m": [
+        8,
+        6,
+        3.2
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "seminar table",
+        "chairs"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#ece6d8",
+    "#6a5a48",
+    "#8a2b22"
+  ],
+  "era_style": "1912 exterior, 2004 interior",
+  "confidence": "low",
+  "mood": {
+    "brightness": 0.65,
+    "daylight": 0.45,
+    "colorTemp": "neutral",
+    "kelvin": 4000,
+    "contrast": "low",
+    "palette": [
+      "#ece6d8",
+      "#6a5a48"
+    ],
+    "feel": "utilitarian",
+    "ceilingLight": "troffers",
+    "windowWall": 0.35,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

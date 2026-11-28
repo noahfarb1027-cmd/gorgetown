@@ -1,0 +1,155 @@
+{
+  "fac": "3207",
+  "name": "Low Rise 7",
+  "sources": [
+    {
+      "url": "https://scl.cornell.edu/residential-life/housing/campus-housing/first-year-undergraduates/residence-halls/low-rise-7",
+      "what": "opened 1969 per Cornell (1975 per Wikipedia); PHOTO SEEN (gallery): lounge with grey-blue patterned carpet tile, purple-grey modular sofas with teal cushions, birch round tables, exposed white pipes, big windows; second lounge with pitched ceiling, ping-pong and a brick fireplace; doubles with navy carpet and honey maple wardrobes"
+    },
+    {
+      "url": "https://cornell.campusgroups.com/LR67",
+      "what": "four units, six suites each; unit study lounge and kitchen; only lounges air-conditioned"
+    },
+    {
+      "url": "https://cornellsun.com/2023/12/04/for-low-rise-residents-community-engagement-outweighs-amenity-issues/",
+      "what": "Cornell Sun on Low Rise conditions"
+    },
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/3207",
+      "what": "Find Facilities 3207: 40,665 gsf"
+    }
+  ],
+  "entry": {
+    "description": "Brick low-rise; stair halls lead half-levels up and down to suites; lounges have the building's only air conditioning.",
+    "type": "split-level stair hall",
+    "floor": "carpet",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": []
+  },
+  "rooms": [
+    {
+      "name": "Main lounge",
+      "kind": "lounge",
+      "size_m": [
+        14,
+        9,
+        4.2
+      ],
+      "floor": "grey-blue patterned carpet tile",
+      "walls": "not documented",
+      "ceiling": "pitched, exposed white pipes",
+      "furniture": [
+        "purple-grey modular sofas with teal cushions",
+        "birch coffee and round tables",
+        "black stacking chairs",
+        "ping-pong table",
+        "wall TV"
+      ],
+      "signature_features": [
+        "brick fireplace",
+        "window wall"
+      ],
+      "colors": [
+        "#5e5a6e",
+        "#1fa3b3",
+        "#7a8ca0",
+        "#d9b98a"
+      ],
+      "notes": "Size estimate.",
+      "mood": {
+        "brightness": 0.8,
+        "daylight": 0.65,
+        "colorTemp": "neutral",
+        "kelvin": 4500,
+        "contrast": "medium",
+        "palette": [
+          "#5e5a6e",
+          "#1fa3b3",
+          "#7a8ca0",
+          "#d9b98a"
+        ],
+        "feel": "cheerful",
+        "ceilingLight": "troffers",
+        "windowWall": 0.55,
+        "notes": "Gallery photos.",
+        "sources": [
+          {
+            "url": "https://scl.cornell.edu/residential-life/housing/campus-housing/first-year-undergraduates/residence-halls/low-rise-7",
+            "what": "lounge photos"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Unit study lounge",
+      "kind": "study room",
+      "size_m": [
+        6,
+        5,
+        2.5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "study tables",
+        "sofas"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Suite double",
+      "kind": "bedroom",
+      "size_m": [
+        4,
+        3.6,
+        2.5
+      ],
+      "floor": "navy blue carpet",
+      "walls": "white paint",
+      "ceiling": "not documented",
+      "furniture": [
+        "two twin beds (one lofted/bunkable)",
+        "honey maple wardrobes with drawers",
+        "maple desks and chairs"
+      ],
+      "signature_features": [],
+      "colors": [
+        "#24345a",
+        "#c8853f",
+        "#f2efe6"
+      ],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#5e5a6e",
+    "#1fa3b3",
+    "#24345a",
+    "#c8853f"
+  ],
+  "era_style": "1969-75 North Campus brick low-rise",
+  "confidence": "high",
+  "mood": {
+    "brightness": 0.75,
+    "daylight": 0.6,
+    "colorTemp": "neutral",
+    "kelvin": 4500,
+    "contrast": "medium",
+    "palette": [
+      "#5e5a6e",
+      "#1fa3b3",
+      "#24345a"
+    ],
+    "feel": "cheerful",
+    "ceilingLight": "troffers",
+    "windowWall": 0.5,
+    "notes": "From SCL gallery photos.",
+    "sources": []
+  },
+  "photo_seen": true
+}

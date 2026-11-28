@@ -1,0 +1,146 @@
+{
+  "fac": "4753",
+  "name": "Telluride House",
+  "sources": [
+    {
+      "url": "https://telluridehouse.org/life.html",
+      "what": "common areas: dining room, game room, gym, porch, library, living room, second-floor lounge, balconies; extensive library; Steinway piano; Jack-and-Jill bathrooms"
+    },
+    {
+      "url": "https://bzjin.github.io/telluride",
+      "what": "personal digital tour: living room little changed in 100 years, used for speeches; doors (one hidden behind the projector screen) to the music room and library; dining room for meals and conversation"
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Telluride_House",
+      "what": "1910 house on West Campus below Willard Straight"
+    },
+    {
+      "url": "https://archives.library.cornell.edu/repositories/2/archival_objects/130242",
+      "what": "archive photos of Telluride house interiors 1910-1956 (not viewed)"
+    }
+  ],
+  "entry": {
+    "description": "1910 residential scholarship house below Willard Straight; a hall opens to a living room barely changed in a century, with doors to the music room and library.",
+    "type": "Arts & Crafts hall",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": [
+      "hidden door behind projector screen"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Living room",
+      "kind": "lounge",
+      "size_m": [
+        11,
+        7,
+        3.4
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "armchairs and sofas",
+        "projector screen",
+        "lectern for house speeches"
+      ],
+      "signature_features": [
+        "hidden door to library/music room",
+        "little changed since c.1910"
+      ],
+      "colors": [
+        "#6a4a30",
+        "#e3d6bb",
+        "#7a2a22"
+      ],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Library",
+      "kind": "reading room",
+      "size_m": [
+        8,
+        6,
+        3.4
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "full-height bookcases",
+        "reading tables",
+        "Steinway piano (music room)"
+      ],
+      "signature_features": [
+        "extensive house library"
+      ],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Dining room",
+      "kind": "dining",
+      "size_m": [
+        10,
+        6,
+        3.4
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "long tables for communal meals"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Game room",
+      "kind": "lounge",
+      "size_m": [
+        7,
+        5,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "game tables"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#6a4a30",
+    "#e3d6bb",
+    "#7a2a22",
+    "#2f3b2f"
+  ],
+  "era_style": "1910 Arts & Crafts scholarship house",
+  "confidence": "medium",
+  "mood": {
+    "brightness": 0.5,
+    "daylight": 0.45,
+    "colorTemp": "warm",
+    "kelvin": 2800,
+    "contrast": "medium",
+    "palette": [
+      "#6a4a30",
+      "#e3d6bb",
+      "#7a2a22"
+    ],
+    "feel": "grand",
+    "ceilingLight": "chandeliers",
+    "windowWall": 0.35,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

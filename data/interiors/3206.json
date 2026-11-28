@@ -1,0 +1,158 @@
+{
+  "fac": "3206",
+  "name": "Low Rise 6",
+  "sources": [
+    {
+      "url": "https://scl.cornell.edu/residential-life/housing/campus-housing/first-year-undergraduates/residence-halls/low-rise-6",
+      "what": "PHOTO SEEN (gallery): main lounge under a pitched ceiling with vinyl plank floor, royal-blue armchairs, oak dining tables and chairs, ping-pong table, red-brick fireplace chimney breast with a painted welcome sign; second lounge with four green couches; unit kitchen with beige quarry tile, oak cabinets, white range and fridge; split-level hallway"
+    },
+    {
+      "url": "https://cornell.campusgroups.com/LR67",
+      "what": "four units per building, six suites per unit (two doubles + two singles), unit study lounge and kitchen; main lounge with TV"
+    },
+    {
+      "url": "https://cornellsun.com/2023/12/04/for-low-rise-residents-community-engagement-outweighs-amenity-issues/",
+      "what": "older housing, piping/heating issues; strong community"
+    },
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/3206",
+      "what": "Find Facilities 3206: built 1975, 40,491 gsf"
+    }
+  ],
+  "entry": {
+    "description": "Brick 1970s low-rise; entry stair halls step half a level up and down to suites, with a small kitchen off each landing.",
+    "type": "split-level stair hall",
+    "floor": "carpet",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": [
+      "split-level stairs"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Main lounge",
+      "kind": "lounge",
+      "size_m": [
+        14,
+        10,
+        4.5
+      ],
+      "floor": "grey-brown vinyl plank",
+      "walls": "not documented",
+      "ceiling": "pitched, white, with pendant fluorescent strips",
+      "furniture": [
+        "royal-blue armchairs",
+        "oak tables and chairs",
+        "ping-pong table",
+        "TV"
+      ],
+      "signature_features": [
+        "red-brick fireplace chimney breast with painted welcome sign"
+      ],
+      "colors": [
+        "#6e655c",
+        "#1f4fb0",
+        "#9c4a32",
+        "#efe9da"
+      ],
+      "notes": "Size estimate.",
+      "mood": {
+        "brightness": 0.75,
+        "daylight": 0.55,
+        "colorTemp": "neutral",
+        "kelvin": 4200,
+        "contrast": "medium",
+        "palette": [
+          "#6e655c",
+          "#1f4fb0",
+          "#9c4a32",
+          "#efe9da"
+        ],
+        "feel": "lively",
+        "ceilingLight": "pendants",
+        "windowWall": 0.45,
+        "notes": "Gallery photo.",
+        "sources": [
+          {
+            "url": "https://scl.cornell.edu/residential-life/housing/campus-housing/first-year-undergraduates/residence-halls/low-rise-6",
+            "what": "lounge photo"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Unit kitchen",
+      "kind": "kitchen",
+      "size_m": [
+        3,
+        2.5,
+        2.4
+      ],
+      "floor": "beige quarry tile",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "white electric range",
+        "white fridge",
+        "oak cabinets",
+        "laminate counter",
+        "over-range microwave"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Suite double",
+      "kind": "bedroom",
+      "size_m": [
+        4,
+        3.6,
+        2.5
+      ],
+      "floor": "navy blue carpet",
+      "walls": "white paint",
+      "ceiling": "not documented",
+      "furniture": [
+        "two twin beds (one lofted/bunkable)",
+        "honey maple wardrobes with drawers",
+        "maple desks and chairs"
+      ],
+      "signature_features": [],
+      "colors": [
+        "#24345a",
+        "#c8853f",
+        "#f2efe6"
+      ],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#efe9da",
+    "#9c4a32",
+    "#1f4fb0",
+    "#6e655c"
+  ],
+  "era_style": "1970s North Campus brick low-rise",
+  "confidence": "high",
+  "mood": {
+    "brightness": 0.7,
+    "daylight": 0.55,
+    "colorTemp": "neutral",
+    "kelvin": 4200,
+    "contrast": "medium",
+    "palette": [
+      "#efe9da",
+      "#9c4a32",
+      "#1f4fb0"
+    ],
+    "feel": "lively",
+    "ceilingLight": "pendants",
+    "windowWall": 0.45,
+    "notes": "From SCL gallery photos.",
+    "sources": []
+  },
+  "photo_seen": true
+}

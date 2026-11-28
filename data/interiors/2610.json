@@ -1,0 +1,97 @@
+{
+  "fac": "2610",
+  "name": "Grumman Squash Courts",
+  "sources": [
+    {
+      "url": "https://cornellbigred.com/sports/2007/7/30/BelkinSquashCourts.aspx",
+      "what": "Grumman squash complex used since 1954; 13 North American-style courts; now PE classes"
+    },
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/2610",
+      "what": "Find Facilities 2610: 1953; cut stone and light-brown brick; entry with sidelights and portico; one-over-one and glass-block windows; enclosed concrete-and-glass walkway to a lower brick annex"
+    }
+  ],
+  "entry": {
+    "description": "1953 squash building: portico entry to a corridor of 13 narrow North American-style courts, glass-block windows.",
+    "type": "entry hall",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": [
+      "glass-block windows"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Squash court",
+      "kind": "gym",
+      "size_m": [
+        9.75,
+        5.6,
+        5.6
+      ],
+      "floor": "maple boards",
+      "walls": "white plaster with red lines",
+      "ceiling": "not documented",
+      "furniture": [
+        "tin",
+        "service lines"
+      ],
+      "signature_features": [
+        "North American (narrow) court",
+        "gallery above back wall"
+      ],
+      "colors": [
+        "#f4f2ea",
+        "#c8a06a",
+        "#b31b1b"
+      ],
+      "notes": "Dimensions of a North American court."
+    },
+    {
+      "name": "Court corridor",
+      "kind": "corridor",
+      "size_m": [
+        60,
+        2.4,
+        3
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [],
+      "signature_features": [
+        "court doors in a row"
+      ],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#f4f2ea",
+    "#c8a06a",
+    "#b31b1b",
+    "#7a6a55"
+  ],
+  "era_style": "1953 athletic building",
+  "confidence": "low",
+  "mood": {
+    "brightness": 0.75,
+    "daylight": 0.25,
+    "colorTemp": "cool",
+    "kelvin": 4800,
+    "contrast": "medium",
+    "palette": [
+      "#f4f2ea",
+      "#c8a06a",
+      "#b31b1b"
+    ],
+    "feel": "utilitarian",
+    "ceilingLight": "troffers",
+    "windowWall": 0.15,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}

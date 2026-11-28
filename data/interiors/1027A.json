@@ -1,0 +1,109 @@
+{
+  "fac": "1027A",
+  "name": "Mann Library Addition",
+  "sources": [
+    {
+      "url": "https://cornellsun.com/2000/08/29/mann-renovations-begin",
+      "what": "~75,000 sq ft addition by Edward Larrabee Barnes, used while the original was renovated"
+    },
+    {
+      "url": "https://cornellsun.com/2000/10/27/reception-inaugurates-new-mann-wing/",
+      "what": "addition inaugurated Oct 2000"
+    },
+    {
+      "url": "https://news.cornell.edu/node/275649",
+      "what": "Mann reopens: central stacks replaced by a light-filled atrium reading room joining old library and addition; reinstalled stacks"
+    },
+    {
+      "url": "https://kpparchitecture.squarespace.com/historic-preservation/mann-library",
+      "what": "central self-supporting stacks replaced with an atrium"
+    },
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/1027A",
+      "what": "Find Facilities 1027A: built 2000, 111,086 gsf"
+    }
+  ],
+  "entry": {
+    "description": "2000 Edward Larrabee Barnes addition joined to the Art Deco Mann Library by a daylit central atrium reading room.",
+    "type": "atrium link",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "daylight from atrium",
+    "signature_features": [
+      "atrium link to 1952 building"
+    ]
+  },
+  "rooms": [
+    {
+      "name": "Atrium reading room",
+      "kind": "atrium",
+      "size_m": [
+        20,
+        14,
+        12
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "reading tables",
+        "lounge chairs"
+      ],
+      "signature_features": [
+        "light-filled atrium replacing central stacks"
+      ],
+      "colors": [
+        "#efece4",
+        "#a88a62",
+        "#5b6b78"
+      ],
+      "notes": "Size estimate."
+    },
+    {
+      "name": "Compact stacks floor",
+      "kind": "stacks",
+      "size_m": [
+        30,
+        20,
+        2.8
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "steel shelving ranges",
+        "study carrels at windows"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "notes": "Size estimate."
+    }
+  ],
+  "palette": [
+    "#efece4",
+    "#a88a62",
+    "#5b6b78",
+    "#2b2b2b"
+  ],
+  "era_style": "2000 Modernist library addition (Edward Larrabee Barnes)",
+  "confidence": "medium",
+  "mood": {
+    "brightness": 0.8,
+    "daylight": 0.7,
+    "colorTemp": "neutral",
+    "kelvin": 4200,
+    "contrast": "low",
+    "palette": [
+      "#efece4",
+      "#a88a62",
+      "#5b6b78"
+    ],
+    "feel": "serene",
+    "ceilingLight": "skylight",
+    "windowWall": 0.5,
+    "notes": "Estimated from text sources and era (no interior photo viewed).",
+    "sources": []
+  },
+  "photo_seen": false
+}
