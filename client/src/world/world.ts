@@ -12,6 +12,7 @@ import { buildLandmarks, LANDMARK_BOXES, LANDMARK_SOLIDS } from "./landmarks";
 import { installWalkQA } from "./walkqa";
 import { buildVenuesAsync, type Venues } from "./venues"; // venues/: bespoke athletic venues
 import type { Space, WorldLook } from "./types";
+import { warmGpu } from "../gpuwarm";
 
 interface Vegetation {
   group: THREE.Group;
@@ -81,6 +82,8 @@ export class World implements Space {
     this.pushLook(true);
   }
 
+  /** Where draws into the visible canvas may go (main.ts: after a frame is rendered, before it is presented). */
+  frameSlot: (() => Promise<void>) | null = null;
   /** Hold the trees' build (textures, upload, shader compile) until startDeferred(). */
   deferVeg = false;
   private vegP: Promise<void> | null = null;
@@ -111,9 +114,14 @@ export class World implements Space {
       const veg = await m.createVegetation({ renderer: this.renderer, quality: this.quality });
       veg.setTrees(data, species);
       if (camera) {
-        // compile the tree shaders off the visible frame (parallel compile where supported)
+        // programs, pipelines and buffer uploads off the visible frame: in the scene but hidden, warmed a few pools per
+        // frame (gpuwarm.ts; draws land in frameSlot, between a frame's render and its present)
         await new Promise<void>((r) => setTimeout(r, 0));
-        await this.precompile(veg.group, camera);
+        veg.group.visible = false;
+        this.scene.add(veg.group);
+        try { await warmGpu(this.renderer, this.scene, camera, undefined, { root: veg.group, slot: this.frameSlot ?? undefined, budget: 8 }); }
+        catch (e) { console.warn("warm trees", e); }
+        veg.group.visible = true;
       }
       this.scene.add(veg.group);
       this.veg = veg;

@@ -838,8 +838,41 @@ export class Buildings {
   /** Nearest usable door within reach. */
   doorNear(x: number, z: number, reach = 2.6): Door | null {
     let best: Door | null = null, bd = reach;
-    for (const b of this.near2d(x, z)) for (const d of b.doors) { const dd = Math.hypot(d.x - x, d.z - z); if (dd < bd) { bd = dd; best = d; } }
+    for (const b of this.near2d(x, z)) for (const d of this.doorsOf(b)) { const dd = Math.hypot(d.x - x, d.z - z); if (dd < bd) { bd = dd; best = d; } }
     return best;
+  }
+
+  /**
+   * b's doors: the near model's; while b is still far LOD (its near model not streamed in yet, e.g. arriving fast on
+   * the scooter), its surveyed entrances placed on the footprint edge, facing out, so walking in works the same.
+   */
+  doorsOf(b: Building): Door[] {
+    if (b.near) return b.doors;
+    let a = this.farDoors.get(b);
+    if (!a) this.farDoors.set(b, (a = this.entranceDoors(b)));
+    return a;
+  }
+  private farDoors = new Map<Building, Door[]>();
+  private entranceDoors(b: Building): Door[] {
+    const r = b.rec.ring, out: Door[] = [];
+    if (!b.solid || !b.style || b.rec.kind === "bridge" || b.rec.kind === "outline" || !r || r.length < 3) return out;
+    // the main entrance(s) only: the near model always opens those (side doors may be dropped where a facade can't take one)
+    const main = b.entrances.filter((e) => e.main);
+    for (const e of main.length ? main : b.entrances.slice(0, 1)) {
+      let bd = 6, px = 0, pz = 0, nx = 0, nz = 0;
+      for (let k = 0, j = r.length - 1; k < r.length; j = k++) {
+        const ax = r[j][0], az = r[j][1], dx = r[k][0] - ax, dz = r[k][1] - az, l = Math.hypot(dx, dz);
+        if (l < 1.5) continue;
+        const t = Math.max(0, Math.min(1, ((e.x - ax) * dx + (e.z - az) * dz) / (l * l)));
+        const qx = ax + t * dx, qz = az + t * dz, d = Math.hypot(qx - e.x, qz - e.z);
+        if (d < bd) { bd = d; px = qx; pz = qz; nx = dz / l; nz = -dx / l; }
+      }
+      if (bd >= 6) continue;
+      if (pointInRing(px + nx * 0.5, pz + nz * 0.5, r)) { nx = -nx; nz = -nz; } // outward
+      const x = px + nx * 0.15, z = pz + nz * 0.15;
+      out.push({ x, y: this.terrain.heightAt(x, z), z, nx, nz, main: !!e.main, width: typeof e.w === "number" && e.w > 0.7 ? e.w : e.main ? 1.8 : 1.1, b });
+    }
+    return out;
   }
 
   find(name: string): Building | undefined {

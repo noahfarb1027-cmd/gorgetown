@@ -39,6 +39,32 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.25, 30000);
 const world = new World(scene, renderer, quality);
 const pipe = new Pipeline(renderer, quality, scene, camera);
+// ── GPU pacing ──
+// A frame is only queued once the GPU has finished the previous one (a fence, polled without blocking). Without this a
+// slow GPU (software GL) falls further behind every frame while the canvas is still hidden behind the loading card, and
+// the whole backlog is paid in one multi-second main-thread task at the reveal; in play the commit would block instead.
+const gl2 = (renderer.getContext() as WebGL2RenderingContext).fenceSync ? (renderer.getContext() as WebGL2RenderingContext) : null;
+let gpuFence: WebGLSync | null = null, gpuFenceAt = 0;
+/** How long the GPU took over the last frame it finished (ms; measured when polled). */
+let gpuMs = 0;
+function gpuBusy() {
+  if (!gpuFence || !gl2) return false;
+  const r = gl2.clientWaitSync(gpuFence, 0, 0);
+  gpuMs = performance.now() - gpuFenceAt;
+  if (r === gl2.TIMEOUT_EXPIRED && gpuMs < 4000) return true;
+  gl2.deleteSync(gpuFence); gpuFence = null;
+  return false;
+}
+/** After a frame's draws: fence it, then run the warm-up draws waiting for a slot (gpuwarm.ts) in the same frame. */
+const slots: (() => void)[] = [];
+function frameDone() {
+  if (gl2) { gpuFence = gl2.fenceSync(gl2.SYNC_GPU_COMMANDS_COMPLETE, 0); gpuFenceAt = performance.now(); }
+  if (slots.length) for (const f of slots.splice(0)) f();
+}
+/** Resolves right after the next frame is drawn (before it is presented): where warm-up draws into the canvas go. */
+const frameSlot = () => new Promise<void>((r) => slots.push(r));
+world.frameSlot = frameSlot;
+
 addEventListener("resize", () => { pipe.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
 
 // ── zones for breadcrumbs (centred on real buildings) ──
@@ -90,13 +116,14 @@ async function boot() {
     if (!attract) return;
     requestAnimationFrame(attractLoop);
     // ~30 fps is plenty for a slow orbit and leaves the main thread free for typing on the card
-    if (now - lastA < 30) return;
+    if (now - lastA < 30 || gpuBusy()) return;
     const dt = Math.min(0.05, (now - lastA) / 1000); lastA = now;
     if (revealed) orbitT += dt;
     attractPose();
     world.update(dt, focus, camera);
     pipe.setNight(world.look.night);
     pipe.render(scene, camera, dt);
+    frameDone();
   };
   // Behind the card, before the 3D is shown: compile every material in parallel (KHR_parallel_shader_compile),
   // then draw one frame while the canvas is still transparent so its GPU uploads don't stall a visible frame.
@@ -111,6 +138,8 @@ async function boot() {
   await frame();
   performance.mark("gt:first-frame");
   pct = 100; label = "Ready";
+  // the interiors module (rooms, bake kit) downloads and parses while the player signs in, not after
+  const imodP = Object.values(interiorMods)[0]?.().catch((e) => { console.warn("interiors unavailable", e); return null; }) ?? Promise.resolve(null);
   lastA = performance.now(); attractLoop();
   // The backdrop photo (index.html) covers the canvas until trees have streamed in and frames are steady, then the
   // live view cross-fades in at the same pose; signing in first reveals immediately (the fly-in takes over).
@@ -118,7 +147,8 @@ async function boot() {
   world.startDeferred(camera).then(async () => {
     performance.mark("gt:trees");
     let calm = 0; const end = performance.now() + 6000;
-    while (!revealed && calm < 8 && performance.now() < end) { const a = performance.now(); await frame(); calm = performance.now() - a < 70 ? calm + 1 : 0; }
+    // steady = the main thread and the GPU both keep up (a hidden canvas's frames look fast on the main thread alone)
+    while (!revealed && calm < 8 && performance.now() < end) { const a = performance.now(); await frame(); calm = performance.now() - a < 70 && gpuMs < 70 ? calm + 1 : 0; }
     reveal();
   });
 
@@ -153,8 +183,7 @@ async function boot() {
 
   // ── interiors ──
   let interiors: Interiors | null = null;
-  const imod = Object.values(interiorMods)[0];
-  if (imod) imod().then((m: any) => { interiors = m.createInteriors({ renderer, quality }); }).catch((e) => console.warn("interiors unavailable", e));
+  imodP.then((m: any) => { if (m) interiors = m.createInteriors({ renderer, quality }); }).catch((e) => console.warn("interiors unavailable", e));
   let inside: { h: InteriorHandle; b: Building; outPos: THREE.Vector3; outRy: number; door: Door | null; cam: RoomCamera; back: RoomBackdrop } | null = null;
   let activeScene: THREE.Scene = scene;
 
@@ -248,6 +277,9 @@ async function boot() {
   const fwd = (ry: number, k: number) => new THREE.Vector3(-Math.sin(ry) * k, 0, -Math.cos(ry) * k);
   let lastPlace = "";
   let transit = false;      // a door transition is running
+  let veiled = false;       // the door fade is fully dark: the loop skips drawing
+  /** Lift the veil only once a fresh frame (the new room) has been drawn under it. */
+  const unveil = () => { veiled = false; return Promise.race([frameSlot(), new Promise<void>((r) => setTimeout(r, 1500))]); };
   let doorArmed = false;    // a door only fires after you've stepped clear of one (no in/out loops)
   let exitArmed = false;
   let outdoorDist = input.dist;
@@ -256,6 +288,8 @@ async function boot() {
   async function enterBuilding(b: Building, room?: string, door?: Door | null) {
     if (!interiors || inside || transit) return;
     transit = true;
+    performance.mark("gt:enter-start");
+    warmFor = null; // a prewarm still drawing stops here (the room it warms may be the one entered: finished below)
     hud.setPrompt(null);
     const name = b.facts?.short ?? b.facts?.name ?? prettify(b.rec.name);
     const rel = door ? wrapA(input.yaw - player.ry) : 0, carry = door ? Math.max(3, Math.min(player.speed, SPEED.IN_JOG)) : 0;
@@ -263,10 +297,15 @@ async function boot() {
     if (door) player.auto = new THREE.Vector3(-door.nx, 0, -door.nz).multiplyScalar(Math.max(3, Math.min(player.speed, 7)));
     try {
       await fade.to(1, door ? 170 : 220, name);
-      // the veil is down: hold still while the room bakes (the first entry also fetches material photos)
-      player.auto = null; player.frozen = true; player.vel.set(0, 0, 0);
+      // the veil is down: hold still while the room bakes (the first entry also fetches material photos); nothing is
+      // drawn under it, so the bake and the GPU warm-up get the whole machine
+      player.auto = null; player.frozen = true; player.vel.set(0, 0, 0); veiled = true;
       const h = await interiors.enter(b.rec, b.style, b.facts, room, door ? { x: door.x, z: door.z } : { x: outPos.x, z: outPos.z }); // the door used picks the real entrance
-      await Promise.all([renderer.compileAsync(h.scene, camera), renderer.compileAsync(avatar.root, camera, h.scene)]).catch(() => {}); // programs under the veil, not on the first frame inside
+      performance.mark("gt:enter-baked");
+      // programs, pipelines and uploads under the veil, not on the first frame inside (already done if it was prewarmed)
+      const warm = async () => { if (!(await (warmedRooms.get(h.scene) ?? false))) await warmGpu(renderer, h.scene, camera); };
+      await Promise.all([warm(), renderer.compileAsync(avatar.root, camera, h.scene)]).catch(() => {});
+      performance.mark("gt:enter-warmed");
       player.frozen = false;
       const cam = new RoomCamera(h.scene, h.space as WalkSpace & { has?(x: number, z: number): boolean }, h.spawn.pos);
       const back = new RoomBackdrop(h.scene);
@@ -285,14 +324,16 @@ async function boot() {
       hud.setPlace(h.crumbs, h.title);
       track("interior_enter", { place: h.title, via: door ? "door" : "prompt" });
     } catch (e) { console.error("enter failed", e); player.auto = null; player.frozen = false; hud.toast("That door's locked for now."); }
+    await unveil();
     await fade.to(0, 240);
     transit = false;
+    performance.mark("gt:enter-done");
   }
   async function goRoom(to: string) {
     if (!inside || !interiors || transit) return;
     transit = true;
     await fade.to(1, 180);
-    player.frozen = true;
+    player.frozen = true; veiled = true;
     try {
       const old = inside.h;
       // "@<fac>:<room>": through a door into a connected building (interiors/rooms/links.ts)
@@ -312,6 +353,7 @@ async function boot() {
       hud.setPlace(h.crumbs, h.title);
     } catch (e) { console.error("room failed", e); }
     player.frozen = false;
+    await unveil();
     await fade.to(0, 220);
     transit = false;
   }
@@ -383,10 +425,10 @@ async function boot() {
     scene.add(a.root); dummies.push(a); return dummies.length - 1;
   };
   // ── main loop ──
-  let last = performance.now(), slowT = 0, envT = 15, frameMs = 16; // frameMs: smoothed frame interval (prewarm gate)
+  let last = performance.now(), slowT = 0, envT = 15;
   const loop = () => {
     const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000);
-    frameMs += (Math.min(500, now - last) - frameMs) * 0.1; last = now;
+    last = now;
     if (!runner.busy) { player.tick(dt); doorway(); }
     net.tick(dt);
     if (!runner.active || runner.usesWorld) world.update(dt, inside ? inside.outPos : player.pos, camera);
@@ -399,28 +441,42 @@ async function boot() {
     if ((envT += dt) > 15) { envT = 0; setClimate(); hud.setClock(gameNow().toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" })); }
     if ((slowT += dt) > 0.25 && !runner.busy) { slowT = 0; updateContext(); }
     if (runner.active) runner.frame(dt);
-    else pipe.render(activeScene, camera, dt);
+    else if (veiled) { if (slots.length) for (const f of slots.splice(0)) f(); } // under the veil warm-up draws need no frame
+    else if (!gpuBusy()) { pipe.render(activeScene, camera, dt); frameDone(); }
     requestAnimationFrame(loop);
   };
 
-  /** Within ~30 m of a door: bake its building's entrance room in idle time, so walking in needs no veil wait. */
+  /**
+   * Within ~30 m of a door: bake its building's entrance room in idle time (light bake in the worker), then warm its
+   * programs / pipelines / buffers a few meshes per frame, so walking in needs no veil wait. Doors of buildings still
+   * at far LOD count too (B.doorsOf), so arriving on the scooter finds the room ready.
+   */
   let warmFor: Door | null = null, warmBusy = false;
+  /** Rooms whose GPU warm-up ran in idle time: resolves true once it finished (false: stopped part way). */
+  const warmedRooms = new WeakMap<THREE.Scene, Promise<boolean>>();
   function prewarmNear() {
-    // not while sprinting / riding: the bake is one CPU task, best spent while the player slows toward a door
-    // nor when frames are already slow (> 45 ms): the bake is a single long task that such a device can't hide
-    // (walking in then bakes under the door fade instead)
-    if (inside || transit || warmBusy || !interiors?.prewarm || runner.busy || player.speed > 4.5 || frameMs > 45) return;
+    if (inside || transit || warmBusy || !interiors?.prewarm || runner.busy) return;
     const P = player.pos;
-    let best: Door | null = null, bd = 30;
+    // walking / slowing toward a door: anything within 30 m; at sprint / scooter speed only the door about to be reached
+    let best: Door | null = null, bd = player.speed > 4.5 ? 18 : 30;
     const seen = new Set<Building>();
-    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const b of B.around(P.x + i * 24, P.z + j * 24)) if (!seen.has(b)) { seen.add(b); for (const d of b.doors) { const dd = Math.hypot(d.x - P.x, d.z - P.z); if (dd < bd && d.b.rec.kind !== "bridge") { bd = dd; best = d; } } }
-    if (!best || best === warmFor) return;
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const b of B.around(P.x + i * 24, P.z + j * 24)) if (!seen.has(b)) { seen.add(b); for (const d of B.doorsOf(b)) { const dd = Math.hypot(d.x - P.x, d.z - P.z); if (dd < bd && d.b.rec.kind !== "bridge") { bd = dd; best = d; } } }
+    // same room as the one already warm (a near model's door replacing the far-LOD stand-in): nothing to do
+    if (!best || best === warmFor || (warmFor && warmFor.b === best.b && Math.hypot(warmFor.x - best.x, warmFor.z - best.z) < 3)) return;
     const b = best.b, at = { x: best.x, z: best.z }, ri = (window as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+    const mine = best;
     warmBusy = true; warmFor = best;
     const go = () => {
       if (inside || transit) { warmBusy = false; warmFor = null; return; }
       interiors!.prewarm!(b.rec, b.style, b.facts, at)
-        .then((h) => (h ? renderer.compileAsync(h.scene, camera).catch(() => {}) : undefined))
+        .then((h) => {
+          if (!h || warmedRooms.has(h.scene)) return;
+          // stops once another door is being warmed or a door transition starts (that room may be disposed)
+          const dropped = () => warmFor !== mine;
+          const p = warmGpu(renderer, h.scene, camera, undefined, { slot: frameSlot, budget: 6, cancelled: dropped }).catch(() => false);
+          warmedRooms.set(h.scene, p);
+          return p;
+        })
         .catch(() => { warmFor = null; })
         .finally(() => { warmBusy = false; performance.mark("gt:prewarmed"); });
     };
@@ -462,7 +518,7 @@ async function boot() {
     else hud.setPrompt(null);
   }
   loop();
-  (window as any).__gt = { world, player, net, hud, hasInteriors: () => !!interiors, tp: (x: number, z: number) => { player.pos.set(x, world.floorAt(x, z, 999), z); player.vel.set(0, 0, 0); net.teleport(player.pos.x, player.pos.y, player.pos.z); }, enter: (fac: string) => { const b = B.byFac.get(fac)?.[0]; if (b) return enterBuilding(b); }, warmed: () => warmFor?.b.rec.id ?? null, enterDoor: (fac: string) => { const b = B.byFac.get(fac)?.[0], d = b?.doors.find((q) => q.main) ?? b?.doors[0]; if (b) return enterBuilding(b, undefined, d ?? null); }, exit: () => walkOut(), doors: () => ({ transit, doorArmed, exitArmed }), runner, sit, dummy, dummies, Avatar, seats: () => inside?.h.seats ?? [], hotspots: () => inside?.h.hotspots ?? [], exits: () => inside?.h.exits ?? [], inside: () => (inside ? { fac: inside.b.rec.fac, id: inside.h.id, title: inside.h.title } : null), play: (key: string) => loadActivity(key).then(playActivity), extras };
+  (window as any).__gt = { world, player, net, hud, hasInteriors: () => !!interiors, tp: (x: number, z: number) => { player.pos.set(x, world.floorAt(x, z, 999), z); player.vel.set(0, 0, 0); net.teleport(player.pos.x, player.pos.y, player.pos.z); }, enter: (fac: string) => { const b = B.byFac.get(fac)?.[0]; if (b) return enterBuilding(b); }, warmed: () => warmFor?.b.rec.id ?? null, enterDoor: (fac: string) => { const b = B.byFac.get(fac)?.[0], ds = b ? B.doorsOf(b) : [], d = ds.find((q) => q.main) ?? ds[0]; if (b) return enterBuilding(b, undefined, d ?? null); }, exit: () => walkOut(), doors: () => ({ transit, doorArmed, exitArmed }), runner, sit, dummy, dummies, Avatar, seats: () => inside?.h.seats ?? [], hotspots: () => inside?.h.hotspots ?? [], exits: () => inside?.h.exits ?? [], inside: () => (inside ? { fac: inside.b.rec.fac, id: inside.h.id, title: inside.h.title } : null), play: (key: string) => loadActivity(key).then(playActivity), extras };
 }
 
 function kindOf(b: Building): string {

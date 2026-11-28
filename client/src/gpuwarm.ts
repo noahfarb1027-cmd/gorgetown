@@ -1,38 +1,57 @@
 /**
- * Warm the GPU behind the loading card in small pieces. The first frame of the campus would otherwise compile every
- * program (colour + shadow depth) and upload every vertex buffer at once; on software GL that is one 2–3 s stall of
- * the GPU process, which the page's next compositor commit waits on (a multi-second main-thread task).
- * Here each batch of meshes (grouped by material, a few at a time) is drawn alone into a 1×1 scissor with frustum
- * culling off, then a fence is polled between event-loop turns until the GPU has done that batch, so the GPU work is spread
- * out and the main thread never blocks on it (a plain finish only without WebGL2).
+ * Warm the GPU in small pieces, before things are first seen. The first frame that draws a mesh compiles its programs
+ * (colour + shadow depth), creates the driver's pipelines and uploads its vertex buffers; on software GL that is one
+ * multi-second stall of the GPU process, which the page's next compositor commit waits on (a multi-second
+ * main-thread task).
+ * Here the programs are compiled first (in parallel where KHR_parallel_shader_compile exists), then each batch of
+ * meshes (grouped by material, a few at a time) is drawn alone into a 1×1 scissor with frustum culling off and only a
+ * few vertices / one instance each (the buffers are still uploaded whole, the pipelines still created, but the
+ * GPU does not shade the whole campus), and a fence is polled between event-loop turns until the GPU has done that
+ * batch, so the GPU work is spread out and the main thread never blocks on it (a plain finish only without WebGL2).
+ *
+ * Every batch is drawn synchronously with all renderer state saved and restored around it, so a warm may run while
+ * the live view is rendering. `slot` (main.ts: right after a frame is drawn, before it is presented) is where draws
+ * must go when they target the visible canvas; `root` warms only that subtree of `scene` (with the scene's lights).
  */
 import * as THREE from "three";
 
 /** The render target frames are really drawn into (post.ts: the composer's buffer), so warmed programs match. */
 export const WARM: { target: THREE.WebGLRenderTarget | null } = { target: null };
 
-export async function warmGpu(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, onStep?: (frac: number) => void) {
-  const objs: THREE.Object3D[] = [];
-  scene.traverseVisible((o) => { if ((o as THREE.Mesh).isMesh || (o as THREE.Points).isPoints || (o as THREE.Line).isLine) objs.push(o); });
-  if (!objs.length) return;
-  // batches: same material together (one program), at most 6 objects / ~120k vertices per batch
+export interface WarmOpts {
+  /** Warm only this subtree (it may be hidden; it is shown for its own draws only). Default: everything visible in scene. */
+  root?: THREE.Object3D;
+  /** Resolves at a moment it is safe to draw into the visible canvas (after a frame's render, before present). */
+  slot?: () => Promise<void>;
+  /** Main-thread budget per slot / per GPU round trip (ms). */
+  budget?: number;
+  /** Return true to stop early (e.g. the room being warmed was dropped). */
+  cancelled?: () => boolean;
+}
+
+const renderable = (o: THREE.Object3D) => !!((o as THREE.Mesh).isMesh || (o as THREE.Points).isPoints || (o as THREE.Line).isLine);
+
+export async function warmGpu(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, onStep?: (frac: number) => void, opts: WarmOpts = {}): Promise<boolean> {
+  const { root, slot, budget = 10, cancelled } = opts;
+  const objs: THREE.Object3D[] = [], others: THREE.Object3D[] = [];
+  if (root) {
+    root.traverse((o) => { if (renderable(o)) objs.push(o); });
+    const mine = new Set(objs);
+    scene.traverseVisible((o) => { if (renderable(o) && !mine.has(o)) others.push(o); });
+  } else scene.traverseVisible((o) => { if (renderable(o)) objs.push(o); });
+  if (!objs.length) return true;
+  // programs first, all at once (parallel compile where the extension exists; the draws below then only create pipelines)
+  try { await renderer.compileAsync(root ?? scene, camera, scene); } catch { /* compiled on the warm draw instead */ }
+  // batches: same material together (one program), at most 6 objects per batch
   const byMat = new Map<string, THREE.Object3D[]>();
   for (const o of objs) {
     const m = (o as THREE.Mesh).material, k = Array.isArray(m) ? m.map((q) => q.uuid).join() : m?.uuid ?? "";
     let a = byMat.get(k); if (!a) byMat.set(k, (a = [])); a.push(o);
   }
   const batches: THREE.Object3D[][] = [];
-  const verts = (o: THREE.Object3D) => ((o as THREE.Mesh).geometry?.attributes?.position?.count ?? 0) * Math.max(1, (o as THREE.InstancedMesh).count ?? 1);
-  for (const a of byMat.values()) {
-    let cur: THREE.Object3D[] = [], nv = 0;
-    for (const o of a) { const v = verts(o); if (cur.length && (cur.length >= 6 || nv + v > 120000)) { batches.push(cur); cur = []; nv = 0; } cur.push(o); nv += v; }
-    if (cur.length) batches.push(cur);
-  }
-  const vis = new Map<THREE.Object3D, [boolean, boolean]>();
-  for (const o of objs) vis.set(o, [o.visible, o.frustumCulled]);
+  for (const a of byMat.values()) for (let i = 0; i < a.length; i += 6) batches.push(a.slice(i, i + 6));
+  const all = root ? [...objs, ...others] : objs;
   const gl = renderer.getContext();
-  const sc = renderer.getScissorTest(), scR = renderer.getScissor(new THREE.Vector4()), vp = renderer.getViewport(new THREE.Vector4());
-  const auto = renderer.autoClear;
   // wait for the GPU without blocking: a fence polled between event-loop turns (WebGL2), else a plain finish
   const gl2 = (gl as WebGL2RenderingContext).fenceSync ? (gl as WebGL2RenderingContext) : null;
   const drain = async () => {
@@ -47,23 +66,54 @@ export async function warmGpu(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
     }
     gl2.deleteSync(f);
   };
-  const rt = WARM.target, rtS = rt ? [rt.scissor.clone(), rt.scissorTest] as const : null;
-  if (rt) { rt.scissor.set(0, 0, 1, 1); rt.scissorTest = true; renderer.setRenderTarget(rt); }
-  try {
-    for (const o of objs) o.visible = false;
-    let queued = 0, tq = performance.now();
-    for (let i = 0; i < batches.length; i++) {
-      for (const o of batches[i]) { o.visible = true; o.frustumCulled = false; }
-      await renderer.compileAsync(scene, camera); // off-thread link where KHR_parallel_shader_compile exists
+  const sc = new THREE.Vector4(), vp = new THREE.Vector4();
+  /** Draw one batch alone (a few vertices each) into a 1×1 scissor; every bit of state is put back before returning. */
+  const draw = (batch: THREE.Object3D[]) => {
+    const rt0 = renderer.getRenderTarget(), scT = renderer.getScissorTest(); renderer.getScissor(sc); renderer.getViewport(vp);
+    const rt = WARM.target ?? rt0, rtS = rt ? [rt.scissor.clone(), rt.scissorTest] as const : null;
+    const vis = all.map((o) => o.visible), rootVis = root?.visible ?? true;
+    const saved = batch.map((o) => {
+      const g = (o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined, im = o as THREE.InstancedMesh;
+      return { o, cull: o.frustumCulled, start: g?.drawRange.start ?? 0, count: g?.drawRange.count ?? Infinity, inst: im.isInstancedMesh ? im.count : -1 };
+    });
+    try {
+      for (const o of all) o.visible = false;
+      if (root) root.visible = true;
+      for (const s of saved) {
+        const o = s.o, g = (o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined;
+        o.visible = true; o.frustumCulled = false;
+        // a few vertices: enough to create the pipeline and upload the buffers (multi-material meshes draw whole,
+        // so every group's program is used)
+        if (g && !Array.isArray((o as THREE.Mesh).material) && !(o as THREE.BatchedMesh).isBatchedMesh) g.setDrawRange(s.start, Math.min(s.count, 6));
+        if (s.inst >= 0) (o as THREE.InstancedMesh).count = 1;
+      }
+      if (rt && rtS) { rt.scissor.set(0, 0, 1, 1); rt.scissorTest = true; }
+      renderer.setRenderTarget(rt);
       renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1);
       renderer.render(scene, camera);
-      for (const o of batches[i]) o.visible = false;
-      // queue a few cheap batches per GPU round trip; drain after any that took real main-thread time
-      if (++queued >= 4 || performance.now() - tq > 10 || i === batches.length - 1) { await drain(); queued = 0; tq = performance.now(); onStep?.((i + 1) / batches.length); }
+    } finally {
+      for (const s of saved) {
+        const g = (s.o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined;
+        s.o.frustumCulled = s.cull; if (g) g.setDrawRange(s.start, s.count);
+        if (s.inst >= 0) (s.o as THREE.InstancedMesh).count = s.inst;
+      }
+      all.forEach((o, i) => { o.visible = vis[i]; });
+      if (root) root.visible = rootVis;
+      if (rt && rtS) { rt.scissor.copy(rtS[0]); rt.scissorTest = rtS[1]; }
+      renderer.setRenderTarget(rt0);
+      renderer.setScissorTest(scT); renderer.setScissor(sc); renderer.setViewport(vp);
     }
-  } finally {
-    for (const [o, [v, f]] of vis) { o.visible = v; o.frustumCulled = f; }
-    if (rt && rtS) { rt.scissor.copy(rtS[0]); rt.scissorTest = rtS[1]; renderer.setRenderTarget(null); }
-    renderer.setScissorTest(sc); renderer.setScissor(scR); renderer.setViewport(vp); renderer.autoClear = auto;
+  };
+  let i = 0;
+  while (i < batches.length) {
+    if (cancelled?.()) return false;
+    if (slot) await slot();
+    if (cancelled?.()) return false;
+    const t = performance.now();
+    // a few batches per GPU round trip / per slot, while the main-thread budget lasts
+    do draw(batches[i++]); while (i < batches.length && performance.now() - t < budget);
+    await drain();
+    onStep?.(i / batches.length);
   }
+  return true;
 }
