@@ -8,3 +8,4 @@ data/raw/*.laz
 data/cache
 .vercel
 client/dist-qa
+!client/.env.production
