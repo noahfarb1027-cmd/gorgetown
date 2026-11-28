@@ -65,6 +65,7 @@ export function goldwinHall(c: Ctx): InteriorHandle {
   // West Pediment room: the Lapiths-and-Centaurs pediment cast across the back wall, relief band, busts, advising seats
   const F = frameFor(R, Z);
   F.wall("back", 0, () => { const pw = Math.min(F.w - 1.2, 12.5), ph = 2.3, y0 = 1.75; R.b.color("#ddd3bf"); R.b.box(R.flat, -pw / 2 - 0.15, y0 - 0.18, 0, pw / 2 + 0.15, y0, 0.36, "xXyYZ");
+    boxL(R, 0, 0.18, pw + 0.3, 0.36, 0, y0); // the cast's ledge overhangs head height: keep walkers out from under it
     // the pediment's raking field (stepped), then the figures in relief: tallest (Apollo) at the centre, reclining at the corners
     R.b.color("#cdbf9f"); for (let k = 0; k < 8; k++) { const f0 = k / 8, f1 = (k + 1) / 8, hw = (pw / 2) * (1 - f0); R.b.box(R.flat, -hw, y0 + ph * f0, 0, hw, y0 + ph * f1, 0.06, "xXyYZ"); }
     R.b.color("#f1ebdc"); for (let i = 0; i < 13; i++) { const u = -pw / 2 + (i + 0.5) * (pw / 13), room = ph * (1 - Math.abs(u) / (pw / 2)) - 0.1, hh = Math.max(0.25, room * (0.75 + 0.2 * Math.sin(i * 2.3))), fw = hh < 0.6 ? 0.75 : 0.36;
@@ -224,7 +225,7 @@ export function sageNave(c: Ctx): InteriorHandle {
   // pews in two blocks, carpet aisle
   const F = frameFor(R, N);
   F.run(() => rug(R, -0.8, -29.5, 0.8, -1.6, "#7a2e26", "#c9a35a"));
-  for (let z = -3.4; z > -19; z -= 1.15) for (const sx of [-1, 1]) F.put(sx * 3.4, z, 4.6, 0.72, 0, () => pew(R, 4.4, "#5e3f27"), -0.3);
+  for (let z = -3.4; z > -19; z -= 1.15) for (const sx of [-1, 1]) F.put(sx * 3.4, z, 4.6, 0.72, Math.PI, () => pew(R, 4.4, "#5e3f27"), -0.3); // facing the chancel
   for (const T of [TW, TE]) { const G = frameFor(R, T); for (let z = -1.6; z > -G.d + 1.2; z -= 1.15) G.put(0, z, Math.min(4.4, G.w - 1.6), 0.72, 0, () => pew(R, Math.min(4.2, G.w - 1.8), "#5e3f27"), -0.3); G.seal(); }
   F.seal();
   const pal3 = pal(["#1f3a7a", "#d4a62a", "#8b1e1e", "#f2e6c8"]);

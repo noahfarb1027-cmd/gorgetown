@@ -229,7 +229,7 @@ function programme(x: VX, prog: Prog, rows: number, rise: number, text: string) 
       const back = x.flags.has("apse") ? -F.d + Math.min(5.5, Math.max(2.4, F.w * 0.3)) + 2.6 : -F.d + 4.2, pw = Math.min(4.4, F.w / 2 - 1.4);
       if (!x.flags.has("apse")) { F.run(() => { R.b.color("#8a7a66"); R.b.box(R.mat("limestone"), -F.w / 2, 0, -F.d, F.w / 2, 0.4, -F.d + 3.2, "YZ"); R.b.at(0, 0.4, -F.d + 1.4, 0, () => _t(R, 2.2, 0.85, 1.0, "#5e3f27", { solid: true, top: "#efe9da" })); }); F.run(() => { const S = R.space; const a = R.b.world(-F.w / 2, 0, -F.d), b2 = R.b.world(F.w / 2, 0, -F.d + 3.2); S.floor(Math.min(a[0], b2[0]), Math.min(a[2], b2[2]), Math.max(a[0], b2[0]), Math.max(a[2], b2[2]), c.y + 0.4); }); }
       F.run(() => rug(R, -0.75, back + 0.6, 0.75, -1.4, x.pal.accent && lum(x.pal.accent) < 0.45 ? x.pal.accent : "#7a2e26", "#c9a35a"));
-      if (pw > 1.2) for (let z = -2.4; z > back + 1.0; z -= 1.15) for (const sx of [-1, 1]) F.put(sx * (0.95 + pw / 2), z, pw + 0.1, 0.72, 0, () => pew(R, pw, t.wood), -0.3);
+      if (pw > 1.2) for (let z = -2.4; z > back + 1.0; z -= 1.15) for (const sx of [-1, 1]) F.put(sx * (0.95 + pw / 2), z, pw + 0.1, 0.72, Math.PI, () => pew(R, pw, t.wood), -0.3); // facing the altar
       F.seal(); return;
     }
     case "pool": case "rink": case "dance": case "construction": F.seal(); return;

@@ -17,13 +17,13 @@ const enum M { Off, Walk, Leg, Sit, Idle }
 const enum Then { Node, Enter, Sit, Idle }
 const enum Goal { Wander, Door, Bench }
 
-const hex = (s: string) => { const c = new THREE.Color(s); return [c.r, c.g, c.b] as const; };
-const TOPS = ["#b31b1b", "#1f2a44", "#222222", "#8a8d91", "#2f4f3a", "#6b2a33", "#c8b79a", "#5a5f3a", "#e9e6df", "#7fa7c9", "#c99a2e", "#4b3b6b", "#d98aa0", "#3a6ea5", "#9b3d2a", "#556b78", "#2d2d33", "#a3a7ad"].map(hex);
-const PUFFERS = ["#151515", "#151515", "#1d2638", "#3b4a2c", "#5a1f2a", "#b9a07a", "#9aa0a6", "#c4561d", "#1f6f6b", "#e8e4dc", "#2e3a59", "#6e2f8a"].map(hex);
+export const hex = (s: string) => { const c = new THREE.Color(s); return [c.r, c.g, c.b] as const; };
+export const TOPS = ["#b31b1b", "#1f2a44", "#222222", "#8a8d91", "#2f4f3a", "#6b2a33", "#c8b79a", "#5a5f3a", "#e9e6df", "#7fa7c9", "#c99a2e", "#4b3b6b", "#d98aa0", "#3a6ea5", "#9b3d2a", "#556b78", "#2d2d33", "#a3a7ad"].map(hex);
+export const PUFFERS = ["#151515", "#151515", "#1d2638", "#3b4a2c", "#5a1f2a", "#b9a07a", "#9aa0a6", "#c4561d", "#1f6f6b", "#e8e4dc", "#2e3a59", "#6e2f8a"].map(hex);
 const SPORT = ["#e8452c", "#1aa3c9", "#f2c12e", "#22252b", "#e9e6df", "#8bc34a", "#ff6f91"].map(hex);
-const PANTS = ["#2b3a55", "#3c4f73", "#1d1d22", "#c9b89a", "#5c5c62", "#4a3c30", "#6b7280", "#22324d", "#1d1d22", "#7a6a55"].map(hex);
-const ACC = ["#141414", "#141414", "#1f2a44", "#7a1a1a", "#2f4f3a", "#5a5a5a", "#c9a227", "#3a6ea5", "#b31b1b", "#d9d4c7"].map(hex);
-const pick = <T>(a: readonly T[], r: number) => a[Math.min(a.length - 1, Math.floor(r * a.length))];
+export const PANTS = ["#2b3a55", "#3c4f73", "#1d1d22", "#c9b89a", "#5c5c62", "#4a3c30", "#6b7280", "#22324d", "#1d1d22", "#7a6a55"].map(hex);
+export const ACC = ["#141414", "#141414", "#1f2a44", "#7a1a1a", "#2f4f3a", "#5a5a5a", "#c9a227", "#3a6ea5", "#b31b1b", "#d9d4c7"].map(hex);
+export const pick = <T>(a: readonly T[], r: number) => a[Math.min(a.length - 1, Math.floor(r * a.length))];
 
 class Ped {
   m = M.Off; x = 0; z = 0; y = 0; yaw = 0; hx = 0; hz = -1;

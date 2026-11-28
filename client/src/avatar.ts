@@ -105,7 +105,7 @@ export class Avatar {
   /** Model scale: body units → metres (≈ 1.78 m tall). */
   static SCALE = 0.76;
   /** Shared climate for "auto" clothing (shorts when warm): main.ts sets it from the live weather / season. */
-  static climate = { warm: false };
+  static climate = { warm: false, tempC: 10, raining: false, snowing: false };
 
   constructor(public look: Look = DEFAULT_LOOK, name?: string, guest = false) {
     const S = Avatar.SCALE, R = RIG;

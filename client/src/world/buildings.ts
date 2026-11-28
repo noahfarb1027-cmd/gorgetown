@@ -669,6 +669,16 @@ export class Buildings {
     return y;
   }
 
+  /** Is there a stair tread or landing (a surface of a flight of steps) under (x,z) with its top within tol of y? */
+  stairAt(x: number, z: number, y: number, tol = 0.06): boolean {
+    for (const b of this.near2d(x, z)) for (const s of b.near?.surfaces ?? []) {
+      if (s.flight === undefined) continue;
+      const [lx, lz] = local(s, x, z);
+      if (Math.abs(lx) <= s.hx && Math.abs(lz) <= s.hz && Math.abs(surfTop(s, lz) - y) <= tol) return true;
+    }
+    return false;
+  }
+
   // ── queries ──
   /** Highest walkable deck (bridge / underground roof) under (x,z) reachable from currentY, or -Infinity. */
   deckAt(x: number, z: number, currentY: number): number {

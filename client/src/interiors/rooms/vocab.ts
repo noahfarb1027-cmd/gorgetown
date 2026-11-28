@@ -526,7 +526,7 @@ function pediment(x: VX) {
   const wh = x.flags.has("backUsed") ? (F.wallFree("left", -F.d / 2, w / 2, x.h) ? "left" : "right") : "back";
   F.wall(wh, wh === "back" ? 0 : -F.d / 2, () => { const lb = R.art(x.seed + 5, 4, "relief"); b.color("#e4ddcf"); b.tri(R.flat, [-w / 2, y, 0.06], [w / 2, y, 0.06], [0, y + w * 0.16, 0.06]); R.sign(lb, 0, y + w * 0.05, 0.07, w * 0.09); b.color("#d8cfb8"); b.box(R.flat, -w / 2 - 0.2, y - 0.25, 0, w / 2 + 0.2, y, 0.25, "yYZ"); });
 }
-function vitrines(x: VX) { const { F, R } = x; for (let i = 0; i < 3; i++) F.put(-F.w * 0.25 + i * F.w * 0.25, -F.d * 0.5, 1.3, 0.8, 0, () => vitrine(R, 1.2, 0.7, x.seed + i), 0.6); }
+function vitrines(x: VX) { const { F, R } = x; for (let i = 0; i < 3; i++) { const vx = -F.w * 0.25 + i * F.w * 0.25; if (!F.onAxis(vx, 0.65)) F.put(vx, -F.d * 0.5, 1.3, 0.8, 0, () => vitrine(R, 1.2, 0.7, x.seed + i), 0.6); } }
 function grandPiano(x: VX, t: string) {
   const { F, R } = x, b = R.b, n = /two|pair/.test(t) ? 2 : 1;
   for (let i = 0; i < n; i++) F.put((i ? 1 : -1) * Math.min(2.4, F.w * 0.2) * (n - 1), x.flags.has("stage") ? -F.d + 2.6 : -F.d * 0.5, 1.6, 2.2, 0.3, () => {

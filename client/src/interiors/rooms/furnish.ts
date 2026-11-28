@@ -8,11 +8,14 @@ import { rng } from "../kit/builder";
 import { table, chair, bench, sofa, bookcase, deskLamp, fireplace, board, counter, rug, segL, boxL, type Col } from "../kit/parts";
 import { stool, lowTable, bed, wardrobe, desk, filing, plant, stacks, carrel, draftingTable, easel, labBench, fumeHood, screen, lectern, pew, organ, painting, plinth, piano, stage, station, cafeCounter, cafeTable, vitrine, gondola, wallCase, floorL, circL } from "../kit/furniture";
 import type { Cell, Side, Box } from "./plan";
-import { overlaps } from "./plan";
+import { overlaps, zone } from "./plan";
 import { entryComposition } from "./entries";
 import type { Profile } from "./profile";
 
 const ROT: Record<Side, number> = { s: 0, n: Math.PI, w: -Math.PI / 2, e: Math.PI / 2 };
+const SIDES: Side[] = ["s", "n", "w", "e"];
+/** Keep-clear approach in front of every door (see Frame.approaches): depth into the room × minimum width. */
+export const DOOR_D = 3.0, DOOR_W = 2.5;
 
 export class Frame {
   /** Room width (local x) and depth (local −z). */
@@ -37,8 +40,31 @@ export class Frame {
     const c = this.c, m = 0.02;
     if (f.x0 < c.x0 - m || f.x1 > c.x1 + m || f.z0 < c.z0 - m || f.z1 > c.z1 + m) return false;
     const g = { x0: f.x0 - pad, x1: f.x1 + pad, z0: f.z0 - pad, z1: f.z1 + pad };
-    return !c.clear.some((z) => overlaps(z, f)) && !this.placed.some((p) => overlaps(p, g));
+    return !c.clear.some((z) => overlaps(z, f)) && !this.approaches().some((z) => overlaps(z, f)) && !this.placed.some((p) => overlaps(p, g));
   }
+  /**
+   * Door approaches: no furniture within DOOR_D (3 m) of a door, across ≥ DOOR_W (2.5 m) centred on it — the main
+   * entry, every door-sized walk-through opening at floor level and every wall door with an exit (rooms behind closed
+   * doors, side entrances, links to other buildings). Wide arches between parts of one hall (> 3.2 m) keep the
+   * builders' own, shallower zones. Recomputed per call: exits are often registered after the frame is made.
+   */
+  approaches(): Box[] {
+    const c = this.c, out: Box[] = [], W = (w: number) => Math.max(DOOR_W, w + 0.5);
+    for (const s of SIDES) for (const o of c.ops[s]) {
+      const entry = !!c.entry && c.entry.side === s && Math.abs(c.entry.u - o.u) < 0.05;
+      if ((entry || o.walk) && o.w <= 3.2 && (o.y0 ?? 0) < 0.6) out.push(zone(c, s, o.u, W(o.w), DOOR_D));
+    }
+    for (const e of this.R.exits) {
+      const p = e.pos;
+      if (p.x < c.x0 - 0.05 || p.x > c.x1 + 0.05 || p.z < c.z0 - 0.05 || p.z > c.z1 + 0.05 || Math.abs(p.y - c.y) > 1.2) continue;
+      const d: [Side, number, number][] = [["w", p.x - c.x0, p.z], ["e", c.x1 - p.x, p.z], ["n", p.z - c.z0, p.x], ["s", c.z1 - p.z, p.x]];
+      d.sort((a, b) => a[1] - b[1]);
+      if (d[0][1] <= 1.3) out.push(zone(c, d[0][0], d[0][2], DOOR_W, DOOR_D));
+    }
+    return out;
+  }
+  /** Would a piece of half-width hx at local x stand in the entry's line of approach (the DOOR_W lane on its axis)? */
+  onAxis(x: number, hx: number) { return Math.abs(x - this.ex) < DOOR_W / 2 + hx; }
   /** Place a piece if its footprint is free (pad = extra clearance to other furniture). Runs fn in the local frame. */
   put(x: number, z: number, sx: number, sz: number, ry: number, fn: () => void, pad = 0.25): boolean {
     const f = this.foot(x, z, sx, sz, ry); if (!this.ok(f, pad)) return false;
@@ -276,7 +302,7 @@ export const FURNISH: Record<string, (x: Fx) => void> = {
       R.b.at(F.w / 2, 0.45, -F.d + dz / 2, -Math.PI / 2, () => organ(R, Math.min(dz - 0.4, 4), Math.min(7, x.c.h - 1.5), "#4a3323", "#c9b98c", 0.9));
     });
     F.run(() => rug(R, -0.8, -F.d + dz + 0.4, 0.8, -1.2, "#7a2e26", "#c9a35a"));
-    for (let z = -F.d + dz + 2.0; z < -2.0; z += 1.15) for (const s of [-1, 1]) F.put(s * (1.0 + pw / 2), z, pw + 0.1, 0.7, 0, () => pew(R, pw, t.wood), -0.25);
+    for (let z = -F.d + dz + 2.0; z < -2.0; z += 1.15) for (const s of [-1, 1]) F.put(s * (1.0 + pw / 2), z, pw + 0.1, 0.7, Math.PI, () => pew(R, pw, t.wood), -0.25); // facing the altar (−z), back to the door
   },
   gym(x) {
     const { F, R, P } = x, cw = Math.min(15, F.w - 6), cd = Math.min(28, F.d - 4), cz = -F.d / 2 - 0.5;

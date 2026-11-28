@@ -98,7 +98,8 @@ const COMPS: Record<Comp, (x: Fx) => void> = {
   },
   display(x) {
     const { F, R, P } = x, t = P.theme;
-    const n = F.w > 9 ? 3 : 2; for (let i = 0; i < n; i++) F.put(-F.w * 0.28 + (i * F.w * 0.56) / Math.max(1, n - 1), -F.d * 0.55, 1.3, 0.8, 0, () => vitrine(R, 1.2, 0.7, x.seed + i), 0.6);
+    // cases flank the line in from the door, never stand on it (the walk in from the entrance stays open)
+    const n = F.w > 9 ? 3 : 2; for (let i = 0; i < n; i++) { const vx = -F.w * 0.28 + (i * F.w * 0.56) / Math.max(1, n - 1); if (!F.onAxis(vx, 0.65)) F.put(vx, -F.d * 0.55, 1.3, 0.8, 0, () => vitrine(R, 1.2, 0.7, x.seed + i), 0.6); }
     for (const [wh, tt] of wallSpots(x, 2, 1.3)) F.wall(wh, tt, () => wallCase(R, 2.2, 2.1, t.wood, x.seed + (tt | 0)));
     F.put(0, -F.d * 0.3, 2.2, 0.6, 0, () => bench(R, 2.0, t.wood, false), 0.4);
   },

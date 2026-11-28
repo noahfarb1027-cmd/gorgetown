@@ -83,19 +83,35 @@ export function setupSit(h: SitHost) {
       }
     }
     if (best) return best;
-    // 2. an edge right in front: a stair step (0.1–0.32 m drop) or a low wall / ledge (0.32–0.7 m)
+    // 2. an edge right in front: a stair step (0.1–0.32 m drop) or a low wall / ledge (0.32–0.7 m). One sample was
+    //    fooled by terrain dips, plinth corners and kerb ends: the edge must run straight across the body (the same
+    //    top and the same drop 0.3 m either side), and outdoors a step must be a real one — a building's stair tread
+    //    or a venue's stand step on one side of the edge (World.stepAt), not a terrain or platform edge.
     const y0 = p.y, f = (x: number, z: number, cy: number) => P.space.floorAt(x, z, cy);
     let edge: SeatSpot | null = null, score = -1e9;
     for (const a of DIRS) {
-      const dx = -Math.sin(a), dz = -Math.cos(a);
+      const dx = -Math.sin(a), dz = -Math.cos(a), lx = -dz, lz = dx;
       if (Math.abs(f(p.x + dx * 0.15, p.z + dz * 0.15, y0 + 0.2) - y0) > 0.05) continue;
       const fb = f(p.x - dx * 0.3, p.z - dz * 0.3, y0 + 0.2);
       if (fb < y0 - 0.08) continue; // on a slope going down behind: not an edge
-      const drop = y0 - f(p.x + dx * 0.5, p.z + dz * 0.5, y0 + 0.2);
-      if (drop < 0.1 || drop > 0.7) continue;
+      if (y0 - f(p.x + dx * 0.5, p.z + dz * 0.5, y0 + 0.2) < 0.1) continue;
       // find the edge between 0.15 and 0.5 m
       let lo = 0.15, hi = 0.5;
       for (let i = 0; i < 6; i++) { const m = (lo + hi) / 2; if (y0 - f(p.x + dx * m, p.z + dz * m, y0 + 0.2) > 0.05) hi = m; else lo = m; }
+      // the level just past the edge (not 0.5 m on, which on a stair is often the tread after next)
+      const dl = hi + 0.12, drop = y0 - f(p.x + dx * dl, p.z + dz * dl, y0 + 0.2);
+      if (drop < 0.1 || drop > 0.7) continue;
+      let straight = true;
+      for (const o of [-0.3, 0.3]) {
+        const tx = p.x + dx * Math.max(0.05, lo - 0.08) + lx * o, tz = p.z + dz * Math.max(0.05, lo - 0.08) + lz * o;
+        const bx = p.x + dx * dl + lx * o, bz = p.z + dz * dl + lz * o;
+        if (Math.abs(f(tx, tz, y0 + 0.2) - y0) > 0.05 || Math.abs(y0 - f(bx, bz, y0 + 0.2) - drop) > 0.06) { straight = false; break; }
+      }
+      if (!straight) continue;
+      if (drop <= 0.32 && !inside) {
+        const W = h.world, ex = p.x + dx * lo, ez = p.z + dz * lo;
+        if (!W.stepAt?.(ex - dx * 0.08, ez - dz * 0.08, y0) && !W.stepAt?.(p.x + dx * dl, p.z + dz * dl, y0 - drop)) continue;
+      }
       // facing as the player already faces wins ties
       let rel = a - P.ry; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
       const sc = -Math.abs(rel) - (drop > 0.32 ? 0.2 : 0);

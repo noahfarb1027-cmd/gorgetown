@@ -1,5 +1,5 @@
 // Interior preview: /dev/interior.html?fac=2010T&room=stair | ?fac=<any> | ?name=Goldwin | ?kind=library | ?tpl=atrium
-//   (+ night=1, x,y,z,yaw,pitch,fov, top=cx,cz,span[,ycut] for a plan view, q=low, arch=<archetype>, built=<year>, nostyle=1 to ignore styles/places data)
+//   (+ night=1, temp=<°C>, rain=1, snow=1, x,y,z,yaw,pitch,fov, top=cx,cz,span[,ycut] for a plan view, q=low, arch=<archetype>, built=<year>, nostyle=1 to ignore styles/places data)
 // Spec'd buildings (data/interiors → /campus/interiors.json): ?walktest=spec walks every room of every spec'd building
 //   (entry + r<i>; bespoke + s<i>), ?walktest=spec:<from>-<to> a slice; window.__vocab = { misses, hits } (vocab.ts).
 // Walk test: ?walktest=1 (default room list) | ?walktest=2013,2047:stacks,kind:lab,tpl:atrium@3003,dorm:gothic — random-walk bots per room;
@@ -16,6 +16,7 @@ import { vocabMisses, vocabHits } from "../interiors/rooms/vocab";
 import type { BuildingRecord, BuildingStyle, PlaceFacts, WorldLook } from "../world/types";
 import { gameNow } from "../world/sky";
 import { Pipeline } from "../post";
+import { Avatar } from "../avatar";
 
 const p = new URLSearchParams(location.search);
 const num = (k: string, d: number) => (p.has(k) ? Number(p.get(k)) : d);
@@ -35,6 +36,8 @@ if (p.has("hour")) { // real sun for Ithaca at ?hour= (sky.ts gameNow): game axe
   if (!p.has("night")) look.night = alt > 0.05 ? 0 : alt < -0.1 ? 1 : (0.05 - alt) / 0.15;
 }
 const RADIUS = 0.3;
+// ?temp=<°C>&rain=1&snow=1: the weather interior NPCs dress for (main.ts sets it from the live weather in the game)
+Object.assign(Avatar.climate, { tempC: num("temp", Avatar.climate.tempC), raining: p.has("rain"), snowing: p.has("snow") }); Avatar.climate.warm = Avatar.climate.tempC >= 18;
 
 async function json(u: string): Promise<any> { try { const r = await fetch(u); if (!r.ok || !(r.headers.get("content-type") ?? "").includes("json")) return null; return await r.json(); } catch { return null; } }
 async function records(): Promise<BuildingRecord[]> {
@@ -188,7 +191,7 @@ async function walkTest(spec: string, find: (fac: string | null, nm?: string) =>
     const vs = [...viol.values()], st = h.scene.userData.stats ?? {}, levels: Record<string, number> = {};
     for (const c of seen) { const y = c.split(",")[2]; levels[y] = (levels[y] ?? 0) + 1; }
     renderer.render(h.scene, camera); const draws = renderer.info.render.calls;
-    out.push({ room: job.label, id: h.id, title: h.title, tris: st.tris, draws, bake: st.bakeMs, steps, cells: seen.size, levels, inside: vs.filter((v) => v.kind === "inside").length, under: vs.filter((v) => v.kind === "under").length, outside: vs.filter((v) => v.kind === "outside").length, void: vs.filter((v) => v.kind === "void").length, exits: h.exits.map((e) => ({ to: e.to, at: [e.pos.x, e.pos.y, e.pos.z].map((v) => Math.round(v * 10) / 10), reach: [...reachSet].some((k) => { const [x, z, y] = k.split(",").map(Number); return Math.hypot(x * G - e.pos.x, z * G - e.pos.z) < 0.9 && Math.abs(y - e.pos.y) < 1.5; }), out: e.out })), spawn: [h.spawn.pos.x, h.spawn.pos.y, h.spawn.pos.z].map((v) => Math.round(v * 10) / 10), mood: h.scene.userData.mood ? { b: h.scene.userData.mood.bright, f: h.scene.userData.mood.feel, sc: h.scene.userData.mood.scale } : null, sample: [...vs.filter((v) => v.kind === "inside").slice(0, 8), ...vs.filter((v) => v.kind !== "inside").slice(0, 4)], ms: Math.round(performance.now() - t0) });
+    out.push({ room: job.label, id: h.id, title: h.title, tris: st.tris, people: st.people, draws, bake: st.bakeMs, steps, cells: seen.size, levels, inside: vs.filter((v) => v.kind === "inside").length, under: vs.filter((v) => v.kind === "under").length, outside: vs.filter((v) => v.kind === "outside").length, void: vs.filter((v) => v.kind === "void").length, exits: h.exits.map((e) => ({ to: e.to, at: [e.pos.x, e.pos.y, e.pos.z].map((v) => Math.round(v * 10) / 10), reach: [...reachSet].some((k) => { const [x, z, y] = k.split(",").map(Number); return Math.hypot(x * G - e.pos.x, z * G - e.pos.z) < 0.9 && Math.abs(y - e.pos.y) < 1.5; }), out: e.out })), spawn: [h.spawn.pos.x, h.spawn.pos.y, h.spawn.pos.z].map((v) => Math.round(v * 10) / 10), mood: h.scene.userData.mood ? { b: h.scene.userData.mood.bright, f: h.scene.userData.mood.feel, sc: h.scene.userData.mood.scale } : null, sample: [...vs.filter((v) => v.kind === "inside").slice(0, 8), ...vs.filter((v) => v.kind !== "inside").slice(0, 4)], ms: Math.round(performance.now() - t0) });
     info.textContent = out.map((o) => `${o.room.padEnd(16)} ${o.error ?? `in ${o.inside} under ${o.under} out ${o.outside} void ${o.void}  cells ${o.cells}  tris ${o.tris} draws ${o.draws}`}`).join("\n");
     for (const m of meshes) (m.geometry as any).disposeBoundsTree();
     h.dispose();

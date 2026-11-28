@@ -118,7 +118,8 @@ async function boot() {
   // ── player ──
   let savedLook: Partial<Look> = {}; try { savedLook = JSON.parse(localStorage.getItem("gt_look") ?? "{}"); } catch { /* ignore */ }
   const look: Look = { ...DEFAULT_LOOK, ...savedLook, ...((session.profile?.look as Partial<Look>) ?? {}) };
-  Avatar.climate.warm = weatherNow(world).tempC >= 18; // "auto" bottoms: shorts in warm weather (re-checked every 15 s)
+  const setClimate = () => { const w = weatherNow(world); Object.assign(Avatar.climate, { warm: w.tempC >= 18, tempC: w.tempC, raining: w.raining, snowing: w.snowing }); };
+  setClimate(); // "auto" bottoms: shorts in warm weather; interior NPCs dress for it too (re-checked every 15 s)
   const avatar = new Avatar(look, session.name, !!session.guestName);
   scene.add(avatar.root);
   const input = new Input(canvas);
@@ -382,7 +383,7 @@ async function boot() {
     sit.update(dt);
     for (const d of dummies) d.tick(dt, 0);
     pipe.setNight(inside || (runner.active && !runner.usesWorld) ? 0 : world.look.night);
-    if ((envT += dt) > 15) { envT = 0; Avatar.climate.warm = weatherNow(world).tempC >= 18; hud.setClock(gameNow().toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" })); }
+    if ((envT += dt) > 15) { envT = 0; setClimate(); hud.setClock(gameNow().toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" })); }
     if ((slowT += dt) > 0.25 && !runner.busy) { slowT = 0; updateContext(); }
     if (runner.active) runner.frame(dt);
     else pipe.render(activeScene, camera, dt);

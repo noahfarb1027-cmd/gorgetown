@@ -93,8 +93,11 @@ function umbrellaParts(segs: number, pole: boolean): Part[] {
   return out;
 }
 
-/** Near LOD: the Avatar's body (avatar_rig, medium detail) with every clothing / hair variant tagged for the shader. */
-export function personNear(): THREE.BufferGeometry {
+/**
+ * Near LOD: the Avatar's body (avatar_rig, medium detail) with every clothing / hair variant tagged for the shader.
+ * `indoor` (interior NPCs, interiors/kit/life.ts): no umbrella or beanie geometry — nobody carries them inside.
+ */
+export function personNear(indoor = false): THREE.BufferGeometry {
   const H = RIG.headY, Z = RIG.headZ;
   const rig: RigPart[] = [...torsoParts("hoodie", "lo", true), ...armParts(-1, "hoodie", "lo", true), ...armParts(1, "hoodie", "lo", true),
     ...legParts(-1, false, "lo", true), ...legParts(1, false, "lo", true), ...headParts("lo")];
@@ -102,17 +105,17 @@ export function personNear(): THREE.BufferGeometry {
   const parts = rigToParts(rig);
   PED_HAIR.forEach((st, i) => parts.push(...rigToParts(hairParts(st, "lo"), V.hair0 + i)));
   // beanie (accessory colour), worn over any hair
-  parts.push({ g: new THREE.SphereGeometry(0.292, 8, 4, 0, Math.PI * 2, 0, 1.32), grp: G.rigid, slot: S.acc + 16 * V.beanie, at: [0, H + 0.01, Z + 0.01], rot: [0.3, 0, 0] });
-  parts.push({ g: new THREE.CylinderGeometry(0.29, 0.296, 0.075, 8, 1, true), grp: G.rigid, slot: S.acc + 16 * V.beanie, at: [0, H + 0.098, Z + 0.035], rot: [0.3, 0, 0] });
+  if (!indoor) parts.push({ g: new THREE.SphereGeometry(0.292, 8, 4, 0, Math.PI * 2, 0, 1.32), grp: G.rigid, slot: S.acc + 16 * V.beanie, at: [0, H + 0.01, Z + 0.01], rot: [0.3, 0, 0] });
+  if (!indoor) parts.push({ g: new THREE.CylinderGeometry(0.29, 0.296, 0.075, 8, 1, true), grp: G.rigid, slot: S.acc + 16 * V.beanie, at: [0, H + 0.098, Z + 0.035], rot: [0.3, 0, 0] });
   // backpack + straps
   parts.push({ g: box(0.34, 0.42, 0.15), grp: G.rigid, slot: S.pack + 16 * V.pack, at: [0, 0.44, 0.245] });
   for (const s of [-1, 1]) parts.push({ g: box(0.034, 0.24, 0.014), grp: G.rigid, slot: S.pack + 16 * V.pack, at: [s * 0.165, 0.63, -0.16], rot: [-0.1, 0, s * 0.1] });
-  parts.push(...umbrellaParts(8, true));
+  if (!indoor) parts.push(...umbrellaParts(8, true));
   return merge(parts);
 }
 
 /** Far LOD (~150 triangles): blocky torso, head with hair cap, two straight legs, two arms, umbrella canopy. */
-export function personFar(): THREE.BufferGeometry {
+export function personFar(indoor = false): THREE.BufferGeometry {
   const R = RIG, legH = R.hipY - R.soleY, armH = R.shoulderY - R.wristY + 0.06;
   return merge([
     { g: box(0.42, 0.62, 0.3), grp: G.rigid, slot: S.top, at: [0, 0.44, 0] },
@@ -123,7 +126,7 @@ export function personFar(): THREE.BufferGeometry {
     { g: box(0.17, legH, 0.19), grp: G.thighR, slot: S.legLower, at: [R.hipX, R.hipY - legH / 2, 0] },
     { g: box(0.14, armH, 0.15), grp: G.armL, slot: S.sleeve, at: [-R.shoulderX - 0.01, R.shoulderY - armH / 2 + 0.03, 0] },
     { g: box(0.14, armH, 0.15), grp: G.armR, slot: S.sleeve, at: [R.shoulderX + 0.01, R.shoulderY - armH / 2 + 0.03, 0] },
-    ...umbrellaParts(6, false),
+    ...(indoor ? [] : umbrellaParts(6, false)),
   ]);
 }
 

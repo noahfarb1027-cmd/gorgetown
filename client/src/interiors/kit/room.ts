@@ -372,7 +372,8 @@ export class Room {
     // generic students (instanced; colliders added to the room space)
     const ppl = addPeople(this, spawn, seed, Math.max(0, 39500 - tris), life.people);
     for (const m of ppl.meshes) { scene.add(m); this.trash.push(m.geometry); }
-    if (ppl.mat) this.trash.push(ppl.mat);
+    this.trash.push(...ppl.mats);
+    if (ppl.tick) { const t = ppl.tick; this.tick.push(() => t()); }
     // halos: soft additive glow around light fixtures, strongest at night (one draw call)
     let haloMat: THREE.ShaderMaterial | null = null;
     if (this.halos.length) {
@@ -433,7 +434,7 @@ export class Room {
     const self = this;
     scene.userData.exposure = o.exposure ?? 1;
     scene.userData.mood = mood ? { ...mood, irr: { day: +raw.day.toFixed(3), med: +raw.medDay.toFixed(3), night: +raw.night.toFixed(3) }, scale: { day: +lit.day.toFixed(2), night: +lit.night.toFixed(2) } } : null;
-    scene.userData.stats = { tris: tris + ppl.tris, bakeMs: Math.round(bakeMs), meshes: meshes.length + ppl.meshes.length + (haloMat ? 1 : 0) + (sunMesh ? 1 : 0), people: ppl.meshes.reduce((a, m) => a + m.count, 0) };
+    scene.userData.stats = { tris: tris + ppl.tris, bakeMs: Math.round(bakeMs), meshes: meshes.length + ppl.meshes.length + (haloMat ? 1 : 0) + (sunMesh ? 1 : 0), people: ppl.people };
     const handle: InteriorHandle = {
       id: o.id, title: o.title, crumbs: o.crumbs, scene, space: this.space,
       spawn: { pos: new THREE.Vector3(...spawn.pos), ry: spawn.ry },
@@ -446,7 +447,6 @@ export class Room {
         hemi.intensity = Math.PI * e * 0.75; key.intensity = Math.PI * e * 0.55;
         hemi.color.set(n > 0.5 ? "#ffe6c4" : "#fff4e6");
         if (kc) { const c = new THREE.Color(kc[0], kc[1], kc[2]); c.multiplyScalar(1 / Math.max(c.r, c.g, c.b)); hemi.color.lerp(c, 0.6); key.color.copy(hemi.color); }
-        if (ppl.mat) { const u = ppl.mat.uniforms; (u.uAmb.value as THREE.Color).setRGB((0.5 - 0.3 * n) * mb, (0.49 - 0.3 * n) * mb, (0.48 - 0.27 * n) * mb); (u.uLight.value as THREE.Color).setRGB((1.0 - 0.55 * n) * mb, (0.95 - 0.58 * n) * mb, (0.88 - 0.6 * n) * mb); }
         if (haloMat) haloMat.uniforms.uK.value = 0.1 + 0.32 * n;
         setSun(look, n);
         for (const f of self.tick) f(dt, look, n);

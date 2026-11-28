@@ -154,6 +154,15 @@ export class World implements Space {
   }
 
   /**
+   * A real step at (x,z) at height y: a stair tread / landing of a building's flight (arch surfaces) or a venue's
+   * stand tread / aisle step — not bare terrain or a plinth / platform top (sit.ts uses it for "Sit on the step").
+   */
+  stepAt(x: number, z: number, y: number): boolean {
+    if (this.buildings.stairAt(x, z, y)) return true;
+    return !!this.venues && Math.abs(this.venues.surfaceAt(x, z, y + 0.05) - y) < 0.06 && this.terrain.heightAt(x, z) < y - 0.05;
+  }
+
+  /**
    * Resolve the player circle against everything solid. Swept: a move longer than SWEEP since the last call is
    * replayed in SWEEP-long sub-moves, each resolved, so 16 m/s sprints at a low frame rate can't tunnel through
    * columns, posts, railings or thin walls whatever the caller's own substepping. Jumps over TELEPORT are teleports.
