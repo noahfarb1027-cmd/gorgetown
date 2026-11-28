@@ -1,0 +1,40 @@
+# Applies supabase/migrations/*.sql (each once, tracked in public._gt_migrations) and gives the game server its
+# Supabase credentials. Needs repo secrets SUPABASE_DB_URL + SUPABASE_SERVICE_ROLE_KEY and variable SUPABASE_URL;
+# skips until they exist.
+name: Supabase migrate + server secrets
+on:
+  push:
+    branches: [main]
+    paths: ["supabase/migrations/**", ".github/workflows/supabase.yml"]
+  workflow_dispatch:
+concurrency: supabase
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    env:
+      DB: ${{ secrets.SUPABASE_DB_URL }}
+      SRK: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      SURL: ${{ vars.SUPABASE_URL }}
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+    steps:
+      - name: Check config
+        id: c
+        run: if [ -z "$DB" ]; then echo "SUPABASE_DB_URL not set yet — skipping"; echo "ok=false" >> "$GITHUB_OUTPUT"; else echo "ok=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.c.outputs.ok == 'true'
+      - name: Apply migrations
+        if: steps.c.outputs.ok == 'true'
+        run: |
+          sudo apt-get install -y -qq postgresql-client >/dev/null
+          psql "$DB" -v ON_ERROR_STOP=1 -qc "create table if not exists public._gt_migrations (name text primary key, applied_at timestamptz default now())"
+          for f in $(ls supabase/migrations/*.sql | sort); do
+            n=$(basename "$f")
+            if [ "$(psql "$DB" -tAc "select 1 from public._gt_migrations where name='$n'")" = "1" ]; then echo "= $n"; continue; fi
+            echo "+ $n"
+            psql "$DB" -v ON_ERROR_STOP=1 -q -1 -f "$f" -c "insert into public._gt_migrations(name) values ('$n')"
+          done
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+        if: steps.c.outputs.ok == 'true' && env.SRK != '' && env.SURL != ''
+      - name: Give the game server its Supabase credentials
+        if: steps.c.outputs.ok == 'true' && env.SRK != '' && env.SURL != ''
+        run: flyctl secrets set SUPABASE_URL="$SURL" SUPABASE_SERVICE_ROLE_KEY="$SRK" --config server/fly.toml --stage && flyctl secrets deploy --config server/fly.toml
