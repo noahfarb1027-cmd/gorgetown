@@ -68,7 +68,8 @@ button { font: inherit; cursor: pointer; color: inherit; }
 .gt-skel .l { width: 38%; height: 11px; } .gt-skel .f { height: 50px; } .gt-skel .b { height: 52px; margin-top: 7px; background: #cfc8b9; }
 @keyframes gt-skel { to { opacity: .55; } }
 /* the 3D view fades in behind the card only once shaders are compiled and the first frame is drawn */
-#game { transition: opacity .9s ease; }
+#game { transition: opacity 1.4s ease; }
+body.gt-live #gt-bg { visibility: hidden; transition: visibility 0s 1.6s; }
 body.gt-booting #game { opacity: 0; }
 .fine { font-size: 11px; line-height: 1.45; color: #8a8475; margin: 8px 0 0; } .fine a { color: inherit; text-underline-offset: 2px; }
 
@@ -265,6 +266,11 @@ button.gt-row:hover { background: rgba(30, 31, 27, .04); } .gt-row.is-sel { back
 .boost-btn.on { background: var(--red); border-color: rgba(255, 255, 255, .7); }
 .scoot-btn { position: fixed; right: max(30px, var(--sar)); bottom: calc(max(12px, var(--sab)) + 172px); width: 52px; height: 52px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .42); background: rgba(30, 31, 27, .78); color: #fff; display: grid; place-items: center; box-shadow: 0 6px 22px rgba(0, 0, 0, .3); z-index: 5; touch-action: none; }
 .scoot-btn.on { background: var(--paper); color: var(--ink); }
+.scoot-btn.off { display: none; }
+.scoot-btn.desk { right: max(20px, var(--sar)); bottom: calc(max(16px, var(--sab)) + 92px); width: 50px; height: 50px; cursor: pointer; }
+.scoot-btn.desk:hover { background: rgba(30, 31, 27, .92); } .scoot-btn.desk.on:hover { background: var(--paper); }
+.scoot-btn kbd { position: absolute; right: -4px; bottom: -4px; min-width: 16px; padding: 0 4px; border-radius: 5px; background: var(--paper); color: var(--ink); font: 700 10px/16px var(--sans); box-shadow: 0 1px 3px rgba(0, 0, 0, .35); }
+.scoot-btn.on kbd { background: var(--ink); color: var(--paper); }
 body.gt-shooting .boost-btn, body.gt-shooting .scoot-btn { visibility: hidden; }
 /* door transitions: a quick dark veil (compositor-driven, keeps moving during an interior bake) */
 .gt-fade { position: fixed; inset: 0; z-index: 8; pointer-events: none; background: #0d0c0a; opacity: 0; transition: opacity .2s ease; will-change: opacity; display: grid; place-items: center; }

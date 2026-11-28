@@ -27,9 +27,29 @@
     #gt-boot .dek { margin: 16px auto 0; max-width: 30ch; font-family: "Instrument Serif", Georgia, serif; font-size: 21px; line-height: 1.22; color: #35362f; }
     #gt-boot .gt-load { display: flex; align-items: center; gap: 10px; height: 14px; }
     #gt-boot .gt-load-bar { flex: 1; height: 2px; background: #d9d3c5; overflow: hidden; position: relative; }
+    #gt-bg { position: fixed; inset: 0; background: #0e1424 center / cover no-repeat; opacity: 0; transition: opacity .6s ease; }
+    #gt-bg.on { opacity: 1; }
   </style>
 </head>
 <body class="gt-booting">
+  <div id="gt-bg" aria-hidden="true"></div>
+  <script>
+    // Backdrop photo of campus at the attract camera's pose, for Ithaca's current light (day / dusk / night), so the
+    // page is never an empty void and the live 3D view cross-fades in over a matching picture (main.ts reveal()).
+    (function () {
+      try {
+        var p = new URLSearchParams(location.search), d = new Date();
+        var ny = new Date(d.toLocaleString("en-US", { timeZone: "America/New_York" }));
+        var h = p.get("hour") !== null ? Number(p.get("hour")) : ny.getHours() + ny.getMinutes() / 60, m = ny.getMonth();
+        var rise = [7.5, 7.1, 7.3, 6.6, 5.9, 5.5, 5.7, 6.2, 6.75, 7.25, 6.85, 7.35][m], set = [16.8, 17.4, 19.1, 19.75, 20.25, 20.75, 20.7, 20.1, 19.25, 18.4, 16.85, 16.6][m];
+        var k = h < rise - 0.6 || h > set + 0.7 ? "night" : Math.abs(h - set) <= 0.7 || Math.abs(h - rise) <= 0.6 ? "dusk" : "day";
+        var bg = document.getElementById("gt-bg"), img = new Image();
+        img.onload = function () { bg.style.backgroundImage = "url(" + img.src + ")"; bg.className = "on"; };
+        var sn = m <= 1 || m == 11 ? "winter" : m <= 4 ? "spring" : m <= 7 ? "summer" : "fall";
+        img.src = "/landing/" + sn + "-" + k + ".jpg";
+      } catch (e) { /* no backdrop: the dark page colour stays */ }
+    })();
+  </script>
   <canvas id="game"></canvas>
   <div id="ui"><div class="landing" id="gt-boot"><main class="landing-card" role="dialog" aria-label="Gorge Town">
     <header class="masthead">

@@ -75,10 +75,13 @@ async function boot() {
   // ── attract camera: slow orbit of McGraw Tower while signing in ──
   const tower = B.byFac.get("2010T")?.[0];
   const tx = tower?.cx ?? 0, tz = tower?.cz ?? 0, ty = world.terrain.heightAt(tx, tz);
-  let attract = true, t0 = performance.now(), lastA = 0;
+  // Orbit time advances by clamped frame dt (not wall clock), so a long frame while campus streams in
+  // never makes the camera jump; it eases in from rest so the live view picks up exactly where the backdrop photo was.
+  let attract = true, orbitT = 0, lastA = 0, revealed = false;
+  const shotMode = new URLSearchParams(location.search).has("shot"); // QA: hold the backdrop pose (scripts/qa/landing_backdrop.cjs)
   const focus = new THREE.Vector3(tx, ty, tz);
   const attractPose = () => {
-    const t = (performance.now() - t0) / 1000, a = 3.6 + t * 0.045;
+    const t = shotMode ? 0 : orbitT, a = 3.6 + 0.045 * (t < 4 ? (t * t) / 8 : t - 2);
     camera.position.set(tx + Math.cos(a) * 190, ty + 70, tz + Math.sin(a) * 190);
     camera.lookAt(tx, ty + 28, tz);
     focus.set(tx + Math.cos(a) * 80, ty, tz + Math.sin(a) * 80);
@@ -89,6 +92,7 @@ async function boot() {
     // ~30 fps is plenty for a slow orbit and leaves the main thread free for typing on the card
     if (now - lastA < 30) return;
     const dt = Math.min(0.05, (now - lastA) / 1000); lastA = now;
+    if (revealed) orbitT += dt;
     attractPose();
     world.update(dt, focus, camera);
     pipe.setNight(world.look.night);
@@ -106,13 +110,20 @@ async function boot() {
   pipe.render(scene, camera, 1 / 60);
   await frame();
   performance.mark("gt:first-frame");
-  document.body.classList.remove("gt-booting");
   pct = 100; label = "Ready";
-  t0 = performance.now(); attractLoop();
-  // trees stream in behind the card now that campus is visible (textures, upload and shaders in small tasks)
-  world.startDeferred(camera).then(() => performance.mark("gt:trees"));
+  lastA = performance.now(); attractLoop();
+  // The backdrop photo (index.html) covers the canvas until trees have streamed in and frames are steady, then the
+  // live view cross-fades in at the same pose; signing in first reveals immediately (the fly-in takes over).
+  const reveal = () => { if (revealed) return; revealed = true; document.body.classList.remove("gt-booting"); document.body.classList.add("gt-live"); };
+  world.startDeferred(camera).then(async () => {
+    performance.mark("gt:trees");
+    let calm = 0; const end = performance.now() + 6000;
+    while (!revealed && calm < 8 && performance.now() < end) { const a = performance.now(); await frame(); calm = performance.now() - a < 70 ? calm + 1 : 0; }
+    reveal();
+  });
 
   const session: Session = await sessionP;
+  reveal();
   attract = false;
 
   // ── player ──
@@ -138,6 +149,7 @@ async function boot() {
       title: GAME.displayName,
     });
   }
+  input.setScooterAllowed(true); // the on-screen scooter button appears once play starts
 
   // ── interiors ──
   let interiors: Interiors | null = null;
@@ -262,7 +274,7 @@ async function boot() {
       net.holdAt = inside.outPos;
       activeScene = h.scene;
       scene.remove(avatar.root); h.scene.add(avatar.root);
-      player.space = h.space; player.indoor = true; player.camClip = cam.clip;
+      player.space = h.space; player.indoor = true; player.camClip = cam.clip; input.setScooterAllowed(false);
       camera.near = 0.08; camera.far = 4000; camera.updateProjectionMatrix();
       outdoorDist = input.dist;
       input.setZoomRange(cam.min, cam.max, Math.min(outdoorDist, cam.max * 0.85), 0.8);
@@ -310,7 +322,7 @@ async function boot() {
     if (out) outPos.set(out.x, outPos.y, out.z); // an exit to a particular real door
     const d = (out ? null : inside.door) ?? B.doorNear(outPos.x, outPos.z, 6);
     h.scene.remove(avatar.root); scene.add(avatar.root); cam.dispose(); back.dispose(); h.dispose();
-    activeScene = scene; player.space = world; player.indoor = false; player.camClip = null; player.auto = null;
+    activeScene = scene; player.space = world; player.indoor = false; player.camClip = null; player.auto = null; input.setScooterAllowed(true);
     camera.near = CAM_NEAR; camera.far = CAM_FAR; camera.updateProjectionMatrix();
     input.setZoomRange(3, 40, outdoorDist);
     if (d) {

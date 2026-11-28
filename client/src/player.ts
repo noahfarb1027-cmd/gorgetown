@@ -64,6 +64,25 @@ export class Input {
     el.addEventListener("pointercancel", end);
     el.addEventListener("wheel", (e) => { this.dist = THREE.MathUtils.clamp(this.dist + e.deltaY * 0.01 * Math.max(0.35, this.dist / 8), this.distMin, this.distMax); }, { passive: true });
     this.mountJoystick();
+    this.mountScooter();
+  }
+
+  /** On-screen scooter toggle, on every device (touch: thumb button; desktop: icon with its B key). */
+  private mountScooter() {
+    const touch = matchMedia("(pointer: coarse)").matches;
+    const sc = document.createElement("button");
+    sc.className = "scoot-btn off" + (touch ? "" : " desk"); // shown once play starts (main.ts: setScooterAllowed)
+    sc.setAttribute("aria-label", "Scooter (B)"); sc.title = "Scooter (B)";
+    sc.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="2.5"/><circle cx="18.5" cy="17.5" r="2.5"/><path d="M8 17.5h7.5L17 5h3"/></svg>${touch ? "" : "<kbd>B</kbd>"}`;
+    sc.addEventListener("pointerdown", (e) => { e.stopPropagation(); e.preventDefault(); this.setScooter(!this.scooter); });
+    document.body.appendChild(sc);
+    this.scootBtn = sc;
+  }
+
+  /** Indoors there is no scooter: hide the button and step off. */
+  setScooterAllowed(ok: boolean) {
+    this.scootBtn?.classList.toggle("off", !ok);
+    if (!ok) this.setScooter(false);
   }
 
   setScooter(on: boolean) {
@@ -103,13 +122,6 @@ export class Input {
     boost.addEventListener("pointerdown", bOn);
     boost.addEventListener("pointerup", bOff); boost.addEventListener("pointercancel", bOff); boost.addEventListener("lostpointercapture", bOff);
     document.body.appendChild(boost);
-    // scooter toggle
-    const sc = document.createElement("button");
-    sc.className = "scoot-btn"; sc.setAttribute("aria-label", "Scooter");
-    sc.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="2.5"/><circle cx="18.5" cy="17.5" r="2.5"/><path d="M8 17.5h7.5L17 5h3"/></svg>`;
-    sc.addEventListener("pointerdown", (e) => { e.stopPropagation(); this.setScooter(!this.scooter); });
-    document.body.appendChild(sc);
-    this.scootBtn = sc;
     let id = -1;
     const R = 56;
     const set = (e: PointerEvent) => {
