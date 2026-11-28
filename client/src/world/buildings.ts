@@ -111,7 +111,7 @@ function inPassage(b: { near: NearBuilding | null }, x: number, z: number, y: nu
 }
 interface ArchSystem {
   resolveStyle(rec: BuildingRecord, authored?: Partial<BuildingStyle> | null): BuildingStyle;
-  buildNear(rec: BuildingRecord, roof: RoofMesh | null, style: BuildingStyle, entrances?: { x: number; z: number; main?: boolean }[]): NearBuilding;
+  buildNear(rec: BuildingRecord, roof: RoofMesh | null, style: BuildingStyle, entrances?: { x: number; z: number; main?: boolean; w?: number }[]): NearBuilding;
   buildFar(rec: BuildingRecord, roof: RoofMesh | null, style: BuildingStyle): THREE.BufferGeometry;
   assemble?(d: NearData, spheres?: ArrayLike<number>): NearBuilding;
   texNeeded?(names: string[]): string[];
@@ -137,7 +137,7 @@ export interface Building {
   farHidden: boolean;
   /** Shadow-only casters while near: the near meshes merged into one, and the far LOD (used while off screen). */
   shadow: { full: THREE.Mesh | null; proxy: THREE.Mesh | null; sphere: THREE.Sphere } | null;
-  entrances: { x: number; z: number; main?: boolean }[];
+  entrances: { x: number; z: number; main?: boolean; w?: number }[];
   doors: Door[];
 }
 
@@ -247,7 +247,7 @@ export class Buildings {
     const bin = async (u: string) => { try { const r = await fetch(u); return r.ok && !(r.headers.get("content-type") ?? "").includes("html") ? await r.arrayBuffer() : null; } catch { return null; } };
     const [v2, styles, places, props] = await Promise.all([
       j<BuildingsFile>(`${base}/buildings2.json`), j<Record<string, BuildingStyle>>(`${base}/styles.json`),
-      j<Record<string, PlaceFacts>>(`${base}/places.json`), j<{ entrances?: { x: number; z: number; fac?: string; main?: boolean }[] }>(`${base}/props.json`),
+      j<Record<string, PlaceFacts>>(`${base}/places.json`), j<{ entrances?: { x: number; z: number; fac?: string; main?: boolean; w?: number }[] }>(`${base}/props.json`),
     ]);
     let recs: BuildingRecord[];
     if (v2?.buildings?.length) {
@@ -307,7 +307,7 @@ export class Buildings {
       const cands = e.fac ? this.byFac.get(String(e.fac)) : undefined;
       let best: Building | null = null, bd = 40;
       for (const b of cands ?? this.near2d(e.x, e.z)) { const d = Math.hypot(b.cx - e.x, b.cz - e.z) - b.radius; if (d < bd) { bd = d; best = b; } }
-      best?.entrances.push({ x: e.x, z: e.z, main: e.main });
+      best?.entrances.push({ x: e.x, z: e.z, main: e.main, w: e.w });
     }
     onProgress?.("Roofing", 0);
     await this.buildFar((f) => onProgress?.("Roofing", f));

@@ -17,20 +17,48 @@
     {
       "url": "https://www.thecornellreview.org/building-the-future-cornell-construction-in-2025/",
       "what": "Phillips interiors renovated with a 4-storey 46,340 sf addition linking to Duffield (Duffield gift); combined buildings to be named Duffield Hall; auditorium named for Ellis L. Phillips"
+    },
+    {
+      "url": "https://news.cornell.edu/stories/2016/01/cornell-led-team-creates-gallium-nitride-power-diode",
+      "what": "PHOTO SEEN: researchers 'in Xing's Phillips Hall lab' — pale sage-green painted walls, white acoustic-tile ceiling, light vinyl floor, wall shelving with instruments, optical table"
+    },
+    {
+      "url": "https://news.cornell.edu/stories/2025/03/electrical-and-computer-engineering-directorship-named-phillips",
+      "what": "Portrait of Ellis L. Phillips Sr. hangs in the ECE student lounge; Phillips has housed ECE since 1955; Duffield Hall expanding into Phillips' space"
+    },
+    {
+      "url": "https://news.cornell.edu/picture-cornell/photos-day-february-6-2023",
+      "what": "Caption: students work in an electronics lab in Phillips Hall"
+    },
+    {
+      "url": "https://news.cornell.edu/stories/2025/03/historic-100-million-investment-expand-engineerings-duffield-hall",
+      "what": "2025-27 project folds Phillips into an expanded Duffield; largest auditorium will be named for Ellis L. Phillips Sr."
+    },
+    {
+      "url": "https://cornellsun.com/2004/01/29/duffield-hall-almost-ready/",
+      "what": "Phillips Hall opens into the Duffield atrium; its south wall was remodelled for the connection"
+    },
+    {
+      "url": "data/raw/facilities/2039H.json",
+      "what": "Horizontal block on a blind loggia of Ithaca-stone-clad piers with glass infill; limestone panels; blue-green terracotta strips between aluminium-cased windows"
     }
   ],
   "entry": {
-    "description": "Lobby adjoining the main 230-seat lecture room.",
+    "description": "Doors under the stone-piered ground-floor loggia on the Engineering Quad open into a modest 1955 lobby beside the main lecture room; to the west the building opens straight into the Duffield Hall atrium (remodelled south/west wall, 2004).",
     "type": "lobby",
     "floor": "not documented",
     "walls": "not documented",
-    "ceiling": "not documented",
-    "lighting": "not documented",
-    "signature_features": []
+    "ceiling": "white acoustic tile drop ceiling",
+    "lighting": "fluorescent troffers; daylight through the loggia glass",
+    "signature_features": [
+      "glass infill between Ithaca stone piers of the loggia",
+      "glazed connection into the Duffield atrium",
+      "ECE notice boards and project posters"
+    ]
   },
   "rooms": [
     {
-      "name": "Phillips main lecture room",
+      "name": "Phillips 101 lecture hall",
       "kind": "lecture hall",
       "size_m": [
         18,
@@ -38,15 +66,89 @@
         6
       ],
       "floor": "raked",
-      "furniture": [
-        "230 fixed seats"
-      ],
-      "capacity": 230,
       "walls": "not documented",
-      "ceiling": "not documented",
+      "ceiling": "acoustic tile",
+      "furniture": [
+        "fixed tablet-arm seating",
+        "lectern",
+        "projection screen"
+      ],
       "signature_features": [],
       "colors": [],
-      "notes": "230 seats per 1990s project listing; size estimate."
+      "capacity": 230,
+      "notes": "Main lecture room (230 seats per schooldesigns.com); size estimate."
+    },
+    {
+      "name": "ECE electronics teaching lab",
+      "kind": "teaching lab",
+      "size_m": [
+        14,
+        9,
+        3.2
+      ],
+      "floor": "light vinyl tile",
+      "walls": "sage-green painted walls with instrument racks",
+      "ceiling": "white acoustic tile drop ceiling",
+      "furniture": [
+        "lab benches with oscilloscopes and power supplies",
+        "stools",
+        "instrument racks",
+        "control panels and wiring racks"
+      ],
+      "signature_features": [
+        "students work in an electronics lab in Phillips Hall"
+      ],
+      "colors": [
+        "#b9c7b0",
+        "#ecebe4",
+        "#d9d6cc"
+      ],
+      "notes": "From the Chronicle lab photos; size estimate.",
+      "mood": {
+        "brightness": 0.7,
+        "daylight": 0.2,
+        "colorTemp": "cool",
+        "contrast": "low",
+        "palette": [
+          "#b9c7b0",
+          "#ecebe4",
+          "#d9d6cc",
+          "#2a2826"
+        ],
+        "feel": "utilitarian",
+        "ceilingLight": "troffers",
+        "windowWall": 0.1,
+        "notes": "Even fluorescent light, sage-green walls, white tile ceiling, grey-beige floor, black instruments on shelves.",
+        "sources": [
+          {
+            "url": "https://news.cornell.edu/stories/2016/01/cornell-led-team-creates-gallium-nitride-power-diode",
+            "what": "photo viewed"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ECE student lounge",
+      "kind": "lounge",
+      "size_m": [
+        10,
+        7,
+        3.2
+      ],
+      "floor": "carpet",
+      "walls": "painted plaster with the portrait of Ellis L. Phillips Sr.",
+      "ceiling": "acoustic tile",
+      "furniture": [
+        "sofas",
+        "study tables and chairs"
+      ],
+      "signature_features": [
+        "oil portrait of Ellis L. Phillips Sr."
+      ],
+      "colors": [
+        "#5a4632"
+      ],
+      "notes": "Lounge and portrait from the 2025 Chronicle story; size and finishes estimate."
     },
     {
       "name": "Lecture-hall lobby",
@@ -56,21 +158,43 @@
         6,
         3.5
       ],
-      "floor": "not documented",
+      "floor": "light vinyl tile",
       "walls": "not documented",
-      "ceiling": "not documented",
-      "furniture": [
-        "benches"
-      ],
-      "signature_features": [
-        "1954 lobby adjoining the lecture room"
-      ],
+      "ceiling": "acoustic tile",
+      "furniture": [],
+      "signature_features": [],
       "colors": [],
       "notes": "Size estimate."
     }
   ],
-  "palette": [],
+  "palette": [
+    "#b9c7b0",
+    "#ecebe4",
+    "#d9d6cc",
+    "#7d8a8e"
+  ],
   "era_style": "1955 modernist (Perkins & Will)",
   "confidence": "medium",
-  "photo_seen": false
+  "photo_seen": true,
+  "mood": {
+    "brightness": 0.65,
+    "daylight": 0.25,
+    "colorTemp": "cool",
+    "contrast": "low",
+    "palette": [
+      "#b9c7b0",
+      "#ecebe4",
+      "#d9d6cc"
+    ],
+    "feel": "utilitarian",
+    "ceilingLight": "troffers",
+    "windowWall": 0.2,
+    "notes": "1955 lab building: pale green walls, white tile ceilings, fluorescent light.",
+    "sources": [
+      {
+        "url": "https://news.cornell.edu/stories/2016/01/cornell-led-team-creates-gallium-nitride-power-diode",
+        "what": "photo viewed"
+      }
+    ]
+  }
 }

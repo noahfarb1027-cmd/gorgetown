@@ -640,7 +640,7 @@ const DOOR_DIM: Record<DoorPlan["type"], [number, number]> = {
   gothic_arch: [2.0, 3.3], round_arch: [1.9, 3.1], portico: [1.7, 2.6], porch: [1.0, 2.15], modern_canopy: [1.9, 2.5], recessed_glass: [3.4, 2.7], double_door: [1.8, 2.4], storefront: [4.2, 2.8],
 };
 
-export function planDoors(c: Ctx, entrances?: { x: number; z: number; main?: boolean }[]) {
+export function planDoors(c: Ctx, entrances?: { x: number; z: number; main?: boolean; w?: number }[]) {
   const { style } = c;
   const et = style.entrance?.type ?? "double_door";
   let list = (entrances ?? []).slice(0, 14);
@@ -666,11 +666,15 @@ export function planDoors(c: Ctx, entrances?: { x: number; z: number; main?: boo
     if (c.far) type = "double_door";
     let [w, h] = DOOR_DIM[type];
     if (!main) { w = Math.min(w, type === "modern_canopy" ? 1.8 : 1.1); h = Math.min(h, 2.5); }
+    // a sourced door width (data/entrance_fixes.json: e.g. Olin Hall's twin west doors, 3.9 m apart) is drawn
+    // where the survey put it — no snapping to the window bays, which would merge the pair into one opening
+    const fixed = typeof e.w === "number" && e.w > 0.7;
+    if (fixed) w = Math.min(e.w!, w + 0.6);
     // snap to bay rhythm
     let u = clamp(bu, w / 2 + 0.4, F.len - w / 2 - 0.4);
     if (F.len < w + 0.8) continue;
-    let a = u - w / 2 - 0.45, b = u + w / 2 + 0.45;
-    const hit = F.bays.filter((q) => q + F.s / 2 > a + 0.3 && q - F.s / 2 < b - 0.3);
+    let a = u - w / 2 - (fixed ? 0.25 : 0.45), b = u + w / 2 + (fixed ? 0.25 : 0.45);
+    const hit = fixed ? [] : F.bays.filter((q) => q + F.s / 2 > a + 0.3 && q - F.s / 2 < b - 0.3);
     if (hit.length) {
       if (hit.length === 1 && w + 0.5 <= F.s) u = hit[0];
       else if (hit.length > 1) u = (hit[0] + hit[hit.length - 1]) / 2;

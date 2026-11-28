@@ -25,38 +25,120 @@
     {
       "url": "https://as.cornell.edu/registrar/classroom-scheduling-policies-and-guidelines",
       "what": "Centrally scheduled A&S classrooms in Morrill: 102, 106, 107, 110, 111"
+    },
+    {
+      "url": "https://news.cornell.edu/stories/2019/12/sign-times-american-sign-language-thrives-campus",
+      "what": "PHOTOS SEEN: ASL classes 'in a language classroom in Morrill Hall' — rose-mauve carpet, white painted walls, tall windows set deep in the stone walls, tablet-arm chairs in a ring, chalkboard and projection screen"
+    },
+    {
+      "url": "https://news.cornell.edu/stories/2026/09/title-teaching-professor-and-new-award-announced",
+      "what": "PHOTO SEEN: Brenda Schertz 'teaches in Morrill Hall' — same carpeted classroom: white plaster walls, two tall deep-set windows with window air-conditioners, blue tablet-arm chairs, wood lectern, flat white ceiling"
+    },
+    {
+      "url": "https://news.cornell.edu/stories/2018/05/new-location-language-resource-center-gets-new-leadership",
+      "what": "Language students once had only a basement lab in Morrill Hall stocked with audio tapes"
+    },
+    {
+      "url": "https://news.cornell.edu/stories/2016/01/klarman-hall-new-light-filled-space-humanities",
+      "what": "Romance Studies moved out of Morrill Hall into Klarman Hall (2016)"
+    },
+    {
+      "url": "data/raw/facilities/2001.json",
+      "what": "Ithaca bluestone and Medina sandstone; tall and narrow arched windows with voussoirs; three-storey, three-bay block with mansard"
     }
   ],
   "entry": {
-    "description": "Since the 1973 remodel the three primary entrances and the main reception area open from the east, Arts Quad side; only one of the original west (Libe Slope) entrances is still used.",
+    "description": "Since the 1973 gut remodel the three primary entrances and the main reception area open from the east (Arts Quad) side into plain double-loaded corridors; the 1868 stone shell shows inside only as very thick walls with tall, narrow, round-arched windows set in deep reveals.",
     "type": "reception hall",
-    "floor": "not documented",
-    "walls": "not documented",
-    "ceiling": "not documented",
-    "lighting": "not documented",
+    "floor": "carpet (rose-mauve broadloom in the classrooms, 2019/2026 photos)",
+    "walls": "white painted plaster; deep window reveals",
+    "ceiling": "flat white plaster ceiling (~3.5 m)",
+    "lighting": "daylight from tall narrow windows; fluorescent ceiling fixtures",
     "signature_features": [
-      "main reception area facing the Arts Quad",
-      "interior plan runs counter to the original west-facing exterior"
+      "tall narrow round-arched windows in deep reveals",
+      "department notice boards",
+      "1973 plan runs counter to the original west-facing exterior"
     ]
   },
   "rooms": [
     {
-      "name": "1973-remodelled office/classroom corridor",
+      "name": "Morrill classroom 106 / 110 (Linguistics, ASL)",
+      "kind": "classroom",
+      "size_m": [
+        9,
+        7.5,
+        3.5
+      ],
+      "floor": "rose-mauve carpet",
+      "walls": "white painted plaster, tall narrow windows in deep reveals with window air-conditioners",
+      "ceiling": "flat white plaster",
+      "furniture": [
+        "tablet-arm chairs arranged in a horseshoe ring",
+        "wood lectern",
+        "teacher's table",
+        "chalkboard",
+        "pull-down screen"
+      ],
+      "signature_features": [
+        "tall vertical windows set deep in the 1868 stone walls",
+        "ASL classes sit in a ring so everyone can see each other's hands"
+      ],
+      "colors": [
+        "#8b6668",
+        "#f1efe9",
+        "#3f5f8a",
+        "#2a2826"
+      ],
+      "notes": "Seen in Chronicle photos (2019, 2026); rooms 102/106/107/110/111 are A&S-scheduled. Size estimate.",
+      "mood": {
+        "brightness": 0.6,
+        "daylight": 0.5,
+        "colorTemp": "neutral",
+        "contrast": "medium",
+        "palette": [
+          "#8b6668",
+          "#f1efe9",
+          "#3f5f8a",
+          "#c9a271"
+        ],
+        "feel": "utilitarian",
+        "ceilingLight": "troffers",
+        "windowWall": 0.25,
+        "notes": "Daylight from two or three tall deep-set windows on one wall; white walls; mauve carpet dominates the floor; ceiling fixtures out of frame (troffers assumed for the 1973 remodel).",
+        "sources": [
+          {
+            "url": "https://news.cornell.edu/stories/2019/12/sign-times-american-sign-language-thrives-campus",
+            "what": "photos viewed"
+          },
+          {
+            "url": "https://news.cornell.edu/stories/2026/09/title-teaching-professor-and-new-award-announced",
+            "what": "photo viewed"
+          }
+        ]
+      }
+    },
+    {
+      "name": "1973-remodelled office corridor",
       "kind": "office corridor",
       "size_m": [
         45,
         2.5,
         3.2
       ],
-      "floor": "not documented",
-      "walls": "not documented",
-      "ceiling": "not documented",
-      "furniture": [],
+      "floor": "carpet",
+      "walls": "white painted plaster with office doors and notice boards",
+      "ceiling": "acoustic tile drop ceiling",
+      "furniture": [
+        "notice boards",
+        "department signage"
+      ],
       "signature_features": [
         "1973 plan unrelated to original exterior orientation"
       ],
-      "colors": [],
-      "notes": "Size estimate. Historic note: the 1868 building was three separate wings (residential suites for 60 students, classrooms/library/auditorium, offices) until partitions were removed in 1897."
+      "colors": [
+        "#f1efe9"
+      ],
+      "notes": "Corridor finishes inferred from the classrooms and the 1973 remodel; size estimate. Historic note: three separate wings (60-student residential suites, classrooms/library/auditorium, offices) until partitions came down in 1897."
     },
     {
       "name": "Phonetics Laboratory suite (basement)",
@@ -71,14 +153,15 @@
       "ceiling": "not documented",
       "furniture": [
         "recording equipment",
-        "isolated sound-recording booth"
+        "isolated sound-recording booth",
+        "computers"
       ],
       "signature_features": [
         "six adjacent rooms totalling about 1,600 sq ft",
         "sound booth used for perceptual, psycholinguistic and ultrasound experiments"
       ],
       "colors": [],
-      "notes": "Area from the lab's site (25x6 m approximates it); meeting room B11. Layout and height estimates."
+      "notes": "Area from the lab's site (25x6 m approximates it); meeting room B11. The basement also held the old audio-tape language lab. Layout and height estimates."
     },
     {
       "name": "Isolated sound booth",
@@ -100,29 +183,36 @@
         "acoustically isolated recording booth"
       ],
       "colors": [],
-      "notes": "Booth exists per lab site; dimensions and furnishings are estimates/generic."
-    },
-    {
-      "name": "Morrill classroom (e.g. 106)",
-      "kind": "classroom",
-      "size_m": [
-        9,
-        7,
-        3.5
-      ],
-      "floor": "not documented",
-      "walls": "not documented",
-      "ceiling": "not documented",
-      "furniture": [
-        "not documented"
-      ],
-      "signature_features": [],
-      "colors": [],
-      "notes": "Rooms 102, 106, 107, 110, 111 are A&S-scheduled classrooms; capacities and finishes not documented; size estimate."
+      "notes": "Size estimate."
     }
   ],
-  "palette": [],
+  "palette": [
+    "#8b6668",
+    "#f1efe9",
+    "#3f5f8a"
+  ],
   "era_style": "1868 Ithaca stone hall (Wilcox & Porter)",
   "confidence": "medium",
-  "photo_seen": false
+  "photo_seen": true,
+  "mood": {
+    "brightness": 0.6,
+    "daylight": 0.45,
+    "colorTemp": "neutral",
+    "contrast": "medium",
+    "palette": [
+      "#8b6668",
+      "#f1efe9",
+      "#3f5f8a"
+    ],
+    "feel": "utilitarian",
+    "ceilingLight": "troffers",
+    "windowWall": 0.2,
+    "notes": "From the classroom photos: plain white 1973 interior, mauve carpet, daylight from tall deep-set windows.",
+    "sources": [
+      {
+        "url": "https://news.cornell.edu/stories/2019/12/sign-times-american-sign-language-thrives-campus",
+        "what": "photos viewed"
+      }
+    ]
+  }
 }

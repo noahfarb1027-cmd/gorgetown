@@ -397,7 +397,7 @@ Each building lists the sourced main entrance, any floor or slope notes, and a G
 | Martin Y. and Margaret Lee Tang Hall | 2037T | (GIS only) |  | NW:1 SE:1 | NW,SE |
 | Bard Hall | 2070 | N: narrow limestone/glass entry facade facing the Engineering Quad | Quad side ~y6; S/SW doors ~y1-2 (one floor lower). | N:1 NW:2 S:1 SW:1 | NW,SW |
 | Bill & Melinda Gates Hall | 2044 | Door 2 on the north side from Campus Road (FCS); exit door 5 east to Hoy Road | Architectural Record: entrance at the lower level (151-seat lecture hall) because of the grade change. | E:2 SW:2 W:1 | E,SW,W |
-| Olin Hall | 2024 | Entrances on the roads; two on the west facade (FCS) | GIS doors y8-9. | E:1 N:2 NW:2 S:1 SE:1 | SE |
+| Olin Hall | 2024 | W: twin main doors under limestone reliefs (GIS 2024-1/2, FCS + Commons photo); SE accessible door 2024-7 | GIS doors y8-9. | E:1 N:2 NW:2 S:1 SE:1 | W (twin), SE |
 | Statler Hall | 2033 | W: arched limestone/glass entrance on East Ave (opposite Sage lot); E: aluminium porch opposite Barton | W ~y18, E ~y22 (one floor apart). Park Atrium = 3-storey entrance space. | E:2 N:2 S:2 SE:1 W:2 | E,N,S,W |
 | The Statler Hotel | 2033A | Porte-cochere facing Ives Hall; Statler Club entrance off Peter Plaza | N ~y19, NE ~y21. | N:1 NE:1 NW:2 SE:1 SW:1 | N,NE |
 | Sage Hall | 3002 | Entrance with large wood bay window (FCS); E door marked main/ADA in GIS | Doors ~y16-17. | E:1 NW:1 S:1 SW:2 W:1 | E,SW |
@@ -456,7 +456,7 @@ Each building lists the sourced main entrance, any floor or slope notes, and a G
 - **2047** (low): Door 2047A-1 (Kroch prefix) is assigned to Olin. Correct in practice: Kroch has no outside entrance; this is Olin's east entrance facing Stimson. Library blog said it was not wheelchair accessible at opening (2017); GIS says ada=true.
 - **1018** (medium): FCS says the Biotech main entrance is off Alumni Fields (south loggia); GIS marks no primary door on that side.
 - **2044** (low): FCS directions use door 2 on the north side from Campus Road; GIS has no Gates door bearing north of the centroid (W/E/SW only).
-- **2024** (low): FCS: two entrances on the west facade of Olin Hall; GIS doors are N/E/SE only.
+- **2024** (resolved): FCS's two west-facade entrances are GIS 2024-1/2024-2 (classed NW, flagged service); `data/entrance_fixes.json` makes them the main pair and demotes the Campus Road garage/service doors.
 - **2021** (low): FCS: entrance tower at the SW corner of Myron Taylor; GIS SW door is non-primary (primaries are NW and W).
 - **1163** (low): Vet Education Center has 0 public doors in GIS; the 2019 unified Tower Road atrium entrance is coded to 1170 (CVM Center) / VRT. Door 1170-4 has no fac.
 - **(global)** (info): props.json "main" = GIS primary_ flag, which marks many doors per building (1,287 of 2,976). It is not the single "front door"; use sourced_main in this file for that.

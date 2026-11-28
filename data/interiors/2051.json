@@ -45,18 +45,40 @@
     {
       "url": "https://fcs.cornell.edu/node/13328",
       "what": "Rhodes Hall B10 and B20 basement lab renovation"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Rhodes_Hall_interior_stairs_(127756246).jpg",
+      "what": "PHOTO SEEN: Rhodes Hall stair seen from above — a triangular open well wound by concrete flights with continuous steel tube handrails, white/grey concrete"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Decentrhodeshall.jpg",
+      "what": "PHOTO SEEN (exterior): eight-storey brick bar with glass cylinder stair towers at each end, banded windows"
+    },
+    {
+      "url": "https://news.cornell.edu/stories/2021/02/praxis-center-and-engineering-startups-grow-together",
+      "what": "Renovated Rhodes Hall space occupied by Praxis Center startups (2020)"
+    },
+    {
+      "url": "https://news.cornell.edu/stories/2023/10/clark-hall-space-becomes-hub-social-sciences",
+      "what": "Cornell Center for Social Sciences offices and two secure data rooms in Rhodes Hall"
+    },
+    {
+      "url": "https://cornellsun.com/2019/05/07/students-express-frustration-over-cs-office-hour-crowds-spending-up-to-3-hours-waiting-for-help/",
+      "what": "CS office-hour queues fill the hallways of Rhodes"
     }
   ],
   "entry": {
-    "description": "Narrow eight-storey building; cylindrical glass stair towers at each end act as the vertical circulation and 'stair tower gallery'.",
+    "description": "The brick entrance block, set off centre on the curving Hoy Road front, opens into a lobby on the long first-floor bar (now the CIS undergraduate study center); glass cylinder stair towers stand at both ends and a glass cutaway on the west links through to Grumman and Upson. No sourced atrium: the vertical space is the stairs.",
     "type": "lobby",
     "signature_features": [
-      "cylindrical glass stair towers"
+      "glass cylinder stair tower",
+      "concrete stair with steel tube handrails",
+      "glazed connection west to Grumman and Upson"
     ],
     "floor": "not documented",
     "walls": "not documented",
     "ceiling": "not documented",
-    "lighting": "not documented"
+    "lighting": "daylight through the glass stair towers; recessed downlights"
   },
   "rooms": [
     {
@@ -67,19 +89,40 @@
         8,
         30
       ],
-      "walls": "glass-enclosed cylinder (per architect sheet)",
+      "walls": "curved glass curtain wall (glass cylinder) around a concrete stair",
       "furniture": [
-        "stairs"
+        "concrete stair flights with continuous steel tube handrails"
       ],
       "signature_features": [
-        "cylindrical glass drum with stairs",
-        "views over Cascadilla Gorge",
-        "cylindrical glass stair tower"
+        "spiral stair tower in a glass drum",
+        "open stair well seen from above",
+        "views over Hoy Field and Cascadilla Gorge"
       ],
-      "floor": "not documented",
+      "floor": "concrete landings",
       "ceiling": "not documented",
       "colors": [],
-      "notes": "Size estimate."
+      "notes": "Size estimate.",
+      "mood": {
+        "brightness": 0.8,
+        "daylight": 0.85,
+        "colorTemp": "cool",
+        "contrast": "high",
+        "palette": [
+          "#e6e6e2",
+          "#9da3a6",
+          "#2f3336"
+        ],
+        "feel": "austere",
+        "ceilingLight": "skylight",
+        "windowWall": 0.9,
+        "notes": "Concrete flights and tube rails cast hard shadows; daylight from the glass drum.",
+        "sources": [
+          {
+            "url": "https://commons.wikimedia.org/wiki/File:Rhodes_Hall_interior_stairs_(127756246).jpg",
+            "what": "photo viewed"
+          }
+        ]
+      }
     },
     {
       "name": "Office/research corridors",
@@ -105,16 +148,18 @@
         8,
         3.5
       ],
-      "floor": "not documented",
-      "walls": "not documented",
-      "ceiling": "not documented",
+      "floor": "carpet tile",
+      "walls": "white painted walls with whiteboards",
+      "ceiling": "acoustic tile",
       "furniture": [
-        "flexible group and individual study settings",
-        "state-of-the-art technology"
+        "study tables and chairs",
+        "booths",
+        "whiteboards",
+        "large screen"
       ],
       "signature_features": [
-        "long, narrow bar originally built as a machine shop",
-        "faculty maker-labs and meeting rooms off the study area"
+        "long narrow bar along the first floor (former machine shop)",
+        "office-hour queues"
       ],
       "colors": [],
       "notes": "From AOS case study and portfolio. Proportions follow 'long, narrow bar'; dimensions are estimates."
@@ -180,5 +225,5 @@
   "palette": [],
   "era_style": "1990 late-modern (Gwathmey Siegel & Associates)",
   "confidence": "medium",
-  "photo_seen": false
+  "photo_seen": true
 }

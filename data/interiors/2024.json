@@ -2,77 +2,184 @@
   "fac": "2024",
   "name": "Olin Hall",
   "sources": [
-    {"url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/2024", "what": "Cornell Facilities record (data/raw/facilities/2024.json): 1941-42 Art Moderne L-plan by Shreve, Lamb & Harmon; Ithaca stone and red brick; two west entrances with raised limestone panels representing metallurgical engineering; large silver-framed windows; exterior only"},
-    {"url": "https://mtei.engineering.cornell.edu/classrooms/descriptions", "what": "Engineering classroom table (via search summary): Olin 155 294 seats lecture, fixed seating with tablet arms; Olin 255 206 seats fixed tablet-arm seating; Olin 165 122 seats lecture; Olin 145 42 seats fixed tables/moveable chairs; Olin 245 89 seats luggable tables, CBE-controlled"},
-    {"url": "https://www.duffield.cornell.edu/classroom-and-space-reservations/reserve-classrooms/", "what": "Reservation table lists Olin 155 at 287 and Olin 165 at 122 (conflicting count for 155)"},
-    {"url": "https://www.duffield.cornell.edu/cbe/research/labs-institutes", "what": "Unit Operations Lab in the Olin Hall basement: about 1,100 sq ft open floor teaching space with utilities around three walls; apparatus derived from the original 15-tray still assembled in the late 1940s"},
-    {"url": "https://www.payette.com/projects/renovating-cornells-unit-operations-laboratory/", "what": "Payette renovation of the UO Lab (senior capstone): flexible casework, biochemistry area, maker space, basement unit-operations area, new glass wall and doors into the space"},
-    {"url": "https://news.cornell.edu/node/311501", "what": "2019 Fleming gift: 7,300 sq ft of molecular engineering labs on the 2nd and 3rd floors of Olin's north wing, part of a renovation transforming the interior"},
-    {"url": "https://fcs.cornell.edu/node/12722", "what": "Olin Hall Renovations Phase 2: basement research lab reconfiguration; first floor renovated into administrative and collaboration space; new gender-neutral restroom"},
-    {"url": "https://www.aosarchitects.com/case-study/olin-hall", "what": "AOS Architects (search summary): student-centric first-floor 'heart area' with an open, inviting lounge, plus a shared research lab"}
+    {
+      "url": "https://findfacilities-prod.fcs.cornell.edu/facilitypage/2024",
+      "what": "Cornell Facilities record (data/raw/facilities/2024.json): 1941-42 Art Moderne L-plan by Shreve, Lamb & Harmon; Ithaca stone and red brick; two west entrances with raised limestone panels representing metallurgical engineering; large silver-framed windows; exterior only"
+    },
+    {
+      "url": "https://mtei.engineering.cornell.edu/classrooms/descriptions",
+      "what": "Engineering classroom table (via search summary): Olin 155 294 seats lecture, fixed seating with tablet arms; Olin 255 206 seats fixed tablet-arm seating; Olin 165 122 seats lecture; Olin 145 42 seats fixed tables/moveable chairs; Olin 245 89 seats luggable tables, CBE-controlled"
+    },
+    {
+      "url": "https://www.duffield.cornell.edu/classroom-and-space-reservations/reserve-classrooms/",
+      "what": "Reservation table lists Olin 155 at 287 and Olin 165 at 122 (conflicting count for 155)"
+    },
+    {
+      "url": "https://www.duffield.cornell.edu/cbe/research/labs-institutes",
+      "what": "Unit Operations Lab in the Olin Hall basement: about 1,100 sq ft open floor teaching space with utilities around three walls; apparatus derived from the original 15-tray still assembled in the late 1940s"
+    },
+    {
+      "url": "https://www.payette.com/projects/renovating-cornells-unit-operations-laboratory/",
+      "what": "Payette renovation of the UO Lab (senior capstone): flexible casework, biochemistry area, maker space, basement unit-operations area, new glass wall and doors into the space"
+    },
+    {
+      "url": "https://news.cornell.edu/node/311501",
+      "what": "2019 Fleming gift: 7,300 sq ft of molecular engineering labs on the 2nd and 3rd floors of Olin's north wing, part of a renovation transforming the interior"
+    },
+    {
+      "url": "https://fcs.cornell.edu/node/12722",
+      "what": "Olin Hall Renovations Phase 2: basement research lab reconfiguration; first floor renovated into administrative and collaboration space; new gender-neutral restroom"
+    },
+    {
+      "url": "https://www.aosarchitects.com/case-study/olin-hall",
+      "what": "AOS Architects (search summary): student-centric first-floor 'heart area' with an open, inviting lounge, plus a shared research lab"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Cornell_University_-_Olin_Hall_main_entrance.jpg",
+      "what": "PHOTO SEEN (exterior): the twin main doors side by side on the long west facade, each under a carved limestone relief panel, up a short flight of steps with tube rails, undulating parapet above"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Cornell_University_-_Olin_Hall_Entrance_Surround.jpg",
+      "what": "PHOTO SEEN (exterior): stone entrance surround lettered 'Olin Hall of Chemical Engineering' with relief panels and stone steps"
+    },
+    {
+      "url": "https://strategicplan.engineering.cornell.edu/timeline/olin-opens-as-first-engineering-building",
+      "what": "Opened 1942 as the first building of the Engineering campus"
+    }
   ],
   "entry": {
-    "description": "Entrances off Central Avenue/Campus Road (west facade, beneath raised limestone metallurgy panels) lead into the L-plan corridors; the renovated first floor holds a student 'heart area' lounge and administrative/collaboration space.",
-    "type": "corridor lobby",
-    "floor": "not documented", "walls": "not documented", "ceiling": "not documented", "lighting": "not documented",
-    "signature_features": ["limestone metallurgical-engineering relief panels over the west entrances (exterior)"]
+    "description": "The twin main doors on the west (Ho Plaza / Central Avenue) facade, each under a limestone metallurgy relief, open up a short flight into the first floor, renovated (2020s) as a student 'heart area' lounge with administrative and collaboration space, off which the L-plan corridors run to the lecture halls and labs.",
+    "type": "lobby",
+    "floor": "not documented",
+    "walls": "not documented",
+    "ceiling": "not documented",
+    "lighting": "not documented",
+    "signature_features": [
+      "open, inviting student lounge (heart area)",
+      "sofas and study tables"
+    ]
   },
   "rooms": [
     {
       "name": "Olin 155 lecture hall",
       "kind": "lecture hall",
-      "size_m": [20, 22, 6],
-      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
-      "furniture": ["fixed seating with tablet arms", "video conferencing equipment"],
-      "signature_features": ["largest room in the building"],
-      "colors": [], "capacity": 294,
+      "size_m": [
+        20,
+        22,
+        6
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "fixed seating with tablet arms",
+        "video conferencing equipment"
+      ],
+      "signature_features": [
+        "largest room in the building"
+      ],
+      "colors": [],
+      "capacity": 294,
       "notes": "Capacity 294 per MTEI table (Duffield reservations lists 287). Size estimate."
     },
     {
       "name": "Olin 255 lecture hall",
       "kind": "lecture hall",
-      "size_m": [17, 18, 5],
-      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
-      "furniture": ["fixed seating with tablet arms"],
-      "signature_features": [], "colors": [], "capacity": 206,
+      "size_m": [
+        17,
+        18,
+        5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "fixed seating with tablet arms"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "capacity": 206,
       "notes": "Capacity from MTEI table; size estimate."
     },
     {
       "name": "Olin 165 lecture room",
       "kind": "classroom",
-      "size_m": [14, 12, 4],
-      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
-      "furniture": ["fixed lecture seating"],
-      "signature_features": [], "colors": [], "capacity": 122,
+      "size_m": [
+        14,
+        12,
+        4
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "fixed lecture seating"
+      ],
+      "signature_features": [],
+      "colors": [],
+      "capacity": 122,
       "notes": "Capacity from MTEI and Duffield tables; size estimate."
     },
     {
       "name": "Unit Operations Laboratory",
       "kind": "teaching lab",
-      "size_m": [14, 8, 5],
-      "floor": "not documented", "walls": "utilities distributed around three walls; new glass wall and doors at the entry", "ceiling": "not documented",
-      "furniture": ["flexible casework and movable tables", "pilot-scale apparatus including a multi-tray distillation still"],
-      "signature_features": ["apparatus descended from the original 15-tray still of the late 1940s", "biochemistry area and maker space alongside the basement unit-ops floor"],
+      "size_m": [
+        14,
+        8,
+        5
+      ],
+      "floor": "not documented",
+      "walls": "utilities distributed around three walls; new glass wall and doors at the entry",
+      "ceiling": "not documented",
+      "furniture": [
+        "flexible casework and movable tables",
+        "pilot-scale apparatus including a multi-tray distillation still"
+      ],
+      "signature_features": [
+        "apparatus descended from the original 15-tray still of the late 1940s",
+        "biochemistry area and maker space alongside the basement unit-ops floor"
+      ],
       "colors": [],
       "notes": "Basement. ~1,100 sq ft open floor from the CBE page (14x8 m approximates it); height estimate."
     },
     {
       "name": "Fleming molecular engineering laboratories",
       "kind": "research lab",
-      "size_m": [40, 17, 3.5],
-      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
-      "furniture": ["lab benches (generic)"],
-      "signature_features": ["7,300 sq ft over the 2nd and 3rd floors of the north wing"],
+      "size_m": [
+        40,
+        17,
+        3.5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "lab benches (generic)"
+      ],
+      "signature_features": [
+        "7,300 sq ft over the 2nd and 3rd floors of the north wing"
+      ],
       "colors": [],
       "notes": "Named for donors Sam and Nancy Fleming. Area from source split across two floors; per-floor size estimate."
     },
     {
       "name": "First-floor student lounge ('heart area')",
       "kind": "lounge",
-      "size_m": [14, 10, 3.5],
-      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
-      "furniture": ["lounge seating", "collaboration tables"],
-      "signature_features": ["open, inviting student-centric lounge"],
+      "size_m": [
+        14,
+        10,
+        3.5
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "lounge seating",
+        "collaboration tables"
+      ],
+      "signature_features": [
+        "open, inviting student-centric lounge"
+      ],
       "colors": [],
       "notes": "Phase 2 renovation (AOS Architects). Size estimate; finishes not documented."
     }

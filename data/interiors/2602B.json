@@ -25,16 +25,24 @@
     {
       "url": "https://fcs.cornell.edu/node/16133",
       "what": "Later men's locker room renovation project"
+    },
+    {
+      "url": "data/raw/facilities/2602B.json",
+      "what": "1913 Italian Renaissance memorial training house: yellow brick in Flemish bond, arched entry with classical columns, red Spanish-tile roof"
     }
   ],
   "entry": {
-    "description": "Athletic building at the stadium with locker rooms and offices; the addition holds the Hall of Fame and Tradition rooms.",
+    "description": "Arched, column-framed entry in the yellow-brick 1913 training house leads to a lobby with the team offices and locker rooms; the 2005 Friends Hall addition holds the Robison Hall of Fame and Football Tradition rooms lined with recessed wood display cases.",
     "type": "lobby",
     "floor": "not documented",
     "walls": "not documented",
     "ceiling": "not documented",
     "lighting": "not documented",
-    "signature_features": []
+    "signature_features": [
+      "trophy cases",
+      "Hall of Fame display cases",
+      "football memorabilia"
+    ]
   },
   "rooms": [
     {
@@ -47,10 +55,13 @@
       ],
       "walls": "recessed wood display cases of trophies and football memorabilia",
       "furniture": [
-        "display cases"
+        "recessed wood display cases",
+        "trophy cases",
+        "touch-screen kiosk"
       ],
       "signature_features": [
-        "wood-lined trophy cases"
+        "display cases of Cornell football history",
+        "Hall of Fame touch screen (2006-2015)"
       ],
       "colors": [
         "#6b4a2e",

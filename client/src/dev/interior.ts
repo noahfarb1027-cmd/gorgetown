@@ -179,9 +179,12 @@ async function walkTest(spec: string, find: (fac: string | null, nm?: string) =>
       }
     }
     // flood fill (0.3 m grid) from the spawn with the walker's own collision: which exits can actually be reached
+    // cells stay on the lattice (a collider push used to shift the probe off-grid, so two cells shared a key and the
+    // fill stopped short of open floor): step to the next lattice point, accept it if the walker's collision leaves it
+    // within a quarter cell of that point (tighter, so no step can straddle a thin wall)
     const reachSet = new Set<string>(), qq: THREE.Vector3[] = [h.spawn.pos.clone()], G = 0.3, key = (v: THREE.Vector3) => `${Math.round(v.x / G)},${Math.round(v.z / G)},${Math.round(v.y)}`;
     reachSet.add(key(qq[0]));
-    while (qq.length && reachSet.size < 60000) { const c = qq.pop()!; for (const [dx, dz] of [[G, 0], [-G, 0], [0, G], [0, -G]]) { const n = c.clone(); n.x += dx; n.z += dz; h.space.collide(n, RADIUS); n.y = h.space.floorAt(n.x, n.z, c.y); if (Math.hypot(n.x - c.x, n.z - c.z) < G * 0.6 || (S.has && !S.has(n.x, n.z))) continue; const k = key(n); if (!reachSet.has(k)) { reachSet.add(k); qq.push(n); } } }
+    while (qq.length && reachSet.size < 60000) { const c = qq.pop()!; for (const [dx, dz] of [[G, 0], [-G, 0], [0, G], [0, -G]]) { const n = c.clone(); n.x = Math.round((c.x + dx) / G) * G; n.z = Math.round((c.z + dz) / G) * G; const tx = n.x, tz = n.z; h.space.collide(n, RADIUS); n.y = h.space.floorAt(n.x, n.z, c.y); if (Math.hypot(n.x - tx, n.z - tz) > G * 0.25 || (S.has && !S.has(n.x, n.z))) continue; n.x = tx; n.z = tz; const k = key(n); if (!reachSet.has(k)) { reachSet.add(k); qq.push(n); } } }
     const vs = [...viol.values()], st = h.scene.userData.stats ?? {}, levels: Record<string, number> = {};
     for (const c of seen) { const y = c.split(",")[2]; levels[y] = (levels[y] ?? 0) + 1; }
     renderer.render(h.scene, camera); const draws = renderer.info.render.calls;

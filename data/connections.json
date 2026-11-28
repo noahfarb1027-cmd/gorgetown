@@ -7484,9 +7484,9 @@
   {
    "fac": "2024",
    "name": "Olin Hall",
-   "sourced_main": "Entrances on the roads; two on the west facade (FCS)",
+   "sourced_main": "W: twin main doors side by side on the long west (Ho Plaza / Central Ave) facade under limestone metallurgy reliefs, GIS 2024-1 and 2024-2 (FCS; Commons photo 'Olin Hall main entrance'); SE: accessible auto-opener door 2024-7. Campus Road doors 2024-8 (garage) and 2024-9 are service.",
    "floors": "GIS doors y8-9.",
-   "access_note": "GIS has no door classified W; its doors are N, E, SE. Orientation disagreement (possibly the L-plan makes \"west\" doors read as N from the centroid).",
+   "access_note": "Resolved (int6): the FCS 'two entrances on the west facade' are GIS 2024-1/2024-2 (x -59.6, z 138.9/142.8), classed NW from the L-plan centroid and flagged service in GIS; data/entrance_fixes.json marks them main.",
    "sources": [
     "FCS",
     "GIS_ENT"

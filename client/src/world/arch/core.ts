@@ -127,7 +127,7 @@ export function makeCtx(rec0: BuildingRecord, roof0: RoofMesh | null, style: Bui
 }
 
 /** The near building's geometry and collision data (buildNear without the meshes). */
-export function nearData(rec: BuildingRecord, roof0: RoofMesh | null, style: BuildingStyle, entrances: { x: number; z: number; main?: boolean }[] | undefined, low: boolean): NearData {
+export function nearData(rec: BuildingRecord, roof0: RoofMesh | null, style: BuildingStyle, entrances: { x: number; z: number; main?: boolean; w?: number }[] | undefined, low: boolean): NearData {
   const surfaces: Surface[] = [];
   setSurfaceSink(surfaces); // steps / platforms emit their walkable tops here (surfaces.ts)
   const c = makeCtx(rec, roof0, style, low, false), roof = c.roof ?? roof0; // (clip features may replace the mesh)

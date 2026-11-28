@@ -625,6 +625,9 @@ def build_props(lay):
         if p.get("door_id"):
             rec["id"] = str(p["door_id"])
         ents.append(rec)
+    # sourced corrections to the GIS flags (data/entrance_fixes.json, e.g. Olin Hall's twin west main doors)
+    from apply_entrance_fixes import apply_fixes, load_fixes
+    stats["entrance_fixes"] = apply_fixes(ents, load_fixes())
     stats["entrances"] = {"n": len(ents), "with_fac": n_fac, "main": sum(1 for e in ents if e["main"]), "ada": sum(1 for e in ents if e["ada"])}
 
     props = {"lamps": lamps, "benches": benches, "busStops": stops, "bikeRacks": racks, "signs": signs, "entrances": ents,

@@ -2,51 +2,235 @@
   "fac": "2013",
   "name": "Goldwin Smith Hall",
   "sources": [
-    {"url": "https://arthistory.cornell.edu/news/miniature-casts-temple-zeus-take-their-place-namesake-cafe", "what": "Casts moved from McGraw Hall to Goldwin Smith as the Museum of Archaeology; part of the full-size West pediment of the Temple of Zeus stayed in Goldwin Smith, namesake of the old café which is now Kaufmann Auditorium"},
-    {"url": "https://www.cornellsun.com/article/2009/01/under-eyes-gods", "what": "Pediment casts from the Temple of Zeus at Olympia (battle of Lapiths and Centaurs) near ground-floor advising offices"},
-    {"url": "https://classics.cornell.edu/news/goldwin-smith-hall-plaster-casts-get-makeover", "what": "Plaster casts in Classics seminar rooms Goldwin Smith 122 and 124"},
-    {"url": "https://www.ithaca.com/news/ithaca/cornell-s-61-million-klarman-hall-project-adding-needed-space/article_409d63dc-04e4-11e3-aafa-0019bb2963f4.html", "what": "Goldwin Smith houses several auditoriums and classrooms; old Temple of Zeus was in a subterranean room where Kaufmann Auditorium now sits"},
-    {"url": "https://ithacavoice.org/2016/01/get-an-inside-look-at-cornells-newly-finished-klarman-hall/", "what": "Klarman's office towers connect to Goldwin Smith's corridors on every floor"}
+    {
+      "url": "https://arthistory.cornell.edu/news/miniature-casts-temple-zeus-take-their-place-namesake-cafe",
+      "what": "Casts moved from McGraw Hall to Goldwin Smith as the Museum of Archaeology; part of the full-size West pediment of the Temple of Zeus stayed in Goldwin Smith, namesake of the old café which is now Kaufmann Auditorium"
+    },
+    {
+      "url": "https://www.cornellsun.com/article/2009/01/under-eyes-gods",
+      "what": "Pediment casts from the Temple of Zeus at Olympia (battle of Lapiths and Centaurs) near ground-floor advising offices"
+    },
+    {
+      "url": "https://classics.cornell.edu/news/goldwin-smith-hall-plaster-casts-get-makeover",
+      "what": "Plaster casts in Classics seminar rooms Goldwin Smith 122 and 124"
+    },
+    {
+      "url": "https://www.ithaca.com/news/ithaca/cornell-s-61-million-klarman-hall-project-adding-needed-space/article_409d63dc-04e4-11e3-aafa-0019bb2963f4.html",
+      "what": "Goldwin Smith houses several auditoriums and classrooms; old Temple of Zeus was in a subterranean room where Kaufmann Auditorium now sits"
+    },
+    {
+      "url": "https://ithacavoice.org/2016/01/get-an-inside-look-at-cornells-newly-finished-klarman-hall/",
+      "what": "Klarman's office towers connect to Goldwin Smith's corridors on every floor"
+    },
+    {
+      "url": "https://news.cornell.edu/stories/2012/05/temple-zeus-dishes-out-atmosphere",
+      "what": "PHOTOS SEEN: the Temple of Zeus café 'near the south side of Goldwin Smith's main lobby' (1997-2016): long room, a band of Parthenon-style relief casts along the upper wall, white walls, dark floor, green-topped counter, glazed partition; old café (1964-97) was a basement room full of plaster statues where Kaufmann Auditorium now stands"
+    },
+    {
+      "url": "https://news.cornell.edu/stories/2018/04/colleagues-celebrate-ar-ammons-temple-zeus",
+      "what": "Temple of Zeus now runs in Klarman Hall (plaque reinstalled there with a photo of the original café in Goldwin Smith)"
+    },
+    {
+      "url": "https://conf.ling.cornell.edu/FASL25/venue.html",
+      "what": "Philip Lewis Auditorium: basement level at the north end of Goldwin Smith Hall"
+    },
+    {
+      "url": "https://accessibility.cornell.edu/location/kaufmann-auditorium-room-g64-goldwin-smith-hall",
+      "what": "Kaufmann Auditorium is room G64"
+    },
+    {
+      "url": "https://news.cornell.edu/stories/2014/02/grad-students-create-lifelike-roman-funeral-masks",
+      "what": "Basement of Goldwin Smith holds classics teaching displays (wax funeral masks)"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Inside_Klarman_Hall,_Cornell_University.jpg",
+      "what": "PHOTO SEEN: Goldwin Smith's rusticated stone rear wall and its rounded rear (the Kaufmann 'rotunda') standing inside Klarman's atrium, with plaster statues on plinths at the doorway"
+    },
+    {
+      "url": "https://digital.library.cornell.edu/catalog/ss:611064",
+      "what": "Philip E. Lewis Auditorium dedication plaque ('A Gift from Three Generations of a Cornell Family 1927-1960-1994')"
+    }
   ],
   "entry": {
-    "description": "Arts Quad portico entrance into a central entrance hall; long double-loaded corridors run north and south to classrooms and offices, and the spatial sequence leads back to the rear rounded Kaufmann Auditorium and through to Klarman Hall's atrium.",
+    "description": "The Arts Quad portico (four free-standing columns, moulded portico ceiling) opens into a classical entrance hall hung with the 1906 dedication plaques; long corridors run north and south, the south side of the lobby held the Temple of Zeus café from 1997 to 2016, and the spatial sequence leads east to the rounded rear Kaufmann Auditorium (G64) and through the old rear wall into Klarman Hall's atrium.",
     "type": "grand stair hall",
     "floor": "not documented",
     "walls": "not documented",
     "ceiling": "not documented (~5 m estimate)",
     "lighting": "not documented",
-    "signature_features": ["axis through to Klarman atrium", "plaster casts of the Temple of Zeus West pediment in the building"]
+    "signature_features": [
+      "1906 dedication plaques in the entrance lobby",
+      "spatial sequence from the portico to the rear-rounded auditorium",
+      "doors through the old rear wall into Klarman Hall"
+    ]
   },
   "rooms": [
     {
-      "name": "Kaufmann Auditorium",
+      "name": "Kaufmann Auditorium (G64)",
       "kind": "lecture hall",
-      "size_m": [22, 20, 8],
-      "floor": "raked seating", "walls": "curved rear wall (rounded rear section of the building)", "ceiling": "not documented",
-      "furniture": ["fixed lecture-hall seating"],
-      "signature_features": ["occupies the rounded rear of Goldwin Smith", "former site of the original Temple of Zeus café"],
-      "colors": [], "notes": "Seat count not found. Size estimate."
+      "size_m": [
+        22,
+        20,
+        8
+      ],
+      "floor": "raked seating",
+      "walls": "curved rear wall (rounded rear section of the building)",
+      "ceiling": "not documented",
+      "furniture": [
+        "fixed lecture-hall seating"
+      ],
+      "signature_features": [
+        "occupies the rounded rear of Goldwin Smith",
+        "site of the original Temple of Zeus café (1964-1997), then a basement storeroom full of plaster statues"
+      ],
+      "colors": [],
+      "notes": "Seat count not found. Size estimate."
+    },
+    {
+      "name": "Philip E. Lewis Auditorium (basement, north end)",
+      "kind": "lecture hall",
+      "size_m": [
+        14,
+        13,
+        5
+      ],
+      "floor": "raked seating",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [
+        "fixed lecture seating",
+        "lectern",
+        "projection screen"
+      ],
+      "signature_features": [
+        "dedication plaque: a gift from three generations of a Cornell family, 1927-1960-1994"
+      ],
+      "colors": [],
+      "notes": "Location from the FASL25 venue page; size and seats not documented (estimate)."
+    },
+    {
+      "name": "West Pediment Room (172, A&S career advising)",
+      "kind": "lounge",
+      "size_m": [
+        14,
+        10,
+        4.4
+      ],
+      "floor": "dark grey carpet",
+      "walls": "white painted plaster under a full-size plaster cast of the Temple of Zeus west pediment (Lapiths and Centaurs)",
+      "ceiling": "flat white ceiling",
+      "furniture": [
+        "advising lounge seating",
+        "small tables and chairs"
+      ],
+      "signature_features": [
+        "full-size cast of part of the west pediment of the Temple of Zeus at Olympia",
+        "busts on wall brackets"
+      ],
+      "colors": [
+        "#efe9dc",
+        "#4a4c50",
+        "#d8cdb5"
+      ],
+      "notes": "The west pediment casts stayed in Goldwin Smith when the cast museum dispersed and gave the Temple of Zeus café its name. The café itself ran 1964-97 in the basement room that is now Kaufmann Auditorium, 1997-2016 beside the south side of the main lobby (2012 Chronicle photos: white walls, a band of relief casts above head height, dark floor, green counter), and since 2016 in Klarman Hall's atrium. Size estimate.",
+      "mood": {
+        "brightness": 0.6,
+        "daylight": 0.3,
+        "colorTemp": "warm",
+        "contrast": "medium",
+        "palette": [
+          "#efe9dc",
+          "#d8cdb5",
+          "#3f5a4f",
+          "#4a4c50"
+        ],
+        "feel": "serene",
+        "ceilingLight": "downlights",
+        "windowWall": 0.15,
+        "notes": "Mood of Goldwin Smith's cast-lined rooms as photographed in the 1997-2016 café room: white walls, cream relief casts above head height, dark floor; mostly artificial light.",
+        "sources": [
+          {
+            "url": "https://news.cornell.edu/stories/2012/05/temple-zeus-dishes-out-atmosphere",
+            "what": "photos viewed"
+          }
+        ]
+      }
     },
     {
       "name": "Classics seminar rooms G122 / G124",
       "kind": "studio",
-      "size_m": [8, 6, 3.5],
-      "floor": "not documented", "walls": "lined with plaster casts of ancient sculpture", "ceiling": "not documented",
-      "furniture": ["seminar table and chairs"],
-      "signature_features": ["plaster casts of ancient Greek sculpture on the walls"],
-      "colors": ["#efe9dc"], "notes": "Size estimate."
+      "size_m": [
+        8,
+        6,
+        3.5
+      ],
+      "floor": "not documented",
+      "walls": "lined with plaster casts of ancient sculpture",
+      "ceiling": "not documented",
+      "furniture": [
+        "seminar table and chairs"
+      ],
+      "signature_features": [
+        "plaster casts of ancient Greek sculpture on the walls"
+      ],
+      "colors": [
+        "#efe9dc"
+      ],
+      "notes": "Size estimate."
     },
     {
       "name": "Office/classroom corridors",
       "kind": "office corridor",
-      "size_m": [80, 3, 4],
-      "floor": "not documented", "walls": "not documented", "ceiling": "not documented",
-      "furniture": [], "signature_features": ["full-size plaster cast of the Temple of Zeus west pediment (Lapiths and Centaurs) near ground-floor advising offices"],
-      "colors": ["#efe9dc"], "notes": "Size estimate."
+      "size_m": [
+        80,
+        3,
+        4
+      ],
+      "floor": "not documented",
+      "walls": "not documented",
+      "ceiling": "not documented",
+      "furniture": [],
+      "signature_features": [
+        "full-size plaster cast of the Temple of Zeus west pediment (Lapiths and Centaurs) at 172 Goldwin Smith, the A&S career office"
+      ],
+      "colors": [
+        "#efe9dc"
+      ],
+      "notes": "Size estimate."
     }
   ],
-  "palette": ["#efe9dc", "#b8a98e", "#6b5a45"],
+  "palette": [
+    "#efe9dc",
+    "#b8a98e",
+    "#6b5a45"
+  ],
   "era_style": "1906 Beaux-Arts classical (Carrère & Hastings)",
   "confidence": "medium",
-  "photo_seen": false
+  "photo_seen": true,
+  "mood": {
+    "brightness": 0.55,
+    "daylight": 0.35,
+    "colorTemp": "warm",
+    "contrast": "medium",
+    "palette": [
+      "#efe9dc",
+      "#d8cdb5",
+      "#c6b79c",
+      "#4a4c50"
+    ],
+    "feel": "grand",
+    "ceilingLight": "mixed",
+    "windowWall": 0.2,
+    "notes": "Cream plaster and stone tones; relief casts; the rear rotunda's rusticated stone seen from Klarman's atrium.",
+    "sources": [
+      {
+        "url": "https://news.cornell.edu/stories/2012/05/temple-zeus-dishes-out-atmosphere",
+        "what": "photos viewed"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Inside_Klarman_Hall,_Cornell_University.jpg",
+        "what": "photo viewed"
+      }
+    ]
+  }
 }

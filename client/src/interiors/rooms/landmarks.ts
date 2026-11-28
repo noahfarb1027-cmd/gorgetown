@@ -1,6 +1,6 @@
 /**
  * Bespoke interiors for high-traffic buildings, built with the plan kit + era themes, each with its signature space:
- * Goldwin Smith (Temple of Zeus + Kaufmann Auditorium), Olin Library, Sage Chapel, Duffield atrium, Klarman atrium,
+ * Goldwin Smith (West Pediment room + Kaufmann Auditorium), Olin Library, Sage Chapel, Duffield atrium, Klarman atrium,
  * Statler lobby, Johnson Museum (galleries + view gallery), Mann Library reading room, Barnes Hall, Balch, Risley.
  * Fact cards only repeat data/raw/facilities/<fac>.json and places.json (see data/raw/SOURCES.interiors.md).
  */
@@ -42,10 +42,12 @@ const fin = (s: Setup, spawn: [number, number, number], ry = 0) => s.R.finish({ 
 // ───────────────────────── Goldwin Smith Hall (2013) ─────────────────────────
 const GS_FACT = "Beaux-Arts hall by Carrère & Hastings, grown out of Charles Osborne's 1893 Dairy Building — the first state-financed agriculture building. Rough-cut ashlar walls, a freestanding four-column portico facing the western view between Morrill and McGraw, and a processional sequence ending in the rear-rounded auditorium.";
 export function goldwinHall(c: Ctx): InteriorHandle {
-  const s = setup(c, "2013:hall", "Entrance Hall", "beaux", "academic", { storeyH: 4.8, cafe: "Temple of Zeus" }), { P, R, pl } = s, t = P.theme;
+  const s = setup(c, "2013:hall", "Entrance Hall", "beaux", "academic", { storeyH: 4.8 }), { P, R, pl } = s, t = P.theme;
   const E = pl.cell({ x0: -6, z0: -9, x1: 6, z1: 0 }, "lobby", "lobby", 6.4, { name: "Entrance Hall", ext: "s", ceilFeature: "coffers" });
   const C = pl.cell({ x0: -24, z0: -12.4, x1: 24, z1: -9.3 }, "corridor", "lobby", 4.4, { name: "Corridor", ext: "we", floor: { mat: "marble", color: "#d9d2c2" } });
-  const Z = pl.cell({ x0: -22, z0: -23.5, x1: -7.5, z1: -12.7 }, "room", "cafe", 4.4, { name: "Temple of Zeus", ext: "wn", floor: { mat: "checker", color: "#ffffff" }, wall: { mat: "concrete", color: "#d8c9a6" } });
+  // the room off the corridor that keeps the full-size west pediment casts (172, A&S advising: data/interiors/2013.json);
+  // white walls, dark floor and a band of cream relief casts, as photographed in the 1997-2016 Temple of Zeus café here
+  const Z = pl.cell({ x0: -22, z0: -23.5, x1: -7.5, z1: -12.7 }, "room", "lounge", 4.4, { name: "West Pediment Room", ext: "w", floor: { mat: "carpet", color: "#4a4c50" }, wall: { mat: "flat", color: "#efe9dc" } });
   pl.entry(E, 0, 2.2, 3.0); pl.link(E, C, 0, 3.0, 3.4, "open"); pl.link(C, Z, -14.5, 2.4, 2.7, "open");
   for (const [u, l] of [[-18, "120"], [-3, "124"], [16, "132"], [21, "134"]] as [number, string][]) pl.closed(C, "s", u, l);
   for (const [u, l] of [[2.5, "141"], [17, "147"]] as [number, string][]) pl.closed(C, "n", u, l);
@@ -60,16 +62,21 @@ export function goldwinHall(c: Ctx): InteriorHandle {
   for (const x of [-3.6, 3.6]) for (const z of [-2.8, -6.4]) colm(R, P, x, z, 6.4, true);
   signage(pl, E, { nameSide: "n", dirSide: "w" }); furnish(R, P, E, "lobby"); pl.lights(E, "globe", 2.4, 5);
   furnish(R, P, C, "corridor"); pl.lights(C, "globe", 1.8, 5);
-  // Temple of Zeus: café among plaster casts
+  // West Pediment room: the Lapiths-and-Centaurs pediment cast across the back wall, relief band, busts, advising seats
   const F = frameFor(R, Z);
-  F.put(F.w / 2 - 3.2, -F.d + 1.9, 4.6, 2.0, 0, () => cafeCounter(R, 4.4, "Temple of Zeus", ["Soup  ·  Sandwiches  ·  Baked goods", "Coffee  ·  Tea"], { body: "#6f4d31", top: "#e8e2d6" }), 0.4);
+  F.wall("back", 0, () => { const pw = Math.min(F.w - 1.2, 12.5), ph = 2.3, y0 = 1.75; R.b.color("#ddd3bf"); R.b.box(R.flat, -pw / 2 - 0.15, y0 - 0.18, 0, pw / 2 + 0.15, y0, 0.36, "xXyYZ");
+    // the pediment's raking field (stepped), then the figures in relief: tallest (Apollo) at the centre, reclining at the corners
+    R.b.color("#cdbf9f"); for (let k = 0; k < 8; k++) { const f0 = k / 8, f1 = (k + 1) / 8, hw = (pw / 2) * (1 - f0); R.b.box(R.flat, -hw, y0 + ph * f0, 0, hw, y0 + ph * f1, 0.06, "xXyYZ"); }
+    R.b.color("#f1ebdc"); for (let i = 0; i < 13; i++) { const u = -pw / 2 + (i + 0.5) * (pw / 13), room = ph * (1 - Math.abs(u) / (pw / 2)) - 0.1, hh = Math.max(0.25, room * (0.75 + 0.2 * Math.sin(i * 2.3))), fw = hh < 0.6 ? 0.75 : 0.36;
+      if (room > 0.3) { R.b.box(R.flat, u - fw / 2, y0 + 0.02, 0.06, u + fw / 2, y0 + hh * 0.72, 0.24, "xXyYZ"); R.b.box(R.flat, u - fw * 0.3, y0 + hh * 0.72, 0.08, u + fw * 0.3, y0 + hh, 0.2, "xXyYZ"); } } });
+  R.b.color("#d8cdb5"); for (const sd of ["right"] as const) F.wall(sd, -F.d / 2, () => R.b.box(R.flat, -F.d / 2 + 0.6, 3.05, 0, F.d / 2 - 0.6, 3.75, 0.08, "xXyYZ"));
   for (let i = 0; i < 6; i++) F.wall(i < 3 ? "left" : "right", -1.8 - (i % 3) * 2.6, () => { R.b.color("#e8e2d6"); R.b.box(R.flat, -0.35, 1.55, 0, 0.35, 1.62, 0.32, "xXyYZ"); R.b.at(0, 1.62, 0.16, Math.PI, () => sculpture(R, "bust", i)); boxL(R, 0, 0.17, 0.75, 0.34, 0, 2.2); });
-  F.wall("back", -F.w / 2 + 3.2, () => painting(R, 0, 3.0, 0.8, 7, { kind: "relief", aspect: 3, frame: "#d8cfb8" }));
   for (const [px, pz] of [[-F.w / 2 + 1.0, -F.d + 1.0], [-F.w * 0.1, -F.d * 0.55]] as [number, number][]) F.put(px, pz, 0.9, 0.9, 0, () => plinth(R, 0.75, 1.0, "bust", 3 + px), 0.3);
-  for (let z = -F.d + 4.2; z < -1.6; z += 1.9) for (let x = -F.w / 2 + 1.8; x < F.w / 2 - 1.3; x += 2.1) F.put(x, z, 1.75, 1.75, 0, () => cafeTable(R, "#efe9dc", "#3d5a4c", 3, x * 5 + z), 0.0);
-  F.seal(); pl.lights(Z, "globe", 2.0, 4.2);
+  for (const [x, z] of [[-F.w / 2 + 2.4, -F.d + 4.6], [F.w / 2 - 2.6, -F.d + 4.6], [-F.w / 2 + 2.4, -3.2], [F.w / 2 - 2.6, -3.2]] as [number, number][]) F.put(x, z, 2.2, 2.2, 0, () => cafeTable(R, "#efe9dc", "#3d5a4c", 3, x * 5 + z), 0.0);
+  for (const sx of [-1, 1]) F.put(sx * 1.6, -F.d * 0.52, 2.3, 0.9, sx > 0 ? -Math.PI / 2 : Math.PI / 2, () => sofa(R, 2.0, "#3d5a4c"), 0.4);
+  F.seal(); pl.lights(Z, "disc", 2.0, 4.2);
   R.fact("Goldwin Smith Hall", GS_FACT);
-  R.fact("Temple of Zeus", "The café in Goldwin Smith Hall, named for the plaster casts of classical sculpture that surround it.");
+  R.fact("West Pediment Room", "Part of the full-size plaster cast of the Temple of Zeus at Olympia's west pediment (Lapiths and Centaurs) stayed in Goldwin Smith and gave the Temple of Zeus café its name. The café ran here from 1964 (in the basement room that is now Kaufmann Auditorium) and beside the main lobby from 1997; since 2016 it serves from Klarman Hall's atrium, through the rear doors.");
   // which door you came in by: Arts Quad portico (default), north or south end of the corridor
   return c.variant === "n" ? fin(s, [-21.6, 0, -10.85], -Math.PI / 2) : c.variant === "s" ? fin(s, [21.6, 0, -10.85], Math.PI / 2) : fin(s, [0, 0, -2.4]);
 }
@@ -292,7 +299,11 @@ export function klarmanAtrium(c: Ctx): InteriorHandle {
   signage(pl, A, { nameSide: "s", dirSide: "s" });
   put(R, A, "n", -1.5, () => { const sc = R.b; sc.color("#1d1f21"); sc.box(R.flat, -3.3, 5.1, 0, 3.3, 8.9, 0.12, "xXyYZ"); sc.glow([0.5, 0.62, 0.8], [0.7, 0.85, 1.05]); sc.box(R.flat, -3.15, 5.25, 0.12, 3.15, 8.75, 0.125, "Z"); sc.glow(null); }); // large screen facing the old stone wall (spec)
   const F = frameFor(R, A);
-  for (let z = -5; z > -24; z -= 2.6) F.put(-4.5, z, 3.4, 2.0, 0, () => { table(R, 3.0, 1.0, 0.75, "#c9a271"); for (const q of [-1, 0, 1]) { b.at(q, 0, -0.8, 0, () => chair(R, "#c9a271", t.seat)); b.at(q, 0, 0.8, Math.PI, () => chair(R, "#c9a271", t.seat)); } }, 0.4);
+  // Temple of Zeus café (here since 2016, data/interiors/2013A.json + 2013.json): counter at the north end, round
+  // wooden tables with red chairs across the floor in front of Goldwin Smith's rotunda, casts on plinths at its door
+  F.put(3.6, -F.d + 1.6, 4.8, 1.8, 0, () => cafeCounter(R, 4.4, "Temple of Zeus", ["Soup  ·  Sandwiches  ·  Pastries", "Espresso  ·  Coffee  ·  Tea"], { body: "#5b3f2a", top: "#e8e2d6" }), 0.4);
+  for (let z = -4.2; z > -25; z -= 2.9) for (const x of [-6.2, -3.2, -0.2]) F.put(x, z, 2.1, 2.1, 0, () => cafeTable(R, "#9a6c40", "#b0242a", 4, (x * 7 + z) | 0), 0.1);
+  for (const z of [-10.6, -19.4]) F.put(-8.4, z, 0.9, 0.9, 0, () => plinth(R, 0.75, 1.1, "form", "#efece6", z | 0), 0.2);
   for (const z of [-8, -16, -24]) F.put(2.6, z, 2.4, 0.9, Math.PI / 2, () => sofa(R, 2.2, "#39566b"), 0.5);
   for (const z of [-1.6, -24]) F.put(-8.8, z, 0.9, 0.9, 0, () => plant(R, 2.0, z | 0), 0.3);
   F.seal(); pl.lights(A, "disc", 2.0, 6);

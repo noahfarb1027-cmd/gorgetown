@@ -59,7 +59,7 @@ export class NearWorker {
   get inFlight() { return this.outstanding; }
   /** Queued, running or finished for key. */
   has(key: object) { return this.byKey.has(key) || this.ready.has(key) || this.failed.has(key); }
-  request(key: object, rec: BuildingRecord, roof: RoofMesh | null, style: BuildingStyle, entrances: { x: number; z: number; main?: boolean }[] | undefined, solid?: { base: number; top: number }) {
+  request(key: object, rec: BuildingRecord, roof: RoofMesh | null, style: BuildingStyle, entrances: { x: number; z: number; main?: boolean; w?: number }[] | undefined, solid?: { base: number; top: number }) {
     const id = ++this.seq;
     this.outstanding++;
     this.byId.set(id, key); this.byKey.set(key, id);

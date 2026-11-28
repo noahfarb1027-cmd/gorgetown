@@ -18,7 +18,7 @@ import { texData } from "./textures";
 import type { BuildingRecord, BuildingStyle, RoofMesh } from "../types";
 
 let low = true;
-interface Build { type: "build"; id: number; rec: BuildingRecord; roof: RoofMesh | null; style: BuildingStyle; entrances?: { x: number; z: number; main?: boolean }[]; solid?: { base: number; top: number } }
+interface Build { type: "build"; id: number; rec: BuildingRecord; roof: RoofMesh | null; style: BuildingStyle; entrances?: { x: number; z: number; main?: boolean; w?: number }[]; solid?: { base: number; top: number } }
 type Msg = { type: "init"; meta: TerrainMeta; data: Float32Array; low: boolean } | { type: "tex"; key: string; N: number } | Build;
 
 const post = (m: unknown, t: Transferable[] = []) => (self as unknown as { postMessage(m: unknown, t: Transferable[]): void }).postMessage(m, t);

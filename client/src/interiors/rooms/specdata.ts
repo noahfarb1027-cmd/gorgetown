@@ -40,6 +40,7 @@ const NAMED: [RegExp, string][] = [
   [/yellow brick/, "#c9a463"], [/red brick|brick red/, "#a5563e"], [/white marble/, "#ece8df"], [/red marble/, "#8e2f2a"], [/green marble/, "#4f6b55"],
   [/ohio stone|sandstone|buff/, "#cbb48a"], [/limestone|indiana/, "#ddd2b8"], [/llenroc|bluestone|grey stone|gray stone/, "#9c968a"],
   [/oak/, "#8a6238"], [/walnut|mahogany|dark wood/, "#5a3a24"], [/maple|birch|ash|light wood|blond/, "#c9a271"], [/cherry/, "#7a3f28"],
+  [/sage|celadon|mint/, "#b9c7b0"], [/mauve|dusty rose|rose-/, "#8b6668"],
   [/white/, "#f1efe9"], [/cream|ivory/, "#ece2c8"], [/blue/, "#2f4f7f"], [/green/, "#4a6a4a"], [/red|crimson/, "#7a2a24"], [/gr[ae]y/, "#a8a7a2"], [/black/, "#2a2826"],
 ];
 export function namedColour(s: string | undefined): string | undefined {

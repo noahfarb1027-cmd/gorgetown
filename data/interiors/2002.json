@@ -13,17 +13,31 @@
     {
       "url": "https://news.cornell.edu/node/280309",
       "what": "Renovated for Government and Near Eastern Studies, interdisciplinary research and teaching; completed Jan 2003; $12M"
+    },
+    {
+      "url": "https://news.cornell.edu/stories/2002/05/pew-charitable-trusts-grants-2-million-white-hall-renovation",
+      "what": "Renovation for Government and Near Eastern Studies; interdisciplinary research and teaching"
+    },
+    {
+      "url": "https://cornellsun.com/2002/09/06/construction-on-arts-building-continues-through-this-semester",
+      "what": "Interior gutted; departments moving in: Government, Near Eastern Studies, English for Academic Purposes, art history"
+    },
+    {
+      "url": "data/raw/facilities/2002.json",
+      "what": "Duplicate of Morrill: rough-cut Ithaca stone ashlar with limestone quoins, usable mansard storey and a high basement"
     }
   ],
   "entry": {
-    "description": "Entrance from the Arts Quad opens onto the building's central atrium, the centrepiece of the 2003 restoration, around which offices and seminar rooms are arranged on each floor.",
+    "description": "The Arts Quad entrance opens onto the central atrium created in the 2002-03 gut renovation — the building's 'architectural centrepiece' — with more than 65 offices, classrooms, seminar rooms and lounges arranged around it on four levels, from the high basement up into the mansard.",
     "type": "atrium",
     "floor": "not documented",
     "walls": "not documented",
     "ceiling": "multi-storey atrium (height not documented; ~4 storeys estimate ~16 m)",
     "lighting": "not documented",
     "signature_features": [
-      "central atrium"
+      "central multi-storey atrium",
+      "office galleries on every floor",
+      "stone walls of the 1868 shell around a new steel-and-concrete frame"
     ]
   },
   "rooms": [
@@ -40,7 +54,8 @@
       "ceiling": "not documented",
       "furniture": [],
       "signature_features": [
-        "multi-storey central void"
+        "multi-storey central void",
+        "atrium galleries on every floor"
       ],
       "colors": [],
       "notes": "Size estimate."

@@ -1,0 +1,9 @@
+{
+  "_doc": "Corrections to the Cornell Facilities Entrance Inventory (GIS) flags, keyed by GIS door_id. Applied by scripts/ground_extras.py when it writes client/public/campus/props.json (and patched into the current props.json by scripts/apply_entrance_fixes.py). Fields: main (primary public entrance), service (loading/service door), w (door width in metres, drawn at the surveyed spot without snapping to window bays). Each fix cites what it rests on.",
+  "fixes": {
+    "2024-1": { "main": true, "service": false, "w": 1.25, "why": "Olin Hall west facade (Ho Plaza / Central Ave side): the left of the twin main doors under the raised limestone metallurgy panels. FCS: 'Two entrances on the west facade have rectangular, raised limestone panels'; Commons photo 'Cornell University - Olin Hall main entrance.jpg' shows the pair side by side up a short flight of steps. GIS flags it service." },
+    "2024-2": { "main": true, "service": false, "w": 1.25, "why": "Olin Hall west facade: the right of the twin main doors (3.9 m from 2024-1); same sources." },
+    "2024-8": { "main": false, "why": "Olin Hall: garage / loading door on Campus Road (GIS kind Garage, loading) is not a public main entrance." },
+    "2024-9": { "main": false, "why": "Olin Hall: Campus Road double door is GIS-flagged service; the public entrances are the west pair and the accessible SE door (2024-7)." }
+  }
+}

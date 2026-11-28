@@ -37,10 +37,38 @@
     {
       "url": "https://www.fcs.cornell.edu/sites/default/files/masterplan/02_WestCenter.pdf",
       "what": "Campus master plan recommends Day Hall be replaced with a building of more open character"
+    },
+    {
+      "url": "https://news.cornell.edu/stories/1997/09/information-and-referral-center-now-handles-all-your-calls-about-cornell",
+      "what": "Information and Referral Center kept its presence in the Day Hall lobby (information desk)"
+    },
+    {
+      "url": "https://news.cornell.edu/stories/2018/09/tang-welcome-center-dedicated-cornells-new-front-door",
+      "what": "Information desk and visitor relations moved from Day Hall to the Tang Welcome Center (2018)"
+    },
+    {
+      "url": "https://news.cornell.edu/node/285285",
+      "what": "Students staged a sit-in in Day Hall (lobby)"
+    },
+    {
+      "url": "https://cornellsun.com/2023/05/12/students-and-starbucks-employees-occupy-day-hall-to-protest-cornells-partnership-with-starbucks/",
+      "what": "Lobby is a gathering space; demonstrators occupied it"
+    },
+    {
+      "url": "https://cornellsun.com/2024/03/21/cml-occupies-day-hall-as-board-of-trustees-convenes-in-ithaca/",
+      "what": "Day Hall typically closes at 5:15 p.m."
+    },
+    {
+      "url": "https://www.cornellsun.com/article/2024/08/exclusive-pro-palestine-activists-vandalize-day-hall-on-first-day-of-school-and-tell-the-sun-why",
+      "what": "Glass front doors at the entrance"
+    },
+    {
+      "url": "https://news.cornell.edu/node/287300",
+      "what": "President's office is on the third floor"
     }
   ],
   "entry": {
-    "description": "Limestone entryway with small carved ornaments and a metal ceiling leads into the administration building's ground-floor halls (President, Provost, Registrar, Bursar offices).",
+    "description": "Glass front doors under the limestone Stripped-Classical entry with its metal ceiling lead into the ground-floor lobby, for decades the university information desk and campus-tour start (until 2018), and today a quiet administrative lobby; the President's office is on the third floor, Financial Aid, Registrar and Bursar on the second.",
     "type": "vestibule",
     "floor": "not documented",
     "walls": "not documented",
@@ -49,7 +77,7 @@
     "signature_features": [
       "Stripped Classical metal entry ceiling",
       "carved ornaments",
-      "lobby formerly held the Cornell Welcome Center / tour start (until 2018)"
+      "glass entrance doors"
     ]
   },
   "rooms": [
