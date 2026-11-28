@@ -437,7 +437,7 @@ export class Room {
     const handle: InteriorHandle = {
       id: o.id, title: o.title, crumbs: o.crumbs, scene, space: this.space,
       spawn: { pos: new THREE.Vector3(...spawn.pos), ry: spawn.ry },
-      exits: this.exits, hotspots: this.hotspots, facts: this.facts.length ? this.facts : undefined,
+      exits: this.exits, hotspots: this.hotspots, seats: this.seats, facts: this.facts.length ? this.facts : undefined,
       update(dt, look) {
         const target = THREE.MathUtils.clamp(look.night, 0, 1);
         self.night = self.night < 0 ? target : self.night + (target - self.night) * Math.min(1, dt * 3);

@@ -1,130 +1,118 @@
 /**
- * Cosmetic shop items on the avatar (docs/SPECS.md §15). Every equipped item (hat, glasses, scarf, backpack,
- * charm) is built in the avatar's BODY space (the group Avatar.SCALE is applied to; the head group sits at
- * y = 0.95 inside it and never moves on its own) and merged into ONE vertex-coloured mesh, so accessories cost a
- * single draw call per avatar no matter how many are worn. All avatars share one material.
+ * Cosmetic shop items on the avatar (docs/SPECS.md §15), plus the creator's basic hats and the default backpack.
+ * Every item is built in the avatar's BODY space (avatar_rig.ts RIG: head centre y 1.10, chest y ≈ 0.45, the person
+ * faces −z) and returned as rig parts bound to the Head or Spine bone, so avatar.ts merges them into the same single
+ * skinned mesh as the body: accessories cost no extra draw calls.
  */
 import * as THREE from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Look } from "../../shared/config";
 import { cosmetic, type Cosmetic } from "../../shared/cosmetics";
+import { RIG, Bone, place, softBox, type RigPart } from "./avatar_rig";
 
-let shared: THREE.MeshStandardMaterial | null = null;
-const material = () => (shared ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 }));
+const H = RIG.headY, Z = RIG.headZ;
 
-const HEAD_Y = 0.95; // head group origin in body space
+function shade(hex: string, k: number) { const c = new THREE.Color(hex); c.multiplyScalar(k); return "#" + c.getHexString(); }
 
-function shade(hex: string, k: number) { const c = new THREE.Color(hex); c.multiplyScalar(k); return c; }
+export function accessoryParts(L: Look): { parts: RigPart[]; replacesPack: boolean; hatOn: boolean } {
+  const parts: RigPart[] = [];
+  const head = (g: THREE.BufferGeometry, color: string) => parts.push({ g, bone: Bone.Head, role: "fixed", color });
+  const body = (g: THREE.BufferGeometry, color: string) => parts.push({ g, bone: Bone.Spine, role: "fixed", color });
+  const puffer = !!L.goose;
+  const backZ = puffer ? 0.2 : 0.17, frontZ = puffer ? -0.2 : -0.172;
 
-type RBox = (w: number, h: number, d: number, r?: number) => THREE.BufferGeometry;
-
-export function buildAccessories(L: Look, roundedBox: RBox): { mesh: THREE.Mesh | null; replacesPack: boolean } {
-  const parts: THREE.BufferGeometry[] = [];
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sv = new THREE.Vector3(), pv = new THREE.Vector3();
-  const add = (g: THREE.BufferGeometry, color: THREE.ColorRepresentation, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => {
-    const geo = g.index ? g.toNonIndexed() : g;
-    if (geo !== g) g.dispose();
-    for (const k of Object.keys(geo.attributes)) if (k !== "position" && k !== "normal") geo.deleteAttribute(k);
-    m4.compose(pv.set(x, y, z), q.setFromEuler(e.set(rx, ry, rz)), sv.set(sx, sy, sz));
-    geo.applyMatrix4(m4);
-    const c = color instanceof THREE.Color ? color : new THREE.Color(color), n = geo.attributes.position.count;
-    const col = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
-    geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
-    parts.push(geo);
+  /** Knit beanie hugging the head, tilted back; optional pom and contrasting cuff. */
+  const beanie = (c: string, cuff: string, pom: string | null) => {
+    head(place(new THREE.SphereGeometry(0.292, 16, 8, 0, Math.PI * 2, 0, 1.32), 0, H + 0.01, Z + 0.01, 0.3, 0, 0, 0.97, 1.04, 1), c);
+    head(place(new THREE.CylinderGeometry(0.29, 0.296, 0.075, 18, 1, true), 0, H + 0.098, Z + 0.035, 0.3, 0, 0, 0.97, 1, 1), cuff);
+    if (pom) head(place(new THREE.IcosahedronGeometry(0.068, 1), 0, H + 0.31, Z + 0.1), pom);
   };
 
   const hat = slotItem(L.hatItem, "hat");
-  // Real extents (roundedBox(w,h,d,r) is (w+2r) × (h+2r) × d): head 0.92 × 0.90 × 0.52 centred at HEAD_Y → top at
-  // y 1.40, sides x ±0.46, face z −0.26; torso x ±0.50, top y 0.78; head/torso seam ≈ y 0.5–0.78.
+  let hatOn = false;
   if (hat) {
+    hatOn = hat.style !== "earmuffs";
     const c = hat.color, c2 = hat.color2 ?? "#ffffff";
     if (hat.style === "bucket") {
-      add(roundedBox(0.7, 0.06, 0.58, 0.12), c, 0, HEAD_Y + 0.41, 0); // crown: 0.94 × 0.30 × 0.58
-      add(roundedBox(0.9, 0.01, 0.6, 0.03), shade(c, 0.68), 0, HEAD_Y + 0.3, 0); // band
-      add(new THREE.CylinderGeometry(1, 1, 0.03, 28), shade(c, 0.92), 0, HEAD_Y + 0.27, 0, 0, 0, 0, 0.7, 1, 0.48); // brim
+      head(place(new THREE.CylinderGeometry(0.235, 0.275, 0.17, 18, 1, false), 0, H + 0.2, Z), c);
+      head(place(new THREE.CylinderGeometry(0.28, 0.28, 0.035, 18, 1, true), 0, H + 0.13, Z), shade(c, 0.68));
+      head(place(new THREE.CylinderGeometry(0.29, 0.4, 0.07, 22, 1, true), 0, H + 0.085, Z), shade(c, 0.92));
     } else if (hat.style === "earmuffs") {
-      add(new THREE.TorusGeometry(0.48, 0.028, 6, 22, Math.PI), c2, 0, HEAD_Y + 0.02, 0);
-      for (const sx of [-1, 1]) add(new THREE.SphereGeometry(0.15, 12, 10), c, sx * 0.49, HEAD_Y - 0.02, 0, 0, 0, 0, 0.45, 1, 1);
-    } else { // pom beanie
-      add(roundedBox(0.68, 0.06, 0.58, 0.14), c, 0, HEAD_Y + 0.44, 0); // 0.96 × 0.34 × 0.58
-      add(roundedBox(0.9, 0.02, 0.6, 0.04), c2, 0, HEAD_Y + 0.3, 0); // cuff stripe
-      add(new THREE.SphereGeometry(0.1, 10, 8), c2, 0, HEAD_Y + 0.65, 0);
-    }
+      head(place(new THREE.TorusGeometry(0.275, 0.018, 6, 22, Math.PI), 0, H + 0.01, Z + 0.02), c2);
+      for (const sx of [-1, 1]) head(place(new THREE.SphereGeometry(1, 12, 10), sx * 0.255, H - 0.01, Z + 0.02, 0, 0, 0, 0.05, 0.09, 0.085), c);
+    } else beanie(c, c2, c2); // pom beanie
+  } else if (L.hat === 1) { beanie(L.hoodie, shade(L.hoodie, 0.82), "#ffffff"); hatOn = true; }
+  else if (L.hat === 2) { // ball cap
+    hatOn = true;
+    head(place(new THREE.SphereGeometry(0.283, 16, 7, 0, Math.PI * 2, 0, 1.28), 0, H + 0.015, Z + 0.01, 0.12, 0, 0, 0.97, 1, 1), L.hoodie);
+    head(place(new THREE.CylinderGeometry(0.2, 0.2, 0.022, 16, 1, false, Math.PI / 2, Math.PI), 0, H + 0.1, Z - 0.2, -0.1, 0, 0, 1, 1, 0.95), shade(L.hoodie, 0.85));
+    head(place(new THREE.SphereGeometry(0.025, 6, 4), 0, H + 0.3, Z + 0.04), shade(L.hoodie, 0.8));
   }
 
   const gl = slotItem(L.glasses, "glasses");
   if (gl) {
-    const y = HEAD_Y + 0.035, z = -0.285;
-    const outer = gl.style === "shades" ? 0.205 : 0.192;
+    const y = H + 0.008, z = Z - 0.258;
     if (gl.style === "shades") {
-      for (const sx of [-0.12, 0.12]) add(new THREE.BoxGeometry(0.17, 0.1, 0.02), gl.color2 ?? "#223", sx, y, z);
-      add(new THREE.BoxGeometry(0.44, 0.028, 0.03), gl.color, 0, y + 0.05, z);
+      for (const sx of [-0.082, 0.082]) head(place(softBox(0.1, 0.066, 0.016, 0.02), sx, y, z), gl.color2 ?? "#223");
+      head(place(new THREE.BoxGeometry(0.27, 0.018, 0.02), 0, y + 0.035, z), gl.color);
     } else {
-      for (const sx of [-0.12, 0.12]) add(new THREE.TorusGeometry(0.072, 0.014, 6, 16), gl.color, sx, y, z);
-      add(new THREE.BoxGeometry(0.1, 0.016, 0.016), gl.color, 0, y + 0.01, z);
+      for (const sx of [-0.082, 0.082]) head(place(new THREE.TorusGeometry(0.047, 0.008, 5, 16), sx, y, z), gl.color);
+      head(place(new THREE.BoxGeometry(0.07, 0.01, 0.01), 0, y + 0.008, z), gl.color);
     }
-    // arms: from the outer lens edge back around the rounded head corner to the side (x ±0.47, z ≈ −0.02)
-    const dx = 0.47 - outer, dz = 0.265, len = Math.hypot(dx, dz), ang = Math.atan2(dx, dz);
-    for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.016, 0.018, len), gl.color, s * (outer + dx / 2), y + 0.02, z + dz / 2, 0, s * ang, 0);
+    // arms: from the outer lens edge back to the ears
+    const ox = 0.13, dx = 0.228 - ox, dz = 0.25, len = Math.hypot(dx, dz), ang = Math.atan2(dx, dz);
+    for (const s of [-1, 1]) head(place(new THREE.BoxGeometry(0.01, 0.012, len), s * (ox + dx / 2), y + 0.012, z + dz / 2, 0, s * ang, 0), gl.color);
   }
 
   const sc = slotItem(L.scarf, "scarf");
   if (sc) {
-    const c = sc.color, c2 = sc.color2 ?? shade(c, 0.8);
-    const g = L.goose ? 1.12 : 1; // puffer torso is scaled 1.12 × 1.05 × 1.18
-    const zf = L.goose ? -0.33 : -0.29; // tails lean back toward the chest at the bottom
-    add(roundedBox(0.88, 0.04, 0.62, 0.07), c, 0, 0.6, 0, 0, 0, 0, g, 1, L.goose ? 1.12 : 1); // wrap: 1.02 × 0.18 × 0.62
+    const c = sc.color, c2 = sc.color2 ?? shade(c, 0.8), k = puffer ? 1.12 : 1;
+    body(place(new THREE.TorusGeometry(0.118 * k, 0.052, 7, 16), 0, 0.79, -0.005, Math.PI / 2 - 0.12, 0, 0, 1.1, 1, 1), c);
     if (sc.style === "stripe") {
-      add(new THREE.BoxGeometry(0.13, 0.36, 0.05), c, -0.24, 0.36, zf, -0.25, 0, 0.08);
-      add(new THREE.BoxGeometry(0.13, 0.32, 0.05), c2, -0.1, 0.38, zf - 0.01, -0.25, 0, -0.05);
-      for (const dy of [0.27, 0.42]) add(new THREE.BoxGeometry(0.135, 0.04, 0.054), c2, -0.238, dy, zf - (dy - 0.36) * 0.25, -0.25, 0, 0.08);
-      add(roundedBox(0.89, 0.0, 0.63, 0.02), c2, 0, 0.6, 0, 0, 0, 0, g, 1, L.goose ? 1.12 : 1);
+      body(place(new THREE.BoxGeometry(0.085, 0.26, 0.035), -0.07, 0.63, frontZ - 0.02, -0.15, 0, 0.06), c);
+      body(place(new THREE.BoxGeometry(0.085, 0.22, 0.035), 0.02, 0.65, frontZ - 0.025, -0.15, 0, -0.04), c2);
+      for (const dy of [0.57, 0.67]) body(place(new THREE.BoxGeometry(0.088, 0.025, 0.038), -0.07 + (0.63 - dy) * 0.06, dy, frontZ - 0.02, -0.15, 0, 0.06), c2);
+      body(place(new THREE.TorusGeometry(0.12 * k, 0.012, 4, 16), 0, 0.79, -0.005, Math.PI / 2 - 0.12, 0, 0, 1.12, 1, 1), c2);
     } else if (sc.style === "long") {
-      add(new THREE.BoxGeometry(0.14, 0.62, 0.05), c, -0.22, 0.24, zf, -0.15, 0, 0.05);
-      add(new THREE.BoxGeometry(0.145, 0.05, 0.055), c2, -0.205, -0.06, zf + 0.045, -0.15, 0, 0.05);
-      add(new THREE.BoxGeometry(0.14, 0.5, 0.05), c, 0.26, 0.36, L.goose ? 0.33 : 0.27, 0.1, 0, -0.1); // flung over the shoulder
+      body(place(new THREE.BoxGeometry(0.09, 0.46, 0.035), -0.07, 0.53, frontZ - 0.01, -0.06, 0, 0.04), c);
+      body(place(new THREE.BoxGeometry(0.092, 0.035, 0.04), -0.06, 0.3, frontZ, -0.06, 0, 0.04), c2);
+      body(place(new THREE.BoxGeometry(0.09, 0.36, 0.035), 0.08, 0.6, backZ + 0.01, 0.08, 0, -0.08), c); // flung over the shoulder
     } else {
-      add(new THREE.BoxGeometry(0.14, 0.34, 0.05), c, -0.22, 0.37, zf, -0.25, 0, 0.06);
+      body(place(new THREE.BoxGeometry(0.09, 0.24, 0.035), -0.07, 0.64, frontZ - 0.02, -0.15, 0, 0.06), c);
     }
   }
 
   const pk = slotItem(L.pack, "pack");
-  if (pk) {
-    const c = pk.color;
-    if (pk.style === "rolltop") {
-      add(roundedBox(0.52, 0.6, 0.22, 0.08), c, 0, 0.23, 0.32);
-      add(new THREE.CylinderGeometry(0.075, 0.075, 0.5, 12), pk.color2 ?? "#c9772b", 0, 0.58, 0.32, 0, 0, Math.PI / 2);
-      for (const sx of [-0.14, 0.14]) add(new THREE.BoxGeometry(0.05, 0.36, 0.02), pk.color2 ?? "#c9772b", sx, 0.42, 0.435);
-    } else {
-      add(roundedBox(0.52, 0.56, 0.22, 0.08), c, 0, 0.25, 0.32);
-      add(roundedBox(0.36, 0.22, 0.07, 0.03), shade(c, 0.78), 0, 0.12, 0.44);
+  const packAt = (c: string, strap: string, tall: boolean) => {
+    const h = tall ? 0.46 : 0.42, zc = backZ + 0.075;
+    body(place(softBox(0.34, h, 0.15, 0.05), 0, 0.44 + (tall ? 0.02 : 0), zc), c);
+    body(place(softBox(0.24, 0.15, 0.05, 0.02), 0, 0.34, zc + 0.085), shade(c, 0.8));
+    for (const s of [-1, 1]) {
+      body(place(new THREE.BoxGeometry(0.034, 0.24, 0.014), s * 0.165, 0.63, frontZ + 0.012, -0.1, 0, s * 0.1), strap); // short front straps by the armpits
+      body(place(new THREE.BoxGeometry(0.034, 0.018, backZ - frontZ + 0.02), s * 0.175, 0.752, (backZ + frontZ) / 2), strap); // over the shoulder
     }
-  }
+  };
+  if (pk) {
+    if (pk.style === "rolltop") {
+      packAt(pk.color, shade(pk.color, 0.7), true);
+      body(place(new THREE.CylinderGeometry(0.06, 0.06, 0.34, 12), 0, 0.7, backZ + 0.075, 0, 0, Math.PI / 2), pk.color2 ?? "#c9772b");
+      for (const sx of [-0.09, 0.09]) body(place(new THREE.BoxGeometry(0.035, 0.28, 0.012), sx, 0.56, backZ + 0.153), pk.color2 ?? "#c9772b");
+    } else packAt(pk.color, shade(pk.color, 0.6), false);
+  } else if (!L.jersey) packAt("#30343c", "#22252b", false); // the standard grey pack (hidden under a hockey jersey's number)
 
   const ch = slotItem(L.charm, "charm");
   if (ch) {
     const gold = ch.style === "goose_gold";
     const bodyC = ch.color, neckC = gold ? shade(ch.color, 0.62) : "#1b1b1f", cheek = gold ? "#fff3c4" : "#f4f1ea";
-    const ax = 0.2, ay = 0.06, az = 0.5;
-    add(new THREE.CylinderGeometry(0.006, 0.006, 0.12, 4), "#d8d2c4", ax, ay + 0.17, az - 0.03); // strap
-    add(new THREE.SphereGeometry(0.075, 12, 10), bodyC, ax, ay, az, 0, 0, 0, 1.25, 0.85, 1);
-    add(new THREE.SphereGeometry(0.05, 10, 8), shade(bodyC, 0.82), ax - 0.07, ay + 0.015, az, 0, 0, 0, 1, 0.7, 0.8); // tail
-    add(new THREE.CylinderGeometry(0.022, 0.028, 0.11, 8), neckC, ax + 0.065, ay + 0.08, az, 0, 0, -0.35);
-    add(new THREE.SphereGeometry(0.037, 10, 8), neckC, ax + 0.09, ay + 0.14, az);
-    add(new THREE.SphereGeometry(0.017, 8, 6), cheek, ax + 0.095, ay + 0.13, az - 0.03);
-    add(new THREE.ConeGeometry(0.014, 0.045, 6), neckC, ax + 0.135, ay + 0.135, az, 0, 0, -Math.PI / 2);
+    const ax = 0.2, ay = 0.33, az = backZ + 0.1, s = 0.75;
+    body(place(new THREE.CylinderGeometry(0.005, 0.005, 0.1, 4), ax - 0.01, ay + 0.12, az - 0.02), "#d8d2c4"); // strap
+    body(place(new THREE.SphereGeometry(0.075 * s, 12, 10), ax, ay, az, 0, 0, 0, 1.25, 0.85, 1), bodyC);
+    body(place(new THREE.SphereGeometry(0.05 * s, 10, 8), ax - 0.07 * s, ay + 0.015 * s, az, 0, 0, 0, 1, 0.7, 0.8), shade(bodyC, 0.82)); // tail
+    body(place(new THREE.CylinderGeometry(0.022 * s, 0.028 * s, 0.11 * s, 8), ax + 0.065 * s, ay + 0.08 * s, az, 0, 0, -0.35), neckC);
+    body(place(new THREE.SphereGeometry(0.037 * s, 10, 8), ax + 0.09 * s, ay + 0.14 * s, az), neckC);
+    body(place(new THREE.SphereGeometry(0.017 * s, 8, 6), ax + 0.095 * s, ay + 0.13 * s, az - 0.03 * s), cheek);
+    body(place(new THREE.ConeGeometry(0.014 * s, 0.045 * s, 6), ax + 0.135 * s, ay + 0.135 * s, az, 0, 0, -Math.PI / 2), neckC);
   }
-
-  if (!parts.length) return { mesh: null, replacesPack: false };
-  const merged = mergeGeometries(parts, false);
-  for (const p of parts) p.dispose();
-  if (!merged) return { mesh: null, replacesPack: false };
-  merged.computeBoundingSphere();
-  const mesh = new THREE.Mesh(merged, material());
-  mesh.castShadow = true;
-  mesh.name = "accessories";
-  return { mesh, replacesPack: !!pk };
+  return { parts, replacesPack: !!pk, hatOn };
 }
 
 function slotItem(id: string | undefined, slot: Cosmetic["slot"]) {

@@ -5,6 +5,7 @@
  */
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { RIG, Bone, torsoParts, armParts, legParts, headParts, hairParts, softBox, type RigPart, type Role } from "../../avatar_rig";
 
 export interface Part { g: THREE.BufferGeometry; grp: number; slot: number; color?: string; at?: [number, number, number]; rot?: [number, number, number] }
 
@@ -49,63 +50,79 @@ export function chamfer(w: number, h: number, d: number, r: number): THREE.Buffe
 const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d);
 
 // ───────────────────────── people ─────────────────────────
-// Body space = Avatar's body group (before Avatar.SCALE): origin at the body pivot, +y up, facing −z.
-// Groups: 0 rigid, 1/2 thigh L/R, 3/4 shin L/R, 5/6 arm L/R, 7 umbrella, 8 beanie, 9 backpack.
-// Slots: 0 top (hoodie / puffer), 1 pants, 2 skin, 3 fixed colour, 4 accessory, 5 backpack.
-export const G = { rigid: 0, thighL: 1, thighR: 2, shinL: 3, shinR: 4, armL: 5, armR: 6, umbrella: 7, beanie: 8, pack: 9 };
-const S = { top: 0, pants: 1, skin: 2, fixed: 3, acc: 4, pack: 5 };
+// Body space = avatar_rig.ts (the Avatar's body bone before Avatar.SCALE): origin at the hips, +y up, facing −z.
+// Shader groups (lp.x): 0 rigid (pelvis, torso, head), 1/2 thigh L/R, 3/4 shin L/R, 5/6 upper arm L/R, 7 umbrella,
+// 10/11 forearm L/R. lp.y = slot + 16 · variant: the slot picks the colour, the variant shows a part only for some
+// instances (shaders.ts lifePose): hat, pack, umbrella, hood / jacket / crew details, shorts vs pants, hair styles.
+export const G = { rigid: 0, thighL: 1, thighR: 2, shinL: 3, shinR: 4, armL: 5, armR: 6, umbrella: 7, foreL: 10, foreR: 11 };
+/** Colour slots. */
+export const S = { top: 0, pants: 1, skin: 2, fixed: 3, acc: 4, pack: 5, hair: 6, topShade: 7, topDark: 8, pantsShade: 9, shoe: 10, sleeve: 12, legLower: 13, skinShade: 14 };
+/** Visibility / variant codes (×16 in lp.y). Hair styles are V.hair0 + style. */
+export const V = { all: 0, umbrella: 1, beanie: 2, pack: 3, hood: 4, jacket: 5, crew: 6, tee: 7, shorts: 8, pants: 9, cuff: 10, hair0: 11 };
+/** Hair styles pedestrians use (avatar_rig HAIR_STYLES indices). */
+export const PED_HAIR = [0, 2, 4, 5, 6];
 
-/** Avatar part sizes (avatar.ts roundedBox args) → outer box size. */
-const outer = (w: number, h: number, d: number, r: number) => box(w + 2 * r, h + 2 * r, d);
+const BONE_GRP: Record<number, number> = { [Bone.Body]: 0, [Bone.Spine]: 0, [Bone.Head]: 0, [Bone.ArmL]: 5, [Bone.ForeL]: 10, [Bone.ArmR]: 6, [Bone.ForeR]: 11, [Bone.LegL]: 1, [Bone.ShinL]: 3, [Bone.LegR]: 2, [Bone.ShinR]: 4 };
+const ROLE_SLOT: Partial<Record<Role, number>> = { top: S.top, topShade: S.topShade, topDark: S.topDark, pants: S.pants, pantsShade: S.pantsShade, skin: S.skin, skinShade: S.skinShade, hair: S.hair, shoe: S.shoe };
+const ROLE_FIXED: Partial<Record<Role, string>> = { eye: "#1b1b1f", white: "#ffffff", lip: "#7a4440", sole: "#ddd8cc", sock: "#efeee9", fixed: "#ecebe6" };
+const TAG_VAR: Record<string, number> = { hood: V.hood, jacket: V.jacket, crew: V.crew, tee: V.tee, shorts: V.shorts, pants: V.pants, cuff: V.cuff };
 
-/** Umbrella pole from the raised right hand (arm pitched UMB_ARM rad forward) up to the canopy. */
-export const UMB_ARM = 1.0;
+function rigToParts(list: RigPart[], variant = 0): Part[] {
+  return list.map((p) => {
+    let slot = ROLE_SLOT[p.role] ?? S.fixed, v = variant;
+    if (p.tag === "sleeve") slot = S.sleeve; else if (p.tag === "legLower") slot = S.legLower; else if (p.tag && TAG_VAR[p.tag] !== undefined) v = TAG_VAR[p.tag];
+    return { g: p.g, grp: BONE_GRP[p.bone], slot: slot + 16 * v, color: slot === S.fixed ? p.color ?? ROLE_FIXED[p.role] ?? "#ffffff" : undefined };
+  });
+}
+
+/** Umbrella in the right hand: upper arm pitched UMB_ARM, forearm UMB_ELBOW more (held in front of the chest). */
+export const UMB_ARM = 0.35, UMB_ELBOW = 1.1;
 function umbrellaParts(segs: number, pole: boolean): Part[] {
-  const hand = new THREE.Vector3(0.46, 0.55 - 0.62 * Math.cos(UMB_ARM), -0.62 * Math.sin(UMB_ARM));
-  const top = new THREE.Vector3(0.2, 1.98, -0.2);
-  const out: Part[] = [{ g: new THREE.ConeGeometry(1.0, 0.38, segs, 1, true), grp: G.umbrella, slot: S.acc, at: [top.x, top.y - 0.19, top.z] }];
+  const sh = new THREE.Vector3(RIG.shoulderX, RIG.shoulderY, 0), ua = RIG.shoulderY - RIG.elbowY, fa = RIG.elbowY - RIG.wristY + 0.03;
+  const elbow = sh.clone().add(new THREE.Vector3(0, -ua * Math.cos(UMB_ARM), -ua * Math.sin(UMB_ARM)));
+  const fa2 = UMB_ARM + UMB_ELBOW, hand = elbow.clone().add(new THREE.Vector3(0, -fa * Math.cos(fa2), -fa * Math.sin(fa2)));
+  const top = new THREE.Vector3(0.24, 1.98, -0.32);
+  const out: Part[] = [{ g: new THREE.ConeGeometry(1.0, 0.38, segs, 1, true), grp: G.umbrella, slot: S.acc + 16 * V.umbrella, at: [top.x, top.y - 0.19, top.z] }];
   if (pole) {
     const dir = top.clone().sub(hand), len = dir.length();
-    const g = new THREE.CylinderGeometry(0.025, 0.025, len, 4, 1, true);
+    const g = new THREE.CylinderGeometry(0.018, 0.018, len, 4, 1, true);
     g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize()));
     const mid = hand.clone().add(top).multiplyScalar(0.5);
-    out.push({ g, grp: G.umbrella, slot: S.fixed, color: "#2a2a2a", at: [mid.x, mid.y, mid.z] });
+    out.push({ g, grp: G.umbrella, slot: S.fixed + 16 * V.umbrella, color: "#2a2a2a", at: [mid.x, mid.y, mid.z] });
   }
   return out;
 }
 
-/** Near LOD (~420 triangles): Avatar proportions, chamfered torso/head, knees, hands, eyes, backpack, beanie, umbrella. */
+/** Near LOD: the Avatar's body (avatar_rig, medium detail) with every clothing / hair variant tagged for the shader. */
 export function personNear(): THREE.BufferGeometry {
-  const parts: Part[] = [
-    { g: chamfer(0.72, 0.78, 0.44, 0.14), grp: G.rigid, slot: S.top, at: [0, 0.25, 0] },
-    { g: chamfer(0.56, 0.54, 0.52, 0.18), grp: G.rigid, slot: S.skin, at: [0, 0.95, 0] },
-    { g: box(0.08, 0.09, 0.03), grp: G.rigid, slot: S.fixed, color: "#1b1b1f", at: [-0.12, 0.98, -0.265] },
-    { g: box(0.08, 0.09, 0.03), grp: G.rigid, slot: S.fixed, color: "#1b1b1f", at: [0.12, 0.98, -0.265] },
-    { g: chamfer(0.84, 0.2, 0.58, 0.06), grp: G.beanie, slot: S.acc, at: [0, 1.33, 0] },
-    { g: chamfer(0.52, 0.56, 0.22, 0.08), grp: G.pack, slot: S.pack, at: [0, 0.25, 0.32] },
-    ...umbrellaParts(8, true),
-  ];
-  for (const [gt, gs, sx] of [[G.thighL, G.shinL, -0.17], [G.thighR, G.shinR, 0.17]] as const) {
-    parts.push({ g: box(0.46, 0.46, 0.28), grp: gt, slot: S.pants, at: [sx, -0.245, 0] });
-    parts.push({ g: box(0.44, 0.42, 0.27), grp: gs, slot: S.pants, at: [sx, -0.67, 0] });
-    parts.push({ g: box(0.4, 0.26, 0.38), grp: gs, slot: S.fixed, color: "#f2f2f2", at: [sx, -0.82, -0.05] });
-  }
-  for (const [ga, sx] of [[G.armL, -0.46], [G.armR, 0.46]] as const) {
-    parts.push({ g: outer(0.2, 0.62, 0.22, 0.09), grp: ga, slot: S.top, at: [sx, 0.27, 0] });
-    parts.push({ g: box(0.2, 0.2, 0.2), grp: ga, slot: S.skin, at: [sx, -0.07, 0] });
-  }
+  const H = RIG.headY, Z = RIG.headZ;
+  const rig: RigPart[] = [...torsoParts("hoodie", "lo", true), ...armParts(-1, "hoodie", "lo", true), ...armParts(1, "hoodie", "lo", true),
+    ...legParts(-1, false, "lo", true), ...legParts(1, false, "lo", true), ...headParts("lo")];
+  // jacket details are drawn by the hood/jacket/crew variants; drop the waist band (fine at this size)
+  const parts = rigToParts(rig);
+  PED_HAIR.forEach((st, i) => parts.push(...rigToParts(hairParts(st, "lo"), V.hair0 + i)));
+  // beanie (accessory colour), worn over any hair
+  parts.push({ g: new THREE.SphereGeometry(0.292, 8, 4, 0, Math.PI * 2, 0, 1.32), grp: G.rigid, slot: S.acc + 16 * V.beanie, at: [0, H + 0.01, Z + 0.01], rot: [0.3, 0, 0] });
+  parts.push({ g: new THREE.CylinderGeometry(0.29, 0.296, 0.075, 8, 1, true), grp: G.rigid, slot: S.acc + 16 * V.beanie, at: [0, H + 0.098, Z + 0.035], rot: [0.3, 0, 0] });
+  // backpack + straps
+  parts.push({ g: box(0.34, 0.42, 0.15), grp: G.rigid, slot: S.pack + 16 * V.pack, at: [0, 0.44, 0.245] });
+  for (const s of [-1, 1]) parts.push({ g: box(0.034, 0.24, 0.014), grp: G.rigid, slot: S.pack + 16 * V.pack, at: [s * 0.165, 0.63, -0.16], rot: [-0.1, 0, s * 0.1] });
+  parts.push(...umbrellaParts(8, true));
   return merge(parts);
 }
 
-/** Far LOD (~90 triangles): torso, head, two straight legs, two arms, umbrella canopy. */
+/** Far LOD (~150 triangles): blocky torso, head with hair cap, two straight legs, two arms, umbrella canopy. */
 export function personFar(): THREE.BufferGeometry {
+  const R = RIG, legH = R.hipY - R.soleY, armH = R.shoulderY - R.wristY + 0.06;
   return merge([
-    { g: outer(0.72, 0.78, 0.44, 0.14), grp: G.rigid, slot: S.top, at: [0, 0.25, 0] },
-    { g: outer(0.56, 0.54, 0.52, 0.18), grp: G.rigid, slot: S.skin, at: [0, 0.95, 0] },
-    { g: box(0.46, 0.92, 0.3), grp: G.thighL, slot: S.pants, at: [-0.17, -0.49, 0] },
-    { g: box(0.46, 0.92, 0.3), grp: G.thighR, slot: S.pants, at: [0.17, -0.49, 0] },
-    { g: box(0.38, 0.86, 0.22), grp: G.armL, slot: S.top, at: [-0.46, 0.2, 0] },
-    { g: box(0.38, 0.86, 0.22), grp: G.armR, slot: S.top, at: [0.46, 0.2, 0] },
+    { g: box(0.42, 0.62, 0.3), grp: G.rigid, slot: S.top, at: [0, 0.44, 0] },
+    { g: box(0.38, 0.22, 0.26), grp: G.rigid, slot: S.pants, at: [0, 0.03, 0] },
+    { g: new THREE.SphereGeometry(0.24, 6, 4), grp: G.rigid, slot: S.skin, at: [0, R.headY, R.headZ] },
+    { g: new THREE.SphereGeometry(0.262, 6, 3, 0, Math.PI * 2, 0, 1.4), grp: G.rigid, slot: S.hair, at: [0, R.headY + 0.01, R.headZ + 0.02], rot: [0.4, 0, 0] },
+    { g: box(0.17, legH, 0.19), grp: G.thighL, slot: S.legLower, at: [-R.hipX, R.hipY - legH / 2, 0] },
+    { g: box(0.17, legH, 0.19), grp: G.thighR, slot: S.legLower, at: [R.hipX, R.hipY - legH / 2, 0] },
+    { g: box(0.14, armH, 0.15), grp: G.armL, slot: S.sleeve, at: [-R.shoulderX - 0.01, R.shoulderY - armH / 2 + 0.03, 0] },
+    { g: box(0.14, armH, 0.15), grp: G.armR, slot: S.sleeve, at: [R.shoulderX + 0.01, R.shoulderY - armH / 2 + 0.03, 0] },
     ...umbrellaParts(6, false),
   ]);
 }

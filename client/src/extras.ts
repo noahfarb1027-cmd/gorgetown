@@ -278,8 +278,9 @@ export function setupExtras(h: ExtrasHost) {
       if (!h.isInside()) {
         life?.update(dt);
         // solid crowd: students, cars/buses, geese and other players push you out (then re-check walls so you can't be shoved into one)
-        const P0 = h.player.pos; let shoved = life?.pushOut(P0, 0.32) ?? false;
-        for (const r of h.net.remotes.values()) {
+        // (not while seated: the player is parked on the seat, and students sit on benches next to them)
+        const P0 = h.player.pos, seated = !!h.player.sit; let shoved = !seated && (life?.pushOut(P0, 0.32) ?? false);
+        if (!seated) for (const r of h.net.remotes.values()) {
           const q = r.avatar.root.position, dx = P0.x - q.x, dz = P0.z - q.z, d2 = dx * dx + dz * dz, R = 0.62;
           if (d2 < R * R && Math.abs(P0.y - q.y) < 1.6) { const d = Math.sqrt(d2) || 1e-4, k = (R - d) / d; P0.x += (d2 ? dx : 1) * k; P0.z += (d2 ? dz : 0) * k; shoved = true; }
         }

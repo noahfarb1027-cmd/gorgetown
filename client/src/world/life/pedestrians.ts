@@ -7,8 +7,9 @@ import type { World } from "../world";
 import { Grid, nearestNode, field, type Graph, type Spot, type Entrance, type WeatherNow } from "./data";
 import { personNear, personFar } from "./geo";
 import { personMaterials, inst4, PERSON_ATTRS } from "./shaders";
+import { RIG } from "../../avatar_rig";
 
-const SCALE = 0.76; // Avatar.SCALE: the chunky build is ~2.3 m at 1.0 → ~1.75 m
+const SCALE = 0.76; // Avatar.SCALE: body units → metres (≈ 1.78 m tall)
 const ORIGIN = 0.95 * SCALE; // body pivot height above the shoes (Avatar body.position.y)
 const NEAR = 45, FAR = 180, KEEP = 205, SPAWN_R = 175;
 
@@ -32,7 +33,7 @@ class Ped {
   speed = 1.3; phase = 0; amp = 0; sit = 0; timer = 0; lane = 0.4; avoid = 0; sitYaw = 0;
   goal = Goal.Wander; gx = 0; gz = 0; gNode = -1; gId = -1; steps = 0; leaving = false;
   hist = new Int32Array(6).fill(-1); hi = 0;
-  jog = false; flags = 0; sc = 1;
+  jog = false; flags = 0; sc = 1; st = 0; hw = 0;
   top = [0, 0, 0] as readonly number[]; pants = [0, 0, 0] as readonly number[]; acc = [0, 0, 0] as readonly number[]; skin = 0;
 }
 
@@ -54,6 +55,14 @@ export class Pedestrians {
       pos.x += (d2 ? dx : 1) * k; pos.z += (d2 ? dz : 0) * k; moved = true;
     }
     return moved;
+  }
+  /** Someone seated (or walking the last leg to a seat) within r of (x, z). */
+  sittingNear(x: number, z: number, r: number): boolean {
+    for (const p of this.peds) {
+      if (p.m === M.Sit && (p.x - x) ** 2 + (p.z - z) ** 2 < r * r) return true;
+      if (p.m === M.Leg && p.then === Then.Sit && (p.lx1 - x) ** 2 + (p.lz1 - z) ** 2 < r * r) return true;
+    }
+    return false;
   }
   readonly near: THREE.InstancedMesh;
   readonly far: THREE.InstancedMesh;
@@ -161,6 +170,14 @@ export class Pedestrians {
     const umbrella = !p.jog && wx.raining && r() < 0.7;
     const pack = !p.jog && r() < (night ? 0.4 : 0.72);
     p.flags = (umbrella ? 1 : 0) | (beanie ? 2 : 0) | (pack ? 4 : 0) | (puffer ? 8 : 0);
+    // clothes for the weather: tees and shorts when warm, hoodies / jackets / crewnecks otherwise (puffers above)
+    const warm = Math.min(1, Math.max(0, (wx.tempC - 15) / 9));
+    const top = p.jog ? (r() < 0.7 + warm * 0.3 ? 2 : 0) : r() < warm * 0.75 ? 2 : pick([0, 0, 0, 1, 1, 3], r());
+    const shorts = !puffer && (p.jog ? wx.tempC > 6 : r() < warm * 0.7);
+    p.st = top | (shorts ? 4 : 0) | (r() < 0.35 ? 8 : 0);
+    // hair: style (geo.ts PED_HAIR) and colour, darker hair more likely with darker skin
+    const dark = p.skin >= 3;
+    p.hw = Math.floor(r() * 5) + 8 * (dark ? (r() < 0.85 ? 0 : 1) : pick([0, 1, 1, 2, 2, 3, 4, 4, 5, 6], r()));
     p.top = p.jog ? pick(SPORT, r()) : puffer ? pick(PUFFERS, r()) : pick(TOPS, r());
     p.pants = p.jog ? (r() < 0.6 ? PANTS[2] : PANTS[4]) : pick(PANTS, r());
     p.acc = pick(ACC, r());
@@ -400,7 +417,7 @@ export class Pedestrians {
       const k = near ? nn++ : nf++, M16 = near ? nm : fm, A = near ? nA : fA;
       const s = SCALE * p.sc, c = Math.cos(p.yaw), sn = Math.sin(p.yaw);
       const bob = Math.abs(Math.cos(p.phase)) * 0.06 * p.amp * s;
-      const standY = p.y + ORIGIN * p.sc + bob, sitY = p.y + 0.47 + 0.12 * s;
+      const standY = p.y + ORIGIN * p.sc + bob, sitY = p.y + 0.54 - RIG.hipY * s; // hips 7.5 cm above the 0.47 m seat
       const y = p.sit > 0 ? standY + (sitY - standY) * p.sit : standY;
       const o = k * 16;
       M16[o] = c * s; M16[o + 1] = 0; M16[o + 2] = -sn * s; M16[o + 3] = 0;
@@ -408,9 +425,9 @@ export class Pedestrians {
       M16[o + 8] = sn * s; M16[o + 9] = 0; M16[o + 10] = c * s; M16[o + 11] = 0;
       M16[o + 12] = x; M16[o + 13] = y; M16[o + 14] = z; M16[o + 15] = 1;
       const q = k * 4;
-      A[0][q] = p.top[0]; A[0][q + 1] = p.top[1]; A[0][q + 2] = p.top[2]; A[0][q + 3] = 0;
+      A[0][q] = p.top[0]; A[0][q + 1] = p.top[1]; A[0][q + 2] = p.top[2]; A[0][q + 3] = p.hw;
       A[1][q] = p.pants[0]; A[1][q + 1] = p.pants[1]; A[1][q + 2] = p.pants[2]; A[1][q + 3] = p.skin;
-      A[2][q] = p.acc[0]; A[2][q + 1] = p.acc[1]; A[2][q + 2] = p.acc[2]; A[2][q + 3] = 0;
+      A[2][q] = p.acc[0]; A[2][q + 1] = p.acc[1]; A[2][q + 2] = p.acc[2]; A[2][q + 3] = p.st;
       A[3][q] = p.phase; A[3][q + 1] = p.amp; A[3][q + 2] = p.sit; A[3][q + 3] = p.flags;
     }
     for (const [m, n] of [[N, nn], [F, nf]] as const) {

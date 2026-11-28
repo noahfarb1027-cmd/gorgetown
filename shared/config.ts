@@ -22,7 +22,7 @@ export interface MoveMsg {
   y: number;
   z: number;
   ry: number;
-  a: number; // anim state: 0 idle, 1 walk, 2 run, 3 jump
+  a: number; // anim state: 0 idle, 1 walk, 2 run, 3 jump, 4 scooter, 5 sit (seat), 6 sit (ground), 7 sit (step) — server keeps a & 7
 }
 
 export interface Look {
@@ -39,6 +39,15 @@ export interface Look {
   pack?: string;
   charm?: string;
   glasses?: string;
+  /** Avatar v2 fields (all optional: older saved looks pick defaults from their other fields; keep the JSON < 400 chars,
+   *  the server's limit). hair: style index (client/src/avatar_rig.ts HAIR_STYLES); hairColor: hex; top: 0 hoodie,
+   *  1 jacket, 2 tee, 3 crewneck (goose = puffer overrides); bottom: 0 auto (shorts in warm weather), 1 pants, 2 shorts;
+   *  shoes: hex. */
+  hair?: number;
+  hairColor?: string;
+  top?: number;
+  bottom?: number;
+  shoes?: string;
 }
 
 export const DEFAULT_LOOK: Look = {

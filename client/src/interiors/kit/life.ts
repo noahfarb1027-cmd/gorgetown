@@ -9,7 +9,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import type { Room } from "./room";
 import { rng } from "./builder";
 
-export interface Seat { x: number; y: number; z: number; ry: number; kind: "chair" | "sofa" | "bench" | "pew" | "tier" }
+export interface Seat { x: number; y: number; z: number; ry: number; kind: "chair" | "sofa" | "bench" | "pew" | "tier"; taken?: boolean }
 export interface Surface { x0: number; z0: number; x1: number; z1: number; y: number; ry: number }
 
 const SHIRT = ["#b5332e", "#2f4a6e", "#3d5a4c", "#d9d4c6", "#3a3d40", "#7a5a2c", "#5a3a4a", "#c9a23a", "#e9e6df", "#4a6a8a", "#8a3b34", "#2b2d2f", "#6b7a5a", "#a8b8c8"];
@@ -151,6 +151,7 @@ export function addPeople(R: Room, spawn: { pos: [number, number, number]; ry: n
   const seats = R.seats.filter((s) => far(s.x, s.y, s.z, 1.6)).sort(() => r() - 0.5);
   const seatedOnly = R.o.crowd === "seated", nSit = seatedOnly ? Math.min(maxN, seats.length) : Math.min(Math.ceil(maxN * 0.75), Math.round(seats.length * (0.18 + r() * 0.12) * k));
   for (const s of seats.slice(0, nSit)) {
+    s.taken = true; // the player can't sit on a student
     const sc = 0.94 + r() * 0.1, dz = s.kind === "sofa" ? -0.06 : s.kind === "pew" ? -0.04 : 0;
     const m = new THREE.Matrix4().makeRotationY(s.ry).setPosition(s.x, s.y - 0.47 * sc, s.z).multiply(new THREE.Matrix4().makeTranslation(0, 0, dz)).multiply(new THREE.Matrix4().makeScale(sc, sc, sc));
     sit.push({ m, r: rng((seed + sit.length * 7919) >>> 0) });

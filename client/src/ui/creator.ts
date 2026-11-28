@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { Avatar } from "../avatar";
+import { Avatar, lookStyle } from "../avatar";
+import { HAIR_STYLES, HAIR_COLORS } from "../avatar_rig";
 import { DEFAULT_LOOK, GAME, type Look } from "../../../shared/config";
 import { COSMETICS, cosmetic, type Slot } from "../../../shared/cosmetics";
 import { itemIcon } from "./store";
@@ -11,6 +12,10 @@ import { itemIcon } from "./store";
 const HOODIES = ["#b31b1b", "#1f2a44", "#2f5d3a", "#d9d2c3", "#3a3a3a", "#6b4fa0", "#c9772b", "#2f7fb3"];
 const PANTS = ["#2b2f3a", "#4a3c2c", "#6d6a63", "#1d2733", "#8c7a5b"];
 const SKINS = ["#f1c9a5", "#e0ac69", "#c68c5e", "#a56b43", "#7a4b2a", "#4f301b"];
+const TOPS = ["Hoodie", "Jacket", "Tee", "Crewneck"];
+const BOTTOMS = ["Auto", "Pants", "Shorts"];
+const SHOES = ["#f2f2f2", "#1f2024", "#b31b1b", "#3d5a80", "#c9b48a"];
+const NUMERIC = new Set(["hat", "hair", "top", "bottom"]);
 const HATS: [number, string][] = [[0, "None"], [1, "Beanie"], [2, "Cap"]];
 const ITEM_ROWS: [Exclude<Slot, "hoodie" | "hat">, string, keyof Look][] = [["scarf", "Scarf", "scarf"], ["pack", "Backpack", "pack"], ["charm", "Backpack charm", "charm"], ["glasses", "Glasses", "glasses"]];
 
@@ -25,6 +30,8 @@ export function openCreator(initial: Look = DEFAULT_LOOK, name = "You", opts: Cr
     let look: Look = { ...DEFAULT_LOOK, ...initial };
     // never keep an item the player doesn't own (e.g. sold on the market)
     for (const k of ["hatItem", "scarf", "pack", "charm", "glasses"] as const) if (look[k] && !owns(look[k]!)) look[k] = undefined;
+    // v2 avatar fields: show the style an older saved look renders with (saved once the player confirms)
+    { const st = lookStyle(look); look = { ...look, hair: look.hair ?? st.hair, hairColor: look.hairColor ?? st.hairColor, top: look.top ?? 0, bottom: look.bottom ?? 0, shoes: look.shoes ?? st.shoes }; }
     const shopHoodie = COSMETICS.filter((c) => c.slot === "hoodie");
     if (shopHoodie.some((c) => c.color === look.hoodie && !owns(c.id))) look.hoodie = DEFAULT_LOOK.hoodie;
     const lock = (id: string) => { const c = cosmetic(id)!; return owns(id) ? "" : `<em class="cr-lock">${c.price}</em>`; };
@@ -38,8 +45,13 @@ export function openCreator(initial: Look = DEFAULT_LOOK, name = "You", opts: Cr
           <canvas class="gt-creator-stage" width="520" height="620"></canvas>
           <div class="gt-creator-opts">
             <label>Hoodie</label><div class="sw" data-k="hoodie">${HOODIES.map((c) => `<button style="--c:${c}" data-v="${c}" aria-label="${c}"></button>`).join("")}${shopHoodie.map((c) => `<button style="--c:${c.color}" data-v="${c.color}" data-item="${c.id}" class="${owns(c.id) ? "" : "locked"}" aria-label="${c.name}" title="${c.name}${owns(c.id) ? "" : ` · ${c.price} ${GAME.currencyShort} in the Store`}">${owns(c.id) ? "" : `<em class="cr-lock">${c.price}</em>`}</button>`).join("")}</div>
+            <label>Top</label><div class="seg" data-k="top">${TOPS.map((t, i) => `<button data-v="${i}">${t}</button>`).join("")}</div>
             <label>Pants</label><div class="sw" data-k="pants">${PANTS.map((c) => `<button style="--c:${c}" data-v="${c}"></button>`).join("")}</div>
+            <label>Bottoms</label><div class="seg" data-k="bottom">${BOTTOMS.map((t, i) => `<button data-v="${i}" ${i === 0 ? 'title="Shorts when it is warm out"' : ""}>${t}</button>`).join("")}</div>
+            <label>Shoes</label><div class="sw" data-k="shoes">${SHOES.map((c) => `<button style="--c:${c}" data-v="${c}"></button>`).join("")}</div>
             <label>Skin</label><div class="sw" data-k="skin">${SKINS.map((c) => `<button style="--c:${c}" data-v="${c}"></button>`).join("")}</div>
+            <label>Hair</label><div class="seg cr-wrap" data-k="hair">${HAIR_STYLES.map((t, i) => `<button data-v="${i}">${t}</button>`).join("")}</div>
+            <label>Hair colour</label><div class="sw" data-k="hairColor">${HAIR_COLORS.map((c) => `<button style="--c:${c}" data-v="${c}"></button>`).join("")}</div>
             <label>Hat</label><div class="cr-items" data-slot="hat">${HATS.map(([v, l]) => `<button class="cr-chip" data-hat="${v}"><span>${l}</span></button>`).join("")}${COSMETICS.filter((c) => c.slot === "hat").map((c) => chip(c.id, c.name)).join("")}</div>
             ${ITEM_ROWS.map(([slot, label]) => `<label>${label}</label><div class="cr-items" data-slot="${slot}"><button class="cr-chip" data-id=""><span>${slot === "pack" ? "Standard" : "None"}</span></button>${COSMETICS.filter((c) => c.slot === slot).map((c) => chip(c.id, c.name)).join("")}</div>`).join("")}
             <p class="cr-hint" aria-live="polite">Locked items are in Phone → Store.</p>
@@ -58,12 +70,12 @@ export function openCreator(initial: Look = DEFAULT_LOOK, name = "You", opts: Cr
     scene.add(new THREE.HemisphereLight("#fff6ea", "#5a5046", 1.6));
     const key = new THREE.DirectionalLight("#ffffff", 2.2); key.position.set(2, 4, 3); scene.add(key);
     const cam = new THREE.PerspectiveCamera(30, canvas.width / canvas.height, 0.1, 50);
-    cam.position.set(0, 1.25, 4.2); cam.lookAt(0, 0.92, 0);
+    cam.position.set(0, 1.3, 4.6); cam.lookAt(0, 1.0, 0); // whole figure + name tag (≈ 2.2 m)
     const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.04, 48), new THREE.MeshStandardMaterial({ color: "#e8e0d0", roughness: 0.9 }));
     disc.position.y = -0.02; scene.add(disc);
     let av = new Avatar(look, name);
     scene.add(av.root);
-    const rebuild = () => { scene.remove(av.root); av = new Avatar(look, name); scene.add(av.root); mark(); };
+    const rebuild = () => { av.dispose(); av = new Avatar(look, name); scene.add(av.root); mark(); };
     const mark = () => {
       root.querySelectorAll<HTMLElement>("[data-k]").forEach((grp) => {
         const k = grp.dataset.k as keyof Look;
@@ -96,7 +108,7 @@ export function openCreator(initial: Look = DEFAULT_LOOK, name = "You", opts: Cr
       const b = (e.target as HTMLElement).closest("button"); if (!b) return;
       const k = grp.dataset.k!, v = b.dataset.v!;
       if (b.dataset.item && !owns(b.dataset.item)) { locked(b.dataset.item); return; }
-      look = { ...look, [k]: k === "hat" ? Number(v) : k === "goose" ? v === "1" : v } as Look;
+      look = { ...look, [k]: NUMERIC.has(k) ? Number(v) : k === "goose" ? v === "1" : v } as Look;
       rebuild();
     }));
     const num = root.querySelector<HTMLInputElement>(".num")!;
@@ -110,7 +122,7 @@ export function openCreator(initial: Look = DEFAULT_LOOK, name = "You", opts: Cr
       r.render(scene, cam); requestAnimationFrame(loop);
     };
     loop();
-    const close = (v: Look | null) => { alive = false; r.dispose(); root.remove(); resolve(v); };
+    const close = (v: Look | null) => { alive = false; av.dispose(); r.dispose(); root.remove(); resolve(v); };
     root.querySelector('[data-a="done"]')!.addEventListener("click", () => close(look));
     root.querySelector('[data-a="skip"]')!.addEventListener("click", () => close(null));
   });

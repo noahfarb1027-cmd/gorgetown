@@ -110,6 +110,9 @@ export class CampusLife {
     return m;
   }
 
+  /** A student is sitting (or about to sit) within r of (x, z): the player shouldn't take that seat. */
+  seatTaken(x: number, z: number, r = 0.38): boolean { return this.peds?.sittingNear(x, z, r) ?? false; }
+
   stats() {
     const p = this.peds, avg = this.msN ? this.msAcc / this.msN : 0;
     const tri = (m: THREE.InstancedMesh) => ((m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3) * m.count;

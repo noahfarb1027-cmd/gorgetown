@@ -32,6 +32,8 @@ export interface InteriorHandle {
   space: Space;
   spawn: { pos: THREE.Vector3; ry: number };
   exits: Exit[]; hotspots: Hotspot[];
+  /** Chairs, benches, pews and sofas the player can sit on (seat top y, sitter faces (sin ry, cos ry); taken = a student sits there). */
+  seats?: { x: number; y: number; z: number; ry: number; kind: string; taken?: boolean }[];
   facts?: { heading: string; body: string }[];
   update(dt: number, look: WorldLook): void;
   dispose(): void;
@@ -203,7 +205,7 @@ function moodOf(c: Ctx, sp: Spec | null, b: Bespoke | undefined, room?: string):
 const isDirectSpec = (sp: Spec) => /direct|straight into|into the/.test((sp.entry?.type ?? "").toLowerCase()) && !!sp.rooms?.length;
 
 /** Spec rooms a bespoke room already models (by room id ↔ spec room name/kind). */
-const COVERS: Record<string, RegExp> = { nave: /nave|chapel/, adwhite: /a\.? ?d\.? white library/, memorial: /memorial room/, kaufmann: /kaufmann/, atrium: /atrium/, lobby: /first floor|lobby/, stacks: /stacks|kroch/, hall: /drill|great hall|main hall|^hall/, kaufmannA: /^$/, rink: /rink|arena/, pool: /pool|natator/, dining: /dining/, galleries: /galler/, view: /view/, reading: /reading room \(main|^reading room/, auditorium: /auditorium/, lounge: /lounge/, room: /student room|guest room/, stair: /stair/, playing: /playing|chime/, belfry: /belfry/ };
+const COVERS: Record<string, RegExp> = { nave: /nave|chapel/, adwhite: /a\.? ?d\.? white library/, memorial: /memorial room/, kaufmann: /kaufmann/, atrium: /atrium/, lobby: /first floor|lobby/, stacks: /stacks|kroch/, hall: /drill|great hall|main hall|^hall|west pediment room/, kaufmannA: /^$/, rink: /rink|arena/, pool: /pool|natator/, dining: /dining/, galleries: /galler/, view: /view/, reading: /reading room \(main|^reading room/, auditorium: /auditorium/, lounge: /lounge/, room: /student room|guest room/, stair: /stair/, playing: /playing|chime/, belfry: /belfry/ };
 export function covered(f: string, b: Bespoke, sp: Spec): Set<number> {
   const out = new Set<number>(), keys = Object.keys(b.rooms);
   specRoomList(sp).forEach((r, i) => { const t = `${r.name} ${r.kind}`.toLowerCase(); if (keys.some((k) => COVERS[k]?.test(t))) out.add(i); });

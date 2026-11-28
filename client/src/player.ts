@@ -182,8 +182,15 @@ class Dust {
   }
 }
 
+/** Somewhere to sit (client/src/sit.ts): kind = Avatar anim (5 seat, 6 ground, 7 step); (x, y, z) = where the hips go,
+ *  y the floor under them; ry the facing; h the seat height above y (kind 5). */
+export interface SeatSpot { kind: 5 | 6 | 7; x: number; y: number; z: number; ry: number; h: number; label: string }
+
 export class Player {
   pos = new THREE.Vector3();
+  /** Sitting (C key): the seat; any movement, jump or the scooter stands up. */
+  sit: SeatSpot | null = null;
+  private sitLift = 0;
   vel = new THREE.Vector3();
   ry = 0;
   grounded = true;
@@ -213,6 +220,7 @@ export class Player {
   }
 
   spawn(x: number, z: number, y?: number) {
+    this.sit = null;
     this.pos.set(x, this.space.floorAt(x, z, y ?? 1e4), z);
     this.snapCamera();
   }
@@ -222,7 +230,52 @@ export class Player {
 
   private get scooting() { return this.input.scooter && !this.indoor; }
 
+  sitDown(s: SeatSpot) {
+    if (this.frozen || this.auto || !this.grounded) return;
+    this.input.setScooter(false);
+    this.sit = s; this.vel.set(0, 0, 0); this.speed = 0; this.groundSpeed = 0;
+    this.sitFrom.copy(this.pos); this.sitSpace = this.space;
+    this.pos.set(s.x, s.y, s.z);
+  }
+  private sitSpace: WalkSpace | null = null;
+  standUp() {
+    const s = this.sit; if (!s) return;
+    this.sit = null;
+    // off a bench / chair: step back out in front of it (where we were standing, if that was close), then collide
+    if (s.kind === 5 || s.kind === 7) {
+      const fx = -Math.sin(s.ry), fz = -Math.cos(s.ry);
+      if (this.sitFrom.distanceTo(this.pos) < 1.8) this.pos.copy(this.sitFrom);
+      else { this.pos.x += fx * 0.6; this.pos.z += fz * 0.6; }
+      this.pos.y = this.space.floorAt(this.pos.x, this.pos.z, s.y + s.h + 0.3);
+      this.space.collide(this.pos, RADIUS);
+    }
+  }
+  private sitFrom = new THREE.Vector3();
+
+  /** Seated: hold the pose until the player moves (then stand up and carry on this frame). */
+  private tickSit(dt: number): boolean {
+    const s = this.sit!;
+    // moved by something else (teleport, map travel, a door): no longer on the seat
+    if (Math.abs(this.pos.x - s.x) + Math.abs(this.pos.z - s.z) > 0.05 || this.space !== this.sitSpace) { this.sit = null; return false; }
+    const m = this.frozen ? { x: 0, y: 0 } : this.input.move();
+    if (this.auto || this.frozen || Math.hypot(m.x, m.y) > 0.2 || this.input.jumpPressed || this.input.scooter) {
+      this.input.jumpPressed = false; this.standUp(); return false;
+    }
+    this.vel.set(0, 0, 0); this.speed = 0; this.groundSpeed = 0; this.grounded = true;
+    this.pos.set(s.x, s.y, s.z);
+    let d = s.ry - this.ry; d = Math.atan2(Math.sin(d), Math.cos(d));
+    this.ry += d * Math.min(1, dt * 10);
+    this.avatar.anim = s.kind; this.avatar.seatH = s.h;
+    this.avatar.root.position.copy(this.pos);
+    this.avatar.root.rotation.y = this.ry;
+    this.avatar.tick(dt, 0);
+    this.dust.tick(dt);
+    this.updateCamera(dt, 0);
+    return true;
+  }
+
   tick(dt: number) {
+    if (this.sit && this.tickSit(dt)) return;
     const m = this.frozen ? { x: 0, y: 0, boost: false } : this.input.move();
     const yaw = this.input.yaw;
     // Camera-relative: forward = -z rotated by yaw.
@@ -295,7 +348,10 @@ export class Player {
     // Head height eased a touch so stairs and kerbs don't jolt the view; horizontal follow is rigid (no lag at 20 m/s).
     if (!this.camInit || Math.abs(this.pos.y - this.headY) > 3) this.headY = this.pos.y;
     else this.headY += (this.pos.y - this.headY) * Math.min(1, dt * 14);
-    const head = _head.set(this.pos.x, this.headY + 1.35, this.pos.z);
+    // seated: the camera eases down with the head (bench ≈ 0.25 m lower, ground / step ≈ 0.65 m)
+    const lift = !this.sit ? 0 : this.sit.kind === 5 ? Math.max(0.1, 0.71 - this.sit.h) : 0.64;
+    this.sitLift += (lift - this.sitLift) * Math.min(1, dt * 3);
+    const head = _head.set(this.pos.x, this.headY + 1.35 - this.sitLift, this.pos.z);
     // portrait phones: the horizontal view is narrow, so the same distance makes the avatar fill the screen — pull back
     const p = this.input.pitch, d = this.input.dist * (this.camera.aspect < 1 && !this.indoor ? 1.4 : 1);
     const want = _want.set(
@@ -317,7 +373,7 @@ export class Player {
     // No room to pull back (wall behind): go first person rather than staring at the back of the head.
     this.avatar.root.visible = this.camOff.length() > 1.0;
     this.camera.position.copy(head).add(this.camOff);
-    this.camera.lookAt(this.pos.x, this.headY + 1.3, this.pos.z);
+    this.camera.lookAt(this.pos.x, this.headY + 1.3 - this.sitLift, this.pos.z);
     // speed → a slightly wider lens (boost / scooter)
     const k = THREE.MathUtils.clamp((hs - SPEED.JOG - 0.5) / (SPEED.BOOST - SPEED.JOG), 0, 1.4);
     const fovT = FOV + (this.indoor ? 0 : k * 7);

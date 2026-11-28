@@ -120,6 +120,10 @@ body.gt-booting #game { opacity: 0; }
 .gt-prompt kbd, .gt-enter kbd, .gt-keys kbd { display: inline-grid; place-items: center; min-width: 28px; height: 28px; padding: 0 7px; font: 600 12.5px var(--sans); border-radius: 3px; }
 .gt-prompt kbd { background: var(--paper); color: var(--ink); }
 .is-touch .gt-prompt { padding-left: 16px; min-height: 48px; bottom: calc(238px + var(--sab)); } .is-touch .gt-prompt kbd { display: none; }
+.gt-sit { position: absolute; left: 50%; bottom: calc(142px + var(--sab)); transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 13px 4px 5px;
+  background: rgba(30, 31, 27, .82); color: #fff; border: 1px solid rgba(255, 255, 255, .26); border-radius: 4px; font: 500 13.5px var(--sans); box-shadow: 0 4px 18px rgba(0, 0, 0, .25); animation: gt-pop .26s var(--ease) both; cursor: pointer; }
+.gt-sit kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; font: 600 12px var(--sans); border-radius: 3px; background: var(--paper); color: var(--ink); }
+.gt-sit.is-touch { bottom: calc(300px + var(--sab)); padding-left: 13px; min-height: 42px; } .gt-sit.is-touch kbd { display: none; }
 .gt-toasts { position: absolute; top: calc(96px + var(--sat)); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; width: min(88vw, 440px); pointer-events: none !important; }
 .gt-toast { max-width: 100%; padding: 9px 14px; background: rgba(30, 31, 27, .92); border: 1px solid rgba(255, 255, 255, .18); border-radius: 4px; font-size: 14px; line-height: 1.35; text-align: center; overflow-wrap: anywhere; opacity: 0; transform: translateY(-6px); transition: opacity .28s ease, transform .28s var(--ease); }
 .gt-toast.is-in { opacity: 1; transform: none; }
@@ -287,6 +291,7 @@ body.gt-shooting .boost-btn, body.gt-shooting .scoot-btn { visibility: hidden; }
 .gt-creator-opts .seg { display: inline-flex; border: 1px solid var(--ink); border-radius: 3px; overflow: hidden; }
 .gt-creator-opts .seg button { padding: 9px 16px; background: transparent; border: 0; font: 500 14px var(--sans); color: var(--ink); cursor: pointer; min-height: 44px; }
 .gt-creator-opts .seg button.on { background: var(--ink); color: var(--paper); }
+.gt-creator-opts .seg.cr-wrap { display: flex; flex-wrap: wrap; } .gt-creator-opts .seg.cr-wrap button { padding: 9px 12px; }
 .gt-creator-opts .num { width: 120px; height: 44px; padding: 0 12px; font: 500 16px var(--sans); border: 1px solid #c9c2b2; border-radius: 3px; background: var(--field); }
 .gt-creator-foot { display: flex; justify-content: flex-end; gap: 10px; padding: 12px 26px 20px; border-top: 1px solid var(--paper-2); }
 .gt-creator-foot .ink { background: var(--ink); color: var(--paper); border: 0; padding: 0 22px; min-height: 48px; font: 600 15px var(--sans); border-radius: 3px; cursor: pointer; }

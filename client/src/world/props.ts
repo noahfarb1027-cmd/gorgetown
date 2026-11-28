@@ -115,6 +115,8 @@ export class Props {
     for (const b of this.rackList) { const th = (b[0] * 7.13) % 3.14; o.addBox(b[0], b[1], 0.47, 0.06, -th, "rack"); }
   }
   private benchList: [number, number, number][] = [];
+  /** Real bench positions [x, z, yaw°] (sitting: client/src/sit.ts). */
+  get benches(): readonly [number, number, number][] { return this.benchList; }
   private rackList: [number, number][] = [];
 
   constructor(private terrain: Terrain, private quality: "high" | "low") {

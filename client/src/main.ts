@@ -5,6 +5,8 @@ import type { Building, Door } from "./world/buildings";
 import { makeRenderer, Pipeline, pickQuality } from "./post";
 import { warmGpu } from "./gpuwarm";
 import { Avatar } from "./avatar";
+import { setupSit } from "./sit";
+import { weatherNow } from "./world/life/data";
 import { Input, Player, SPEED, type WalkSpace } from "./player";
 import { Fade, RoomBackdrop, RoomCamera } from "./doorway";
 import { Net } from "./net";
@@ -23,6 +25,7 @@ interface InteriorHandle {
   spawn: { pos: THREE.Vector3; ry: number };
   exits: { pos: THREE.Vector3; radius: number; label: string; to: string; out?: { x: number; z: number } }[];
   hotspots: { id: string; pos: THREE.Vector3; radius: number; label: string }[];
+  seats?: { x: number; y: number; z: number; ry: number; kind: string; taken?: boolean }[];
   update(dt: number, look: unknown): void; dispose(): void;
 }
 interface Interiors { enter(rec: unknown, style: unknown, facts: unknown, room?: string, at?: { x: number; z: number }): Promise<InteriorHandle>; prewarm?(rec: unknown, style: unknown, facts: unknown, at?: { x: number; z: number }): Promise<InteriorHandle | null> }
@@ -115,6 +118,7 @@ async function boot() {
   // ── player ──
   let savedLook: Partial<Look> = {}; try { savedLook = JSON.parse(localStorage.getItem("gt_look") ?? "{}"); } catch { /* ignore */ }
   const look: Look = { ...DEFAULT_LOOK, ...savedLook, ...((session.profile?.look as Partial<Look>) ?? {}) };
+  Avatar.climate.warm = weatherNow(world).tempC >= 18; // "auto" bottoms: shorts in warm weather (re-checked every 15 s)
   const avatar = new Avatar(look, session.name, !!session.guestName);
   scene.add(avatar.root);
   const input = new Input(canvas);
@@ -213,6 +217,11 @@ async function boot() {
     // dorm rooms (SPECS §10): enter a building's room directly (your room, a friend's room); null = back outside
     enterRoom: async (fac, room) => { if (inside) exitInterior(); const b = fac ? B.byFac.get(fac)?.[0] : null; if (b) await enterBuilding(b, room); },
     look, setLook: (l) => { Object.assign(look, l); avatar.setLook(look); net.send("look", look); try { localStorage.setItem("gt_look", JSON.stringify(look)); } catch { /* ignore */ } },
+  });
+  // sitting (C): benches, interior seats, steps / ledges, grass — client/src/sit.ts
+  const sit = setupSit({
+    player, world, isInside: () => !!inside, interiorSeats: () => inside?.h.seats ?? null,
+    busy: () => runner.busy || transit || player.frozen, seatTaken: (x, z) => extras.life?.seatTaken(x, z) ?? false,
   });
   net.onCount = (n) => hud.setOnline(n);
   net.onSay = (name, text) => hud.toast(`${name}: ${text}`);
@@ -353,6 +362,12 @@ async function boot() {
     if (toward > 1.5) walkOut(hit);
   }
 
+  // dev / QA: extra avatars posed in the world (__gt.dummy(look, x, z, ry, anim)) for screenshots and crowd checks
+  const dummies: Avatar[] = [];
+  const dummy = (l: Partial<Look>, x: number, z: number, ry = 0, anim = 0, name?: string) => {
+    const a = new Avatar({ ...DEFAULT_LOOK, ...l }, name); a.root.position.set(x, world.floorAt(x, z, 999), z); a.root.rotation.y = ry; a.anim = anim;
+    scene.add(a.root); dummies.push(a); return dummies.length - 1;
+  };
   // ── main loop ──
   let last = performance.now(), slowT = 0, envT = 15, frameMs = 16; // frameMs: smoothed frame interval (prewarm gate)
   const loop = () => {
@@ -364,8 +379,10 @@ async function boot() {
     if (inside && !runner.active) { inside.h.update(dt, world.look); inside.back.update(world.look.night); }
     if (!inside) markers?.update(dt, player.pos, world.look.night);
     if (!runner.busy) extras.update(dt);
+    sit.update(dt);
+    for (const d of dummies) d.tick(dt, 0);
     pipe.setNight(inside || (runner.active && !runner.usesWorld) ? 0 : world.look.night);
-    if ((envT += dt) > 15) { envT = 0; hud.setClock(gameNow().toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" })); }
+    if ((envT += dt) > 15) { envT = 0; Avatar.climate.warm = weatherNow(world).tempC >= 18; hud.setClock(gameNow().toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" })); }
     if ((slowT += dt) > 0.25 && !runner.busy) { slowT = 0; updateContext(); }
     if (runner.active) runner.frame(dt);
     else pipe.render(activeScene, camera, dt);
@@ -431,7 +448,7 @@ async function boot() {
     else hud.setPrompt(null);
   }
   loop();
-  (window as any).__gt = { world, player, net, hud, hasInteriors: () => !!interiors, tp: (x: number, z: number) => { player.pos.set(x, world.floorAt(x, z, 999), z); player.vel.set(0, 0, 0); net.teleport(player.pos.x, player.pos.y, player.pos.z); }, enter: (fac: string) => { const b = B.byFac.get(fac)?.[0]; if (b) return enterBuilding(b); }, warmed: () => warmFor?.b.rec.id ?? null, enterDoor: (fac: string) => { const b = B.byFac.get(fac)?.[0], d = b?.doors.find((q) => q.main) ?? b?.doors[0]; if (b) return enterBuilding(b, undefined, d ?? null); }, exit: () => walkOut(), doors: () => ({ transit, doorArmed, exitArmed }), runner, hotspots: () => inside?.h.hotspots ?? [], exits: () => inside?.h.exits ?? [], inside: () => (inside ? { fac: inside.b.rec.fac, id: inside.h.id, title: inside.h.title } : null), play: (key: string) => loadActivity(key).then(playActivity), extras };
+  (window as any).__gt = { world, player, net, hud, hasInteriors: () => !!interiors, tp: (x: number, z: number) => { player.pos.set(x, world.floorAt(x, z, 999), z); player.vel.set(0, 0, 0); net.teleport(player.pos.x, player.pos.y, player.pos.z); }, enter: (fac: string) => { const b = B.byFac.get(fac)?.[0]; if (b) return enterBuilding(b); }, warmed: () => warmFor?.b.rec.id ?? null, enterDoor: (fac: string) => { const b = B.byFac.get(fac)?.[0], d = b?.doors.find((q) => q.main) ?? b?.doors[0]; if (b) return enterBuilding(b, undefined, d ?? null); }, exit: () => walkOut(), doors: () => ({ transit, doorArmed, exitArmed }), runner, sit, dummy, dummies, Avatar, seats: () => inside?.h.seats ?? [], hotspots: () => inside?.h.hotspots ?? [], exits: () => inside?.h.exits ?? [], inside: () => (inside ? { fac: inside.b.rec.fac, id: inside.h.id, title: inside.h.title } : null), play: (key: string) => loadActivity(key).then(playActivity), extras };
 }
 
 function kindOf(b: Building): string {
