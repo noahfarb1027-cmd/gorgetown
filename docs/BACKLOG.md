@@ -66,3 +66,5 @@ P0 = breaks the core loop or looks broken; P1 = clearly below the bar; P2 = poli
 - P2 Doors are detected only for near-LOD buildings; scooter arriving early can't auto-enter (E works).
 
 - WARNING: client/public/campus/styles.json has hand edits not in data/styles/* — do not re-run scripts/merge_styles.mjs until they are back-ported.
+- Interior NPCs (interiors/kit/life.ts) still use old blocky bodies — port to avatar_rig.
+- Sit step-detection false positives on plinth/terrain edges (e.g. beside Willard Straight).

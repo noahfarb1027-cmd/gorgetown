@@ -1,7 +1,7 @@
 # Gorge Town: Status
 
 **Live:** https://gorgetown.vercel.app is still the OLD v0 build.
-**Latest preview:** https://gorgetown-lbv87mk98-farb.vercel.app (core-loop bot green; + dorm rooms, distinct interiors, store/market, Dragon Day; snowball + trivia need the multiplayer server, which isn't deployed yet)
+**Latest preview:** https://gorgetown-r1071rqe8-farb.vercel.app (core-loop bot green; + dorm rooms, distinct interiors, store/market, Dragon Day; snowball + trivia need the multiplayer server, which isn't deployed yet)
 **Updated:** 2026-11-27 (overnight build in progress)
 
 ## In the game (v2)
