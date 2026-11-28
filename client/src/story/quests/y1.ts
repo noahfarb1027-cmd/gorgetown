@@ -1,12 +1,21 @@
 /** Freshman year (docs/STORY.md §6): North Campus, the Swim Test, first prelims, Dragon Day, the housing lottery. */
 import type { Chapter, ChoiceDef } from "../types";
 import { COLLEGES } from "../types";
-import { F, SPOT, any, byCollege, collect, decorate, enter, event, fac, go, move, play, q, room, talk, time, choose } from "./kit";
+import { F, SPOT, any, byCollege, byMate, collect, decorate, enter, event, fac, go, move, play, q, room, talk, time, choose } from "./kit";
 
 /** Convocation: every undergraduate college and school (types.ts COLLEGES). Type to filter: "ilr", "humec", "a&s"… */
 export const COLLEGE_CHOICE: ChoiceDef = {
   id: "college", title: "Which college admitted you?", prompt: "Every Cornellian belongs to one of the undergraduate colleges or schools. It shapes your classes, your buildings and your capstone.",
   options: COLLEGES.map((c) => ({ id: c.id, label: c.name, blurb: c.blurb })),
+};
+
+/** The room pact with Riley (freshman fall side quest). Every pick is worth the same; it decides how the room feels. */
+const PACT: ChoiceDef = {
+  id: "pact", title: "Your room pact", prompt: "Riley holds out a pen like it's a treaty.", options: [
+    { id: "split", label: "\"Your side, my side. Decorate however you want.\"", pts: 30, track: "dorm", reply: "Riley: \"A border. Like countries. I respect it.\"" },
+    { id: "share", label: "\"Let's share everything — it's our room.\"", pts: 30, track: "social", reply: "Riley: \"Roommates who share. Maya is going to put us on a poster.\"" },
+    { id: "quiet", label: "\"Quiet hours after 11, and we both keep them.\"", pts: 30, track: "acad", reply: "Riley: \"Deal. I'll get the good headphones.\"" },
+  ],
 };
 
 export const Y1F: Chapter = {
@@ -41,7 +50,7 @@ export const Y1F: Chapter = {
       go(fac(F.schoellkopf, 60), "Walk to Schoellkopf Field for Convocation"),
       talk("alvarez", fac(F.schoellkopf), ["Four years from now you'll walk onto this same field in a cap and gown. People always laugh when I say that. Then it happens.", "For now: which college admitted you? It decides most of your schedule — and what your capstone will be."], "Meet Prof. Alvarez at Schoellkopf"),
       choose(COLLEGE_CHOICE, "Tell Prof. Alvarez your college"),
-    ], 50, "acad", 30),
+    ], 50, "acad", 30, { photo: "Convocation at Schoellkopf" }),
     q("y1f_id", "Your Student ID", "registrar", "Your student ID card is ready for pickup in Day Hall. Bring a photo ID. Smile optional.", [enter(F.day, "Pick up your ID at Day Hall")], 30, "explore", 30),
     q("y1f_swim", "The Swim Test", "jordan", "did u do the swim test yet?? you literally can't graduate without it. Helen Newman. go. now. I'll wait (I won't)", [play("swim_test", "Pass the Swim Test at Helen Newman Hall", { pass: true })], 120, "ath", 80,
       { req: "swim", done: "Swim Test: passed. One graduation requirement down on day one." }),
@@ -72,6 +81,21 @@ export const Y1F: Chapter = {
     q("y1f_s_dairy", "Dairy Bar Run", "priya", "The Dairy Bar in Stocking Hall uses milk from Cornell's own cows. We are going. I'm not asking.", [play("dairy_scoop", "Work a shift at the Dairy Bar")], 70, "social", 40),
     q("y1f_s_gorge", "First Gorge Walk", "maya", "Floor outing: walk to the Fall Creek suspension bridge. Stay on the trail and never swim in the gorges — they're beautiful and genuinely dangerous.", [go(SPOT.suspension, "Cross the Fall Creek suspension bridge")], 60, "explore", 30),
     q("y1f_s_statues", "Ezra & Andrew", "riley", "someone told me the statues on the Arts Quad walk to the middle and shake hands at midnight if... nevermind. wanna go look?", [go(SPOT.ezra, "Visit Ezra Cornell's statue"), go(SPOT.adwhite, "Visit the A.D. White statue across the Quad")], 60, "explore", 30),
+    // Riley's personality (choices.mate, rolled at move-in) decides the pact's lines and the peace-offering gift
+    ...byMate("y1f_s_pact", {
+      owl: q("_", "The Room Pact", "riley", "ok real talk: I'm a night owl. like a REAL one. can we make room rules before I ruin your sleep? I'm out front.", [
+        talk("riley", "home", ["So. I do my best work at 2 a.m. Problem sets, laundry, existential crises.", "I got a lava lamp so I don't need the big light. What should our deal be?"], "Make a room pact with Riley", PACT)], 70, "dorm", 20,
+        { reward: { pts: 0, track: "dorm", bux: 0, gift: ["lava_lamp"] }, done: "Riley left a lava lamp on your desk with a sticky note: \"for late study nights. peace offering.\" It's in your decor storage." }),
+      neat: q("_", "The Room Pact", "riley", "hi!! quick thing. I made a chore chart. it's laminated. can we talk about it out front?", [
+        talk("riley", "home", ["I labelled the mini fridge shelves. Mine, yours, and 'shared — ask first'.", "I also brought a rug, because the floor is... a floor. What's our deal?"], "Make a room pact with Riley", PACT)], 70, "dorm", 20,
+        { reward: { pts: 0, track: "dorm", bux: 0, gift: ["rug_round_cream"] }, done: "Riley rolled out a cream rug and vacuumed it. Twice. A spare one is in your decor storage." }),
+      plants: q("_", "The Room Pact", "riley", "so I may have brought nine plants. they need the window. can we negotiate? I'm out front with a pothos.", [
+        talk("riley", "home", ["Meet Gerald. Gerald is a pothos. Gerald is unkillable, which is good, because I travel a lot.", "The other eight have names too. Anyway — what's our room deal?"], "Make a room pact with Riley", PACT)], 70, "dorm", 20,
+        { reward: { pts: 0, track: "dorm", bux: 0, gift: ["plant_pothos"] }, done: "Riley gave you a cutting of Gerald. It's in your decor storage. Water it. Gerald is watching." }),
+      music: q("_", "The Room Pact", "riley", "you ok with music in the room? like, a lot of music? let's set rules, I'm out front", [
+        talk("riley", "home", ["I have headphones. I just also have opinions, and speakers.", "Here, I printed a gig poster for a band that doesn't exist. What's our deal?"], "Make a room pact with Riley", PACT)], 70, "dorm", 20,
+        { reward: { pts: 0, track: "dorm", bux: 0, gift: ["poster_gig"] }, done: "Riley taped a gig poster above your desk: The Prelim Panic, one night only. A copy is in your decor storage." }),
+    }),
     q("y1f_s_food", "Free Food", "goose", "HONK. there is free food somewhere on campus. i will find it first.", [event("free_food", "Find a free-food event before the goose does")], 50, "social", 20),
   ],
 };
@@ -129,7 +153,7 @@ export const Y1S: Chapter = {
     ], 40, "social", 30),
     q("y1s_dragon", "Dragon Day", "crew", "First-year architects are building the dragon in Rand Hall. On Dragon Day it marches across the Arts Quad. Come build — or come watch.", [
       any([play("dragon_build", "Build a dragon segment in Rand Hall"), talk("crew", SPOT.artsQuad, ["You came! The parade route runs right across the Arts Quad, toward the engineers' phoenix.", "Every year since 1901, more or less. Every year the dragon is bigger than it should be. That's the point."], "Watch the route on the Arts Quad with the build crew")], "Build in Rand Hall — or watch on the Arts Quad"),
-    ], 90, "social", 50),
+    ], 90, "social", 50, { photo: "Dragon Day, freshman year" }),
     q("y1s_finals", "Finals at Olin", "jordan", "finals szn 😩 Olin is the move. I saved you a carrel (I did not). Then the econ final in Barton.", [enter(F.olin, "Study at Olin Library"), play("prelim", "Pass your ECON 1110 final", { pass: true, aplus: 850 })], 120, "acad", 70),
     q("y1s_housing", "Housing Lottery", "maya", "Housing assignments for next year come out this week! Most sophomores move down to West Campus — the Gothics or one of the five Houses — but there's a lot more. Pick a vibe.", [
       choose({ id: "west_vibe", title: "Next year on West", prompt: "You'll choose your actual hall when you move in next fall.", options: [

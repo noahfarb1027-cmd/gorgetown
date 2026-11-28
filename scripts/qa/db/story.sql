@@ -54,3 +54,9 @@ select 'ILR first prelim', public.claim_story_quest('y1f_prelim.ilr');
 select 'HumEc variant of a claimed slot (expect out of order)', public.claim_story_quest('y1f_prelim.humec');
 update public.story_progress set ord = (select ord from public.story_quests where id = 'y4s_cap.dyson') where user_id = auth.uid();
 select 'Dyson capstone pitch', public.claim_story_quest('y4s_cap.dyson');
+-- 0010_story_v2.sql: room pact (per-personality gift), campus encounters (chapter 0: claimable any time, once), last walk
+select 'v2 rows seeded', count(*) from public.story_quests where id like 'enc_%' or id like 'y1f_s_pact.%' or id = 'y4s_s_walk';
+select 'encounter: lost goose', public.claim_story_quest('enc_goose');
+select 'encounter again (expect already claimed)', public.claim_story_quest('enc_goose');
+select 'room pact (night owl)', public.claim_story_quest('y1f_s_pact.owl');
+select 'pact gift: lava lamp', count(*) from public.owned_decor where user_id = auth.uid() and item_id = 'lava_lamp';

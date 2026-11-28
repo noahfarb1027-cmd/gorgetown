@@ -402,9 +402,16 @@ engine.ts, `ScreenPin` / `ArrivalBanner` in hud.ts):
   the real door once the building's near geometry streams in), 2 m from the NPC on the open side, 2.2 m from an
   activity marker, inside a go-ring, or 2–2.6 m from the nearest unfound ID / plaque (collect steps are travellable now).
   Inside the target building Travel is hidden (the indoor pin takes over).
-- **Door beats plaque**: many entrances (McGraw Tower, Olin, Uris, Sibley…) have a historical plaque within its 5 m
-  read radius, so "press E at the door" read the plaque instead. Now a door within reach wins unless you stand right
-  at the plaque (< 1.5 m) — `extras.ts`, applies in free roam too.
+- **Door beats plaque**: many entrances (McGraw Tower, Olin, Uris, Mann, Sibley…) have a historical plaque within its
+  5 m read radius, so "press E at the door" read the plaque instead. Now a door (or a doorless footprint edge) within
+  reach wins unless you stand right at the plaque (< 1.5 m), and while a story objective is that door, a plaque within
+  6 m never takes E (`extras.ts`, `story.doorFocus`).
+- **Landing picks the right door spot**: candidates around the door (straight out, then sliding along the wall) must
+  enter *this* building when you press E (`entryAt`: Uris Library's door is next to McGraw Tower) and keep clear of a
+  plaque's and an activity marker's reach (the Mann Library door is next to the Library Shelver marker). Doorless
+  buildings (McGraw Tower: no door, no entrance point; E works within 1.6 m of the footprint) get a ring search for a
+  spot where E enters them, and the hint says "walk right up to McGraw Tower and press E when it says Enter".
+  Where steps or a portico push you back from the door after Travel (Uris, Mann), walking into the pinned door enters.
 - **Field-sized go targets** (Schoellkopf, the Botanic Gardens): Travel lands outside the venue's main door inside
   the ring instead of at the footprint centre (inside the stands).
 - Fixed hidden condition: the Daily Sun's junior-year club quest waited on a random free-food event; it now offers
@@ -414,3 +421,10 @@ QA: `node scripts/qa/story_guide.cjs [url] --md` (GT_QA_PATH=college,club, GT_QA
 objective of every variant statically, then live-checks one full path plus every other variant's distinct place with
 the real Travel button (banner, pin, the prompt the hint names; it walks into indoor-activity buildings to check the
 indoor pin reaches the hotspot).
+
+Last audit (SwiftShader, path arts + band): static 356/356 objectives of all 180 required quest variants clean (exact
+action, pin, Travel landing within reach; every gated step states its reason); live 100 steps on the path — 99 pass
+by following only the on-screen hint (24 door prompts, 3 walk-ins through a pinned door where steps push the landing
+back, 11 talk prompts, 23 play prompts, 6 indoor pins to the hotspot or the room it's in, 4 collect pins in reach,
+12 go-steps done on arrival, decision cards / buttons), 1 bot-timing flake on the Convocation college card (passes
+on re-run).

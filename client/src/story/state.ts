@@ -1,13 +1,13 @@
 /**
  * Story save state + scoring (docs/STORY.md §2, §8). localStorage "gt_story_v1". Pure logic, no DOM.
  */
-import type { Chapter, Club, College, Course, Obj, Quest, Track } from "./types";
+import type { Chapter, Club, College, Course, Mate, Obj, Quest, Track } from "./types";
 import { TRACKS } from "./types";
 import { CHAPTERS, QUEST_BY_ID } from "./quests";
 
 const KEY = "gt_story_v1";
-export const GRAD_POINTS = 6000;
-export const HONORS: [number, string][] = [[8800, "summa cum laude"], [8200, "magna cum laude"], [7600, "cum laude"]];
+export const GRAD_POINTS = 6400;
+export const HONORS: [number, string][] = [[9100, "summa cum laude"], [8500, "magna cum laude"], [7900, "cum laude"]];
 
 export interface Grade { tries: number; best: number; passed: boolean; aplus?: number }
 export interface Msg { from: string; text: string; at: number; ch: number }
@@ -41,12 +41,16 @@ export interface Save {
   startedAt: number;
   gradAt: number | null;
   gradScore: number | null;
+  /** random campus encounters opened (encounters.ts): quest id → chapter it opened in */
+  enc: Record<string, number>;
+  /** places you went for quests (the senior "last walk" montage): name, x/z, chapter, quest title */
+  seen: { n: string; x: number; z: number; ch: number; q: string }[];
 }
 
 const blankPts = (): Record<Track, number> => ({ acad: 0, social: 0, ath: 0, explore: 0, dorm: 0 });
 export const blank = (): Save => ({
   v: 1, mode: null, ch: 0, chShown: -1, intro: false, done: {}, prog: {}, sent: {}, choices: {}, grades: {}, pts: blankPts(), plays: {},
-  inbox: [], dorms: [], transcripts: [], tracked: null, claimed: {}, startedAt: Date.now(), gradAt: null, gradScore: null,
+  inbox: [], dorms: [], transcripts: [], tracked: null, claimed: {}, startedAt: Date.now(), gradAt: null, gradScore: null, enc: {}, seen: [],
 });
 
 export function load(): Save {
@@ -65,6 +69,7 @@ export const club = (s: Save) => (s.choices.club as Club | undefined) ?? null;
 export function matches(q: Quest, s: Save) {
   if (q.only?.college && !q.only.college.includes(college(s) ?? ("" as College))) return false;
   if (q.only?.club && !q.only.club.includes(club(s) ?? ("" as Club))) return false;
+  if (q.only?.mate && !q.only.mate.includes((s.choices.mate ?? "") as Mate)) return false;
   return true;
 }
 export const chapter = (s: Save): Chapter => CHAPTERS[Math.min(s.ch, CHAPTERS.length - 1)];
@@ -84,6 +89,7 @@ export function available(s: Save): Quest[] {
   const out: Quest[] = [];
   const cur = currentRequired(s); if (cur) out.push(cur);
   for (let i = 0; i <= Math.min(s.ch, CHAPTERS.length - 1); i++) for (const q of sidesOf(CHAPTERS[i], s)) if (!s.done[q.id]) out.push(q);
+  for (const id of Object.keys(s.enc ?? {})) { const e = QUEST_BY_ID.get(id); if (e && !s.done[id]) out.push(e.q); }
   return out;
 }
 export const objOf = (q: Quest, s: Save): Obj | null => q.objs[s.prog[q.id]?.o ?? 0] ?? null;

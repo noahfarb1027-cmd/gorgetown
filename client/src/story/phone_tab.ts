@@ -8,6 +8,7 @@ import { avatar, esc, transcriptCard, transcriptHtml } from "./ui";
 import { CHAPTERS } from "./quests";
 import * as S from "./state";
 import { YEAR_NAME } from "./types";
+import { photos, yearbookHtml } from "./yearbook";
 
 const ago = (t: number) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "now" : m < 60 ? `${m}m` : m < 1440 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`; };
 
@@ -41,6 +42,8 @@ export function renderStoryTab(el: HTMLElement, story: Story, close: () => void)
       body += `<div class="sy-sec">TRANSCRIPTS</div>` + (s.transcripts.length ? s.transcripts.map((t) => { const ch = CHAPTERS[t.ch]; return `<div class="sy-q"><div><b>${esc(YEAR_NAME[ch.year])} ${esc(ch.term)} — ${esc(ch.title)}</b><small>${t.credits} credits · term GPA ${t.gpa?.toFixed(2) ?? "—"}</small></div><button data-tr="${t.ch}">View</button></div>`; }).join("") : `<p class="ph-s">Your first grade report arrives at the end of Freshman Fall.</p>`);
       const live = S.makeTranscript(s, s.ch);
       if (!s.gradAt && CHAPTERS[s.ch].courses.length) body += `<div class="sy-sec">THIS SEMESTER (IN PROGRESS)</div><div style="margin-top:-4px">${transcriptHtml(live, CHAPTERS[s.ch], { gpa: v.gpa, credits: v.credits.earned }).replace(/<div class="sy-k">OFFICE.*?<\/h2>/, "")}</div>`;
+      const yb = photos();
+      body += `<div class="sy-sec">YEARBOOK (${yb.length})</div>` + (yb.length ? `<div class="sy-yb-mini">${yearbookHtml(yb, { name: "", classYear: S.classYear(s) }).replace(/<div class="sy-k">.*?<\/h2>/s, "")}</div>` : `<p class="ph-s">Big days leave a photo here: move-in, Convocation, Dragon Day, Homecoming, Slope Day — and whatever campus throws at you.</p>`);
       body += `<div class="sy-sec">STORY</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="sy-btn" data-a="free">Switch to free roam</button><button class="sy-btn" data-a="new">Start over</button></div>`;
     }
     el.innerHTML = hero + tabs + body;

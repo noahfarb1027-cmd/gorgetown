@@ -2,7 +2,7 @@
  * Shorthand for writing quests (docs/STORY.md §7) + the named campus spots they use. Facility codes are the real ones
  * in client/public/campus/places.json; x/z spots come from collectibles.json plaques and activity markers.
  */
-import type { ChoiceDef, Club, College, Obj, Place, Quest, Track } from "../types";
+import type { ChoiceDef, Club, College, Mate, Obj, Place, Quest, Track } from "../types";
 
 export const F = {
   schoellkopf: "2603B", day: "2026", newman: "2616", barton: "1001", goldwin: "2013", klarman: "2013A", tower: "2010T",
@@ -61,4 +61,8 @@ export function byCollege(base: string, v: Record<College, Omit<Quest, "id" | "o
 /** One required slot with a variant per club. */
 export function byClub(base: string, v: Record<Club, Omit<Quest, "id" | "only">>): Quest[] {
   return (Object.keys(v) as Club[]).map((c) => ({ ...even(v[c]), id: `${base}.${c}`, only: { club: [c] } }));
+}
+/** One side-quest slot with a variant per roommate personality (Riley, `choices.mate`). */
+export function byMate(base: string, v: Record<Mate, Omit<Quest, "id" | "only">>): Quest[] {
+  return (Object.keys(v) as Mate[]).map((m) => ({ ...even(v[m]), id: `${base}.${m}`, only: { mate: [m] } }));
 }

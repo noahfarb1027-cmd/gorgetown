@@ -8,6 +8,8 @@ import { esc, overlayGuard } from "./ui";
 export interface FinaleData {
   name: string; college: string; classYear: number; gpa: number | null; honors: string | null; score: number; points: number; credits: number;
   cast: { name: string; role: string }[]; tour: { name: string; x: number; z: number }[]; stats: [string, string][]; bux: number;
+  /** yearbook page html (yearbook.ts), shown between the credits and the diploma */
+  yearbook?: string;
 }
 
 const CAP = `<svg viewBox="0 0 48 48" width="46" height="46"><path d="M24 8 2 18l22 10 22-10z" fill="#1b1b1f"/><path d="M12 23v9c0 3 5.4 6 12 6s12-3 12-6v-9l-12 5z" fill="#2a2a30"/><path d="M42 20v11" stroke="#c9a23a" stroke-width="2"/><circle cx="42" cy="33" r="2.4" fill="#c9a23a"/></svg>`;
@@ -71,15 +73,26 @@ export function playFinale(d: FinaleData, travel: (x: number, z: number) => void
         inner.style.transform = `translateY(${-f * (inner.offsetHeight + H())}px)`;
         const i = Math.min(d.tour.length - 1, Math.floor(f * d.tour.length));
         if (i !== stop && d.tour[i]) { stop = i; const t = d.tour[i]; travel(t.x, t.z); }
-        if (f < 1 && !over) requestAnimationFrame(step); else if (!over) diploma();
+        if (f < 1 && !over) requestAnimationFrame(step); else if (!over) yearbook();
       };
       if (d.tour[0]) travel(d.tour[0].x, d.tour[0].z);
       requestAnimationFrame(step);
     }
 
+    // ── the yearbook page: your memory photos (skip / Next → the diploma) ──
+    function yearbook() {
+      if (phase >= 3) return;
+      if (!d.yearbook) return diploma();
+      phase = 3;
+      el.querySelector(".sy-roll")?.remove();
+      const card = document.createElement("div"); card.className = "sy-scrim sy-yb-wrap"; card.style.background = "rgba(14,15,13,.55)";
+      card.innerHTML = `<div class="sy-card sy-yb-card" role="dialog">${d.yearbook}<div class="sy-row" style="justify-content:flex-end"><button class="sy-btn go" data-a="yb-next">Next: your diploma ›</button></div></div>`;
+      el.appendChild(card);
+      card.querySelector<HTMLButtonElement>("[data-a=yb-next]")!.onclick = diploma;
+    }
     function diploma() {
-      if (phase === 3) return; phase = 3;
-      el.querySelector(".sy-roll")?.remove(); el.querySelector(".sy-skip")?.remove();
+      if (phase === 4) return; phase = 4;
+      el.querySelector(".sy-roll")?.remove(); el.querySelector(".sy-skip")?.remove(); el.querySelector(".sy-yb-wrap")?.remove();
       const card = document.createElement("div"); card.className = "sy-scrim"; card.style.background = "rgba(14,15,13,.55)";
       card.innerHTML = `<div class="sy-card sy-diploma" role="dialog"><div class="sy-k">THE TRUSTEES OF GORGE TOWN, UPON THE RECOMMENDATION OF THE FACULTY, CONFER UPON</div>
         <h2 class="sy-h">${esc(d.name)}</h2><p class="sy-p">the degree of <b>Bachelor</b>, ${esc(d.college)}${d.honors ? `, <i>${esc(d.honors)}</i>` : ""}, with all the rights and privileges thereto.</p>
@@ -91,7 +104,7 @@ export function playFinale(d: FinaleData, travel: (x: number, z: number) => void
       card.querySelector<HTMLButtonElement>(".sy-btn")!.onclick = finish;
     }
     function finish() { if (over) return; over = true; cancelAnimationFrame(raf); timers.forEach(clearTimeout); release(); res(); }
-    function skip() { if (phase < 2) { phase = 2; } diploma(); }
+    function skip() { if (phase < 3) yearbook(); else diploma(); }
     el.querySelector<HTMLButtonElement>(".sy-skip")!.onclick = skip;
 
     later(2600, () => { phase = 1; toss(); });

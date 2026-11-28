@@ -79,7 +79,7 @@ export const Y2F: Chapter = {
         { id: "field", label: "Field ecology: gorges and streams", pts: 40, track: "explore", reply: "Prof. Alvarez: \"Waders, not swimming. You know the rule.\"" },
       ] })], 90, "acad", 50),
     }),
-    q("y2f_homecoming", "Homecoming", "dev", "HOMECOMING. Schoellkopf. Coach says the kicker's sick and honestly you've been practising in your head. 6 of 10.", [go(fac(F.schoellkopf, 60), "Get to Schoellkopf Field"), play("field_goal", "Make 6 of 10 field goals", { pass: true, aplus: 9 })], 110, "ath", 70),
+    q("y2f_homecoming", "Homecoming", "dev", "HOMECOMING. Schoellkopf. Coach says the kicker's sick and honestly you've been practising in your head. 6 of 10.", [go(fac(F.schoellkopf, 60), "Get to Schoellkopf Field"), play("field_goal", "Make 6 of 10 field goals", { pass: true, aplus: 9 })], 110, "ath", 70, { photo: "Homecoming at Schoellkopf" }),
     ...byCollege("y2f_course", {
       eng: q("_", "Statics Lab", "sam", "statics lab in Carpenter Hall then the prelim. if the truss fails we fail. no pressure", [enter(F.carpenter, "Go to Carpenter Hall"), play("prelim", "Pass the ENGRD 2020 prelim", { pass: true, aplus: 850 })], 120, "acad", 60),
       arts: q("_", "Workshop in Goldwin Smith", "alvarez", "Your creative writing workshop meets in Goldwin Smith. Then walk the Arts Quad and find a story — two sources.", [enter(F.goldwin, "Workshop in Goldwin Smith Hall"), collect(2, "Find 2 stories on campus (IDs or plaques)")], 120, "acad", 60),

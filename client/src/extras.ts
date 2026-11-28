@@ -170,6 +170,30 @@ export function setupExtras(h: ExtrasHost) {
     openPhone: () => phone.open("Story"),
     setWeather: (w) => h.world.env.setWeatherOverride(w),
     setClockText: (t) => h.hud.setClockOverride?.(t),
+    // STORY: scripted shots (move-in sweep, last walk) override the player's camera after player.tick each frame
+    camera: () => (h.player as unknown as { camera?: THREE.PerspectiveCamera }).camera ?? null,
+    freeze: (on) => { h.player.frozen = on; if (on) h.player.vel.set(0, 0, 0); else h.player.snapCamera(); },
+    // STORY: Travel lands you facing the target (the avatar faces -z at ry 0; the camera's forward is -z rotated by yaw)
+    face: (x, z) => {
+      const P = h.player.pos, a = Math.atan2(-(x - P.x), -(z - P.z));
+      h.player.ry = a; const inp = (h.player as unknown as { input?: { yaw: number } }).input; if (inp) inp.yaw = a;
+      h.player.snapCamera();
+    },
+    // STORY: the indoor pin reads the current interior's hotspots / exits from main.ts's dev handle (no main.ts change)
+    indoor: () => {
+      const g = (window as unknown as { __gt?: { hotspots(): { id: string; pos: THREE.Vector3; radius: number; label: string }[]; exits(): { to: string; pos: THREE.Vector3; label?: string }[] } }).__gt;
+      if (!g || !h.isInside()) return null;
+      return { hotspots: g.hotspots(), exits: g.exits().map((e) => ({ to: e.to, pos: e.pos, label: e.label ?? e.to })) };
+    },
+    plaqueNear: (x, z, r) => C?.plaqueNear(x, z, r) ?? null,
+    entryAt: (x, z) => { const B = h.world.buildings; const b = B.doorNear(x, z, 2.8)?.b ?? B.nearest(x, z, 1.6); return b?.rec.fac ?? null; },
+    findNear: (x, z) => {
+      const d = C?.data; if (!d) return null;
+      let best: { x: number; z: number; kind: "id" | "plaque"; name: string } | null = null, bd = Infinity;
+      for (const i of d.ids) if (!i.hidden && !C!.found.has(i.id)) { const q = Math.hypot(i.x - x, i.z - z); if (q < bd) { bd = q; best = { x: i.x, z: i.z, kind: "id", name: "Lost ID" }; } }
+      for (const p of d.plaques) if (!C!.found.has(p.id)) { const q = Math.hypot(p.x - x, p.z - z); if (q < bd) { bd = q; best = { x: p.x, z: p.z, kind: "plaque", name: `Plaque: ${p.title}` }; } }
+      return best;
+    },
     devPlace: async (n) => { // QA bots (scripts/qa/story.cjs): place owned decor through dormState.saveLayout, then re-enter to show it
       const hl = dormState.home(); if (!hl) return;
       const L = dormState.layout(hl.t), T = TEMPLATES[hl.t], counts = dormState.inv.counts(), used = dormState.placed();
@@ -295,7 +319,12 @@ export function setupExtras(h: ExtrasHost) {
       // collectibles
       const ev = C?.update(dt, P.x, P.z);
       if (ev?.kind === "id") { pay(ev.reward, "collect_id"); h.hud.toast(`Found a lost student ID · ${ev.found} of ${ev.total} · +${ev.reward} Bux`); if (ev.setBonus) { pay(ev.setBonus, "lost_and_found"); h.hud.toast(`Badge: Lost & Found · +${ev.setBonus} Bux`, 5000); } progress.report({ collected: (C?.counts().ids ?? 0) + (C?.counts().plaques ?? 0) }); track("collect", { kind: "id" }); story.onCollect(); }
-      const pl = C?.plaqueNear(P.x, P.z);
+      let pl = C?.plaqueNear(P.x, P.z);
+      // standing at a door, E opens the door: a plaque beside an entrance only wins when you're right at it (< 1.5 m)
+      // (STORY: "walk to the door and press E" must not read the plaque instead)
+      const dn = pl ? h.world.buildings.doorNear(P.x, P.z, 2.8) ?? h.world.buildings.nearest(P.x, P.z, 1.6) : null; // a door, or a doorless footprint edge
+      if (pl && dn && Math.hypot(pl.x - P.x, pl.z - P.z) > 1.5) pl = null;
+      if (pl && story.active && story.doorFocus(P.x, P.z)) pl = null; // STORY: the objective is that door
       if (pl && !plaqueOpen) h.setPromptOverride(`Read the plaque: ${pl.title}`, () => {
         plaqueOpen = true;
         h.hud.toast(`${pl.title}${pl.built ? " · " + pl.built : ""}: ${pl.text}`, 12000);

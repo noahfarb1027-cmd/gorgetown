@@ -3,6 +3,9 @@
 // creator → "Story" → move-in cinematic → chapter title card → type a dorm → Go to room → decorate 2 (dev hook,
 // real save path) → floor meeting with Maya + Riley (NPC prompt + dialogue) → Convocation choice → ID card in Day Hall
 // → the Swim Test as an activity objective (dev hook = the runner's onActivity path) → Phone → Story tab.
+// v2: the move-in camera sweep (hall → doorway → room, < 8 s, skippable) and the guided unpack coach, a campus
+// encounter (the lost goose), the yearbook photos (Convocation) in Phone → Story → Record.
+// GT_QA_DOCS=1 also writes docs/screens/story-sweep*.png, story-unpack-coach.png, story-encounter-goose.png, story-yearbook-phone.png.
 // Usage: node scripts/qa/story.cjs [baseUrl=http://localhost:4173]   (a frozen build; never the HMR dev server)
 const { chromium } = require("playwright");
 const base = process.argv[2] || "http://localhost:4173";
@@ -34,10 +37,11 @@ let shots = 0;
     }
     return !(await p.$(".sy-dlg"));
   };
+  const docs = async (name) => { if (process.env.GT_QA_DOCS) await p.screenshot({ path: `${__dirname}/../../docs/screens/${name}.png` }); };
   const tpTo = async (t) => { await S((q) => window.__gt.tp(q.x, q.z), t); await p.waitForTimeout(1200); };
 
   // fresh profile
-  await p.goto(base + "/?hour=14&wx=clear&q=low&intro=0&life=0", { timeout: 120000 });
+  await p.goto(base + "/?hour=14&wx=clear&q=low&intro=0&life=0&enc=0", { timeout: 120000 });
   await S(() => { localStorage.clear(); });
   await p.reload({ timeout: 120000 });
   await p.waitForSelector("input", { timeout: 90000 }); await p.fill("input", "Story Bot"); await p.keyboard.press("Enter");
@@ -72,7 +76,24 @@ let shots = 0;
   ok(`typing a West hall explains first-years live on North ("${wrongHint.slice(0, 60)}…")`, /later years|North/.test(wrongHint));
   if (inp) { await inp.fill("dickson"); await p.waitForTimeout(300); }
   await shot("dorm_picker");
+  if (process.env.GT_QA_DOCS) await S(() => window.__gt.extras.story.dev.cinePause(true)); // docs: hold the first pose
   if (inp) await inp.press("Enter");
+  // move-in sweep: letterboxed camera over the actual hall → its doorway → into your room
+  const sweep = await p.waitForSelector(".sy-sweep", { timeout: 15000 }).catch(() => null);
+  const sweepT0 = Date.now();
+  ok("move-in camera sweep starts after picking the hall", sweep);
+  // docs screenshots: hold the pose while the (slow, SwiftShader) screenshot is taken, then let the shot continue
+  if (process.env.GT_QA_DOCS) { await p.waitForTimeout(4000); await docs("story-sweep-hall"); await S(() => window.__gt.extras.story.dev.cineNext()); } // still paused: the swoop starts held
+  await p.waitForFunction(() => /Room \d/.test(document.querySelector(".sy-sweep .sy-cine-t")?.textContent ?? ""), null, { timeout: 60000, polling: 50 }).catch(() => {});
+  if (process.env.GT_QA_DOCS) { await S(() => { window.__gt.extras.story.dev.cinePause(true); window.__gt.extras.story.dev.cineSeek(0.92); }); await p.waitForTimeout(4000); await docs("story-sweep-door"); await S(() => window.__gt.extras.story.dev.cinePause(false)); }
+  const swept = await p.waitForFunction(() => !document.querySelector(".sy-sweep"), null, { timeout: 60000, polling: 200 }).then(() => true).catch(() => false);
+  const sweepS = (Date.now() - sweepT0) / 1000;
+  const inRoom = await waitCur(() => window.__gt.inside()?.fac === "3018" && window.__gt.extras.story.dev.current()?.obj?.k === "decorate", 20000);
+  const sm = await S(() => window.__gt.extras.story.dev.sweepMs());
+  // designed length ≤ 8 s (shots run on wall-clock time; SwiftShader's ~1 fps frames are capped at 1 s each, so allow slack here)
+  ok(`sweep ends in your own room (${(sm?.planned / 1000).toFixed(1)} s of shots; measured ${(sm?.shots / 1000).toFixed(1)} s + room load ${(sm?.roomLoad / 1000).toFixed(1)} s on this GPU)`, swept && inRoom && sm && sm.planned <= 8000 && (process.env.GT_QA_DOCS ? true : sm.shots < 20000) /* docs mode holds poses for screenshots */);
+  ok(`sweep shots: ${JSON.stringify(sm?.captions)}`, sm && /Clara Dickson/.test(sm.captions[0] ?? "") && sm.captions.some((c) => /Room \d/.test(c)) && sm.captions.some((c) => /YOUR ROOM/.test(c)));
+  ok(`establishing shot is high and wide (${sm?.establish} m from the door)`, sm && sm.establish > 40);
   await p.waitForTimeout(1500);
   const home = await S(() => localStorage.getItem("gt_dorm"));
   ok(`moved into Clara Dickson Hall (gt_dorm=${home})`, home === "3018");
@@ -81,13 +102,27 @@ let shots = 0;
 
   // 4. Unpack: Go to room (tracker button) → decorate 2
   ok("quest 2 is Unpack → go to your room", await waitCur(() => window.__gt.extras.story.dev.current()?.id === "y1f_unpack"));
-  await p.waitForSelector('.sy-tracker [data-b="room"]', { timeout: 15000 }).then((e) => e.click()).catch(() => {});
-  ok("Go to room enters your own dorm room", await waitCur(() => window.__gt.extras.story.dev.current()?.obj?.k === "decorate", 60000));
+  if (!(await S(() => window.__gt.extras.story.dev.current()?.obj?.k === "decorate"))) await p.waitForSelector('.sy-tracker [data-b="room"]', { timeout: 15000 }).then((e) => e.click()).catch(() => {});
+  ok("in your own dorm room, Unpack asks to place things", await waitCur(() => window.__gt.extras.story.dev.current()?.obj?.k === "decorate", 60000));
+  // guided unpack: the coach points at Decorate, then the move-in box, then the floor
+  const coach1 = await p.waitForSelector(".sy-coach", { timeout: 15000 }).then((e) => e.innerText()).catch(() => "");
+  ok(`unpack coach: step 1 (${coach1.replace(/\s+/g, " ").slice(0, 70)})`, /Step 1/.test(coach1) && (await S(() => !!document.querySelector(".dm-ui [data-a=toggle].sy-hl"))));
+  await p.click(".dm-ui [data-a=toggle]").catch(() => {}); await p.waitForTimeout(800);
+  const coach2 = await S(() => document.querySelector(".sy-coach")?.innerText ?? "");
+  ok(`unpack coach: step 2 after Decorate (${coach2.replace(/\s+/g, " ").slice(0, 70)})`, /Step 2/.test(coach2));
+  await p.click(".dm-ui .dm-item:not([disabled])").catch(() => {}); await p.waitForTimeout(800);
+  const coach3 = await S(() => document.querySelector(".sy-coach")?.innerText ?? "");
+  ok(`unpack coach: step 3 while holding an item (${coach3.replace(/\s+/g, " ").slice(0, 50)})`, /Step 3/.test(coach3));
+  await docs("story-unpack-coach");
+  await p.click(".dm-ui .dm-tool [data-a=cancel]").catch(() => {}); await p.waitForTimeout(300);
   await S(() => window.__gt.extras.story.dev.place(2));
   ok("decorate 2 items completes Unpack", await waitCur(() => !!window.__gt.extras.story.dev.state().done.y1f_unpack, 20000));
   await p.waitForTimeout(1500);
   const layoutN = await S(() => JSON.parse(localStorage.getItem("gt_dorm_layout_v1") ?? "{}").items?.length ?? 0);
   ok(`layout saved with ${layoutN} items`, layoutN >= 2);
+  ok("coach goes away once unpacked", await p.waitForFunction(() => !document.querySelector(".sy-coach"), null, { timeout: 8000 }).then(() => true).catch(() => false));
+  ok(`move-in photo in the yearbook (${JSON.stringify(await S(() => window.__gt.extras.story.dev.photos().map((x) => x.id + ":" + x.img)))})`, await S(() => window.__gt.extras.story.dev.photos().some((x) => x.id === "movein")));
+  ok(`roommate personality rolled (${await S(() => window.__gt.extras.story.dev.state().choices.mate)})`, await S(() => !!window.__gt.extras.story.dev.state().choices.mate));
 
   // 5. Floor meeting (first RA quest): NPCs outside the hall, prompt → dialogue
   await S(() => window.__gt.exit()); await p.waitForTimeout(1500);
@@ -162,13 +197,46 @@ let shots = 0;
   ok(`points by track ${JSON.stringify(st.pts)}`, st.pts.ath >= 120 && st.pts.dorm >= 100);
   ok("next: First Prelim (Engineering variant)", await waitCur(() => window.__gt.extras.story.dev.current()?.id === "y1f_prelim.eng"));
 
+  // 8b. a random campus encounter (forced here): the lost goose on the Arts Quad, tracked in the HUD
+  await S(() => window.__gt.extras.story.dev.encounter("enc_goose")); await p.waitForTimeout(800);
+  ok("encounter opens and is tracked", await waitCur(() => window.__gt.extras.story.dev.current()?.id === "enc_goose", 8000));
+  const gt = await S(() => window.__gt.extras.story.dev.target());
+  if (gt) await tpTo({ x: gt.x + 1.8, z: gt.z + 1.2 });
+  await p.waitForTimeout(2500);
+  const goose = await S(() => window.__gt.extras.story.dev.npcs().find((n) => n.id === "goose"));
+  ok("the goose stands on the Arts Quad", !!goose);
+  await p.waitForTimeout(1200); await shot("encounter_goose"); await docs("story-encounter-goose");
+  ok("Talk to the goose prompt", await clickPrompt("Talk to campus goose"));
+  await finishDialogue();
+  ok("next: walk the goose to Beebe Lake", await waitCur(() => /Beebe/.test(window.__gt.extras.story.dev.current()?.obj?.t ?? "")));
+  await S(() => window.__gt.extras.story.dev.skipObjective());
+  ok("encounter done, tracker back on the required quest", await waitCur(() => !!window.__gt.extras.story.dev.state().done.enc_goose && window.__gt.extras.story.dev.current()?.id === "y1f_prelim.eng"));
+
   // 9. Phone → Story tab: requirements show the Swim Test done
   await S(() => window.__gt.extras.phone.open("Story")); await p.waitForTimeout(800);
   const tab = await S(() => document.querySelector(".gt-phone .sy-tab")?.innerText ?? "");
   ok("Phone → Story tab renders (quests, requirements)", /GRADUATION REQUIREMENTS/i.test(tab) && /Swim Test/.test(tab));
   ok("Swim Test requirement checked", await S(() => !!document.querySelector(".gt-phone .sy-req.ok")));
   await shot("phone_story");
+  // Record → yearbook: move-in day + Convocation photos
+  await S(() => document.querySelector('.gt-phone [data-sub="record"]')?.click()); await p.waitForTimeout(600);
+  const yb = await S(() => [...document.querySelectorAll(".gt-phone .sy-yb-p")].map((f) => f.textContent));
+  ok(`Phone → Story → Record shows the yearbook (${yb.length}: ${yb.join(" | ").slice(0, 90)})`, yb.length >= 2 && yb.some((t) => /Convocation/.test(t)));
+  await S(() => document.querySelector(".gt-phone .sy-yb-mini")?.scrollIntoView()); await p.waitForTimeout(300);
+  await docs("story-yearbook-phone");
   await S(() => window.__gt.extras.phone.close());
+  // the senior "last walk" montage (dev hook; normally a senior-spring side quest): circles the places you went, then home
+  const pos0 = await S(() => ({ x: window.__gt.player.pos.x, z: window.__gt.player.pos.z }));
+  await S(() => { void window.__gt.extras.story.dev.walk(); });
+  const walk = await p.waitForSelector(".sy-sweep", { timeout: 15000 }).catch(() => null);
+  await p.waitForTimeout(2500);
+  const walkCap = await S(() => document.querySelector(".sy-sweep .sy-cine-t")?.textContent ?? "");
+  ok(`last walk montage plays ("${walkCap.replace(/\s+/g, " ").slice(0, 80)}")`, walk && /THE LAST WALK/.test(walkCap));
+  await shot("last_walk");
+  await p.click(".sy-cine-skip").catch(() => {});
+  await p.waitForFunction(() => !document.querySelector(".sy-sweep"), null, { timeout: 20000 }).catch(() => {});
+  const pos1 = await S(() => ({ x: window.__gt.player.pos.x, z: window.__gt.player.pos.z }));
+  ok(`skipping returns you where you stood (${Math.round(Math.hypot(pos1.x - pos0.x, pos1.z - pos0.z))} m)`, Math.hypot(pos1.x - pos0.x, pos1.z - pos0.z) < 3);
   // persisted
   const saved = await S(() => JSON.parse(localStorage.getItem("gt_story_v1") ?? "{}"));
   ok(`saved to gt_story_v1 (mode ${saved.mode}, ${Object.keys(saved.done ?? {}).length} quests done)`, saved.mode === "story" && Object.keys(saved.done).length >= 6);

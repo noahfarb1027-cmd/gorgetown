@@ -114,3 +114,46 @@
 /* long option lists (colleges, ClubFest): scroll inside the card; dialogue choices never overflow the screen */
 .sy-opts.sy-scroll { max-height: min(52vh, 440px); overflow-y: auto; padding-right: 2px; }
 .sy-dlg .sy-opts { max-height: 42vh; overflow-y: auto; }
+
+/* move-in sweep / last walk (cine.ts) */
+.sy-sweep { cursor: pointer; }
+.sy-sweep-fade { position: absolute; inset: 0; background: #0d0d0b; opacity: 0; pointer-events: none; z-index: 1; }
+.sy-sweep .sy-cine-t { z-index: 2; }
+.sy-sweep .sy-cine-t small { display: block; margin-top: 6px; font: 500 13px var(--sans, system-ui); letter-spacing: .04em; color: rgba(255,255,255,.82); }
+/* guided unpack (cine.ts UnpackCoach) */
+body.sy-cine-on .gt-prompt, body.sy-cine-on .sy-tracker { visibility: hidden; }
+.sy-coach { position: absolute; right: max(16px, var(--sar, 0px)); top: calc(118px + var(--sat, 0px)); z-index: 6; width: min(380px, calc(100vw - 32px)); background: rgba(24,25,22,.9); color: #fff; border-radius: 4px; border-left: 3px solid #ffd38a; padding: 10px 14px; font-family: var(--sans, system-ui); pointer-events: none; animation: gt-rise .25s ease both; }
+.sy-coach .sy-k { color: #ffd38a; }
+.sy-coach p { margin: 4px 0 0; font-size: 14px; line-height: 1.4; }
+.sy-coach-dots { display: flex; gap: 5px; margin-top: 8px; } .sy-coach-dots i { width: 22px; height: 3px; background: rgba(255,255,255,.25); border-radius: 2px; } .sy-coach-dots i.on { background: #ffd38a; }
+.sy-hl { outline: 3px solid #ffd38a !important; outline-offset: 2px; animation: sy-hl 1.1s ease-in-out infinite; }
+@keyframes sy-hl { 50% { outline-color: rgba(255,211,138,.25); } }
+/* yearbook (yearbook.ts) */
+.sy-yb .sy-h { margin-bottom: 10px; }
+.sy-yb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px 12px; margin-top: 8px; }
+.sy-yb-p { margin: 0; background: #fffdf9; padding: 7px 7px 8px; box-shadow: 0 6px 18px rgba(0,0,0,.18); transform: rotate(var(--r, 0deg)); }
+.sy-yb-p img, .sy-yb-ph { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; background: #d9d1bf; }
+.sy-yb-ph { display: grid; place-items: center; background: linear-gradient(160deg, #b31b1b, #3d6f8e); color: rgba(255,255,255,.85); font: 600 34px var(--serif, Georgia); }
+.sy-yb-p figcaption { margin-top: 6px; font: 13px/1.25 var(--serif, Georgia); color: var(--ink, #1e1f1b); } .sy-yb-p figcaption b { display: block; font-weight: 600; } .sy-yb-p figcaption span { font: 11px var(--sans, system-ui); color: var(--muted, #6c675c); }
+.sy-card.sy-yb-card { width: min(720px, 100%); }
+.sy-yb-mini .sy-yb-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.sy-yb-mini .sy-yb-p figcaption { font-size: 12px; }
+
+/* objective guidance (hud.ts): the exact action, the screen pin, the arrival banner */
+.sy-tk-how { margin: 6px 0 0 23px; font-size: 12.5px; line-height: 1.4; color: #ffd38a; }
+.sy-tk-wait { margin: 5px 0 0 23px; font-size: 12px; line-height: 1.35; color: rgba(255,255,255,.8); }
+.sy-pin { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 2px; margin: -46px 0 0 -60px; width: 120px; text-align: center; font-family: var(--sans, system-ui); color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+.sy-pin[hidden] { display: none; }
+.sy-pin b { font-size: 12px; font-weight: 600; max-width: 160px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: rgba(24,25,22,.72); padding: 2px 7px; border-radius: 3px; text-shadow: none; }
+.sy-pin small { font-size: 11px; font-variant-numeric: tabular-nums; }
+.sy-pin-a { order: 3; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--red, #b31b1b); color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.4); }
+.sy-pin.edge { margin: -20px 0 0 -60px; } .sy-pin.edge .sy-pin-a { order: 0; width: 30px; height: 30px; }
+.sy-pin.edge b { max-width: 110px; }
+.sy-arrive { position: absolute; left: 50%; bottom: calc(210px + var(--sab, 0px)); transform: translateX(-50%); z-index: 6; width: min(520px, calc(100vw - 32px)); background: var(--paper, #f3efe7); color: var(--ink, #1e1f1b); border-radius: 4px; border-top: 3px solid #ffd38a; padding: 10px 16px 11px; font-family: var(--sans, system-ui); box-shadow: 0 18px 50px rgba(0,0,0,.35); pointer-events: none; text-align: center; }
+.sy-arrive[hidden] { display: none; }
+.sy-arrive.in { animation: gt-rise .3s ease both; }
+.sy-arrive p { margin: 3px 0 0; font: 600 16px/1.35 var(--sans, system-ui); }
+.sy-arrive small { display: block; margin-top: 4px; font-size: 12.5px; color: var(--muted, #6c675c); }
+
+/* hide the scooter button under cinematic letterbox */
+body.sy-cine-on .scoot-btn { display: none !important; }

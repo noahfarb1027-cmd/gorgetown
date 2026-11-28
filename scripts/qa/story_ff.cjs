@@ -44,10 +44,13 @@ async function run(b, college, club, runIdx) {
     chapters.add(st.ch);
     const ui = await S(() => {
       const q = (s) => !!document.querySelector(s);
-      return { title: q(".sy-title"), cine: q(".sy-cine"), dlg: q(".sy-dlg"), input: q('.sy-card input[aria-label="Residence hall"]'), opt: q(".sy-scrim .sy-opt"), tr: q(".sy-tr"), go: q(".sy-scrim .sy-btn.go"), grad: q(".sy-grad"), diploma: q(".sy-diploma") };
+      return { title: q(".sy-title"), cine: q(".sy-cine"), dlg: q(".sy-dlg"), input: q('.sy-card input[aria-label="Residence hall"]'), opt: q(".sy-scrim .sy-opt"), tr: q(".sy-tr"), go: q(".sy-scrim .sy-btn.go"), grad: q(".sy-grad"), diploma: q(".sy-diploma"), yb: q(".sy-yb-card") };
     });
     try {
-      if (ui.diploma) { if (!shotG && runIdx === 0) { shotG = true; await shot("diploma"); } await click(".sy-diploma .sy-btn.go"); }
+      if (ui.yb) {
+        if (!seen.yb) { seen.yb = await S(() => [...document.querySelectorAll(".sy-yb-card .sy-yb-p")].map((f) => [f.querySelector("b")?.textContent, !!f.querySelector("img")])); await p.waitForTimeout(800); if (runIdx === 0) { await shot("yearbook"); if (process.env.GT_QA_DOCS) await p.screenshot({ path: `${__dirname}/../../docs/screens/story-yearbook.png` }); } }
+        await click(".sy-yb-card [data-a=yb-next]");
+      } else if (ui.diploma) { if (!shotG && runIdx === 0) { shotG = true; await shot("diploma"); } await click(".sy-diploma .sy-btn.go"); }
       else if (ui.grad) { await p.waitForTimeout(1500); await click(".sy-grad .sy-skip"); }
       else if (ui.title) await click(".sy-title");
       else if (ui.cine) await click(".sy-cine-skip");
@@ -98,6 +101,11 @@ async function run(b, college, club, runIdx) {
   ok(`Freshman Spring: snow on the ground in February (snow ${w?.snow}, season ${w?.season}, "${w?.chip}")`, w && w.season === 0 && w.snow > 0.3 && /Feb/.test(w.chip));
   ok(`Senior Spring: May green, no snow (season ${m?.season}, snow ${m?.snow}, "${m?.chip}")`, m && m.season === 1 && m.snow === 0 && /May/.test(m.chip) && /Senior Spring/.test(m.chip));
   ok("graduated (score " + s.gradScore + ")", !!s.gradAt);
+  const yb = seen.yb ?? [];
+  ok(`yearbook page at Commencement: ${yb.length} photos (${yb.map(([c, i]) => c + (i ? "" : " [no img]")).join(" | ")})`, yb.length >= 5 && yb.filter(([, i]) => i).length >= 4);
+  const encs = Object.keys(s.enc ?? {});
+  ok(`campus encounters opened: ${encs.join(", ") || "none"} (done ${encs.filter((id) => s.done[id]).length})`, encs.length >= 1);
+  ok(`room pact with Riley (${s.choices.mate}): ${Object.keys(s.done).find((id) => id.startsWith("y1f_s_pact")) ?? "—"} · last walk ${s.done.y4s_s_walk ? "done" : "not done"}`, !!s.choices.mate);
   ok("grad_walk done", !!s.done.grad_walk);
   ok("no page errors (" + errors.length + ")", errors.length === 0);
   console.log(`[${college}] objective steps skipped: ${steps}, pickers: ${picks}, quests done: ${Object.keys(s.done).length}, ${Math.round((Date.now() - t0) / 1000)} s`);

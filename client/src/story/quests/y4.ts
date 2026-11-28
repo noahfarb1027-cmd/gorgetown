@@ -168,18 +168,21 @@ export const Y4S: Chapter = {
     }),
     q("y4s_dragon", "The Last Dragon Day", "crew", "Your last Dragon Day. The first-years have heard about you. (Not really. But wave.)", [
       any([play("dragon_build", "Help build in Rand Hall"), talk("crew", SPOT.artsQuad, ["See you next year? ...Oh. You're a senior. Well. Come back and watch.", "Everyone comes back to watch."], "Watch the parade on the Arts Quad")], "Build in Rand Hall — or watch on the Arts Quad"),
-    ], 90, "social", 50),
-    q("y4s_dairy", "Senior Sundae", "priya", "Senior tradition (ours): Dairy Bar. You order the same thing as freshman fall. Don't fight it.", [play("dairy_scoop", "Scoop at the Dairy Bar")], 80, "social", 50),
+    ], 120, "social", 50),
+    q("y4s_dairy", "Senior Sundae", "priya", "Senior tradition (ours): Dairy Bar. You order the same thing as freshman fall. Don't fight it.", [play("dairy_scoop", "Scoop at the Dairy Bar")], 110, "social", 50),
     q("y4s_slope", "Slope Day", "riley", "SLOPE DAY. last day of classes. music on Libe Slope, everyone's there. bring water + sunscreen ☀️", [
       go(SPOT.libeSlope, "Go to Slope Day on Libe Slope"),
       talk("riley", SPOT.libeSlope, ["We made it. We actually made it.", "Remember the cereal? I still think about the cereal."], "Find Riley on the slope"),
       play("slope_sprint", "Race your friends up Libe Slope"),
-    ], 140, "social", 80, { done: "Slope Day: sunburnt, hoarse, perfect." }),
+    ], 200, "social", 80, { done: "Slope Day: sunburnt, hoarse, perfect.", photo: "Slope Day" }),
     q("y4s_clear", "Cleared to Graduate", "registrar", "Degree audit: you're almost there. Make sure every requirement is complete (Phone → Story → Requirements).", [{ k: "reqs", t: "Complete every graduation requirement" }], 100, "acad", 50),
   ],
   sides: [
     q("y4s_s_gorge", "One More Gorge", "nia", "Last gorge walk as a student. On the trail. You know.", [go(SPOT.suspension, "The suspension bridge, one last time")], 60, "explore", 30),
     q("y4s_s_ids", "The Last Lost IDs", "registrar", "Five more IDs are out there. Somebody's going to need theirs for Commencement.", [collect(5, "Find 5 lost IDs or plaques")], 80, "explore", 40),
+    q("y4s_s_walk", "The Last Walk", "riley", "before it's over: one last walk past all our places? meet me at the top of Libe Slope around sunset. bring tissues (for allergies) (it's allergies)", [
+      time(18.5, 22, "Watch the sunset from the top of Libe Slope", SPOT.libeTop),
+    ], 80, "explore", 40, { walk: true, done: "Riley: \"ok I'm not crying. the slope is just very windy. same time next year? (alumni weekend counts)\"" }),
     q("y4s_s_sled", "Senior Sled", "dev", "if there's ANY snow left, seniors sled the slope. it's a rule I made up.", [any([play("slope_sled", "Sled Libe Slope"), play("slope_sprint", "No snow? Sprint it")], "Sled (or sprint) Libe Slope")], 70, "ath", 40),
   ],
 };

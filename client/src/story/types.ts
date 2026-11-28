@@ -54,6 +54,15 @@ export const CLUBS: { id: Club; name: string; blurb: string }[] = [
   { id: "research", name: "A research lab", blurb: "Undergraduate research: lab meetings, journal club, a poster." },
 ];
 
+/** Your freshman roommate Riley's personality (rolled at move-in, `choices.mate`): shapes the room pact and its gift. */
+export type Mate = "owl" | "neat" | "plants" | "music";
+export const MATES: { id: Mate; name: string; blurb: string }[] = [
+  { id: "owl", name: "Night owl", blurb: "Wide awake at 2 a.m., asleep through the 8:40." },
+  { id: "neat", name: "Neat freak", blurb: "Labels on the mini fridge shelves. Labels on the labels." },
+  { id: "plants", name: "Plant parent", blurb: "Arrived with nine plants and one duffel bag." },
+  { id: "music", name: "Music head", blurb: "Headphones on, always. Has opinions about the Chimes setlist." },
+];
+
 /** A spot on campus: a facility code (its main entrance), explicit x/z, or your home dorm. */
 export type Place = { fac: string; r?: number } | { x: number; z: number; r?: number; name: string } | "home";
 
@@ -93,7 +102,11 @@ export interface Quest {
   reward: { pts: number; track: Track; bux: number; /** decor ids (shared/decor.ts) */ gift?: string[] };
   req?: Req;
   /** variant filter: only shown when your choices match */
-  only?: { college?: College[]; club?: Club[] };
+  only?: { college?: College[]; club?: Club[]; mate?: Mate[] };
+  /** yearbook: completing it takes a memory photo with this caption (yearbook.ts) */
+  photo?: string;
+  /** senior "last walk": completing it plays a montage of places you visited (engine.lastWalk) */
+  walk?: boolean;
   /** text after completion (inbox + toast) */
   done?: string;
 }
