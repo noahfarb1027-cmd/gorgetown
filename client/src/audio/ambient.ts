@@ -18,6 +18,7 @@ import { BEDS, SURFACES, bedRaw, bellStrike, birdsRaw, stepsRaw, toAudio, uiBlip
 import type { BankItem } from "./bank.worker";
 import { crowdAt, fallsAt } from "./places";
 import type { Note } from "./chimes";
+import { soundSettings } from "./settings";
 
 export type { Surface } from "./synth";
 
@@ -43,7 +44,6 @@ export interface AudioScene {
 interface BedNode { src: AudioBufferSourceNode | null; filter: BiquadFilterNode; pan: StereoPannerNode; gain: GainNode; level: number }
 interface Voice { gain: GainNode; pan: StereoPannerNode; busyUntil: number }
 
-const VOL_KEY = "gt_volume";
 const TICK = 0.1;
 
 export class AmbientAudio {
@@ -73,7 +73,9 @@ export class AmbientAudio {
   stepsPlayed: Record<string, number> = {};
 
   constructor(opts: { autoStart?: boolean } = {}) {
-    try { const v = Number(localStorage.getItem(VOL_KEY)); if (localStorage.getItem(VOL_KEY) !== null && isFinite(v)) this.volume = Math.min(1, Math.max(0, v)); } catch { /* private mode */ }
+    // master volume + mute live in audio/settings.ts (shared with the activity sfx, remembered in localStorage)
+    this.muted = soundSettings.muted; this.volume = soundSettings.volume;
+    soundSettings.on(() => this.sync());
     if (opts.autoStart === false || typeof addEventListener === "undefined") return;
     // every gesture (cheap once started): the first creates the context, later ones resume it if the browser parked it
     const start = () => this.start();
@@ -159,15 +161,13 @@ export class AmbientAudio {
   }
   private get running() { return !!this.ctx && this.ctx.state === "running"; }
 
-  setMuted(m: boolean) {
-    this.muted = m;
-    if (this.master && this.ctx) this.master.gain.setTargetAtTime(m ? 0 : this.volume, this.ctx.currentTime, 0.03);
+  setMuted(m: boolean) { soundSettings.set({ muted: m }); this.sync(); }
+  setVolume(v: number) { soundSettings.set({ volume: v }); this.sync(); }
+  /** Follow the shared settings (Phone → Settings here, or another tab). */
+  private sync() {
+    this.muted = soundSettings.muted; this.volume = soundSettings.volume;
+    if (this.master && this.ctx) this.master.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime, 0.03);
     this.applyRunState();
-  }
-  setVolume(v: number) {
-    this.volume = Math.min(1, Math.max(0, v));
-    try { localStorage.setItem(VOL_KEY, String(this.volume)); } catch { /* ignore */ }
-    if (this.master && this.ctx && !this.muted) this.master.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.03);
   }
 
   /**

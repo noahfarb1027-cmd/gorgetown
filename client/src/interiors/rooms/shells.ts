@@ -176,10 +176,11 @@ const SHELLS: Record<Shell, (s: Setup, list: List) => Out> = {
     pl.render();
     for (const u of [-5.1, -1.7, 1.7, 5.1]) onSide(R, Hb, "n", u, () => { win(R, 3.1, H - 0.65, 0.15, { nx: 3, ny: 4, frame: "#8a8f94", depth: 0.3, k: 0.8 });
       b.occ = false; b.color("#f2f2ee"); for (let y = 0.5; y < H - 0.7; y += 0.32) b.box(R.flat, -1.55, y, -0.22, 1.55, y + 0.07, -0.21, "Z"); b.occ = true; });
-    // the suspended lecture hall: a rounded white plaster belly hanging under the dome, downlights in its soffit
-    const pz = -D * 0.52, pr = Math.min(5.6, D * 0.43), yb = 4.7;
+    // the suspended lecture hall: a rounded white plaster belly hanging low under the dome (its soffit at 3.2 m, well
+    // clear of heads), an aluminium rim band where the belly meets the drum, downlights in its soffit
+    const pz = -D * 0.52, pr = Math.min(5.6, D * 0.43), yb = 3.2;
     b.color("#f1efe9"); b.at(0, 0, pz, 0, () => b.lathe(R.flat, [[0.02, yb], [pr * 0.45, yb + 0.12], [pr * 0.75, yb + 0.42], [pr * 0.93, yb + 0.95], [pr, yb + 1.7], [pr, H]], 28));
-    b.color("#8a8f94"); b.at(0, 0, pz, 0, () => b.cyl(R.flat, 0, yb + 1.68, 0, pr + 0.02, 0.06, 28, { top: false }));
+    b.color("#7d8388"); b.at(0, 0, pz, 0, () => b.cyl(R.flat, 0, yb + 1.5, 0, pr + 0.06, 0.34, 28, { top: true, bot: true }));
     b.occ = false; b.glow([2.2, 2.1, 1.9], [2.6, 2.3, 1.8]); for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2, rr = pr * 0.55; b.at(Math.cos(a) * rr, 0, pz + Math.sin(a) * rr, 0, () => b.cyl(R.flat, 0, yb + 0.21, 0, 0.09, 0.01, 8, { top: false, bot: true })); } b.glow(null); b.occ = true;
     R.lamp([0, yb - 0.4, pz], "#fff4e6", 2.6, 10, { size: 2 });
     // hub floor: long studio model tables; wings: rows of studio desks, aluminium-clad steel columns

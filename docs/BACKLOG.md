@@ -71,4 +71,3 @@ P0 = breaks the core loop or looks broken; P1 = clearly below the bar; P2 = poli
 - Default lobby furnishing puts a display case right in front of the entry door (Morrill etc.).
 - Research interiors: Human Ecology 1011, Fischell 2603C, Savage 2032, Biotech 1018, Cornell Health 2704, Atkinson 1037 (Firecrawl credits refresh ~17h).
 - Uris Library 1982 underground reading-room glass band; Duffield stacks; Tjaden steep front mansard (mansard feature broke the wall).
-- P2 Interior signature tweaks (from ext5): Gates frit too pale after tone mapping (signature.ts ORANGE → ~#d8561a, glow ~[1.1,0.38,0.08]); Sibley domehub pod too high (shells.ts, lower to ~3.2 m + rim band); Mui Ho deck undersides heavy (signature.ts MUIHO: ~0.12 m plate, slimmer beam, light underside).

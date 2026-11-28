@@ -3,32 +3,68 @@
  *   "tick" | "good" | "bad" | "whistle" | "splash" | "chime:<midi>" | "cheer" | "crowd"
  * plus a few framework-only kinds ("count", "go", "coin", "fanfare").
  * Nothing is loaded from the network; every sound is synthesized on demand.
+ * Follows the player's master sound settings live (audio/settings.ts: Phone → Settings volume + mute, shared with the
+ * world audio): the output gain tracks the volume, and the context is suspended while muted or while the tab is hidden.
+ * Without WebAudio (or with a constructor that throws) every call is a silent no-op.
  */
+import { soundSettings } from "../audio/settings";
+
 export interface Sfx {
   play(kind: string): void;
   /** Call from a user gesture (first tap/click/key) — browsers keep audio locked until then. */
   unlock(): void;
+  /** Local mute on top of the master setting (e.g. a game that wants silence). */
   muted: boolean;
+  /** Debug/QA: the context state (null before the first unlock or without WebAudio) and the output gain. */
+  state?(): { ctx: AudioContextState | null; gain: number; failed: boolean };
 }
+
+/** Level of the sfx bus at full master volume. */
+const LEVEL = 0.55;
 
 export function createSfx(): Sfx {
   let ac: AudioContext | null = null, master: GainNode | null = null, noise: AudioBuffer | null = null;
   const last = new Map<string, number>();
-  let unlocked = false;
+  let unlocked = false, failed = false;
+  const hidden = () => typeof document !== "undefined" && document.hidden;
+  /** Silent right now: muted (master or local), volume at zero, or the tab hidden. */
+  const silent = () => api.muted || soundSettings.gain <= 0 || hidden();
 
   function ctx(): AudioContext | null {
-    if (ac) return ac;
-    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AC) return null;
-    try { ac = new AC(); } catch { return null; }
-    const comp = ac.createDynamicsCompressor();
-    comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.2;
-    master = ac.createGain(); master.gain.value = 0.55;
-    master.connect(comp).connect(ac.destination);
-    noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
-    const d = noise.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    if (ac || failed) return ac;
+    const AC = typeof window === "undefined" ? undefined : window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AC) { failed = true; return null; }
+    try {
+      ac = new AC();
+      const comp = ac.createDynamicsCompressor();
+      comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.2;
+      master = ac.createGain(); master.gain.value = LEVEL * soundSettings.gain;
+      master.connect(comp).connect(ac.destination);
+      noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+      const d = noise.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    } catch (e) {
+      console.warn("activity sfx unavailable", e); failed = true;
+      try { void ac?.close(); } catch { /* ignore */ }
+      ac = null; master = null; noise = null; return null;
+    }
+    soundSettings.on(applySettings);
+    if (typeof document !== "undefined") document.addEventListener("visibilitychange", applyRunState);
     return ac;
+  }
+  /** Master gain follows the shared volume / mute. */
+  function applySettings() {
+    if (ac && master) { try { master.gain.setTargetAtTime(LEVEL * soundSettings.gain, ac.currentTime, 0.03); } catch { /* ignore */ } }
+    applyRunState();
+  }
+  /** Running only once unlocked, unmuted and visible; suspended otherwise (no CPU spent on inaudible voices). */
+  function applyRunState() {
+    if (!ac) return;
+    const want = unlocked && !silent();
+    try {
+      if (want && ac.state === "suspended") void ac.resume().catch(() => {});
+      else if (!want && ac.state === "running") void ac.suspend().catch(() => {});
+    } catch { /* ignore */ }
   }
 
   const env = (g: GainNode, t: number, a: number, peak: number, dec: number) => {
@@ -76,10 +112,13 @@ export function createSfx(): Sfx {
   }
 
   function play(kind: string) {
-    if (api.muted) return;
-    if (!unlocked) return;
+    if (!unlocked || silent()) return;
     const a0 = ctx(); if (!a0 || !master) return;
-    if (a0.state !== "running") { a0.resume().catch(() => {}); return; }
+    if (a0.state !== "running") { applyRunState(); return; }
+    try { voice(a0, kind); } catch { /* a node the browser doesn't support: stay silent */ }
+  }
+
+  function voice(a0: AudioContext, kind: string) {
     const t = a0.currentTime + 0.005;
     // de-dupe machine-gun calls of the same kind within 25 ms
     const now = performance.now(); if ((last.get(kind) ?? 0) > now - 25) return; last.set(kind, now);
@@ -126,7 +165,8 @@ export function createSfx(): Sfx {
   const api: Sfx = {
     muted: false,
     play,
-    unlock() { unlocked = true; const a0 = ctx(); if (a0 && a0.state !== "running") a0.resume().catch(() => {}); },
+    unlock() { unlocked = true; if (ctx()) applyRunState(); },
+    state: () => ({ ctx: ac?.state ?? null, gain: master ? master.gain.value : 0, failed }),
   };
   return api;
 }

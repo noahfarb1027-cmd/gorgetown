@@ -57,7 +57,7 @@ interface Bucket {
   cd: number[]; cn: number[]; fl: number[]; idx: number[];
 }
 
-const F_EMIT = 1, F_NOOCC = 2, F_NOAO = 4;
+const F_EMIT = 1, F_NOOCC = 2, F_NOAO = 4, F_KEEP = 8; // F_KEEP: an emitter whose colour the mood pass leaves alone
 
 const _v = new THREE.Vector3(), _n = new THREE.Vector3();
 
@@ -83,6 +83,8 @@ export class Builder {
   /** When set, vertices are self-lit with these colours instead of being baked. */
   emitDay: RGB | null = null;
   emitNight: RGB | null = null;
+  /** Current emitters are coloured glass / signs, not lamps: the mood pass keeps their colour (no colour-temperature shift). */
+  emitKeep = false;
   /** Current pieces cast baked shadows / AO. */
   occ = true;
   /** Current pieces receive AO. */
@@ -107,7 +109,7 @@ export class Builder {
   world(x: number, y: number, z: number): V3 { _v.set(x, y, z).applyMatrix4(this.m); return [_v.x, _v.y, _v.z]; }
   /** Set tint from an sRGB hex; returns this for chaining. */
   color(c: number | string, k = 1) { this.tint = mul(hex(c), k); return this; }
-  glow(day: RGB | null, night?: RGB) { this.emitDay = day; this.emitNight = day ? night ?? day : null; return this; }
+  glow(day: RGB | null, night?: RGB, keep = false) { this.emitDay = day; this.emitNight = day ? night ?? day : null; this.emitKeep = !!day && keep; return this; }
 
   private bucket(mat: MatDef): Bucket {
     let b = this.buckets.get(mat.key);
@@ -126,7 +128,7 @@ export class Builder {
       b.pos.push(_v.x, _v.y, _v.z); b.nor.push(_n.x, _n.y, _n.z);
     } else { b.pos.push(x, y, z); b.nor.push(nx, ny, nz); }
     b.uv.push(u, v!);
-    if (this.emitDay) { const d = this.emitDay, n = this.emitNight!; b.cd.push(d[0], d[1], d[2]); b.cn.push(n[0], n[1], n[2]); b.fl.push(F_EMIT | F_NOOCC); }
+    if (this.emitDay) { const d = this.emitDay, n = this.emitNight!; b.cd.push(d[0], d[1], d[2]); b.cn.push(n[0], n[1], n[2]); b.fl.push(F_EMIT | F_NOOCC | (this.emitKeep ? F_KEEP : 0)); }
     else { const t = this.tint; b.cd.push(t[0], t[1], t[2]); b.cn.push(t[0], t[1], t[2]); b.fl.push((this.occ && b.mat.occlude ? 0 : F_NOOCC) | (this.recvAO ? 0 : F_NOAO)); }
     return i;
   }
@@ -302,9 +304,9 @@ export class Builder {
       for (let c = 0; c < 3; c++) { b.cd[i * 3 + c] *= d; b.cn[i * 3 + c] *= n; }
     }
   }
-  /** Visit every vertex tint before the bake: fn(day rgb, night rgb, index, emissive) mutating the arrays in place. */
-  eachTint(fn: (cd: number[], cn: number[], i: number, emit: boolean) => void) {
-    for (const b of this.buckets.values()) for (let i = 0; i < b.fl.length; i++) fn(b.cd, b.cn, i * 3, !!(b.fl[i] & F_EMIT));
+  /** Visit every vertex tint before the bake: fn(day rgb, night rgb, index, emissive, keep colour) mutating the arrays in place. */
+  eachTint(fn: (cd: number[], cn: number[], i: number, emit: boolean, keep: boolean) => void) {
+    for (const b of this.buckets.values()) for (let i = 0; i < b.fl.length; i++) fn(b.cd, b.cn, i * 3, !!(b.fl[i] & F_EMIT), !!(b.fl[i] & F_KEEP));
   }
 
   /** Build one mesh per bucket. */

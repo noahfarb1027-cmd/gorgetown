@@ -58,7 +58,7 @@ export function signatureOf(fac: string, r: SpecRoom): Sig | null {
 }
 
 const GLASS_DAY: [number, number, number] = [1.5, 1.68, 1.95], GLASS_NIGHT: [number, number, number] = [0.035, 0.05, 0.1];
-const ORANGE = "#e8742c";
+const ORANGE = "#d8561a"; // deeper than the brand orange so the frit still reads orange after ACES tone mapping
 
 /** Open steel stair (decor: no colliders, no floors), from local (0,0,0) rising `rise` over `run` toward −z. */
 function openStair(R: Room, w: number, rise: number, run: number, steel: Col, tread: Col) {
@@ -78,7 +78,7 @@ const GATES: Sig = {
     F.run(() => {
       // N (back) wall: full-height glass with orange frit; E (right) wall: frit above the ground floor
       const frit = (x0: number, x1: number, y0: number, y1: number, place: (u: number, v: number) => [number, number, number]) => {
-        b.glow([1.25, 0.52, 0.18], [0.12, 0.06, 0.03]); b.color(ORANGE);
+        b.glow([1.1, 0.38, 0.08], [0.12, 0.06, 0.03], true); b.color(ORANGE); // coloured glass: keep its hue (no lamp colour-temperature shift)
         b.quad(R.flat, place(x0, y0), place(x1, y0), place(x1, y1), place(x0, y1), undefined, 99); b.glow(null);
         b.occ = false; b.glow([1.5, 0.85, 0.4], [0.09, 0.05, 0.03]); for (let y = y0 + 0.6; y < y1 - 0.1; y += 1.2) { const p = place(x0, y), q = place(x1, y), r2 = place(x1, y + 0.05), s2 = place(x0, y + 0.05); b.quad(R.mat("decal"), p, q, r2, s2, undefined, 99); } b.glow(null); b.occ = true;
         b.color("#5a5f63"); for (let u = x0; u <= x1 + 0.01; u += (x1 - x0) / Math.max(1, Math.round((x1 - x0) / 1.6))) { const p = place(u, y0), q = place(u, y1); b.box(R.flat, Math.min(p[0], q[0]) - 0.04, y0, Math.min(p[2], q[2]) - 0.04, Math.max(p[0], q[0]) + 0.04, y1, Math.max(p[2], q[2]) + 0.04, "xXzZ"); }
@@ -204,12 +204,12 @@ const MUIHO: Sig = {
     ];
     F.run(() => {
       decks.forEach((d, i) => {
-        // honeycomb-edged steel deck (chamfered corners), deck plate, edge beams
-        const ch = 0.9, poly: [number, number][] = [[d.x0 + ch, d.z0], [d.x1 - ch, d.z0], [d.x1, d.z0 + ch], [d.x1, d.z1 - ch], [d.x1 - ch, d.z1], [d.x0 + ch, d.z1], [d.x0, d.z1 - ch], [d.x0, d.z0 + ch]];
+        // honeycomb-edged steel deck (chamfered corners): a thin plate with a light soffit, a slim steel edge beam
+        const ch = 0.9, pt = 0.12, eb = 0.2, poly: [number, number][] = [[d.x0 + ch, d.z0], [d.x1 - ch, d.z0], [d.x1, d.z0 + ch], [d.x1, d.z1 - ch], [d.x1 - ch, d.z1], [d.x0 + ch, d.z1], [d.x0, d.z1 - ch], [d.x0, d.z0 + ch]];
         const tr = THREE.ShapeUtils.triangulateShape(poly.map((p) => new THREE.Vector2(p[0], p[1])), []);
-        b.color("#5a5f63"); for (const t of tr) { const [p, q, r2] = t.map((k) => poly[k]); b.tri(R.flat, [p[0], d.y - 0.3, p[1]], [q[0], d.y - 0.3, q[1]], [r2[0], d.y - 0.3, r2[1]]); b.tri(R.flat, [p[0], d.y - 0.3, p[1]], [r2[0], d.y - 0.3, r2[1]], [q[0], d.y - 0.3, q[1]]); }
+        b.color("#dedbd4"); for (const t of tr) { const [p, q, r2] = t.map((k) => poly[k]); b.tri(R.flat, [p[0], d.y - pt, p[1]], [q[0], d.y - pt, q[1]], [r2[0], d.y - pt, r2[1]]); b.tri(R.flat, [p[0], d.y - pt, p[1]], [r2[0], d.y - pt, r2[1]], [q[0], d.y - pt, q[1]]); }
         b.color("#8a8378"); for (const t of tr) { const [p, q, r2] = t.map((k) => poly[k]); b.tri(R.mat("concrete"), [p[0], d.y, p[1]], [r2[0], d.y, r2[1]], [q[0], d.y, q[1]]); b.tri(R.mat("concrete"), [p[0], d.y, p[1]], [q[0], d.y, q[1]], [r2[0], d.y, r2[1]]); }
-        b.color(steel); for (let k = 0; k < poly.length; k++) { const p = poly[k], q = poly[(k + 1) % poly.length]; b.quad(R.flat, [p[0], d.y - 0.3, p[1]], [q[0], d.y - 0.3, q[1]], [q[0], d.y, q[1]], [p[0], d.y, p[1]]); b.quad(R.flat, [q[0], d.y - 0.3, q[1]], [p[0], d.y - 0.3, p[1]], [p[0], d.y, p[1]], [q[0], d.y, q[1]]); }
+        b.color(steel); for (let k = 0; k < poly.length; k++) { const p = poly[k], q = poly[(k + 1) % poly.length]; b.quad(R.flat, [p[0], d.y - eb, p[1]], [q[0], d.y - eb, q[1]], [q[0], d.y, q[1]], [p[0], d.y, p[1]]); b.quad(R.flat, [q[0], d.y - eb, q[1]], [p[0], d.y - eb, p[1]], [p[0], d.y, p[1]], [q[0], d.y, q[1]]); }
         // hanger rods up to the roof at the corners and along the edges
         b.occ = false; b.color("#3a3d40"); for (const [hx, hz] of [[d.x0 - 0.04, d.z0 + ch], [d.x1 + 0.04, d.z0 + ch], [d.x0 - 0.04, d.z1 - ch], [d.x1 + 0.04, d.z1 - ch], [(d.x0 + d.x1) / 2, d.z0 - 0.04], [(d.x0 + d.x1) / 2, d.z1 + 0.04]] as [number, number][]) b.box(R.flat, hx - 0.02, d.y, hz - 0.02, hx + 0.02, H, hz + 0.02, "xXzZ"); b.occ = true;
         // book stacks on the deck (rows across x)

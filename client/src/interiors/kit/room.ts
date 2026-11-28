@@ -260,10 +260,10 @@ export class Room {
 
   /** Place a label as an upright panel centred at local (x,y,z), facing +z of the current builder frame. */
   sign(lb: Label, x: number, y: number, z: number, height: number, glow?: [RGB, RGB]) {
-    const b = this.b, w = height * lb.aspect, t = b.tint, e = [b.emitDay, b.emitNight] as const;
+    const b = this.b, w = height * lb.aspect, t = b.tint, e = [b.emitDay, b.emitNight, b.emitKeep] as const;
     b.tint = [1, 1, 1]; if (glow) b.glow(glow[0], glow[1]);
     b.quad(this.mat("text"), [x - w / 2, y - height / 2, z], [x + w / 2, y - height / 2, z], [x + w / 2, y + height / 2, z], [x - w / 2, y + height / 2, z], [lb.u0, lb.v0, lb.u1, lb.v1], 99);
-    b.tint = t; b.emitDay = e[0]; b.emitNight = e[1];
+    b.tint = t; b.emitDay = e[0]; b.emitNight = e[1]; b.emitKeep = e[2];
     return w;
   }
 
@@ -325,10 +325,10 @@ export class Room {
     const pal = m.pal.map((h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b] as RGB; }), pull = m.real ? 0.3 : 0.18;
     const lightest = pal.filter((p) => lum(p) > 0.45).sort((p, q) => lum(q) - lum(p))[0] ?? null;
     const sat = m.feel === "grim" ? 0.62 : m.feel === "austere" ? 0.8 : m.feel === "cheerful" || m.feel === "lively" ? 1.12 : 1, dim = m.feel === "grim" ? 0.9 : 1;
-    b.eachTint((cd, cn, i, emit) => {
+    b.eachTint((cd, cn, i, emit, keep) => {
       const c: RGB = [cd[i], cd[i + 1], cd[i + 2]];
-      if (emit) { // warm lamp glows take the real colour temperature (windows / screens stay as they are)
-        if (c[0] > c[2] * 1.15) for (const arr of [cd, cn]) { const q: RGB = [arr[i], arr[i + 1], arr[i + 2]], r = recol(q, 0.75); arr[i] = r[0]; arr[i + 1] = r[1]; arr[i + 2] = r[2]; }
+      if (emit) { // warm lamp glows take the real colour temperature (windows / screens / coloured glass stay as they are)
+        if (!keep && c[0] > c[2] * 1.15) for (const arr of [cd, cn]) { const q: RGB = [arr[i], arr[i + 1], arr[i + 2]], r = recol(q, 0.75); arr[i] = r[0]; arr[i + 1] = r[1]; arr[i + 2] = r[2]; }
         return;
       }
       let o: RGB = c;
