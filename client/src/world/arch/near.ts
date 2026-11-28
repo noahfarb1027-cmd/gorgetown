@@ -1,7 +1,7 @@
 /** Facade extraction, storey/bay layout, wall emission with real openings, doors. */
 import type { BuildingRecord, BuildingStyle, RoofMesh, WindowSpec } from "../types";
 import type { MeshBuilder } from "./builder";
-import { angDiff, bearingOf, clamp, compassOf, hslOf, lin, mulRGB, ringArea, sideBearing, type RGB } from "./util";
+import { angDiff, bearingOf, clamp, compassOf, hash01, hslOf, lin, mulRGB, ringArea, sideBearing, type RGB } from "./util";
 import { archKindOf, glazing, outline, revealOf, spandrels, surround, type KitCtx, type Outline } from "./windows";
 import { column, pediment, steps } from "./features/parts";
 import { RoofField, type Barrel } from "./roof";
@@ -76,6 +76,9 @@ export interface Ctx {
   roof?: RoofMesh | null;
   /** Non-vertical roof surface lookup (orients vertical roof-mesh faces). */
   roofField?: RoofField | null;
+  /** Roof triangles dropped into a low block (features/lowblock.ts): 1-based block index per triangle, and colours. */
+  roofLow?: Uint8Array | null;
+  roofLowTint?: (string | undefined)[];
   f0: number; rowY: number[]; n: number; fh: number;
   wallB: string; wallC: RGB; trimC: RGB; accentC: RGB; roofC: RGB; roofB: string;
   seed: number; lite: boolean; low: boolean; far: boolean;
@@ -298,7 +301,7 @@ export function interiorFacades(c: Ctx, roof: RoofMesh | null, skip: Uint8Array)
         const a0 = run.a;
         cl.tris.forEach((t, k) => { const v = tri[k], cu = (v[0][0] + v[1][0] + v[2][0]) / 3; if (cu > a0 && cu < end) skip[t / 3] = 1; });
       } else if (len >= 2.5 && run.maxH >= 2.6) {
-        const bearing = bearingOf(cl.nx, cl.nz), side = compassOf(bearing), ov = style.sides?.[side], zn = zoneAt(style, ax, az, tx, tz, len), wall = zn?.wall ?? ov?.wall ?? style.wall;
+        const bearing = bearingOf(cl.nx, cl.nz), side = compassOf(bearing), ov = style.sides?.[side], zn = zoneAt(style, ax, az, tx, tz, len, true), wall = zn?.wall ?? ov?.wall ?? style.wall;
         const ys = run.top.filter((_, k) => k & 1), gs = run.grd.filter((_, k) => k & 1);
         out.push({
           i: -1, ax, az, tx, tz, nx: cl.nx, nz: cl.nz, len, top: run.top, grd: run.grd, lo: run.grd.map((v, k) => (k & 1 ? v - 0.02 : v)),
@@ -572,7 +575,8 @@ function emitOpenings(c: Ctx, F: Facade, ops: Opening[], uA: number, uB: number,
     const sur = op.spec.surround ?? "none";
     const storey = Math.round((yb - c.f0) / (c.fh || 3.5)) + 4;
     glazing(c.kit, op.o, op.spec, rv, { revealTrim: sur === "stone" || sur === "quoined" || sur === "hood_mold", mullionEvery: op.me, cells: { storey, perimU: F.u0 + op.uc - op.o.w / 2 } });
-    if (op.spec.type !== "curtain_wall") surround(c.kit, op.o, op.spec, op.spec.type !== "punched_modern" && op.spec.type !== "slit" && op.spec.type !== "ribbon" || sur !== "none");
+    const rnd = op.spec.jamb ? hash01(c.seed, Math.round((F.u0 + op.uc) * 10), storey) : undefined;
+    if (op.spec.type !== "curtain_wall") surround(c.kit, op.o, op.spec, op.spec.type !== "punched_modern" && op.spec.type !== "slit" && op.spec.type !== "ribbon" || sur !== "none", rnd);
   });
 }
 

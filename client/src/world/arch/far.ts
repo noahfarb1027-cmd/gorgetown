@@ -4,6 +4,7 @@ import type { RoofMesh } from "../types";
 import type { Ctx } from "./near";
 import { evalPoly } from "./near";
 import { emitRoof } from "./roof";
+import { lowBlockSlabs } from "./features/lowblock";
 import { massFeatures } from "./features/mass";
 import { hash01 } from "./util";
 import { emitVoidLining } from "./features/void";
@@ -109,7 +110,7 @@ export function buildFarGeometry(c: Ctx, roof: RoofMesh | null, own: boolean): T
   }
   mb.noAO();
   if (!own && c.rec.kind !== "bridge") { farPassages(c); farGableFeatures(c); }
-  if (!own) emitRoof(c, roof);
+  if (!own) { emitRoof(c, roof); lowBlockSlabs(c); }
   massFeatures(c, roof, own);
   // merge all buckets
   let nv = 0, ni = 0;

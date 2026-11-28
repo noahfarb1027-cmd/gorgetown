@@ -13,6 +13,7 @@ import { planVoids } from "./features/void";
 import { emitCantilevers, planCantilevers } from "./features/cantilever";
 import { shadingFeatures } from "./features/skylight";
 import { planMansard } from "./features/mansard";
+import { cutRim, cutRoof, lowBlockSlabs } from "./features/lowblock";
 import { isTowerBuilding, massFeatures, planDomes, planTower } from "./features/mass";
 import { hashStr, lin, pointInRing, ringArea, shiftHex } from "./util";
 import { setSurfaceSink, type Surface } from "./surfaces";
@@ -85,7 +86,8 @@ function clipRim(rec: BuildingRecord, style: BuildingStyle): BuildingRecord {
 }
 
 export function makeCtx(rec0: BuildingRecord, roof0: RoofMesh | null, style: BuildingStyle, low: boolean, far: boolean): Ctx {
-  const roof = clipRoof(roof0, style), rec = clipRim(rec0, style);
+  const cut = cutRoof(clipRoof(roof0, style), style);
+  const roof = cut ? cut.mesh : clipRoof(roof0, style), rec = cutRim(clipRim(rec0, style), style);
   const mb = new MeshBuilder();
   const seed = hashStr(rec.id);
   const wallC = lin(style.wall.color), trimC = lin(style.trim?.color, "#cfc8b6");
@@ -100,6 +102,7 @@ export function makeCtx(rec0: BuildingRecord, roof0: RoofMesh | null, style: Bui
     wallB: "w:" + style.wall.material, wallC, trimC, accentC, roofC: lin(style.roof.color, "#6b6e73"), roofB: "r:" + style.roof.material,
     seed, lite: low, low, far, cx, cz, eave, doors: [], colliders: [], passages: [], perim: 0, area: Math.abs(ringArea(rec.ring)),
   };
+  if (cut) { c.roofLow = cut.low; c.roofLowTint = cut.tint; }
   if (roof && roof.indices.length) { c.roof = roof; c.roofField = new RoofField(roof); }
   if (c.roofField) { const lr = liftRim(rec, c.roofField); if (lr) { c.rec = lr; c.eave = Math.max(c.eave, lr.eave); } }
   c.fac = buildFacades(c.rec, style);
@@ -138,7 +141,7 @@ export function nearData(rec: BuildingRecord, roof0: RoofMesh | null, style: Bui
   else {
     if (!own) { planPassages(c); planDoors(c, entrances); planVoids(c); planCantilevers(c); gableFeaturesBeforeWalls(c); emitWalls(c); emitCantilevers(c); gableFeatures(c); }
     massFeatures(c, roof, own);
-    if (!own) { facadeFeatures(c); shadingFeatures(c); emitRoof(c, roof); emitEdges(c); }
+    if (!own) { facadeFeatures(c); shadingFeatures(c); emitRoof(c, roof); emitEdges(c); lowBlockSlabs(c); }
   }
   let triangles = 0;
   const buckets: BucketData[] = [];

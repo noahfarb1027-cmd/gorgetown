@@ -143,7 +143,7 @@ export function revealOf(spec: WindowSpec, wallMat: string): number {
  * Surround / sill / hood around an opening. The frame origin must be at (opening centre, sill, wall plane).
  * `applied` = no recess exists (gable windows): the caller draws glass slightly proud.
  */
-export function surround(k: KitCtx, o: Outline, spec: WindowSpec, sill = true) {
+export function surround(k: KitCtx, o: Outline, spec: WindowSpec, sill = true, rnd?: number) {
   const { mb } = k, n = o.pts.length / 2, hw = o.w / 2;
   const s = spec.surround ?? "none";
   const T = mb.bucket("trim");
@@ -180,6 +180,16 @@ export function surround(k: KitCtx, o: Outline, spec: WindowSpec, sill = true) {
     mb.box(T, -hw - t, hw + t, o.h, o.h + t, 0, pr, 61);
     mb.box(T, -hw - t, hw + t, -t, 0, 0, pr, 61);
     for (const sg of [-1, 1]) mb.box(T, sg > 0 ? hw : -hw - t, sg > 0 ? hw + t : -hw, 0, o.h, 0, pr, sg > 0 ? 1 | 4 | 8 : 1 | 4 | 8);
+    // coloured jamb strip on some windows (Upson's yellow jamb panels): a thin coloured slab on the outer side face
+    // of one jamb (and its front edge), so it reads as a stripe from an angle and as a hairline head-on
+    const J = spec.jamb;
+    if (J && rnd !== undefined && rnd < 1 / Math.max(1, J.every ?? 3)) {
+      const sg = J.side === "L" ? -1 : J.side === "R" ? 1 : rnd * 997 % 1 < 0.5 ? -1 : 1, w = J.w ?? 0.05;
+      mb.color(lin(J.color));
+      const x0 = sg > 0 ? hw + t : -hw - t - w;
+      mb.box(T, x0, x0 + w, -t, o.h + t, 0, pr + 0.01, 1 | 4 | 8 | 16 | 32);
+      mb.color(k.trimC);
+    }
     return;
   } else if (s === "lintel_sill") {
     if (o.kind === "rect") mb.box(T, -hw - 0.14, hw + 0.14, o.h, o.h + 0.22, 0, 0.03, 61);

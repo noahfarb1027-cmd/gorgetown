@@ -3,7 +3,7 @@ import * as THREE from "three";
 import type { RoofMesh } from "../types";
 import type { Ctx, Facade } from "./near";
 import { evalPoly } from "./near";
-import { lin, mixRGB, mulRGB } from "./util";
+import { lin, mixRGB, mulRGB, type RGB } from "./util";
 import { extrasOf } from "./extras";
 
 /** Roof surface height at (x, z) by brute-force triangle lookup; NaN when outside. */
@@ -238,6 +238,7 @@ export function emitRoof(c: Ctx, roof: RoofMesh | null) {
   const pitchedMat = /slate|shingle|tile_red|standing_seam|copper/.test(c.roofB);
   const FD = mb.bucket("r:membrane_dark");
   const deckC = mixRGB(mulRGB(roofC, 1), lin("#7b7b76"), 0.6);
+  const bands = pitchedMat ? bandPlan(c) : null;
   for (let t = 0; t < I.length; t += 3) {
     if (skip && skip[t / 3]) continue;
     let a = I[t] * 3, b = I[t + 1] * 3;
@@ -266,24 +267,66 @@ export function emitRoof(c: Ctx, roof: RoofMesh | null) {
     if (ny > 0.992) {
       // flat decks are never slate/shingle/seamed metal: membrane in a neutral version of the roof colour
       const Rb = pitchedMat ? FD : R;
-      mb.color(pitchedMat ? deckC : roofC);
+      const lb = c.roofLow?.[t / 3], lt = lb ? c.roofLowTint?.[lb - 1] : undefined;
+      mb.color(lt ? lin(lt) : pitchedMat ? deckC : roofC);
       const j0 = Rb.nv;
       for (const k of v) mb.wv(Rb, P[k], P[k + 1], P[k + 2], nx, ny, nz, P[k] * ax + P[k + 2] * az, -P[k] * az + P[k + 2] * ax);
       mb.tri(Rb, j0, j0 + 1, j0 + 2);
       continue;
     }
+    // quantise the fall direction to the building axes so courses line up across TIN triangles
+    let hx = nx, hz = nz;
+    const hl = Math.hypot(hx, hz); hx /= hl; hz /= hl;
+    const ang = Math.atan2(hx * az - hz * ax, hx * ax + hz * az), q = Math.round(ang / (Math.PI / 4)) * (Math.PI / 4);
+    if (Math.abs(ang - q) < 0.3) { const cs = Math.cos(q), sn = Math.sin(q); hx = ax * cs - az * sn; hz = az * cs + ax * sn; }
+    const cq = Math.max(0.3, Math.round(ny * 16) / 16);
+    if (bands && ny < 0.82) { bandedTri(c, R, v.map((k): V3 => [P[k], P[k + 1], P[k + 2]]), nx, ny, nz, hx, hz, cq, bands); continue; }
     mb.color(roofC);
     const i0 = R.nv;
-    {
-      // quantise the fall direction to the building axes so courses line up across TIN triangles
-      let hx = nx, hz = nz;
-      const hl = Math.hypot(hx, hz); hx /= hl; hz /= hl;
-      const ang = Math.atan2(hx * az - hz * ax, hx * ax + hz * az), q = Math.round(ang / (Math.PI / 4)) * (Math.PI / 4);
-      if (Math.abs(ang - q) < 0.3) { const cs = Math.cos(q), sn = Math.sin(q); hx = ax * cs - az * sn; hz = az * cs + ax * sn; }
-      const cq = Math.max(0.3, Math.round(ny * 16) / 16);
-      for (const k of v) mb.wv(R, P[k], P[k + 1], P[k + 2], nx, ny, nz, -P[k] * hz + P[k + 2] * hx, -(P[k] * hx + P[k + 2] * hz) / cq);
-    }
+    for (const k of v) mb.wv(R, P[k], P[k + 1], P[k + 2], nx, ny, nz, -P[k] * hz + P[k + 2] * hx, -(P[k] * hx + P[k + 2] * hz) / cq);
     mb.tri(R, i0, i0 + 1, i0 + 2);
+  }
+}
+
+type V3 = [number, number, number];
+/**
+ * Roof bands (spec `roof.bands`): { colors: ["#hex", …], h?: m (default 0.4), from?: abs y } — horizontal courses of
+ * coloured slate on the pitched roof surfaces (Tjaden Hall's grey slate with thin red stripes). Each band is `h`
+ * metres tall in elevation, counted up from `from` (default the eave); the colours repeat in order. Only the steep
+ * faces (over ~35°) are banded: low-pitch TIN facets would smear one band across metres of roof.
+ */
+export interface RoofBands { colors: string[]; h?: number; from?: number }
+interface BandPlan { cols: RGB[]; h: number; y0: number }
+function bandPlan(c: Ctx): BandPlan | null {
+  const B = (c.style.roof as { bands?: RoofBands }).bands;
+  if (!B || !B.colors?.length) return null;
+  return { cols: B.colors.map((h) => lin(h)), h: Math.max(0.1, B.h ?? 0.4), y0: B.from ?? c.eave };
+}
+/** One pitched roof triangle sliced into horizontal bands (sharp colour edges; same uv mapping as a plain triangle). */
+function bandedTri(c: Ctx, R: ReturnType<Ctx["mb"]["bucket"]>, tri: V3[], nx: number, ny: number, nz: number, hx: number, hz: number, cq: number, B: BandPlan) {
+  const { mb } = c;
+  const ys = tri.map((p) => p[1]);
+  const k0 = Math.floor((Math.min(...ys) - B.y0) / B.h), k1 = Math.floor((Math.max(...ys) - B.y0) / B.h);
+  const clip = (poly: V3[], y: number, keepAbove: boolean): V3[] => {
+    const out: V3[] = [];
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i], b = poly[(i + 1) % poly.length];
+      const ia = keepAbove ? a[1] >= y : a[1] <= y, ib = keepAbove ? b[1] >= y : b[1] <= y;
+      if (ia) out.push(a);
+      if (ia !== ib) { const t = (y - a[1]) / (b[1] - a[1]); out.push([a[0] + (b[0] - a[0]) * t, y, a[2] + (b[2] - a[2]) * t]); }
+    }
+    return out;
+  };
+  for (let k = k0; k <= k1; k++) {
+    let poly: V3[] = tri;
+    if (k > k0) poly = clip(poly, B.y0 + k * B.h, true);
+    if (k < k1) poly = clip(poly, B.y0 + (k + 1) * B.h, false);
+    if (poly.length < 3) continue;
+    const n = B.cols.length;
+    mb.color(B.cols[((k % n) + n) % n]);
+    const i0 = R.nv;
+    for (const p of poly) mb.wv(R, p[0], p[1], p[2], nx, ny, nz, -p[0] * hz + p[2] * hx, -(p[0] * hx + p[2] * hz) / cq);
+    for (let j = 1; j < poly.length - 1; j++) mb.tri(R, i0, i0 + j, i0 + j + 1);
   }
 }
 

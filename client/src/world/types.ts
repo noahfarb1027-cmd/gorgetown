@@ -159,6 +159,8 @@ export interface WindowSpec {
   surround?: "none" | "stone" | "brick_arch" | "quoined" | "hood_mold" | "lintel_sill" | "flat_band";
   tracery?: boolean;
   shutters?: string | null; // "#hex" or null
+  /** Coloured strip on one jamb of some "box" surrounds (Upson): 1 in `every` windows, side L / R / random. */
+  jamb?: { color: string; every?: number; side?: "L" | "R"; w?: number };
 }
 
 export type FeatureSide = "N" | "S" | "E" | "W" | number; // number = bearing in degrees the feature FACES
