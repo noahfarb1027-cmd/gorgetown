@@ -1,7 +1,7 @@
 # Noah's TODO (things only you can do)
 The highest-impact items come first. I keep building while these are open.
 
-## 0. GitHub repo — MOST URGENT (~2 min)
+## 0. GitHub repo — DONE (github.com/noahfarb1027-cmd/gorgetown, private; pushed to main)
 All the code exists only inside this cloud container. If the container is reclaimed, it's gone.
 1. Create an empty private repo on GitHub (e.g. `gorgetown`), no README.
 2. Tell me its name in chat. I'll attach it to this session and push the full history (≈40 commits).
