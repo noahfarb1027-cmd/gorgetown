@@ -26,7 +26,11 @@ jobs:
         run: flyctl status --config server/fly.toml >/dev/null 2>&1 || flyctl apps create gorgetown-game-server --org personal
       - name: Deploy
         if: steps.tok.outputs.ok == 'true'
-        run: flyctl deploy --config server/fly.toml --dockerfile server/Dockerfile --remote-only .
+        # --ha=false + count 1: Colyseus rooms live in one process's memory; a second machine splits players
+        # into separate worlds and breaks joins whose matchmake and WebSocket land on different machines.
+        run: |
+          flyctl deploy --config server/fly.toml --dockerfile server/Dockerfile --remote-only --ha=false .
+          flyctl scale count 1 --config server/fly.toml --yes
       - name: Health check
         if: steps.tok.outputs.ok == 'true'
         run: sleep 20 && curl -fsS https://gorgetown-game-server.fly.dev/ -o /dev/null -w "HTTP %{http_code}\n"
