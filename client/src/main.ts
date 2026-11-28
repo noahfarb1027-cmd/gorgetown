@@ -254,6 +254,7 @@ async function boot() {
     online: () => !!session.token,
     isInside: () => !!inside,
     insideFac: () => inside?.b.rec.fac ?? null,
+    interiorScene: () => inside?.h.scene ?? null, // audio: indoor footstep surfaces
     teleport: (x, z) => { if (inside) exitInterior(); player.pos.set(x, world.floorAt(x, z, 999), z); player.vel.set(0, 0, 0); net.teleport(player.pos.x, player.pos.y, player.pos.z); },
     setPromptOverride: (text, act) => { promptOverride = text ? { text, act } : null; },
     // dorm rooms (SPECS §10): enter a building's room directly (your room, a friend's room); null = back outside

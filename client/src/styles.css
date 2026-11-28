@@ -342,6 +342,8 @@ body.gt-shooting .boost-btn, body.gt-shooting .scoot-btn { visibility: hidden; }
 .ph-seg { display: inline-flex; border: 1px solid var(--ink); border-radius: 3px; overflow: hidden; }
 .ph-seg button { padding: 8px 12px; border: 0; background: transparent; font: 500 13px var(--sans); color: var(--ink); cursor: pointer; }
 .ph-seg button.on { background: var(--ink); color: var(--paper); }
+.ph-vol { width: 150px; accent-color: var(--ink); cursor: pointer; }
+.ph-vol:disabled { opacity: 0.4; cursor: default; }
 @media (max-width: 760px) { .gt-phone { top: auto; height: 82%; width: 100%; border-radius: 12px 12px 0 0; border-left: 0; } .gt-phone-btn { right: 118px; } }
 
 /* ── Phone → Store (SPECS §15) + Market (SPECS §14) ── */

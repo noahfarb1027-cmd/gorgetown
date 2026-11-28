@@ -19,8 +19,12 @@ export interface PhoneHost {
   /** Extra tabs inserted before Settings (Store, Market). render() fills the tab's container; leave() when switching away. */
   tabs?: { name: string; render(el: HTMLElement): void; leave?(): void }[];
   settings: { quality: "high" | "low"; muted: boolean; setQuality(q: "high" | "low"): void; setMuted(m: boolean): void; editAvatar(): void;
+    /** Master volume 0..1 (world audio). */
+    volume?: number; setVolume?(v: number): void;
     /** STORY (docs/STORY.md §11): extra rows rendered at the top of Settings (the Story / Free roam switch). */
     extra?(el: HTMLElement): void };
+  /** Light UI sounds (phone open / close). */
+  sound?(kind: "open" | "close"): void;
 }
 
 const BASE_TABS = ["Activities", "Missions", "Collection", "Friends", "Wallet", "Settings"] as const;
@@ -78,6 +82,7 @@ export function createPhone(host: PhoneHost) {
     const s = host.settings; return `${s.extra ? `<div class="ph-set-extra"></div>` : ""}
       <div class="ph-stat"><span>Graphics</span><span class="ph-seg"><button data-q="high" class="${s.quality === "high" ? "on" : ""}">High</button><button data-q="low" class="${s.quality === "low" ? "on" : ""}">Battery saver</button></span></div>
       <div class="ph-stat"><span>Sound</span><span class="ph-seg"><button data-m="0" class="${!s.muted ? "on" : ""}">On</button><button data-m="1" class="${s.muted ? "on" : ""}">Off</button></span></div>
+      ${s.setVolume ? `<div class="ph-stat"><span>Volume</span><input type="range" class="ph-vol" data-vol="1" min="0" max="100" step="1" value="${Math.round((s.volume ?? 0.8) * 100)}" aria-label="Volume"${s.muted ? " disabled" : ""}></div>` : ""}
       <div class="ph-stat"><span>Your student</span><button class="ph-go" data-avatar="1">Edit look</button></div>
       <p class="ph-s"><a href="/privacy.html" target="_blank">Privacy</a> · ${GAME.disclaimer}</p>`;
   }
@@ -96,9 +101,10 @@ export function createPhone(host: PhoneHost) {
     el.querySelectorAll<HTMLButtonElement>("[data-inv]").forEach((b) => (b.onclick = () => host.invite?.(b.dataset.inv!, b.dataset.name ?? "")));
     el.querySelectorAll<HTMLButtonElement>("[data-q]").forEach((b) => (b.onclick = () => host.settings.setQuality(b.dataset.q as "high" | "low")));
     el.querySelectorAll<HTMLButtonElement>("[data-m]").forEach((b) => (b.onclick = () => { host.settings.setMuted(b.dataset.m === "1"); render(); }));
+    el.querySelector<HTMLInputElement>("[data-vol]")?.addEventListener("input", (e) => host.settings.setVolume?.(Number((e.target as HTMLInputElement).value) / 100));
     el.querySelector<HTMLButtonElement>("[data-avatar]")?.addEventListener("click", () => { close(); host.settings.editAvatar(); });
   }
-  function open(t?: Tab) { if (t && t !== tab) custom(tab)?.leave?.(); if (t) tab = t; render(); el.hidden = false; btn.classList.add("on"); }
-  function close() { el.hidden = true; btn.classList.remove("on"); custom(tab)?.leave?.(); }
+  function open(t?: Tab) { if (t && t !== tab) custom(tab)?.leave?.(); if (t) tab = t; render(); if (el.hidden) host.sound?.("open"); el.hidden = false; btn.classList.add("on"); }
+  function close() { if (!el.hidden) host.sound?.("close"); el.hidden = true; btn.classList.remove("on"); custom(tab)?.leave?.(); }
   return { open, close, refresh: () => { if (!el.hidden) render(); }, get isOpen() { return !el.hidden; } };
 }

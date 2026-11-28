@@ -19,7 +19,7 @@ P0 = breaks the core loop or looks broken; P1 = clearly below the bar; P2 = poli
 - P2 More activities from PLAN §5 (Prelim at Barton trivia, Dairy Bar Scoop, Fish Toss, Field Goal w/ live wind, Fuertes stargazing w/ real sky)
 - P2 Avatar creator (hoodie colours, Goose, jersey #)
 - P2 Intro fly-in (needs Google Map Tiles key → spec, park; build fallback fly-in over our own world)
-- P2 Audio: footsteps by surface, ambient crowd, Chimes on the real hour
+- Done (P2 Audio): footsteps by surface (ground SDF classes, snow, interior floor materials), ambient beds by place and time (wind, rain, birds, summer-night crickets, gorge falls, crowd at Ho Plaza / the Straight / dining halls), McGraw Tower strikes the real hour after a short change, UI blips, volume in Phone → Settings. All procedural WebAudio (client/src/audio/), no audio files. QA: `node scripts/qa/audio.cjs <game> <vite dev>`.
 - P2 Perf: draco/meshopt geometry, KTX2, per-build budget gate
 
 ## Performance

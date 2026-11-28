@@ -1,152 +1,289 @@
 /**
- * World audio (docs/SPECS.md §8), all synthesized with WebAudio (no assets):
- *  - footsteps by surface (grass, concrete, asphalt, pavers, dirt, snow), cadence from walking speed
- *  - ambient bed: wind (scaled by live wind), birds by day (not in winter), crickets on warm nights, rain hiss
- *  - campus bell: McGraw Tower's bells audible campus-wide, louder near the tower (hook for chimes concerts)
- * Audio starts only after a user gesture (browser policy).
+ * World audio (docs/SPECS.md §8), all synthesized (audio/synth.ts: no audio files):
+ *  - footsteps by surface (grass, turf, gravel, asphalt, concrete, pavers, snow; wood, tile, carpet, stone indoors)
+ *  - ambient beds that follow place and time: wind (live wind speed), rain, birds by day (not in winter), crickets on
+ *    summer nights, the gorge waterfalls (audio/places.ts FALLS), crowd murmur at Ho Plaza / the Straight / dining
+ *    halls when they're busy (class changes, meal times), lamp hum near lamps at night
+ *  - McGraw Tower: the hour struck on the real Ithaca hour after a short change (audio/chimes.ts), and the chimes
+ *    concerts, louder and brighter near the tower, muffled indoors
+ *  - light UI blips (clicks, phone open/close, toasts)
+ *
+ * Browser rules: the AudioContext is created on the first user gesture; it is suspended while the tab is hidden or
+ * sound is muted. Hot path: update() per frame only counts strides; everything else (bed levels, panning, the bell
+ * scheduler) runs in tick() at 10 Hz. Footstep and bird voices are pooled (gain + panner chains); a step or a song is
+ * one AudioBufferSourceNode into a free voice. With no WebAudio (or a constructor that throws) every call is a no-op.
  */
 import type { WorldLook } from "../world/types";
+import { BEDS, SURFACES, bedRaw, bellStrike, birdsRaw, stepsRaw, toAudio, uiBlip, type Bed, type Raw, type Surface, type UiSound } from "./synth";
+import type { BankItem } from "./bank.worker";
+import { crowdAt, fallsAt } from "./places";
+import type { Note } from "./chimes";
 
-type Surface = "asphalt" | "concrete" | "pavers" | "turf" | "dirt" | "grass" | "snow" | "wood" | "stone";
+export type { Surface } from "./synth";
+
+/** What the engine needs to know, sampled at 10 Hz (see AmbientAudio.update). */
+export interface AudioScene {
+  x: number; z: number;
+  /** Listener heading, radians, 0 = north (-z), clockwise (east = +π/2). */
+  heading: number;
+  surface: Surface;
+  look: WorldLook;
+  windMs: number; raining: boolean;
+  indoors: boolean;
+  /** 0..1 crowd inside the current building (dining hall at a meal, the Straight); 0 outdoors. */
+  indoorCrowd: number;
+  nearPlayers: number;
+  lampDist: number;
+  /** Ithaca clock (world/life/data.ts ithacaClock). */
+  clock: { h: number; dow: number };
+  /** Distance (m) and direction (radians, as heading) to McGraw Tower. */
+  tower: { dist: number; dir: number };
+}
+
+interface BedNode { src: AudioBufferSourceNode | null; filter: BiquadFilterNode; pan: StereoPannerNode; gain: GainNode; level: number }
+interface Voice { gain: GainNode; pan: StereoPannerNode; busyUntil: number }
+
+const VOL_KEY = "gt_volume";
+const TICK = 0.1;
 
 export class AmbientAudio {
   ctx: AudioContext | null = null;
-  private master!: GainNode;
-  private windGain!: GainNode;
-  private windFilter!: BiquadFilterNode;
-  private rainGain!: GainNode;
-  private crowdGain!: GainNode;
-  private humGain!: GainNode;
-  private noise!: AudioBuffer;
-  private stepAcc = 0;
-  private birdT = 2;
-  private cricketT = 1;
   muted = false;
+  volume = 0.8;
+  /** True once the context exists and the sound bank is generated. */
+  ready = false;
+  private failed = false;
+  private master!: GainNode;
+  private bedBus!: GainNode; private stepBus!: GainNode; private birdBus!: GainNode; private uiBus!: GainNode;
+  private bellIn!: GainNode; private bellLp!: BiquadFilterNode; private bellPan!: StereoPannerNode; private bellOut!: GainNode;
+  private humGain!: GainNode;
+  private beds = new Map<Bed, BedNode>();
+  private steps = new Map<Surface, AudioBuffer[]>();
+  private birds: AudioBuffer[] = [];
+  private stepVoices: Voice[] = []; private birdVoices: Voice[] = [];
+  private jobs: (() => void)[] = [];
+  private queue: { at: number; midi: number; vel: number }[] = [];
+  private queueEnd = 0;
+  private scene: AudioScene | null = null;
+  private tickT = 0; private stepAcc = 0; private stepSide = 1; private lastStep = "";
+  private birdT = 3;
+  private uiLast = new Map<UiSound, number>();
+  /** Debug/QA: the levels set by the last tick, footsteps played (by surface). */
+  levels: Record<string, number> = {};
+  stepsPlayed: Record<string, number> = {};
 
-  constructor() {
-    const start = () => { this.init(); removeEventListener("pointerdown", start); removeEventListener("keydown", start); };
-    addEventListener("pointerdown", start); addEventListener("keydown", start);
+  constructor(opts: { autoStart?: boolean } = {}) {
+    try { const v = Number(localStorage.getItem(VOL_KEY)); if (localStorage.getItem(VOL_KEY) !== null && isFinite(v)) this.volume = Math.min(1, Math.max(0, v)); } catch { /* private mode */ }
+    if (opts.autoStart === false || typeof addEventListener === "undefined") return;
+    // every gesture (cheap once started): the first creates the context, later ones resume it if the browser parked it
+    const start = () => this.start();
+    addEventListener("pointerdown", start, true); addEventListener("keydown", start, true); addEventListener("touchend", start, true);
+    document.addEventListener("visibilitychange", () => this.applyRunState());
   }
 
-  private init() {
-    if (this.ctx) return;
-    const C = (window.AudioContext ?? (window as any).webkitAudioContext) as typeof AudioContext | undefined;
-    if (!C) return;
-    const ctx = (this.ctx = new C());
-    this.master = ctx.createGain(); this.master.gain.value = 0.7; this.master.connect(ctx.destination);
-    const len = ctx.sampleRate * 2, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    this.noise = buf;
-    // wind bed: looping noise → low-pass, slowly modulated
-    const wind = ctx.createBufferSource(); wind.buffer = buf; wind.loop = true;
-    this.windFilter = ctx.createBiquadFilter(); this.windFilter.type = "lowpass"; this.windFilter.frequency.value = 380;
-    this.windGain = ctx.createGain(); this.windGain.gain.value = 0.02;
-    wind.connect(this.windFilter).connect(this.windGain).connect(this.master); wind.start();
-    // rain hiss bed
-    const rain = ctx.createBufferSource(); rain.buffer = buf; rain.loop = true; rain.playbackRate.value = 0.7;
-    const rf = ctx.createBiquadFilter(); rf.type = "highpass"; rf.frequency.value = 2400;
-    this.rainGain = ctx.createGain(); this.rainGain.gain.value = 0;
-    rain.connect(rf).connect(this.rainGain).connect(this.master); rain.start();
-    // crowd murmur bed: band-passed noise with a slow syllabic wobble, scaled by nearby players
-    const crowd = ctx.createBufferSource(); crowd.buffer = buf; crowd.loop = true; crowd.playbackRate.value = 0.5;
-    const cf = ctx.createBiquadFilter(); cf.type = "bandpass"; cf.frequency.value = 520; cf.Q.value = 0.9;
-    const wob = ctx.createOscillator(), wobG = ctx.createGain(); wob.frequency.value = 3.1; wobG.gain.value = 180; wob.connect(wobG).connect(cf.frequency); wob.start();
-    this.crowdGain = ctx.createGain(); this.crowdGain.gain.value = 0;
-    crowd.connect(cf).connect(this.crowdGain).connect(this.master); crowd.start();
-    // sodium/LED lamp hum (120 Hz + a little 240 Hz) near lamps at night
-    this.humGain = ctx.createGain(); this.humGain.gain.value = 0; this.humGain.connect(this.master);
+  /** Create (or resume) the context. Must run inside a user gesture the first time. */
+  start() {
+    if (this.failed) return;
+    if (this.ctx) { this.applyRunState(); return; }
+    const C = (window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext) as typeof AudioContext | undefined;
+    if (!C) { this.failed = true; return; }
+    try { this.ctx = new C({ latencyHint: "interactive" }); } catch { this.failed = true; this.ctx = null; return; }
+    try { this.build(this.ctx); } catch (e) { console.warn("audio unavailable", e); this.failed = true; try { void this.ctx.close(); } catch { /* ignore */ } this.ctx = null; return; }
+    this.applyRunState();
+  }
+
+  /** Graph, then the sound bank: generated in a worker (main-thread jobs, a few ms per frame, if workers fail). */
+  private build(ctx: AudioContext) {
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -10; comp.ratio.value = 3; comp.attack.value = 0.005; comp.release.value = 0.25;
+    this.master = ctx.createGain(); this.master.gain.value = this.muted ? 0 : this.volume;
+    this.master.connect(comp).connect(ctx.destination);
+    const bus = (g: number) => { const n = ctx.createGain(); n.gain.value = g; n.connect(this.master); return n; };
+    this.bedBus = bus(1); this.stepBus = bus(1); this.birdBus = bus(1); this.uiBus = bus(0.6);
+    // tower bells: in → low-pass (distance) → pan → out (distance gain); a lightly filtered echo for the open campus
+    this.bellIn = ctx.createGain(); this.bellLp = ctx.createBiquadFilter(); this.bellLp.type = "lowpass"; this.bellLp.frequency.value = 6000;
+    this.bellPan = ctx.createStereoPanner(); this.bellOut = bus(0);
+    this.bellIn.connect(this.bellLp).connect(this.bellPan).connect(this.bellOut);
+    const dl = ctx.createDelay(1), fb = ctx.createGain(), dlp = ctx.createBiquadFilter(), wet = ctx.createGain();
+    dl.delayTime.value = 0.29; fb.gain.value = 0.28; dlp.type = "lowpass"; dlp.frequency.value = 2200; wet.gain.value = 0.3;
+    this.bellLp.connect(dl); dl.connect(dlp).connect(fb).connect(dl); dlp.connect(wet).connect(this.bellPan);
+    // lamp hum
+    this.humGain = ctx.createGain(); this.humGain.gain.value = 0; this.humGain.connect(this.bedBus);
     for (const [f, a] of [[120, 1], [240, 0.35]] as const) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f; g.gain.value = a; o.connect(g).connect(this.humGain); o.start(); }
-  }
-
-  setMuted(m: boolean) { this.muted = m; if (this.master) this.master.gain.value = m ? 0 : 0.7; }
-
-  /** speed in m/s; surface under the player; indoors switches surface to wood/stone and silences weather. */
-  update(dt: number, o: { speed: number; grounded: boolean; surface: Surface; look: WorldLook; windMs: number; raining: boolean; indoors: boolean; nearPlayers?: number; lampDist?: number }) {
-    const ctx = this.ctx; if (!ctx || this.muted) return;
-    const t = ctx.currentTime, L = o.look;
-    // ambience levels
-    const windTarget = o.indoors ? 0.004 : 0.012 + Math.min(0.06, o.windMs * 0.006);
-    this.windGain.gain.setTargetAtTime(windTarget, t, 1.5);
-    this.windFilter.frequency.setTargetAtTime(260 + 140 * Math.sin(t * 0.13) + o.windMs * 25, t, 2);
-    this.rainGain.gain.setTargetAtTime(o.raining && !o.indoors ? 0.05 : 0, t, 2);
-    this.crowdGain.gain.setTargetAtTime(Math.min(0.05, (o.nearPlayers ?? 0) * 0.008), t, 1.5);
-    const hum = !o.indoors && L.night > 0.6 && o.lampDist != null ? Math.max(0, 1 - o.lampDist / 6) : 0;
-    this.humGain.gain.setTargetAtTime(hum * 0.006, t, 0.6);
-    // footsteps
-    if (o.grounded && o.speed > 0.5) {
-      this.stepAcc += o.speed * dt;
-      const stride = o.speed > 5 ? 1.25 : 0.72;
-      if (this.stepAcc > stride) { this.stepAcc = 0; this.step(L.snow > 0.3 && !o.indoors && o.surface !== "asphalt" ? "snow" : o.surface, o.speed > 5); }
+    // pooled voices
+    const voice = (out: AudioNode): Voice => { const gain = ctx.createGain(), pan = ctx.createStereoPanner(); gain.connect(pan).connect(out); return { gain, pan, busyUntil: 0 }; };
+    for (let i = 0; i < 4; i++) this.stepVoices.push(voice(this.stepBus));
+    for (let i = 0; i < 3; i++) this.birdVoices.push(voice(this.birdBus));
+    // bed chains (sources start when their buffer is generated)
+    for (const b of BEDS) {
+      const filter = ctx.createBiquadFilter(), pan = ctx.createStereoPanner(), gain = ctx.createGain();
+      filter.type = "lowpass"; filter.frequency.value = 16000; gain.gain.value = 0;
+      filter.connect(pan).connect(gain).connect(this.bedBus);
+      this.beds.set(b, { src: null, filter, pan, gain, level: 0 });
     }
-    if (o.indoors) return;
-    // birds by day (spring–fall), crickets on warm nights (summer)
-    if (L.night < 0.3 && L.season !== 0 && (this.birdT -= dt) <= 0) { this.birdT = 2 + Math.random() * 7; this.chirp(); }
-    if (L.night > 0.7 && L.season === 2 && (this.cricketT -= dt) <= 0) { this.cricketT = 0.6 + Math.random() * 1.2; this.cricket(); }
-  }
-
-  private step(s: Surface, run: boolean) {
-    const ctx = this.ctx!, t = ctx.currentTime;
-    const src = ctx.createBufferSource(); src.buffer = this.noise; src.playbackRate.value = 0.8 + Math.random() * 0.4;
-    const f = ctx.createBiquadFilter(), g = ctx.createGain();
-    const P: Record<Surface, [BiquadFilterType, number, number, number]> = { // filter type, freq, Q, decay
-      grass: ["lowpass", 900, 0.7, 0.09], dirt: ["lowpass", 700, 0.8, 0.08], turf: ["lowpass", 1100, 0.7, 0.07],
-      concrete: ["bandpass", 1800, 1.2, 0.05], asphalt: ["bandpass", 1300, 1.0, 0.05], pavers: ["bandpass", 2200, 1.6, 0.05],
-      snow: ["bandpass", 3200, 0.6, 0.14], wood: ["bandpass", 600, 2.5, 0.07], stone: ["bandpass", 1600, 2.0, 0.06],
+    // sound bank: footsteps first (the player is about to walk), then beds, birds
+    const take = (m: BankItem) => {
+      if (m.kind === "steps") this.steps.set(m.surface, m.raws.map((r) => toAudio(ctx, r)));
+      else if (m.kind === "bed") this.startBed(m.bed, m.raws[0]);
+      else if (m.kind === "birds") this.birds = m.raws.map((r) => toAudio(ctx, r));
+      else if (m.kind === "done") this.ready = true;
     };
-    const [type, freq, q, dec] = P[s];
-    f.type = type; f.frequency.value = freq * (0.9 + Math.random() * 0.2); f.Q.value = q;
-    const vol = (run ? 0.16 : 0.1) * (s === "grass" ? 0.6 : 1);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0005, t + dec);
-    src.connect(f).connect(g).connect(this.master); src.start(t, Math.random()); src.stop(t + dec + 0.02);
+    const fallback = () => {
+      if (this.jobs.length || this.ready) return;
+      for (const surface of SURFACES) if (!this.steps.has(surface)) this.jobs.push(() => take({ kind: "steps", surface, raws: stepsRaw(surface) }));
+      for (const bed of BEDS) if (!this.beds.get(bed)!.src) this.jobs.push(() => take({ kind: "bed", bed, raws: [bedRaw(bed)] }));
+      this.jobs.push(() => take({ kind: "birds", raws: birdsRaw() }), () => take({ kind: "done" }));
+    };
+    try {
+      const w = new Worker(new URL("./bank.worker.ts", import.meta.url), { type: "module" });
+      w.onmessage = (e: MessageEvent<BankItem>) => { if (e.data.kind === "error") { w.terminate(); fallback(); return; } take(e.data); if (e.data.kind === "done") w.terminate(); };
+      w.onerror = () => { w.terminate(); fallback(); };
+      w.postMessage(0);
+    } catch { fallback(); }
   }
 
-  private chirp() {
-    const ctx = this.ctx!, t = ctx.currentTime, n = 2 + Math.floor(Math.random() * 4), base = 2600 + Math.random() * 1800;
-    for (let i = 0; i < n; i++) {
-      const o = ctx.createOscillator(), g = ctx.createGain(), s = t + i * (0.09 + Math.random() * 0.05);
-      o.type = "sine"; o.frequency.setValueAtTime(base, s); o.frequency.exponentialRampToValueAtTime(base * (1.2 + Math.random() * 0.4), s + 0.06);
-      g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(0.012, s + 0.01); g.gain.exponentialRampToValueAtTime(0.0003, s + 0.08);
-      o.connect(g).connect(this.master); o.start(s); o.stop(s + 0.1);
-    }
+  private startBed(b: Bed, raw: Raw) {
+    const ctx = this.ctx!, n = this.beds.get(b)!; if (n.src) return;
+    const src = ctx.createBufferSource();
+    src.buffer = toAudio(ctx, raw); src.loop = true; src.connect(n.filter); src.start(0, Math.random() * src.buffer.duration); n.src = src;
   }
 
-  private cricket() {
-    const ctx = this.ctx!, t = ctx.currentTime;
-    for (let i = 0; i < 3; i++) {
-      const o = ctx.createOscillator(), g = ctx.createGain(), s = t + i * 0.05;
-      o.type = "square"; o.frequency.value = 4400;
-      g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(0.004, s + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, s + 0.035);
-      o.connect(g).connect(this.master); o.start(s); o.stop(s + 0.04);
-    }
+  /** Running only while visible, unmuted and started. */
+  private applyRunState() {
+    const ctx = this.ctx; if (!ctx) return;
+    const want = !this.muted && !(typeof document !== "undefined" && document.hidden);
+    try {
+      if (want && ctx.state !== "running") void ctx.resume().catch(() => {});
+      if (!want && ctx.state === "running") { this.queue.length = 0; void ctx.suspend().catch(() => {}); }
+    } catch { /* ignore */ }
   }
+  private get running() { return !!this.ctx && this.ctx.state === "running"; }
 
-  /** One bell strike (inharmonic partials, long decay), panned/attenuated by distance in metres from the tower. */
-  bell(midi: number, distance: number, at = 0) {
-    const ctx = this.ctx; if (!ctx || this.muted) return;
-    const t = ctx.currentTime + at, f0 = 440 * Math.pow(2, (midi - 69) / 12);
-    const vol = 0.22 / (1 + distance / 120);
-    const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 6000 / (1 + distance / 400);
-    lp.connect(this.master);
-    for (const [ratio, amp, dec] of [[0.5, 0.6, 5], [1, 1, 4], [1.19, 0.5, 2.5], [1.5, 0.35, 2], [2, 0.4, 1.6], [2.74, 0.2, 1.1], [3.76, 0.1, 0.8]] as const) {
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.frequency.value = f0 * ratio;
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * amp, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dec);
-      o.connect(g).connect(lp); o.start(t); o.stop(t + dec + 0.05);
-    }
+  setMuted(m: boolean) {
+    this.muted = m;
+    if (this.master && this.ctx) this.master.gain.setTargetAtTime(m ? 0 : this.volume, this.ctx.currentTime, 0.03);
+    this.applyRunState();
+  }
+  setVolume(v: number) {
+    this.volume = Math.min(1, Math.max(0, v));
+    try { localStorage.setItem(VOL_KEY, String(this.volume)); } catch { /* ignore */ }
+    if (this.master && this.ctx && !this.muted) this.master.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.03);
   }
 
   /**
-   * A chimes concert from McGraw Tower: plays [lane, beats] notes (lane → midi via `midi`) at `bpm`,
-   * attenuated by `distance()` (metres from the tower, re-evaluated per note so walking toward the tower gets louder).
+   * Per frame: counts strides and fires footsteps. `sense` is only called at 10 Hz (bed levels, panning, bells),
+   * so it may do a little work (surface lookup, place distances).
    */
-  concert(notes: [number, number][], midi: number[], bpm: number, distance: () => number) {
-    if (!this.ctx || this.muted) return;
-    let at = 0.2;
-    for (const [lane, beats] of notes) {
-      const when = at;
-      if (lane >= 0) setTimeout(() => this.bell(midi[lane], distance()), when * 1000);
-      at += (beats * 60) / bpm;
-    }
-    return at;
+  update(dt: number, speed: number, grounded: boolean, sense: () => AudioScene) {
+    if (!this.ctx) return;
+    if (this.jobs.length) { try { this.jobs.shift()!(); } catch (e) { console.warn("audio bank", e); } } // worker fallback: one item per frame
+    if (!this.running) return;
+    if ((this.tickT -= dt) <= 0) { this.tickT = TICK; try { this.scene = sense(); this.tick(this.scene); } catch (e) { console.warn("audio tick", e); } }
+    const s = this.scene; if (!s) return;
+    // cadence, not stride length (game speeds: indoor jog 4.6, jog 7, boost 14.5 m/s; scooter 20 has no steps)
+    if (grounded && speed > 0.6 && speed < 17) {
+      this.stepAcc += dt * Math.min(3.6, 1.7 + speed * 0.19);
+      if (this.stepAcc >= 1) { this.stepAcc = this.stepAcc >= 2 ? 0 : this.stepAcc - 1; this.step(s.surface, speed > 10); }
+    } else this.stepAcc = 0.7; // first step comes quickly after starting to move
+  }
+
+  private set(p: AudioParam, v: number, tc: number) { const ctx = this.ctx!; if (Math.abs(p.value - v) > 1e-4) p.setTargetAtTime(v, ctx.currentTime, tc); }
+
+  private tick(s: AudioScene) {
+    const ctx = this.ctx!, L = s.look, now = ctx.currentTime;
+    const rel = (dir: number) => Math.max(-0.85, Math.min(0.85, Math.sin(dir - s.heading)));
+    const day = 1 - Math.min(1, L.night / 0.6), night = Math.max(0, (L.night - 0.6) / 0.4);
+    const out = !s.indoors;
+    // wind
+    const wind = this.beds.get("wind")!;
+    const wl = out ? 0.05 + Math.min(0.2, s.windMs * 0.02) : 0.012;
+    this.set(wind.gain.gain, wl, 1.2);
+    this.set(wind.filter.frequency, out ? 380 + s.windMs * 70 + 120 * Math.sin(now * 0.11) : 260, 1.5);
+    // rain
+    const rain = this.beds.get("rain")!, rl = s.raining ? (out ? 0.16 : 0.035) : 0;
+    this.set(rain.gain.gain, rl, 1.5); this.set(rain.filter.frequency, out ? 14000 : 900, 0.5);
+    // waterfalls
+    const f = fallsAt(s.x, s.z), falls = this.beds.get("falls")!, fl = f.level * (out ? 0.55 : 0.06);
+    this.set(falls.gain.gain, fl, 0.8);
+    this.set(falls.filter.frequency, out ? 700 + 9000 / (1 + f.dist / 70) : 500, 0.8);
+    this.set(falls.pan.pan, out ? rel(f.dir) * Math.min(1, f.dist / 40) : 0, 0.3);
+    // crowd murmur: busy places outdoors, a busy hall indoors, other players nearby
+    const c = out ? crowdAt(s.x, s.z, s.clock) : { level: s.indoorCrowd, dir: s.heading };
+    const crowd = this.beds.get("crowd")!, cl = Math.min(0.42, c.level * (out ? 0.32 : 0.4) + Math.min(6, s.nearPlayers) * 0.025);
+    this.set(crowd.gain.gain, cl, 1.2); this.set(crowd.filter.frequency, out ? 2600 : 3200, 1);
+    this.set(crowd.pan.pan, out ? rel(c.dir) * 0.5 : 0, 0.5);
+    // crickets: summer nights (fewer in early fall), not in rain
+    const cr = this.beds.get("crickets")!, crl = out && !s.raining ? night * (L.season === 2 ? 0.16 : L.season === 3 ? 0.06 : 0) * (L.snow > 0.2 ? 0 : 1) : 0;
+    this.set(cr.gain.gain, crl, 2.5);
+    // lamp hum
+    const hum = out && L.night > 0.6 ? Math.max(0, 1 - s.lampDist / 6) : 0;
+    this.set(this.humGain.gain, hum * 0.006, 0.6);
+    // birds by day, spring to fall (none in winter, fewer in late fall), not in rain
+    const birdRate = out && !s.raining && L.season !== 0 && L.snow < 0.3 ? day * (L.season === 1 ? 1.4 : L.season === 4 ? 0.35 : 1) : 0;
+    if (birdRate > 0.05 && (this.birdT -= TICK * birdRate) <= 0) { this.birdT = 1.5 + Math.random() * 5.5; this.bird(s); }
+    // tower: louder and brighter near it, muffled indoors
+    const d = s.tower.dist;
+    this.set(this.bellOut.gain, (out ? 1 : 0.35) / (1 + d / 110), 0.3);
+    this.set(this.bellLp.frequency, out ? 9000 / (1 + d / 300) + 700 : 800, 0.3);
+    this.set(this.bellPan.pan, rel(s.tower.dir) * Math.min(1, d / 60), 0.3);
+    this.levels = { wind: wl, rain: rl, falls: fl, crowd: cl, crickets: crl, hum: hum * 0.006, birdRate, bell: (out ? 1 : 0.35) / (1 + d / 110) };
+    // bell scheduler: a 0.35 s lookahead window
+    while (this.queue.length && this.queue[0].at < now + 0.35) { const q = this.queue.shift()!; if (q.at > now - 0.5) bellStrike(ctx, this.bellIn, q.midi, Math.max(now, q.at), q.vel); }
+  }
+
+  private voice(pool: Voice[]): Voice {
+    const now = this.ctx!.currentTime;
+    let v = pool.find((p) => p.busyUntil <= now);
+    if (!v) v = pool.reduce((a, b) => (a.busyUntil < b.busyUntil ? a : b));
+    return v;
+  }
+
+  private step(s: Surface, run: boolean) {
+    const ctx = this.ctx!, bufs = this.steps.get(s); if (!bufs) return;
+    const now = ctx.currentTime, v = this.voice(this.stepVoices), src = ctx.createBufferSource();
+    let b = bufs[Math.floor(Math.random() * bufs.length)];
+    if (bufs.length > 1 && `${s}:${b.length}` === this.lastStep) b = bufs[(bufs.indexOf(b) + 1) % bufs.length];
+    this.lastStep = `${s}:${b.length}`;
+    src.buffer = b; src.playbackRate.value = (run ? 1.06 : 1) * (0.93 + Math.random() * 0.14);
+    const soft = s === "grass" || s === "carpet" || s === "turf" ? 0.6 : s === "snow" ? 0.8 : 1;
+    v.gain.gain.setValueAtTime((run ? 0.42 : 0.3) * soft * (0.85 + Math.random() * 0.3), now);
+    this.stepSide = -this.stepSide; v.pan.pan.setValueAtTime(this.stepSide * 0.08, now);
+    src.connect(v.gain); src.start(now); v.busyUntil = now + b.duration / src.playbackRate.value;
+    this.stepsPlayed[s] = (this.stepsPlayed[s] ?? 0) + 1;
+  }
+
+  private bird(s: AudioScene) {
+    const ctx = this.ctx!; if (!this.birds.length) return;
+    const now = ctx.currentTime, v = this.voice(this.birdVoices), src = ctx.createBufferSource();
+    src.buffer = this.birds[Math.floor(Math.random() * this.birds.length)];
+    src.playbackRate.value = 0.94 + Math.random() * 0.12;
+    const dist = 0.3 + Math.random() * 0.7; // near tree … far tree
+    v.gain.gain.setValueAtTime(0.11 * dist * (s.look.season === 1 ? 1.2 : 1), now);
+    v.pan.pan.setValueAtTime(Math.random() * 1.6 - 0.8, now);
+    src.connect(v.gain); src.start(now + 0.01); v.busyUntil = now + src.buffer.duration;
+  }
+
+  /** Queue bell notes ([seconds, midi, velocity]) on the tower, after anything already queued. Returns seconds until the end. */
+  playNotes(notes: Note[], gap = 1.5): number {
+    const ctx = this.ctx; if (!ctx || !this.running || !notes.length) return 0;
+    const t0 = Math.max(ctx.currentTime + 0.2, this.queueEnd + gap);
+    for (const [t, midi, vel] of notes) this.queue.push({ at: t0 + t, midi, vel });
+    this.queue.sort((a, b) => a.at - b.at);
+    this.queueEnd = t0 + notes[notes.length - 1][0] + 2;
+    return this.queueEnd - ctx.currentTime;
+  }
+
+  /** One UI blip (throttled per kind). */
+  ui(kind: UiSound) {
+    const ctx = this.ctx; if (!ctx || !this.running) return;
+    const now = ctx.currentTime, last = this.uiLast.get(kind) ?? -9;
+    if (now - last < (kind === "toast" ? 1.2 : 0.05)) return;
+    this.uiLast.set(kind, now);
+    try { uiBlip(ctx, this.uiBus, kind, now + 0.005); } catch { /* ignore */ }
+  }
+
+  /** QA / debug snapshot. */
+  state() {
+    return { ctx: this.ctx?.state ?? null, failed: this.failed, ready: this.ready, muted: this.muted, volume: this.volume, surface: this.scene?.surface ?? null, levels: this.levels, queued: this.queue.length, steps: this.stepsPlayed };
   }
 }

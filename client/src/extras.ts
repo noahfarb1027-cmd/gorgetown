@@ -22,7 +22,11 @@ import { createStore } from "./ui/store";
 import { createMarket } from "./ui/market";
 import { Inventory } from "./progress/inventory";
 import { COSMETICS } from "../../shared/cosmetics";
-import { AmbientAudio } from "./audio/ambient";
+import { AmbientAudio, type AudioScene } from "./audio/ambient";
+import { FloorMap, outdoorSurface } from "./audio/surface";
+import { BUSY, DINING_FACS, busyness } from "./audio/places";
+import { hourTune, laneTune } from "./audio/chimes";
+import { ithacaClock } from "./world/life/data";
 import { DEFAULT_LOOK, type Look } from "../../shared/config";
 import { track } from "./analytics";
 import { dormState } from "./dorm/state";
@@ -50,6 +54,8 @@ export interface ExtrasHost {
   quality: "high" | "low";
   /** Enter `room` of building `fac` directly (dorm rooms, SPECS §10); fac null = leave the interior. */
   enterRoom(fac: string | null, room?: string): Promise<void>;
+  /** The current interior's scene (indoor footstep surfaces), null outdoors. */
+  interiorScene?(): THREE.Object3D | null;
 }
 
 const CONCERTS: [number, number][] = [[7, 45], [13, 10], [18, 0]]; // daily chimes concert start times (Ithaca local)
@@ -65,6 +71,9 @@ export function setupExtras(h: ExtrasHost) {
   let storyRef: Story | null = null;
   const audio = new AmbientAudio();
   try { if (localStorage.getItem("gt_muted") === "1") audio.setMuted(true); } catch { /* ignore */ }
+  // light UI sounds: button presses in the HUD / phone, and toasts
+  document.getElementById("ui")?.addEventListener("pointerdown", (e) => { if ((e.target as HTMLElement)?.closest?.("button, [role=button], input[type=range]")) audio.ui("click"); }, true);
+  { const raw = h.hud.toast.bind(h.hud); h.hud.toast = (t, ms) => { audio.ui("toast"); raw(t, ms); }; }
   const rand = Math.random;
   const pay = (bux: number, reason: string) => {
     if (bux <= 0) return;
@@ -225,12 +234,14 @@ export function setupExtras(h: ExtrasHost) {
       { name: "Market", render: (el) => market.render(el), leave: () => market.leave() },
     ],
     settings: {
-      quality: h.quality, muted: audio.muted,
+      quality: h.quality, get muted() { return audio.muted; }, get volume() { return audio.volume; },
+      setVolume: (v) => audio.setVolume(v),
       setQuality: (q) => { const u = new URL(location.href); u.searchParams.set("q", q); location.href = u.toString(); },
       setMuted: (m) => { audio.setMuted(m); try { localStorage.setItem("gt_muted", m ? "1" : "0"); } catch { /* ignore */ } },
       editAvatar: () => openCreator(h.look, "You", { owns }).then((l) => l && h.setLook(l)),
       extra: (el) => renderModeSetting(el, story, () => phone.close()), // STORY
     },
+    sound: (k) => audio.ui(k),
   });
   function venueXZ(a: Activity) {
     const fac = a.venue.fac; if (!fac) return null;
@@ -261,13 +272,46 @@ export function setupExtras(h: ExtrasHost) {
   // ── tower concerts ──
   let lastConcert = "";
   const tower = h.world.buildings.byFac.get("2010T")?.[0];
-  const towerDist = () => (tower ? Math.hypot(h.player.pos.x - tower.cx, h.player.pos.z - tower.cz) : 400);
-  const concert = () => import("./activities/games/chimes").then((m) => { audio.concert(m.ALMA_MATER, m.CHIME_MIDI, m.ALMA_BPM, towerDist); h.hud.toast("🔔 The chimes are playing from McGraw Tower.", 4000); }).catch(() => {});
+  const concert = () => import("./activities/games/chimes").then((m) => { audio.playNotes(laneTune(m.ALMA_MATER, m.CHIME_MIDI, m.ALMA_BPM)); h.hud.toast("🔔 The chimes are playing from McGraw Tower.", 4000); }).catch(() => {});
+  let lastHour = "";
+  // ── audio sensing (called by the engine at 10 Hz, not per frame) ──
+  let floor: FloorMap | null = null;
+  const busy = BUSY.map((b) => { const bb = b.fac ? h.world.buildings.byFac.get(b.fac)?.[0] : null; return bb ? { ...b, x: bb.cx, z: bb.cz } : b; });
+  let clock = ithacaClock(), clockT = 0;
+  const scene: AudioScene = { x: 0, z: 0, heading: 0, surface: "grass", look: h.world.look, windMs: 2, raining: false, indoors: false, indoorCrowd: 0, nearPlayers: 0, lampDist: 99, clock, tower: { dist: 400, dir: 0 } };
+  const surfaceHere = (): AudioScene["surface"] => {
+    const P = h.player.pos;
+    if (h.isInside()) {
+      const sc = h.interiorScene?.() ?? null;
+      if (!sc) return "wood";
+      if (floor?.scene !== sc) floor = new FloorMap(sc);
+      if (!floor.done) floor.build(2);
+      return floor.at(P.x, P.y, P.z);
+    }
+    floor = null;
+    return outdoorSurface(h.world.ground.surfaceAt(P.x, P.z), h.world.look.snow, P.y - h.world.terrain.heightAt(P.x, P.z));
+  };
+  const sense = (): AudioScene => {
+    const P = h.player.pos, inside = h.isInside(), fac = h.insideFac();
+    if ((clockT -= 0.1) <= 0) { clockT = 5; clock = ithacaClock(); }
+    let near = 0; if (!inside) for (const r of h.net.remotes.values()) if (Math.hypot(r.avatar.root.position.x - P.x, r.avatar.root.position.z - P.z) < 20) near++;
+    const yaw = (h.player as unknown as { input?: { yaw: number } }).input?.yaw ?? h.player.ry;
+    const hall = inside && fac ? busy.find((b) => b.fac === fac && (b.kind === "dining" || b.kind === "union")) : undefined;
+    const tx = tower ? tower.cx - P.x : 0, tz = tower ? tower.cz - P.z : 0;
+    scene.x = P.x; scene.z = P.z; scene.heading = -yaw; scene.surface = surfaceHere(); scene.look = h.world.look;
+    scene.windMs = h.world.env.weather?.windMs ?? 2; scene.raining = !!h.world.env.weather?.raining; scene.indoors = inside;
+    scene.indoorCrowd = hall ? busyness(hall, clock) * (DINING_FACS.has(fac!) ? 1 : 0.6) : 0;
+    scene.nearPlayers = near; scene.lampDist = lampDist; scene.clock = clock;
+    scene.tower.dist = tower ? Math.hypot(tx, tz) : 400; scene.tower.dir = Math.atan2(tx, -tz);
+    return scene;
+  };
+  /** Ring the hour now (QA / dev: __gt.extras.chimeHour(12)). */
+  const chimeHour = (hr: number) => audio.playNotes(hourTune(hr));
 
   let lampT = 0, lampDist = 99, concertT = 0;
   let t = 0, nearT = 0, missionT = 0, lastFac: string | null = null;
   return {
-    phone, progress, audio, inventory: inv, events, life,
+    phone, progress, audio, inventory: inv, events, life, chimeHour, surfaceHere,
     /** Activity finished (from the runner). */
     story, // STORY (dev hooks: __gt.extras.story.dev)
     onActivity(a: Activity, r: ActivityResult, payout: number) {
@@ -282,18 +326,18 @@ export function setupExtras(h: ExtrasHost) {
       story.update(dt); // STORY: before the indoor early return (enter / room / decorate objectives)
       if (!firstMsgShown && t > 6 && story.active) firstMsgShown = true; // STORY: the story has its own texts
       if (!firstMsgShown && t > 6) { firstMsgShown = true; const cur = progress.current()[0]; if (cur) h.hud.toast(`📱 ${cur.step.from}: ${cur.step.sms}`, 9000); }
-      // audio
-      const sp = Math.hypot(h.player.vel.x, h.player.vel.z);
-      const surface = h.isInside() ? "wood" : (h.world.ground.surfaceAt(P.x, P.z) as any);
-      let nearPlayers = 0; for (const r of h.net.remotes.values()) if (Math.hypot(r.avatar.root.position.x - P.x, r.avatar.root.position.z - P.z) < 20) nearPlayers++;
-      if ((lampT -= dt) <= 0) { lampT = 0.4; lampDist = 99; const lp = h.world.props?.lampPos; if (lp && h.world.look.night > 0.6) for (let i = 0; i < lp.length; i += 3) { const d = Math.hypot(lp[i] - P.x, lp[i + 2] - P.z); if (d < lampDist) lampDist = d; } }
-      audio.update(dt, { speed: sp, grounded: h.player.grounded, surface, look: h.world.look, windMs: h.world.env.weather?.windMs ?? 2, raining: !!h.world.env.weather?.raining, indoors: h.isInside(), nearPlayers: h.isInside() ? 0 : nearPlayers, lampDist });
+      // audio (the engine samples sense() at 10 Hz)
+      if (audio.ctx && (lampT -= dt) <= 0) { lampT = 0.4; lampDist = 99; const lp = h.world.props?.lampPos; if (lp && h.world.look.night > 0.6) for (let i = 0; i < lp.length; i += 3) { const d = Math.hypot(lp[i] - P.x, lp[i + 2] - P.z); if (d < lampDist) lampDist = d; } }
+      audio.update(dt, Math.hypot(h.player.vel.x, h.player.vel.z), h.player.grounded, sense);
       // concerts at real times
       // (toLocaleString with a time zone is ~0.3 ms: twice a second is plenty for minute-resolution concerts)
       if ((concertT -= dt) <= 0) {
         concertT = 0.5;
         const ny = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" }));
         const key = `${ny.toDateString()} ${ny.getHours()}:${ny.getMinutes()}`;
+        // McGraw Tower strikes the real hour (a short change first by day); a concert at :00 follows it in the queue
+        const hourKey = `${ny.toDateString()} ${ny.getHours()}`;
+        if (ny.getMinutes() === 0 && hourKey !== lastHour) { lastHour = hourKey; chimeHour(ny.getHours()); }
         if (CONCERTS.some(([hh, mm]) => ny.getHours() === hh && ny.getMinutes() === mm) && key !== lastConcert && ny.getDay() !== 0 && ny.getDay() !== 6) { lastConcert = key; concert(); }
       }
       trivia.update(dt); // before the indoor early return: trivia happens inside Willard Straight
