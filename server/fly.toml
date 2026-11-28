@@ -1,4 +1,4 @@
-app = "gorgetown-server"
+app = "gorgetown-game-server"
 primary_region = "ewr"
 
 [build]

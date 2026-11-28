@@ -7,9 +7,11 @@ All the code exists only inside this cloud container. If the container is reclai
 2. Tell me its name in chat. I'll attach it to this session and push the full history (≈40 commits).
 
 ## 1. Fly.io for the multiplayer server (~5 min, ~$2–5/month)
-1. Sign up at fly.io and add a card.
-2. Create a deploy token in Dashboard → Tokens.
-3. Tell me in chat when it's ready. I'll ask for it through the secure credential form, so **don't paste it in chat**. I'll deploy `server/` and set `VITE_GAME_SERVER_URL`.
+Deploys automatically from GitHub (`.github/workflows/fly-server.yml`); you only add one secret.
+1. Sign up at https://fly.io and add a card (Billing).
+2. Create an **org** token: Dashboard → your org (Personal) → Tokens → Create token (type: Org / "Org deploy"), name it `github`. Copy it (it starts with `FlyV1 `).
+3. GitHub → github.com/noahfarb1027-cmd/gorgetown → Settings → Secrets and variables → Actions → New repository secret: name `FLY_API_TOKEN`, value = the whole token.
+4. Tell me "fly done". I'll run the workflow, check the server at https://gorgetown-game-server.fly.dev, then point the game at it (`VITE_GAME_SERVER_URL=wss://gorgetown-game-server.fly.dev`) and redeploy.
 
 ## 2. Supabase project (~5 min, free tier)
 1. Go to supabase.com → New project. Name it `gorgetown`, region us-east-1, and save the DB password somewhere safe.

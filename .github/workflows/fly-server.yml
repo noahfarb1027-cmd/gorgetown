@@ -1,0 +1,32 @@
+# Deploys the multiplayer server (server/) to Fly.io.
+# Needs the repo secret FLY_API_TOKEN (a Fly.io org token). Without it the job skips instead of failing.
+name: Deploy game server to Fly.io
+on:
+  push:
+    branches: [main]
+    paths: ["server/**", "shared/**", "client/public/campus/trivia.json", ".github/workflows/fly-server.yml"]
+  workflow_dispatch:
+concurrency: fly-server
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+    steps:
+      - name: Check for token
+        id: tok
+        run: |
+          if [ -z "$FLY_API_TOKEN" ]; then echo "FLY_API_TOKEN not set yet — skipping"; echo "ok=false" >> "$GITHUB_OUTPUT"; else echo "ok=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.tok.outputs.ok == 'true'
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+        if: steps.tok.outputs.ok == 'true'
+      - name: Create the app on first run
+        if: steps.tok.outputs.ok == 'true'
+        run: flyctl status --config server/fly.toml >/dev/null 2>&1 || flyctl apps create gorgetown-game-server --org personal
+      - name: Deploy
+        if: steps.tok.outputs.ok == 'true'
+        run: flyctl deploy --config server/fly.toml --dockerfile server/Dockerfile --remote-only .
+      - name: Health check
+        if: steps.tok.outputs.ok == 'true'
+        run: sleep 20 && curl -fsS https://gorgetown-game-server.fly.dev/ -o /dev/null -w "HTTP %{http_code}\n"
