@@ -6,11 +6,13 @@
   "built": 1929,
   "styleLabel": "Collegiate Gothic / English Renaissance",
   "use": "Residence hall (historically all-women); four units around courtyards",
-  "blurb": "A gift of Allen Balch and Janet Jacks Balch, both Cornellians, Balch opened in 1929 as four connected halls for women. Generations of North Campus students have walked through its stone arch on the way to the Thurston Avenue bridge and class.",
+  "blurb": "A gift of Allen C. Balch, class of 1889, and his wife Janet Jacks Balch, who finished Cornell graduate school in 1888, Balch opened in 1929 as four connected halls for women. Its signature arch was long a meeting spot and a stage for a cappella concerts.",
   "enterable": true,
   "sources": [
    "Cornell Facilities record (data/raw/facilities/3009.json)",
-   "architect attribution: researcher memory (not in Cornell record)"
+   "https://cornellsun.com/2021/10/29/a-brand-new-balch-university-to-renovate-historic-womens-dorm/",
+   "https://en.wikipedia.org/wiki/Cornell_North_Campus",
+   "https://en.wikipedia.org/wiki/Balch_Hall"
   ],
   "architect": "Frederick L. Ackerman"
  },
@@ -21,11 +23,12 @@
   "built": 1913,
   "styleLabel": "Tudor Revival",
   "use": "Residential college for the creative and performing arts; theatre, studios, dining hall",
-  "blurb": "Paid for by Olivia Sage in memory of her mother-in-law, Risley was modelled on English Tudor palaces, and its great dining hall borrows from Christ Church, Oxford. Since 1970 it has been the arts residence, complete with its own theatre.",
+  "blurb": "Paid for by Olivia Sage and named at her request for her husband's mother, Prudence Risley, it was modelled on Hampton Court Palace, and its great dining hall is a scaled-down copy of the hall at Christ Church, Oxford. Since 1970 it has been the residential college for the creative and performing arts, with its own student-run theatre.",
   "enterable": true,
   "sources": [
    "Cornell Facilities record (data/raw/facilities/3003.json)",
-   "architect attribution: researcher memory (not in Cornell record)"
+   "https://en.wikipedia.org/wiki/Risley_Residential_College",
+   "https://scl.cornell.edu/residential-life/housing/campus-housing/upper-level-undergraduates/program-houses/risley-residential-college"
   ],
   "architect": "William Henry Miller"
  },
@@ -39,7 +42,9 @@
   "blurb": "Named for the mother of Cornell co-founder Andrew Dickson White, Dickson is often described as the largest residence hall in the Ivy League. Its brick-and-slate Georgian look is unlike almost anything else on North Campus.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities record (data/raw/facilities/3018.json)"
+   "Cornell Facilities record (data/raw/facilities/3018.json)",
+   "https://scl.cornell.edu/residential-life/housing/campus-housing/first-year-undergraduates/residence-halls/clara-dickson-hall",
+   "https://en.wikipedia.org/wiki/Cornell_North_Campus"
   ]
  },
  "3026": {
@@ -49,11 +54,13 @@
   "built": 1961,
   "styleLabel": "Mid-century Modern",
   "use": "First-year residence hall",
-  "blurb": "Its three curving wings meet at a central hub, so every corridor bends out of sight. The hall honors Mary Donlon Alger, a Cornell Law graduate and trustee who became the first woman from New York appointed to the federal bench.",
+  "blurb": "Its unusual triangular layout was designed to give as many rooms as possible an outside exposure. It honours Judge Mary H. Donlon, class of 1920, and when it opened in 1961 it was the first women's dorm built without its own dining hall.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities record (data/raw/facilities/3026.json)"
-  ]
+   "Cornell Facilities record (data/raw/facilities/3026.json)",
+   "https://en.wikipedia.org/wiki/Cornell_North_Campus"
+  ],
+  "architect": "Beardsley & Beardsley; Von Storch & Barkavage"
  },
  "3221": {
   "name": "Toni Morrison Hall",
@@ -62,11 +69,12 @@
   "built": 2021,
   "styleLabel": "Contemporary",
   "use": "Sophomore residence hall; Morrison Dining; fitness center",
-  "blurb": "Opened in 2021 and named for the Nobel laureate novelist, who earned her master's degree at Cornell in 1955. Its dining hall quickly became one of the busiest eateries on campus.",
+  "blurb": "Opened in 2021 and named for the Nobel laureate novelist, who earned her master's degree at Cornell in 1955. Its Morrison Dining, opened in 2022, won a national gold medal for residential dining in 2023.",
   "enterable": true,
   "sources": [
    "Cornell Facilities record (data/raw/facilities/3221.json)",
-   "architect attribution: researcher memory (not in Cornell record)"
+   "https://en.wikipedia.org/wiki/Cornell_North_Campus",
+   "https://www.bdcnetwork.com/building-sector-reports/multifamily-housing/student-housing/news/55165277/cornell-university-builds-massive-student-housing-complex-to-accommodate-planned-enrollment-growth"
   ],
   "architect": "ikon.5 architects"
  },
@@ -81,7 +89,7 @@
   "enterable": true,
   "sources": [
    "Cornell Facilities record (data/raw/facilities/3222.json)",
-   "architect attribution: researcher memory (not in Cornell record)"
+   "https://www.bdcnetwork.com/building-sector-reports/multifamily-housing/student-housing/news/55165277/cornell-university-builds-massive-student-housing-complex-to-accommodate-planned-enrollment-growth"
   ],
   "architect": "ikon.5 architects"
  },
@@ -96,7 +104,7 @@
   "enterable": true,
   "sources": [
    "Cornell Facilities record (data/raw/facilities/3223.json)",
-   "architect attribution: researcher memory (not in Cornell record)"
+   "https://www.bdcnetwork.com/building-sector-reports/multifamily-housing/student-housing/news/55165277/cornell-university-builds-massive-student-housing-complex-to-accommodate-planned-enrollment-growth"
   ],
   "architect": "ikon.5 architects"
  },
@@ -111,7 +119,7 @@
   "enterable": true,
   "sources": [
    "Cornell Facilities record (data/raw/facilities/3225.json)",
-   "architect attribution: researcher memory (not in Cornell record)"
+   "https://www.bdcnetwork.com/building-sector-reports/multifamily-housing/student-housing/news/55165277/cornell-university-builds-massive-student-housing-complex-to-accommodate-planned-enrollment-growth"
   ],
   "architect": "ikon.5 architects"
  },
@@ -126,7 +134,7 @@
   "enterable": true,
   "sources": [
    "Cornell Facilities record (data/raw/facilities/3224.json)",
-   "architect attribution: researcher memory (not in Cornell record)"
+   "https://www.bdcnetwork.com/building-sector-reports/multifamily-housing/student-housing/news/55165277/cornell-university-builds-massive-student-housing-complex-to-accommodate-planned-enrollment-growth"
   ],
   "architect": "ikon.5 architects"
  },
@@ -201,14 +209,14 @@
   "zone": "North Campus",
   "built": 1975,
   "styleLabel": "1970s Modern",
-  "use": "Dining hall, mail and package center, music practice rooms, lounges, Bear Necessities",
-  "blurb": "Known to everyone as RPCC, and to older alumni as North Campus Union. It was renamed for trustee chairman Robert Purcell, and its Sunday brunch has a devoted following.",
+  "use": "Mail and package center, music practice rooms, lounges, Bear Necessities",
+  "blurb": "Opened in 1971 as the North Campus Union and renamed in 1982 for Robert Purcell, class of 1932, chairman of the Board of Trustees in the late 1960s and early 1970s. Its dining hall closed in 2022 when Morrison Dining opened.",
   "enterable": true,
   "sources": [
    "Cornell Facilities record (data/raw/facilities/3212.json)",
-   "architect attribution: researcher memory (not in Cornell record)"
+   "https://en.wikipedia.org/wiki/Cornell_North_Campus"
   ],
-  "architect": "Gyo Obata (HOK)"
+  "architect": null
  },
  "3201": {
   "name": "George Jameson Hall",
@@ -217,13 +225,13 @@
   "built": 1975,
   "styleLabel": "1970s Modern",
   "use": "First-year residence hall (suites); top-floor Sky Lounge",
-  "blurb": "Formerly plain \"High Rise 1\". With its twin, High Rise 5, it is the tallest thing on North Campus, and the top-floor Sky Lounge looks out over Cayuga Lake.",
+  "blurb": "Formerly High Rise 1. It and its twin, High Rise 5, stand on opposite sides of the Robert Purcell Community Center, and the top-floor Skylounges look out over North Campus.",
   "enterable": true,
   "sources": [
    "Cornell Facilities record (data/raw/facilities/3201.json)",
-   "architect attribution: researcher memory (not in Cornell record)"
+   "https://en.wikipedia.org/wiki/Cornell_North_Campus"
   ],
-  "architect": "Gyo Obata (HOK)"
+  "architect": null
  },
  "3205": {
   "name": "High Rise 5",
@@ -235,10 +243,9 @@
   "blurb": "Twin of Jameson Hall and still known by its 1970s planning number. Its neighbor was High Rise 1 until it was renamed for George Jameson.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities record (data/raw/facilities/3205.json)",
-   "architect attribution: researcher memory (not in Cornell record)"
+   "Cornell Facilities record (data/raw/facilities/3205.json)"
   ],
-  "architect": "Gyo Obata (HOK)"
+  "architect": null
  },
  "3206": {
   "name": "Low Rise 6",
@@ -250,10 +257,9 @@
   "blurb": "One of five surviving low rises from the 1970s North Campus plan, arranged in suites around shared lounges rather than long corridors.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities record (data/raw/facilities/3206.json)",
-   "architect attribution: researcher memory (not in Cornell record)"
+   "Cornell Facilities record (data/raw/facilities/3206.json)"
   ],
-  "architect": "Gyo Obata (HOK)"
+  "architect": null
  },
  "3207": {
   "name": "Low Rise 7",
@@ -265,10 +271,9 @@
   "blurb": "A suite-style brick hall from the 1970s North Campus plan; its numbered name has outlasted several attempts at something catchier.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities record (data/raw/facilities/3207.json)",
-   "architect attribution: researcher memory (not in Cornell record)"
+   "Cornell Facilities record (data/raw/facilities/3207.json)"
   ],
-  "architect": "Gyo Obata (HOK)"
+  "architect": null
  },
  "3208": {
   "name": "Holland International Living Center (Low Rise 8)",
@@ -280,10 +285,9 @@
   "blurb": "Home of the Holland International Living Center, where residents from dozens of countries share suites, meals and a famously busy events calendar.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities record (data/raw/facilities/3208.json)",
-   "architect attribution: researcher memory (not in Cornell record)"
+   "Cornell Facilities record (data/raw/facilities/3208.json)"
   ],
-  "architect": "Gyo Obata (HOK)"
+  "architect": null
  },
  "3209": {
   "name": "Just About Music (Low Rise 9)",
@@ -295,10 +299,9 @@
   "blurb": "JAM is the music program house: residents get practice rooms, a performance space and a recording studio, and there is usually a band rehearsing somewhere inside.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities record (data/raw/facilities/3209.json)",
-   "architect attribution: researcher memory (not in Cornell record)"
+   "Cornell Facilities record (data/raw/facilities/3209.json)"
   ],
-  "architect": "Gyo Obata (HOK)"
+  "architect": null
  },
  "3210": {
   "name": "Ujamaa Residential College (Low Rise 10)",
@@ -310,10 +313,9 @@
   "blurb": "Ujamaa, Swahili for \"familyhood\", was founded in 1972 as a living-learning community focused on the African diaspora and has been in this building ever since the low rises opened.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities record (data/raw/facilities/3210.json)",
-   "architect attribution: researcher memory (not in Cornell record)"
+   "Cornell Facilities record (data/raw/facilities/3210.json)"
   ],
-  "architect": "Gyo Obata (HOK)"
+  "architect": null
  },
  "2616": {
   "name": "Helen Newman Hall",
@@ -465,11 +467,12 @@
   "built": 1917,
   "styleLabel": "Neoclassical",
   "use": "Teaching observatory and museum; public viewing nights run by the Cornell Astronomical Society",
-  "blurb": "Named for civil engineering professor Estevan Fuertes, the white-domed observatory still uses its century-old 12-inch refracting telescope. On clear Friday nights the student astronomy club opens it to anyone who wants a look at Saturn.",
+  "blurb": "Named for Estevan Fuertes, Cornell's first professor of civil engineering and builder of its first observatory, it was first used by civil engineering students to learn navigation and surveying. Its 12-inch refracting telescope dates from 1922, and the Cornell Astronomical Society opens it to the public on Friday nights.",
   "enterable": true,
   "sources": [
    "Cornell Facilities record (data/raw/facilities/2018.json)",
-   "architect attribution: researcher memory (not in Cornell record)"
+   "https://en.wikipedia.org/wiki/Fuertes_Observatory",
+   "https://www.cornellastrosociety.org/about/fuertes/"
   ],
   "architect": "L. P. Burnham"
  },
@@ -514,18 +517,16 @@
  },
  "2609": {
   "name": "Moakley House",
-  "short": "Moakley",
   "zone": "Golf Course",
-  "built": 1953,
-  "styleLabel": "Mid-century Clubhouse",
-  "use": "Clubhouse of the Robert Trent Jones Golf Course; banquet room",
-  "blurb": "The clubhouse of Cornell's golf course, designed by Robert Trent Jones Sr., who studied at Cornell before becoming one of the best-known golf course architects in the world.",
+  "use": "Clubhouse of the Robert Trent Jones Golf Course",
+  "blurb": "The clubhouse of Cornell's golf course is named for Jack Moakley, who coached Cornell track and cross country for half a century.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities record (data/raw/facilities/2609.json)",
-   "architect attribution: researcher memory (not in Cornell record)"
+   "Cornell Facilities record 2609"
   ],
-  "architect": "Carl and Robert Tallman"
+  "built": 1953,
+  "architect": "Carl and Robert Tallman",
+  "styleLabel": "Mid-century lodge"
  },
  "3126": {
   "name": "Martin Y. Tang Welcome Center (Noyes Lodge)",
@@ -547,11 +548,12 @@
   "built": 1883,
   "styleLabel": "Victorian industrial (wood)",
   "use": "Sculpture and art studios for Architecture, Art & Planning",
-  "blurb": "The last survivor of the wooden workshops that once lined the gorge behind Sibley, the Foundry was built for casting metal in engineering classes. Today art students weld and carve under its monitor roof.",
+  "blurb": "One of the wooden shop buildings that once lined the gorge edge, the Foundry held the engineering college's casting and blacksmith work. It has belonged to the architecture school since 1960, and art students now work under its monitor roof.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities record (data/raw/facilities/2015.json)",
-   "architect attribution: researcher memory (not in Cornell record)"
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/2015 (Cornell Facilities record, description)",
+   "https://en.wikipedia.org/wiki/List_of_Cornell_University_buildings",
+   "https://en.wikipedia.org/wiki/Cornell_Central_Campus"
   ],
   "architect": "Charles Babcock"
  },
@@ -570,16 +572,14 @@
  },
  "3131": {
   "name": "Hasbrouck Community Center",
-  "short": "Hasbrouck CC",
-  "zone": "North Campus",
-  "built": 1961,
-  "styleLabel": "Residential",
-  "use": "Community rooms, laundry and offices for Hasbrouck Apartments",
-  "blurb": "The gathering place for Hasbrouck Apartments, Cornell's neighborhood for graduate students and their families.",
+  "zone": "Hasbrouck",
+  "use": "Community centre for Hasbrouck graduate and family housing",
+  "blurb": "The social hub of Hasbrouck Apartments, where graduate students and their families meet, do laundry and hold events.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities record (data/raw/facilities/3131.json)"
-  ]
+   "Cornell Facilities record 3131"
+  ],
+  "built": 1961
  },
  "3401": {
   "name": "Hasbrouck Apartments, Building 1",

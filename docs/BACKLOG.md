@@ -29,7 +29,7 @@ P0 = breaks the core loop or looks broken; P1 = clearly below the bar; P2 = poli
 - P2 Load trees.bin after first frame (vegetation can pop in) → −1 MB critical.
 
 ## Fact integrity
-- P1 Fact-check places.json blurbs/use/architect fields flagged "memory"/"campus lore" in sources before shipping place cards + trivia
+- ~~P1 Fact-check places.json blurbs/use/architect fields flagged "memory"/"campus lore" in sources before shipping place cards + trivia~~ done 2026-11-28 (docs/FACTCHECK.md; gate: `node scripts/qa/places_sources.mjs`)
   (e.g. Lyon Hall "Quill and Dagger tower rooms", architects added from memory: Gwathmey Siegel, Meier, Franzen, Gruzen Samton, ikon.5, Obata).
   Rule: trivia uses only facility-record fields (built, architect) + zone/style until verified.
 

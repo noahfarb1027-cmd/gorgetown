@@ -7,10 +7,12 @@
   "architect": "Cornelius J. White",
   "styleLabel": "Stripped Classical / Art Deco",
   "use": "Library for agriculture, life sciences and human ecology; reading rooms, group study, computer lab",
-  "blurb": "Mann closes the east end of the Ag Quad with a pale limestone front and seven tall reading-room windows set between flat fluted pilasters. It stands where the old Farm Management Building was pulled down in 1951, and its stacks back onto the wooded slope above Beebe Lake.",
+  "blurb": "Mann closes the east end of the Ag Quad with a limestone front whose centre seven bays are marked by engraved pilasters and tall reading-room windows, with Art Deco touches inside and out. It stands where the Farm Management Building was pulled down in 1951, and a large addition opened behind it in 2000.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities record data/raw/facilities/1027.json"
+   "Cornell Facilities record data/raw/facilities/1027.json",
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/1027 (Cornell Facilities record, description)",
+   "https://en.wikipedia.org/wiki/Cornell_Central_Campus"
   ]
  },
  "1027A": {
@@ -62,10 +64,12 @@
   "architect": "Gwathmey Siegel & Associates",
   "styleLabel": "Postmodern",
   "use": "Call Alumni Auditorium; Trillium food court; Landscape Architecture studios; College of Agriculture and Life Sciences offices",
-  "blurb": "Kennedy and Roberts replaced the original 1906 agriculture buildings at the head of the Ag Quad. Kennedy's tan brick bar with red stripes hides a round red-brick lecture hall, Call Auditorium, and a tall gateway cut through the building frames the view down the quad.",
+  "blurb": "Kennedy and the new Roberts Hall, finished in 1990, replaced the original 1906 Roberts Hall, East Roberts and Stone Hall along the west side of the Ag Quad; an archway between the two halls connects them. Kennedy is named for W. Keith Kennedy, dean of agriculture and later provost.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities record data/raw/facilities/1080S.json"
+   "Cornell Facilities record data/raw/facilities/1080S.json",
+   "https://en.wikipedia.org/wiki/Cornell_Central_Campus",
+   "https://en.wikipedia.org/wiki/Roberts_Hall_(Ithaca,_New_York)"
   ]
  },
  "1080N": {
@@ -76,10 +80,13 @@
   "architect": "Gwathmey Siegel & Associates",
   "styleLabel": "Postmodern",
   "use": "Dean's offices and administration for the College of Agriculture and Life Sciences",
-  "blurb": "Named for Isaac P. Roberts, an early dean of agriculture, this is the second Roberts Hall on the site; the 1906 original was demolished in the late 1980s. Look for the long metal barrel vault on the roof, visible from across the Ag Quad.",
+  "blurb": "Named for Isaac P. Roberts, the first dean of the College of Agriculture, this is the second Roberts Hall on the site: the 1906 original was replaced by the Kennedy–Roberts complex completed in 1990.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities record data/raw/facilities/1080N.json"
+   "Cornell Facilities record data/raw/facilities/1080N.json",
+   "https://en.wikipedia.org/wiki/Cornell_Central_Campus",
+   "https://en.wikipedia.org/wiki/Roberts_Hall_(Ithaca,_New_York)",
+   "https://cals.cornell.edu/cals-alumni/history-of-hat"
   ]
  },
  "1028B": {
@@ -90,10 +97,12 @@
   "architect": "Ulrich Franzen",
   "styleLabel": "Brutalist",
   "use": "Soil and crop sciences, atmospheric science labs; Northeast Regional Climate Center",
-  "blurb": "Bradfield is the tallest building on Cornell's Ithaca campus and has almost no windows: its labs needed tightly controlled light and temperature, so only the top floor got a strip of glass. Meteorology students work up there, under the weather instruments on the roof.",
+  "blurb": "Bradfield is the tallest building on Cornell's campus and in Tompkins County. Its sheer red-brick walls have almost no windows apart from a ribbon of glass on the top floor, which gives it a sentinel-like look over the east end of the Ag Quad.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities record data/raw/facilities/1028B.json"
+   "Cornell Facilities record data/raw/facilities/1028B.json",
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/1028B (Cornell Facilities record, description)",
+   "https://sah-archipedia.org/buildings/NY-01-109-0300"
   ]
  },
  "1028E": {
@@ -118,10 +127,13 @@
   "architect": "Green & Wicks",
   "styleLabel": "Renaissance Revival",
   "use": "Graduate School offices; international programs",
-  "blurb": "Caldwell was built for soil science and named for George C. Caldwell, Cornell's first professor of agricultural chemistry. Its buff brick, deep bracketed eaves and slate hip roof are shared with Fernow, Rice and the old Comstock Hall, all drawn by the Buffalo firm Green & Wicks.",
+  "blurb": "Named for George C. Caldwell, whom Andrew Dickson White hired as professor of agricultural chemistry when the university opened in 1868. It is the oldest building still standing on the Ag Quad, and its brick-and-limestone walls and bracketed hip roof match Rice and the old Comstock Hall, all built in the same period.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities record data/raw/facilities/1025.json"
+   "Cornell Facilities record data/raw/facilities/1025.json",
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/1025 (Cornell Facilities record, description)",
+   "https://en.wikipedia.org/wiki/Cornell_Central_Campus",
+   "https://deanoffaculty.cornell.edu/dean-of-faculty-office/past-leadership/"
   ]
  },
  "1016": {
@@ -227,10 +239,12 @@
   "architect": "Richard Meier & Partners",
   "styleLabel": "Modernist (white Meier)",
   "use": "Weill Institute for Cell and Molecular Biology; Meinig School of Biomedical Engineering; life-science startup incubator",
-  "blurb": "Richard Meier, who studied architecture at Cornell in the 1950s, designed this gleaming white life-sciences lab. It is named for Joan and Sanford Weill, and its long east side looks straight out over the athletic fields.",
+  "blurb": "Richard Meier, who graduated from Cornell in 1956, designed this white life-sciences laboratory, which opened in 2008 on the west end of Upper Alumni Field.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities record data/raw/facilities/1014.json"
+   "Cornell Facilities record data/raw/facilities/1014.json",
+   "https://en.wikipedia.org/wiki/Cornell_Central_Campus",
+   "https://facilities.research.cornell.edu/weill-hall-facilities-services/about-weill-hall/"
   ]
  },
  "1018": {
@@ -282,10 +296,13 @@
   "architect": "William Haugaard (New York State Architect)",
   "styleLabel": "Georgian Revival",
   "use": "College of Human Ecology: classrooms, labs, dean's office, Martha's Café",
-  "blurb": "MVR honours Martha Van Rensselaer, who arrived in 1900 to run a reading course for farm women and helped build it into the College of Home Economics, today's Human Ecology. Its buff-brick Georgian front overlooks a terrace north of the Ag Quad.",
+  "blurb": "MVR honours Martha Van Rensselaer, who arrived at Cornell in 1900 to organize a reading course for farmers' wives, the start of what became the College of Home Economics, today's Human Ecology. The college has been housed in this Georgian Revival brick building since 1933.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities record data/raw/facilities/1015A.json"
+   "Cornell Facilities record data/raw/facilities/1015A.json",
+   "https://en.wikipedia.org/wiki/Martha_Van_Rensselaer",
+   "https://human.cornell.edu/100",
+   "https://en.wikipedia.org/wiki/Cornell_Central_Campus"
   ]
  },
  "1015E": {
@@ -336,10 +353,13 @@
   "architect": "Rogers & Butler",
   "styleLabel": "Collegiate Gothic",
   "use": "Swimming pools, fitness centre, locker rooms, physical education",
-  "blurb": "Teagle was the gift of Walter C. Teagle, a Cornell alumnus who ran Standard Oil of New Jersey. It was among the last Collegiate Gothic buildings on campus, faced in stone from the university's own quarry, and a tunnel under Garden Avenue connects it to Barton Hall.",
+  "blurb": "Teagle was the gift of Walter C. Teagle, class of 1899, longtime head of Standard Oil, and his wife Rowena. It was one of the last Collegiate Gothic buildings at Cornell, faced in stone from the university's own quarries, and a tunnel under Garden Avenue links it to Barton Hall.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities record data/raw/facilities/2611.json"
+   "Cornell Facilities record data/raw/facilities/2611.json",
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/2611 (Cornell Facilities record, description)",
+   "https://scl.cornell.edu/recreation/facility/teagle-hall",
+   "https://www.teaglefoundation.org/About/History"
   ]
  },
  "2613": {
@@ -350,10 +370,12 @@
   "architect": "Von Storch, Evans & Burkavage",
   "styleLabel": "Mid-century arena",
   "use": "Ice hockey arena for the men's and women's Big Red teams; public skating",
-  "blurb": "Lynah opened in 1957 and is named for James Lynah, a 1905 graduate who was Cornell's athletic director. With about 4,000 seats packed close to the ice under a low arched roof, it is famously loud; the regulars are known as the Lynah Faithful.",
+  "blurb": "Lynah was dedicated on April 6, 1957, and named for James Lynah, class of 1905, Cornell's director of athletics from 1935 to 1943. It holds 4,267 fans, famously known as the Lynah Faithful.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities record data/raw/facilities/2613.json"
+   "Cornell Facilities record data/raw/facilities/2613.json",
+   "https://cornellbigred.com/facilities/lynah-rink/9",
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/2613 (Cornell Facilities record, description)"
   ]
  },
  "2631": {
@@ -364,10 +386,12 @@
   "architect": "Gwathmey Siegel & Associates",
   "styleLabel": "Postmodern",
   "use": "Newman Arena (basketball, volleyball), Lindseth Climbing Wall, fencing, indoor courts, athletics offices",
-  "blurb": "Opened in 1990 as Alberding Field House and later renamed for Henry and Nancy Bartels, this is where Big Red basketball plays, in Newman Arena. It also holds one of the largest indoor climbing walls at a North American university.",
+  "blurb": "Formerly called simply the Field House, Bartels holds Newman Arena, where Big Red basketball and volleyball play, and the Lindseth Climbing Wall, billed by Cornell Athletics as the largest natural-rock indoor climbing wall in North America.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities record data/raw/facilities/2631.json"
+   "Cornell Facilities record data/raw/facilities/2631.json",
+   "https://cornellbigred.com/facilities/bartels-hall/69",
+   "https://en.wikipedia.org/wiki/Cornell_Central_Campus"
   ]
  },
  "2631A": {
@@ -420,7 +444,10 @@
   "blurb": "Schoellkopf Field opened in 1915 with a straight stand; the curved Crescent was added in 1924, backing into Kite Hill with a wall of tall arches. Cornell's Commencement is held on the field each May.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities record data/raw/facilities/2603B.json"
+   "Cornell Facilities record data/raw/facilities/2603B.json",
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/2603B (Cornell Facilities record, description)",
+   "https://en.wikipedia.org/wiki/Schoellkopf_Field",
+   "https://alumni.cornell.edu/cornellians/commencement-trivia/"
   ]
  },
  "2629": {
@@ -444,10 +471,12 @@
   "architect": "Gibb & Waltz",
   "styleLabel": "Italian Renaissance Revival",
   "use": "Football and team locker rooms, athletics offices, hall of fame room",
-  "blurb": "Built as a training house in memory of Henry Schoellkopf, class of 1902, a football player and coach. Its red tile roof set the theme later copied on the Crescent and even on the parking garage next door.",
+  "blurb": "Built in 1913 as the Schoellkopf Memorial Training House in memory of Henry Schoellkopf, class of 1902. Its red Spanish-tile roof is matched by the roof of the Crescent across the field.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities record data/raw/facilities/2602B.json"
+   "Cornell Facilities record data/raw/facilities/2602B.json",
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/2602B (Cornell Facilities record, description)",
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/2603B (Cornell Facilities record, description)"
   ]
  },
  "2602A": {
@@ -791,109 +820,108 @@
   ]
  },
  "1041": {
-  "name": "Stocking Hall (West)",
-  "short": "Stocking",
-  "zone": "Ag Quad",
-  "built": 1923,
-  "architect": "Lewis F. Pilcher (New York State Architect)",
-  "styleLabel": "Beaux-Arts",
-  "use": "Department of Food Science offices, classrooms and labs",
-  "blurb": "Stocking has been the home of dairy and food science since 1923. Its teaching dairy plant, behind this original wing, turns milk from Cornell's own herd into the ice cream sold at the Dairy Bar.",
+  "name": "Stocking Hall",
+  "zone": "Tower Road East",
+  "use": "Department of Food Science",
+  "blurb": "Cornell's dairy and food-science building since 1923, named for dairy bacteriologist William A. Stocking. The Cornell Dairy plant and the Dairy Bar are in the newer wings to the east.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities record data/raw/facilities/1041.json"
-  ]
+   "Cornell Facilities record 1041"
+  ],
+  "built": 1923,
+  "architect": "L. F. Pilcher",
+  "styleLabel": "Beaux-Arts",
+  "short": "Stocking"
  },
  "1041A": {
-  "name": "Stocking Hall and the Cornell Dairy Bar",
-  "short": "Dairy Bar",
-  "zone": "Ag Quad",
-  "built": 2013,
-  "styleLabel": "Contemporary",
-  "use": "Cornell Dairy Bar, teaching dairy plant, food science labs and winery",
-  "blurb": "Students line up here for Cornell Dairy ice cream made a few metres away. The processing plant sits behind glass so passers-by on Tower Road can watch it run. Cornell's facilities record gives 2010 for this rebuilt section.",
+  "name": "Stocking Hall (Food Science Laboratories)",
+  "zone": "Tower Road East",
+  "use": "Food Science teaching and research labs",
+  "blurb": "The modern heart of Stocking Hall, built in the 2010s between the 1923 wing and the dairy plant to give Food Science new laboratories.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities record data/raw/facilities/1041A.json"
-  ]
- },
- "1063": {
-  "name": "Stocking Hall (East)",
-  "short": "Stocking East",
-  "zone": "Ag Quad",
-  "built": 1988,
-  "styleLabel": "Late Modern",
-  "use": "Food science pilot plant and laboratories",
-  "blurb": "The round-cornered 1980s wing of Stocking Hall holds food-processing pilot plants.",
-  "enterable": false,
-  "sources": [
-   "Cornell Facilities record data/raw/facilities/1063.json"
-  ]
- },
- "1063A": {
-  "name": "Stocking Hall East Addition",
-  "short": "Stocking Addition",
-  "zone": "Ag Quad",
+   "Cornell Facilities record 1041A"
+  ],
   "built": 2010,
   "styleLabel": "Contemporary",
-  "use": "Food science laboratories",
+  "short": "Stocking"
+ },
+ "1063": {
+  "name": "Stocking Hall (Dairy Building)",
+  "zone": "Tower Road East",
+  "use": "Cornell Dairy plant and food-processing pilot plant",
+  "blurb": "The 1988 dairy wing of Stocking Hall, where Cornell has long processed milk from its own herd; it is now wrapped by the newer addition that houses the Dairy Bar.",
   "enterable": false,
   "sources": [
-   "Cornell Facilities record data/raw/facilities/1063A.json"
-  ]
+   "Cornell Facilities record 1063"
+  ],
+  "built": 1988,
+  "styleLabel": "Late Modern",
+  "short": "Stocking"
+ },
+ "1063A": {
+  "name": "Stocking Hall (Cornell Dairy & Dairy Bar)",
+  "zone": "Tower Road East",
+  "use": "Cornell Dairy processing plant; Dairy Bar ice cream counter and cafe",
+  "blurb": "Milk from Cornell's own herd is turned into ice cream, yogurt and cheese in the Cornell Dairy plant here, and sold a few steps away at the Dairy Bar.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 1063A"
+  ],
+  "built": 2010,
+  "styleLabel": "Contemporary",
+  "short": "Dairy Bar"
  },
  "1042A": {
   "name": "Wing Hall",
-  "short": "Wing",
-  "zone": "Ag Quad",
-  "built": 1913,
-  "styleLabel": "Beaux-Arts",
-  "use": "Microbiology and molecular biology labs and offices",
-  "blurb": "Built for animal husbandry and named for Henry H. Wing, who led that department, the hall hides behind six oversized Ionic columns. It is on the National Register of Historic Places.",
+  "zone": "Tower Road East",
+  "use": "Animal Science and molecular biology & genetics labs and offices",
+  "blurb": "Opened in 1913 for animal husbandry and named for Henry H. Wing, Cornell's first professor of the subject. Its row of six Ionic columns faces Wing Drive.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities record data/raw/facilities/1042A.json"
-  ]
+   "Cornell Facilities record 1042A"
+  ],
+  "built": 1913,
+  "architect": "Green & Wicks",
+  "styleLabel": "Beaux-Arts"
  },
  "1042W": {
-  "name": "Wing Hall Laboratory Wing",
-  "short": "Wing Hall Wing",
-  "zone": "Ag Quad",
-  "built": 1967,
-  "styleLabel": "Mid-century modern",
-  "use": "Microbiology research laboratories",
-  "blurb": "A 1960s laboratory block added behind Wing Hall, lit only by tall slot windows.",
+  "name": "Wing Hall Wing",
+  "zone": "Tower Road East",
+  "use": "Research laboratories",
+  "blurb": "A nearly windowless 1960s lab block added behind Wing Hall, lit only by a few floor-to-roof slots of glass.",
   "enterable": false,
   "sources": [
-   "Cornell Facilities record data/raw/facilities/1042W.json"
-  ]
+   "Cornell Facilities record 1042W"
+  ],
+  "built": 1967,
+  "styleLabel": "Mid-century modern"
  },
  "1064": {
   "name": "Morrison Hall",
-  "short": "Morrison",
-  "zone": "Ag Quad",
-  "built": 1961,
-  "architect": "James MacKenzie",
-  "styleLabel": "Stripped Classical / mid-century",
-  "use": "Department of Animal Science classrooms, labs and offices",
-  "blurb": "Home of animal science, named for Frank B. Morrison, whose textbook Feeds and Feeding was a standard for generations of farmers and students.",
+  "zone": "Tower Road East",
+  "use": "Department of Animal Science",
+  "blurb": "Home of Animal Science, named for Frank B. Morrison, the Cornell professor whose 'Feeds and Feeding' was the standard livestock-nutrition handbook for decades.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities record data/raw/facilities/1064.json"
-  ]
+   "Cornell Facilities record 1064"
+  ],
+  "built": 1961,
+  "architect": "James MacKenzie",
+  "styleLabel": "Stripped Classical"
  },
  "1062": {
   "name": "Riley-Robb Hall",
-  "short": "Riley-Robb",
-  "zone": "Ag Quad",
+  "zone": "Tower Road East",
+  "use": "Department of Biological & Environmental Engineering",
+  "blurb": "Built for agricultural engineering and named for two of its early professors, Howard W. Riley and Byron B. Robb. Limestone heads of Ceres and Pomona flank the front steps on Wing Drive.",
+  "enterable": true,
+  "sources": [
+   "Cornell Facilities record 1062"
+  ],
   "built": 1956,
   "architect": "Coffin & Coffin",
   "styleLabel": "Stripped Classical",
-  "use": "Department of Biological and Environmental Engineering",
-  "blurb": "Built for agricultural engineering and named for two of its early professors, Howard Riley and Byron Robb. Carved heads of Ceres and Pomona, Roman goddesses of grain and fruit, flank the front steps.",
-  "enterable": true,
-  "sources": [
-   "Cornell Facilities record data/raw/facilities/1062.json"
-  ]
+  "short": "Riley-Robb"
  }
 }

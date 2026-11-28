@@ -7,10 +7,12 @@
   "architect": "Delano & Aldrich",
   "styleLabel": "Collegiate Gothic",
   "use": "Student union: Memorial Room, Okenshields dining, Cornell Cinema, student organisations",
-  "blurb": "One of the first purpose-built student unions in the United States, given by Dorothy Whitney Straight in memory of her husband Willard Straight, class of 1901. Its 1969 occupation by Black students became a turning point in the university's history.",
+  "blurb": "Opened in 1925 as one of only a few buildings in the country dedicated to student life, given by Dorothy Whitney Straight in memory of her husband Willard Straight, class of 1901. Its 1969 occupation by Black students became a turning point in the university's history.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities facility record 2020"
+   "Cornell Facilities facility record 2020",
+   "https://en.wikipedia.org/wiki/Willard_Straight_Hall",
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/2020 (Cornell Facilities record, description)"
   ]
  },
  "2005": {
@@ -20,10 +22,12 @@
   "architect": "Charles Babcock",
   "styleLabel": "High Victorian Gothic",
   "use": "Non-denominational university chapel; concerts and the Cornell Chorus and Glee Club",
-  "blurb": "Cornell's non-sectarian chapel, begun in the 1870s with a gift from Henry W. Sage and enlarged several times. Ezra Cornell and Andrew Dickson White are both entombed in its memorial antechapel.",
+  "blurb": "Cornell's non-denominational chapel, the gift of Henry W. Sage and his wife, opened in 1875 and enlarged several times since. Ezra Cornell and Andrew Dickson White, with their wives, are buried in the chapel.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities facility record 2005"
+   "Cornell Facilities facility record 2005",
+   "https://en.wikipedia.org/wiki/Sage_Chapel",
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/2005 (Cornell Facilities record, description)"
   ]
  },
  "2009": {
@@ -33,10 +37,11 @@
   "architect": "William Henry Miller",
   "styleLabel": "Romanesque Revival",
   "use": "Auditorium and recital space; Career Services offices",
-  "blurb": "Built for the Cornell University Christian Association with a gift from publisher Alfred S. Barnes, it was the campus's social centre until Willard Straight opened across the path. Its top floor hides a hammer-beamed hall.",
+  "blurb": "The first building in the country built for a college Christian Association, it was also Cornell's first student union until Willard Straight Hall opened in 1925. Its upper floor is a magnificent hammer-beamed room.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities facility record 2009"
+   "Cornell Facilities facility record 2009",
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/2009 (Cornell Facilities record, description)"
   ]
  },
  "2088": {
@@ -73,10 +78,13 @@
   "architect": "Shreve, Lamb & Harmon",
   "styleLabel": "Stripped Art Deco",
   "use": "Smith School of Chemical and Biomolecular Engineering",
-  "blurb": "The first building of the 'new' engineering campus at the south end of Central Avenue, designed by the architects of the Empire State Building. Its deans argued against Gothic, and it set the modern tone for the quad that followed.",
+  "blurb": "The first building of the engineering campus at the corner of Central Avenue and Campus Road, designed by the architects of the Empire State Building. Engineering's deans rejected Collegiate Gothic as irrelevant to a modern scientific discipline, and it was built in a streamlined modern style instead.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities facility record 2024"
+   "Cornell Facilities facility record 2024",
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/2024 (Cornell Facilities record, description)",
+   "https://www.aosarchitects.com/case-study/olin-hall",
+   "https://en.wikipedia.org/wiki/Cornell_Central_Campus"
   ]
  },
  "2026": {
@@ -89,7 +97,9 @@
   "blurb": "Cornell's administration building, named for president Edmund Ezra Day. It is broken into five limestone blocks around a courtyard so nearly every office gets daylight.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities facility record 2026"
+   "Cornell Facilities facility record 2026",
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/2026 (Cornell Facilities record, description)",
+   "https://en.wikipedia.org/wiki/Edmund_Ezra_Day"
   ]
  },
  "3002": {
@@ -99,10 +109,12 @@
   "architect": "Charles Babcock",
   "styleLabel": "High Victorian Gothic",
   "use": "SC Johnson Graduate School of Management",
-  "blurb": "Opened as Sage College, the residence that let Cornell admit women on equal terms with men, paid for by Henry W. Sage. Its shell was kept and the interior rebuilt around a glass atrium for the business school in the 1990s.",
+  "blurb": "Opened as Sage College for Women, paid for by Henry W. Sage, it brought women to Cornell in large numbers. In 1996\u201398 its brick exterior was restored and the interior completely rebuilt, with a glass-roofed atrium, for the Johnson School.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities facility record 3002"
+   "Cornell Facilities facility record 3002",
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/3002 (Cornell Facilities record, description)",
+   "https://news.cornell.edu/stories/1998/08/sage-hall-model-adaptive-reuse-architecturally-distinctive-buildings"
   ]
  },
  "2033": {
@@ -112,9 +124,11 @@
   "architect": "Holabird & Root",
   "styleLabel": "Mid-century modern",
   "use": "Nolan School of Hotel Administration; Statler Auditorium; Mac's and Terrace caf\u00e9s",
-  "blurb": "Home of the Hotel School, funded by the foundation of hotelier Ellsworth Statler. Students run parts of the attached hotel and restaurants as coursework.",
+  "blurb": "Home of the Hotel School, funded by the Statler Foundation set up by hotelier Ellsworth Statler. The original Statler Inn here was the school's teaching hotel, a 'management laboratory' for its students.",
   "sources": [
-   "Cornell Facilities facility record 2033"
+   "Cornell Facilities facility record 2033",
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/2033 (Cornell Facilities record, description)",
+   "https://business.cornell.edu/nolan/history/"
   ],
   "enterable": true
  },
@@ -129,7 +143,8 @@
   "blurb": "A working hotel in the middle of campus that doubles as a laboratory for hotel-school students. The present nine-storey tower replaced a smaller original hotel wing in the 1980s.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities facility record 2033A"
+   "Cornell Facilities facility record 2033A",
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/2033A (Cornell Facilities record, description)"
   ]
  },
  "2087": {
@@ -139,10 +154,13 @@
   "architect": "Gordon Bunshaft (Skidmore, Owings & Merrill)",
   "styleLabel": "Late modern (Cor-Ten steel)",
   "use": "Economics, Psychology, Sociology; Einaudi Center; large lecture hall",
-  "blurb": "A square box of weathering steel that rusted to a dark brown by design, earning the nickname 'Old Rusty'. It was designed by Gordon Bunshaft, architect of Lever House, and named for the Uris brothers.",
+  "blurb": "A Cor-Ten steel and glass box on a granite plaza, designed by Gordon Bunshaft of Skidmore, Owings & Merrill and named for the brothers Harold and Percy Uris, real-estate developers.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities facility record 2087"
+   "Cornell Facilities facility record 2087",
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/2087 (Cornell Facilities record, description)",
+   "https://en.wikipedia.org/wiki/Cornell_Central_Campus",
+   "https://en.wikipedia.org/wiki/Harold_Uris"
   ]
  },
  "1009": {
@@ -164,10 +182,11 @@
   "architect": "Lewis F. Pilcher",
   "styleLabel": "Norman / Collegiate Gothic armory",
   "use": "Indoor track and field, ROTC, exams, concerts and career fairs",
-  "blurb": "Built as the state drill hall during the First World War and named for Colonel Frank Barton, an early Cornell ROTC officer. Its two-acre unobstructed floor was among the largest column-free rooms in the world when new.",
+  "blurb": "Built in 1914\u201315 as the New York State drill hall for Cornell's compulsory military instruction, and renamed in 1940 for Col. Frank A. Barton, Class of 1891, Cornell's first ROTC commandant. Its 362-by-228-foot drill shed held 1,000 men, and during the First World War it served as an airplane hangar.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities facility record 1001"
+   "Cornell Facilities facility record 1001",
+   "https://en.wikipedia.org/wiki/Barton_Hall"
   ]
  },
  "2038": {
@@ -180,7 +199,9 @@
   "blurb": "Given by Myron Taylor in memory of his wife as an interfaith centre. Its entrance tower holds the university's memorial to Cornellians killed in the Second World War.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities facility record 2038"
+   "Cornell Facilities facility record 2038",
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/2038 (Cornell Facilities record, description)",
+   "https://en.wikipedia.org/wiki/Cornell_Central_Campus"
   ]
  },
  "2021": {
@@ -190,10 +211,13 @@
   "architect": "Jackson, Robertson & Adams",
   "styleLabel": "Collegiate Gothic",
   "use": "Cornell Law School: classrooms, moot court, Law Library reading room",
-  "blurb": "Home of the Law School since 1932, the gift of Myron C. Taylor, a Cornell law graduate who went on to chair U.S. Steel. Its cathedral-like reading room is one of the most photographed interiors on campus.",
+  "blurb": "Home of the Law School since its dedication in 1932, the gift of Myron C. Taylor, who studied law at Cornell and went on to lead U.S. Steel. Its library reading room, lit by tall windows, fills the short arm of the L-shaped plan.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities facility record 2021"
+   "Cornell Facilities facility record 2021",
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/2021 (Cornell Facilities record, description)",
+   "https://www.lawschool.cornell.edu/about-cornell-law-school/history/",
+   "https://en.wikipedia.org/wiki/Myron_Charles_Taylor"
   ]
  },
  "2021A": {
@@ -230,10 +254,12 @@
   "architect": "Perkins & Will",
   "styleLabel": "Mid-century modern",
   "use": "School of Electrical and Computer Engineering",
-  "blurb": "The first of the matching 1950s slabs that frame the Engineering Quad, home to electrical and computer engineering. It is joined to Duffield Hall, whose atrium was built against its west face.",
+  "blurb": "Closes the east end of the Engineering Quad. It is joined to Duffield Hall, whose atrium links it with Upson Hall.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities facility record 2039H"
+   "Cornell Facilities facility record 2039H",
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/2039H (Cornell Facilities record, description)",
+   "https://en.wikipedia.org/wiki/Cornell_Central_Campus"
   ]
  },
  "2046": {
@@ -271,10 +297,13 @@
   "architect": "Perkins & Will",
   "styleLabel": "Mid-century modern",
   "use": "Engineering Library and College of Engineering administration",
-  "blurb": "The engineering library and dean's offices, given by Walter S. Carpenter Jr., a Cornell alumnus who led DuPont. Its 24-hour study space is a fixture of prelim season.",
+  "blurb": "The engineering library and administration building, given by Walter S. Carpenter Jr., class of 1910, a longtime executive of DuPont.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities facility record 2042"
+   "Cornell Facilities facility record 2042",
+   "https://engineering.library.cornell.edu/overview-and-history/",
+   "https://en.wikipedia.org/wiki/Walter_S._Carpenter_Jr.",
+   "https://en.wikipedia.org/wiki/Cornell_Central_Campus"
   ]
  },
  "2000": {
@@ -284,10 +313,13 @@
   "architect": "Zimmer Gunsul Frasca",
   "styleLabel": "Contemporary",
   "use": "Nanoscale science labs (Cornell NanoScale Facility); atrium study space and Mattin's Caf\u00e9",
-  "blurb": "A nanofabrication research building funded by David Duffield, class of 1962. Its long skylit atrium became the Engineering Quad's de facto living room.",
+  "blurb": "Built for nanoscale science and engineering and home of the Cornell NanoScale Facility's clean rooms. Its large skylit atrium links it to Phillips and Upson Halls and gives the Engineering Quad an open shared work space.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities facility record 2000"
+   "Cornell Facilities facility record 2000",
+   "https://en.wikipedia.org/wiki/Cornell_Central_Campus",
+   "https://www.cdc-usa.com/projects/cornell-university-duffield-hall",
+   "https://www.cnf.cornell.edu/sites/default/files/nanometer-issues/cnfNMv14n3.pdf"
   ]
  },
  "2045": {
@@ -297,10 +329,12 @@
   "architect": "Perkins & Will; renovated by LTL Architects and Perkins&Will (2017)",
   "styleLabel": "Mid-century modern, re-clad 2017",
   "use": "Sibley School of Mechanical and Aerospace Engineering",
-  "blurb": "Named for Maxwell Upson, an engineer and long-serving trustee. A complete renovation finished in 2017 replaced the 1950s facade with a high-performance skin of staggered window boxes.",
+  "blurb": "A complete renovation by LTL Architects and Perkins+Will, finished in 2017, replaced the ribbon-windowed 1950s facade with a new energy-efficient skin.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities facility record 2045"
+   "Cornell Facilities facility record 2045",
+   "https://ltlarchitects.com/upson-hall",
+   "https://en.wikipedia.org/wiki/Cornell_Central_Campus"
   ]
  },
  "2051": {
@@ -311,10 +345,12 @@
   "architect": "Gwathmey Siegel & Associates",
   "styleLabel": "Late modern",
   "use": "Operations Research and Information Engineering; Center for Advanced Computing; ECE offices",
-  "blurb": "Built to house Cornell's supercomputing Theory Center and named for Frank H. T. Rhodes, the geologist who was president from 1977 to 1995. It bends to follow the rim of Cascadilla Gorge.",
+  "blurb": "Named for Frank H. T. Rhodes, Cornell's president from 1977 to 1995. The eight-storey building fills a narrow triangular site between Hoy Road and Cascadilla Gorge, its main front curving to follow the road.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities facility record 2051"
+   "Cornell Facilities facility record 2051",
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/2051 (Cornell Facilities record, description)",
+   "https://en.wikipedia.org/wiki/Cornell_Central_Campus"
   ]
  },
  "2037K": {
@@ -324,24 +360,28 @@
   "architect": "Shreve, Lamb & Harmon",
   "styleLabel": "Mid-century brick",
   "use": "Materials Science and Engineering; structures and materials testing labs",
-  "blurb": "Built as the eastern pavilion of the Thurston-Kimball materials laboratory, named for Dexter Kimball, Cornell's first dean of the unified College of Engineering.",
+  "blurb": "Built in red brick and limestone as the eastern pavilion of Thurston Hall, part of a single structure with Thurston and Bard Halls at the south end of the Engineering Quad.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities facility record 2037K"
+   "Cornell Facilities facility record 2037K",
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/2037K (Cornell Facilities record, description)",
+   "https://en.wikipedia.org/wiki/Cornell_Central_Campus"
   ]
  },
  "2037T": {
   "name": "Martin Y. and Margaret Lee Tang Hall",
   "short": "Tang Hall",
   "zone": "Engineering Quad",
-  "built": 1951,
+  "built": null,
   "architect": "Shreve, Lamb & Harmon (original Thurston Hall)",
   "styleLabel": "Contemporary (rebuilt 2020s)",
   "use": "College of Engineering classrooms, labs and offices",
-  "blurb": "Stands on the site of Thurston Hall, the 1951 engineering mechanics building, and was rebuilt in the 2020s as a glass-and-metal home for hands-on engineering teaching. It is named for alumnus Martin Tang and his wife Margaret.",
+  "blurb": "The new building on the site of Thurston Hall (1951), announced in 2024 as the first new facility on the Engineering Quad in two decades.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities facility record 2037T"
+   "Cornell Facilities facility record 2037T",
+   "https://news.cornell.edu/stories/2024/09/martin-y-and-margaret-lee-tang-hall-named-major-gift-engineering",
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/2037T (Cornell Facilities record, description)"
   ]
  },
  "2070": {
@@ -403,10 +443,13 @@
   "architect": "James Stirling, Michael Wilford & Associates",
   "styleLabel": "Postmodern",
   "use": "Department of Performing and Media Arts: Kiplinger Theatre, Flexible Theatre, dance and film studios",
-  "blurb": "One of the few American buildings by British architect James Stirling, arranged like a small Italian hill town with a loggia, bell tower and piazza at the Collegetown gateway to campus.",
+  "blurb": "One of only four buildings in the United States by British architect James Stirling. Its masses read like an Italian church, with campanile, nave and baptistery, and a loggia runs the whole length of the building along Cascadilla Gorge at the Collegetown gateway to campus.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities facility record 2016"
+   "Cornell Facilities facility record 2016",
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/2016 (Cornell Facilities record, description)",
+   "https://en.wikipedia.org/wiki/Cornell_Central_Campus",
+   "https://pma.cornell.edu/history"
   ]
  },
  "2016A": {
@@ -430,10 +473,12 @@
   "architect": "Nichols & Brown",
   "styleLabel": "Second Empire",
   "use": "Undergraduate residence hall",
-  "blurb": "Older than the university itself: begun as a water-cure sanitarium backed by Ezra Cornell, it housed nearly all of Cornell's first students and faculty when classes opened in 1868. Its stone was quarried from the gorge below.",
+  "blurb": "Older than the university itself: Ezra Cornell and other investors built it as a water-cure sanitarium, and when that failed it was taken over for the university, housing students, faculty, offices and dining in the early years. Its stone came from the gorge below Central Avenue.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities facility record 3001"
+   "Cornell Facilities facility record 3001",
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/3001 (Cornell Facilities record, description)",
+   "https://en.wikipedia.org/wiki/Cornell_West_Campus"
   ]
  },
  "3090": {
@@ -495,7 +540,10 @@
   "blurb": "Home of computer science since 2014, designed by Pritzker laureate Thom Mayne and wrapped in a skin of perforated steel panels that shade the glass behind.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities facility record 2044"
+   "Cornell Facilities facility record 2044",
+   "https://en.wikipedia.org/wiki/Cornell_Central_Campus",
+   "https://www.morphosis.com/architecture/212/",
+   "https://www.ykkap.com/commercial/project/gates_hall/"
   ]
  },
  "2044A": {

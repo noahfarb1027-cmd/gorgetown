@@ -40,7 +40,7 @@ Date: 2026-11-27. Scope: the 71 most prominent buildings in `client/public/campu
 - North Campus 1970s halls: places.json and the Cornell records say 1975. Wikipedia says 1970 for the opening, 1972 for Jameson/HR5 and 1971 for RPCC. Left at 1975.
 - Uris Hall: 1973 in the Cornell record, 1972 in Wikipedia. Left.
 - Olive Tjaden Hall: 1880 in the record, 1882 in Wikipedia, 1883 in places.json. Left.
-- Entries outside the top 60 that still cite "researcher memory" or "general knowledge": 2015, 2029, 2032, 2075, 2076, 2084, 4717. Not checked.
+- ~~Entries outside the top 60 that still cite "researcher memory" or "general knowledge": 2015, 2029, 2032, 2075, 2076, 2084, 4717.~~ Checked in the 2026-11-28 pass below.
 - `client/src/interiors/rooms/landmarks.ts` has its own fact strings for Sage Chapel, Statler and Barnes. These match the Cornell records but were not edited, as instructed.
 
 ## Regenerated outputs
@@ -127,3 +127,24 @@ Date: 2026-11-27. Scope: the 71 most prominent buildings in `client/public/campu
 | 3208 | Holland International Living Center (Low Rise 8) | architect removed | architect 'Gyo Obata (HOK)'→None |  |
 | 3209 | Just About Music (Low Rise 9) | architect removed | architect 'Gyo Obata (HOK)'→None |  |
 | 3210 | Ujamaa Residential College (Low Rise 10) | architect removed | architect 'Gyo Obata (HOK)'→None |  |
+
+## Second pass, 2026-11-28: remaining unverified tags + trivia
+Scope: every place whose `sources` still held "memory", "general knowledge", a researcher's note or a local `/tmp` photo path (23 entries), plus the trivia bank. Sources fetched with Firecrawl and web search; each entry's `sources` now lists real URLs (Cornell Facilities record/photo pages, Cornell Chronicle, Cornell department/dining/housing pages, Cornell Alumni pages, Nobel Foundation, Wikipedia). `node scripts/qa/places_sources.mjs` now reports 0 unverified tags.
+
+| Code | Building | Change | Key sources |
+|---|---|---|---|
+| 2015 | The Foundry | "last survivor" and "built for casting metal in engineering classes" reworded to the sourced facts (casting + blacksmith shop for engineering; architecture school since 1960). Architect Charles Babcock is in Cornell's record, so it was never "memory". | CU-Facilities 2015; wiki:List_of_Cornell_University_buildings |
+| 2029 | Newman Laboratory | Verified (1948, Bethe, Wilson, synchrotrons, ring under Alumni Field). `use` no longer names the defunct "Laboratory for Elementary-Particle Physics". | alumni.cornell.edu/cornellians/newman-lab; as.cornell.edu Newman 75 years |
+| 2032 | Savage Hall | Dedicated Oct 1947 (built 1948→1947). "Open-formula feeds" removed (only a findagrave page). Architect adds King & King (1988 addition) from the record. | Science 106/2754; NYT 1947-10-11; human.cornell.edu/100/timeline |
+| 2075 | Micro-Kelvin Lab | "Annex to Clark Hall" → "between Clark Hall and Space Sciences"; helium-3 Nobel sourced. | nobelprize.org 1996; Cornell Chronicle 1996 |
+| 2076 | Physical Sciences Building | Koetter Kim verified. Removed "Baker Lab's old wall inside the atrium" and "on bedrock" (unsupported); kept isolated vibration-free slabs and Goldie's. | Chronicle 2007; Cornell Sun 2010; facilities.research.cornell.edu |
+| 2084 | Space Sciences | Sagan's office, 1987 two-storey Holt addition verified; "helped run" → "worked on". | Cornell Alumni Magazine "The Sagan Files"; CU-Facilities 2084 |
+| 3031–3035 | West Campus houses | KieranTimberlake verified. **Becker House is not the largest** (Cook is; Keeton the smallest) — rewritten. Opening years: Becker 2006→2005, Keeton 2005→2008, Rose 2006→2008. Bethe "slate gable" and Becker "steps down to Stewart Ave" removed. | MASS West Campus case study; wchs.undergrad.cornell.edu/houses; ombuds.cornell.edu |
+| 4705 | Alpha Delta Phi | "Windowless chapter meeting room" (sources disagree: chapter room / dining room) → the star building survived the 1929 fire. | Cornell Sun 2009 "myths busted"; adphicornell.org |
+| 4717 | Chi Psi | 1906 fire toll (4 students, 3 volunteer firemen) verified; "lakeview" dropped. | Harvard Crimson 1906-12-08; Cornell archives |
+| 4702, 4737, 4743, 4749 | photo-described houses | Unverified details removed (brick-paved street, north side of the avenue, gorge rim, "opposite the Gothics", "different fraternities over the years"). | Cornell Facilities record/photo pages |
+| 2019 | Baker Laboratory | Architect "Gibb & Day" (record only) → Arthur N. Gibb, the name the record and Wikipedia share. | wiki:List_of_Cornell_University_buildings |
+
+Trivia (`scripts/build_trivia.py`, re-run, 210 → 208 questions): architect answers now come from the fact-checked places.json instead of the raw records, which had offered "Not Available" as the right answer (McGraw Tower, Balch, Weill, Risley, Duffield, Fuertes, Toni Morrison, Clara Dickson, Helen Newman), "Charles Osborne" for Goldwin Smith Hall, and misspellings (Haaughard, Fredrick, Bunschaft). Distractors that could also be true are now excluded: same-family styles (e.g. "Romanesque Revival" for a Richardsonian Romanesque hall), another residence hall/library/gym for a "What will you find" question, "Central Campus" as a wrong answer for a quad, and architects sharing a name (Gibb & Waltz vs Arthur N. Gibb). `collectibles.json` re-run: only the Baker Lab plaque's architect changed.
+
+data/styles: places.json had 81 hand-edited entries that `merge_styles.mjs` would have overwritten. Those entries (and this pass's) were copied into every `data/styles/<region>.places.json` that holds them, so the merge now reproduces places.json byte for byte. The merge also rewrites `styles.json`, which still differs from its sources in 25 entries; that file was not touched.

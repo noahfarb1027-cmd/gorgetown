@@ -7,10 +7,12 @@
   "architect": "Day & Klauder (Frank Miles Day & Charles Z. Klauder)",
   "styleLabel": "Collegiate Gothic",
   "use": "Undergraduate residence hall (part of the Gothics, affiliated with the West Campus houses)",
-  "blurb": "The oldest of the Gothics and the gateway to Baker Court: you walk straight through the pointed arch at its base. It was paid for by George F. Baker, a New York banker who never attended Cornell but became one of its biggest donors.",
+  "blurb": "The gateway to Baker Court: you walk straight through the pointed arch at its base. The Gothic 'Baker dormitories' are named for George F. Baker, a New York banker who never attended Cornell but funded their construction.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities description (data/raw/facilities/3004T.json)"
+   "Cornell Facilities description (data/raw/facilities/3004T.json)",
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/3004T (Cornell Facilities record, description)",
+   "https://en.wikipedia.org/wiki/Cornell_West_Campus"
   ]
  },
  "3004N": {
@@ -49,10 +51,12 @@
   "architect": "Day & Klauder (Frank Miles Day & Charles Z. Klauder)",
   "styleLabel": "Collegiate Gothic",
   "use": "Undergraduate residence hall (the Gothics)",
-  "blurb": "The second of the Gothic men's halls, lining West Avenue at the foot of Libe Slope. Its wide banks of leaded casements and red-brick chimneys follow a plan laid out by Ralph Adams Cram for a walled, Oxford-style residential quarter.",
+  "blurb": "Completed in 1913 as the first of the Gothic men's halls, lining West Avenue at the foot of Libe Slope. It follows a site plan by Ralph Adams Cram for a walled, Oxford-style residential quarter.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities description (data/raw/facilities/3005.json)"
+   "Cornell Facilities description (data/raw/facilities/3005.json)",
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/3005 (Cornell Facilities record, description)",
+   "https://en.wikipedia.org/wiki/Cornell_West_Campus"
   ]
  },
  "3006H": {
@@ -90,11 +94,13 @@
   "built": 1928,
   "architect": "Charles Z. Klauder",
   "styleLabel": "Collegiate Gothic",
-  "use": "Undergraduate residence hall; tower rooms of the Quill and Dagger senior society",
-  "blurb": "Lyon's tower is the northern of the two War Memorial towers that face McGraw Tower across Libe Slope. A memorial room sits at its base, and the upper floors were designed as meeting rooms for the Quill and Dagger society.",
+  "use": "Undergraduate residence hall (part of Flora Rose House)",
+  "blurb": "Lyon Hall adjoins the Army Tower, the northern of the War Memorial's twin towers that face McGraw Tower across Libe Slope, and houses a memorial shrine kept by the Scabbard and Blade society.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities description (data/raw/facilities/3011.json)"
+   "Cornell Facilities description (data/raw/facilities/3011.json)",
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/3011 (Cornell Facilities record, description)",
+   "https://en.wikipedia.org/wiki/Cornell_West_Campus"
   ]
  },
  "3012": {
@@ -105,10 +111,12 @@
   "architect": "Charles Z. Klauder",
   "styleLabel": "Collegiate Gothic",
   "use": "Undergraduate residence hall (the Gothics)",
-  "blurb": "The southern anchor of the War Memorial group; its tower pairs with Lyon Hall's to frame the cloister between them. On its downhill side a broad balustraded stair drops from the memorial court toward the newer West Campus houses.",
+  "blurb": "The southern anchor of the War Memorial group, joined to its Navy Tower. Its donor, Harrison D. McFaddin, class of 1894, named it in honour of his parents.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities description (data/raw/facilities/3012.json)"
+   "Cornell Facilities description (data/raw/facilities/3012.json)",
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/3012 (Cornell Facilities record, description)",
+   "https://en.wikipedia.org/wiki/Cornell_West_Campus"
   ]
  },
  "3013": {
@@ -119,10 +127,12 @@
   "architect": "Charles Z. Klauder",
   "styleLabel": "Collegiate Gothic",
   "use": "World War I memorial cloister and gateway to West Campus",
-  "blurb": "An open stone cloister honouring the 264 Cornellians who died in the First World War; their names are on plaques between the unglazed tracery windows, with battle names carved above. It was placed on the axis of McGraw Tower as a ceremonial entry to the men's halls.",
+  "blurb": "An open stone cloister honouring the 264 Cornellians who died in the First World War; their names are on plaques between the unglazed tracery windows, with battle names carved above. It was placed on the axis of McGraw Tower as a ceremonial entry to the men's halls, and its upper floors were built for the Quill and Dagger society.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities description (data/raw/facilities/3013.json)"
+   "Cornell Facilities description (data/raw/facilities/3013.json)",
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/3013 (Cornell Facilities record, description)",
+   "https://en.wikipedia.org/wiki/Cornell_West_Campus"
   ]
  },
  "3014": {
@@ -150,23 +160,28 @@
   "blurb": "The first house of the West Campus House System, which replaced the 1950s 'U-Halls'. It is named for Alice H. Cook, a labor historian in the ILR School who also served as Cornell's first ombudsman.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities description (data/raw/facilities/3031.json)",
-   "researcher's general knowledge (namesake, architect)"
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/3031 (Cornell Facilities record, description)",
+   "https://modelofarchitecture.org/sites/default/files/file/2017/Purpose%20Built%20Case%20-%20West%20Campus%20Residential%20Initiative%20FOR%20WEB_0.pdf",
+   "https://en.wikipedia.org/wiki/Cornell_West_Campus",
+   "https://ombuds.cornell.edu/files/2023/03/Charter-appendix-I-history-FINAL-20230320.pdf",
+   "https://alicecookhouse.cornell.edu/about/professor-alice-h-cook"
   ]
  },
  "3032": {
   "name": "Carl Becker House",
   "short": "Becker House",
   "zone": "West Campus",
-  "built": 2006,
+  "built": 2005,
   "architect": "KieranTimberlake",
   "styleLabel": "Contemporary",
   "use": "West Campus house: upperclass residences, dining room, faculty-in-residence",
-  "blurb": "The largest of the five West Campus houses, named for historian Carl Becker, whose 1940 address gave Cornell the phrase 'freedom and responsibility'. Its long brick bars step down the hill toward Stewart Avenue.",
+  "blurb": "Named for historian Carl Becker, whose phrase 'freedom and responsibility' became a Cornell watchword. Opened in 2005, it was the second of the five West Campus houses that replaced the 1950s 'U-Halls'.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities description (data/raw/facilities/3032.json)",
-   "researcher's general knowledge (namesake, architect)"
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/3032 (Cornell Facilities record, description)",
+   "https://modelofarchitecture.org/sites/default/files/file/2017/Purpose%20Built%20Case%20-%20West%20Campus%20Residential%20Initiative%20FOR%20WEB_0.pdf",
+   "https://en.wikipedia.org/wiki/Cornell_West_Campus",
+   "https://carlbeckerhouse.cornell.edu/about/professor-carl-l-becker"
   ]
  },
  "3033": {
@@ -177,41 +192,51 @@
   "architect": "KieranTimberlake",
   "styleLabel": "Contemporary",
   "use": "West Campus house: upperclass residences, dining room, faculty-in-residence",
-  "blurb": "Named for Hans Bethe, the Cornell physicist who won the 1967 Nobel Prize for explaining how stars produce their energy. Its slate-clad gable end on West Avenue sits just south of the War Memorial towers.",
+  "blurb": "Named for Hans Bethe, the Cornell physicist who won the 1967 Nobel Prize for explaining how stars produce their energy. Opened in 2007, the house also takes in McFaddin Hall, one of the 1920s Gothics next door.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities description (data/raw/facilities/3033.json)",
-   "researcher's general knowledge (namesake, architect)"
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/3033 (Cornell Facilities record, description)",
+   "https://modelofarchitecture.org/sites/default/files/file/2017/Purpose%20Built%20Case%20-%20West%20Campus%20Residential%20Initiative%20FOR%20WEB_0.pdf",
+   "https://wchs.undergrad.cornell.edu/houses",
+   "https://en.wikipedia.org/wiki/Cornell_West_Campus",
+   "https://www.nobelprize.org/prizes/physics/1967/summary/"
   ]
  },
  "3034": {
   "name": "William Keeton House",
   "short": "Keeton House",
   "zone": "West Campus",
-  "built": 2005,
+  "built": 2008,
   "architect": "KieranTimberlake",
   "styleLabel": "Contemporary",
   "use": "West Campus house: upperclass residences, dining room, faculty-in-residence",
-  "blurb": "Named for William T. Keeton, the Cornell biologist known for his research on how homing pigeons navigate and for a widely used introductory biology textbook. The house wraps a courtyard at the south-west corner of West Campus.",
+  "blurb": "Named for William T. Keeton, the Cornell biologist known for his research on how homing pigeons navigate and for his widely used textbook Biological Science. Opened in 2008, it is the smallest of the five West Campus houses.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities description (data/raw/facilities/3034.json)",
-   "researcher's general knowledge (namesake, architect; Cornell's record gives 2005 as the build year)"
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/3034 (Cornell Facilities record, description)",
+   "https://modelofarchitecture.org/sites/default/files/file/2017/Purpose%20Built%20Case%20-%20West%20Campus%20Residential%20Initiative%20FOR%20WEB_0.pdf",
+   "https://wchs.undergrad.cornell.edu/houses",
+   "https://en.wikipedia.org/wiki/William_Keeton",
+   "https://sora.unm.edu/sites/default/files/journals/auk/v098n01/p0167-p0172.pdf"
   ]
  },
  "3035": {
   "name": "Flora Rose House",
   "short": "Rose House",
   "zone": "West Campus",
-  "built": 2006,
+  "built": 2008,
   "architect": "KieranTimberlake",
   "styleLabel": "Contemporary",
   "use": "West Campus house: upperclass residences, dining room, faculty-in-residence",
-  "blurb": "Named for Flora Rose, the nutritionist who with Martha Van Rensselaer built Cornell's home economics program into a college. Rose House also looks after the neighbouring Gothics, and its dining room has a planted roof.",
+  "blurb": "Named for Flora Rose, the nutritionist who with Martha Van Rensselaer built Cornell's home economics program into a college. Rose House also takes in four of the neighbouring Gothic halls, and its dining hall has a planted roof.",
   "enterable": true,
   "sources": [
-   "Cornell Facilities description (data/raw/facilities/3035.json)",
-   "researcher's general knowledge (namesake, architect; Cornell's record gives 2006 as the build year)"
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/3035 (Cornell Facilities record, description)",
+   "https://modelofarchitecture.org/sites/default/files/file/2017/Purpose%20Built%20Case%20-%20West%20Campus%20Residential%20Initiative%20FOR%20WEB_0.pdf",
+   "https://en.wikipedia.org/wiki/Cornell_West_Campus",
+   "https://exhibits.library.cornell.edu/homeEc/catalog/128-8448",
+   "https://en.wikipedia.org/wiki/Flora_Rose",
+   "https://scl.cornell.edu/residential-life/housing/campus-housing/upper-level-undergraduates/west-campus-house-system/flora-rose-house"
   ]
  },
  "3036": {
@@ -222,11 +247,12 @@
   "architect": "KieranTimberlake",
   "styleLabel": "Contemporary",
   "use": "Fitness center, gym court, bouldering wall and student lounge space for West Campus",
-  "blurb": "A glass pavilion dug into the hillside so that its planted roof nearly disappears from West Avenue. It is the shared recreation building for the five West Campus houses.",
+  "blurb": "Opened in 2007 on Campus Road to replace the old Noyes Community Center, it provides indoor athletic facilities for West Campus residents.",
   "enterable": true,
   "sources": [
    "Cornell Facilities description (data/raw/facilities/3036.json)",
-   "researcher's general knowledge (uses)"
+   "https://en.wikipedia.org/wiki/Cornell_West_Campus",
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/3036 (Cornell Facilities record, description)"
   ]
  },
  "4741": {
@@ -291,10 +317,9 @@
   "styleLabel": "Tudor Revival",
   "use": "Fraternity house",
   "enterable": false,
-  "blurb": "A Tudor Revival lodge on the rim of Fall Creek gorge, recognisable by its steep green roof and ivy-covered gables. Cornell's records list different fraternities here over the years.",
+  "blurb": "An L-plan Tudor Revival fraternity lodge on McGraw Place, with diaper-patterned brickwork, half-timbered gables and a steep slate roof crowded with chimneys and dormers.",
   "sources": [
-   "Cornell Facilities description (data/raw/facilities/4743.json)",
-   "GIS name says Sigma Alpha Mu, facility page says Sigma Alpha Epsilon; record year 1943 looks like an acquisition date so `built` omitted"
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/4743 (Cornell Facilities record, description)"
   ],
   "name": "122 McGraw Place"
  },
@@ -306,8 +331,7 @@
   "enterable": false,
   "blurb": "A white Colonial Revival house set on the carriage turn-around at the end of McGraw Place; a later east wing made its long front symmetrical.",
   "sources": [
-   "Cornell Facilities description (data/raw/facilities/4732.json)",
-   "record year 1943 omitted as doubtful"
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/4732 (Cornell Facilities record, description)"
   ],
   "name": "The Oaks"
  },
@@ -449,31 +473,29 @@
   ]
  },
  "4753": {
-  "short": "Telluride",
-  "built": 1910,
-  "styleLabel": "Prairie / Arts and Crafts",
-  "use": "Cornell Branch of the Telluride Association (self-governing scholarship house)",
-  "enterable": false,
-  "blurb": "Home since 1910 of the Cornell Branch of the Telluride Association, founded by mining-power pioneer L. L. Nunn. Residents receive room and board scholarships and run the house themselves.",
-  "sources": [
-   "Cornell Facilities description (data/raw/facilities/4753.json)",
-   "researcher's general knowledge (1910 date, association)"
-  ],
   "name": "Telluride House",
-  "zone": "West Campus"
+  "zone": "West Campus",
+  "built": 1910,
+  "styleLabel": "Prairie School",
+  "use": "Telluride Association residential scholarship house",
+  "blurb": "Home of the Telluride Association's self-governing scholarship house since 1910, founded by electric-power pioneer L. L. Nunn. Residents have included physicist Richard Feynman.",
+  "enterable": false,
+  "sources": [
+   "Cornell Facilities facility record 4753"
+  ]
  },
  "4719": {
+  "name": "Delta Kappa Epsilon (13 South Avenue)",
   "short": "Deke House",
-  "built": 1893,
-  "architect": "William Henry Miller; Gibb & Waltz",
-  "styleLabel": "Romanesque Revival",
-  "use": "Fraternity house",
-  "enterable": false,
-  "blurb": "One of Cornell's oldest fraternity lodges, built of rusticated marble from Gouverneur, New York and occupied by the same chapter ever since. It is on the National Register of Historic Places.",
-  "name": "Delta Kappa Epsilon",
   "zone": "West Campus",
+  "built": 1893,
+  "architect": "William Henry Miller",
+  "styleLabel": "Richardsonian Romanesque",
+  "use": "Fraternity house",
+  "blurb": "A turreted lodge of rusticated grey marble by Ithaca architect William Henry Miller, lived in continuously by the same fraternity since the 1890s.",
+  "enterable": false,
   "sources": [
-   "Cornell Facilities description (data/raw/facilities/4719.json)"
+   "Cornell Facilities facility record 4719"
   ]
  },
  "4705": {
@@ -482,10 +504,12 @@
   "styleLabel": "Collegiate Gothic / Tudor",
   "use": "Fraternity house",
   "enterable": false,
-  "blurb": "A stone manor on the south rim of Fall Creek gorge. The small windowless star-shaped building on its lawn is the chapter's meeting room.",
+  "blurb": "A stone manor on the south rim of Fall Creek gorge. The small star-shaped building beside it is older than the house: it survived the 1929 fire that destroyed the chapter's first house.",
   "sources": [
-   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4705.jpg)",
-   "NYS orthoimagery"
+   "https://findfacilities-prod.fcs.cornell.edu/facilityimage/4705 (Cornell Facilities photo)",
+   "https://orthos.its.ny.gov/ (NYS orthoimagery)",
+   "https://cornellsun.com/2009/01/29/cornell-architecture-myths-busted/",
+   "https://adphicornell.org/120-first_100_years.asp"
   ],
   "name": "Alpha Delta Phi"
  },
@@ -494,53 +518,52 @@
   "styleLabel": "Colonial Revival",
   "use": "Center for Jewish Living and the 104West! kosher dining room",
   "enterable": true,
-  "blurb": "A turn-of-the-century house with a long dining wing added behind it; Cornell Dining runs its kosher dining room here.",
+  "blurb": "An older house with a long dining wing behind it; Cornell Dining runs its kosher dining room, 104West!, here at the Center for Jewish Living.",
   "sources": [
-   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4759.jpg)",
-   "researcher's general knowledge (use)"
+   "https://findfacilities-prod.fcs.cornell.edu/facilityimage/4759 (Cornell Facilities photo)",
+   "https://scl.cornell.edu/residential-life/dining/eateries-menus/all-you-care-eat-dining-rooms/104west",
+   "https://scl.cornell.edu/residential-life/dining/eateries-menus/nutrition-special-diets/kosher-resources"
   ],
   "name": "104 West Avenue",
   "zone": "West Campus"
  },
  "4722": {
-  "short": "DU",
-  "built": 1890,
-  "styleLabel": "Arts and Crafts",
-  "use": "Fraternity house",
-  "enterable": false,
-  "blurb": "Delta Upsilon was among the first seven fraternities founded in Cornell's opening year. Its lodge is easy to spot by the red tile roof and yellow stucco corner pavilions.",
-  "name": "Delta Upsilon",
+  "name": "Delta Upsilon (6 South Avenue)",
+  "short": "Delta Upsilon",
   "zone": "West Campus",
+  "built": 1890,
+  "architect": "William Henry Miller (attributed)",
+  "styleLabel": "Mediterranean / Arts and Crafts lodge",
+  "use": "Fraternity house",
+  "blurb": "Lodge of Delta Upsilon, one of the fraternities founded at Cornell in the university's first years, with a red tile roof unusual for Ithaca.",
+  "enterable": false,
   "sources": [
-   "Cornell Facilities description (data/raw/facilities/4722.json)"
+   "Cornell Facilities facility record 4722"
   ]
  },
  "4724": {
-  "short": "14 South Ave",
+  "name": "14 South Avenue",
+  "zone": "West Campus",
   "built": 1957,
   "architect": "Vincent C. Cerasi",
   "styleLabel": "Mid-century chalet",
-  "use": "Greek-letter chapter house",
+  "use": "Greek chapter house",
+  "blurb": "A low, chalet-like chapter house from the 1950s, when Cornell encouraged new small-group housing on the West Campus slope.",
   "enterable": false,
-  "blurb": "A stone-and-wood lodge from Cornell's 1950s return to small-group housing, built to recall a chalet with deep roof overhangs.",
   "sources": [
-   "Cornell Facilities description (data/raw/facilities/4724.json)",
-   "occupant differs between GIS (Phi Sigma Sigma) and facility page (Sigma Alpha Mu / Kappa Alpha)"
-  ],
-  "name": "14 South Avenue",
-  "zone": "West Campus"
+   "Cornell Facilities facility record 4724"
+  ]
  },
  "4755": {
-  "short": "Theta Delt",
-  "zone": "University Hill",
+  "name": "Theta Delta Chi",
+  "short": "Theta Delta Chi",
+  "zone": "West Campus",
+  "use": "Fraternity house (800 University Avenue)",
   "styleLabel": "Tudor Revival",
-  "use": "Fraternity house",
   "enterable": false,
-  "blurb": "A stone and half-timber lodge on the bank above University Avenue, just north of the Gothics.",
   "sources": [
-   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4755.jpg)"
-  ],
-  "name": "Theta Delta Chi"
+   "Cornell Facilities record 4755"
+  ]
  },
  "4728": {
   "short": "Lambda Chi",
@@ -549,7 +572,8 @@
   "enterable": false,
   "blurb": "A half-timbered lodge with twin pyramid-roofed corner pavilions, on Edgemoor Lane above Cascadilla gorge.",
   "sources": [
-   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4728.jpg)"
+   "https://findfacilities-prod.fcs.cornell.edu/facilityimage/4728 (Cornell Facilities photo)",
+   "https://iswza.org/node/37"
   ],
   "name": "Lambda Chi Alpha",
   "zone": "West Campus"
@@ -562,7 +586,8 @@
   "enterable": false,
   "blurb": "A fieldstone and stucco house in the Cornell Heights historic district, north of Fall Creek.",
   "sources": [
-   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4745.jpg)"
+   "https://findfacilities-prod.fcs.cornell.edu/facilityimage/4745 (Cornell Facilities photo)",
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/4745 (Cornell Facilities record, description)"
   ],
   "name": "Sigma Chi"
  },
@@ -572,9 +597,10 @@
   "styleLabel": "Colonial Revival",
   "use": "Fraternity house",
   "enterable": false,
-  "blurb": "A white clapboard Colonial Revival house on the north side of University Avenue.",
+  "blurb": "A white clapboard Colonial Revival house on University Avenue.",
   "sources": [
-   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4737.jpg)"
+   "https://findfacilities-prod.fcs.cornell.edu/facilityimage/4737 (Cornell Facilities photo)",
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/4737 (Cornell Facilities record, description)"
   ],
   "name": "702 University Avenue"
  },
@@ -586,7 +612,8 @@
   "enterable": false,
   "blurb": "A shingle-and-brick foursquare in the University Hill historic district.",
   "sources": [
-   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4711.jpg)"
+   "https://findfacilities-prod.fcs.cornell.edu/facilityimage/4711 (Cornell Facilities photo)",
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/4711 (Cornell Facilities record, description)"
   ],
   "name": "625 University Avenue"
  },
@@ -596,9 +623,10 @@
   "styleLabel": "Colonial Revival",
   "use": "Fraternity house",
   "enterable": false,
-  "blurb": "A white-painted brick house with black shutters and a dark mansard roof, facing University Avenue opposite the Gothics.",
+  "blurb": "A white-painted brick house with black shutters and a dark mansard roof, facing University Avenue near the Gothics.",
   "sources": [
-   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4749.jpg)"
+   "https://findfacilities-prod.fcs.cornell.edu/facilityimage/4749 (Cornell Facilities photo)",
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/4749 (Cornell Facilities record, description)"
   ],
   "name": "Sigma Pi"
  },
@@ -609,7 +637,8 @@
   "enterable": false,
   "blurb": "A shingled lodge with a pair of patterned half-timber gables looking over South Avenue.",
   "sources": [
-   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4738.jpg)"
+   "https://findfacilities-prod.fcs.cornell.edu/facilityimage/4738 (Cornell Facilities photo)",
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/4738 (Cornell Facilities record, description)"
   ],
   "name": "Pi Kappa Alpha",
   "zone": "West Campus"
@@ -620,9 +649,10 @@
   "styleLabel": "Queen Anne",
   "use": "Cornell-owned house",
   "enterable": false,
-  "blurb": "A shingled Queen Anne house on the brick-paved stretch of Stewart Avenue north of Cascadilla Creek.",
+  "blurb": "A shingled Queen Anne house on Stewart Avenue.",
   "sources": [
-   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4702.jpg)"
+   "https://findfacilities-prod.fcs.cornell.edu/facilityimage/4702 (Cornell Facilities photo)",
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/4702 (Cornell Facilities record, description)"
   ],
   "name": "Algonquin Lodge"
  },
@@ -663,13 +693,17 @@
   ]
  },
  "4717": {
-  "zone": "University Hill",
-  "use": "Fraternity house",
+  "name": "Chi Psi Lodge",
+  "short": "Chi Psi",
+  "zone": "West Campus",
+  "use": "Fraternity house (810 University Avenue)",
+  "blurb": "The lodge stands where Jennie McGraw's mansion once did. Chi Psi was using the mansion as its chapter house when it burned in December 1906, a fire that killed four students and three volunteer firefighters.",
   "enterable": false,
-  "blurb": "Chi Psi's lodge stands on the site of the Fiske-McGraw mansion, which burned in 1906 while the fraternity was living in it.",
-  "name": "Chi Psi",
   "sources": [
-   "Cornell Facilities description (data/raw/facilities/4717.json)"
+   "https://findfacilities-prod.fcs.cornell.edu/facilitypage/4717 (Cornell Facilities record, description)",
+   "https://www.thecrimson.com/article/1906/12/8/students-killed-in-fire-at-cornell/",
+   "https://archives.library.cornell.edu/repositories/2/archival_objects/90078",
+   "https://www.carnegiehero.org/hero-search/oliver-l-schmuck/"
   ]
  },
  "4710": {
