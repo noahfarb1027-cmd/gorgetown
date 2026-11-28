@@ -7,3 +7,4 @@ data/raw/*.las
 data/raw/*.laz
 data/cache
 .vercel
+client/dist-qa
