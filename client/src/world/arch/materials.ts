@@ -119,10 +119,30 @@ export class Materials {
       m = this.surface(name, this.tex.wall("limestone"), 0x9c978c, 0.85, 0.45);
     } else if (name === "glass") {
       m = this.makeGlass();
+    } else if (name === "perf") {
+      m = this.makePerf();
     } else {
       m = this.surface(name, null, 0x888888, 0.62, 0);
     }
     this.cache.set(name, m);
+    return m;
+  }
+
+  /**
+   * Perforated stainless-steel panels (Gates Hall's scale skin): a satin metal plate with a staggered field of round
+   * holes cut by alphaTest, seen from both sides. UVs are metres; ~80 holes per square metre (~35 % open). Far away the
+   * mipmapped alpha averages above the cut-off, so the skin turns into a calm solid veil instead of shimmering.
+   */
+  private makePerf(): THREE.Material {
+    const N = 64, cv = typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(N, N) : Object.assign(document.createElement("canvas"), { width: N, height: N });
+    const g = cv.getContext("2d") as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+    g.fillStyle = "#fff"; g.fillRect(0, 0, N, N); g.fillStyle = "#000";
+    // two staggered rows of holes per tile (tile = 0.16 m: holes ~6 cm across)
+    for (const [x, y] of [[0.25, 0.25], [0.75, 0.75], [0.25 + 1, 0.25], [0.75 - 1, 0.75], [0.25, 0.25 + 1], [0.75, 0.75 - 1]]) { g.beginPath(); g.arc(x * N, y * N, N * 0.19, 0, Math.PI * 2); g.fill(); }
+    const t = new THREE.CanvasTexture(cv as HTMLCanvasElement);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / 0.16, 1 / 0.16); t.anisotropy = 4; t.colorSpace = THREE.NoColorSpace;
+    const m = this.surface("perf", null, 0x888888, 0.38, 0, 0.6) as THREE.MeshStandardMaterial;
+    m.alphaMap = t; m.alphaTest = 0.5; m.side = THREE.DoubleSide;
     return m;
   }
 

@@ -4,9 +4,10 @@ import { COLLIDE, pushOutBox, STEP } from "../buildings";
 import { Frame, MAT, frameGround, type Phys, type VCollider, type VSurface } from "./kit";
 import { buildSchoellkopf, SCHOELLKOPF } from "./schoellkopf";
 import { buildOthers } from "./others";
+import { buildPressbox, PRESSBOX } from "./pressbox";
 
 /**
- * Bespoke outdoor athletic venues (Schoellkopf Field, Berman Field & the Kane track, the Cascadilla and Reis tennis
+ * Bespoke outdoor athletic venues (Schoellkopf Field and its press box, Berman Field & the Kane track, the Cascadilla and Reis tennis
  * courts, Niemand-Robison softball): drawn here instead of by the LiDAR shell / ground shader, with their own walkable
  * surfaces (stand treads, aisles, decks) and solids (walls, posts, fences).
  *
@@ -118,6 +119,13 @@ export function buildVenues(t: Terrain, night: () => number, quality: "high" | "
     m.field.onBeforeRender = () => V.tickLights();
     V.stats.schoellkopf = Math.round(m.tris);
   }
+  // Schoellkopf press box (2629) on the Hoy Road Garage deck, west of the field
+  try {
+    const f = new Frame(PRESSBOX.cx, PRESSBOX.cz, PRESSBOX.rot);
+    const pb = buildPressbox(frameGround(f, t), f);
+    V.group.add(pb.group); V.add(pb.phys); V.lit(pb.glass);
+    V.stats.pressbox = Math.round(pb.tris);
+  } catch (e) { console.warn("venues: press box", e); }
   try { buildOthers(t, V, quality); } catch (e) { console.warn("venues: other fields", e); }
   return V;
 }

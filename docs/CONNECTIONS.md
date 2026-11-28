@@ -327,6 +327,14 @@ Members: Schoellkopf Memorial Hall `2602B`, Paul Schoellkopf House `2602A`, Grum
 - **Schoellkopf Memorial Hall ↔ Paul Schoellkopf House**: unverified, *medium*, not a public route. Schoellkopf House is attached on the east by a raised concrete platform with metal stairs (outdoor link). Location (GIS shared wall midpoint): x 408.1, z 214.7; facade of Schoellkopf Memorial Hall: W, of Paul Schoellkopf House: E; shared wall about 17.6 m. Sources: FCS, GIS_BLD.
 - **Grumman Squash Courts (internal)**: enclosed bridge/skyway, *medium*, not a public route. Grumman Squash Courts: a brick structure on the west side is attached by an enclosed concrete-and-glass walkway. Sources: FCS.
 
+## Walkable links in the game
+
+`client/src/interiors/rooms/links.ts` turns a subset of these links into doors between interiors (`LINKS`), with the main door each building sends you out of after arriving through a link (`MAIN`). Added 2026-11-28:
+
+- **Mann Library (1027) ↔ Plant Science (1022)**, link 13 above (medium): a "Breezeway" door on the west wall of Mann's reading room leads to Plant Science, and back. The source calls it a breezeway between the Mann lobby and Plant Science, which may be roofed but open-sided. The game treats it as an indoor door. Exits after a link: Mann's Ag Quad door 1027-1 and Plant Science's east door 1022-5, the GIS primary door nearest Mann.
+- **Tang Hall (2037T, formerly Thurston) ↔ Bard Hall (2070)**, link 14 above (high). "Tang" here is Tang Hall, not a "Tang Welcome Center"; no building of that name stands next to Bard. Bard's only physically joined neighbour with a sourced interior link is Tang. The GIS footprints share 44 m of wall, and FCS and the Engineering tour both describe Bard as the end wing of the Thurston/Tang complex. Hollister and Snee are not connected to Bard; Hollister ↔ Snee shares a wall, but no interior door is sourced for it.
+- **Kimball Hall (2037K) ↔ Tang Hall**, also high confidence: Kimball was built as Thurston's eastern pavilion, so the complex can be walked Bard → Tang → Kimball. In the game the Kimball door is in Tang's original Thurston hall (spec room r2), not in the lobby.
+
 ## Checked and rejected, or unverified
 
 - **Carpenter Hall - Hollister Hall**: not connected (no source; GIS footprints ~40 m apart) (medium).

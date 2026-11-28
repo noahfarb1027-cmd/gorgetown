@@ -64,3 +64,5 @@ P0 = breaks the core loop or looks broken; P1 = clearly below the bar; P2 = poli
 - P1 Remaining load freezes: far-building build ~3.5 s in one go (buildings.ts/arch) → chunk with yields or a worker; tree textures + GPU upload ~1.9 s → defer until "Campus ready"; first-frame shader compile ~2 s (now hidden behind the card).
 - P2 First building entry shows a dark veil while the room bakes (~2 s on software GL) → pre-bake the nearest building's interior in idle time.
 - P2 Doors are detected only for near-LOD buildings; scooter arriving early can't auto-enter (E works).
+
+- WARNING: client/public/campus/styles.json has hand edits not in data/styles/* — do not re-run scripts/merge_styles.mjs until they are back-ported.

@@ -8,7 +8,8 @@
  *   building's size) under a soffit, behind a glazed back wall. The two neighbouring walls stop `depth` short of the
  *   corner below the soffit, so the overhang reads as floating. Near LOD only.
  *   `deep: true` lifts the safety caps (6 m on roof-mesh walls, 40 % of the building across) to the spec's depth
- *   (≤ 14 m, ≤ 60 % across) for a genuinely deep overhang (Gates Hall).
+ *   (≤ 14 m, ≤ 60 % across) for a genuinely deep overhang (Gates Hall). `warp: m` slopes the soffit down by that much
+ *   from the outer edge to the glazed back wall, the swept timber soffit of Gates Hall's west end.
  *
  * Built on the void machinery: every cut is a hole DoorPlan (near.ts emitHole) so the storeys above are laid out as
  * usual; the lining (soffit, back wall, glazing) is drawn here.
@@ -20,8 +21,8 @@ import { angDiff, lin, mulRGB, sideBearing } from "../util";
 import { glassPoly } from "../windows";
 import { obb, pickFacade } from "./mass";
 
-type CantSpec = { type: "cantilever"; side: FeatureSide; depth?: number; soffit?: string; storeys?: number; deep?: boolean };
-interface Cant { F: Facade; d: number; y1: number; deep?: boolean; soffit: string | undefined; prev: Facade | null; next: Facade | null; cutPrev: boolean; cutNext: boolean }
+type CantSpec = { type: "cantilever"; side: FeatureSide; depth?: number; soffit?: string; storeys?: number; deep?: boolean; warp?: number };
+interface Cant { F: Facade; d: number; y1: number; deep?: boolean; soffit: string | undefined; warp: number; prev: Facade | null; next: Facade | null; cutPrev: boolean; cutNext: boolean }
 
 const neighbours = (c: Ctx, F: Facade): [Facade | null, Facade | null] => {
   const ring = c.fac.filter((G) => G.hole === F.hole);
@@ -68,7 +69,9 @@ export function planCantilevers(c: Ctx) {
       if (cutNext) d = Math.min(d, next!.len - 1.5);
       if (F.interior && !f.deep) d = Math.min(d, 6);
       if (d < 1) continue;
-      cants.push({ F, d, y1, deep: f.deep, soffit: f.soffit, prev, next, cutPrev, cutNext });
+      // warp: the soffit sweeps down from the outer edge toward the glazed back wall (Gates Hall's timber soffit)
+      const warp = Math.max(0, Math.min(f.warp ?? 0, y1 - minPoly(F.grd, 0, F.len) - 3.2));
+      cants.push({ F, d, y1, deep: f.deep, soffit: f.soffit, warp, prev, next, cutPrev, cutNext });
     }
   }
   if (!cants.length) return;
@@ -131,21 +134,31 @@ export function emitCantilevers(c: Ctx) {
     if (!F.interior) {
       // (past a cut neighbouring wall the corner is open too: reach 0.6 m beyond that end)
       const dIn = -d + 0.15, dOut = 0.6, ua = K.cutPrev ? -0.6 : 0, ub = F.len + (K.cutNext ? 0.6 : 0), um = (ua + ub) / 2, dm = (dIn + dOut) / 2;
-      c.passages.push({ x: F.ax + F.tx * um + F.nx * dm, z: F.az + F.tz * um + F.nz * dm, hx: (ub - ua) / 2, hz: (dOut - dIn) / 2, rot: Math.atan2(F.tz, F.tx), y0: g - 1, y1: y1 - 0.05 });
+      c.passages.push({ x: F.ax + F.tx * um + F.nx * dm, z: F.az + F.tz * um + F.nz * dm, hx: (ub - ua) / 2, hz: (dOut - dIn) / 2, rot: Math.atan2(F.tz, F.tx), y0: g - 1, y1: y1 - K.warp - 0.05 });
     }
     // back wall ends: a neighbouring cantilever's recess owns the corner square
     const isC = (G: Facade | null) => !!G && cants.some((k) => k.F === G);
     const u0 = isC(K.prev) ? cants.find((k) => k.F === K.prev)!.d : 0, u1 = F.len - (isC(K.next) ? cants.find((k) => k.F === K.next)!.d : 0);
     // soffit: a thick slab under the upper storeys (box bottoms are toned darker)
     mb.color(K.soffit ? lin(K.soffit) : mulRGB(F.wallC, 0.92));
-    mb.box(W, 0, F.len, y1 - 0.02 - i * 0.003, y1 + 0.35, -d, 0.02, 32 | 1);
+    const yS = y1 - 0.02 - i * 0.003, w = K.warp;
+    if (w > 0.05) {
+      // warped soffit: outer edge at y1, sloping down to y1 - warp at the back wall; the outer face is a deep fascia
+      const S = mb.bucket("plain");
+      mb.q(S, 0, yS, 0.02, 0, yS - w, -d, F.len, yS - w, -d, F.len, yS, 0.02);
+      mb.box(W, 0, F.len, yS, y1 + 0.35, -0.3, 0.02, 1 | 32);
+      mb.color(K.soffit ? lin(K.soffit) : mulRGB(F.wallC, 0.92), 0.8);
+      mb.t3(S, 0, yS, 0.02, 0, yS, -d, 0, yS - w, -d);
+      mb.t3(S, F.len, yS, 0.02, F.len, yS - w, -d, F.len, yS, -d);
+    } else mb.box(W, 0, F.len, yS, y1 + 0.35, -d, 0.02, 32 | 1);
     // the glazed ground storey set back under it: a short base, then a curtain of glass on slim mullions
     if (u1 - u0 < 1) return;
     const gb = Math.max(g, minPoly(F.grd, u0, u1) - 0.4), hb = Math.min(0.7, (y1 - gb) * 0.2);
     mb.color(mulRGB(F.wallC, 0.9));
     mb.rect(W, u0, gb, u1, gb + hb, -d);
-    mb.rect(W, u0, y1 - 0.45, u1, y1, -d);
-    const gh = y1 - 0.45 - (gb + hb), n = Math.max(1, Math.round((u1 - u0) / 1.6));
+    const yt = y1 - K.warp;
+    mb.rect(W, u0, yt - 0.45, u1, yt, -d);
+    const gh = yt - 0.45 - (gb + hb), n = Math.max(1, Math.round((u1 - u0) / 1.6));
     const sv = mb.saveFrame();
     mb.shift((u0 + u1) / 2, gb + hb, -d - 0.05);
     const hw = (u1 - u0) / 2;

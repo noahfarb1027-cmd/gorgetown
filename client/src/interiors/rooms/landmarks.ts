@@ -417,7 +417,9 @@ export function johnsonView(c: Ctx): InteriorHandle {
 export function mannReading(c: Ctx): InteriorHandle {
   const s = setup(c, "1027:reading", "Reading Room", "deco", "library", { storeyH: 7.6, win: { w: 2.0, h: 5.0, sill: 1.4, spacing: 3.2 } }), { P, R, pl } = s, t = P.theme;
   const L = pl.cell({ x0: -15, z0: -18, x1: 15, z1: 0 }, "hall", "reading", 7.6, { name: "Reading Room", ext: "sn", ceilFeature: "coffers", floor: { mat: "terrazzo", color: "#cdbfa6" } });
-  pl.entry(L, 0, 2.2, 2.8); pl.render();
+  // the breezeway door to Plant Science (connections.json: off the Mann lobby on the SW, book drop in the breezeway)
+  pl.entry(L, 0, 2.2, 2.8); pl.closed(L, "w", -4, "Plant Science"); pl.render();
+  linkExit(R, "1027:reading", 0, [-14.2, 0, -4]);
   const F = frameFor(R, L); furnish(R, P, L, "reading", F);
   F.put(0, -3.0, 5.2, 1.1, 0, () => counter(R, 5, 0.8, 1.05, "#7a5232", "#e4dccb", "grain"), 0.8);
   F.seal();
@@ -487,23 +489,27 @@ export function balchRoom(c: Ctx): InteriorHandle {
 // ───────────────────────── Risley (3003) ─────────────────────────
 const RISLEY_FACT = "Prudence Risley Residential College (1913) is home to the residential programme for the creative and performing arts, with its own theatre, studios and dining hall.";
 export function risleyDining(c: Ctx): InteriorHandle {
-  const s = setup(c, "3003:dining", "Risley Dining Hall", "gothic", "residence", { storeyH: 6.4, win: { w: 1.6, h: 4.0, sill: 1.6, spacing: 3.4 } }), { P, R, pl } = s, t = P.theme;
-  Object.assign(t, { arch: "pointed" });
-  const D = pl.cell({ x0: -7.5, z0: -28, x1: 7.5, z1: 0 }, "hall", "dining", 6.4, { name: "Dining Hall", ext: "we", dado: { h: 2.4, mat: "grain", color: "#5a3a24" }, wall: { mat: "concrete", color: "#e3d8c0" }, floor: { mat: "flags", color: "#a89c86" }, ceilFeature: "trusses" });
+  // photo-grounded (data/interiors/3003.json): dark oak panelling to about two-thirds height with portraits, white
+  // plaster above, tall leaded windows above the panelling, dark timber roof, brass chandeliers, red-brown floor
+  const s = setup(c, "3003:dining", "Risley Dining Hall", "gothic", "residence", { storeyH: 6.4, win: { w: 1.5, h: 2.5, sill: 3.75, spacing: 3.4 } }), { P, R, pl } = s, t = P.theme;
+  Object.assign(t, { arch: "pointed", leaded: true });
+  const D = pl.cell({ x0: -7.5, z0: -28, x1: 7.5, z1: 0 }, "hall", "dining", 6.4, { name: "Dining Hall", ext: "we", dado: { h: 3.6, mat: "grain", color: "#4e3220" }, wall: { mat: "concrete", color: "#efe8da" }, floor: { mat: "planks", color: "#6b3a2a" }, ceilFeature: "trusses" });
   pl.entry(D, -4.5, 1.6, 2.4); pl.closed(D, "s", 4.5, "Lounge"); pl.closed(D, "n", -5.2, "Servery"); pl.render();
   R.exit([4.5, 0, -0.9], "To the lounge", "lounge", 1.3);
   const F = frameFor(R, D);
   F.wall("back", 0, () => { fireplace(R, 2.8, 1.8, { mat: "limestone", color: "#d8cfb8" }, 1.4); painting(R, 0, 4.4, 1.3, 77, { kind: "portrait", aspect: 0.8 }); });
   for (const x of [-4.4, 0, 4.4]) F.put(x, -F.d * 0.5 + 0.8, 2.2, 19.5, 0, () => { table(R, 1.0, 18, 0.76, "#5a3a24"); for (const q of [-1, 1]) R.b.at(q * 0.75, 0, 0, -q * Math.PI / 2, () => bench(R, 17.6, "#5a3a24", false)); }, 0.25);
+  // portraits hung on the panelling along both long walls
+  for (const wh of ["left", "right"] as const) for (const z of [-7, -14, -21]) F.wall(wh, z, () => painting(R, 0, 2.3, 0.9, 61 + z + wh.length, { kind: "portrait", aspect: 0.8, frame: "#3a2a1a" }));
   F.seal();
-  for (let z = -4; z > -26; z -= 5.5) pendant(R, 0, 6.4, z, 2.6, "lantern", 3.2, 12);
+  for (let z = -4; z > -26; z -= 5.5) chandelier(R, 0, 6.4, z, 2.4, 3.2, 2);
   R.fact("Risley Hall", RISLEY_FACT);
   void P;
   return fin(s, [-4.5, 0, -2.0]);
 }
 export function risleyLounge(c: Ctx): InteriorHandle {
   const s = setup(c, "3003:lounge", "Risley Lounge", "tudor", "residence", { storeyH: 3.8 }), { P, R, pl } = s;
-  const L = pl.cell({ x0: -7, z0: -11, x1: 7, z1: 0 }, "lobby", "lounge", 3.7, { name: "Lounge", ext: "sw", ceilFeature: "beams", floor: { mat: "planks", color: "#7a5232" } });
+  const L = pl.cell({ x0: -7, z0: -11, x1: 7, z1: 0 }, "lobby", "lounge", 3.7, { name: "Lounge", ext: "sw", ceilFeature: "beams", floor: { mat: "planks", color: "#6b3a2a" }, dado: { h: 2.3, mat: "grain", color: "#4e3220" }, wall: { mat: "concrete", color: "#ece4d4" } });
   pl.entry(L, -3.5, 1.6, 2.3); pl.closed(L, "e", -3, "Dining Hall"); pl.closed(L, "n", 4, "Risley Theatre"); pl.render();
   R.exit([6, 0, -3], "To the dining hall", "dining", 1.3);
   furnish(R, P, L, "lounge"); signage(pl, L, { nameSide: "n", dirSide: "s" });

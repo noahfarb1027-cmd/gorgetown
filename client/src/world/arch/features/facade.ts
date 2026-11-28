@@ -6,9 +6,10 @@
  *   to a heavy entablature, with dark spandrel panels linking each bay's windows from storey to storey (Baker Lab).
  *   Without `side` it runs on every facade long enough to carry it.
  *
- * Scale skin (loose): { type: "scales", from?: storey, color?: "#hex", angle?: deg, offset?: m, width?: m }
+ * Scale skin (loose): { type: "scales", from?: storey, color?: "#hex", angle?: deg, offset?: m, width?: m, perforated?: true }
  *   a veil of angled perforated-metal panels standing off the glass on the upper storeys, each turned a little
- *   differently so the skin ripples (Gates Hall). Near LOD only.
+ *   differently so the skin ripples (Gates Hall). `perforated` draws them on the alpha-cut "perf" material
+ *   (materials.ts). No panels stand in front of a cantilever / void cut. Near LOD only.
  * Wedges (loose): { type: "wedges", side: FeatureSide, at?: [x, z], count?: 7, length?: m, h?: m, color?: "#hex" }
  *   a field of tilted concrete wedge-plinths on the ground before an entrance, rising toward the building (Gates Hall).
  */
@@ -65,7 +66,7 @@ export function facadeFeatures(c: Ctx) {
   const plinth = style.plinth;
   const belt = has("belt_courses") as { every?: number } | undefined;
   const quoins = has("quoins"), pil = has("pilasters") as { spacing?: number } | undefined, butt = has("buttresses") as { spacing?: number } | undefined;
-  const fins = has("fins") as { spacing?: number; color?: string } | undefined;
+  const fins0 = has("fins") as { spacing?: number; color?: string; depth?: number; width?: number } | undefined;
   const giant = (feats as { type: string }[]).find((f) => f.type === "giant_order") as { side?: FeatureSide; storeys?: number; pier?: number; spandrel?: string } | undefined;
   const band = extrasOf(style).banding;
   for (const F of c.fac) {
@@ -209,6 +210,7 @@ export function facadeFeatures(c: Ctx) {
         }
       }
     }
+    const fins = F.fins !== undefined ? F.fins : fins0; // a zone (features/zone.ts) may set or clear fins on this wall
     if (fins && F.len > 4 && H > 4 && !F.blank) {
       const P = mb.bucket("plain");
       mb.color(lin(fins.color, style.trim?.color ?? "#b8bbbd"));
@@ -222,14 +224,15 @@ export function facadeFeatures(c: Ctx) {
     }
   }
   mb.noAO();
-  const scales = (feats as { type: string }[]).find((f) => f.type === "scales") as { from?: number; color?: string; angle?: number; offset?: number; width?: number } | undefined;
+  const scales = (feats as { type: string }[]).find((f) => f.type === "scales") as { from?: number; color?: string; angle?: number; offset?: number; width?: number; perforated?: boolean } | undefined;
   if (scales && !c.far && c.n >= 2) scaleSkin(c, scales);
   for (const w of (feats as { type: string }[]).filter((f) => f.type === "wedges")) if (!c.far) wedges(c, w as WedgeSpec);
   mb.noAO();
 }
 
-function scaleSkin(c: Ctx, S: { from?: number; color?: string; angle?: number; offset?: number; width?: number }) {
-  const { mb } = c, P = mb.bucket("plain");
+function scaleSkin(c: Ctx, S: { from?: number; color?: string; angle?: number; offset?: number; width?: number; perforated?: boolean }) {
+  // perforated stainless (Gates Hall): panels on the "perf" material (alpha-cut holes, double-sided); rails stay plain
+  const { mb } = c, P = mb.bucket(S.perforated ? "perf" : "plain"), Rl = mb.bucket("plain");
   const col = lin(S.color, "#a9b0b5"), pw = S.width ?? 1.3, off = S.offset ?? 0.75, amax = S.angle ?? 38;
   const k0 = Math.max(1, Math.min(c.n - 1, S.from ?? 1));
   let seed = hashStr(c.rec.id);
@@ -247,6 +250,8 @@ function scaleSkin(c: Ctx, S: { from?: number; color?: string; angle?: number; o
       for (let i = 0; i < n; i++) {
         const u = 0.3 + st * (i + 0.5);
         if (k === 0 && !isClear(F, u, pw / 2)) continue;
+        // no skin in front of a cut (cantilever / void hole): the storeys there are open air
+        if (F.doors.some((d) => d.hole && u + pw / 2 > d.a && u - pw / 2 < d.b && yb < d.hole.y1 - 0.1)) continue;
         const wave = Math.sin(u * 0.21 + k * 1.3) * 0.65 + (rnd() - 0.5) * 0.7;
         const a = (wave * amax * Math.PI) / 180, hw = pw / 2, cs = Math.cos(a) * hw, sn = Math.sin(a) * hw;
         // two tiers per storey, the upper one turned the other way: overlapping scales rather than louvres
@@ -262,7 +267,9 @@ function scaleSkin(c: Ctx, S: { from?: number; color?: string; angle?: number; o
       }
       // slim rails carrying the panels at each floor line
       mb.color(col, 0.7);
-      mb.box(P, 0.2, F.len - 0.2, yb - 0.1, yb, 0, off + 0.35, 1 | 16 | 32);
+      let rs: [number, number][] = [[0.2, F.len - 0.2]];
+      for (const d of F.doors) if (d.hole && yb < d.hole.y1 - 0.1) rs = rs.flatMap(([a, b]): [number, number][] => (d.b <= a || d.a >= b ? [[a, b]] : ([[a, Math.max(a, d.a)], [Math.min(b, d.b), b]] as [number, number][]).filter(([p, q]) => q - p > 0.3)));
+      for (const [a, b] of rs) mb.box(Rl, a, b, yb - 0.1, yb, 0, off + 0.35, 1 | 16 | 32);
     }
   }
 }

@@ -11,6 +11,7 @@ import { gableFeatures, gableFeaturesBeforeWalls } from "./features/gable";
 import { planPassages } from "./features/passage";
 import { planVoids } from "./features/void";
 import { emitCantilevers, planCantilevers } from "./features/cantilever";
+import { shadingFeatures } from "./features/skylight";
 import { planMansard } from "./features/mansard";
 import { isTowerBuilding, massFeatures, planDomes, planTower } from "./features/mass";
 import { hashStr, lin, pointInRing, ringArea, shiftHex } from "./util";
@@ -54,7 +55,37 @@ function liftRim(rec: BuildingRecord, field: RoofField): BuildingRecord | null {
   return { ...rec, rim: out, eave: rec.eave };
 }
 
-export function makeCtx(rec: BuildingRecord, roof: RoofMesh | null, style: BuildingStyle, low: boolean, far: boolean): Ctx {
+/**
+ * Clip (loose `features` entry): { type: "clip", box: [x0, z0, x1, z1], y: abs height } — the measured roof mesh is
+ * held down to `y` inside the box. For a LiDAR shell that swallowed a neighbour standing on it (the Hoy Road Garage's
+ * shell includes the Schoellkopf press box tower on its deck, which venues/pressbox.ts draws).
+ */
+const clipped = new WeakMap<RoofMesh, Map<BuildingStyle, RoofMesh>>();
+function clipRoof(roof: RoofMesh | null, style: BuildingStyle): RoofMesh | null {
+  const cl = (style.features ?? []).filter((f) => (f as { type: string }).type === "clip") as unknown as { box: [number, number, number, number]; y: number }[];
+  if (!roof || !cl.length) return roof;
+  let m = clipped.get(roof); if (!m) clipped.set(roof, (m = new Map()));
+  const hit = m.get(style); if (hit) return hit;
+  const P = roof.positions.slice();
+  for (let i = 0; i < P.length; i += 3) for (const { box: b, y } of cl) {
+    if (P[i] >= Math.min(b[0], b[2]) && P[i] <= Math.max(b[0], b[2]) && P[i + 2] >= Math.min(b[1], b[3]) && P[i + 2] <= Math.max(b[1], b[3])) P[i + 1] = Math.min(P[i + 1], y);
+  }
+  const out = { positions: P, indices: roof.indices };
+  m.set(style, out);
+  return out;
+}
+
+/** The rim (footprint wall tops) held down by the same clip boxes. */
+function clipRim(rec: BuildingRecord, style: BuildingStyle): BuildingRecord {
+  const cl = (style.features ?? []).filter((f) => (f as { type: string }).type === "clip") as unknown as { box: [number, number, number, number]; y: number }[];
+  if (!cl.length || !rec.rim) return rec;
+  const inb = (b: [number, number, number, number], x: number, z: number) => x >= Math.min(b[0], b[2]) && x <= Math.max(b[0], b[2]) && z >= Math.min(b[1], b[3]) && z <= Math.max(b[1], b[3]);
+  const rim = rec.rim.map((p): [number, number, number] => { let y = p[2]; for (const c of cl) if (inb(c.box, p[0], p[1])) y = Math.min(y, c.y); return [p[0], p[1], y]; });
+  return { ...rec, rim };
+}
+
+export function makeCtx(rec0: BuildingRecord, roof0: RoofMesh | null, style: BuildingStyle, low: boolean, far: boolean): Ctx {
+  const roof = clipRoof(roof0, style), rec = clipRim(rec0, style);
   const mb = new MeshBuilder();
   const seed = hashStr(rec.id);
   const wallC = lin(style.wall.color), trimC = lin(style.trim?.color, "#cfc8b6");
@@ -96,10 +127,10 @@ export function makeCtx(rec: BuildingRecord, roof: RoofMesh | null, style: Build
 }
 
 /** The near building's geometry and collision data (buildNear without the meshes). */
-export function nearData(rec: BuildingRecord, roof: RoofMesh | null, style: BuildingStyle, entrances: { x: number; z: number; main?: boolean }[] | undefined, low: boolean): NearData {
+export function nearData(rec: BuildingRecord, roof0: RoofMesh | null, style: BuildingStyle, entrances: { x: number; z: number; main?: boolean }[] | undefined, low: boolean): NearData {
   const surfaces: Surface[] = [];
   setSurfaceSink(surfaces); // steps / platforms emit their walkable tops here (surfaces.ts)
-  const c = makeCtx(rec, roof, style, low, false);
+  const c = makeCtx(rec, roof0, style, low, false), roof = c.roof ?? roof0; // (clip features may replace the mesh)
   const name = "arch:" + (rec.fac ?? rec.id);
   if (c.fac.length < 2 || rec.kind === "underground") return { name, buckets: [], doors: [], triangles: 0 };
   const own = isTowerBuilding(c);
@@ -107,7 +138,7 @@ export function nearData(rec: BuildingRecord, roof: RoofMesh | null, style: Buil
   else {
     if (!own) { planPassages(c); planDoors(c, entrances); planVoids(c); planCantilevers(c); gableFeaturesBeforeWalls(c); emitWalls(c); emitCantilevers(c); gableFeatures(c); }
     massFeatures(c, roof, own);
-    if (!own) { facadeFeatures(c); emitRoof(c, roof); emitEdges(c); }
+    if (!own) { facadeFeatures(c); shadingFeatures(c); emitRoof(c, roof); emitEdges(c); }
   }
   let triangles = 0;
   const buckets: BucketData[] = [];

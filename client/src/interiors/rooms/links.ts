@@ -42,6 +42,16 @@ export const LINKS: Record<string, Link[]> = {
   // 13 Lynah ↔ Bartels
   "2613:rink": [{ to: "2631", room: "entry", label: "Corridor to Bartels Hall", door: "Bartels Hall" }],
   "2631:entry": [{ to: "2613", room: "rink", label: "Corridor to Lynah Rink", door: "Lynah Rink" }],
+  // 13b Mann Library ↔ Plant Science: the breezeway off the Mann lobby (book drop in it); connections.json, medium
+  "1027:reading": [{ to: "1022", room: "entry", label: "Breezeway to Plant Science", door: "Plant Science Building" }],
+  "1022:entry": [{ to: "1027", room: "reading", label: "Breezeway to Mann Library", door: "Mann Library" }],
+  // 14 Kimball ↔ Tang (formerly Thurston) ↔ Bard: one connected complex on the Engineering Quad's south side (high)
+  // Kimball was built as the eastern pavilion of the 1951 Thurston block, so its door is in Tang's spec room r2, the
+  // "Original Thurston tall-window hall" (also the lobby's second door slot is boxed in by the lobby layout)
+  "2037T:entry": [{ to: "2070", room: "entry", label: "Through to Bard Hall", door: "Bard Hall" }],
+  "2037T:r2": [{ to: "2037K", room: "entry", label: "Through to Kimball Hall", door: "Kimball Hall" }],
+  "2070:entry": [{ to: "2037T", room: "entry", label: "Through to Tang Hall", door: "Tang Hall" }],
+  "2037K:entry": [{ to: "2037T", room: "r2", label: "Through to Tang Hall", door: "Tang Hall" }],
 };
 export const linkId = (l: Link, from: string) => `@${l.to}:${l.room}|from=${from}`;
 
@@ -51,6 +61,9 @@ export const MAIN: Record<string, [number, number]> = {
   "2004": [-10.47, -424.72], "3802": [71, -464.23], "2017": [88.55, -451.48], "2000": [127.63, 223.53], "2045": [79.41, 334.12],
   "2039H": [141.43, 218.72], "2076": [210.53, -284.92], "2082": [208.33, -272.28], "2019": [158.03, -379.83], "2014": [171.69, -213.34], "2033": [127.32, 150.34],
   "2020": [-108.45, 28.05],
+  // GIS primary public doors (connections.json entrances): Mann's Ag Quad door, Plant Science's east door by Mann,
+  // Tang's NW quad door, Bard's narrow N quad end, Kimball's N quad door
+  "1027": [608.13, -187.71], "1022": [618.71, -154.6], "2037T": [8.57, 309.59], "2070": [-7.35, 320.75], "2037K": [54.85, 319.06],
 };
 
 /**

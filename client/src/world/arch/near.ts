@@ -9,6 +9,7 @@ import type { TowerPlan } from "./features/mass";
 import { emitPassage, setEmitPanelHook } from "./features/passage";
 import { emitVoidLining } from "./features/void";
 import { realGround, surfBox } from "./surfaces";
+import { zoneAt, type ZoneFins } from "./features/zone";
 
 export interface DoorInfo { x: number; y: number; z: number; nx: number; nz: number; main: boolean; width: number }
 /**
@@ -57,6 +58,8 @@ export interface Facade {
   interior: boolean; hole: boolean;
   /** Mansard over this wall (features/mansard.ts): the measured top it slopes up to, its height and top inset. */
   mans?: { top: number[]; h: number; inset: number };
+  /** Fins from a zone (features/zone.ts): overrides the building's `fins` feature on this wall; null = none here. */
+  fins?: ZoneFins | null;
 }
 
 export interface Ctx {
@@ -188,14 +191,15 @@ function ringFacades(rec: BuildingRecord, style: BuildingStyle, rimIn: number[][
         grd.push(u, Math.min(q.g, Math.min(q.yIn, q.yOut) - 0.3));
       }
       const nx = -tz, nz = tx, bearing = bearingOf(nx, nz), side = compassOf(bearing);
-      const ov = style.sides?.[side];
-      const wall = ov?.wall ?? style.wall;
+      const ov = style.sides?.[side], zn = zoneAt(style, a.x, a.z, tx, tz, len);
+      const wall = zn?.wall ?? ov?.wall ?? style.wall;
       const ys = top.filter((_, k) => k & 1), gs = grd.filter((_, k) => k & 1);
       out.push({
         i: out.length, ax: a.x, az: a.z, tx, tz, nx, nz, len, top, grd, lo: wallFoot(a.x, a.z, tx, tz, len, grd),
         minTop: Math.min(...ys), maxTop: Math.max(...ys), maxG: Math.max(...gs), minG: Math.min(...gs), bearing, side, u0: perim,
-        s: 0, bays: [], blank: !!ov?.blank, wallB: "w:" + wall.material, wallC: ov?.wall ? lin(wall.color) : wallC, wallMat: wall.material,
-        win: { ...style.windows, ...(ov?.windows ?? {}) }, doors: [], keep: [], cvx0: true, cvx1: true, interior: false, hole,
+        s: 0, bays: [], blank: zn?.blank ?? !!ov?.blank, wallB: "w:" + wall.material, wallC: zn?.wall || ov?.wall ? lin(wall.color) : wallC, wallMat: wall.material,
+        win: { ...style.windows, ...(ov?.windows ?? {}), ...(zn?.windows ?? {}) }, doors: [], keep: [], cvx0: true, cvx1: true, interior: false, hole,
+        ...(zn && zn.fins !== undefined ? { fins: zn.fins } : {}),
       });
       perim += len;
     }
@@ -294,13 +298,14 @@ export function interiorFacades(c: Ctx, roof: RoofMesh | null, skip: Uint8Array)
         const a0 = run.a;
         cl.tris.forEach((t, k) => { const v = tri[k], cu = (v[0][0] + v[1][0] + v[2][0]) / 3; if (cu > a0 && cu < end) skip[t / 3] = 1; });
       } else if (len >= 2.5 && run.maxH >= 2.6) {
-        const bearing = bearingOf(cl.nx, cl.nz), side = compassOf(bearing), ov = style.sides?.[side], wall = ov?.wall ?? style.wall;
+        const bearing = bearingOf(cl.nx, cl.nz), side = compassOf(bearing), ov = style.sides?.[side], zn = zoneAt(style, ax, az, tx, tz, len), wall = zn?.wall ?? ov?.wall ?? style.wall;
         const ys = run.top.filter((_, k) => k & 1), gs = run.grd.filter((_, k) => k & 1);
         out.push({
           i: -1, ax, az, tx, tz, nx: cl.nx, nz: cl.nz, len, top: run.top, grd: run.grd, lo: run.grd.map((v, k) => (k & 1 ? v - 0.02 : v)),
           minTop: Math.min(...ys), maxTop: Math.max(...ys), maxG: Math.max(...gs), minG: Math.min(...gs), bearing, side, u0: run.a,
-          s: 0, bays: [], blank: !!ov?.blank, wallB: "w:" + wall.material, wallC: ov?.wall ? lin(wall.color) : wallC, wallMat: wall.material,
-          win: { ...style.windows, ...(ov?.windows ?? {}) }, doors: [], keep: [], cvx0: true, cvx1: true, interior: true, hole: false,
+          s: 0, bays: [], blank: zn?.blank ?? !!ov?.blank, wallB: "w:" + wall.material, wallC: zn?.wall || ov?.wall ? lin(wall.color) : wallC, wallMat: wall.material,
+          win: { ...style.windows, ...(ov?.windows ?? {}), ...(zn?.windows ?? {}) }, doors: [], keep: [], cvx0: true, cvx1: true, interior: true, hole: false,
+          ...(zn && zn.fins !== undefined ? { fins: zn.fins } : {}),
         });
         const a0 = run.a;
         cl.tris.forEach((t, k) => { const v = tri[k], cu = (v[0][0] + v[1][0] + v[2][0]) / 3; if (cu > a0 && cu < end) skip[t / 3] = 1; });

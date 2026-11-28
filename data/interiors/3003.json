@@ -26,12 +26,14 @@
   "entry": {
     "description": "Gothic arched entrance into the 'castle'; corridors lead to the Great Hall dining room and the theatre.",
     "type": "vestibule",
-    "floor": "not documented",
-    "walls": "not documented",
-    "ceiling": "not documented",
+    "floor": "dark red-brown",
+    "walls": "dark oak panelling (photo-observed in the Great Hall and corridors), white plaster above",
+    "ceiling": "dark timber beams",
     "lighting": "photo-observed: chandeliers light, warm, daylight share ~0.45, brightness ~0.55",
     "signature_features": [
-      "Tudor Gothic detailing"
+      "Tudor Gothic detailing",
+      "dark oak panelling",
+      "leaded windows"
     ]
   },
   "rooms": [
@@ -43,9 +45,9 @@
         10,
         10
       ],
-      "floor": "not documented",
-      "walls": "Gothic hall with stained-glass window depicting Elizabeth Fry; portrait of Prudence Risley over the room",
-      "ceiling": "high open Gothic hall ceiling (Christ Church Oxford model; timber roof likely, unverified)",
+      "floor": "deep red-brown",
+      "walls": "dark oak panelling to about two-thirds of the wall height, white plaster above; portraits on the panelling",
+      "ceiling": "dark timber hammerbeam roof (photo-observed; modelled on Christ Church, Oxford)",
       "furniture": [
         "long refectory dining tables and benches/chairs (Oxford-hall model)",
         "serving line"
@@ -56,34 +58,39 @@
         "founder portrait at head of hall",
         "rows of brass multi-arm chandeliers",
         "dark oak panelling with portraits",
-        "dark hammerbeam roof"
+        "dark hammerbeam roof",
+        "dark oak panelling",
+        "tall leaded windows"
       ],
       "colors": [
+        "#4e3220",
         "#5c3b22",
-        "#8c2f2f",
-        "#d8c7a3"
+        "#f0eadc",
+        "#7a2e24",
+        "#b8862e"
       ],
       "notes": "Also hosts live Rocky Horror and operas. Size estimate.",
       "mood": {
-        "brightness": 0.55,
-        "daylight": 0.45,
+        "brightness": 0.5,
+        "daylight": 0.4,
         "colorTemp": "warm",
-        "kelvin": 2900,
+        "kelvin": 2800,
         "contrast": "high",
         "palette": [
-          "#5a3a22",
+          "#4e3220",
           "#f0eadc",
           "#7a2e24",
-          "#b8862e"
+          "#b8862e",
+          "#2a3f7a"
         ],
         "feel": "grand",
         "ceilingLight": "chandeliers",
-        "windowWall": 0.4,
-        "notes": "Oak panelling, hammerbeam roof, brass chandeliers.",
+        "windowWall": 0.35,
+        "notes": "Same photo set as the building mood: dark oak to two-thirds height, white plaster above, dark hammerbeam roof, brass chandeliers, red-brown floor; slightly darker than the building average because the hall's panelling dominates.",
         "sources": [
           {
             "url": "https://www.bing.com/images/search?q=Risley+Hall+Cornell+dining+hall",
-            "what": "image-search grid viewed"
+            "what": "Image-search grid viewed: Cornell Dining / Chronicle 'Spend A Night at Hogwarts', 'Cornell Dining Prepares to Launch New Locations', Student & Campus Life 'Risley Program House', Cornellians 'Gothic Castle on the Hill', Cornell Daily Sun 'Risley Reopens as Completely Gluten-Free'"
           }
         ]
       }

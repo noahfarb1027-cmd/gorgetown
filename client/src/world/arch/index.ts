@@ -101,7 +101,7 @@ export async function createArch(opts: { renderer: THREE.WebGLRenderer; quality:
       if (c.fac.length < 2) return new THREE.BufferGeometry();
       const own = isTowerBuilding(c);
       if (!own && rec.kind !== "bridge") { planPassages(c); planVoids(c); }
-      return buildFarGeometry(c, roof, own);
+      return buildFarGeometry(c, c.roof ?? roof, own);
     },
     dispose(b) {
       b.group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); });

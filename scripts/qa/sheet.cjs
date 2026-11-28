@@ -28,6 +28,7 @@ const VIEWS2 = [
   ["3018", "Clara Dickson Hall", 315, 1, 32, 3, 60, [377, -872.6]], ["3026", "Donlon Hall", 175, 3, 58, 10], ["2044", "Gates Hall", 245, 2, 38, 12, 70],
   ["2013A", "Klarman Hall", 95, 2, 45, 8, 60], ["2017", "Rand Hall", 170, 12, 75, 8, 45], ["2045", "Upson Hall", 95, 2, 50, 9, 60],
   ["1014", "Weill Hall", 250, 16, 95, 10, 50], ["3221", "Toni Morrison Hall", 150, 3, 72, 6, 60], ["2001", "Morrill Hall", 169, 20, 100, 8, 45],
+  ["2629", "Schoellkopf press box", 75, 6, 75, 16, 55],
 ];
 (async () => {
   const only = opt("only", null)?.split(",");
@@ -51,11 +52,12 @@ const VIEWS2 = [
   }
   await b.close();
   // tile: [render | reference photo] pairs, 2 pairs per row
-  fs.writeFileSync("/tmp/claude-0/qa/sheet.json", JSON.stringify(files));
+  const sj = `${vdir}/sheet.json`; // next to the views, so concurrent runs with different --dir don't collide
+  fs.writeFileSync(sj, JSON.stringify(files));
   execFileSync("python3", ["-I", "-c", `
 import json
 from PIL import Image, ImageDraw
-files = json.load(open('/tmp/claude-0/qa/sheet.json'))
+files = json.load(open('${sj}'))
 W, H = 400, 250
 rows = (len(files) + 1) // 2
 sheet = Image.new('RGB', (4 * W + 30, rows * (H + 24)), 'white')
