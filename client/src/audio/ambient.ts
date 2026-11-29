@@ -46,6 +46,20 @@ interface Voice { gain: GainNode; pan: StereoPannerNode; busyUntil: number }
 
 const TICK = 0.1;
 
+/**
+ * Mix (bus gains before the master volume), balanced with OfflineAudioContext renders of every layer at typical
+ * levels (K-weighted loudness, pre-master): the tower bells (hour, concerts) on top (≈ −22 LUFS at 150 m), birds
+ * ≈ −30, crowd at a busy Ho Plaza ≈ −32, footsteps ≈ −35 (just over a breezy wind bed, −36), UI blips ≈ −42 momentary.
+ * (The waterfalls are loud only beside them.) Before: footsteps and crowd (≈ −27) were as loud as the bells (−24.5).
+ */
+export const MIX = {
+  bed: 1, step: 0.42, bird: 0.75, ui: 0.32, bell: 1.35,
+  /** Crowd murmur: per unit of place busyness outdoors / indoors, per nearby player, and its ceiling. */
+  crowdOut: 0.17, crowdIn: 0.22, crowdPlayer: 0.015, crowdMax: 0.22,
+  /** Seconds over which the ambient beds and birds fade in after the first gesture (not everything at once). */
+  fadeIn: 5,
+};
+
 export class AmbientAudio {
   ctx: AudioContext | null = null;
   muted = false;
@@ -92,7 +106,14 @@ export class AmbientAudio {
     try { this.ctx = new C({ latencyHint: "interactive" }); } catch { this.failed = true; this.ctx = null; return; }
     try { this.build(this.ctx); } catch (e) { console.warn("audio unavailable", e); this.failed = true; try { void this.ctx.close(); } catch { /* ignore */ } this.ctx = null; return; }
     this.applyRunState();
+    try { this.onStart?.(); } catch (e) { console.warn("audio onStart", e); }
   }
+  /** Called once, right after the context is created by the first gesture (the "Sound on" hint). */
+  onStart?: () => void;
+  /** Seconds of audio-clock time since the first gesture (0 before; does not advance while suspended / muted). */
+  get age() { return this.ctx?.currentTime ?? 0; }
+  /** Seconds from now until the first note of the last playNotes() call (to caption the bells as they start). */
+  lastQueuedIn = 0;
 
   /** Graph, then the sound bank: generated in a worker (main-thread jobs, a few ms per frame, if workers fail). */
   private build(ctx: AudioContext) {
@@ -101,11 +122,14 @@ export class AmbientAudio {
     this.master = ctx.createGain(); this.master.gain.value = this.muted ? 0 : this.volume;
     this.master.connect(comp).connect(ctx.destination);
     const bus = (g: number) => { const n = ctx.createGain(); n.gain.value = g; n.connect(this.master); return n; };
-    this.bedBus = bus(1); this.stepBus = bus(1); this.birdBus = bus(1); this.uiBus = bus(0.6);
+    this.bedBus = bus(0); this.stepBus = bus(MIX.step); this.birdBus = bus(0); this.uiBus = bus(MIX.ui);
+    // the world fades in: beds and birds ramp up over a few seconds after the first gesture instead of all at once
+    const t0 = ctx.currentTime + 0.4;
+    for (const [b, g] of [[this.bedBus, MIX.bed], [this.birdBus, MIX.bird]] as const) { b.gain.setValueAtTime(0, t0); b.gain.linearRampToValueAtTime(g, t0 + MIX.fadeIn); }
     // tower bells: in → low-pass (distance) → pan → out (distance gain); a lightly filtered echo for the open campus
     this.bellIn = ctx.createGain(); this.bellLp = ctx.createBiquadFilter(); this.bellLp.type = "lowpass"; this.bellLp.frequency.value = 6000;
-    this.bellPan = ctx.createStereoPanner(); this.bellOut = bus(0);
-    this.bellIn.connect(this.bellLp).connect(this.bellPan).connect(this.bellOut);
+    this.bellPan = ctx.createStereoPanner(); this.bellOut = ctx.createGain(); this.bellOut.gain.value = 0;
+    this.bellIn.connect(this.bellLp).connect(this.bellPan).connect(this.bellOut).connect(bus(MIX.bell));
     const dl = ctx.createDelay(1), fb = ctx.createGain(), dlp = ctx.createBiquadFilter(), wet = ctx.createGain();
     dl.delayTime.value = 0.29; fb.gain.value = 0.28; dlp.type = "lowpass"; dlp.frequency.value = 2200; wet.gain.value = 0.3;
     this.bellLp.connect(dl); dl.connect(dlp).connect(fb).connect(dl); dlp.connect(wet).connect(this.bellPan);
@@ -159,7 +183,7 @@ export class AmbientAudio {
       if (!want && ctx.state === "running") { this.queue.length = 0; void ctx.suspend().catch(() => {}); }
     } catch { /* ignore */ }
   }
-  private get running() { return !!this.ctx && this.ctx.state === "running"; }
+  get running() { return !!this.ctx && this.ctx.state === "running"; }
 
   setMuted(m: boolean) { soundSettings.set({ muted: m }); this.sync(); }
   setVolume(v: number) { soundSettings.set({ volume: v }); this.sync(); }
@@ -209,7 +233,7 @@ export class AmbientAudio {
     this.set(falls.pan.pan, out ? rel(f.dir) * Math.min(1, f.dist / 40) : 0, 0.3);
     // crowd murmur: busy places outdoors, a busy hall indoors, other players nearby
     const c = out ? crowdAt(s.x, s.z, s.clock) : { level: s.indoorCrowd, dir: s.heading };
-    const crowd = this.beds.get("crowd")!, cl = Math.min(0.42, c.level * (out ? 0.32 : 0.4) + Math.min(6, s.nearPlayers) * 0.025);
+    const crowd = this.beds.get("crowd")!, cl = Math.min(MIX.crowdMax, c.level * (out ? MIX.crowdOut : MIX.crowdIn) + Math.min(6, s.nearPlayers) * MIX.crowdPlayer);
     this.set(crowd.gain.gain, cl, 1.2); this.set(crowd.filter.frequency, out ? 2600 : 3200, 1);
     this.set(crowd.pan.pan, out ? rel(c.dir) * 0.5 : 0, 0.5);
     // crickets: summer nights (fewer in early fall), not in rain
@@ -267,6 +291,7 @@ export class AmbientAudio {
   playNotes(notes: Note[], gap = 1.5): number {
     const ctx = this.ctx; if (!ctx || !this.running || !notes.length) return 0;
     const t0 = Math.max(ctx.currentTime + 0.2, this.queueEnd + gap);
+    this.lastQueuedIn = t0 + notes[0][0] - ctx.currentTime;
     for (const [t, midi, vel] of notes) this.queue.push({ at: t0 + t, midi, vel });
     this.queue.sort((a, b) => a.at - b.at);
     this.queueEnd = t0 + notes[notes.length - 1][0] + 2;

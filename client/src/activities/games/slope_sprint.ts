@@ -1,13 +1,13 @@
 /**
  * LIBE SLOPE SPRINT — you're late for class. Sprint up the real Libe Slope (≈ 37 m of climb from West Campus to
- * Uris Library / McGraw Tower) before the 8:00 bell. Stamina pacing, other students and Canada geese to dodge,
+ * Uris Library / McGraw Tower) before the 8:00 bell. Stamina pacing, other students to dodge,
  * ice patches in winter. Third-person camera behind the player's avatar.
  */
 import * as THREE from "three";
 import type { Activity, ActivityContext, ActivityInput, ActivityRun } from "../types";
 import { Avatar } from "../../avatar";
 import {
-  makeStage, treesIn, isSnowy, Ped, Goose, hudRoot, el, pop, holdable, horn, clamp, damp, fmtTime, type Stage,
+  makeStage, treesIn, isSnowy, Ped, hudRoot, el, pop, holdable, clamp, damp, fmtTime, type Stage,
 } from "./slope_sprint/common";
 import { qa, toLeftThumb } from "../fx";
 
@@ -52,10 +52,10 @@ const activity: Activity = {
   kicker: "LIBE SLOPE · WEST CAMPUS TO THE ARTS QUAD",
   headline: "Can You Beat the 8:00 Bell?",
   dek: "Your alarm didn't go off. Class starts when McGraw Tower strikes eight, and between you and the Arts Quad is the steepest lawn on campus.",
-  goal: "Reach the Arts Quad before McGraw Tower strikes eight. Sprint in bursts and dodge students and geese.",
+  goal: "Reach the Arts Quad before McGraw Tower strikes eight. Sprint in bursts and dodge the other students.",
   controls: [
     { key: "Hold Space / SPRINT", does: "Sprint (drains stamina; let go to recover)" },
-    { key: "A D / ← → / stick", does: "Dodge students and geese" },
+    { key: "A D / ← → / stick", does: "Dodge other students" },
   ],
   venue: { marker: { x: -286, z: -128, label: "Libe Slope Sprint" } },
   units: "points",
@@ -81,20 +81,12 @@ const activity: Activity = {
     // ── obstacles ──
     const trees = (await treesIn({ x0: X0 - 5, z0: -170, x1: XF + 5, z1: -95 })).map((t) => ({ x: t.x, z: t.z, r: 0.55 }));
     const peds: { p: Ped; x: number; z: number; vx: number; vz: number; cool: number }[] = [];
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 12; i++) { // (the geese that used to graze here are by Beebe Lake now: more late students instead)
       const p = new Ped(R, { winter });
-      const x = -265 + i * 13 + R() * 8, z = zMin(x) + 6 + R() * (zMax(x) - zMin(x) - 12);
+      const x = -265 + i * 10.5 + R() * 7, z = zMin(x) + 6 + R() * (zMax(x) - zMin(x) - 12);
       const across = R() < 0.25;
       peds.push({ p, x, z, vx: across ? 0 : -(1.1 + R() * 0.6), vz: across ? (R() < 0.5 ? -1 : 1) * 1.1 : (R() - 0.5) * 0.2, cool: 0 });
       root.add(p.root);
-    }
-    const geese: { g: Goose; x: number; z: number; hx: number; hz: number; tx: number; tz: number; yaw: number; cool: number; flee: number }[] = [];
-    const flocks = [[-238 + R() * 10, ZC - 8 + R() * 16, 4], [-186 + R() * 10, ZC - 10 + R() * 20, 3], [-158 + R() * 4, ZC - 6 + R() * 12, 2]] as const;
-    for (const [fx, fz, n] of flocks) for (let i = 0; i < n; i++) {
-      const g = new Goose();
-      const x = fx + (R() - 0.5) * 6, z = fz + (R() - 0.5) * 6;
-      geese.push({ g, x, z, hx: fx, hz: fz, tx: x, tz: z, yaw: R() * 6.28, cool: 0, flee: 0 });
-      root.add(g.root);
     }
     const ice: { x: number; z: number; rx: number; rz: number; rot: number }[] = [];
     if (icy) {
@@ -216,27 +208,6 @@ const activity: Activity = {
             pop(ui, phrase(["Sorry!", "Oof!", "My bad!", "Excuse me!"]), "Bumped a student", "bad"); ctx.sfx("bad"); flashBad();
           }
         }
-        // ── geese ──
-        for (const g of geese) {
-          g.cool -= dt;
-          const dx = pl.x - g.x, dz = pl.z - g.z, d = Math.hypot(dx, dz);
-          g.g.hiss = damp(g.g.hiss, d < 4.5 && !pl.done ? 1 : 0, 6, dt);
-          let walking = 0;
-          if (g.g.hiss > 0.5) { g.yaw = Math.atan2(dx, dz) + Math.PI; }
-          else {
-            const ex = g.tx - g.x, ez = g.tz - g.z, ed = Math.hypot(ex, ez);
-            if (ed < 0.2) { if (R() < dt * 0.3) { g.tx = g.hx + (R() - 0.5) * 8; g.tz = g.hz + (R() - 0.5) * 8; } }
-            else { const v = Math.min(0.45, ed); g.x += (ex / ed) * v * dt; g.z += (ez / ed) * v * dt; walking = v; g.yaw = damp(g.yaw, Math.atan2(-ex, -ez), 4, dt); }
-          }
-          g.g.root.position.set(g.x, floorAt(g.x, g.z, 99), g.z);
-          g.g.root.rotation.y = g.yaw;
-          g.g.tick(dt, walking);
-          if (d < 0.95 && g.cool <= 0 && !pl.done) {
-            g.cool = 3; pl.stun = 0.9; pl.vx = -3.2; pl.vz = (dz >= 0 ? 1 : -1) * 2; pl.stam = Math.max(0, pl.stam - 15);
-            pop(ui, "HONK!", "Goose: 1, You: 0", "bad"); horn("goose"); ctx.sfx("bad"); flashBad();
-          }
-        }
-
         // ── avatar ──
         avatar.root.position.set(pl.x, pl.y, pl.z);
         const yaw = Math.atan2(-pl.vx, -pl.vz);
@@ -300,7 +271,7 @@ const activity: Activity = {
         if (pl.done && t - finishT > 0.6) { const r = avatar.root.rotation, w = Math.atan2(pl.x - camera.position.x, pl.z - camera.position.z); r.y = damp(r.y, r.y + Math.atan2(Math.sin(w - r.y), Math.cos(w - r.y)), 6, dt); }
         camera.lookAt(camLook);
         stage.follow(pl.x, pl.y, pl.z);
-        { const obs = [...peds.map((q) => [q.x, q.z]), ...geese.map((g) => [g.x, g.z]), ...trees.map((q) => [q.x, q.z]), ...ice.map((e) => [e.x, e.z])].filter(([x, z]) => x - pl.x > -0.5 && x - pl.x < 9 && Math.abs(z - pl.z) < 2.6);
+        { const obs = [...peds.map((q) => [q.x, q.z]), ...trees.map((q) => [q.x, q.z]), ...ice.map((e) => [e.x, e.z])].filter(([x, z]) => x - pl.x > -0.5 && x - pl.x < 9 && Math.abs(z - pl.z) < 2.6);
           qa({ x: pl.x, z: pl.z, zc: ZC, stam: pl.stam, tired: pl.tired > 0, done: pl.done, late: pl.late, obs }); }
       },
       dispose() {
@@ -313,7 +284,7 @@ const activity: Activity = {
         if (pl.stam < 12) st.sprint = false; else if (pl.stam > 85) st.sprint = true;
         if (st.sprint && pl.tired <= 0) input.keys.add("Space"); else input.keys.delete("Space");
         let sx = (ZC - pl.z) * 0.08;
-        const obs = [...peds.map((s) => ({ x: s.x, z: s.z })), ...geese.map((g) => ({ x: g.x, z: g.z })), ...trees, ...ice.map((e) => ({ x: e.x, z: e.z }))];
+        const obs = [...peds.map((s) => ({ x: s.x, z: s.z })), ...trees, ...ice.map((e) => ({ x: e.x, z: e.z }))];
         for (const o of obs) {
           const ax = o.x - pl.x, az = o.z - pl.z;
           if (ax > -0.5 && ax < 9 && Math.abs(az) < 2.6) sx += (az > 0 ? -1 : 1) * (1.4 - Math.abs(az) / 2.6);

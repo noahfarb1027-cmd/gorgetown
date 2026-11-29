@@ -87,6 +87,9 @@ Float32 records of 8: `x, z, groundY, height, crownRadius, kind, species, seed` 
   height model where possible. Elsewhere (woods, gorges, off-campus) detect crowns from the canopy model.
 - `trees.json`: `{ "count": n, "species": ["Quercus rubra", …], "source": … }`; `species` index → name; −1 = unknown.
 - kind: 0 deciduous, 1 conifer (evergreen), 2 small ornamental, 3 columnar, 4 shrub.
+- Site rules (scripts/trees_site.py): no trunk on or within 0.8 m of asphalt / concrete / pavers / unpaved paths / athletic
+  surfaces (the SDF ground tiles), inside a building footprint or on a sports pitch; detected (non-inventory) crowns off the
+  street rows are thinned evenly (`trees.json` → `site`). After a rebuild run `node scripts/encode_campus.mjs`.
 
 ## Props — `props.json`   [owner: D1]
 ```

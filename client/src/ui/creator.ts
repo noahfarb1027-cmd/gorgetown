@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { Avatar, lookStyle } from "../avatar";
 import { HAIR_STYLES, HAIR_COLORS } from "../avatar_rig";
 import { DEFAULT_LOOK, GAME, type Look } from "../../../shared/config";
-import { COSMETICS, cosmetic, type Slot } from "../../../shared/cosmetics";
+import { COSMETICS, cosmetic, listed, type Slot } from "../../../shared/cosmetics";
 import { itemIcon } from "./store";
 
 /**
@@ -52,8 +52,8 @@ export function openCreator(initial: Look = DEFAULT_LOOK, name = "You", opts: Cr
             <label>Skin</label><div class="sw" data-k="skin">${SKINS.map((c) => `<button style="--c:${c}" data-v="${c}"></button>`).join("")}</div>
             <label>Hair</label><div class="seg cr-wrap" data-k="hair">${HAIR_STYLES.map((t, i) => `<button data-v="${i}">${t}</button>`).join("")}</div>
             <label>Hair colour</label><div class="sw" data-k="hairColor">${HAIR_COLORS.map((c) => `<button style="--c:${c}" data-v="${c}"></button>`).join("")}</div>
-            <label>Hat</label><div class="cr-items" data-slot="hat">${HATS.map(([v, l]) => `<button class="cr-chip" data-hat="${v}"><span>${l}</span></button>`).join("")}${COSMETICS.filter((c) => c.slot === "hat").map((c) => chip(c.id, c.name)).join("")}</div>
-            ${ITEM_ROWS.map(([slot, label]) => `<label>${label}</label><div class="cr-items" data-slot="${slot}"><button class="cr-chip" data-id=""><span>${slot === "pack" ? "Standard" : "None"}</span></button>${COSMETICS.filter((c) => c.slot === slot).map((c) => chip(c.id, c.name)).join("")}</div>`).join("")}
+            <label>Hat</label><div class="cr-items" data-slot="hat">${HATS.map(([v, l]) => `<button class="cr-chip" data-hat="${v}"><span>${l}</span></button>`).join("")}${COSMETICS.filter((c) => c.slot === "hat" && listed(c, owns(c.id) ? 1 : 0)).map((c) => chip(c.id, c.name)).join("")}</div>
+            ${ITEM_ROWS.map(([slot, label]) => `<label>${label}</label><div class="cr-items" data-slot="${slot}"><button class="cr-chip" data-id=""><span>${slot === "pack" ? "Standard" : "None"}</span></button>${COSMETICS.filter((c) => c.slot === slot && listed(c, owns(c.id) ? 1 : 0)).map((c) => chip(c.id, c.name)).join("")}</div>`).join("")}
             <p class="cr-hint" aria-live="polite">Locked items are in Phone → Store.</p>
             <label>Puffer jacket</label><div class="seg" data-k="goose"><button data-v="0">No</button><button data-v="1">Yes</button></div>
             <label>Hockey jersey number</label><input class="num" type="number" min="0" max="99" placeholder="none" value="${look.jersey || ""}" />

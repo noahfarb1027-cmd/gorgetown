@@ -27,6 +27,7 @@ import { AmbientAudio, type AudioScene } from "./audio/ambient";
 import { FloorMap, outdoorSurface } from "./audio/surface";
 import { BUSY, DINING_FACS, busyness } from "./audio/places";
 import { hourTune, laneTune } from "./audio/chimes";
+import { caption, firstTime, focusVolume, soundHint } from "./audio/notice";
 import { ithacaClock } from "./world/life/data";
 import { DEFAULT_LOOK, type Look } from "../../shared/config";
 import { track } from "./analytics";
@@ -60,6 +61,7 @@ export interface ExtrasHost {
 }
 
 const CONCERTS: [number, number][] = [[7, 45], [13, 10], [18, 0]]; // daily chimes concert start times (Ithaca local)
+const BELL_QUIET_S = 20; // seconds of running audio before the tower may ring (hour / concert) in a new session
 
 export function setupExtras(h: ExtrasHost) {
   const progress = new Progress();
@@ -75,6 +77,8 @@ export function setupExtras(h: ExtrasHost) {
   // light UI sounds: button presses in the HUD / phone, and toasts
   document.getElementById("ui")?.addEventListener("pointerdown", (e) => { if ((e.target as HTMLElement)?.closest?.("button, [role=button], input[type=range]")) audio.ui("click"); }, true);
   { const raw = h.hud.toast.bind(h.hud); h.hud.toast = (t, ms) => { audio.ui("toast"); raw(t, ms); }; }
+  // first time audio starts (first gesture): a small "Sound on · Settings" chip → Phone → Settings, at the volume slider
+  audio.onStart = () => { if (!audio.muted) soundHint(() => { phone.open("Settings"); focusVolume(); }); };
   const rand = Math.random;
   const pay = (bux: number, reason: string) => {
     if (bux <= 0) return;
@@ -339,8 +343,13 @@ export function setupExtras(h: ExtrasHost) {
         const key = `${ny.toDateString()} ${ny.getHours()}:${ny.getMinutes()}`;
         // McGraw Tower strikes the real hour (a short change first by day); a concert at :00 follows it in the queue
         const hourKey = `${ny.toDateString()} ${ny.getHours()}`;
-        if (ny.getMinutes() === 0 && hourKey !== lastHour) { lastHour = hourKey; chimeHour(ny.getHours()); }
-        if (CONCERTS.some(([hh, mm]) => ny.getHours() === hh && ny.getMinutes() === mm) && key !== lastConcert && ny.getDay() !== 0 && ny.getDay() !== 6) { lastConcert = key; concert(); }
+        // (not in the first ~20 s of sound: the bells wait until the world has faded in; within the minute they still ring)
+        const settled = audio.running && audio.age >= BELL_QUIET_S;
+        if (ny.getMinutes() === 0 && hourKey !== lastHour && settled) {
+          lastHour = hourKey; chimeHour(ny.getHours());
+          if (firstTime("gt_chime_caption")) caption("🔔 McGraw Tower chimes the hour", audio.lastQueuedIn * 1000, 6000);
+        }
+        if (CONCERTS.some(([hh, mm]) => ny.getHours() === hh && ny.getMinutes() === mm) && key !== lastConcert && ny.getDay() !== 0 && ny.getDay() !== 6 && settled) { lastConcert = key; concert(); }
       }
       trivia.update(dt); // before the indoor early return: trivia happens inside Willard Straight
       dragon.update(dt); // also before it: parade timing + toasts keep running while you're indoors

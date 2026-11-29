@@ -1,6 +1,7 @@
 /**
- * Wildlife: Canada geese grazing the big lawns (Arts Quad, Libe Slope, beside Beebe Lake) and grey squirrels
- * foraging under, darting between and climbing the real inventory trees (trees.bin). Two InstancedMeshes.
+ * Wildlife: a few small flocks of Canada geese on the grass at the water's edge (Beebe Lake, Fall Creek above the lake,
+ * Cascadilla Creek) and grey squirrels foraging under, darting between and climbing the real inventory trees
+ * (trees.bin). Two InstancedMeshes. Geese stay by the water: none on the quads, paths or in the gorges.
  */
 import * as THREE from "three";
 import type { World } from "../world";
@@ -10,7 +11,19 @@ import { critterMaterial, inst4 } from "./shaders";
 
 const enum GS { Graze, Walk, Alert, Flee, Rest }
 class Goose { x = 0; z = 0; yaw = 0; s = GS.Graze; t = 0; tx = 0; tz = 0; head = 1; ph = Math.random() * 6; }
-interface Flock { name: string; cx: number; cz: number; ring?: [number, number][]; home: [number, number] | null; tried: number; geese: Goose[]; on: boolean }
+interface Flock {
+  name: string; cx: number; cz: number;
+  /** The water this flock lives by (polygons) and the stretch of its shore it uses (every few vertices). */
+  water: [number, number][][]; shore: [number, number][];
+  home: [number, number] | null; tried: number; geese: Goose[]; on: boolean;
+}
+/** Canada geese only where there is water: [name, water-body name, shore filter (game x, z), flock size]. */
+const FLOCKS: [string, RegExp, (x: number, z: number) => boolean, number][] = [
+  ["Beebe Lake (west)", /beebe/i, (x) => x < 620, 6],
+  ["Beebe Lake (east)", /beebe/i, (x) => x >= 620, 5],
+  ["Fall Creek", /fall creek/i, (x) => x > 900 && x < 1500, 5],
+  ["Cascadilla Creek", /cascadilla/i, (x) => x > 690 && x < 1250, 4],
+];
 
 const enum QS { Off, Forage, Dash, Climb, Down }
 class Squirrel { s = QS.Off; x = 0; z = 0; y = 0; yaw = 0; t = 0; tree = -1; tx = 0; tz = 0; h = 0; ph = 0; tail = 0; flee = false; }
@@ -40,19 +53,15 @@ export class Wildlife {
   private rand = Math.random;
 
   constructor(private world: World, spots: Spot[], water: { name: string; ring: [number, number][] }[], trees: Float32Array | null, private foot: { grid: Grid; x: Float32Array; z: Float32Array }, maxSquirrels: number, shadows: boolean) {
-    const spot = (n: string) => spots.find((s) => s.name === n);
-    const lake = water.find((w) => /beebe/i.test(w.name));
-    const defs: { name: string; at?: Spot; ring?: [number, number][]; n: number }[] = [
-      { name: "Arts Quad", at: spot("Arts Quad"), n: 12 },
-      { name: "Libe Slope", at: spot("Libe Slope"), n: 9 },
-      { name: "Beebe Lake", ring: lake?.ring, n: 14 },
-    ];
-    for (const d of defs) {
-      let cx = d.at?.x ?? 0, cz = d.at?.z ?? 0;
-      if (d.ring) { cx = 0; cz = 0; for (const p of d.ring) { cx += p[0]; cz += p[1]; } cx /= d.ring.length; cz /= d.ring.length; }
-      else if (!d.at) continue;
-      const geese: Goose[] = []; for (let i = 0; i < d.n; i++) geese.push(new Goose());
-      this.flocks.push({ name: d.name, cx, cz, ring: d.ring, home: null, tried: 0, geese, on: false });
+    void spots;
+    for (const [name, re, keep, n] of FLOCKS) {
+      const rings = water.filter((w) => re.test(w.name) && w.ring?.length >= 3).map((w) => w.ring);
+      const shore: [number, number][] = [];
+      for (const r of rings) for (let i = 0; i < r.length; i += 2) if (keep(r[i][0], r[i][1])) shore.push(r[i]);
+      if (!shore.length) continue;
+      let cx = 0, cz = 0; for (const p of shore) { cx += p[0]; cz += p[1]; } cx /= shore.length; cz /= shore.length;
+      const geese: Goose[] = []; for (let i = 0; i < n; i++) geese.push(new Goose());
+      this.flocks.push({ name, cx, cz, water: rings, shore, home: null, tried: 0, geese, on: false });
     }
     const ng = this.flocks.reduce((a, f) => a + f.geese.length, 0);
     const gg = gooseGeo(); gg.setAttribute("aPose", inst4(ng));
@@ -82,26 +91,40 @@ export class Wildlife {
     if (Math.abs(T.heightAt(x + 4, z) - T.heightAt(x - 4, z)) > 3 || Math.abs(T.heightAt(x, z + 4) - T.heightAt(x, z - 4)) > 3) return false;
     return !this.world.buildings.nearest(x, z, 4);
   }
-  private findHome(f: Flock, px: number, pz: number): [number, number] | null {
-    const cands: [number, number][] = [];
-    if (f.ring) {
-      // lawns just back from the shore, nearest the player first
-      for (let i = 0; i < f.ring.length; i += 2) {
-        const [x, z] = f.ring[i], dx = x - f.cx, dz = z - f.cz, L = Math.hypot(dx, dz) || 1;
-        for (const o of [12, 20, 30]) cands.push([x + (dx / L) * o, z + (dz / L) * o]);
+  /** Inside one of the flock's water polygons (even-odd), or within ~5 m of it. */
+  private wet(f: Flock, x: number, z: number): boolean {
+    for (const [dx, dz] of [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]]) {
+      const qx = x + dx, qz = z + dz;
+      for (const r of f.water) {
+        let inside = false;
+        for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+          const [xi, zi] = r[i], [xj, zj] = r[j];
+          if ((zi > qz) !== (zj > qz) && qx < ((xj - xi) * (qz - zi)) / (zj - zi) + xi) inside = !inside;
+        }
+        if (inside) return true;
       }
-      cands.sort((a, b) => (a[0] - px) ** 2 + (a[1] - pz) ** 2 - ((b[0] - px) ** 2 + (b[1] - pz) ** 2));
-    } else {
-      for (let r = 0; r <= 70; r += 7) for (let a = 0; a < 12; a++) cands.push([f.cx + Math.cos(a * 0.5236 + r) * r, f.cz + Math.sin(a * 0.5236 + r) * r]);
     }
-    for (const c of cands.slice(0, 90)) if (this.lawn(c[0], c[1])) return c;
+    return false;
+  }
+  /** A lawn 10–24 m back from this flock's stretch of shore (either bank of a creek), nearest the player first. */
+  private findHome(f: Flock, px: number, pz: number): [number, number] | null {
+    const cands: [number, number][] = [], S = f.shore;
+    for (let i = 0; i < S.length; i++) {
+      const a = S[Math.max(0, i - 1)], b = S[Math.min(S.length - 1, i + 1)], tx = b[0] - a[0], tz = b[1] - a[1], L = Math.hypot(tx, tz) || 1;
+      for (const o of [10, 16, 24]) for (const sgn of [1, -1]) cands.push([S[i][0] - (tz / L) * o * sgn, S[i][1] + (tx / L) * o * sgn]);
+    }
+    cands.sort((a, b) => (a[0] - px) ** 2 + (a[1] - pz) ** 2 - ((b[0] - px) ** 2 + (b[1] - pz) ** 2));
+    for (const c of cands.slice(0, 160)) if (!this.wet(f, c[0], c[1]) && this.lawn(c[0], c[1])) return c;
     return null;
+  }
+  private shoreDist(f: Flock, px: number, pz: number) {
+    let d2 = Infinity; for (const p of f.shore) d2 = Math.min(d2, (p[0] - px) ** 2 + (p[1] - pz) ** 2);
+    return Math.sqrt(d2);
   }
 
   private updateGeese(dt: number, px: number, pz: number, night: number) {
     for (const f of this.flocks) {
-      const d = Math.hypot(f.cx - px, f.cz - pz) - (f.ring ? 250 : 60);
-      if (d > 200) { f.on = false; continue; }
+      if (f.home ? Math.hypot(f.home[0] - px, f.home[1] - pz) > 260 : this.shoreDist(f, px, pz) > 220) { f.on = false; f.home = null; continue; }
       if (!f.home) {
         if ((f.tried -= dt) > 0) continue;
         f.tried = 10; f.home = this.findHome(f, px, pz);
@@ -132,8 +155,8 @@ export class Wildlife {
         let dy = ty - g.yaw; dy -= Math.round(dy / 6.2832) * 6.2832;
         g.yaw += dy * Math.min(1, dt * (g.s === GS.Flee ? 6 : 2.5));
         const nx = g.x + Math.sin(g.yaw) * speed * dt, nz = g.z + Math.cos(g.yaw) * speed * dt;
-        // stay within ~16 m of the lawn spot (fleeing geese circle back rather than wander onto paths)
-        if (Math.hypot(nx - hx, nz - hz) < 16 || g.s === GS.Flee) { g.x = nx; g.z = nz; }
+        // stay within ~12 m of the lawn spot (fleeing geese circle back rather than wander onto paths)
+        if (Math.hypot(nx - hx, nz - hz) < 12 || (g.s === GS.Flee && Math.hypot(nx - hx, nz - hz) < 22)) { g.x = nx; g.z = nz; }
         else g.yaw += dt * 2;
         g.head += (head - g.head) * Math.min(1, dt * 3);
       }

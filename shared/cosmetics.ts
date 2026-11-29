@@ -18,6 +18,9 @@ export interface Cosmetic {
   style?: "bucket" | "earmuffs" | "pom" | "rolltop" | "stripe" | "long" | "round" | "shades" | "goose" | "goose_gold" | "plain";
   /** Limited, numbered edition: total units the shop will ever sell. */
   supply?: number;
+  /** No longer sold (items.enabled = false, migration 0011): hidden from the shop, creator and market list unless the
+   *  player already owns one; kept here so copies already owned still render and can still be traded. */
+  retired?: boolean;
   blurb: string;
 }
 
@@ -57,7 +60,7 @@ export const COSMETICS: Cosmetic[] = [
   { id: "pack_rolltop", name: "Roll-top pack", slot: "pack", price: 180, color: "#30343c", color2: "#c9772b", style: "rolltop", blurb: "Waterproof-ish. Orange roll." },
   // charms
   { id: "charm_goose", name: "Goose plush charm", slot: "charm", price: 240, color: "#8a7a66", style: "goose", blurb: "A small, judgemental goose for your backpack." },
-  { id: "charm_goose_gold", name: "Golden goose charm", slot: "charm", price: 600, color: "#d4af37", style: "goose_gold", supply: 25, blurb: "Numbered run of 25. Still judgemental." },
+  { id: "charm_goose_gold", name: "Golden goose charm", slot: "charm", price: 600, color: "#d4af37", style: "goose_gold", supply: 25, retired: true, blurb: "Numbered run of 25. Still judgemental." },
   // glasses
   { id: "glasses_round", name: "Round frames", slot: "glasses", price: 60, color: "#2a2420", style: "round", blurb: "Library-approved." },
   { id: "glasses_shades", name: "Slope shades", slot: "glasses", price: 90, color: "#141414", color2: "#2a3d55", style: "shades", blurb: "For the three sunny days a year." },
@@ -66,3 +69,5 @@ export const COSMETICS: Cosmetic[] = [
 export const COSMETIC_BY_ID: ReadonlyMap<string, Cosmetic> = new Map(COSMETICS.map((c) => [c.id, c]));
 export const cosmetic = (id: string | undefined | null) => (id ? COSMETIC_BY_ID.get(id) : undefined);
 export const isNumbered = (c: Cosmetic) => typeof c.supply === "number";
+/** Listed in the shop / creator / market for a player owning `own` copies (retired items only to their owners). */
+export const listed = (c: Cosmetic, own: number) => !c.retired || own > 0;

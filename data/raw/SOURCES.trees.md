@@ -32,6 +32,14 @@ Date pulled: 2026-11-27. Rebuild: `python3 scripts/trees_fetch.py && python3 scr
 - `client/public/campus/buildings.json` (footprints, buffered 2 m), `terrain.bin/json` (groundY),
   `ground/preview_full.png` (2 m class colours: asphalt #3d3f42, athletic #3f8f55, water #3b6e8f).
 
+## Site rules and thinning (scripts/trees_site.py, called by trees_build.py)
+- Every trunk ≥ 0.8 m from asphalt / concrete / pavers / unpaved paths / athletic surfaces (`ground/[ab]_*.png` SDF tiles),
+  outside building footprints (`buildings2.json`, ≥ 0.5 m; bridges and underground excluded) and OSM sports pitches / tracks
+  (`data/cache/gis/build/vectors.pkl` from ground_vectors.py). Off-site trunks slide ≤ 2.5 m (inventory) / 3 m (detected)
+  to a legal spot, else are dropped. Detected crowns more than 3.9 m from asphalt are then thinned evenly per 40 m cell
+  (DETECTED_KEEP; stable position hash, smaller crowns first); inventory trees and street rows are not thinned.
+- 2026-11-29: 54 295 → 35 245 trees (inventory 9 697 → 9 362, detected 44 598 → 25 883).
+
 ## Outputs
 - `client/public/campus/trees.bin` (Float32 × 8: x, z, groundY, height, crownRadius, kind, speciesIndex|−1, seed),
   `trees.json`, `trees_preview_artsquad.png` (0.5 m/px), `trees_preview.png` (2 m/px).

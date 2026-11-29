@@ -4,7 +4,7 @@
  * price chart, order-book depth, a limit buy/sell form and your open orders with cancel. No real money, no cash-out.
  */
 import { GAME } from "../../../shared/config";
-import { COSMETICS, COSMETIC_BY_ID, type Cosmetic } from "../../../shared/cosmetics";
+import { COSMETICS, COSMETIC_BY_ID, listed, type Cosmetic } from "../../../shared/cosmetics";
 import { MARKET, marketFee, type MarketMsg, type MktOrder, type MktSummaryRow, type Realm, type RejectReason, type Side } from "../../../shared/market";
 import type { Net } from "../net";
 import type { Inventory } from "../progress/inventory";
@@ -131,7 +131,7 @@ export function createMarket(host: MarketHost) {
     const list = sec("list");
     if (list) {
       const byId = new Map(rows.map((r) => [r.item, r]));
-      const sorted = [...COSMETICS].sort((a, b) => (byId.get(b.id)?.vol24 ?? 0) - (byId.get(a.id)?.vol24 ?? 0));
+      const sorted = COSMETICS.filter((c) => listed(c, host.inv.count(c.id))).sort((a, b) => (byId.get(b.id)?.vol24 ?? 0) - (byId.get(a.id)?.vol24 ?? 0));
       list.innerHTML = `<div class="mk-lh"><span>Item</span><span>Last</span><span>24h</span></div>` + sorted.map((c) => {
         const r = byId.get(c.id), own = host.inv.count(c.id);
         const ch = r?.chg24 ?? null;

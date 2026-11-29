@@ -5,7 +5,7 @@
  * Follow-up: an in-world counter inside the Cornell Store building that opens this same view.
  */
 import { GAME, type Look } from "../../../shared/config";
-import { COSMETICS, SLOTS, isNumbered, type Cosmetic, type Slot } from "../../../shared/cosmetics";
+import { COSMETICS, SLOTS, isNumbered, listed, type Cosmetic, type Slot } from "../../../shared/cosmetics";
 import type { Inventory } from "../progress/inventory";
 import { DECOR, DECOR_CATS, type Decor, type DecorCat } from "../../../shared/decor";
 import { TEMPLATES } from "../../../shared/dorm";
@@ -91,7 +91,7 @@ export function createStore(host: StoreHost) {
 
   function renderDecor(el: HTMLElement) {
     const D = host.decor!, home = D.home(), placed = D.placed(), counts = D.inv.counts();
-    const items = DECOR.filter((d) => dcat === "all" || d.cat === dcat);
+    const items = DECOR.filter((d) => (dcat === "all" || d.cat === dcat) && (!d.retired || (counts[d.id] ?? 0) > 0));
     const opts = (c: "North" | "West" | "Collegetown") => D.halls.filter((h) => h.campus === c).map((h) => `<option value="${h.fac}" ${home?.fac === h.fac ? "selected" : ""}>${esc(h.name)}</option>`).join("");
     const homeCard = `<div class="ph-row st-row"><div class="ph-main"><div class="ph-k">HOME DORM${home ? ` · ${esc(TEMPLATES[home.t].name.toUpperCase())}` : ""}</div>
       <div class="st-t">${home ? esc(home.name) : "Not chosen yet"}</div>
@@ -145,7 +145,7 @@ export function createStore(host: StoreHost) {
 
   function render(el: HTMLElement) {
     if (section === "decor" && host.decor) return renderDecor(el);
-    const items = COSMETICS.filter((c) => filter === "all" || c.slot === filter);
+    const items = COSMETICS.filter((c) => (filter === "all" || c.slot === filter) && listed(c, host.inv.count(c.id)));
     const lockedNote = host.inv.locked.bux ? ` · ${host.inv.locked.bux} held by market bids` : "";
     el.innerHTML = `
       <div class="st-bal"><span>Available</span><b>${host.inv.available().toLocaleString()}</b> <i>${GAME.currencyShort}${lockedNote}</i></div>

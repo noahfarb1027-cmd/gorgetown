@@ -7,7 +7,8 @@ import { inbox } from "../ui/inbox";
 
 /**
  * Random events (docs/SPECS.md §2): short emergent moments near the player, at most one at a time,
- * one every ~4 minutes. Debug: ?event=goose|food|tourist|bus starts one immediately.
+ * one every ~4 minutes. Debug: ?event=food|tourist|bus starts one immediately.
+ * (The goose blockade was retired: real geese live by Beebe Lake and the creeks, world/life/wildlife.ts.)
  */
 export interface EventHost {
   world: World;
@@ -59,55 +60,13 @@ export class EventDirector {
     this.busOffer();
     if ((this.wait -= dt) > 0) return;
     const hour = +new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" }).format(gameNow());
-    const pool = ["goose", "tourist", ...(nearStop(this.h) ? ["bus", "bus"] : []), ...((hour >= 11 && hour < 14) || (hour >= 17 && hour < 21) || this.forced ? ["food"] : [])];
+    const pool = ["tourist", ...(nearStop(this.h) ? ["bus", "bus"] : []), ...((hour >= 11 && hour < 14) || (hour >= 17 && hour < 21) || this.forced ? ["food"] : [])];
     const wasForced = this.forced, pick = this.forced ?? pool[Math.floor(this.h.rand() * pool.length)];
     this.forced = null;
     if (this.offered) { this.offered = false; this.h.prompt(null); }
-    this.active = pick === "goose" ? goose(this.h) : pick === "food" ? food(this.h) : pick === "bus" ? bus(this.h) : tourist(this.h);
+    this.active = pick === "food" ? food(this.h) : pick === "bus" ? bus(this.h) : tourist(this.h);
     if (!this.active) { this.wait = wasForced ? 0.3 : 30; this.forced = wasForced; } // a forced event retries until its conditions hold
   }
-}
-
-// ───────────────────── Goose blockade ─────────────────────
-function gooseMesh(): THREE.Group {
-  const g = new THREE.Group();
-  const brown = new THREE.MeshStandardMaterial({ color: "#6d5a45", roughness: 0.8 }), black = new THREE.MeshStandardMaterial({ color: "#151515", roughness: 0.6 });
-  const white = new THREE.MeshStandardMaterial({ color: "#efe9df", roughness: 0.7 });
-  const body = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), brown); body.scale.set(1, 0.8, 1.6); body.position.y = 0.32;
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.38, 8), black); neck.position.set(0, 0.55, 0.26); neck.rotation.x = 0.25;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), black); head.position.set(0, 0.74, 0.31); head.scale.z = 1.4;
-  const chin = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), white); chin.position.set(0, 0.71, 0.3);
-  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.09, 6), black); beak.rotation.x = Math.PI / 2; beak.position.set(0, 0.73, 0.4);
-  for (const m of [body, neck, head, chin, beak]) { m.castShadow = true; g.add(m); }
-  return g;
-}
-
-function goose(h: EventHost): GameEvent | null {
-  const p = h.player(), ang = h.rand() * Math.PI * 2;
-  const cx = p.x + Math.sin(ang) * 14, cz = p.z + Math.cos(ang) * 14;
-  const n = 3 + Math.floor(h.rand() * 4), birds: { o: THREE.Group; ph: number }[] = [];
-  for (let i = 0; i < n; i++) {
-    const o = gooseMesh(), x = cx + (h.rand() - 0.5) * 6, z = cz + (h.rand() - 0.5) * 6;
-    o.position.set(x, h.world.floorAt(x, z, 999), z); o.rotation.y = h.rand() * 6.28; h.scene.add(o); birds.push({ o, ph: h.rand() * 6 });
-  }
-  h.toast("Goose blockade ahead. Cornell's real rulers. Walk around them.");
-  let t = 0, hissed = false;
-  return {
-    id: "goose",
-    update(dt) {
-      t += dt; const P = h.player();
-      for (const b of birds) {
-        b.ph += dt; const d = Math.hypot(P.x - b.o.position.x, P.z - b.o.position.z);
-        if (d < 3.2) { b.o.lookAt(P.x, b.o.position.y, P.z); b.o.children[1].rotation.x = 0.9; if (!hissed) { hissed = true; h.toast("HONK. The geese do not yield."); } }
-        else { b.o.rotation.y += Math.sin(b.ph * 0.7) * dt * 0.5; b.o.children[1].rotation.x = 0.25 + Math.sin(b.ph * 3) * 0.15; }
-        if (d < 1.0) { const k = 1.0 / Math.max(d, 0.01); P.x = b.o.position.x + (P.x - b.o.position.x) * k; P.z = b.o.position.z + (P.z - b.o.position.z) * k; }
-      }
-      const far = Math.hypot(P.x - cx, P.z - cz) > 90;
-      if (t > 90 || far) { if (!far) h.toast("The geese wander off toward Beebe Lake."); return false; }
-      return true;
-    },
-    dispose() { for (const b of birds) h.scene.remove(b.o); },
-  };
 }
 
 // ───────────────────── Free food alert ─────────────────────

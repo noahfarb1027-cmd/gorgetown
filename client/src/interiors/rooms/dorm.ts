@@ -47,7 +47,7 @@ const COVERS = ["#3d5a78", "#8a3b34", "#4a6a4a", "#7a6a8a", "#c9a23a"];
 const DEMO: Record<TemplateId, PlacedDecor[]> = {
   gothic: [
     { d: "rug_round_cream", x: 0, y: 0, z: -1.75, r: 0 }, { d: "beanbag_red", x: -0.25, y: 0, z: -1.0, r: 0 }, { d: "plant_monstera", x: 0, y: 0, z: -2.75, r: 0 },
-    { d: "lamp_desk", x: 1.25, y: 0.74, z: -2.25, r: 1 }, { d: "goose_plush", x: 1.3, y: 0.74, z: -2.85, r: 1 }, { d: "poster_lake", x: -1.6, y: 1.5, z: -2.5, r: 0, s: "w" }, { d: "lights_warm", x: -0.25, y: 2.85, z: -3.6, r: 0, s: "n" },
+    { d: "lamp_desk", x: 1.25, y: 0.74, z: -2.25, r: 1 }, { d: "lava_lamp", x: 1.3, y: 0.74, z: -2.85, r: 1 }, { d: "poster_lake", x: -1.6, y: 1.5, z: -2.5, r: 0, s: "w" }, { d: "lights_warm", x: -0.25, y: 2.85, z: -3.6, r: 0, s: "n" },
   ],
   midcentury: [
     { d: "rug_checker", x: 0, y: 0, z: -2.25, r: 0 }, { d: "fridge_mini", x: 0, y: 0, z: -0.25, r: 2 }, { d: "bookshelf", x: -1.85, y: 0, z: -2.05, r: 1 }, { d: "beanbag_navy", x: 0.25, y: 0, z: -2.5, r: 0 },
@@ -55,7 +55,7 @@ const DEMO: Record<TemplateId, PlacedDecor[]> = {
   ],
   modern: [
     { d: "rug_shag_red", x: 0, y: 0, z: -2.25, r: 0 }, { d: "chair_papasan", x: 0, y: 0, z: -3.25, r: 0 }, { d: "lamp_floor", x: -0.75, y: 0, z: -2.0, r: 0 },
-    { d: "plant_cactus", x: 0.5, y: 0, z: -4.5, r: 0 }, { d: "neon_goose", x: -1.9, y: 1.75, z: -2.25, r: 0, s: "w" }, { d: "poster_space", x: 1.9, y: 1.5, z: -2.375, r: 0, s: "e" },
+    { d: "plant_cactus", x: 0.5, y: 0, z: -4.5, r: 0 }, { d: "poster_tower", x: -1.9, y: 1.6, z: -2.25, r: 0, s: "w" }, { d: "poster_space", x: 1.9, y: 1.5, z: -2.375, r: 0, s: "e" },
   ],
   westhouse: [
     { d: "rug_runner_lake", x: 0.25, y: 0, z: -2.0, r: 0 }, { d: "beanbag_red", x: 0.25, y: 0, z: -1.75, r: 0 }, { d: "plant_pothos", x: 0.5, y: 0.74, z: -3.4, r: 0 },

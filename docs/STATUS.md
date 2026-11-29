@@ -20,7 +20,7 @@
   Dairy Bar Scoop, Stargazing (real sky), Fish Toss, Campus Tour Guide.
 - Multiplayer (server-authoritative, tested with two Node clients): Arts Quad snowball fight (in snow), nightly 9 pm Trivia Night
   in Willard Straight. Dragon Day (calendar-gated build + parade) in progress.
-- Open world: 100 lost IDs + 40 historical plaques, random events (geese, free food, lost visitor), missions (First Week,
+- Open world: 100 lost IDs + 40 historical plaques, random events (free food, lost visitor, bus), missions (First Week,
   Campus Explorer), ranks (Prefrosh → Legend), the Phone, avatar creator, world audio + daily chimes concerts, intro fly-in.
 - Architecture: podium walls, LiDAR-snapped towers, barrel roofs, stacks, banding, rose/tracery windows, tower caps, walk-through
   arches at Baker Tower and Balch, solid columns/porches/towers.

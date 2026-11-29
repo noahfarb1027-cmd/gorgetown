@@ -2,7 +2,7 @@
  * Shared helpers for the three outdoor games (Libe Slope Sprint, Libe Slope Sledding, TCAT Catch).
  * - makeStage(): uses ctx.world (the real campus) when present, otherwise builds a light stand-in from the real data
  *   (terrain, building footprints, trees, roads) so the games can be developed and tested on their own.
- * - Cheap low-draw-call characters (pedestrians, geese), HUD styling, popups, a tiny WebAudio synth for horns/honks.
+ * - Cheap low-draw-call characters (pedestrians), HUD styling, popups, a tiny WebAudio synth for horns.
  */
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -339,66 +339,6 @@ export class Ped {
   dispose() { this.body.geometry.dispose(); this.legL.geometry.dispose(); }
 }
 
-let gooseMat: THREE.MeshStandardMaterial | null = null;
-let gooseGeo: { body: THREE.BufferGeometry; neck: THREE.BufferGeometry; wing: THREE.BufferGeometry } | null = null;
-function gooseGeos() {
-  if (gooseGeo) return gooseGeo;
-  const brown = "#7a6f62", pale = "#cfc6b6", black = "#17181a", white = "#f2f0ea";
-  const bodyS = new THREE.SphereGeometry(0.32, 12, 8); bodyS.scale(1, 0.72, 1.5);
-  const breast = new THREE.SphereGeometry(0.25, 10, 6); breast.scale(1, 0.8, 1);
-  const tail = new THREE.ConeGeometry(0.14, 0.3, 6); tail.rotateX(-Math.PI / 2 - 0.4);
-  const legs: THREE.BufferGeometry[] = [];
-  for (const sx of [-0.1, 0.1]) {
-    legs.push(paint(at(new THREE.CylinderGeometry(0.025, 0.025, 0.3, 4), sx, 0.15, 0.02), black));
-    const foot = new THREE.BoxGeometry(0.1, 0.02, 0.14); legs.push(paint(at(foot, sx, 0.01, -0.03), black));
-  }
-  const body = merge([
-    paint(at(bodyS, 0, 0.5, 0.05), brown), paint(at(breast, 0, 0.47, -0.22), pale),
-    paint(at(tail, 0, 0.56, 0.5), black), ...legs,
-  ]);
-  const neckC = new THREE.CylinderGeometry(0.06, 0.08, 0.5, 8); neckC.translate(0, 0.25, 0);
-  const head = new THREE.SphereGeometry(0.1, 10, 8); head.scale(0.9, 0.85, 1.25);
-  const chin = new THREE.SphereGeometry(0.07, 8, 6); chin.scale(1.25, 0.8, 0.8);
-  const beak = new THREE.ConeGeometry(0.04, 0.12, 6); beak.rotateX(-Math.PI / 2);
-  const neck = merge([paint(neckC, black), paint(at(head, 0, 0.53, -0.04), black), paint(at(chin, 0, 0.5, 0.0), white), paint(at(beak, 0, 0.52, -0.18), black)]);
-  const wingG = new THREE.SphereGeometry(0.24, 8, 6); wingG.scale(0.25, 0.55, 1.3);
-  const wing = merge([paint(at(wingG, 0, 0, 0.1), "#5d544a")]);
-  gooseGeo = { body, neck, wing };
-  return gooseGeo;
-}
-
-/** Canada goose (4 draw calls). Faces -z. ~0.9 m tall. hiss(0..1) raises the wings and lowers the head. */
-export class Goose {
-  root = new THREE.Group();
-  private neck: THREE.Mesh;
-  private wl: THREE.Mesh;
-  private wr: THREE.Mesh;
-  private t = Math.random() * 10;
-  hiss = 0;
-  peck = Math.random();
-  constructor() {
-    const g = gooseGeos();
-    gooseMat ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 });
-    const body = new THREE.Mesh(g.body, gooseMat);
-    this.neck = new THREE.Mesh(g.neck, gooseMat); this.neck.position.set(0, 0.55, -0.32);
-    this.wl = new THREE.Mesh(g.wing, gooseMat); this.wr = new THREE.Mesh(g.wing, gooseMat);
-    this.wl.position.set(-0.27, 0.56, 0.05); this.wr.position.set(0.27, 0.56, 0.05);
-    this.root.add(body, this.neck, this.wl, this.wr);
-    for (const m of [body, this.neck]) m.castShadow = true;
-    this.root.scale.setScalar(1.15);
-  }
-  tick(dt: number, walking: number) {
-    this.t += dt;
-    const h = this.hiss;
-    // grazing: neck dips periodically; hissing: neck forward + low, wings out
-    const graze = walking > 0.1 ? 0 : Math.max(0, Math.sin(this.t * 0.9 + this.peck * 6)) ** 3;
-    this.neck.rotation.x = -graze * 1.5 * (1 - h) - h * 1.0;
-    this.neck.position.z = -0.32 - h * 0.08;
-    this.wl.rotation.z = -h * (1.1 + Math.sin(this.t * 30) * 0.2); this.wr.rotation.z = h * (1.1 + Math.sin(this.t * 30) * 0.2);
-    this.root.rotation.z = walking > 0.1 ? Math.sin(this.t * 9) * 0.08 : 0;
-  }
-}
-
 // ───────────────────────── HUD ─────────────────────────
 
 const CSS = `
@@ -473,8 +413,8 @@ function audio() {
   } catch { return null; }
 }
 
-/** kind: "goose" | "car" | "bus" | "air" (bus doors) */
-export function horn(kind: "goose" | "car" | "bus" | "air") {
+/** kind: "car" | "bus" | "air" (bus doors) */
+export function horn(kind: "car" | "bus" | "air") {
   const a = audio(); if (!a) return;
   const t = a.currentTime, out = a.createGain();
   out.gain.value = 0; out.connect(a.destination);
@@ -485,17 +425,17 @@ export function horn(kind: "goose" | "car" | "bus" | "air") {
     n.connect(f).connect(out); out.gain.setValueAtTime(0.18, t); out.gain.exponentialRampToValueAtTime(0.001, t + 0.6); n.start(t); n.stop(t + 0.65);
     return;
   }
-  const notes = kind === "goose" ? [[520, 380, 0, 0.16], [560, 400, 0.2, 0.2]] : kind === "car" ? [[392, 392, 0, 0.18], [392, 392, 0.24, 0.32]] : [[233, 233, 0, 0.55]];
+  const notes = kind === "car" ? [[392, 392, 0, 0.18], [392, 392, 0.24, 0.32]] : [[233, 233, 0, 0.55]];
   for (const [f0, f1, dt, len] of notes) {
-    for (const det of kind === "goose" ? [1, 1.5] : kind === "bus" ? [1, 1.26, 1.5] : [1, 1.25]) {
+    for (const det of kind === "bus" ? [1, 1.26, 1.5] : [1, 1.25]) {
       const o = a.createOscillator(); o.type = "sawtooth";
       o.frequency.setValueAtTime(f0 * det, t + dt); o.frequency.exponentialRampToValueAtTime(f1 * det, t + dt + len);
       const g = a.createGain(); g.gain.setValueAtTime(0, t + dt); g.gain.linearRampToValueAtTime(0.09, t + dt + 0.02); g.gain.setValueAtTime(0.09, t + dt + len - 0.04); g.gain.linearRampToValueAtTime(0, t + dt + len);
-      const f = a.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = kind === "goose" ? 1100 : 900; f.Q.value = kind === "goose" ? 4 : 1.2;
+      const f = a.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 900; f.Q.value = 1.2;
       o.connect(f).connect(g).connect(out); o.start(t + dt); o.stop(t + dt + len + 0.02);
     }
   }
-  out.gain.setValueAtTime(kind === "goose" ? 1.4 : 0.9, t);
+  out.gain.setValueAtTime(0.9, t);
 }
 
 // ───────────────────────── misc ─────────────────────────

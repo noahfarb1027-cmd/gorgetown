@@ -11,6 +11,9 @@
    kind, height = canopy model around the point (bounded by DBH allometry), crown = inventory spread or CHM profile.
 3. Everything else: smoothed local maxima of the masked CHM with a height-dependent window (≥ 4 m), minus crowns that an
    inventory tree explains, minus trunks on asphalt / athletic fields / water (ground preview classes).
+   Site rules for every trunk (scripts/trees_site.py): ≥ 0.8 m off asphalt / concrete / pavers / paths / athletic surfaces
+   (the SDF ground tiles), out of building footprints and sports pitches; off-site trunks slide a little or are dropped.
+   Then the detected crowns (not the surveyed inventory, not street rows) are thinned evenly to DETECTED_KEEP.
 4. Evergreen vs. bare: logistic model on leaf-off ortho (RGB + colour-infrared) and LiDAR penetration, trained on the
    inventory trees (labels = genus).
 Record: Float32 × 8  x, z, groundY, height, crownRadius, kind, speciesIndex|−1, seed.
@@ -23,6 +26,7 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import trees_lib as L
+import trees_site as TS
 from trees_lib import log
 
 MAX_TREES = 70000
@@ -253,6 +257,13 @@ def main():
 
     # ── inventory ──
     I = load_inventory(G)
+    site = TS.Site()
+    dry = lambda x, z: sample(ground, G.row(z) - 0.5, G.col(x) - 0.5) != 3          # not in water (ground preview)
+    sx, sz, skeep, _, _ = site.settle(I["x"], I["z"], 2.5, dry, "inventory trees")
+    I["x"], I["z"] = sx, sz
+    for k in ("x", "z", "kind", "ever", "dbh", "spread", "planted", "src"):
+        I[k] = I[k][skeep]
+    I["species"] = [s_ for s_, kp in zip(I["species"], skeep) if kp]
     ir, ic = G.row(I["z"]) - 0.5, G.col(I["x"]) - 0.5
     n = len(ir)
     h_l = np.maximum(disk_max(chm_t, ir, ic, 2.5), 0)
@@ -318,6 +329,15 @@ def main():
     pr, pc, ph = pr[~drop], pc[~drop], ph[~drop]
     del dist, nr_, nc_
 
+    # site rules on the SDF ground (0.8 m clearance), footprints, pitches; then even thinning of the filler
+    dx, dz, dkeep, _, _ = site.settle(G.x_of(pc + 0.5), G.z_of(pr + 0.5), 3.0, dry, "detected crowns")
+    dx, dz, ph = dx[dkeep], dz[dkeep], ph[dkeep]
+    street = site.sdf.sample(dx, dz)[:, 0] > -TS.STREET_ROW
+    tk = TS.thin_detected(dx, dz, ph, street, DETECTED_KEEP)
+    log(f"  thinned detected crowns {len(dx)} -> {int(tk.sum())} (street rows kept: {int(street.sum())}, others x {DETECTED_KEEP})")
+    dx, dz, ph = dx[tk], dz[tk], ph[tk]
+    pr, pc = G.row(dz) - 0.5, G.col(dx) - 0.5
+
     # crown radius: CHM profile, limited by the spacing to neighbours and by height
     allp = np.column_stack([np.concatenate([ir, pr]), np.concatenate([ic, pc])])
     nn = cKDTree(allp).query(np.column_stack([pr, pc]), k=3)[0]
@@ -382,6 +402,9 @@ def main():
                        "byKind": {L.KIND_NAMES[k]: int((T["kind"] == k).sum()) for k in range(5)},
                        "byKindInventory": {L.KIND_NAMES[k]: int(((T["kind"] == k) & T["inv"]).sum()) for k in range(5)},
                        "topSpecies": spc.most_common(15)},
+            "site": {"clearanceM": TS.CLEAR, "rules": "no trunk on or within clearanceM of asphalt / concrete / pavers / unpaved paths / "
+                     "athletic surfaces (ground SDF tiles), in a building footprint or on a sports pitch; detected crowns off the "
+                     "street rows thinned evenly", "detectedKeep": DETECTED_KEEP},
             "classifier": {"holdoutAccuracy": round(acc, 3), "evergreenPrecision": round(prec, 3), "evergreenRecall": round(rec_ev, 3)},
             "source": "Cornell Facilities GIS Tree Inventory 2024 (positions, species, DBH, spread) + Village of Cayuga Heights "
                       "street-tree inventory; heights/crowns and all non-inventoried trees from NYSGPO Central Finger Lakes 2020 "
@@ -401,6 +424,7 @@ NDVI_T = 0.09
 SIGMA = 1.2
 WIN_A, WIN_B = 1.0, 0.09   # local-maximum window radius (m) = A + B · smoothed height
 P_EVER = 0.5
+DETECTED_KEEP = 0.52   # share of the off-street detected crowns kept (overall ≈ 65 % of the 54 295 trees before thinning)
 
 if __name__ == "__main__":
     main()

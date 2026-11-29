@@ -8,7 +8,7 @@ export interface SoundSettings { muted: boolean; volume: number }
 type Listener = (s: Readonly<SoundSettings>) => void;
 
 export const VOL_KEY = "gt_volume", MUTE_KEY = "gt_muted";
-const DEFAULT_VOLUME = 0.8;
+const DEFAULT_VOLUME = 0.7; // first-session level: the master leaves headroom (Phone → Settings to change it)
 
 function read(): SoundSettings {
   const s: SoundSettings = { muted: false, volume: DEFAULT_VOLUME };

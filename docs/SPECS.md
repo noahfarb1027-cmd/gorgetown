@@ -13,9 +13,9 @@ Status markers: ☐ not started · ◐ in progress · ☑ built.
 **UI:** HUD toast + counter in the Phone's Collection tab; map shows collected plaques (not uncollected IDs).
 **Exit:** bot walks to 5 IDs and 3 plaques via teleport + walk, all collect exactly once, counters persist across reload.
 
-## 2. Random events ☑ built (events/director.ts: goose, free food, lost tourist) — wiring pending
+## 2. Random events ☑ built (events/director.ts: free food, lost tourist, bus) — wiring pending
 **What:** short emergent moments near the player, max one every ~4 minutes.
-**Events (v1):** (a) **Lost tourist** — an NPC asks for a real building by name; a waypoint appears only if you open the map; walk them there within 2 min → tip 30–60 Bux. (b) **Goose blockade** — 3–6 geese occupy a path ahead and hiss; detour or wait; photo-mode bonus. (c) **Free food alert** — the Phone buzzes: "Free pizza in Duffield atrium, first 5 people"; marker + 3-min timer; first arrivals get 40 Bux (multiplayer-shared when online). (d) **TCAT about to leave** — near a bus stop, a bus pulls in; board within 20 s for fast travel to another stop.
+**Events (v1):** (a) **Lost tourist** — an NPC asks for a real building by name; a waypoint appears only if you open the map; walk them there within 2 min → tip 30–60 Bux. (b) ~~**Goose blockade**~~ retired after play-testing (too many geese): real Canada geese now live only as wildlife, a few small flocks by Beebe Lake, Fall Creek and Cascadilla Creek (world/life/wildlife.ts). (c) **Free food alert** — the Phone buzzes: "Free pizza in Duffield atrium, first 5 people"; marker + 3-min timer; first arrivals get 40 Bux (multiplayer-shared when online). (d) **TCAT about to leave** — near a bus stop, a bus pulls in; board within 20 s for fast travel to another stop.
 **System:** `client/src/events/` — `EventDirector` picks eligible events by location (zone), time of day (free food only 11–14 and 17–21), weather, cooldowns; each event is a module with `canStart(ctx)`, `start(ctx)`, `update(dt)`, `end()`.
 **Exit:** each event triggers via `?event=<id>` debug param, completes, pays once; director never fires two at once.
 
@@ -111,7 +111,7 @@ Follow-ups: persist open orders + candles (rebuild history from `market_history`
 
 ## 15. Cosmetics shop ☑ (shared/cosmetics.ts, client/src/ui/store.ts (Phone → Store), client/src/progress/inventory.ts, client/src/avatar_items.ts + avatar.ts, ui/creator.ts, progress/bux.ts debitPreview, supabase/migrations/0006_cosmetics.sql items/inventory/buy_item)
 24 original items (no university marks, no brands), 40–600 Bux: 6 hoodie colours, 6 hats (bucket, earmuffs, pom beanie), 4 scarves,
-4 backpacks, 2 goose-plush backpack charms, 2 glasses; 4 numbered limited editions (supply 25–120) for the market. Offline/guest:
+4 backpacks, 1 goose-plush backpack charm (the golden one is retired, migration 0011), 2 glasses; 4 numbered limited editions (supply 25–120) for the market. Offline/guest:
 preview Bux (debitPreview refuses overdraft and Bux held by market bids) + localStorage `gt_inv_v1`; signed in: `buy_item()` RPC
 (atomic ledger debit, numbered-supply serials, one shop copy per item while owned). Avatar: all worn items merge into ONE
 vertex-coloured mesh in body space (one extra draw call, shared material); shop packs replace the default pack. Creator shows owned

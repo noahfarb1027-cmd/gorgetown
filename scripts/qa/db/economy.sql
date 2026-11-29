@@ -15,7 +15,7 @@ select 'collect', public.collect((select id from public.collectible_defs order b
 select 'collect again', public.collect((select id from public.collectible_defs order by id limit 1));
 select 'buy goose charm', public.buy_item((select id from public.items where price <= 100 order by price limit 1));
 select 'buy decor', public.buy_decor((select id from public.decor_items order by price limit 1));
-select 'buy too expensive', public.buy_item((select id from public.items order by price desc limit 1));
+select 'buy too expensive', public.buy_item((select id from public.items where enabled order by price desc limit 1));
 select 'balance', bux from public.profiles where id='00000000-0000-0000-0000-00000000000a';
 select 'start', public.start_activity('prelim');
 select 'ledger rows', count(*) from public.ledger;

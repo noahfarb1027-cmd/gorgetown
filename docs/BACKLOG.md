@@ -49,7 +49,7 @@ P0 = breaks the core loop or looks broken; P1 = clearly below the bar; P2 = poli
   slope_sled, tcat_catch; distinct interiors per building with walk tests; architecture QA of top buildings; vegetation (conifers, LOD, cards).
 - P1 Run 400 at Barton (activities/games/run_400.ts).
 - P1 Phone (client/src/ui/phone.ts): Activities, Missions, Collection, Friends, Wallet, Store, Market, Story, Settings (the map stays on the HUD, M).
-- P1 Random events (events/director.ts): goose blockade, lost tourist, free-food alert, bus; plus snowball fight, trivia, Dragon Day.
+- P1 Random events (events/director.ts): lost tourist, free-food alert, bus (goose blockade retired); plus snowball fight, trivia, Dragon Day.
 - P1 Collectibles: lost student IDs + historical plaques (world/collectibles.ts, collectibles.json).
 - P1 Rank system Prefrosh → Legend (progress/progress.ts).
 - P2 More activities: Prelim at Barton, Dairy Bar Scoop, Fish Toss, Field Goal w/ live wind, Fuertes Stargazing, plus Shelver, Tour Guide, Dragon Build (16 total).

@@ -1,6 +1,6 @@
 /**
  * CampusLife — cheap ambient life for the open world: pedestrians on the real footways, cars and campus buses on the
- * real roads, geese on the lawns and squirrels in the real trees. Density follows real Ithaca time (class changes on
+ * real roads, a few geese by Beebe Lake and the creeks and squirrels in the real trees. Density follows real Ithaca time (class changes on
  * the hour / half hour), day/night and the live weather.
  *
  *   const life = new CampusLife({ scene, world, player }); … life.update(dt) per frame outdoors; life.setVisible(false) inside.

@@ -18,6 +18,9 @@ export interface Decor {
   price: number;
   /** Footprint width (local x), depth (local z) and height, metres. Wall items: w × h on the wall, d = thickness. */
   w: number; d: number; h: number;
+  /** No longer sold (decor_items.enabled = false, migration 0011): hidden from the Store unless owned; kept so owned
+   *  copies, saved rooms and story gifts still resolve. */
+  retired?: boolean;
   /** Mesh recipe (client/src/dorm/decor_mesh.ts). */
   model: string;
   color: string;
@@ -56,7 +59,7 @@ export const DECOR: Decor[] = [
   // lights
   { id: "lights_warm", name: "Warm string lights", cat: "lights", kind: "wall", price: 50, w: 2.0, d: 0.04, h: 0.3, model: "lights:warm", color: "#ffd38a", blurb: "Thirty warm bulbs, swagged." },
   { id: "lights_color", name: "Colour string lights", cat: "lights", kind: "wall", price: 60, w: 2.0, d: 0.04, h: 0.3, model: "lights:color", color: "#ff6a5a", blurb: "Red, gold, green, blue, repeat." },
-  { id: "neon_goose", name: "Goose neon sign", cat: "lights", kind: "wall", price: 400, w: 0.8, d: 0.05, h: 0.55, model: "neon_goose", color: "#ff5ea8", blurb: "A glowing pink goose outline. The flex of the floor." },
+  { id: "neon_goose", name: "Goose neon sign", cat: "lights", kind: "wall", price: 400, retired: true, w: 0.8, d: 0.05, h: 0.55, model: "neon_goose", color: "#ff5ea8", blurb: "A glowing pink goose outline. The flex of the floor." },
   { id: "lamp_desk", name: "Desk lamp", cat: "lights", kind: "floor", surface: true, price: 45, w: 0.25, d: 0.25, h: 0.45, model: "lamp_desk", color: "#2f6a48", blurb: "Green shade, warm bulb, prelim season essential." },
   { id: "lamp_floor", name: "Arc floor lamp", cat: "lights", kind: "floor", price: 130, w: 0.7, d: 0.5, h: 1.7, model: "lamp_floor", color: "#c9a23a", blurb: "Brass arc over the beanbag." },
   { id: "lava_lamp", name: "Lava lamp", cat: "lights", kind: "floor", surface: true, price: 65, w: 0.18, d: 0.18, h: 0.42, model: "lava", color: "#e0484a", color2: "#3d2b6f", blurb: "Hypnotic red blobs." },
@@ -74,7 +77,7 @@ export const DECOR: Decor[] = [
   { id: "mirror_floor", name: "Leaning mirror", cat: "furniture", kind: "floor", price: 160, w: 0.55, d: 0.3, h: 1.6, model: "mirror", color: "#c9a23a", blurb: "Full length, gold frame, fit checks." },
   // things
   { id: "record_player", name: "Record player", cat: "things", kind: "floor", surface: true, price: 260, w: 0.45, d: 0.35, h: 0.15, model: "record", color: "#6f4d31", blurb: "Spins a record that isn't by anyone famous." },
-  { id: "goose_plush", name: "Goose plush", cat: "things", kind: "floor", surface: true, price: 90, w: 0.3, d: 0.45, h: 0.4, model: "goose", color: "#8a7a66", blurb: "Soft, grey, still judging you." },
+  { id: "goose_plush", name: "Goose plush", cat: "things", kind: "floor", surface: true, price: 90, retired: true, w: 0.3, d: 0.45, h: 0.4, model: "goose", color: "#8a7a66", blurb: "Soft, grey, still judging you." },
   { id: "kettle", name: "Electric kettle", cat: "things", kind: "floor", surface: true, price: 30, w: 0.2, d: 0.2, h: 0.25, model: "kettle", color: "#d9d6cf", blurb: "Ramen at 2 am. (Check your hall's rules.)" },
 ];
 
