@@ -7,6 +7,7 @@ import { F, SPOT, any, byClub, byCollege, choose, collect, decorate, enter, even
 const CLUB_CHOICE: ChoiceDef = {
   id: "club", title: "ClubFest: sign up for one", prompt: "Barton Hall is wall-to-wall tables — over a thousand registered organisations. Pick the one you'll actually show up to.",
   options: CLUBS.map((c) => ({ id: c.id, label: c.name, blurb: c.blurb })),
+  remember: "Your club has a quest every year from now on, through your senior send-off.",
 };
 
 export const Y2F: Chapter = {
@@ -92,7 +93,24 @@ export const Y2F: Chapter = {
       dyson: q("_", "Accounting Case", "ben", "AEM 2210 case: the Dairy Bar's books. Lecture in Warren, then work the counter so we know the real costs.", [enter(F.warren, "Lecture in Warren Hall"), play("dairy_scoop", "Run the Dairy Bar counter (case study)", { pass: true, aplus: 2000 })], 120, "acad", 60),
       cals: q("_", "Field Trip: Botanic Gardens", "alvarez", "Plant Sciences field trip! The Botanic Gardens are east of campus — walk out and take notes.", [go(fac(F.botanic, 60), "Walk to the Cornell Botanic Gardens"), play("prelim", "Pass the PLSCI 1101 prelim", { pass: true, aplus: 850 })], 120, "acad", 60),
     }),
-    q("y2f_prelim", "Physics Prelim", "jordan", "Physics II prelim. Barton. 7:30 PM. Why is it always 7:30 PM", [enter(F.barton, "Get to Barton Hall"), play("prelim", "Pass the PHYS 2213 prelim", { pass: true, aplus: 850 })], 110, "acad", 60),
+    // branch (freshman finals, choices.focus): Jordan's study group or Nia's open house before the same prelim
+    q("y2f_prelim", "Physics Prelim", "jordan", "Physics II prelim. Barton. 7:30 PM. Why is it always 7:30 PM", [enter(F.barton, "Get to Barton Hall"), play("prelim", "Pass the PHYS 2213 prelim", { pass: true, aplus: 850 })], 110, "acad", 60, { only: { branch: { focus: ["none"] } } }),
+    q("y2f_prelim.study", "The Study Group", "jordan", "remember finals at Olin? I kept the carrel. Physics II study group on the fourth floor, then the prelim in Barton at 7:30. bring snacks, I'm bringing flashcards", [
+      enter(F.olin, "Join Jordan's study group in Olin Library"),
+      talk("jordan", fac(F.olin), ["Okay: three of us, one whiteboard, all of electromagnetism.", "How do we split it?"], "Plan the night with Jordan outside Olin", { id: "study", title: "How do you study?", prompt: "Jordan uncaps a marker like it's a sword.", options: [
+        { id: "teach", label: "Take turns teaching each other one problem", pts: 40, track: "acad", reply: "Jordan: \"You explained Gauss's law better than the TA. Don't tell the TA.\"" },
+        { id: "past", label: "Do every old prelim on the course website", pts: 40, track: "acad", reply: "Jordan: \"Seven old prelims. We're unstoppable. And very tired.\"" },
+      ] }),
+      enter(F.barton, "Get to Barton Hall"), play("prelim", "Pass the PHYS 2213 prelim", { pass: true, aplus: 850 }),
+    ], 70, "acad", 60, { only: { branch: { focus: ["books"] } } }),
+    q("y2f_prelim.scene", "Open House at the Straight", "nia", "Jordan says you're putting yourself out there this year — perfect. Club open house in Willard Straight tonight, before your Physics II prelim. Come say hi first.", [
+      enter(F.straight, "Go to the open house in Willard Straight Hall"),
+      talk("nia", fac(F.straight), ["Every table in the Memorial Room wants you. Okay, not every table. Most tables.", "You've got an hour before your prelim. What do you try?"], "Find Nia outside Willard Straight", { id: "openhouse", title: "One hour, a hundred tables", prompt: "Pick something you've never done.", options: [
+        { id: "improv", label: "The improv troupe's two-minute scene", pts: 40, track: "social", reply: "Nia: \"You played a lost tourist on the suspension bridge. They want you back.\"" },
+        { id: "swing", label: "A swing dance lesson in the corner", pts: 40, track: "social", reply: "Nia: \"You stepped on four feet. Three of them apologised to YOU.\"" },
+      ] }),
+      enter(F.barton, "Run to your prelim in Barton Hall"), play("prelim", "Pass the PHYS 2213 prelim", { pass: true, aplus: 850 }),
+    ], 70, "acad", 60, { only: { branch: { focus: ["scene"] } } }),
     q("y2f_house", "House Meeting", "riley", "plot twist: I'm on West, by the terrace 😎 come hang, I want to talk junior-year housing", [
       talk("riley", SPOT.westTerrace, ["Okay so it turns out not sharing a room is better than sharing a room. No offence.", "Wanna do Collegetown junior year? Or are you a West-lifer? Co-op person? Townhouses?"], "Meet Riley on the West Campus terrace", {
         id: "y3plan", title: "Junior year housing", prompt: "Riley's already looking at listings.", options: [
@@ -103,7 +121,16 @@ export const Y2F: Chapter = {
           { id: "undecided", label: "\"No idea yet. I'll see in the spring.\"", pts: 30, track: "social", reply: "Riley: \"Valid. The lottery decides for most of us anyway.\"" },
         ],
       }),
-    ], 50, "social", 30),
+    ], 50, "social", 30, { only: { branch: { riley: ["close"] } } }),
+    q("y2f_house.rift", "Riley Went Quiet", "maya", "(Maya, checking on her old floor) Hey — Riley hasn't been on the floor chat since the cereal thing last spring. Their housemates say they basically live in Willard Straight now. Maybe go find them?", [
+      enter(F.straight, "Look for Riley in Willard Straight Hall"),
+      talk("riley", fac(F.straight), ["Oh. Hi. I didn't think you'd... hi.", "Freshman spring was weird. You said \"sure, sure\" and then nothing changed, and I kind of stopped trying. That's on me too.", "So. Are we doing this, or are we just two people who used to share a mini fridge?"], "Find Riley outside Willard Straight", {
+        id: "mend", title: "What do you tell Riley?", prompt: "Riley's holding two coffees. One might be for you.", remember: "Riley will remember this — junior year, senior year, and at Commencement.", options: [
+          { id: "apologise", label: "\"I'm sorry about freshman year. The lamp, the 'sure, sure'. Can we start over?\"", pts: 40, track: "social", reply: "Riley: \"...yeah. Yeah, okay. The second coffee was for you, by the way.\"" },
+          { id: "letgo", label: "\"No hard feelings. I think we just want different things.\"", pts: 40, track: "dorm", reply: "Riley: \"Fair. Good luck out there, roommate.\" They keep both coffees." },
+        ],
+      }),
+    ], 50, "social", 30, { only: { branch: { riley: ["drift", "mended", "apart"] } } }),
   ],
   sides: [
     q("y2f_s_tcat", "Catch the Bus", "sam", "the TCAT leaves in 75 seconds and I'm in Collegetown. you too? RUN", [play("tcat_catch", "Catch the TCAT up College Avenue")], 70, "ath", 40),
@@ -151,13 +178,30 @@ export const Y2S: Chapter = {
       ilr: q("_", "Employment Law", "rosa", "Employment law prelim: Catherwood for the case readings, then Barton.", [enter(F.ives, "Case readings at Catherwood (Ives Hall)"), play("prelim", "Pass the ILRLR 2050 prelim", { pass: true, aplus: 850 })], 120, "acad", 60),
       brooks: q("_", "Policy Stats", "eli", "Stats for policy: problem set on MVR's whiteboards, then the prelim.", [enter(F.mvr, "Work in Martha Van Rensselaer Hall"), play("prelim", "Pass the PUBPOL 2101 prelim", { pass: true, aplus: 850 })], 120, "acad", 60),
       dyson: q("_", "Market Research", "ben", "Marketing project: ask real students what they'd buy. Ho Plaza at lunch is the best focus group on campus.", [go(SPOT.hoPlaza, "Survey students on Ho Plaza"), talk("ben", SPOT.hoPlaza, ["Okay. Data's in. What's our product?"], "Pick your product with Ben", { id: "product", title: "Your marketing project", prompt: "What are you selling?", options: [
-        { id: "app", label: "An app that finds free food on campus", pts: 40, track: "social", reply: "Ben: \"The goose will hate this. Ship it.\"" },
+        { id: "app", label: "An app that finds free food on campus", pts: 40, track: "social", reply: "Ben: \"Every first-year will download it by Friday. Ship it.\"" },
         { id: "gear", label: "Ice cleats for walking up Libe Slope", pts: 40, track: "explore", reply: "Ben: \"A real need. Every February.\"" },
         { id: "coffee", label: "A coffee cart outside Barton during prelims", pts: 40, track: "acad", reply: "Ben: \"7:30 PM caffeine. Genius.\"" },
       ] })], 120, "acad", 60),
       cals: q("_", "Nutrition Fieldwork", "jordan", "Nutrition fieldwork: Kennedy Hall for the briefing, then the Dairy Bar to study what people actually order.", [enter(F.kennedy, "Briefing in Kennedy Hall"), play("dairy_scoop", "Fieldwork at the Dairy Bar", { pass: true, aplus: 2000 })], 120, "acad", 60),
     }),
-    q("y2s_gardens", "Botanic Gardens", "maya", "(Maya, now a senior) Midterm stress tip that changed my life: the Botanic Gardens. Walk out east. Breathe.", [go(fac(F.botanic, 60), "Walk to the Cornell Botanic Gardens"), talk("maya", fac(F.botanic), ["You came! This used to be called the Plantations. My first year I came here every Sunday.", "Nobody tells you sophomore spring is the hard one. It is. You're doing fine."], "Find Maya in the Gardens")], 80, "explore", 40),
+    // branch (choices.focus): a TA job in Uris Hall, or the open mic at the Temple of Zeus; older saves keep the Gardens
+    q("y2s_gardens", "Botanic Gardens", "maya", "(Maya, now a senior) Midterm stress tip that changed my life: the Botanic Gardens. Walk out east. Breathe.", [go(fac(F.botanic, 60), "Walk to the Cornell Botanic Gardens"), talk("maya", fac(F.botanic), ["You came! This used to be called the Plantations. My first year I came here every Sunday.", "Nobody tells you sophomore spring is the hard one. It is. You're doing fine."], "Find Maya in the Gardens")], 80, "explore", 40, { only: { branch: { focus: ["none"] } } }),
+    q("y2s_gardens.ta", "Undergrad TA", "alvarez", "All that time in the Olin carrels paid off: the department wants you as an undergraduate TA for an intro course. Your section meets in Uris Hall. Come find me after.", [
+      enter(F.urisHall, "Teach your first section in Uris Hall"),
+      talk("alvarez", fac(F.urisHall), ["How did your first section go? Honestly.", "Every TA has one student who never says a word. How do you reach yours?"], "Debrief with Prof. Alvarez outside Uris Hall", { id: "section", title: "The quiet student", prompt: "Prof. Alvarez waits, like someone who has asked this question to a lot of TAs.", options: [
+        { id: "hours", label: "Invite them to office hours, one on one", pts: 40, track: "acad", reply: "Prof. Alvarez: \"That's how I got my start, you know. Someone invited me.\"" },
+        { id: "pairs", label: "Put everyone in pairs so nobody has to talk to the whole room", pts: 40, track: "social", reply: "Prof. Alvarez: \"Clever. The quiet ones usually have the best answers.\"" },
+      ] }),
+    ], 40, "acad", 40, { only: { branch: { focus: ["books"] } } }),
+    q("y2s_gardens.mic", "Open Mic at the Temple of Zeus", "nia", "Open mic at the Temple of Zeus — the café in Klarman Hall. Five minutes, any talent, very forgiving crowd. You said yes to everything this year. Say yes to this.", [
+      enter(F.klarman, "Sign up at the Temple of Zeus café in Klarman Hall"),
+      talk("nia", fac(F.klarman), ["You're on after the slam poet and before the ukulele. No pressure.", "So what are you doing up there?"], "Find Nia outside Klarman Hall before your set", { id: "mic", title: "Your five minutes", prompt: "The barista dims the lights. Sort of.", options: [
+        { id: "poem", label: "A poem about Libe Slope in February", pts: 40, track: "social", reply: "Nia: \"Someone in the back yelled 'TOO REAL'. Highest honour.\"" },
+        { id: "song", label: "A song you wrote at 2 a.m.", pts: 40, track: "social", reply: "Nia: \"The ukulele guy wants to start a band with you.\"" },
+        { id: "standup", label: "Five minutes of stand-up about the TCAT", pts: 40, track: "social", reply: "Nia: \"A bus driver was in the audience. He laughed hardest.\"" },
+      ] }),
+      go(fac(F.botanic, 60), "Walk it off in the Botanic Gardens with your new friends"),
+    ], 40, "social", 40, { only: { branch: { focus: ["scene"] } } }),
     q("y2s_finals", "Finals at Uris", "jordan", "Uris Library. The stacks. Total silence. Then stats final in Barton.", [enter(F.uris, "Study in Uris Library"), play("prelim", "Pass the STSCI 2150 final", { pass: true, aplus: 850 })], 120, "acad", 70),
   ],
   sides: [

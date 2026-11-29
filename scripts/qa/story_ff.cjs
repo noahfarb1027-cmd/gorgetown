@@ -5,6 +5,12 @@
 // requirements met, Commencement plays (cap toss, credits, diploma), graduation pays, no page errors.
 // One run per college (fresh profile each): GT_QA_COLLEGES=ilr,humec,dyson (default) or "all"; clubs rotate across runs
 // (GT_QA_CLUBS to pin). Choices pick that college at Convocation, "stay" when declaring, and that club at ClubFest.
+// Branches (docs/STORY.md §5b): each run also follows a story path (GT_QA_BRANCHES=A,B,C rotating; default A,B):
+//   A  close / books / intern   — owns up to Riley, all in on classes, the internship → return offer accepted
+//   B  apart / scene / research — blows Riley off, lets go, puts themselves out there, summer research → PhD
+//   C  mended / scene / intern  — blows Riley off, then apologises at the Straight
+// and checks the path's own quests were played (and the other paths' weren't), its "remember when…" texts, the
+// key-decisions recap on the yearbook page, who's in the stands at Commencement and the epilogue on the diploma.
 // Usage: node scripts/qa/story_ff.cjs [baseUrl=http://localhost:4173]
 const { chromium } = require("playwright");
 const base = process.argv[2] || "http://localhost:4173";
@@ -12,21 +18,36 @@ const out = process.env.GT_QA_OUT || "/tmp/claude-0/qa/story"; require("fs").mkd
 const ALL_COLLEGES = ["cals", "aap", "arts", "bowers", "eng", "humec", "ilr", "brooks", "dyson", "hotel"];
 const COLS = (process.env.GT_QA_COLLEGES || "ilr,humec,dyson") === "all" ? ALL_COLLEGES : (process.env.GT_QA_COLLEGES || "ilr,humec,dyson").split(",");
 const CLUB_ROT = (process.env.GT_QA_CLUBS || "band,sun,rotc,projteam,hockey,acappella,debate,clubsport,slope,dragon").split(",");
+const PATHS = {
+  A: { name: "close/books/intern", picks: ["kind", "books", "intern", "swim", "accept"], riley: "close", focus: "books", summer: "intern", advice: "swim",
+    want: ["y2f_house", "y2f_prelim.study", "y2s_gardens.ta", "y3s_warm", "y4s_slope"], not: ["y2f_house.rift", "y2f_prelim.scene", "y2s_gardens.mic", "y3s_warm.apart", "y3s_warm.mended", "y4s_slope.apart"],
+    texts: ["cb_y2_books", "cb_y3_close", "cb_y4_intern", "cb_y4s_theo"], sides: ["y4s_s_walk", "y4s_s_theo.swim"], stands: /Riley, holding a sign/, epi: /New York/ },
+  B: { name: "apart/scene/research", picks: ["avoid", "letgo", "scene", "research", "clubfest", "phd"], riley: "apart", focus: "scene", summer: "research", advice: "clubfest",
+    want: ["y2f_house.rift", "y2f_prelim.scene", "y2s_gardens.mic", "y3s_warm.apart", "y4s_slope.apart"], not: ["y2f_house", "y2f_prelim.study", "y2s_gardens.ta", "y3s_warm", "y3s_warm.mended", "y4s_slope"],
+    texts: ["cb_y2_scene", "cb_y2_drift", "cb_y3_apart", "cb_y4_research", "cb_y4s_theo"], sides: ["y4s_s_walk.letter", "y4s_s_theo.clubfest"], stands: /livestream/, epi: /PhD/ },
+  C: { name: "mended/scene/intern", picks: ["avoid", "apologise", "scene", "intern", "help", "negotiate"], riley: "mended", focus: "scene", summer: "intern", advice: "help",
+    want: ["y2f_house.rift", "y2f_prelim.scene", "y2s_gardens.mic", "y3s_warm.mended", "y4s_slope"], not: ["y2f_house", "y3s_warm", "y3s_warm.apart", "y4s_slope.apart"],
+    texts: ["cb_y2_scene", "cb_y2_drift", "cb_y3_mended", "cb_y4_intern"], sides: ["y4s_s_walk", "y4s_s_theo.help"], stands: /two coffees/, epi: /September/ },
+};
+const BR_ROT = (process.env.GT_QA_BRANCHES || "A,B").split(",");
 let maxShots = +(process.env.GT_QA_SHOTS ?? 3), shots = 0;
 const allResults = {};
-async function run(b, college, club, runIdx) {
+async function run(b, college, club, runIdx, P) {
   const p = await b.newPage({ viewport: { width: 1100, height: 700 } });
   const errors = []; p.on("pageerror", (e) => { errors.push(e.message); console.log("[pageerror]", e.message.slice(0, 200)); });
-  const results = {}; const ok = (k, v) => { results[k] = !!v; allResults[`${college}: ${k}`] = !!v; console.log((v ? "✓ " : "✗ ") + `[${college}] ` + k); };
+  const results = {}; const ok = (k, v) => { results[k] = !!v; allResults[`${college}/${P.name}: ${k}`] = !!v; console.log((v ? "✓ " : "✗ ") + `[${college} · ${P.name}] ` + k); };
   const shot = async (name) => { if (shots >= maxShots) return; shots++; await p.screenshot({ path: `${out}/ff_${college}_${name}.png` }); };
   const S = (f, a) => p.evaluate(f, a);
   const click = (sel, i = 0) => S(([q, n]) => { const e = document.querySelectorAll(q)[n]; if (e) e.click(); return !!e; }, [sel, i]);
-  // pick a wanted option id if the card has it (college, "stay", club), else the 2nd option
+  // pick a wanted option id if the card has it (college, "stay", club, then the path's branch picks), else the 2nd option
+  const marked = new Set(); // branch cards seen with "This will be remembered"
   const pickOpt = async (scope) => S(([sc, want]) => {
     const opts = [...document.querySelectorAll(sc + " [data-o]")]; if (!opts.length) return false;
     const by = (id) => opts.find((o) => o.dataset.o === id);
-    const o = by(want[0]) ?? by("stay") ?? by(want[1]) ?? opts[Math.min(opts.length - 1, 1)]; o.click(); return o.dataset.o;
-  }, [scope, [college, club]]);
+    const o = want.map(by).find(Boolean) ?? opts[Math.min(opts.length - 1, 1)];
+    const rem = !!document.querySelector(sc + " .sy-remember");
+    o.click(); return (rem ? "◆" : "") + o.dataset.o;
+  }, [scope, [college, "stay", club, ...P.picks]]).then((r) => { if (typeof r === "string" && r.startsWith("◆")) marked.add(r.slice(1)); return r; });
   await p.goto(base + "/?hour=14&wx=clear&q=low&intro=0&life=0", { timeout: 120000 });
   await S(() => { localStorage.clear(); localStorage.setItem("gt_look_set", "1"); localStorage.setItem("gt_story_hint", "1"); });
   await p.goto(base + "/?hour=14&wx=clear&q=low&intro=0&life=0&story=1", { timeout: 120000 });
@@ -48,10 +69,10 @@ async function run(b, college, club, runIdx) {
     });
     try {
       if (ui.yb) {
-        if (!seen.yb) { seen.yb = await S(() => [...document.querySelectorAll(".sy-yb-card .sy-yb-p")].map((f) => [f.querySelector("b")?.textContent, !!f.querySelector("img")])); await p.waitForTimeout(800); if (runIdx === 0) { await shot("yearbook"); if (process.env.GT_QA_DOCS) await p.screenshot({ path: `${__dirname}/../../docs/screens/story-yearbook.png` }); } }
+        if (!seen.yb) { seen.yb = await S(() => [...document.querySelectorAll(".sy-yb-card .sy-yb-p")].map((f) => [f.querySelector("b")?.textContent, !!f.querySelector("img")])); seen.dec = await S(() => [...document.querySelectorAll(".sy-yb-card .sy-dec > div")].map((d) => d.innerText.replace(/\s+/g, " "))); await p.waitForTimeout(800); if (runIdx === 0) { await shot("yearbook"); if (process.env.GT_QA_DOCS) await p.screenshot({ path: `${__dirname}/../../docs/screens/story-yearbook.png` }); } }
         await click(".sy-yb-card [data-a=yb-next]");
-      } else if (ui.diploma) { if (!shotG && runIdx === 0) { shotG = true; await shot("diploma"); } await click(".sy-diploma .sy-btn.go"); }
-      else if (ui.grad) { await p.waitForTimeout(1500); await click(".sy-grad .sy-skip"); }
+      } else if (ui.diploma) { seen.epi ??= await S(() => document.querySelector(".sy-diploma .sy-epi")?.textContent ?? ""); if (!shotG && runIdx === 0) { shotG = true; await shot("diploma"); } await click(".sy-diploma .sy-btn.go"); }
+      else if (ui.grad) { seen.call ??= await S(() => document.querySelector(".sy-grad .sy-call")?.innerText ?? ""); await p.waitForTimeout(1500); await click(".sy-grad .sy-skip"); }
       else if (ui.title) await click(".sy-title");
       else if (ui.cine) await click(".sy-cine-skip");
       else if (ui.tr) { if (!shotT && st.ch >= 7 && runIdx === 0) { shotT = true; await shot("transcript"); } await click(".sy-scrim .sy-btn.go"); }
@@ -64,11 +85,11 @@ async function run(b, college, club, runIdx) {
         const c = await S(() => window.__gt.extras.story.dev.current());
         if (!c || c.busy) { await p.waitForTimeout(400); continue; }
         const k = c.obj && c.obj.k;
-        const sn = SNAP[c.id];
-        if (sn && !seen[c.id]) {
+        const slot = c.id.split(".")[0], sn = SNAP[slot]; // by slot: branch variants (y4s_slope.apart) count too
+        if (sn && !seen[slot]) {
           await S(([x, z]) => window.__gt.tp(x, z), [sn.x, sn.z]);
           await p.waitForTimeout(7000); // clock time-lapse (≤ 3 s) + weather fades (~4 s)
-          seen[c.id] = await S(() => ({ now: window.__gt.extras.story.dev.now(), season: window.__gt.world.look.season, snow: +window.__gt.world.look.snow.toFixed(2), chip: document.querySelector(".gt-wx")?.textContent ?? "" }));
+          seen[slot] = await S(() => ({ now: window.__gt.extras.story.dev.now(), season: window.__gt.world.look.season, snow: +window.__gt.world.look.snow.toFixed(2), chip: document.querySelector(".gt-wx")?.textContent ?? "" }));
           if (runIdx === 0) await shot(sn.name);
           continue;
         }
@@ -88,12 +109,23 @@ async function run(b, college, club, runIdx) {
   const s = await S(() => window.__gt.extras.story.dev.state());
   const credits = s.transcripts.reduce((a, t) => a + t.credits, 0);
   const colCourses = s.transcripts.flatMap((t) => t.courses).length;
-  const variants = Object.keys(s.done).filter((id) => id.endsWith("." + college));
+  const variants = Object.keys(s.done).filter((id) => id.split(".")[1] === college);
   const clubDone = Object.keys(s.done).filter((id) => id.endsWith("." + club));
   ok("all 9 chapters reached (" + [...chapters].sort((a, b) => a - b).join(",") + ")", chapters.size >= 9);
   ok("8 transcripts, " + credits + " credits (" + colCourses + " course rows)", s.transcripts.length === 8 && credits === 120);
   ok(`college ${s.choices.college} kept through declaring (${s.choices.declare})`, s.choices.college === college && s.choices.declare === "stay");
-  ok(`8 ${college} course quests + capstone done (${variants.length})`, variants.length === 8 && !!s.done[`y4s_cap.${college}`]);
+  ok(`8 ${college} course quests + capstone done (${variants.length}; capstone ${variants.find((v) => v.startsWith("y4s_cap")) ?? "—"})`, variants.length === 8 && !!s.done[`y4s_cap.${college}.${P.summer}`]);
+  // the branch path: its own quests, not the others'; its texts; Commencement and the recap
+  const br = await S(() => window.__gt.extras.story.dev.branches());
+  ok(`on branch riley=${br.riley} focus=${br.focus} summer=${br.summer} advice=${br.advice}`, br.riley === P.riley && br.focus === P.focus && br.summer === P.summer && br.advice === P.advice);
+  ok(`path quests played: ${P.want.filter((id) => s.done[id]).join(", ")}`, P.want.every((id) => !!s.done[id]));
+  ok(`other paths' quests not played (${P.not.filter((id) => s.done[id]).join(", ") || "none"})`, P.not.every((id) => !s.done[id]));
+  ok(`"remember when…" texts: ${P.texts.filter((id) => s.sent[id]).join(", ")}`, P.texts.every((id) => !!s.sent[id]));
+  ok(`branch side quests offered: ${P.sides.filter((id) => s.sent[id]).join(", ")}`, P.sides.every((id) => !!s.sent[id]));
+  ok(`branch cards marked "This will be remembered": ${[...marked].join(", ")}`, P.picks.every((x) => marked.has(x)));
+  ok(`Commencement: "${(seen.call ?? "").split("\n").slice(-1)[0]}"`, P.stands.test(seen.call ?? ""));
+  ok(`yearbook recap of key decisions (${(seen.dec ?? []).length}: ${(seen.dec ?? []).join(" | ").slice(0, 160)}…)`, (seen.dec ?? []).length >= 6);
+  ok(`diploma epilogue: "${(seen.epi ?? "").slice(0, 120)}"`, P.epi.test(seen.epi ?? ""));
   ok(`club ${s.choices.club}: 3 club quests (${clubDone.length})`, s.choices.club === club && clubDone.length === 3);
   ok("housing moves: " + s.dorms.join(" > "), s.dorms.length >= 3);
   const f = seen.y1f_fws, w = seen.y1s_fws2, m = seen.y4s_slope;
@@ -115,7 +147,7 @@ async function run(b, college, club, runIdx) {
 (async () => {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
   let pass = true;
-  for (let i = 0; i < COLS.length; i++) pass = (await run(b, COLS[i], CLUB_ROT[i % CLUB_ROT.length], i)) && pass;
+  for (let i = 0; i < COLS.length; i++) pass = (await run(b, COLS[i], CLUB_ROT[i % CLUB_ROT.length], i, PATHS[BR_ROT[i % BR_ROT.length]])) && pass;
   await b.close();
-  console.log(pass ? `STORY FF: PASS (${COLS.join(", ")})` : "STORY FF: FAIL"); process.exit(pass ? 0 : 1);
+  console.log(pass ? `STORY FF: PASS (${COLS.map((c, i) => `${c} · ${PATHS[BR_ROT[i % BR_ROT.length]].name}`).join(", ")})` : "STORY FF: FAIL"); process.exit(pass ? 0 : 1);
 })().catch((e) => { console.error(e); process.exit(1); });

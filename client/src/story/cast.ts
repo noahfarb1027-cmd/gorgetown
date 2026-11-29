@@ -27,7 +27,6 @@ export const CAST: Record<string, CastMember> = {
   theo: { id: "theo", name: "Theo", role: "a very lost first-year", color: "#2f6a48", initials: "T", look: { hoodie: "#2f7fb3", pants: "#2b2f3a", skin: "#f1c9a5", hat: 1 } },
   crew: { id: "crew", name: "Dragon build crew", role: "first-year architects", color: "#2b2c27", initials: "DC", look: { hoodie: "#2b2c27", pants: "#6d6a63", skin: "#e0ac69", hat: 2 } },
   recruiter: { id: "recruiter", name: "Recruiter", role: "career fair, Barton Hall", color: "#3d6f8e", initials: "CF", look: { hoodie: "#1f2a44", pants: "#1d2733", skin: "#e0ac69", hat: 0 } },
-  goose: { id: "goose", name: "campus goose (unverified)", role: "a goose with a phone", color: "#6c675c", initials: "G" },
   registrar: { id: "registrar", name: "Office of the Registrar", role: "Day Hall", color: "#2b2c27", initials: "OR" },
 };
 

@@ -10,6 +10,8 @@ export interface FinaleData {
   cast: { name: string; role: string }[]; tour: { name: string; x: number; z: number }[]; stats: [string, string][]; bux: number;
   /** yearbook page html (yearbook.ts), shown between the credits and the diploma */
   yearbook?: string;
+  /** branches (branches.ts): who's in the stands for you, and where your choices led */
+  riley?: string; epilogue?: string[]; decisions?: [string, string][];
 }
 
 const CAP = `<svg viewBox="0 0 48 48" width="46" height="46"><path d="M24 8 2 18l22 10 22-10z" fill="#1b1b1f"/><path d="M12 23v9c0 3 5.4 6 12 6s12-3 12-6v-9l-12 5z" fill="#2a2a30"/><path d="M42 20v11" stroke="#c9a23a" stroke-width="2"/><circle cx="42" cy="33" r="2.4" fill="#c9a23a"/></svg>`;
@@ -17,7 +19,7 @@ const CAP = `<svg viewBox="0 0 48 48" width="46" height="46"><path d="M24 8 2 18
 export function playFinale(d: FinaleData, travel: (x: number, z: number) => void): Promise<void> {
   return new Promise((res) => {
     const el = document.createElement("div"); el.className = "sy-grad";
-    el.innerHTML = `<div class="sy-veil"></div><div class="sy-call"><div class="sy-k" style="color:rgba(255,255,255,.8)">COMMENCEMENT · SCHOELLKOPF FIELD</div><h1>${esc(d.name)}</h1><p>${esc(d.college)} · Class of ${d.classYear}${d.honors ? ` · <i>${esc(d.honors)}</i>` : ""}</p></div><button class="sy-skip">Skip ›</button>`;
+    el.innerHTML = `<div class="sy-veil"></div><div class="sy-call"><div class="sy-k" style="color:rgba(255,255,255,.8)">COMMENCEMENT · SCHOELLKOPF FIELD</div><h1>${esc(d.name)}</h1><p>${esc(d.college)} · Class of ${d.classYear}${d.honors ? ` · <i>${esc(d.honors)}</i>` : ""}</p>${d.riley ? `<p class="sy-riley">${esc(d.riley)}</p>` : ""}</div><button class="sy-skip">Skip ›</button>`;
     const release = overlayGuard(el, (e) => { if (e.code === "Escape") skip(); });
     const call = el.querySelector<HTMLElement>(".sy-call")!;
     let raf = 0, phase = 0, over = false;
@@ -62,6 +64,7 @@ export function playFinale(d: FinaleData, travel: (x: number, z: number) => void
         <h3>With</h3>${d.cast.map((c) => `<p>${esc(c.name)} <span style="opacity:.7">— ${esc(c.role)}</span></p>`).join("")}
         <h3>Filmed on location</h3>${tourHtml}
         <h3>Your record</h3>${d.stats.map(([k, v]) => `<p>${esc(k)}: <b>${esc(v)}</b></p>`).join("")}
+        ${d.decisions?.length ? `<h3>Your choices</h3>${d.decisions.map(([k, v]) => `<p>${esc(k)}<br><span style="opacity:.75">${esc(v)}</span></p>`).join("")}` : ""}
         <h3>Thanks</h3><p>Every real building, gorge and tradition in this game belongs to the place that inspired it.</p><p>All characters are invented. No geese were harmed.</p>
         <h2 style="margin-top:80px">Congratulations.</h2></div>`;
       el.appendChild(roll);
@@ -98,6 +101,7 @@ export function playFinale(d: FinaleData, travel: (x: number, z: number) => void
         <h2 class="sy-h">${esc(d.name)}</h2><p class="sy-p">the degree of <b>Bachelor</b>, ${esc(d.college)}${d.honors ? `, <i>${esc(d.honors)}</i>` : ""}, with all the rights and privileges thereto.</p>
         <div class="sy-seal"></div>
         <div class="sy-stats"><div><b>${d.gpa?.toFixed(2) ?? "—"}</b><span>GPA</span></div><div><b>${d.points.toLocaleString()}</b><span>Points</span></div><div><b>${d.score.toLocaleString()}</b><span>Grad score</span></div></div>
+        ${d.epilogue?.length ? `<p class="sy-note sy-epi" style="text-align:left">${d.epilogue.map(esc).join("<br>")}</p>` : ""}
         <p class="sy-note">Class of ${d.classYear} · ${d.credits} credits · graduation gift +${d.bux.toLocaleString()} Bux. Your story stays in Phone → Story; campus is yours to roam.</p>
         <div class="sy-row" style="justify-content:center"><button class="sy-btn go">Back to campus</button></div></div>`;
       el.appendChild(card);

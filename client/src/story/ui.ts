@@ -38,20 +38,50 @@ function mount(el: HTMLElement, onKey?: (e: KeyboardEvent) => void) {
 export const overlayGuard = (el: HTMLElement, onKey?: (e: KeyboardEvent) => void) => mount(el, onKey);
 
 // ── mode chooser ──
+/** Story length shown on the chooser and the intro card (docs/STORY.md: eight semesters + Commencement). */
+export const STORY_HOURS = "3–6 hours";
+const chips = (xs: string[]) => `<span class="sy-chips">${xs.map((x) => `<i>${esc(x)}</i>`).join("")}</span>`;
 export function modeChooser(): Promise<"story" | "free"> {
   return new Promise((res) => {
     const el = document.createElement("div"); el.className = "sy-scrim";
-    el.innerHTML = `<div class="sy-card" role="dialog" aria-label="Choose how to play"><div class="sy-k">ORIENTATION · STEP 2</div><h2 class="sy-h">How do you want to play?</h2>
+    el.innerHTML = `<div class="sy-card sy-mode" role="dialog" aria-label="Choose how to play"><div class="sy-k">ORIENTATION · STEP 2</div><h2 class="sy-h">How do you want to play?</h2>
       <div class="sy-opts">
-        <button class="sy-opt" data-m="story"><kbd>1</kbd><b>Story Mode — four years, one diploma</b><span>Move in on North Campus, pick your dorm, take prelims in Barton, survive Dragon Day and graduate at Schoellkopf. 3–6 hours.</span></button>
-        <button class="sy-opt" data-m="free"><kbd>2</kbd><b>Free roam</b><span>The whole campus, every activity and event, no story. You can start Story any time from Phone → Story.</span></button>
-      </div><p class="sy-note">You can switch in Phone → Settings.</p></div>`;
+        <button class="sy-opt" data-m="story"><kbd>1</kbd><b>Story Mode — four years, one diploma</b><span>A guided campaign from <em>Move-in Day to Graduation</em>, about ${STORY_HOURS}. Quests on the real campus, a roommate and friends, and choices that change your path. Saves your progress; free roam is still there when you want it.</span>${chips(["Guided quests", "Characters", "Choices that matter", "Saves progress"])}</button>
+        <button class="sy-opt" data-m="free"><kbd>2</kbd><b>Free roam</b><span>The open campus with no objectives: every minigame and live event, earn and spend Bux, decorate your dorm, play with friends online.</span>${chips(["Open campus", "Minigames", "Bux", "Multiplayer", "No objectives"])}</button>
+      </div><p class="sy-note">Switch any time: the Phone button (or Tab) → Settings → Game mode. Story progress waits for you on this device.</p></div>`;
     const done = (m: "story" | "free") => { close(); res(m); };
     const close = mount(el, (e) => { if (e.code === "Digit1") done("story"); if (e.code === "Digit2" || e.code === "Escape") done("free"); });
     el.querySelectorAll<HTMLButtonElement>("[data-m]").forEach((b) => (b.onclick = () => done(b.dataset.m as "story" | "free")));
     el.querySelector<HTMLButtonElement>("[data-m=story]")?.focus();
   });
 }
+
+/**
+ * Story intro card (before chapter 1): the premise — you're a first-year, here's Riley, your choices shape the four
+ * years — and how to take a break, leave Story Mode or switch modes. Resolves "story" (start move-in day) or "free".
+ */
+export function storyIntro(o: { riley: CastMember; mate: { name: string; blurb: string } }): Promise<"story" | "free"> {
+  return new Promise((res) => {
+    const el = document.createElement("div"); el.className = "sy-scrim";
+    el.innerHTML = `<div class="sy-card sy-intro" role="dialog" aria-label="Story Mode: before you move in"><div class="sy-k">STORY MODE · BEFORE YOU MOVE IN</div><h2 class="sy-h">Four Years on the Hill</h2>
+      <p class="sy-p">You're a first-year at Cornell. It's August, move-in day on North Campus, and the next four years — eight semesters and Commencement — are yours to play. About ${STORY_HOURS}.</p>
+      <div class="sy-intro-who">${avatar(o.riley)}<div><b>Riley — your roommate</b><span>${esc(o.mate.name)}: ${esc(o.mate.blurb)} You'll meet at the floor meeting. How you treat Riley changes the story, all the way to graduation.</span></div></div>
+      <div class="sy-intro-rows">
+        <div><b>Your choices shape your path</b><span>Your college, your club, your roommate, your summers. When a card says <em class="sy-remember-i">◆ This will be remembered</em>, the pick changes which quests, people and places you get later.</span></div>
+        <div><b>How it plays</b><span>The tracker (top left) shows what to do next and where; <em>Travel</em> takes you there. Texts from your friends arrive on your Phone.</span></div>
+        <div><b>Take a break, or leave</b><span>Nothing in Story Mode is on a timer, and it saves as you go. Open the Phone (the phone button, or Tab) any time: <em>Settings → Game mode → Free roam</em> switches to free roam, and <em>Phone → Story → Resume</em> brings you back where you left off.</span></div>
+      </div>
+      <div class="sy-row"><button class="sy-btn go" data-a="go">Start move-in day</button><button class="sy-btn" data-a="free">Not now — free roam</button></div></div>`;
+    const done = (m: "story" | "free") => { close(); res(m); };
+    const close = mount(el, (e) => { if (e.code === "Enter") done("story"); if (e.code === "Escape") done("free"); });
+    el.querySelector<HTMLButtonElement>("[data-a=go]")!.onclick = () => done("story");
+    el.querySelector<HTMLButtonElement>("[data-a=free]")!.onclick = () => done("free");
+    el.querySelector<HTMLButtonElement>("[data-a=go]")?.focus();
+  });
+}
+
+/** "This will be remembered" line on a branch-point choice (docs/STORY.md §5b). */
+const remembered = (c: ChoiceDef) => (c.remember ? `<p class="sy-remember" role="note"><b>◆ This will be remembered.</b> ${esc(c.remember)}</p>` : "");
 
 // ── cinematic captions over the live world (letterbox) ──
 export function cinematic(kicker: string, lines: string[], perLine = 2600): Promise<void> {
@@ -96,7 +126,7 @@ export function dialogue(who: CastMember, lines: string[], choice?: ChoiceDef): 
     const draw = () => {
       const last = i >= lines.length - 1;
       el.innerHTML = `<div class="sy-dlg-h">${avatar(who)}<div><b>${esc(who.name)}</b><span>${esc(who.role)}</span></div></div><p>${esc(lines[i] ?? "")}</p>
-        ${last && choice ? `<div class="sy-k" style="margin-top:10px">${esc(choice.title)}</div><div class="sy-opts">${choice.options.map((o, k) => `<button class="sy-opt" data-o="${esc(o.id)}">${kbd(k) ? `<kbd>${kbd(k)}</kbd>` : ""}<b>${esc(o.label)}</b>${o.blurb ? `<span>${esc(o.blurb)}</span>` : ""}</button>`).join("")}</div>`
+        ${last && choice ? `<div class="sy-k" style="margin-top:10px">${esc(choice.title)}</div>${remembered(choice)}<div class="sy-opts">${choice.options.map((o, k) => `<button class="sy-opt" data-o="${esc(o.id)}">${kbd(k) ? `<kbd>${kbd(k)}</kbd>` : ""}<b>${esc(o.label)}</b>${o.blurb ? `<span>${esc(o.blurb)}</span>` : ""}</button>`).join("")}</div>`
           : `<div class="sy-more"><span>${i + 1} / ${lines.length}</span><button class="sy-btn go" style="min-height:36px;border-radius:3px;border:0;padding:0 14px;background:var(--ink);color:#fff;cursor:pointer">${last ? "Done" : "Next"} ›</button></div>`}`;
       el.querySelectorAll<HTMLButtonElement>("[data-o]").forEach((b) => (b.onclick = () => end(b.dataset.o!)));
       el.querySelector<HTMLButtonElement>(".sy-more button")?.addEventListener("click", adv);
@@ -120,7 +150,7 @@ export function choiceCard(c: ChoiceDef, kicker = "DECISION"): Promise<string | 
   return new Promise((res) => {
     const el = document.createElement("div"); el.className = "sy-scrim";
     const many = c.options.length > 6;
-    el.innerHTML = `<div class="sy-card" role="dialog"><div class="sy-k">${esc(kicker)}</div><h2 class="sy-h">${esc(c.title)}</h2><p class="sy-p">${esc(c.prompt)}</p>
+    el.innerHTML = `<div class="sy-card" role="dialog"><div class="sy-k">${esc(kicker)}</div><h2 class="sy-h">${esc(c.title)}</h2><p class="sy-p">${esc(c.prompt)}</p>${remembered(c)}
       ${many ? `<input class="sy-input" data-filter placeholder="Type to search, e.g. ${c.id === "college" ? "ilr, humec, a&s, dyson, nolan…" : c.id === "club" ? "band, sun, rotc, solar car…" : "a few letters…"}" autocomplete="off" spellcheck="false" aria-label="Search the options"><p class="sy-note" data-hint>&nbsp;</p>` : ""}
       <div class="sy-opts${many ? " sy-scroll" : ""}">${c.options.map((o, k) => `<button class="sy-opt" data-o="${esc(o.id)}">${kbd(k) ? `<kbd>${kbd(k)}</kbd>` : ""}<b>${esc(o.label)}</b>${o.blurb ? `<span>${esc(o.blurb)}</span>` : ""}</button>`).join("")}</div>
       <p class="sy-note">Esc to decide later (Story tracker → Decide).</p></div>`;

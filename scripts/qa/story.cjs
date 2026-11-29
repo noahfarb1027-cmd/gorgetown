@@ -4,8 +4,11 @@
 // real save path) → floor meeting with Maya + Riley (NPC prompt + dialogue) → Convocation choice → ID card in Day Hall
 // → the Swim Test as an activity objective (dev hook = the runner's onActivity path) → Phone → Story tab.
 // v2: the move-in camera sweep (hall → doorway → room, < 8 s, skippable) and the guided unpack coach, a campus
-// encounter (the lost goose), the yearbook photos (Convocation) in Phone → Story → Record.
-// GT_QA_DOCS=1 also writes docs/screens/story-sweep*.png, story-unpack-coach.png, story-encounter-goose.png, story-yearbook-phone.png.
+// encounter (the Johnson Museum's fifth floor), the yearbook photos (Convocation) in Phone → Story → Record.
+// v3 (docs/STORY.md §3, §5b): the mode chooser explains Story vs Free roam, the story intro card (premise, Riley, choices
+// that are remembered, how to leave / switch modes) before chapter 1, and the "This will be remembered" marker.
+// GT_QA_DOCS=1 also writes docs/screens/story-sweep*.png, story-unpack-coach.png, story-yearbook-phone.png and
+// story2-chooser.png, story2-intro.png, story2-remember.png, story2-encounter-museum.png.
 // Usage: node scripts/qa/story.cjs [baseUrl=http://localhost:4173]   (a frozen build; never the HMR dev server)
 const { chromium } = require("playwright");
 const base = process.argv[2] || "http://localhost:4173";
@@ -53,8 +56,20 @@ let shots = 0;
   if (creator) await creator.click();
   const chooser = await p.waitForSelector(".sy-opt[data-m=story]", { timeout: 15000 }).catch(() => null);
   ok("mode chooser after the creator (Story / Free roam)", chooser);
-  await shot("mode_chooser");
+  const chooserText = await S(() => document.querySelector(".sy-mode")?.innerText ?? "");
+  ok(`chooser explains Story Mode (campaign, Move-in to Graduation, hours, choices, saves)`, /Move-in Day to Graduation/.test(chooserText) && /hours/.test(chooserText) && /choices that change your path/i.test(chooserText) && /Saves your progress/i.test(chooserText) && /free roam is still there/i.test(chooserText));
+  ok(`chooser explains Free roam (open campus, minigames, Bux, multiplayer, no objectives)`, /open campus/i.test(chooserText) && /minigame/i.test(chooserText) && /Bux/.test(chooserText) && /Multiplayer/i.test(chooserText) && /No objectives/i.test(chooserText));
+  await shot("mode_chooser"); await docs("story2-chooser");
   if (chooser) await chooser.click();
+
+  // 1b. the story intro card: premise, Riley, choices that matter, how to leave / switch modes
+  const intro = await p.waitForSelector(".sy-intro", { timeout: 15000 }).catch(() => null);
+  const introText = intro ? await intro.innerText() : "";
+  ok("story intro card before chapter 1", intro);
+  ok(`intro sets the premise (first-year, Riley, choices remembered)`, /first-year/.test(introText) && /Riley — your roommate/.test(introText) && /This will be remembered/.test(introText));
+  ok(`intro explains how to take a break, leave and switch modes`, /Settings → Game mode → Free roam/.test(introText) && /Resume/.test(introText) && /Not now — free roam/.test(introText));
+  await shot("story_intro"); await docs("story2-intro");
+  if (intro) await p.click(".sy-intro [data-a=go]");
 
   // 2. move-in cinematic (letterbox captions over the live world) → chapter title card
   const cine = await p.waitForSelector(".sy-cine", { timeout: 15000 }).catch(() => null);
@@ -197,20 +212,38 @@ let shots = 0;
   ok(`points by track ${JSON.stringify(st.pts)}`, st.pts.ath >= 120 && st.pts.dorm >= 100);
   ok("next: First Prelim (Engineering variant)", await waitCur(() => window.__gt.extras.story.dev.current()?.id === "y1f_prelim.eng"));
 
-  // 8b. a random campus encounter (forced here): the lost goose on the Arts Quad, tracked in the HUD
-  await S(() => window.__gt.extras.story.dev.encounter("enc_goose")); await p.waitForTimeout(800);
-  ok("encounter opens and is tracked", await waitCur(() => window.__gt.extras.story.dev.current()?.id === "enc_goose", 8000));
+  // 8b. a random campus encounter (forced here): the view from the Johnson Museum's fifth floor, tracked in the HUD
+  await S(() => window.__gt.extras.story.dev.encounter("enc_museum")); await p.waitForTimeout(800);
+  ok("encounter opens and is tracked", await waitCur(() => window.__gt.extras.story.dev.current()?.id === "enc_museum", 8000));
+  ok("first: go up to the Johnson Museum's fifth floor", /Johnson Museum/.test((await cur())?.obj?.t ?? ""));
+  await S(() => window.__gt.extras.story.dev.skipObjective());
+  ok("next: meet Priya outside the museum", await waitCur(() => window.__gt.extras.story.dev.current()?.obj?.npc === "priya"));
   const gt = await S(() => window.__gt.extras.story.dev.target());
   if (gt) await tpTo({ x: gt.x + 1.8, z: gt.z + 1.2 });
   await p.waitForTimeout(2500);
-  const goose = await S(() => window.__gt.extras.story.dev.npcs().find((n) => n.id === "goose"));
-  ok("the goose stands on the Arts Quad", !!goose);
-  await p.waitForTimeout(1200); await shot("encounter_goose"); await docs("story-encounter-goose");
-  ok("Talk to the goose prompt", await clickPrompt("Talk to campus goose"));
-  await finishDialogue();
-  ok("next: walk the goose to Beebe Lake", await waitCur(() => /Beebe/.test(window.__gt.extras.story.dev.current()?.obj?.t ?? "")));
-  await S(() => window.__gt.extras.story.dev.skipObjective());
-  ok("encounter done, tracker back on the required quest", await waitCur(() => !!window.__gt.extras.story.dev.state().done.enc_goose && window.__gt.extras.story.dev.current()?.id === "y1f_prelim.eng"));
+  const pri = await S(() => window.__gt.extras.story.dev.npcs().find((n) => n.id === "priya"));
+  ok("Priya stands outside the Johnson Museum", !!pri);
+  if (pri) await tpTo({ x: pri.x + 1.6, z: pri.z });
+  await p.waitForTimeout(1200); await shot("encounter_museum"); await docs("story2-encounter-museum");
+  ok("Talk to Priya prompt", await clickPrompt("Talk to Priya"));
+  await finishDialogue("lake");
+  ok("encounter done, tracker back on the required quest", await waitCur(() => !!window.__gt.extras.story.dev.state().done.enc_museum && window.__gt.extras.story.dev.current()?.id === "y1f_prelim.eng"));
+  ok(`no goose left in the story's cast or encounters`, await S(() => !window.__gt.extras.story.dev.quests().some((q) => /goose/i.test(q.title + q.objs.map((o) => o.t).join(" "))) && !window.__gt.extras.story.dev.npcs().some((n) => n.id === "goose")));
+
+  // 8c. a branch point shows "This will be remembered" (the cereal talk with Riley, freshman spring), and the pick moves the branch
+  await S(() => window.__gt.extras.story.dev.jump("y1s_roomie", 0)); await p.waitForTimeout(800);
+  await S(() => { void window.__gt.extras.story.dev.talk(); });
+  const dlgOk = await p.waitForSelector(".sy-dlg", { timeout: 10000 }).catch(() => null);
+  for (let i = 0; i < 4 && dlgOk && !(await p.$(".sy-dlg .sy-remember")); i++) { await p.click(".sy-dlg .sy-more button").catch(() => {}); await p.waitForTimeout(350); }
+  const rem = await S(() => document.querySelector(".sy-dlg .sy-remember")?.textContent ?? "");
+  ok(`branch choice shows the marker ("${rem.slice(0, 70)}")`, /This will be remembered/.test(rem) && /Riley/.test(rem));
+  await shot("remember"); await docs("story2-remember");
+  await finishDialogue("avoid");
+  ok(`blowing Riley off puts you on the "drift" branch (${JSON.stringify(await S(() => window.__gt.extras.story.dev.branches()))})`, await waitCur(() => window.__gt.extras.story.dev.branches().riley === "drift", 8000));
+  const route = await S(() => window.__gt.extras.story.dev.route({ college: "eng", riley: "drift" }));
+  ok(`…and sophomore fall now has "Riley Went Quiet" (${route[2].req.join(", ")})`, route[2].req.includes("y2f_house.rift") && !route[2].req.includes("y2f_house"));
+  // back to where chapter one was (the rest of this bot reads freshman-fall state)
+  await S(() => { const D = window.__gt.extras.story.dev; D.branch("riley", "close"); D.jump("y1f_prelim.eng", 0); }); await p.waitForTimeout(800);
 
   // 9. Phone → Story tab: requirements show the Swim Test done
   await S(() => window.__gt.extras.phone.open("Story")); await p.waitForTimeout(800);

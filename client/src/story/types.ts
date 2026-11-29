@@ -67,7 +67,20 @@ export const MATES: { id: Mate; name: string; blurb: string }[] = [
 export type Place = { fac: string; r?: number } | { x: number; z: number; r?: number; name: string } | "home";
 
 export interface ChoiceOpt { id: string; label: string; blurb?: string; /** points for this pick */ pts?: number; track?: Track; reply?: string }
-export interface ChoiceDef { id: string; title: string; prompt: string; options: ChoiceOpt[] }
+export interface ChoiceDef {
+  id: string; title: string; prompt: string; options: ChoiceOpt[];
+  /** a branch point (docs/STORY.md §5b): the card shows "This will be remembered" with this line, and the pick changes later quests */
+  remember?: string;
+}
+
+/**
+ * Story branches (docs/STORY.md §5b), derived from your choices by `branchOf` in state.ts:
+ *   riley  — "close" (you handled the cereal talk) · "drift" (you blew it off) → "mended" / "apart" (sophomore fall)
+ *   focus  — sophomore year: "books" (study group, TA job) · "scene" (open house, open mic) · "none" (older saves)
+ *   summer — after junior year: "intern" · "research" · "none" (older saves)
+ *   advice — what you told Theo in senior fall (swim / gorge / people / help / clubfest) · "none"
+ */
+export type BranchKey = "riley" | "focus" | "summer" | "advice";
 
 export type Obj = (
   | { k: "go"; at: Place }
@@ -102,7 +115,7 @@ export interface Quest {
   reward: { pts: number; track: Track; bux: number; /** decor ids (shared/decor.ts) */ gift?: string[] };
   req?: Req;
   /** variant filter: only shown when your choices match */
-  only?: { college?: College[]; club?: Club[]; mate?: Mate[] };
+  only?: { college?: College[]; club?: Club[]; mate?: Mate[]; /** branch variant: shown only on these branches */ branch?: Partial<Record<BranchKey, string[]>> };
   /** yearbook: completing it takes a memory photo with this caption (yearbook.ts) */
   photo?: string;
   /** senior "last walk": completing it plays a montage of places you visited (engine.lastWalk) */

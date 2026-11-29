@@ -157,3 +157,28 @@ body.sy-cine-on .gt-prompt, body.sy-cine-on .sy-tracker { visibility: hidden; }
 
 /* hide the scooter button under cinematic letterbox */
 body.sy-cine-on .scoot-btn { display: none !important; }
+/* mode chooser + story intro (docs/STORY.md §3) */
+.sy-card.sy-mode { width: min(540px, 100%); }
+.sy-opt em, .sy-intro em { font-style: normal; font-weight: 600; color: var(--ink, #1e1f1b); }
+.sy-chips { display: flex !important; flex-wrap: wrap; gap: 4px; margin-top: 8px !important; }
+.sy-chips i { font: 600 10.5px/1 var(--sans, system-ui); font-style: normal; letter-spacing: .06em; text-transform: uppercase; color: var(--muted, #6c675c); border: 1px solid #d3ccbc; border-radius: 99px; padding: 4px 8px; background: #f6f2ea; }
+.sy-opt[data-m=story] { border-left: 3px solid var(--red, #b31b1b); }
+.sy-card.sy-intro { width: min(560px, 100%); }
+.sy-intro-who { display: flex; gap: 12px; align-items: flex-start; margin-top: 14px; padding: 10px 12px; border: 1px solid #d3ccbc; border-radius: 3px; background: var(--field, #fffdf9); }
+.sy-intro-who div b, .sy-intro-rows b { display: block; font-weight: 600; font-size: 14px; }
+.sy-intro-who div span, .sy-intro-rows span { display: block; font-size: 13px; line-height: 1.45; color: #4a4a42; margin-top: 2px; }
+.sy-intro-rows { display: grid; gap: 10px; margin-top: 12px; }
+.sy-intro-rows > div { padding-left: 10px; border-left: 2px solid #d3ccbc; }
+/* branch points: "This will be remembered" (docs/STORY.md §5b) */
+.sy-remember { margin: 10px 0 0; padding: 7px 10px; border-radius: 3px; background: #fbf0e0; border: 1px solid #e7cf9f; color: #5b4317; font-size: 12.5px; line-height: 1.4; }
+.sy-remember b { color: #8a5a00; font-weight: 600; }
+.sy-remember-i { color: #8a5a00 !important; white-space: nowrap; }
+/* key decisions recap (yearbook page, Phone → Story → Record) */
+.sy-dec { margin-top: 14px; display: grid; gap: 6px; }
+.sy-dec div { display: grid; grid-template-columns: minmax(110px, 34%) 1fr; gap: 10px; font-size: 13px; line-height: 1.4; padding-top: 6px; border-top: 1px solid #e2dccf; }
+.sy-dec div b { font-weight: 600; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted, #6c675c); padding-top: 2px; }
+.sy-call .sy-riley { margin-top: 10px; font: italic 16px/1.4 var(--serif, Georgia); color: rgba(255,255,255,.9); max-width: 560px; margin-left: auto; margin-right: auto; }
+@media (max-width: 640px) {
+  .sy-dec div { grid-template-columns: 1fr; gap: 2px; }
+  .sy-intro .sy-p { font-size: 14px; }
+}

@@ -1,13 +1,13 @@
 /**
- * Random campus encounters (docs/STORY.md §14): small optional moments that pop up between required quests — a lost
- * goose on the Arts Quad, office hours nobody goes to, a 3 a.m. fire alarm in February, a rainbow over Libe Slope,
+ * Random campus encounters (docs/STORY.md §14): small optional moments that pop up between required quests — the
+ * view from the Johnson Museum's fifth floor, office hours nobody goes to, a 3 a.m. fire alarm in February, a rainbow over Libe Slope,
  * a snow day with zero snowmen. Each one happens at most once per story; the engine rolls for one after a required
  * quest (seeded by the save, so the same story gets the same encounters), keeps at most one open at a time and one
  * per semester, and tracks it in the HUD. They are side quests underneath (server rows in 0010_story_v2.sql).
  * Pure data, no DOM.
  */
 import type { Quest } from "./types";
-import { F, SPOT, choose, enter, go, q, talk } from "./quests/kit";
+import { F, SPOT, choose, enter, fac, go, q, talk } from "./quests/kit";
 
 export interface Encounter {
   q: Quest;
@@ -21,19 +21,20 @@ export interface Encounter {
   pts: number;
 }
 
-const BEEBE = { x: 290, z: -585, r: 22, name: "Beebe Lake" };
-
 export const ENCOUNTERS: Encounter[] = [
   {
-    years: [1, 2, 3, 4], when: "any", pts: 60,
-    q: q("enc_goose", "The Lost Goose", "goose", "HONK. a goose (not me) (me) is lost on the Arts Quad. walk it home to Beebe Lake. do not touch the goose.", [
-      talk("goose", SPOT.artsQuad, [
-        "HONK.",
-        "The goose looks at you. Then toward Beebe Lake. Then back at you, with the confidence of someone who has never paid tuition.",
-        "It wants an escort. Walk — it follows at a respectful, menacing distance. Do not touch the goose.",
-      ], "Find the lost goose on the Arts Quad"),
-      go(BEEBE, "Walk the goose home to Beebe Lake"),
-    ], 60, "explore", 15, { done: "The goose waddles into Beebe Lake without looking back. Classic goose. (+1 respect from the goose community.)" }),
+    years: [1, 2, 3, 4], when: "any", pts: 60, hour: 16,
+    q: q("enc_museum", "The Fifth Floor", "priya", "the Johnson Museum is free, it's open, and NOBODY goes up to the fifth floor. best view of Cayuga Lake on campus. go up, then meet me out front", [
+      enter(F.johnson, "Take the elevator to the fifth floor of the Johnson Museum"),
+      talk("priya", fac(F.johnson), [
+        "See? The whole lake, the hills going blue, McGraw Tower poking up over the Arts Quad.",
+        "I.M. Pei designed this building, and I'm convinced the fifth floor is the reason. I come here when I need to think.",
+      ], "Meet Priya outside the Johnson Museum", { id: "view", title: "The view from the fifth floor", prompt: "Priya: \"Okay. Pick your spot at the window. This is yours now.\"", options: [
+        { id: "lake", label: "Cayuga Lake, all the way north", pts: 40, track: "explore", reply: "Priya: \"The lake person. I knew it.\"" },
+        { id: "tower", label: "McGraw Tower and the Arts Quad", pts: 40, track: "explore", reply: "Priya: \"You can hear the chimes from up there at quarter past. Wait for it.\"" },
+        { id: "slope", label: "Libe Slope at golden hour", pts: 40, track: "social", reply: "Priya: \"Everyone on the slope looks tiny and happy. Same.\"" },
+      ] }),
+    ], 20, "explore", 15, { photo: "The view from the fifth floor", done: "Priya: \"told you. best free thing on campus. don't tell anyone (tell everyone).\"" }),
   },
   {
     years: [1, 2, 3], when: "any", pts: 70, hour: 15,

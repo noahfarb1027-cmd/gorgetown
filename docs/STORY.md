@@ -6,8 +6,8 @@ activities, plus a handful of lightweight objectives (go, enter, talk, find, dec
 Free roam stays exactly as it is today; Story is a mode you pick after the avatar creator and can toggle in
 Phone → Settings (or Phone → Story).
 
-Code: `client/src/story/**`. Save: localStorage `gt_story_v1` (+ `gt_story_yearbook_v1` for photos). Server: `supabase/migrations/0009_story.sql` + `0010_story_v2.sql`.
-QA: `scripts/qa/story.cjs` (chapter 1 through the real UI, incl. the move-in sweep, unpack coach, an encounter and the yearbook), `scripts/qa/story_ff.cjs` (fast-forward through all 4 years + Commencement), `scripts/qa/story_balance.mjs` (points table + balance checks, §2), `scripts/qa/db/story.sql` (server claims, run by `db_test.sh`).
+Code: `client/src/story/**`. Save: localStorage `gt_story_v1` (+ `gt_story_yearbook_v1` for photos). Server: `supabase/migrations/0009_story.sql` + `0010_story_v2.sql` + `0012_story_branches.sql` (§5b).
+QA: `scripts/qa/story.cjs` (chapter 1 through the real UI, incl. the mode chooser and intro card, the move-in sweep, unpack coach, an encounter, a branch card and the yearbook), `scripts/qa/story_clarity.cjs` (chooser + intro at desktop and phone size, §3), `scripts/qa/story_ff.cjs` (fast-forward through all 4 years + Commencement on divergent branch paths), `scripts/qa/story_guide.cjs` (objective guidance + two branch routes end to end), `scripts/qa/story_balance.mjs` (points table + balance checks, §2), `scripts/qa/db/story.sql` (server claims, run by `db_test.sh`).
 
 ## 1. The loop
 
@@ -48,55 +48,81 @@ Each semester is a **chapter**:
 9,100 (summa needs nearly every side quest and encounter plus mostly A/A+ grades).
 
 **Balance table** (`node scripts/qa/story_balance.mjs [--md]`, which bundles the quest data with esbuild and walks all
-10 colleges × 19 clubs = 190 paths; points before the degree audit):
+10 colleges × 19 clubs × 12 story branches (Riley close / mended / apart × sophomore focus books / scene × summer
+intern / research; §5b) = 2,280 paths; points before the degree audit):
 
 | Year | required (worst picks) | best-pick bonus | activity bonus | side quests (+play) | encounters (avg) |
 | --- | --- | --- | --- | --- | --- |
-| Freshman | 1440–1460 | 50–70 | 105–135 | 580 | 93 |
-| Sophomore | 1220–1230 | 10–20 | 90–120 | 525 | 93 |
-| Junior | 1210–1230 | 20–40 | 90–135 | 450 | 63 |
-| Senior | 1230–1260 | 10–40 | 90–120 | 550 | 40 |
+| Freshman | 1460–1480 | 50–70 | 105–135 | 580 | 93 |
+| Sophomore | 1220–1240 | 0–20 | 90–120 | 525 | 93 |
+| Junior | 1240–1260 | 20–40 | 90–135 | 450 | 63 |
+| Senior | 1230–1260 | 10–40 | 90–120 | 620 | 40 |
 
-| Path total by the audit | min–max over 190 paths | vs 6,400 |
+| Path total by the audit | min–max over 2,280 paths | vs 6,400 |
 | --- | --- | --- |
-| Required + activity bonus, worst picks, no sides | 5,545–5,690 | 87–89 % |
-| "Reasonable" (average picks, half the sides/encounters) | 6,808–6,933 | +408–533 slack |
-| Everything | 8,070–8,175 | |
-| Everything by the end of junior year | 6,105–6,195 | < 6,400 ✓ |
+| Required + activity bonus, worst picks, no sides | 5,595–5,750 | 87–90 % |
+| "Reasonable" (average picks, half the sides/encounters) | 6,893–7,023 | +493–623 slack |
+| Everything | 8,190–8,295 | |
+| Everything by the end of junior year | 6,155–6,245 | < 6,400 ✓ |
 
 Per college the spread is ≤ 90 points (AAP lowest, Engineering/CALS/Hotel highest — only from how many graded
-activities their course quests use); clubs move a path by ≤ 55. The script fails if any path can't make it with
-reasonable play, if required quests alone suffice, if it's reachable by junior year, or if a variant slot pays unevenly. Commencement pays a gift of 500 Bux + 20 per side quest completed (once; derived server-side online).
+activities their course quests use); clubs move a path by ≤ 55; the story branch by ≤ 10 (the worst pick of the
+cereal talk). Freshman required rose by 20 (the sophomore-focus pick at finals), junior by 30 (the summer pick at the
+career fair); senior sides by 70 (Theo's follow-up, one variant per piece of advice). The script fails if any path can't
+make it with reasonable play, if required quests alone suffice, if it's reachable by junior year, if a variant slot
+(college, club or branch) pays unevenly, or if any branch is missing a required slot. Commencement pays a gift of 500
+Bux + 20 per side quest completed (once; derived server-side online).
 
 ## 3. Onboarding (Chapter 1 opener)
 
-1. After the avatar creator: **"How do you want to play?"** — *Story Mode: four years, one diploma* / *Free roam*.
-2. Story: a **letterboxed cinematic** — the player is placed on North Campus between Robert Purcell and the Low
+1. After the avatar creator: **"How do you want to play?"** (`modeChooser` in `story/ui.ts`; play-test feedback: say
+   up front what you're getting into). Two cards, each with a line of tags:
+   - *Story Mode — four years, one diploma*: a guided campaign from **Move-in Day to Graduation**, about **3–6 hours**
+     (`STORY_HOURS`); quests on the real campus, a roommate and friends, and **choices that change your path**. Saves
+     your progress; free roam is still there when you want it. Tags: Guided quests · Characters · Choices that matter
+     · Saves progress.
+   - *Free roam*: the open campus with no objectives — every minigame and live event, earn and spend Bux, decorate
+     your dorm, play with friends online. Tags: Open campus · Minigames · Bux · Multiplayer · No objectives.
+   - Footer: "Switch any time: the Phone button (or Tab) → Settings → Game mode. Story progress waits for you on this device."
+   The Phone → Story tab (free-roam view) uses the same wording.
+2. Story: the **intro card** (`storyIntro`, "Story Mode · Before you move in — Four Years on the Hill"): the premise
+   (you're a first-year; it's move-in day; eight semesters and Commencement, about 3–6 hours), **Riley** (initials
+   avatar, the personality rolled for this story, "how you treat Riley changes the story, all the way to graduation"),
+   *Your choices shape your path* (cards marked "◆ This will be remembered" change later quests, people and places),
+   *How it plays* (tracker, Travel, texts) and *Take a break, or leave* (nothing is on a timer, it saves as you go;
+   Phone → Settings → Game mode → Free roam; Phone → Story → Resume). Buttons: **Start move-in day** · **Not now —
+   free roam** (switches to free roam; Story stays in Phone → Story).
+3. Then a **letterboxed cinematic** — the player is placed on North Campus between Robert Purcell and the Low
    Rises, the camera's real world runs behind the bars, and typewriter captions roll: "AUGUST. ITHACA, NEW YORK." —
-   "Move-in day on North Campus." — "Orange carts, a line for the elevator, and a goose that has seen this before."
-3. **"Where are you living?"** — type a residence hall (fuzzy matched, plus nicknames: "dickson", "ckb", "rbg",
+   "Move-in day on North Campus." — "Orange carts, a line for the elevator, and a roommate you haven't met yet."
+4. **"Where are you living?"** — type a residence hall (fuzzy matched, plus nicknames: "dickson", "ckb", "rbg",
    "lr7", "jam", "llc"…), pick one of the 21 first-year halls and program houses from the list (§12), or **Surprise
    me** for a random one. First-years live on North; typing a West, co-op or Collegetown place gets a gentle "that's
    for later years".
-4. That sets the home dorm (`dormState.moveIn`) and drops a **move-in box** into storage (pennant, lake print, desk
+5. That sets the home dorm (`dormState.moveIn`) and drops a **move-in box** into storage (pennant, lake print, desk
    lamp, succulent trio).
-5. **The move-in sweep** (`moveInSweep` in engine.ts, shots in `story/cine.ts`): a letterboxed camera move over your
+6. **The move-in sweep** (`moveInSweep` in engine.ts, shots in `story/cine.ts`): a letterboxed camera move over your
    actual hall — a high establishing shot circling in (caption: hall name + area; the first yearbook photo is taken
    here), a swoop down to its real main entrance ("Room 2xx"), a fade, and the cut into your own room with a short
    dolly-out ("Empty — for now."). ~7 s of camera time on wall-clock time (the room load comes on top), any key / click
    / tap or *Skip* jumps straight into the room. The camera is overridden after `player.tick` each frame, so nothing
    in main.ts changes; player input is frozen while it plays.
-6. **Guided unpack** (`UnpackCoach`): while Unpack asks for 2 placed things in your room, a small card walks you
+7. **Guided unpack** (`UnpackCoach`): while Unpack asks for 2 placed things in your room, a small card walks you
    through the real dorm builder — Step 1 *Decorate* (the button pulses), Step 2 pick something from the move-in box,
    Step 3 click the floor / a wall and *Place* — with a 0/2 counter. It disappears once both are placed.
-7. **Text from Maya (your RA)**: floor meeting out front. Then the First Week proper.
+8. **Text from Maya (your RA)**: floor meeting out front. Then the First Week proper.
+
+Screenshots (`node scripts/qa/story_clarity.cjs`, GT_QA_DOCS=1): `docs/screens/story2-chooser-desktop.png`,
+`story2-chooser-phone.png` (390×844, touch), `story2-intro-desktop.png`, `story2-intro-phone.png`,
+`story2-remember-desktop.png` / `-phone.png` (a branch card) and `story2-recap-desktop.png` / `-phone.png` (Phone →
+Story → Record, "Your choices").
 
 ## 4. The cast (invented; illustrated initials only)
 
 | Who | Role | Arc |
 | --- | --- | --- |
 | **Maya** | Your RA on North | Floor meetings, care, the swim-test nag; senior year she's a grad TA and asks you to mentor a frosh. |
-| **Riley** | Your freshman roommate (personality rolled per story: night owl, neat freak, plant parent, music head) | The room pact (§14), cereal wars, the 2 a.m. desk lamp; you choose how to handle it (Social). Later your West housemate, Collegetown landlord drama, and the one who cries at commencement. |
+| **Riley** | Your freshman roommate (personality rolled per story: night owl, neat freak, plant parent, music head) | The room pact (§14), cereal wars, the 2 a.m. desk lamp; how you handle it decides Riley's arc (§5b): a friend all four years, a friendship you mend at Willard Straight, or someone you drift apart from — and whether Riley is in the stands at Commencement. |
 | **Jordan** | Pre-med, 3 alarms set | Study partner; Olin carrels, finals, the prelim schedule. |
 | **Sam** | Engineering, hasn't slept | Prelims in Barton, Duffield all-nighters, the capstone bridge. |
 | **Priya** | Hotelie | Dairy Bar runs, Statler, Hotel Ezra Cornell-style student-run weekend. |
@@ -104,8 +130,7 @@ reasonable play, if required quests alone suffice, if it's reachable by junior y
 | **Prof. Alvarez** | Your faculty advisor | Convocation, choosing/declaring, the transcript, the diploma. |
 | **Nia** | Club president | ClubFest in Barton; club quests each year. |
 | **Family chat** | Home | Care packages (room upgrades), "are you eating?" |
-| **Theo** | A lost first-year | Senior fall: you mentor him — the story comes full circle. |
-| **campus goose (unverified)** | A goose with a phone | Occasional threats. Comic relief. |
+| **Theo** | A lost first-year | Senior fall: you mentor him — the story comes full circle; senior spring he shows you what he did with your advice (§5b). |
 
 ## 5. Choices
 
@@ -131,47 +156,101 @@ reasonable play, if required quests alone suffice, if it's reachable by junior y
   Each move resets the layout for that room template (decor goes back to storage) and a family care package arrives —
   that's the room-upgrade path: string lights (soph), bookshelf (junior), record player (senior).
 
+## 5b. Branches: choices that change what comes later
+
+Play-test feedback: "it shouldn't be so linear." Five branch points (plus the college and club choices) now change
+which quests you get, with whom and where — not just points. Every branch keeps every required slot (the variants of
+a slot share its server `ord`, so the claim order is unchanged), pays the same (`story_balance.mjs` checks both), and
+is completable. A branch card shows **"◆ This will be remembered."** with a line saying what it affects
+(`ChoiceDef.remember`, `.sy-remember`), and a toast repeats it after the pick.
+
+Mechanics: `Quest.only.branch` (types.ts) filters a variant by `branchOf(save, key)` (state.ts), which derives the
+branch from `choices`; variant ids are `<slot>.<branch>` (`y2f_house.rift`, `y4s_cap.eng.research`) and sit next to
+their slot's other variants. Older saves land on the original quests (`none` / `close`). `story/branches.ts` holds the
+"remember when…" texts (sent once when a semester opens), the key-decisions recap (yearbook page at Commencement,
+Phone → Story → Record "Your choices") and the Commencement epilogue (who's in the stands, what comes next).
+
+| # | Choice (when) | Branches | What changes later |
+| --- | --- | --- | --- |
+| 1 | **The cereal talk with Riley** (`y1s_roomie`, freshman spring) | kind / agreement / ask Maya → **close**; "sure, sure" → **drift** | close: sophomore *House Meeting* on the West terrace (`y2f_house`), junior *First Warm Day* with Riley, *Slope Day* with Riley, *The Last Walk* montage, Riley in the stands with a sign. drift: sophomore fall is **Riley Went Quiet** (`y2f_house.rift`, Maya → find Riley at Willard Straight) — choice 2. |
+| 2 | **Finding Riley again** (`y2f_house.rift`, sophomore fall, drift only) | apologise → **mended**; let it go → **apart** | mended: *First Warm Day* callback ("you found me at the Straight", `y3s_warm.mended`), Slope Day and The Last Walk with Riley, Riley at Commencement with two coffees. apart: *First Warm Day* with Jordan and new friends (`y3s_warm.apart`), *Slope Day* with Dev (`y4s_slope.apart`), no last walk — instead **The Unsent Letter** (`y4s_s_walk.letter`: sunset on the suspension bridge; send it and Riley comes to Commencement, keep it and Riley watches the livestream). |
+| 3 | **What sophomore year is about** (`y1s_finals`, after the freshman final) | **books** / **scene** | books: **The Study Group** (`y2f_prelim.study`, Jordan, Olin carrels → prelim) and **Undergrad TA** (`y2s_gardens.ta`, teach a section in Uris Hall, debrief with Prof. Alvarez). scene: **Open House at the Straight** (`y2f_prelim.scene`, Nia, Willard Straight's Memorial Room → prelim) and **Open Mic at the Temple of Zeus** (`y2s_gardens.mic`, Klarman Hall's café, then the Botanic Gardens). |
+| 4 | **The summer after junior year** (`y3s_fair`, after the career-fair pitch) | **intern** / **research** | Every college capstone gets a last step (`y4s_cap.<college>.intern` / `.research`): your internship manager at the eHub in Collegetown and a **return offer** (accept / negotiate / decline), or the undergraduate research symposium outside Weill Hall with Prof. Alvarez and **what comes next** (PhD / a job / a gap year). That pick is the diploma card's epilogue. |
+| 5 | **Your advice for Theo** (`y4f_mentor`, senior fall) | swim / gorge / people / help / clubfest | Senior spring side quest **Theo's …** (`y4s_s_theo.<advice>`): Helen Newman (swim test → club swim team), the suspension bridge (every trail, on the trail), the Dairy Bar with eleven new friends, Day Hall office hours (and Cornell Health when he needed it), or Rand Hall with the dragon crew. |
+| — | College (Convocation) · Club (ClubFest) | 10 · 19 | Unchanged: a course quest every semester and the capstone; a club quest every year. Both cards now carry the "remembered" marker too. |
+
+**"Remember when…" texts** (`CALLBACKS`): sophomore fall — Jordan (books) or Nia (scene), Maya if you and Riley
+drifted; junior fall — Riley (close: "remember when you owned up about the lamp", mended: "the Straight, the two
+coffees"), or Jordan (apart: "saw Riley in Collegetown"); senior fall — the recruiter (intern) or Prof. Alvarez
+(research); senior spring — Maya about Theo. Quest texts carry more (`y2f_prelim.study`, `y3s_warm.mended`, the
+capstone tails: "Remember the career fair in Barton?").
+
+**Recap.** The Commencement yearbook page ends with *The choices that made your four years* (college, Riley,
+sophomore year, club, summer, Theo, the letter, after Cornell); the credits roll lists them under *Your choices*; the
+name card says who's in the stands for you (Riley's line); the diploma card adds the epilogue lines. Phone → Story →
+Record shows the same recap as you go.
+
+Example paths (`story_ff.cjs` A / B / C):
+- **A** close / books / intern: House Meeting → The Study Group → Undergrad TA → First Warm Day with Riley →
+  capstone + return offer at the eHub → Slope Day and The Last Walk with Riley → Riley in the stands; "Back to New York in August".
+- **B** apart / scene / research: Riley Went Quiet (let go) → Open House at the Straight → Open Mic at the Temple of
+  Zeus → First Warm Day with Jordan → capstone + research symposium in Weill Hall → Slope Day with Dev → The Unsent
+  Letter → Riley watches the livestream; "PhD applications".
+- **C** mended / scene / intern: Riley Went Quiet (apologise) → … → First Warm Day "you found me at the Straight" →
+  Riley in the stands with two coffees.
+
+**Server** (`0012_story_branches.sql`; 0011 is another change, `0011_retire_goose_items.sql`): the new variant rows
+share their slot's ord (`y2f_prelim.study/.scene` 23, `y2f_house.rift` 24, `y2s_gardens.ta/.mic` 29,
+`y3s_warm.mended/.apart` 40, `y4s_cap.<college>.intern/.research` 49, `y4s_slope.apart` 52) with the same Bux as the
+slot; new side rows `y4s_s_walk.letter`, `y4s_s_theo.*`, `enc_museum`; and `y4f_room`'s care package gives
+`poster_tower` instead of the retired `goose_plush`. Generated with
+`npx tsx scripts/story_seed.ts --since supabase/migrations/0009_story.sql supabase/migrations/0010_story_v2.sql`.
+
 ## 6. Semester outline (required quests → side quests)
 
 **Y1 Fall — Welcome to the Hill.** Move-in → Unpack (decorate 2) → Floor meeting (Maya, Riley at your hall) →
 New Student Convocation at Schoellkopf (choose college) → ID card at Day Hall → **Swim Test** → First prelim in
 Barton → First-Year Writing Seminar (Goldwin Smith + find 3 IDs/plaques for sources) → The Chimes for first-years.
 *Sides:* the room pact with Riley (§14), Dairy Bar run (Priya), first gorge walk (suspension bridge — stay on the trail, no swimming), Arts Quad
-statues tour, free food (random event).
+statues tour, free food (random event, Jordan).
 
 **Y1 Spring — Winter on the Hill.** Snow on the slope (sled, or climb Libe Slope if there's no snow) → Track PE at
 Barton (**PE 1**) → College course II → Second writing seminar (Uris Library) → Harvard weekend at Lynah (fish toss)
 → Roommate talk (choice) → Dragon Day (build in Rand if it's the week, else watch the route on the Arts Quad and
-talk to the build crew) → Finals at Olin → Housing lottery (West Campus). *Sides:* stargazing at Fuertes after dark,
+talk to the build crew) → Finals at Olin (+ **what sophomore year is about**, §5b) → Housing lottery (West Campus). *Sides:* stargazing at Fuertes after dark,
 Trivia Night at Willard Straight, find 5 lost IDs.
 
 **Y2 Fall — Down the Slope.** Moving day: most go to West; any upper-year home works (decorate 3) → ClubFest in Barton (choose club) → Club quest →
-Homecoming field goals at Schoellkopf → College course III (prelim) → Riley's housemate meeting. *Sides:* catch the
+Homecoming field goals at Schoellkopf → College course III (prelim) → Physics prelim (via Jordan's study group or Nia's
+open house, §5b) → Riley's housemate meeting (or *Riley Went Quiet*). *Sides:* catch the
 TCAT, Dairy Bar, Snowball fight (live event), plaque hunt.
 
 **Y2 Spring — Lake Effect.** Declare or transfer (Alvarez at Day Hall) → Skating PE at Lynah (**PE 2**) → Mann
-Library shelving job → College course IV → Botanic Gardens study break → Finals at Uris Library.
+Library shelving job → College course IV → Undergrad TA in Uris Hall *or* the open mic at the Temple of Zeus (older
+saves: Botanic Gardens study break) → Finals at Uris Library.
 *Sides:* Beebe Lake gorge walk, Trivia Night, stargazing.
 
 **Y3 Fall — Collegetown.** Junior-year housing: Collegetown, the Townhouses, a co-op, or keep your room (decorate 4) → Catch the bus (TCAT) → Become a tour guide (tour_guide)
 → Club leadership → College course V → Harvard weekend II (shootout). *Sides:* Dairy Bar, Chimes requests, find IDs.
 
-**Y3 Spring — Thaw.** Career fair in Barton (talk to a recruiter) → College research (lab/kitchen/dairy) →
-Dragon Day III → First warm day on the Arts Quad → Night at Fuertes (time-of-day gate) → Prelim season.
+**Y3 Spring — Thaw.** Career fair in Barton (talk to a recruiter, then **your summer**: internship or research, §5b) →
+College research (lab/kitchen/dairy) → Dragon Day III → First warm day on the Arts Quad (with Riley, or Jordan) → Night
+at Fuertes (time-of-day gate) → Prelim season.
 *Sides:* gorge walk loop, snowball fight, slope sprint.
 
 **Y4 Fall — Last First Day.** Senior room (decorate 5) → Capstone kickoff → Mentor Theo on North (callback to
 move-in) → Homecoming one more time → Club send-off → One more climb up McGraw Tower. *Sides:* Botanic Gardens, Dairy
 Bar, tour guide encore.
 
-**Y4 Spring — The Last Prelim.** Capstone (graded) → Last Dragon Day → Senior Dairy Bar → **Slope Day** on Libe
-Slope (music, water and sunscreen; no alcohol in this game) → Cleared for graduation (requirements check).
-*Sides:* one more gorge, the last lost IDs, senior sled, **The Last Walk** (§14).
+**Y4 Spring — The Last Prelim.** Capstone (graded; + the internship or research step, §5b) → Last Dragon Day → Senior
+Dairy Bar → **Slope Day** on Libe Slope (music, water and sunscreen; no alcohol in this game; with Riley, or Dev) →
+Cleared for graduation (requirements check).
+*Sides:* one more gorge, the last lost IDs, senior sled, **The Last Walk** (§14) or **The Unsent Letter**, Theo's follow-up.
 
 **Commencement.** Walk to Schoellkopf, talk to Prof. Alvarez, and the ceremony plays: name called, diploma, **cap
 toss** (mortarboards and confetti), then the **credits roll** while the camera's real campus drifts past
 (Schoellkopf → Libe Slope → McGraw Tower → the suspension bridge → Beebe Lake → the Arts Quad), ending on the diploma
-card: name, college, GPA, honors, points, Class of YYYY. Story stays open afterwards as a free-roam alum
+card: name, college, GPA, honors, points, Class of YYYY, and the epilogue (§5b). Story stays open afterwards as a free-roam alum
 ("Legend" rank still comes from the normal Rank system).
 
 ## 7. Objective types (data-driven, `client/src/story/types.ts`)
@@ -291,10 +370,13 @@ Sheldon Court · a Collegetown apartment (409 College Ave) · a fraternity/soror
 Avenue (generic; housing only). Not modelled (no building of their own in places.json): Language House, Equity &
 Engagement Community, Sober Living Community, Veterans House.
 
-**Other choice nodes**: roommate talk (kind / agreement / ask Maya / avoid), housing-lottery vibe (Gothics / West
+**Other choice nodes**: roommate talk (kind / agreement / ask Maya / avoid — a branch, §5b), finding Riley again
+(apologise / let go), sophomore focus (books / scene), the summer (intern / research), the return offer (accept /
+negotiate / decline) or what's next (PhD / job / gap year), the letter to Riley (send / keep), housing-lottery vibe (Gothics / West
 House / stay on North / co-op / Collegetown / chapter house), junior-year plan with Riley (Collegetown / West / co-op /
 North / undecided), career-fair pitch (story / grades / honest / outside class / a question back), advice for Theo
-(swim test / gorges / people / office hours + Cornell Health / ClubFest), plus per-college and per-club choices
+(swim test / gorges / people / office hours + Cornell Health / ClubFest — a branch, §5b), the view from the Johnson
+Museum's fifth floor (lake / tower / slope), plus per-college and per-club choices
 (crits, juries, demos, negotiations, testimony, pitches, subteams, songs, motions).
 
 
@@ -351,11 +433,11 @@ save) for one encounter: at most one open at a time and one per semester, each a
 and by the story season. Opening one texts you, tracks it in the HUD (Travel works for it; it's the current objective)
 and untracks when done. While the fire alarm is tracked the story clock holds at 3 a.m. that night; a seasonal
 encounter left open past its season (a snow day still open in April) quietly closes and may come back another year.
-`?enc=0` turns them off for scripted QA (story.cjs opens the goose with a dev hook instead).
+`?enc=0` turns them off for scripted QA (story.cjs opens the museum encounter with a dev hook instead).
 
 | id | who | when | what | pts |
 | --- | --- | --- | --- | --- |
-| `enc_goose` The Lost Goose | goose | any year | A goose (a goose-plush model, goose-sized) on the Arts Quad; talk to it, then walk it home to Beebe Lake | 60 |
+| `enc_museum` The Fifth Floor | Priya | any year, 4 PM | Up to the fifth floor of the Johnson Museum (free, I.M. Pei's building, the best view of Cayuga Lake on campus), then meet Priya out front and pick your spot at the window. Photo. Replaces the lost-goose encounter (play-test: too many geese); its server row stays for old claims | 20 + 40 |
 | `enc_hours` Office Hours | Prof. Alvarez | years 1–3, 3 PM | Day Hall; ask about your major, summer research, or just say hi | 30 + 40 |
 | `enc_alarm` 3 A.M. Fire Alarm | Maya | years 1–2, Dec–Mar, 3 AM | The story clock jumps to 3 a.m.; get out of your hall and check in with Maya (popcorn, third floor). Photo | 60 |
 | `enc_rainbow` Rainbow Over the Lake | Jordan | Apr–Oct, 5:30 PM | Run to the top of Libe Slope. Photo | 50 |
@@ -372,7 +454,7 @@ claimable whenever they open). No required quest, order or Bux reward changed; p
 pass (GRAD_POINTS 6,000 → 6,400, honors, three senior-spring rewards) needs no server change.
 
 Screenshots: `docs/screens/story-sweep-hall.png` / `story-sweep-door.png` (the move-in sweep), `story-unpack-coach.png`,
-`story-encounter-goose.png`, `story-yearbook.png` (the Commencement page, from a story_ff run) and
+`story-yearbook.png` (the Commencement page, from a story_ff run) and
 `story-yearbook-phone.png` (Phone → Story → Record).
 
 ## 15. Objective guidance: "what do I do here?"
@@ -428,3 +510,10 @@ by following only the on-screen hint (24 door prompts, 3 walk-ins through a pinn
 back, 11 talk prompts, 23 play prompts, 6 indoor pins to the hotspot or the room it's in, 4 collect pins in reach,
 12 go-steps done on arrival, decision cards / buttons), 1 bot-timing flake on the Convocation college card (passes
 on re-run).
+
+Branches (§5b): the static pass now covers every branch variant (450 objectives in 208 required quest variants, all
+clean), and a **routes** pass walks two divergent paths end to end — arts/band close/books/intern and
+eng/dragon apart/scene/research: 54 required quests each (105 / 106 objectives, 0 issues), differing in 5 branch slots
+(`y2f_prelim`, `y2f_house`, `y2s_gardens`, `y3s_warm`, `y4s_slope`) plus their own side quests (`y4s_s_theo.swim` vs
+`y4s_s_walk.letter` + `y4s_s_theo.gorge`). Live pass on path B's new quests (GT_QA_BRANCH, GT_QA_ONLY): 17 steps, all
+by the on-screen hint (door, talk and play prompts; go-steps done on arrival).

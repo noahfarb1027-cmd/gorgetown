@@ -1,7 +1,8 @@
 // Prints the story_quests seed for supabase/migrations/0009_story.sql from the client quest data, so server goals
 // and rewards mirror client/src/story/quests/*.ts exactly.   npx tsx scripts/story_seed.ts > /tmp/seed.sql
-// With --since <migration.sql>: only rows that are new or differ from that migration's seed (for a follow-up migration,
-// e.g. 0010_story_v2.sql: never edit 0009).
+// With --since <migration.sql> [more.sql …]: only rows that are new or differ from every row those migrations seeded
+// (for a follow-up migration: 0010_story_v2.sql was --since 0009; 0011_story_branches.sql is --since 0009 0010).
+// Never edit an applied migration.
 import { readFileSync } from "node:fs";
 import { CHAPTERS, ORD } from "../client/src/story/quests/index";
 import { ENCOUNTERS } from "../client/src/story/encounters";
@@ -19,7 +20,8 @@ function goal(q: Quest): [string, string | null, number | null] {
 const rows: string[] = [];
 const all: [Quest, number][] = CHAPTERS.flatMap((ch, ci) => [...ch.quests, ...ch.sides].map((q) => [q, ci] as [Quest, number]));
 for (const e of ENCOUNTERS) all.push([e.q, 0]); // random encounters: side quests open in any chapter (chapter 0 on the server)
-const si = process.argv.indexOf("--since"), prev = si > 0 ? readFileSync(process.argv[si + 1], "utf8") : null;
+const si = process.argv.indexOf("--since");
+const prev = si > 0 ? process.argv.slice(si + 1).filter((a) => !a.startsWith("--")).map((f) => readFileSync(f, "utf8")).join("\n") : null;
 {
   for (const [q, ci] of all) {
     const [k, key, min] = goal(q), ord = ORD.has(q.id) ? String(ORD.get(q.id)) : "null";

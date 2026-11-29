@@ -66,8 +66,14 @@ export function snap(renderer: THREE.WebGLRenderer, scene: THREE.Scene, from: TH
 const placeholder = (p: Photo) => `<div class="sy-yb-ph" aria-hidden="true"><span>${esc(p.caption.slice(0, 1))}</span></div>`;
 
 /** The yearbook page: polaroids with handwritten-style captions. */
-export function yearbookHtml(list: Photo[], o: { name: string; classYear: number }) {
+export function yearbookHtml(list: Photo[], o: { name: string; classYear: number; decisions?: [string, string][] }) {
   const items = list.slice(0, 12).map((p, i) => `<figure class="sy-yb-p" style="--r:${((i * 37) % 7) - 3}deg">${p.img ? `<img src="${p.img}" alt="${esc(p.caption)}">` : placeholder(p)}<figcaption><b>${esc(p.caption)}</b><span>${esc(p.sub)}</span></figcaption></figure>`).join("");
   return `<div class="sy-yb"><div class="sy-k">GORGE TOWN YEARBOOK · CLASS OF ${o.classYear}</div><h2 class="sy-h">${esc(o.name)}: four years in pictures</h2>
-    ${items ? `<div class="sy-yb-grid">${items}</div>` : `<p class="sy-p">No photos this time — the big days (Dragon Day, Homecoming, Slope Day) each leave one.</p>`}</div>`;
+    ${items ? `<div class="sy-yb-grid">${items}</div>` : `<p class="sy-p">No photos this time — the big days (Dragon Day, Homecoming, Slope Day) each leave one.</p>`}
+    ${o.decisions?.length ? decisionsHtml(o.decisions) : ""}</div>`;
+}
+
+/** The key decisions of a story (branches.ts decisions()) as a recap block: the yearbook page and Phone → Story → Record. */
+export function decisionsHtml(rows: [string, string][]) {
+  return `<div class="sy-k" style="margin-top:16px">THE CHOICES THAT MADE YOUR FOUR YEARS</div><div class="sy-dec">${rows.map(([k, v]) => `<div><b>${esc(k)}</b><span>${esc(v)}</span></div>`).join("")}</div>`;
 }

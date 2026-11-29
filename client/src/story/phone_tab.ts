@@ -8,7 +8,8 @@ import { avatar, esc, transcriptCard, transcriptHtml } from "./ui";
 import { CHAPTERS } from "./quests";
 import * as S from "./state";
 import { YEAR_NAME } from "./types";
-import { photos, yearbookHtml } from "./yearbook";
+import { decisionsHtml, photos, yearbookHtml } from "./yearbook";
+import { decisions } from "./branches";
 
 const ago = (t: number) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "now" : m < 60 ? `${m}m` : m < 1440 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`; };
 
@@ -18,7 +19,7 @@ export function renderStoryTab(el: HTMLElement, story: Story, close: () => void)
   const draw = () => {
     const v = story.view(), s = v.s;
     if (s.mode !== "story") {
-      el.innerHTML = `<div class="sy-hero"><div class="sy-k">STORY MODE</div><h3>Four Years on the Hill</h3><p>Move in on North Campus, choose your college and club, survive prelims in Barton and Dragon Day, and graduate at Schoellkopf. 3–6 hours, saved on this device${s.ch || Object.keys(s.done).length ? " — your story is where you left it" : ""}.</p></div>
+      el.innerHTML = `<div class="sy-hero"><div class="sy-k">STORY MODE</div><h3>Four Years on the Hill</h3><p>A guided four-year campaign, Move-in Day to Graduation: quests on the real campus, a roommate and friends, and choices that change your path. 3–6 hours, saved on this device${s.ch || Object.keys(s.done).length ? " — your story is where you left it" : ""}.</p></div>
         <div class="sy-row" style="display:flex;gap:8px;margin-top:12px">${Object.keys(s.done).length ? `<button class="sy-btn go" data-a="resume">Resume story</button><button class="sy-btn" data-a="new">Start over</button>` : `<button class="sy-btn go" data-a="new">Start Story Mode</button>`}</div>
         <p class="ph-s" style="margin-top:10px">You're in free roam. Everything else in the game works the same either way.</p>`;
       return wire();
@@ -44,6 +45,8 @@ export function renderStoryTab(el: HTMLElement, story: Story, close: () => void)
       if (!s.gradAt && CHAPTERS[s.ch].courses.length) body += `<div class="sy-sec">THIS SEMESTER (IN PROGRESS)</div><div style="margin-top:-4px">${transcriptHtml(live, CHAPTERS[s.ch], { gpa: v.gpa, credits: v.credits.earned }).replace(/<div class="sy-k">OFFICE.*?<\/h2>/, "")}</div>`;
       const yb = photos();
       body += `<div class="sy-sec">YEARBOOK (${yb.length})</div>` + (yb.length ? `<div class="sy-yb-mini">${yearbookHtml(yb, { name: "", classYear: S.classYear(s) }).replace(/<div class="sy-k">.*?<\/h2>/s, "")}</div>` : `<p class="ph-s">Big days leave a photo here: move-in, Convocation, Dragon Day, Homecoming, Slope Day — and whatever campus throws at you.</p>`);
+      const dec = decisions(s);
+      body += `<div class="sy-sec">YOUR CHOICES (${dec.length})</div>` + (dec.length ? `<div style="margin-top:-8px">${decisionsHtml(dec).replace(/<div class="sy-k".*?<\/div>/, "")}</div><p class="ph-s" style="margin-top:6px">◆ marks a choice the story remembers: it changes later quests.</p>` : `<p class="ph-s">Your big choices — college, Riley, your club, your summers — collect here as you make them.</p>`);
       body += `<div class="sy-sec">STORY</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="sy-btn" data-a="free">Switch to free roam</button><button class="sy-btn" data-a="new">Start over</button></div>`;
     }
     el.innerHTML = hero + tabs + body;

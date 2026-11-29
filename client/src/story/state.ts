@@ -1,7 +1,7 @@
 /**
  * Story save state + scoring (docs/STORY.md §2, §8). localStorage "gt_story_v1". Pure logic, no DOM.
  */
-import type { Chapter, Club, College, Course, Mate, Obj, Quest, Track } from "./types";
+import type { BranchKey, Chapter, Club, College, Course, Mate, Obj, Quest, Track } from "./types";
 import { TRACKS } from "./types";
 import { CHAPTERS, QUEST_BY_ID } from "./quests";
 
@@ -66,10 +66,38 @@ export function reset(): Save { const b = blank(); save(b); return b; }
 // ── choices ──
 export const college = (s: Save) => (s.choices.college as College | undefined) ?? null;
 export const club = (s: Save) => (s.choices.club as Club | undefined) ?? null;
+/**
+ * Which branch of the story you're on (docs/STORY.md §5b), from the choices you made. Saves from before branching
+ * land on the original quests: Riley "close" unless you blew off the cereal talk and haven't had the sophomore
+ * housemate meeting yet; focus / summer / advice "none" until you choose.
+ */
+export function branchOf(s: Save, k: BranchKey): string {
+  const c = s.choices;
+  switch (k) {
+    case "riley": if (c.roomie1 !== "avoid" || s.done.y2f_house) return "close"; return c.mend === "apologise" ? "mended" : c.mend === "letgo" ? "apart" : "drift";
+    case "focus": return c.focus ?? "none";
+    case "summer": return c.summer ?? "none";
+    case "advice": return c.advice ?? "none";
+  }
+}
+/** QA (dev.jump / story_guide): set the choices that put you on branch `v`. */
+export function setBranch(s: Save, k: BranchKey, v: string) {
+  const c = s.choices;
+  if (k === "riley") {
+    if (v === "close") { if (c.roomie1 === "avoid") c.roomie1 = "kind"; delete c.mend; return; }
+    c.roomie1 = "avoid"; delete s.done.y2f_house;
+    if (v === "mended") c.mend = "apologise"; else if (v === "apart") c.mend = "letgo"; else delete c.mend;
+    return;
+  }
+  if (v === "none") delete c[k]; else c[k] = v;
+}
+/** Riley is at Commencement unless you drifted apart and never sent the letter (y4s_s_walk.letter). */
+export const rileyAtGrad = (s: Save) => branchOf(s, "riley") === "close" || branchOf(s, "riley") === "mended" || s.choices.letter === "send";
 export function matches(q: Quest, s: Save) {
   if (q.only?.college && !q.only.college.includes(college(s) ?? ("" as College))) return false;
   if (q.only?.club && !q.only.club.includes(club(s) ?? ("" as Club))) return false;
   if (q.only?.mate && !q.only.mate.includes((s.choices.mate ?? "") as Mate)) return false;
+  if (q.only?.branch) for (const [k, v] of Object.entries(q.only.branch)) if (v && !v.includes(branchOf(s, k as BranchKey))) return false;
   return true;
 }
 export const chapter = (s: Save): Chapter => CHAPTERS[Math.min(s.ch, CHAPTERS.length - 1)];
@@ -101,10 +129,22 @@ export function letter(g: Grade | undefined): string {
   if (g.aplus && g.best >= g.aplus) return "A+";
   return g.tries <= 1 ? "A" : g.tries === 2 ? "A-" : g.tries === 3 ? "B+" : "B";
 }
+/**
+ * The done quest that satisfies a course's quest id: the id itself, a branch variant of it ("y4s_cap.eng.research"
+ * for "y4s_cap.eng"), or for a course without a college any variant of the same slot ("y2f_prelim.scene").
+ */
+export function doneId(s: Save, id: string): string | null {
+  if (s.done[id]) return id;
+  const ids = Object.keys(s.done), pre = id + ".";
+  const v = ids.find((k) => k.startsWith(pre)); if (v) return v;
+  if (!id.includes(".")) return ids.find((k) => k.split(".")[0] === id && QUEST_BY_ID.get(k)?.side === false) ?? null;
+  return null;
+}
 export function courseGrade(x: Course, s: Save): string | null {
   if (!x.q) return "S";
-  if (!s.done[x.q]) return null;
-  return letter(s.grades[x.q]);
+  const d = doneId(s, x.q);
+  if (!d) return null;
+  return letter(s.grades[d]);
 }
 export function gpaOf(rows: { cr: number; grade: string }[]): number | null {
   let n = 0, d = 0; for (const r of rows) if (r.grade in LETTER_PTS) { n += LETTER_PTS[r.grade] * r.cr; d += r.cr; }

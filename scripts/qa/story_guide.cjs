@@ -7,6 +7,10 @@
 //             press the tracker's real Travel button, then check what the player sees: the arrival banner, the pin,
 //             the prompt the hint names ("Enter …", "Talk to …", "Play: …"), and press it where cheap (go, enter for
 //             indoor activities: the indoor pin must reach the activity's hotspot).
+//   routes  — branches (docs/STORY.md §5b): two divergent story paths end to end (GT_QA_ROUTES, default A and B below):
+//             the required quests each path actually gets, chapter by chapter (dev.route), every objective of each
+//             statically clean, and the two paths differing in at least 5 slots plus their own side quests.
+// The live pass follows GT_QA_PATH=college,club and GT_QA_BRANCH (e.g. riley=apart,focus=scene,summer=research).
 // Prints a per-quest table (markdown with --md) and writes JSON to $GT_QA_OUT/story_guide.json.
 // Usage: node scripts/qa/story_guide.cjs [baseUrl=http://localhost:4173] [--md]
 const { chromium } = require("playwright");
@@ -15,6 +19,10 @@ const base = process.argv.find((a, i) => i >= 2 && /^http/.test(a)) || "http://l
 const md = process.argv.includes("--md");
 const out = process.env.GT_QA_OUT || "/tmp/claude-0/qa/story"; fs.mkdirSync(out, { recursive: true });
 const [PC, PK] = (process.env.GT_QA_PATH || "arts,band").split(",");
+const parseBr = (t) => Object.fromEntries(t.split(",").filter(Boolean).map((kv) => kv.split("=")));
+const PB = parseBr(process.env.GT_QA_BRANCH || "riley=close,focus=books,summer=intern,advice=swim");
+const ROUTES = (process.env.GT_QA_ROUTES || "arts,band,riley=close,focus=books,summer=intern,advice=swim;eng,dragon,riley=apart,focus=scene,summer=research,advice=gorge")
+  .split(";").map((r) => { const [college, club, ...b] = r.split(","); return { college, club, ...parseBr(b.join(",")) }; });
 const budget = +(process.env.GT_QA_MINUTES || 30) * 60000;
 const LOCATED = new Set(["go", "enter", "talk", "play", "collect", "time", "any"]);
 
@@ -61,9 +69,34 @@ const LOCATED = new Set(["go", "enter", "talk", "play", "collect", "time", "any"
   }
   console.log(`static: ${rows.length} objectives in ${quests.length} required quests, ${rows.filter((r) => r.issues.length).length} with issues`);
 
+  // ── routes: two divergent story paths, end to end (static) ──
+  const routeIssues = [], routes = [];
+  for (const R of ROUTES) {
+    const rt = await S((o) => window.__gt.extras.story.dev.route(o), R);
+    const req = rt.filter((c) => c.ch < 8).flatMap((c) => c.req), sides = rt.flatMap((c) => c.sides);
+    const objs = rows.filter((r) => req.includes(r.id)), bad = objs.filter((r) => r.issues.length);
+    const missing = req.filter((id) => !rows.some((r) => r.id === id));
+    routes.push({ R, req, sides, objs: objs.length, bad: bad.length });
+    console.log(`route ${R.college}/${R.club} riley=${R.riley} focus=${R.focus} summer=${R.summer} advice=${R.advice}: ${req.length} required quests, ${objs.length} objectives, ${bad.length} with issues${missing.length ? `, MISSING ${missing.join(",")}` : ""}`);
+    if (bad.length) routeIssues.push(...bad.map((r) => `${r.id} o${r.o + 1}: ${r.issues.join("; ")}`));
+    if (missing.length) routeIssues.push(`route quests without objectives: ${missing.join(", ")}`);
+    if (req.length !== 54) routeIssues.push(`route has ${req.length} required quests (want 54: one per slot, y1f → y4s)`);
+  }
+  if (routes.length >= 2) {
+    const [a, b2] = routes, base = (id) => id.split(".")[0];
+    const brSlot = (r) => r.req.filter((id) => !(a.R.college !== b2.R.college && /_(prelim|course|research|cap)\./.test(id) && id.split(".")[1] === r.R.college) && !/_club\./.test(id));
+    const diff = brSlot(a).filter((id) => !brSlot(b2).includes(id));
+    const sideDiff = a.sides.filter((id) => !b2.sides.includes(id) && id.includes("."));
+    console.log(`routes diverge in ${diff.length} branch slots beyond college/club: ${diff.map((id) => `${id} ↔ ${b2.req.find((x) => base(x) === base(id)) ?? "—"}`).join(", ")}`);
+    console.log(`  and side quests: ${sideDiff.join(", ")} ↔ ${b2.sides.filter((id) => !a.sides.includes(id) && id.includes(".")).join(", ")}`);
+    if (diff.length < 5) routeIssues.push(`routes differ in only ${diff.length} branch slots (want ≥ 5)`);
+  }
+  if (routeIssues.length) console.log("route issues:\n  " + routeIssues.join("\n  "));
+
   // ── live: Travel + follow the hint ──
   const t0 = Date.now(), seen = new Set();
-  const pathQ = quests.filter((q) => (!q.only?.college || q.only.college.includes(PC)) && (!q.only?.club || q.only.club.includes(PK)));
+  const brFits = (q) => !q.only?.branch || Object.entries(q.only.branch).every(([k, v]) => v.includes(PB[k] ?? "none"));
+  const pathQ = quests.filter((q) => (!q.only?.college || q.only.college.includes(PC)) && (!q.only?.club || q.only.club.includes(PK)) && (!q.only?.mate || q.only.mate.includes("owl")) && brFits(q));
   const others = quests.filter((q) => !pathQ.includes(q));
   // a card a previous step opened (dorm picker, choice) would block the tracker: answer it and move on
   const clearCards = async () => {
@@ -190,8 +223,9 @@ const LOCATED = new Set(["go", "enter", "talk", "play", "collect", "time", "any"
   if (md) { console.log("| quest | steps | live check | issues |\n| --- | --- | --- | --- |"); for (const l of lines) console.log(`| ${l.join(" | ")} |`); }
   else for (const l of lines) console.log(l.join("  ·  "));
   const bad = rows.filter((r) => r.issues.length);
-  console.log(`\n${rows.length} objectives · live-checked ${rows.filter((r) => r.live).length} · issues ${bad.length} · page errors ${errors.length} · ${Math.round((Date.now() - t0) / 1000)} s live`);
+  console.log(`\n${rows.length} objectives · live-checked ${rows.filter((r) => r.live).length} · issues ${bad.length} · routes ${routes.length} (${routeIssues.length} issues) · page errors ${errors.length} · ${Math.round((Date.now() - t0) / 1000)} s live`);
   if (errors.length) console.log(errors.slice(0, 5).join("\n"));
-  console.log(bad.length || errors.length ? "STORY GUIDE: FAIL" : "STORY GUIDE: PASS");
-  await b.close(); process.exit(bad.length || errors.length ? 1 : 0);
+  const fail = bad.length || errors.length || routeIssues.length;
+  console.log(fail ? "STORY GUIDE: FAIL" : "STORY GUIDE: PASS");
+  await b.close(); process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

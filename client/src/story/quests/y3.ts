@@ -1,6 +1,19 @@
 /** Junior year (docs/STORY.md §6): Collegetown (or West), the TCAT, tour guiding, career fair, research. */
-import type { Chapter } from "../types";
-import { F, SPOT, any, byClub, byCollege, collect, decorate, enter, event, fac, go, move, play, q, room, talk, time } from "./kit";
+import type { Chapter, ChoiceDef } from "../types";
+import { F, SPOT, any, byClub, byCollege, choose, collect, decorate, enter, event, fac, go, move, play, q, room, talk, time } from "./kit";
+
+/**
+ * Branch point (docs/STORY.md §5b): the summer after junior year. "intern" → your internship team comes to your senior
+ * capstone (and a return offer); "research" → you present your summer research at the symposium in Weill Hall.
+ */
+const SUMMER: ChoiceDef = {
+  id: "summer", title: "The summer after junior year", prompt: "Two offers, one summer. The recruiter's team wants you for a summer internship in New York. Prof. Alvarez has a research spot in a lab here in Ithaca. You can't do both.",
+  remember: "Your senior capstone and what comes after graduation follow this.",
+  options: [
+    { id: "intern", label: "Take the internship", blurb: "New York for ten weeks: a real team, a real project, a badge with your face on it.", pts: 30, track: "social", reply: "Recruiter: \"Wonderful! The team can't wait. Pack something for the subway in August.\"" },
+    { id: "research", label: "Stay in Ithaca for summer research", blurb: "Gorges with nobody in them, a lab bench of your own, and Prof. Alvarez down the hall.", pts: 30, track: "acad", reply: "Prof. Alvarez: \"Excellent. Ithaca in July is the best-kept secret in the Ivy League.\"" },
+  ],
+};
 
 export const Y3F: Chapter = {
   id: "y3f", year: 3, term: "Fall", title: "Collegetown",
@@ -36,14 +49,14 @@ export const Y3F: Chapter = {
       culinary: q("_", "Pop-up Dinner", "nia", "Culinary society pop-up! You're head of the wok line.", [play("stir_fry", "Run the pop-up line (4+ plates)", { pass: true })], 100, "social", 60),
       band: q("_", "Section Leader", "nia", "You're a section leader in the Big Red Marching Band now. Run sectionals at Fischell, then the Homecoming halftime.", [enter(F.fischell, "Run sectionals at the Fischell Band Center"), go(fac(F.schoellkopf, 60), "Lead your section at halftime"), talk("dev", fac(F.schoellkopf), ["THE BAND. THE BAND WAS THE BEST PART. don't tell the team."], "Catch Dev in the stands")], 100, "social", 60),
       acappella: q("_", "Arch Sing", "nia", "Arch sing tonight under the Balch arch. Everyone comes. Warm up your voice and your hands.", [time(20, 24, "Be at the Balch arch after 8 PM (Ithaca time)", fac(F.balch)), talk("nia", fac(F.balch), ["Your solo's next. Breathe from the bottom.", "...That was beautiful. Someone in the crowd cried. It was me."], "Sing your solo")], 100, "social", 60),
-      sun: q("_", "On the Beat", "nia", "You're on the campus beat. The registrar's office has a statement about pre-enrollment — get it, then find the free-food story everyone's talking about.", [enter(F.day, "Get a statement at Day Hall"), any([event("free_food", "Cover a free-food event (before the goose does)"), talk("riley", SPOT.hoPlaza, ["No free food today? Then the story is the line outside the Straight. I'll give you a quote: 'I would walk to Collegetown for a free bagel.' Print it."], "No event right now? Get a quote from Riley on Ho Plaza")], "Cover a free-food event — or get a quote on Ho Plaza")], 100, "social", 60),
+      sun: q("_", "On the Beat", "nia", "You're on the campus beat. The registrar's office has a statement about pre-enrollment — get it, then find the free-food story everyone's talking about.", [enter(F.day, "Get a statement at Day Hall"), any([event("free_food", "Cover a free-food event"), talk("riley", SPOT.hoPlaza, ["No free food today? Then the story is the line outside the Straight. I'll give you a quote: 'I would walk to Collegetown for a free bagel.' Print it."], "No event right now? Get a quote from Riley on Ho Plaza")], "Cover a free-food event — or get a quote on Ho Plaza")], 100, "social", 60),
       debate: q("_", "Impromptu Round", "nia", "Impromptu round: fifteen questions, fast answers. Barnes Hall auditorium. It's like a prelim but louder.", [enter(F.barnes, "Round in Barnes Hall"), play("prelim", "Win the impromptu round (pass the quiz)", { pass: true })], 100, "acad", 60),
       clubsport: q("_", "Game Day", "dev", "club game day on Schoellkopf's practice slot! you're kicking. 6 of 10, captain's orders", [go(fac(F.schoellkopf, 60), "Get to Schoellkopf Field"), play("field_goal", "Make 6 of 10 kicks", { pass: true })], 100, "ath", 60),
       hockey: q("_", "The Camp-Out", "dev", "season ticket camp-out at Lynah TONIGHT. sleeping bags. hot chocolate. we are unwell and happy", [time(21, 6, "Camp out by Lynah Rink after 9 PM (Ithaca time)", fac(F.lynah)), play("lynah_shootout", "Win the between-periods shootout (3+)", { pass: true })], 100, "ath", 60),
       rotc: q("_", "Land Navigation", "cadre", "Land navigation exercise: the Fall Creek gorge trail to Beebe Lake. Stay on the trail. Report in.", [go(SPOT.suspension, "Checkpoint 1: the suspension bridge"), go(fac(F.beebe, 40), "Checkpoint 2: Beebe Lake"), talk("cadre", fac(F.beebe), ["Good time. Good map work. You stayed on the trail — that's the part people forget."], "Report to the cadre officer")], 100, "ath", 60),
       projteam: q("_", "Design Review", "sam", "solar car design review!! the shop behind Upson, then the review quiz. the judges are former team leads. scary", [enter(F.upsonLab, "Work in the Upson automotive shop"), play("prelim", "Pass the team design review", { pass: true })], 100, "acad", 60),
       slope: q("_", "Live Show", "nia", "You're producing a Slope Media live show from the Schwartz Center. Sound check, then pick the opener.", [enter(F.schwartz, "Sound check at the Schwartz Center"), talk("nia", fac(F.schwartz), ["We go live in two minutes. What's the cold open?"], "Pick the cold open", { id: "coldopen", title: "Cold open", prompt: "Thirty seconds of airtime.", options: [
-        { id: "goose", label: "A goose documentary parody", pts: 40, track: "social", reply: "Nia: \"The comments are all goose emojis. Huge success.\"" },
+        { id: "sketch", label: "A sketch about 7:30 PM prelims in Barton", pts: 40, track: "social", reply: "Nia: \"Every comment says 'too real'. Huge success.\"" },
         { id: "news", label: "The week's campus headlines", pts: 40, track: "acad", reply: "Nia: \"Crisp. Professional. Our advisor is thrilled.\"" },
         { id: "band", label: "A live set from a student band", pts: 40, track: "social", reply: "Nia: \"Chat went wild. Good call.\"" },
       ] })], 100, "social", 60),
@@ -108,6 +121,7 @@ export const Y3S: Chapter = {
           { id: "question", label: "Ask what they wish they'd known at your age", pts: 60, track: "social", reply: "Recruiter: \"Nobody asks that. Coffee next week?\"" },
         ],
       }),
+      choose(SUMMER, "Decide your summer: internship or research"),
     ], 70, "social", 50),
     ...byCollege("y3s_research", {
       eng: q("_", "Research Lab", "sam", "Joined a lab in Upson Hall!! Prelim right after, because of course.", [enter(F.upson, "Start your lab in Upson Hall"), play("prelim", "Pass the MAE 3260 prelim", { pass: true, aplus: 850 })], 130, "acad", 70),
@@ -128,7 +142,10 @@ export const Y3S: Chapter = {
     q("y3s_dragon", "Dragon Day III", "crew", "Dragon Day again — you know the route now. Help the first-years, or just watch it go by.", [
       any([play("dragon_build", "Help build the dragon in Rand Hall"), talk("crew", SPOT.artsQuad, ["Upperclassmen always say theirs was bigger.", "...Was it, though?"], "Cheer on the parade on the Arts Quad")], "Build in Rand Hall — or cheer on the Arts Quad"),
     ], 80, "social", 50, { photo: "Dragon Day, junior year" }),
-    q("y3s_warm", "The First Warm Day", "riley", "IT'S 60 DEGREES. everyone is lying on the Arts Quad. this is the law. come", [go(SPOT.artsQuad, "Go lie on the Arts Quad like everyone else"), talk("riley", SPOT.artsQuad, ["Remember when we met and I took the window bed?", "I'd still take the window bed."], "Hang out with Riley")], 70, "social", 40),
+    // Riley's arc (choices.roomie1 / mend): still friends, friends again, or someone you used to know
+    q("y3s_warm", "The First Warm Day", "riley", "IT'S 60 DEGREES. everyone is lying on the Arts Quad. this is the law. come", [go(SPOT.artsQuad, "Go lie on the Arts Quad like everyone else"), talk("riley", SPOT.artsQuad, ["Remember when we met and I took the window bed?", "I'd still take the window bed."], "Hang out with Riley")], 70, "social", 40, { only: { branch: { riley: ["close"] } } }),
+    q("y3s_warm.mended", "The First Warm Day", "riley", "IT'S 60 DEGREES. remember when you found me at the Straight with the two coffees? I owe you a sunny day. Arts Quad. now", [go(SPOT.artsQuad, "Meet Riley on the Arts Quad"), talk("riley", SPOT.artsQuad, ["Sophomore fall, you walked into the Straight and said sorry. Nobody had ever done that for me.", "Anyway. I brought a blanket big enough for two, and cereal. Your cereal. I'm still keeping score."], "Lie in the sun with Riley")], 70, "social", 40, { only: { branch: { riley: ["mended"] } } }),
+    q("y3s_warm.apart", "The First Warm Day", "jordan", "IT'S 60 DEGREES. the whole Arts Quad is lying down. I brought a frisbee and three people you haven't met. come", [go(SPOT.artsQuad, "Meet Jordan on the Arts Quad"), talk("jordan", SPOT.artsQuad, ["See that blanket by the A.D. White statue? That's Riley, with their Collegetown housemates. They waved. Sort of.", "People drift. It's allowed. Catch!"], "Throw a frisbee with Jordan and new friends")], 70, "social", 40, { only: { branch: { riley: ["apart", "drift"] } } }),
     q("y3s_night", "A Night at Fuertes", "maya", "(Maya, now a grad student) TA-ing ASTRO this term! Observing lab is at night — after dark at Fuertes.", [time(19, 5, "Be at Fuertes after dark (7 PM – 5 AM Ithaca time)", fac(F.fuertes)), play("stargazing", "Complete the observing lab", { pass: true, aplus: 800 })], 110, "acad", 60),
     q("y3s_prelim", "Prelim Season", "jordan", "three prelims in one week. Barton. we ride at dawn (7:30 pm)", [enter(F.barton, "Get to Barton Hall"), play("prelim", "Pass the BIOEE 1610 prelim", { pass: true, aplus: 850 })], 110, "acad", 60),
   ],

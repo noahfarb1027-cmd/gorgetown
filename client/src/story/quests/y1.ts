@@ -7,6 +7,20 @@ import { F, SPOT, any, byCollege, byMate, collect, decorate, enter, event, fac, 
 export const COLLEGE_CHOICE: ChoiceDef = {
   id: "college", title: "Which college admitted you?", prompt: "Every Cornellian belongs to one of the undergraduate colleges or schools. It shapes your classes, your buildings and your capstone.",
   options: COLLEGES.map((c) => ({ id: c.id, label: c.name, blurb: c.blurb })),
+  remember: "Your college sets a course quest every semester and your senior capstone.",
+};
+
+/**
+ * Branch point (docs/STORY.md §5b): what sophomore year is about. "books" → Jordan's study group in Olin and a TA job
+ * in Uris Hall; "scene" → the open house at Willard Straight and the open mic at the Temple of Zeus.
+ */
+const FOCUS: ChoiceDef = {
+  id: "focus", title: "Next year: what's it about?", prompt: "Jordan, packing up the carrel: \"So. Sophomore year. Are you going all in on classes, or putting yourself out there?\"",
+  remember: "Your sophomore year follows this: different quests, people and places.",
+  options: [
+    { id: "books", label: "\"All in on classes.\"", blurb: "Jordan's study group in the Olin carrels, office hours, maybe a TA job in Uris Hall.", pts: 20, track: "acad", reply: "Jordan: \"YES. I'm saving you a carrel. For real this time.\"" },
+    { id: "scene", label: "\"Putting myself out there.\"", blurb: "Open houses at Willard Straight, an open mic in Klarman Hall, saying yes to people.", pts: 20, track: "social", reply: "Jordan: \"Respect. Nia's open house is the first week. Tell her I sent you.\"" },
+  ],
 };
 
 /** The room pact with Riley (freshman fall side quest). Every pick is worth the same; it decides how the room feels. */
@@ -43,7 +57,7 @@ export const Y1F: Chapter = {
     q("y1f_unpack", "Unpack", "fam", "Did you get in ok?? Send pics of the room once it looks like a room and not a cardboard box 📦", [room("Go to your room (Story tracker → Go to room)"), decorate(2, "Unpack: place 2 things in your room")], 60, "dorm", 40,
       { done: "omg it's so cute. is that a SUCCULENT. who are you" }),
     q("y1f_floor", "Floor Meeting", "maya", "Floor meeting in 5, out front of the building! Meet your roommate and learn the one rule: don't prop the fire doors.", [
-      talk("maya", "home", ["Okay, everyone's here. Mostly. I'm Maya — junior, Biology, and your RA this year.", "Quiet hours start at 11 on weeknights. The fire doors stay shut. And if you're ever overwhelmed, my door's open. Literally — it's the one with the paper geese.", "Also: the Swim Test. Do it in your first week. Every year someone waits until senior spring, and every year it's a whole thing."], "Talk to Maya outside your hall"),
+      talk("maya", "home", ["Okay, everyone's here. Mostly. I'm Maya — junior, Biology, and your RA this year.", "Quiet hours start at 11 on weeknights. The fire doors stay shut. And if you're ever overwhelmed, my door's open. Literally — it's the one covered in Polaroids.", "Also: the Swim Test. Do it in your first week. Every year someone waits until senior spring, and every year it's a whole thing."], "Talk to Maya outside your hall"),
       talk("riley", "home", ["Oh hey — you must be my roommate! I'm Riley. I took the bed by the window, but I can swap if you want.", "I brought a mini fridge and absolutely no plan. I heard the dining halls on North are good though? Morrison has a stir-fry station.", "Anyway. Four years starts now, I guess. Weird."], "Meet Riley, your roommate"),
     ], 60, "social", 30),
     q("y1f_convo", "New Student Convocation", "alvarez", "Welcome! I'm Professor Alvarez, your faculty advisor. Convocation is at Schoellkopf Field — come find me by the Crescent afterwards.", [
@@ -96,7 +110,7 @@ export const Y1F: Chapter = {
         talk("riley", "home", ["I have headphones. I just also have opinions, and speakers.", "Here, I printed a gig poster for a band that doesn't exist. What's our deal?"], "Make a room pact with Riley", PACT)], 70, "dorm", 20,
         { reward: { pts: 0, track: "dorm", bux: 0, gift: ["poster_gig"] }, done: "Riley taped a gig poster above your desk: The Prelim Panic, one night only. A copy is in your decor storage." }),
     }),
-    q("y1f_s_food", "Free Food", "goose", "HONK. there is free food somewhere on campus. i will find it first.", [event("free_food", "Find a free-food event before the goose does")], 50, "social", 20),
+    q("y1f_s_food", "Free Food", "jordan", "the free-food listserv just pinged. somewhere on campus there are bagels with nobody's name on them. go go go", [event("free_food", "Find a free-food event")], 50, "social", 20),
   ],
 };
 
@@ -130,7 +144,7 @@ export const Y1S: Chapter = {
       aap: q("_", "Drawing the Quad", "lena", "Drawing I meets in Olive Tjaden Hall, then we go draw the Arts Quad in the cold. Bring gloves you can draw in (they don't exist).", [enter(F.tjaden, "Studio in Olive Tjaden Hall"), go(SPOT.artsQuad, "Draw the Arts Quad"), collect(2, "Sketch 2 campus details (IDs or plaques)")], 120, "acad", 60),
       bowers: q("_", "Your First Website", "omar", "INFO 1300 project: build a real website. Lab in the new CIS Building on Hoy Road, then demo it.", [enter(F.cis, "Lab in the Computing and Information Science Building"), talk("omar", fac(F.cis), ["It loads! It actually loads. Okay, what's it FOR, though?"], "Demo your site to Omar", { id: "site", title: "Your INFO 1300 site", prompt: "What did you build?", options: [
         { id: "portfolio", label: "A portfolio of your best work", pts: 40, track: "acad", reply: "Omar: \"Clean. Recruiters will love it.\"" },
-        { id: "goose", label: "A live goose-sighting map of campus", pts: 50, track: "explore", reply: "Omar: \"This is the most important website at Cornell.\"" },
+        { id: "map", label: "A live map of every quiet study spot on campus", pts: 50, track: "explore", reply: "Omar: \"This is the most important website at Cornell.\"" },
         { id: "club", label: "A site for your floor's intramural team", pts: 40, track: "social", reply: "Omar: \"Your floor is going to be insufferable now.\"" },
       ] })], 120, "acad", 60),
       humec: q("_", "Design Studio", "hana", "DEA studio in the Human Ecology Building: redesign a dorm room for real humans. Then do it to yours.", [enter(F.heb, "Studio in the Human Ecology Building"), decorate(3, "Apply it: arrange your room (3 things placed)")], 120, "acad", 60),
@@ -143,7 +157,7 @@ export const Y1S: Chapter = {
     q("y1s_harvard", "Harvard Weekend", "dev", "HARVARD. LYNAH. FRIDAY. Get there early, the student section fills up fast. Bring a rubber fish (rubber. fish. only.) 🐟", [enter(F.lynah, "Get into Lynah Rink"), play("fish_toss", "Fish Toss for the Harvard game")], 100, "social", 60),
     q("y1s_roomie", "The Cereal Incident", "riley", "ok so. someone ate all my cereal. and the desk lamp is on at 2am every night. we should talk? outside? I'm by the door.", [
       talk("riley", "home", ["So... I don't want to make it a thing. But I'm making it a thing.", "The cereal I can let go. Mostly. The 2 a.m. lamp, though — I have an 8:40 in Rockefeller."], "Talk to Riley", {
-        id: "roomie1", title: "What do you say?", prompt: "Riley looks like they rehearsed this.", options: [
+        id: "roomie1", title: "What do you say?", prompt: "Riley looks like they rehearsed this.", remember: "Riley will remember how you handled this — next year, and at graduation.", options: [
           { id: "kind", label: "\"You're right. Lamp off at midnight, and I owe you cereal.\"", pts: 60, track: "social", reply: "Riley: \"...okay that was way easier than I thought. Roommate contract?\"" },
           { id: "direct", label: "\"Let's write a roommate agreement. Both of us.\"", pts: 50, track: "dorm", reply: "Riley: \"A contract. With clauses. I love it.\" (Maya has a template. Of course she does.)" },
           { id: "maya", label: "\"Want to ask Maya to help us figure it out?\"", pts: 50, track: "social", reply: "Maya: \"Proud of you both for asking. Snacks and a roommate agreement in my room, 8 PM.\"" },
@@ -154,7 +168,7 @@ export const Y1S: Chapter = {
     q("y1s_dragon", "Dragon Day", "crew", "First-year architects are building the dragon in Rand Hall. On Dragon Day it marches across the Arts Quad. Come build — or come watch.", [
       any([play("dragon_build", "Build a dragon segment in Rand Hall"), talk("crew", SPOT.artsQuad, ["You came! The parade route runs right across the Arts Quad, toward the engineers' phoenix.", "Every year since 1901, more or less. Every year the dragon is bigger than it should be. That's the point."], "Watch the route on the Arts Quad with the build crew")], "Build in Rand Hall — or watch on the Arts Quad"),
     ], 90, "social", 50, { photo: "Dragon Day, freshman year" }),
-    q("y1s_finals", "Finals at Olin", "jordan", "finals szn 😩 Olin is the move. I saved you a carrel (I did not). Then the econ final in Barton.", [enter(F.olin, "Study at Olin Library"), play("prelim", "Pass your ECON 1110 final", { pass: true, aplus: 850 })], 120, "acad", 70),
+    q("y1s_finals", "Finals at Olin", "jordan", "finals szn 😩 Olin is the move. I saved you a carrel (I did not). Then the econ final in Barton.", [enter(F.olin, "Study at Olin Library"), play("prelim", "Pass your ECON 1110 final", { pass: true, aplus: 850 }), choose(FOCUS, "Decide what sophomore year is about")], 120, "acad", 70),
     q("y1s_housing", "Housing Lottery", "maya", "Housing assignments for next year come out this week! Most sophomores move down to West Campus — the Gothics or one of the five Houses — but there's a lot more. Pick a vibe.", [
       choose({ id: "west_vibe", title: "Next year on West", prompt: "You'll choose your actual hall when you move in next fall.", options: [
         { id: "gothic", label: "The Gothics", blurb: "Stone, slate roofs, Baker Tower. Like living in a castle with bad Wi-Fi." },

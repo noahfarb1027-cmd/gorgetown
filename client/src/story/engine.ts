@@ -27,6 +27,8 @@ import { CineCam, UnpackCoach, cineOverlay, dolly, move, orbit } from "./cine";
 import { ENC_BY_ID, rollEncounter } from "./encounters";
 import * as YB from "./yearbook";
 import { MATES } from "./types";
+import type { BranchKey } from "./types";
+import { CALLBACKS, decisions, epilogue } from "./branches";
 
 /** What the player should do for the focused objective (engine.guide). */
 export interface Guide { how: string; wait?: string; point?: { x: number; y: number; z: number; label: string; indoor?: boolean }; here?: boolean }
@@ -150,10 +152,13 @@ export class Story {
     if (this.busy) return; this.busy = true;
     try {
       this.h.teleport(NORTH_SPAWN.x, NORTH_SPAWN.z);
+      // the premise first: you're a first-year, this is Riley, your choices shape the four years — and how to leave
+      const mate = MATES.find((m) => m.id === this.s.choices.mate) ?? MATES[0];
+      if ((await UI.storyIntro({ riley: cast("riley"), mate })) === "free") { this.setMode("free"); this.h.toast("Free roam. Story Mode is in Phone → Story whenever you want it.", 6000); return; }
       await UI.cinematic("MOVE-IN DAY · NORTH CAMPUS", [
         "August. Ithaca, New York.",
         "Move-in day on North Campus.",
-        "Orange carts, a line for the elevator, and a goose that has seen this before.",
+        "Orange carts, a line for the elevator, and a roommate you haven't met yet.",
         "Four years start now.",
       ]);
       this.s.intro = true; this.save();
@@ -252,6 +257,8 @@ export class Story {
       const sides = S.sidesOf(c, this.s);
       for (const q of sides) if (!this.s.sent[q.id]) { this.s.sent[q.id] = 1; this.text(q.from, q.sms, false); }
       if (sides.length) this.h.toast(`${sides.length} side quest${sides.length > 1 ? "s" : ""} this semester — Phone → Story.`, 5000);
+      // "remember when…": earlier choices come back as texts when a semester opens (branches.ts)
+      for (const cb of CALLBACKS) if (cb.ch === this.s.ch && !this.s.sent[cb.id] && cb.when(this.s)) { this.s.sent[cb.id] = 1; this.text(cb.from, cb.text, true); }
       for (const q of sides) this.onObjStart(q);
       track("story_chapter", { ch: c.id });
       this.save();
@@ -342,6 +349,7 @@ export class Story {
     if (opt?.reply) { const who = opt.reply.split(":")[0]; const id = Object.values(CAST).find((m) => m.name === who)?.id; this.text(id ?? "riley", opt.reply.replace(/^[^:]+:\s*/, ""), true); }
     if (c.id === "college") { const col = COLLEGES.find((x) => x.id === pick); if (col) this.h.toast(`You're in the ${col.name}.`, 4000); }
     if (c.id === "club") { const cl = CLUBS.find((x) => x.id === pick); if (cl) this.h.toast(`Welcome to the ${cl.name}!`, 4000); }
+    if (c.remember) setTimeout(() => this.h.toast(`◆ This will be remembered. ${c.remember}`, 6000), 600);
     track("story_choice", { id: c.id, pick });
     this.save();
   }
@@ -454,11 +462,13 @@ export class Story {
     const gpa = S.cumulativeGpa(this.s), score = S.gradScore(this.s), hon = S.honors(score), col = COLLEGES.find((c) => c.id === S.college(this.s));
     const bux = 500 + 20 * Object.keys(this.s.done).filter((id) => QUEST_BY_ID.get(id)?.side).length; // mirrors graduate_story()
     const visited = Object.keys(this.s.done).length;
+    const ep = epilogue(this.s);
     await playFinale({
+      riley: ep.riley, epilogue: ep.lines, decisions: decisions(this.s),
       name: this.h.name(), college: col?.name ?? "Gorge Town", classYear: S.classYear(this.s), gpa, honors: hon, score, points: S.totalPts(this.s), credits: S.credits(this.s).earned, bux,
       cast: [...new Set(["maya", "riley", "jordan", "sam", "priya", "dev", "alvarez", "nia", "theo", ...(COLLEGE_FRIEND[S.college(this.s) ?? ""] ?? [])])].map((id) => ({ name: cast(id).name, role: cast(id).role })),
       tour: TOUR,
-      yearbook: YB.yearbookHtml(YB.photos(), { name: this.h.name(), classYear: S.classYear(this.s) }),
+      yearbook: YB.yearbookHtml(YB.photos(), { name: this.h.name(), classYear: S.classYear(this.s), decisions: decisions(this.s) }),
       stats: [["Quests completed", String(visited)], ["Cumulative GPA", gpa?.toFixed(2) ?? "—"], ["Big Red Points", S.totalPts(this.s).toLocaleString()],
         ["Homes", this.s.dorms.map((f) => HALLS.find((h) => h.fac === f)?.name ?? f).join(" → ") || "—"], ["Club", CLUBS.find((c) => c.id === S.club(this.s))?.name ?? "—"]],
     }, (x, z) => this.h.teleport(x, z));
@@ -1035,6 +1045,8 @@ export class Story {
       const e = QUEST_BY_ID.get(id); if (!e) return false;
       const s = this.s, only = e.q.only;
       if (only?.college) s.choices.college = only.college[0]; if (only?.club) s.choices.club = only.club[0];
+      if (only?.mate) s.choices.mate = only.mate[0];
+      for (const [k, v] of Object.entries(only?.branch ?? {})) if (v?.length) S.setBranch(s, k as BranchKey, v[0]);
       s.ch = e.ch; s.chShown = e.ch; s.tracked = e.side ? id : null; s.enc = {}; s.done = {}; s.prog = {};
       for (let c = 0; c <= e.ch; c++) { if (e.side && c === e.ch) break; for (const x of S.requiredOf(CHAPTERS[c], s)) { if (x.id === id) break; s.done[x.id] ||= 1; s.sent[x.id] = 1; } }
       delete s.done[id]; s.sent[id] = 1; s.prog[id] = { o };
@@ -1049,5 +1061,23 @@ export class Story {
     /** QA: move like a scripted cut (leaves any interior). */
     tp: (x: number, z: number) => this.h.teleport(x, z),
     sweepMs: () => this.sweepMs,
+    /** QA: put the story on a branch (riley close|mended|apart|drift, focus books|scene|none, summer intern|research|none, advice …). */
+    branch: (k: BranchKey, v: string) => { S.setBranch(this.s, k, v); this.save(); return S.branchOf(this.s, k); },
+    branches: () => Object.fromEntries((["riley", "focus", "summer", "advice"] as BranchKey[]).map((k) => [k, S.branchOf(this.s, k)])),
+    /** QA: the key-decisions recap and Commencement epilogue for the current save. */
+    decisions: () => ({ rows: decisions(this.s), epilogue: epilogue(this.s), riley: S.rileyAtGrad(this.s) }),
+    /**
+     * QA (story_guide.cjs): the route a player on these choices gets — every chapter's required quests in order (one
+     * per slot) and side quests — computed on a scratch save (college, club, mate + branch values).
+     */
+    route: (o: { college?: string; club?: string; mate?: string } & Partial<Record<BranchKey, string>>) => {
+      const t = S.blank(); t.mode = "story"; t.choices.college = o.college ?? "arts"; t.choices.club = o.club ?? "band"; t.choices.mate = o.mate ?? "owl";
+      for (const k of ["riley", "focus", "summer", "advice"] as BranchKey[]) if (o[k]) S.setBranch(t, k, o[k]!);
+      return CHAPTERS.map((c, ch) => {
+        const seen = new Set<string>(), req: string[] = [];
+        for (const q of S.requiredOf(c, t)) { const b = q.id.split(".")[0]; if (!seen.has(b)) { seen.add(b); req.push(q.id); } }
+        return { ch, id: c.id, req, sides: S.sidesOf(c, t).map((q) => q.id) };
+      });
+    },
   };
 }
