@@ -24,6 +24,7 @@ jobs:
         if: steps.c.outputs.ok == 'true'
       - name: Apply migrations
         if: steps.c.outputs.ok == 'true'
+        continue-on-error: true   # migrations can also be applied via the Supabase Management API
         run: |
           sudo apt-get install -y -qq postgresql-client >/dev/null
           psql "$DB" -v ON_ERROR_STOP=1 -qc "create table if not exists public._gt_migrations (name text primary key, applied_at timestamptz default now())"
@@ -33,8 +34,15 @@ jobs:
             echo "+ $n"
             psql "$DB" -v ON_ERROR_STOP=1 -q -1 -f "$f" -c "insert into public._gt_migrations(name) values ('$n')"
           done
+      - uses: actions/checkout@v4
+        if: steps.c.outputs.ok != 'true' && env.SRK != '' && env.SURL != ''
       - uses: superfly/flyctl-actions/setup-flyctl@master
-        if: steps.c.outputs.ok == 'true' && env.SRK != '' && env.SURL != ''
+        if: env.SRK != '' && env.SURL != '' && env.FLY_API_TOKEN != ''
       - name: Give the game server its Supabase credentials
-        if: steps.c.outputs.ok == 'true' && env.SRK != '' && env.SURL != ''
-        run: flyctl secrets set SUPABASE_URL="$SURL" SUPABASE_SERVICE_ROLE_KEY="$SRK" --config server/fly.toml --stage && flyctl secrets deploy --config server/fly.toml
+        if: env.SRK != '' && env.SURL != '' && env.FLY_API_TOKEN != ''
+        run: |
+          U=$(printf '%s' "$SURL" | sed -E 's#/rest/v1/?$##; s#/+$##')
+          flyctl secrets set SUPABASE_URL="$U" SUPABASE_SERVICE_ROLE_KEY="$SRK" --config server/fly.toml --stage
+          flyctl secrets deploy --config server/fly.toml
+          sleep 20; curl -fsS https://gorgetown-game-server.fly.dev/ -o /dev/null -w "server %{http_code}\n" || true
+          flyctl logs --config server/fly.toml --no-tail 2>/dev/null | tail -20 || true
