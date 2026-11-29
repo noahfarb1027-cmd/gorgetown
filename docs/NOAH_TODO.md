@@ -13,7 +13,7 @@ Deploys automatically from GitHub (`.github/workflows/fly-server.yml`); you only
 3. GitHub → github.com/noahfarb1027-cmd/gorgetown → Settings → Secrets and variables → Actions → New repository secret: name `FLY_API_TOKEN`, value = the whole token.
 4. Tell me "fly done". I'll run the workflow, check the server at https://gorgetown-game-server.fly.dev, then point the game at it (`VITE_GAME_SERVER_URL=wss://gorgetown-game-server.fly.dev`) and redeploy.
 
-## 2. Supabase project (~5 min, free tier)
+## 2. Supabase project — DONE (njnwdjligpigmzkamfgz; migrations 0001–0010 + seed applied, auth emails send a 6-digit code)
 1. Go to supabase.com → New project. Name it `gorgetown`, region us-east-1, and save the DB password somewhere safe.
 2. Tell me when it exists. I'll need the project URL, the anon key and the service-role key. The service-role key goes through the secure credential form only.
 3. In Authentication → Email Templates → "Magic Link", replace the body with:
