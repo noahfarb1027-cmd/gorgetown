@@ -1,5 +1,6 @@
-// Renders the landing backdrop photos (client/public/landing/{day,dusk,night}.jpg) at the attract camera's pose.
-// usage: node scripts/qa/landing_backdrop.cjs <baseUrl> <outDir>   (needs python3 + PIL for the jpg encode)
+// Renders the landing backdrop photos (client/public/landing/<season>-{day,dusk,night}.webp) at the attract camera's pose.
+// WebP q80 (first-paint path: ~30 % smaller than the q80 JPEGs it replaced at the same look).
+// usage: node scripts/qa/landing_backdrop.cjs <baseUrl> <outDir>   (needs python3 + PIL for the webp encode)
 const { chromium } = require('playwright'); const { execFileSync } = require('child_process'); const path = require('path');
 const [base = 'http://127.0.0.1:4173', out = 'client/public/landing'] = process.argv.slice(2);
 const HOURS = { day: 13.5, dusk: 16.9, night: 21.5 };
@@ -21,7 +22,7 @@ const SEASONS = { winter: '2027-01-28', spring: '2027-05-05', summer: '2027-07-1
     await p.waitForTimeout(1500);
     const png = path.join(out, k + '.png');
     await p.screenshot({ path: png });
-    execFileSync('python3', ['-c', `from PIL import Image;im=Image.open('${png}').convert('RGB');im.save('${png.replace('.png', '.jpg')}',quality=80,optimize=True,progressive=True)`]);
+    execFileSync('python3', ['-c', `from PIL import Image;im=Image.open('${png}').convert('RGB');im.save('${png.replace('.png', '.webp')}',quality=80,method=6)`]);
     require('fs').unlinkSync(png); console.log('wrote', k); await p.close();
   }
   await b.close();

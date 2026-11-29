@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { loadTrees, prefetchEncoded } from "./bindecode";
 import { Terrain, Ground } from "./terrain";
 import { Environment, gameNow } from "./sky";
 import { Buildings, COLLIDE, pushOutBox } from "./buildings";
@@ -49,6 +50,7 @@ export class World implements Space {
   async load(base = "/campus", onProgress?: (pct: number, label: string) => void) {
     const P = (p: number, l: string) => onProgress?.(p, l);
     P(0.05, "Reading the land");
+    prefetchEncoded(`${base}/shells.enc.bin`); // the biggest download: in flight while the terrain and ground load
     this.terrain = await Terrain.load(base);
     this.env = new Environment(this.scene, this.renderer, this.quality);
     this.env.loadWeather().then(() => this.pushLook(true));
@@ -100,9 +102,9 @@ export class World implements Space {
     if (!mod) return;
     try {
       const m = (await mod()) as { createVegetation: (o: { renderer: THREE.WebGLRenderer; quality: Quality }) => Promise<Vegetation> };
-      const r = await fetch(`${base}/trees.bin`);
-      if (!r.ok || (r.headers.get("content-type") ?? "").includes("html")) return;
-      const data = new Float32Array(await r.arrayBuffer());
+      // pre-compressed (the CDN does not compress .bin), unpacked in a worker, shared with life/ and the games; raw fallback
+      const data = await loadTrees(base);
+      if (!data) return;
       // tree trunks are solid (shrubs aren't): radius grows with tree height
       for (let i = 0; i + 7 < data.length; i += 8) {
         if (data[i + 5] === 4) continue;

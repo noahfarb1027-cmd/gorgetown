@@ -467,8 +467,10 @@ function makeNoise(P: number, seed: number): (x: number, y: number) => number {
   };
 }
 
-function makeBark(): THREE.DataTexture {
-  const W = 256, H = 256;
+const BARK_PX = 256;
+/** Bark texels (RGBA8, BARK_PX²): pure math, so the texture worker computes it alongside the atlas. */
+export function barkData(): Uint8Array {
+  const W = BARK_PX, H = BARK_PX;
   const data = new Uint8Array(W * H * 4);
   const n1 = makeNoise(16, 11), n2 = makeNoise(32, 12), n3 = makeNoise(8, 13), n4 = makeNoise(64, 14);
   const rng = new Rng(77);
@@ -498,6 +500,11 @@ function makeBark(): THREE.DataTexture {
     data[o + 2] = Math.round((plate * 0.85 + 0.15 * n4(u * 64, v * 64)) * 255);
     data[o + 3] = 255;
   }
+  return data;
+}
+
+function makeBark(data: Uint8Array = barkData()): THREE.DataTexture {
+  const W = BARK_PX, H = BARK_PX;
   const t = new THREE.DataTexture(data, W, H, THREE.RGBAFormat, THREE.UnsignedByteType);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.minFilter = THREE.LinearMipmapLinearFilter;
@@ -514,33 +521,92 @@ export function makeVegTextures(tilePx: number, maxAniso: number, spring = false
 }
 
 /**
- * As makeVegTextures, but the atlas is painted in the texture worker (veg/tex.worker.ts, OffscreenCanvas); without
- * one, painted here one tile per event-loop turn (≈ 40 ms each) so loading never freezes.
+ * As makeVegTextures, but the atlas and the bark are computed in the texture worker (veg/tex.worker.ts,
+ * OffscreenCanvas) and the atlas reaches the GPU one atlas row (4 tiles) per frame, mipmapped on the GPU at the end
+ * (uploadSliced): the whole 2048² atlas was one upload block. Without a worker, painted here one tile per event-loop
+ * turn (≈ 40 ms each) and uploaded whole, so loading never freezes either way.
  */
-export async function makeVegTexturesAsync(tilePx: number, maxAniso: number, spring = false, pause: () => Promise<void> = () => new Promise((r) => setTimeout(r, 0))): Promise<VegTextures> {
-  const data = await paintAtlasOffThread(tilePx, spring);
-  if (data) { await pause(); return wrapTextures(data, tilePx, maxAniso, makeBark()); }
+export async function makeVegTexturesAsync(renderer: THREE.WebGLRenderer, tilePx: number, maxAniso: number, spring = false, pause: () => Promise<void> = () => new Promise((r) => setTimeout(r, 0))): Promise<VegTextures> {
+  const out = await paintAtlasOffThread(tilePx, spring);
+  if (out) {
+    await pause();
+    const t = wrapTextures(atlasTexture(out.data, tilePx, maxAniso, true), makeBark(out.bark ?? undefined), maxAniso);
+    await uploadSliced(renderer, t.atlas, tilePx);
+    renderer.initTexture(t.bark); await pause();
+    return t;
+  }
   const it = vegTextureSteps(tilePx, maxAniso, spring);
-  for (;;) { const r = it.next(); if (r.done) return r.value; await pause(); }
+  let t: VegTextures;
+  for (;;) { const r = it.next(); if (r.done) { t = r.value; break; } await pause(); }
+  renderer.initTexture(t.atlas); await pause();
+  renderer.initTexture(t.bark); await pause();
+  return t;
 }
 
-/** Just the leaf atlas for `spring` (season change: the bark never changes), painted off the main thread when possible. */
-export async function makeAtlasAsync(tilePx: number, maxAniso: number, spring: boolean): Promise<THREE.DataTexture> {
-  const data = await paintAtlasOffThread(tilePx, spring);
-  if (data) return atlasTexture(data, tilePx, maxAniso);
+/** Just the leaf atlas for `spring` (season change: the bark never changes), painted off the main thread when possible and uploaded in bands. */
+export async function makeAtlasAsync(renderer: THREE.WebGLRenderer, tilePx: number, maxAniso: number, spring: boolean): Promise<THREE.DataTexture> {
+  const out = await paintAtlasOffThread(tilePx, spring, false);
+  if (out) { const t = atlasTexture(out.data, tilePx, maxAniso, true); await uploadSliced(renderer, t, tilePx); return t; }
   const it = atlasSteps(tilePx, spring);
   for (;;) { const r = it.next(); if (r.done) return atlasTexture(r.value, tilePx, maxAniso); await new Promise((res) => setTimeout(res, 0)); }
 }
 
+/** Wait for the next frame, then until the GPU has done everything queued so far (a fence polled between turns; at
+ * most 300 ms, so a GPU that is slow anyway does not hold the trees back further). */
+async function nextFrameAndGpu(gl: WebGL2RenderingContext): Promise<void> {
+  await new Promise<void>((r) => { let done = false; const go = () => { if (!done) { done = true; setTimeout(r, 0); } }; requestAnimationFrame(go); setTimeout(go, 100); });
+  const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
+  if (!f) return;
+  const t = performance.now();
+  while (performance.now() - t < 300) {
+    const r = gl.clientWaitSync(f, 0, 0);
+    if (r === gl.ALREADY_SIGNALED || r === gl.CONDITION_SATISFIED || r === gl.WAIT_FAILED) break;
+    await new Promise<void>((res) => setTimeout(res, 4));
+  }
+  gl.deleteSync(f);
+}
+
+/**
+ * Upload a staged texture (atlasTexture(…, staged)) a band at a time: storage for the whole mip chain is allocated
+ * first (nothing uploaded), then `rows` level-0 rows go up per frame with the GPU drained in between, and the
+ * mipmaps are generated on the GPU last (the same generateMipmap as a whole upload: identical texels). The texture is
+ * complete when this resolves; it must not be drawn before.
+ */
+export async function uploadSliced(renderer: THREE.WebGLRenderer, tex: THREE.DataTexture, rows: number): Promise<void> {
+  const gl = renderer.getContext() as WebGL2RenderingContext;
+  const { data, width: W, height: H } = tex.image as { data: Uint8Array; width: number; height: number };
+  tex.source.dataReady = false;
+  renderer.initTexture(tex); // texStorage2D(levels = the placeholder mipmaps); nothing uploaded
+  tex.source.dataReady = true;
+  const wt = (renderer.properties.get(tex) as { __webglTexture?: WebGLTexture }).__webglTexture;
+  if (!wt || typeof gl.fenceSync !== "function") { tex.mipmaps = []; tex.generateMipmaps = true; tex.needsUpdate = true; return; } // whole, at first use
+  const st = renderer.state;
+  rows = Math.max(1, Math.min(H, rows));
+  const bind = () => {
+    st.bindTexture(gl.TEXTURE_2D, wt, gl.TEXTURE0);
+    st.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); st.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); st.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+  };
+  for (let y = 0; y < H; y += rows) {
+    await nextFrameAndGpu(gl);
+    const h = Math.min(rows, H - y);
+    bind();
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, W, h, gl.RGBA, gl.UNSIGNED_BYTE, data.subarray(y * W * 4, (y + h) * W * 4));
+  }
+  await nextFrameAndGpu(gl);
+  bind(); gl.generateMipmap(gl.TEXTURE_2D);
+  await nextFrameAndGpu(gl);
+}
+
 let texWorker: Worker | null | undefined, texSeq = 0;
-const texWait = new Map<number, (d: Uint8Array | null) => void>();
-function paintAtlasOffThread(S: number, spring: boolean): Promise<Uint8Array | null> {
+interface Painted { data: Uint8Array; bark: Uint8Array | null }
+const texWait = new Map<number, (d: Painted | null) => void>();
+function paintAtlasOffThread(S: number, spring: boolean, bark = true): Promise<Painted | null> {
   if (texWorker === undefined) {
     try {
       texWorker = typeof Worker !== "undefined" && typeof OffscreenCanvas !== "undefined" && !(typeof location !== "undefined" && new URLSearchParams(location.search).get("vegworker") === "0")
         ? new Worker(new URL("./tex.worker.ts", import.meta.url), { type: "module" }) : null;
       if (texWorker) {
-        texWorker.onmessage = (e: MessageEvent<{ id: number; data: Uint8Array | null }>) => { const f = texWait.get(e.data.id); texWait.delete(e.data.id); f?.(e.data.data); };
+        texWorker.onmessage = (e: MessageEvent<{ id: number; data: Uint8Array | null; bark: Uint8Array | null }>) => { const f = texWait.get(e.data.id); texWait.delete(e.data.id); f?.(e.data.data ? { data: e.data.data, bark: e.data.bark } : null); };
         texWorker.onerror = (e) => { console.warn("veg texture worker", e.message); texWorker = null; for (const f of texWait.values()) f(null); texWait.clear(); };
       }
     } catch { texWorker = null; }
@@ -548,7 +614,7 @@ function paintAtlasOffThread(S: number, spring: boolean): Promise<Uint8Array | n
   const w = texWorker;
   if (!w) return Promise.resolve(null);
   const id = ++texSeq;
-  return new Promise((r) => { texWait.set(id, r); w.postMessage({ id, S, spring }); });
+  return new Promise((r) => { texWait.set(id, r); w.postMessage({ id, S, spring, bark }); });
 }
 
 /** Paint the atlas (RGBA8, ATLAS_COLS × ATLAS_ROWS tiles of S px), one tile per step. */
@@ -583,20 +649,26 @@ export function* atlasSteps(S: number, spring: boolean): Generator<void, Uint8Ar
   return data;
 }
 
-function atlasTexture(data: Uint8Array, S: number, maxAniso: number): THREE.DataTexture {
+/** The leaf atlas texture. staged: for uploadSliced (placeholder mip levels, so storage for the chain is allocated). */
+function atlasTexture(data: Uint8Array, S: number, maxAniso: number, staged = false): THREE.DataTexture {
   const atlas = new THREE.DataTexture(data, S * ATLAS_COLS, S * ATLAS_ROWS, THREE.RGBAFormat, THREE.UnsignedByteType);
   atlas.wrapS = atlas.wrapT = THREE.ClampToEdgeWrapping;
   atlas.minFilter = THREE.LinearMipmapLinearFilter;
   atlas.magFilter = THREE.LinearFilter;
-  atlas.generateMipmaps = true;
+  atlas.generateMipmaps = !staged;
+  if (staged) {
+    const levels: { data: null; width: number; height: number }[] = [];
+    for (let w = S * ATLAS_COLS, h = S * ATLAS_ROWS; ; w = Math.max(1, w >> 1), h = Math.max(1, h >> 1)) { levels.push({ data: null, width: w, height: h }); if (w === 1 && h === 1) break; }
+    atlas.mipmaps = levels as unknown as THREE.DataTexture["mipmaps"];
+  }
   atlas.anisotropy = Math.max(1, Math.min(4, maxAniso));
   atlas.colorSpace = THREE.NoColorSpace;
   atlas.needsUpdate = true;
   return atlas;
 }
 
-function wrapTextures(data: Uint8Array, S: number, maxAniso: number, bark: THREE.DataTexture): VegTextures {
-  const atlas = atlasTexture(data, S, maxAniso);
+function wrapTextures(atlas: THREE.DataTexture, bark: THREE.DataTexture, maxAniso: number): VegTextures {
+  const S = atlas.image.width / ATLAS_COLS;
   bark.anisotropy = Math.max(1, Math.min(4, maxAniso));
   return { atlas, bark, atlasPx: S * ATLAS_COLS, dispose() { atlas.dispose(); bark.dispose(); } };
 }
@@ -604,7 +676,7 @@ function wrapTextures(data: Uint8Array, S: number, maxAniso: number, bark: THREE
 function* vegTextureSteps(tilePx: number, maxAniso: number, spring: boolean): Generator<void, VegTextures, void> {
   const data = yield* atlasSteps(tilePx, spring);
   yield;
-  return wrapTextures(data, tilePx, maxAniso, makeBark());
+  return wrapTextures(atlasTexture(data, tilePx, maxAniso), makeBark(), maxAniso);
 }
 
 /** UV rect of a tile: [u0, vTip, u1, vBase] (v grows downward in the image; base of the spray is at the bottom). */

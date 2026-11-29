@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { loadEncoded } from "./bindecode";
 import { loadTextureOffThread } from "./texload";
 import type { WorldLook } from "./types";
 
@@ -14,8 +15,10 @@ export class Terrain {
   }
 
   static async load(base = "/campus"): Promise<Terrain> {
-    const meta = (await (await fetch(`${base}/terrain.json`)).json()) as TerrainMeta;
-    // Prefer the packed 16-bit heightmap (half the download); fall back to raw float32.
+    const [meta, enc] = await Promise.all([fetch(`${base}/terrain.json`).then((r) => r.json() as Promise<TerrainMeta>), loadEncoded(`${base}/terrain.enc.bin`)]);
+    // Prefer the pre-compressed heightmap (terrain.enc.bin: the 16-bit heights, predictor-coded and gzipped, decoded in a
+    // worker), then the packed 16-bit file, then raw float32 — all three give the same heights.
+    if (enc?.tag === "TER1" && enc.cols === meta.cols && enc.rows === meta.rows) return new Terrain(meta, enc.heights);
     try {
       const pr = await fetch(`${base}/pack.json`);
       if (pr.ok && (pr.headers.get("content-type") ?? "").includes("json")) {
@@ -58,6 +61,19 @@ export class Terrain {
 }
 
 // ───────────────────────── SDF surface tiles (roads, walks, plazas…) ─────────────────────────
+
+/** A ground PNG, preferring its lossless WebP twin (pack_campus.py; pixel-identical, ~40 % smaller); PNG if absent. */
+async function fetchImage(url: string): Promise<Blob> {
+  if (url.endsWith(".png")) {
+    try {
+      const r = await fetch(url.slice(0, -4) + ".webp");
+      if (r.ok && (r.headers.get("content-type") ?? "").startsWith("image/")) return await r.blob();
+    } catch { /* PNG below */ }
+  }
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${url}: ${r.status}`);
+  return r.blob();
+}
 
 interface TileEntry { ix: number; iz: number; minX: number; minZ: number; a: string; b: string }
 interface Manifest { tileSize: number; px: number; range: number; tiles: TileEntry[] }
@@ -174,7 +190,7 @@ class SurfaceTiles {
 
   private canvas: OffscreenCanvas | HTMLCanvasElement | null = null;
   private async decode(url: string): Promise<Uint8ClampedArray> {
-    const blob = await (await fetch(url)).blob();
+    const blob = await fetchImage(url);
     const bmp = await createImageBitmap(blob, { premultiplyAlpha: "none", colorSpaceConversion: "none" });
     if (!this.canvas) this.canvas = typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(this.px, this.px) : Object.assign(document.createElement("canvas"), { width: this.px, height: this.px });
     const g = (this.canvas as OffscreenCanvas).getContext("2d", { willReadFrequently: true }) as OffscreenCanvasRenderingContext2D;
@@ -235,7 +251,7 @@ export class Ground {
     if (this.tiles.manifest) u.uSdfRange.value = this.tiles.manifest.range;
     // Far class-colour map (whole extent). Optional.
     try {
-      const tex = await loadTextureOffThread(`${base}/ground/preview_full.png`);
+      const tex = await loadTextureOffThread(`${base}/ground/preview_full.png`, true);
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
       const t = this.terrain;
       u.uFar.value = tex; u.uFarRect.value.set(t.meta.minX, t.meta.minZ, t.maxX - t.meta.minX, t.maxZ - t.meta.minZ); u.uHasFar.value = 1;

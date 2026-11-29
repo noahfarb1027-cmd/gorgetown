@@ -112,11 +112,9 @@ export async function createVegetation(opts: { renderer: THREE.WebGLRenderer; qu
   const maxAniso = renderer.capabilities.getMaxAnisotropy();
   const ctxAA = !!renderer.getContext().getContextAttributes()?.antialias;
 
-  // painted a tile per event-loop turn, then uploaded one texture per turn (no multi-second load freeze)
+  // atlas + bark computed in the texture worker; the atlas uploaded one atlas row per frame, mipmapped on the GPU last
   const pause = () => new Promise<void>((r) => setTimeout(r, 0));
-  let tex: VegTextures = await makeVegTexturesAsync(Q.tilePx, maxAniso, false, pause);
-  renderer.initTexture(tex.atlas); await pause();
-  renderer.initTexture(tex.bark); await pause();
+  let tex: VegTextures = await makeVegTexturesAsync(renderer, Q.tilePx, maxAniso, false, pause);
   let texSpring = false;
   U.uAtlas.value = tex.atlas;
   U.uBark.value = tex.bark;
@@ -453,7 +451,7 @@ export async function createVegetation(opts: { renderer: THREE.WebGLRenderer; qu
       if (spring !== texSpring) {
         // the spring / other leaf atlas is painted off the main thread (a 1–1.5 s paint here); swapped in when ready
         texSpring = spring;
-        makeAtlasAsync(Q.tilePx, maxAniso, spring).then((atlas) => {
+        makeAtlasAsync(renderer, Q.tilePx, maxAniso, spring).then((atlas) => {
           if (texSpring !== spring || disposed) { atlas.dispose(); return; }
           const old = tex.atlas, bark = tex.bark;
           old.dispose();

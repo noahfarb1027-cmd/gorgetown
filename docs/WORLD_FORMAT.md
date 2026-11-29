@@ -28,6 +28,24 @@ the diagonal from its SW corner to its NE corner; height anywhere = barycentric 
   building ≤ 400 triangles, complex ≤ 3 000.
 - v1 fields that disappear: `code` → `fac`, `kind` values change to lower-case set, `part` folded into `id`.
 
+## Delivery encodings — `*.enc.bin`, `.webp` twins (derived; `python3 scripts/pack_campus.py` rewrites them all)
+The sources above stay the format of record; these are what the client downloads first. Vercel compresses only an
+allowlist of MIME types (JSON, JS, CSS, text, …); `.bin` is `application/octet-stream` and is served **uncompressed**, so
+the big buffers carry their own compression: every `*.enc.bin` is `gzip(tag[4] + payload)`, fetched, gunzipped
+(DecompressionStream) and decoded in a worker (`client/src/world/bindecode.ts`, decoders in `campusenc.ts`). All are
+lossless against the 16-bit packed files (`pack.json`, `terrain.u16.bin`, `shells.pos16.bin`, `shells.idx16.bin`):
+`scripts/encode_campus.mjs` decodes each with the client's decoder and fails on any difference. Fallback order in the
+client: `*.enc.bin` → packed 16-bit → raw float32 (`?enc=0` forces the fallback).
+- `shells.enc.bin` (`SHL1`): building count, vertex count, index count; per building `vn, in` (u32) and origin (3 × i32,
+  = `pack.json` origins); then, per building, each vertex is a back-reference to an identical earlier vertex of the same
+  building or a new one; a new vertex's xz is a back-reference to an earlier xz or a zigzag delta from the previous new
+  xz, and its y likewise; indices are zigzag(nextNew − index). Streams: LEB128 varints, int16 deltas as byte planes.
+- `terrain.enc.bin` (`TER1`): cols, rows, min (f64), scale (f64), then the `terrain.u16.bin` heights as zigzag residuals of
+  the left + up − up-left predictor, two byte planes. Height = min + u × scale (same arithmetic as the packed path).
+- `trees.enc.bin` (`RAW0`, gzip of `trees.bin`), `backdrop/terrain.enc.bin` (`SHF4`, byte-shuffled float32, gzip).
+- `ground/[ab]_*.webp`, `ground/preview_full.webp`: lossless WebP of the PNGs (pixel-identical, `exact`); the client
+  tries the `.webp` first and falls back to the `.png`.
+
 ## Building styles — `styles.json`, and place facts — `places.json`   [owners: research agents → merged by lead]
 - `styles.json`: `{ [fac: string]: BuildingStyle }`. `places.json`: `{ [fac: string]: PlaceFacts }`.
 - Research agents write per-region files `data/styles/<region>.styles.json` and `data/styles/<region>.places.json`;

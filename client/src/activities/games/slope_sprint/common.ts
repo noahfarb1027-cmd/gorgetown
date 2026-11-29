@@ -6,6 +6,7 @@
  */
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { loadTrees } from "../../../world/bindecode";
 import { Terrain } from "../../../world/terrain";
 import type { ActivityContext } from "../../types";
 import type { WorldLook } from "../../../world/types";
@@ -19,7 +20,7 @@ export const getTerrain = () => (terrainP ??= Terrain.load("/campus"));
 
 let treesP: Promise<Float32Array> | null = null;
 export const getTreeData = () =>
-  (treesP ??= fetch("/campus/trees.bin").then((r) => r.arrayBuffer()).then((b) => new Float32Array(b)).catch(() => new Float32Array(0)));
+  (treesP ??= loadTrees().then((t) => t ?? new Float32Array(0)));
 
 export interface Tree { x: number; z: number; y: number; h: number; r: number; kind: number }
 export async function treesIn(box: Box): Promise<Tree[]> {

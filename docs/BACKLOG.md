@@ -4,12 +4,15 @@ P0 = breaks the core loop or looks broken; P1 = clearly below the bar; P2 = poli
 ## Open (audited 2026-11-28 against the code; only items not yet built)
 
 ### Performance / loading
-- Budget gate: `node scripts/qa/budget.mjs` (after `npx vite build` in client/). Current: 9.1 MB critical path gzip (~3.6 s @ 20 Mbit).
-- P1 Verify Vercel serves .bin with compression (sandbox can't reach *.vercel.app). If not: ~13 MB raw (~5.5 s). Fallbacks: delta+brotli
-  pre-encode and decode in a worker, or meshopt-encode shells (≈ 3× smaller), or split shells by region and stream.
-- P2 Geometry/texture compression: draco/meshopt geometry, KTX2 textures (nothing encoded yet; the budget gate exists).
-- P1 Remaining load freezes: tree textures + GPU upload ~1.9 s (trees are deferred and warmed before the reveal, but the upload is still one block);
-  first-frame shader compile ~2 s (hidden behind the card). Re-measure the far-building build after the 12 ms slicing.
+- Budget gate: `node scripts/qa/budget.mjs` (after `npx vite build` in client/; counts bytes on the wire: .bin/images as
+  stored, JSON/JS/CSS gzipped). Current: 6.4 MB critical path (~2.6 s @ 20 Mbit); was 13.3 MB on the wire before the
+  pre-compressed buffers (8.1 MB by the old all-gzip count).
+- P1 First-frame shader compile ~2 s (hidden behind the card). Re-measure the far-building build after the 12 ms slicing.
+- P2 Load waterfall: terrain → ground/preview_full → buildings JSON run one after another in world.load (only
+  shells.enc.bin is prefetched); start the JSON fetches up front too. buildings2.json (1.25 MB gzip) is now the largest
+  critical file.
+- P2 backdrop/ortho.jpg (4 MB aerial, deferred) and itex/*.jpg are still JPEG; a WebP/KTX2 pass would be lossy (needs a
+  visual sign-off).
 
 ### Exteriors (Nov 27 visual QA)
 - P2 Willard Straight / Baker Tower front-shaded at 14:00 (sun behind) — fine physically; add a 10:00 view to the sheet (`sheet.cjs --hour 10`).
@@ -27,6 +30,14 @@ P0 = breaks the core loop or looks broken; P1 = clearly below the bar; P2 = poli
 - Supabase auth/economy live, Fly multiplayer, domain, Resend — see NOAH_TODO.md
 
 ## Done (moved out of the open list after the 2026-11-28 audit)
+- P1 Vercel compression: Vercel compresses only allowlisted MIME types; .bin is application/octet-stream (not on it), so
+  the buffers went out raw (~8.3 MB critical). Now pre-compressed `*.enc.bin` (gzip inside, decoded in a worker;
+  docs/WORLD_FORMAT.md "Delivery encodings"), deploy-client.sh pins their Content-Type and refuses an uncompressed one.
+- P2 Geometry/texture compression: shells (vertex dedupe + delta, 6.8 MB → 1.75 MB), terrain (2-D predictor, 1.5 MB →
+  0.72 MB), trees/backdrop gzip, lossless WebP ground tiles + far map (−40 %), landing backdrops WebP (−30 %). Lossless
+  vs the packed files (self-checked by scripts/encode_campus.mjs); fallback to packed/raw with `?enc=0`.
+- P1 Tree texture upload: atlas + bark painted in the texture worker, atlas uploaded one atlas row per frame (GPU
+  drained between) and mipmapped on the GPU last (2048² upload: one 25 ms call → 4 × <1 ms).
 - P0 Core loop polish: first-session onboarding — "First Week" trail (minigame → landmark → scooter / building) with on-screen pin,
   distance + edge arrow, Skip, once per device, never in Story Mode; controls hint (WASD / joystick, E, B, M) that fades per control used;
   nearest minigame marker (Tour Guide) ~130 m from the Arts Quad spawn (client/src/ui/onboarding.ts; QA: `node scripts/qa/onboarding.cjs <base>`).

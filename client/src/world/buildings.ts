@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { loadEncoded } from "./bindecode";
 import type { BuildingRecord, BuildingStyle, BuildingsFile, PlaceFacts, RoofMesh, WorldLook } from "./types";
 import type { Terrain } from "./terrain";
 import { SHADOW_LAYER } from "./layers";
@@ -246,6 +247,7 @@ export class Buildings {
     onProgress?.("Surveying buildings");
     const j = async <T>(u: string): Promise<T | null> => { try { const r = await fetch(u); return r.ok && (r.headers.get("content-type") ?? "").includes("json") ? ((await r.json()) as T) : null; } catch { return null; } };
     const bin = async (u: string) => { try { const r = await fetch(u); return r.ok && !(r.headers.get("content-type") ?? "").includes("html") ? await r.arrayBuffer() : null; } catch { return null; } };
+    const encP = loadEncoded(`${base}/shells.enc.bin`);
     const [v2, styles, places, props] = await Promise.all([
       j<BuildingsFile>(`${base}/buildings2.json`), j<Record<string, BuildingStyle>>(`${base}/styles.json`),
       j<Record<string, PlaceFacts>>(`${base}/places.json`), j<{ entrances?: { x: number; z: number; fac?: string; main?: boolean; w?: number }[] }>(`${base}/props.json`),
@@ -253,9 +255,14 @@ export class Buildings {
     let recs: BuildingRecord[];
     if (v2?.buildings?.length) {
       recs = v2.buildings;
-      const pack = await j<{ origins: [number, number, number][] }>(`${base}/pack.json`);
+      // pre-compressed shells (shells.enc.bin, decoded in a worker; started with the JSON above), else the packed
+      // 16-bit files, else raw float32 — all three give the same positions and indices
+      const enc = await encP;
+      const encOk = enc?.tag === "SHL1" && enc.vn.length === recs.length && recs.every((r, k) => (r.roof?.vn ?? 0) === enc.vn[k] && (r.roof?.in ?? 0) === enc.inn[k]);
+      const pack = encOk ? null : await j<{ origins: [number, number, number][] }>(`${base}/pack.json`);
       const [p16, i16] = pack ? await Promise.all([bin(`${base}/shells.pos16.bin`), bin(`${base}/shells.idx16.bin`)]) : [null, null];
-      if (pack && p16 && i16 && pack.origins.length === recs.length) {
+      if (encOk && enc.tag === "SHL1") { this.pos = enc.pos; this.idx = enc.idx; }
+      else if (pack && p16 && i16 && pack.origins.length === recs.length) {
         // packed: int16 centimetres relative to a per-building integer origin; uint16 local indices
         const q = new Int16Array(p16), pos = new Float32Array(q.length);
         recs.forEach((r, k) => {

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { loadEncoded } from "./bindecode";
 import { loadTextureOffThread } from "./texload";
 import type { Terrain, TerrainMeta } from "./terrain";
 
@@ -16,8 +17,9 @@ export class Backdrop {
     ]);
     if (mapB) this.mapImage = { url: `${base}/ortho/central.jpg`, ...mapB };
     if (!meta) return;
-    const buf = await (await fetch(`${base}/backdrop/terrain.bin`)).arrayBuffer();
-    const d = new Float32Array(buf);
+    // pre-compressed (the CDN does not compress .bin), unpacked in a worker; raw float32 fallback
+    const enc = await loadEncoded(`${base}/backdrop/terrain.enc.bin`);
+    const d = new Float32Array(enc && "bytes" in enc ? enc.bytes : await (await fetch(`${base}/backdrop/terrain.bin`)).arrayBuffer());
     if (lake && meta.lakeLevel !== undefined) {
       const rings: [number, number][][] = Array.isArray(lake) ? (typeof lake[0]?.[0]?.[0] === "number" ? lake : lake.map((p: any) => p.ring ?? p)) : lake.rings ?? (lake.ring ? [lake.ring] : []);
       this.lake = { rings, y: meta.lakeLevel };

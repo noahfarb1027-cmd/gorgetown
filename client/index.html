@@ -46,7 +46,7 @@
         var bg = document.getElementById("gt-bg"), img = new Image();
         img.onload = function () { bg.style.backgroundImage = "url(" + img.src + ")"; bg.className = "on"; };
         var sn = m <= 1 || m == 11 ? "winter" : m <= 4 ? "spring" : m <= 7 ? "summer" : "fall";
-        img.src = "/landing/" + sn + "-" + k + ".jpg";
+        img.src = "/landing/" + sn + "-" + k + ".webp";
       } catch (e) { /* no backdrop: the dark page colour stays */ }
     })();
   </script>

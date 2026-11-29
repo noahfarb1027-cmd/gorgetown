@@ -12,6 +12,7 @@ Outputs (formats: docs/WORLD_FORMAT.md)
   client/public/campus/ground/stairs.json, roads.json, lines.json                  stairs, centre-lines, vector paint
   client/public/campus/ground/preview_full.png, preview_artsquad.png               rendered from the tiles
   client/public/campus/ground/water_bed.bin (+.json)   optional: terrain-congruent bed heights so water is not buried
+Then re-run scripts/pack_campus.py: it writes the .webp twins of the tiles and preview_full the client loads first.
   client/public/campus/water.json, client/public/campus/props.json
 
 Pipeline: ground_fetch.py (cached downloads) -> ground_vectors.py (classification) -> ground_tiles.py (SDF tiles,

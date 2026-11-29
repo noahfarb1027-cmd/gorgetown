@@ -3,6 +3,7 @@
  * (props.json), tree positions (trees.bin), the busy places, and real Ithaca clock / weather → crowd density.
  */
 import type { World } from "../world";
+import { loadTrees } from "../bindecode";
 import { gameNow } from "../sky";
 
 export interface RoadWay { name: string | null; kind: string; pts: [number, number][]; width: number; bridge?: boolean; tunnel?: boolean }
@@ -208,7 +209,7 @@ export async function loadLifeData(base = "/campus"): Promise<LifeData> {
   const j = async <T>(p: string, d: T): Promise<T> => { try { const r = await fetch(`${base}/${p}`); return r.ok ? ((await r.json()) as T) : d; } catch { return d; } };
   const [roads, props, water, trees] = await Promise.all([
     j<RoadWay[]>("ground/roads.json", []), j<PropsFile>("props.json", {}), j<{ name: string; ring: [number, number][] }[]>("water.json", []),
-    fetch(`${base}/trees.bin`).then(async (r) => (r.ok && !(r.headers.get("content-type") ?? "").includes("html") ? new Float32Array(await r.arrayBuffer()) : null)).catch(() => null),
+    loadTrees(base), // shared with the vegetation (one download, decoded off the main thread)
   ]);
   return { roads, props, trees, water };
 }
