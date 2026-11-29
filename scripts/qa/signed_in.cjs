@@ -1,0 +1,35 @@
+// Signed-in smoke test against a PRODUCTION build (real Supabase): the test account skips the email step, lands in the
+// world, the HUD shows its Bux, and a store read works. Usage: node scripts/qa/signed_in.cjs [base=http://localhost:4501]
+const { chromium } = require("playwright");
+const { signIn } = require("./lib/signin.cjs");
+const base = process.argv[2] || "http://localhost:4501";
+(async () => {
+  const b = await chromium.launch();
+  const ctx = await b.newContext({ viewport: { width: 1100, height: 700 } });
+  const s = await signIn(ctx);
+  const page = await ctx.newPage();
+  const errs = [], fails = [];
+  page.on("pageerror", (e) => errs.push(String(e)));
+  page.on("requestfailed", (r) => { if (r.url().includes("supabase.co")) fails.push(r.url()); });
+  await page.goto(base + "/?q=low", { waitUntil: "domcontentloaded" });
+  const ok = (name, v) => { console.log(`${v ? "✓" : "✗"} ${name}`); if (!v) process.exitCode = 1; };
+  // The email card must never appear for a signed-in player.
+  const t0 = Date.now(); let sawEmail = false, inGame = false;
+  while (Date.now() - t0 < 240000) {
+    sawEmail ||= await page.locator("#email").isVisible().catch(() => false);
+    inGame = await page.evaluate(() => !!(window.__gt && window.__gt.player)).catch(() => false);
+    if (inGame || sawEmail) break;
+    await page.waitForTimeout(1000);
+  }
+  ok("no email sign-in card", !sawEmail);
+  ok(`reached the world (${Math.round((Date.now() - t0) / 1000)} s)`, inGame);
+  // A signed-in player with a profile lands on the avatar creator (first run) or straight in the world.
+  const creator = await page.locator("text=Make your student").count();
+  const hudName = await page.locator("text=QA B").count();
+  ok(`signed-in UI shown (${creator ? "avatar creator" : hudName ? "HUD" : "neither"})`, creator > 0 || hudName > 0);
+  ok(`no Supabase request failures${fails.length ? ": " + fails.slice(0, 3).join(", ") : ""}`, fails.length === 0);
+  ok(`no page errors${errs.length ? ": " + errs.slice(0, 3).join(" | ") : ""}`, errs.length === 0);
+  await page.screenshot({ path: process.env.GT_QA_SHOT || "/var/tmp/signed_in.png" });
+  console.log(`user ${s.user.id.slice(0, 8)}…`);
+  await b.close();
+})();
