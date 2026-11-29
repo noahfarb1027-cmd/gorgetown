@@ -4,6 +4,7 @@
 // buffers are shipped already compressed: gzip(tag + payload), unpacked in a worker (client/src/world/bindecode.ts).
 //   shells.pos16.bin + shells.idx16.bin + pack.json origins -> shells.enc.bin    (SHL1)
 //   terrain.u16.bin + pack.json terrain                      -> terrain.enc.bin   (TER1)
+//   buildings2.json                                          -> buildings2.enc.bin (BLD1: same records, fixed-point geometry)
 //   trees.bin                                                -> trees.enc.bin     (RAW0: gzip only)
 //   backdrop/terrain.bin                                     -> backdrop/terrain.enc.bin (SHF4: byte-shuffled float32)
 // Lossless: after writing, every file is decoded with the client's own decoder (campusenc.ts) and compared with what
@@ -92,6 +93,79 @@ const B = JSON.parse(fs.readFileSync(path.join(D, "buildings2.json"))).buildings
   const d = decodePayload(await gunzip(z));
   check("terrain", d.heights.length === t.length && d.heights.every((h, i) => Object.is(h, Math.fround(pack.terrain.min + t[i] * pack.terrain.scale))));
   console.log(`terrain.enc.bin  ${kb(z.length)}  (packed: ${kb(t.byteLength)} raw)`);
+}
+
+// ── buildings2.json (BLD1; format in campusenc.ts decodeBuildings). Exactness: a value v is stored as the integer
+// k = round(v · s) only if k / s === v (the double JSON.parse gives for the source text), else the column stays JSON.
+{
+  const src = fs.readFileSync(path.join(D, "buildings2.json"), "utf8"), file = JSON.parse(src);
+  const GEOM = new Set(["ring", "grade", "rim", "holes", "holeRims", "roof"]);
+  const zs = (d) => { if (!Number.isSafeInteger(d) || Math.abs(d) >= 2 ** 30) throw new Error(`buildings2: delta ${d} out of range`); return d >= 0 ? 2 * d : -2 * d - 1; };
+  const scaleOf = (vals) => {
+    for (const sc of [1, 10, 100, 1000, 10000]) if (vals.every((v) => typeof v === "number" && Object.is(Math.round(v * sc) / sc, v) && Math.abs(v * sc) < 2 ** 29)) return sc;
+    return 0;
+  };
+  const tplIdx = (list, keys) => { const k = JSON.stringify(keys); let i = list.findIndex((t) => JSON.stringify(t) === k); if (i < 0) { i = list.length; list.push(keys); } return i; };
+  const tpl = [], rtpl = [], T = [], L = [file.buildings.length], X = [], Z = [], C = [], Y = [], G = [];
+  const colVals = new Map(), rcolVals = new Map();
+  const push = (m, k, v) => { if (!m.has(k)) m.set(k, []); m.get(k).push(v); };
+  // fixed-point scales for the geometry (the coarsest exact one per stream)
+  const xzs = [], ys = [], gs = [];
+  for (const b of file.buildings) {
+    for (const p of b.ring ?? []) xzs.push(p[0], p[1]);
+    for (const h of b.holes ?? []) for (const p of h) xzs.push(p[0], p[1]);
+    for (const r of [b.rim ?? [], ...(b.holeRims ?? [])]) for (const p of r) { xzs.push(p[0], p[1]); ys.push(p[2]); }
+    for (const g of b.grade ?? []) gs.push(g);
+  }
+  const XZ = scaleOf(xzs), YS = scaleOf(ys), GS = scaleOf(gs);
+  if (!XZ || !YS || !GS) throw new Error(`buildings2: geometry not fixed-point representable (xz ${XZ}, y ${YS}, grade ${GS})`);
+  let px = 0, pz = 0, py = 0, pg = 0;
+  const nz = { x: [], z: [], y: [], g: [] }; // positions of −0 values (see campusenc.ts)
+  const newXZ = (p) => { const x = Math.round(p[0] * XZ), z = Math.round(p[1] * XZ); if (Object.is(p[0], -0)) nz.x.push(X.length); if (Object.is(p[1], -0)) nz.z.push(X.length); X.push(zs(x - px)); Z.push(zs(z - pz)); px = x; pz = z; };
+  const pts = (a) => { L.push(a.length); for (const p of a) { if (p.length !== 2) throw new Error("buildings2: ring point is not [x, z]"); newXZ(p); } };
+  const rim = (a, ref) => {
+    L.push(a.length); let j = 0, lx = NaN, lz = NaN;
+    for (const p of a) {
+      if (p.length !== 3) throw new Error("buildings2: rim point is not [x, z, y]");
+      if (j < ref.length && Object.is(p[0], ref[j][0]) && Object.is(p[1], ref[j][1])) { C.push(1); j++; }
+      else if (Object.is(p[0], lx) && Object.is(p[1], lz)) C.push(2);
+      else { C.push(0); newXZ(p); }
+      lx = p[0]; lz = p[1];
+      const y = Math.round(p[2] * YS); if (Object.is(p[2], -0)) nz.y.push(Y.length); Y.push(zs(y - py)); py = y;
+    }
+  };
+  for (const b of file.buildings) {
+    const keys = Object.keys(b); T.push(tplIdx(tpl, keys));
+    if ("ring" in b) pts(b.ring);
+    if ("grade" in b) { L.push(b.grade.length); for (const v of b.grade) { const g = Math.round(v * GS); if (Object.is(v, -0)) nz.g.push(G.length); G.push(zs(g - pg)); pg = g; } }
+    if ("holes" in b) { L.push(b.holes.length); for (const h of b.holes) pts(h); }
+    if ("rim" in b) rim(b.rim, b.ring ?? []);
+    if ("holeRims" in b) { L.push(b.holeRims.length); b.holeRims.forEach((h, i) => rim(h, b.holes?.[i] ?? [])); }
+    if ("roof" in b) { const rk = Object.keys(b.roof); T.push(tplIdx(rtpl, rk)); for (const k of rk) push(rcolVals, k, b.roof[k]); }
+    for (const k of keys) if (!GEOM.has(k)) push(colVals, k, b[k]);
+  }
+  const numStreams = [];
+  const cols = (m) => [...m].map(([k, vals]) => {
+    const sc = scaleOf(vals);
+    if (!sc) return { k, json: vals };
+    const q = vals.map((v) => Math.round(v * sc)), raw = q.map((v) => zs(v)), del = q.map((v, i) => zs(v - (i ? q[i - 1] : 0)));
+    const d = varints(del).length < varints(raw).length ? 1 : 0;
+    numStreams.push(stream(varints(d ? del : raw)));
+    const negs = vals.flatMap((v, i) => (Object.is(v, -0) ? [i] : []));
+    return { k, s: sc, d, n: vals.length, ...(negs.length ? { nz: negs } : {}) };
+  });
+  const head = { file: { ...file, buildings: null }, tpl, rtpl, cols: cols(colVals), rcols: cols(rcolVals), xz: XZ, y: YS, g: GS, nz, counts: [T.length, L.length, X.length, C.length, Y.length, G.length] };
+  const z = write("buildings2.enc.bin", Buffer.concat([tag("BLD1"), stream(Buffer.from(JSON.stringify(head))), stream(varints(T)), stream(varints(L)), stream(varints(X)), stream(varints(Z)), stream(Buffer.from(C)), stream(varints(Y)), stream(varints(G)), ...numStreams]));
+  const d = decodePayload(await gunzip(z));
+  // deep equality: same keys in the same order, numbers Object.is-identical (−0 included), same strings / nulls
+  const same = (a, b) => {
+    if (typeof a !== "object" || a === null || typeof b !== "object" || b === null) return Object.is(a, b);
+    if (Array.isArray(a) !== Array.isArray(b)) return false;
+    const ka = Object.keys(a), kb2 = Object.keys(b);
+    return ka.length === kb2.length && ka.every((k, i) => k === kb2[i] && same(a[k], b[k]));
+  };
+  check("buildings2", same(d.file, file));
+  console.log(`buildings2.enc.bin ${kb(z.length)}  (json: ${kb(zlib.gzipSync(src, { level: 9 }).length)} gzip, ${kb(src.length)} raw)`);
 }
 
 // ── deferred buffers: generic gzip (trees: float32 records; backdrop: float32 heightmap, byte-shuffled first)

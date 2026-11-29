@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { loadEncoded } from "./bindecode";
+import { campusJSON, takeEarly } from "./prefetch";
 import { loadTextureOffThread } from "./texload";
 import type { WorldLook } from "./types";
 
@@ -15,14 +16,14 @@ export class Terrain {
   }
 
   static async load(base = "/campus"): Promise<Terrain> {
-    const [meta, enc] = await Promise.all([fetch(`${base}/terrain.json`).then((r) => r.json() as Promise<TerrainMeta>), loadEncoded(`${base}/terrain.enc.bin`)]);
+    const [meta, enc] = await Promise.all([takeEarly(`${base}/terrain.json`).then((r) => r.json() as Promise<TerrainMeta>), loadEncoded(`${base}/terrain.enc.bin`)]);
     // Prefer the pre-compressed heightmap (terrain.enc.bin: the 16-bit heights, predictor-coded and gzipped, decoded in a
     // worker), then the packed 16-bit file, then raw float32 — all three give the same heights.
     if (enc?.tag === "TER1" && enc.cols === meta.cols && enc.rows === meta.rows) return new Terrain(meta, enc.heights);
     try {
-      const pr = await fetch(`${base}/pack.json`);
-      if (pr.ok && (pr.headers.get("content-type") ?? "").includes("json")) {
-        const pk = (await pr.json()).terrain as { min: number; scale: number };
+      const pack = await campusJSON<{ terrain: { min: number; scale: number } }>(`${base}/pack.json`); // (shared with buildings.ts)
+      if (pack) {
+        const pk = pack.terrain;
         const u = new Uint16Array(await (await fetch(`${base}/terrain.u16.bin`)).arrayBuffer());
         const f = new Float32Array(u.length);
         for (let i = 0; i < u.length; i++) f[i] = pk.min + u[i] * pk.scale;
@@ -110,7 +111,7 @@ class SurfaceTiles {
 
   async init() {
     try {
-      const r = await fetch(`${this.base}/ground/manifest.json`);
+      const r = await takeEarly(`${this.base}/ground/manifest.json`);
       if (!r.ok) return;
       this.manifest = (await r.json()) as Manifest;
     } catch { return; }

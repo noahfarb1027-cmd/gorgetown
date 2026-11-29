@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Terrain } from "./terrain";
+import { campusJSON } from "./prefetch";
 import type { WorldLook } from "./types";
 import { SHADOW_LAYER } from "./layers";
 
@@ -142,7 +143,7 @@ export class Props {
 
   async load(base = "/campus") {
     let f: PropsFile | null = null;
-    try { const r = await fetch(`${base}/props.json`); if (r.ok) f = await r.json(); } catch { /* none yet */ }
+    f = await campusJSON<PropsFile>(`${base}/props.json`); // shared with buildings.ts (entrances): one download
     if (!f) return;
     this.busStops = f.busStops ?? [];
     for (const l of f.lamps ?? []) if (l[2] !== 2) this.solids.push([l[0], l[1], l[2] === 1 ? 0.16 : 0.2, "lamp"]);

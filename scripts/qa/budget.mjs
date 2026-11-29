@@ -14,11 +14,12 @@ const entry = assets.filter((f) => /index-.*\.(js|css)$/.test(f));
 const C = (f) => path.join(dist, "campus", f);
 const has = (f) => fs.existsSync(C(f));
 // what the client fetches before the first playable frame (world.ts load(): terrain, ground, buildings + shells,
-// styles/places/props, collectibles), taking the first format that exists, as the client does
+// styles/places/props, collectibles; all started at once at bundle start, world/prefetch.ts), taking the first format that
+// exists, as the client does
 const pick = (...alts) => alts.find((a) => a.every(has)) ?? [];
 const critical = [
   "terrain.json", ...pick(["terrain.enc.bin"], ["pack.json", "terrain.u16.bin"], ["terrain.bin"]),
-  "buildings2.json", ...pick(["shells.enc.bin"], ["pack.json", "shells.pos16.bin", "shells.idx16.bin"], ["shells.pos.bin", "shells.idx.bin"]),
+  ...pick(["buildings2.enc.bin"], ["buildings2.json"]), ...pick(["shells.enc.bin"], ["pack.json", "shells.pos16.bin", "shells.idx16.bin"], ["shells.pos.bin", "shells.idx.bin"]),
   "styles.json", "places.json", "props.json", "ground/manifest.json", "collectibles.json",
 ].filter((f, i, a) => a.indexOf(f) === i && has(f)).map(C);
 const tw = (f) => (has(f.replace(/\.png$/, ".webp")) ? f.replace(/\.png$/, ".webp") : f);

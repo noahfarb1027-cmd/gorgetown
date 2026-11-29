@@ -15,5 +15,5 @@ mkdir -p api && cp ../api-menu.mjs api/menu.mjs   # serverless dining-menu proxy
 cat > vercel.json <<'J'
 {"headers":[{"source":"/campus/(.*)","headers":[{"key":"Cache-Control","value":"public, max-age=3600, stale-while-revalidate=86400"}]},{"source":"/campus/(.*\\.bin)","headers":[{"key":"Content-Type","value":"application/octet-stream"}]},{"source":"/landing/(.*)","headers":[{"key":"Cache-Control","value":"public, max-age=3600, stale-while-revalidate=86400"}]},{"source":"/assets/(.*)","headers":[{"key":"Cache-Control","value":"public, max-age=31536000, immutable"}]}]}
 J
-for f in campus/shells.enc.bin campus/terrain.enc.bin; do [ "$(head -c2 "$f" | od -An -tx1 | tr -d ' ')" = 1f8b ] || { echo "$f is not pre-compressed: run scripts/pack_campus.py" >&2; exit 1; }; done
+for f in campus/shells.enc.bin campus/terrain.enc.bin campus/buildings2.enc.bin; do [ "$(head -c2 "$f" | od -An -tx1 | tr -d ' ')" = 1f8b ] || { echo "$f is not pre-compressed: run scripts/pack_campus.py" >&2; exit 1; }; done
 vercel deploy ${1:-} --yes --project gorgetown --token "${VERCEL_TOKEN:-dummy}"   # the sandbox proxy injects the real token

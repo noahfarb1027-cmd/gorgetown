@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { loadEncoded } from "./bindecode";
+import { campusJSON } from "./prefetch";
 import type { BuildingRecord, BuildingStyle, BuildingsFile, PlaceFacts, RoofMesh, WorldLook } from "./types";
 import type { Terrain } from "./terrain";
 import { SHADOW_LAYER } from "./layers";
@@ -245,11 +246,14 @@ export class Buildings {
 
   async load(base = "/campus", onProgress?: (label: string, frac?: number) => void) {
     onProgress?.("Surveying buildings");
-    const j = async <T>(u: string): Promise<T | null> => { try { const r = await fetch(u); return r.ok && (r.headers.get("content-type") ?? "").includes("json") ? ((await r.json()) as T) : null; } catch { return null; } };
+    // (all of these were started at the top of World.load / preloaded by index.html: see prefetch.ts)
+    const j = campusJSON;
     const bin = async (u: string) => { try { const r = await fetch(u); return r.ok && !(r.headers.get("content-type") ?? "").includes("html") ? await r.arrayBuffer() : null; } catch { return null; } };
     const encP = loadEncoded(`${base}/shells.enc.bin`);
+    // buildings2.enc.bin (BLD1: the same records, 57 % smaller, decoded in a worker), else buildings2.json
+    const v2P = loadEncoded(`${base}/buildings2.enc.bin`).then((d) => (d?.tag === "BLD1" ? (d.file as unknown as BuildingsFile) : j<BuildingsFile>(`${base}/buildings2.json`)));
     const [v2, styles, places, props] = await Promise.all([
-      j<BuildingsFile>(`${base}/buildings2.json`), j<Record<string, BuildingStyle>>(`${base}/styles.json`),
+      v2P, j<Record<string, BuildingStyle>>(`${base}/styles.json`),
       j<Record<string, PlaceFacts>>(`${base}/places.json`), j<{ entrances?: { x: number; z: number; fac?: string; main?: boolean; w?: number }[] }>(`${base}/props.json`),
     ]);
     let recs: BuildingRecord[];

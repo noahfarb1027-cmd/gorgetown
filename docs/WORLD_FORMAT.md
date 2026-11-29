@@ -35,13 +35,22 @@ the big buffers carry their own compression: every `*.enc.bin` is `gzip(tag[4] +
 (DecompressionStream) and decoded in a worker (`client/src/world/bindecode.ts`, decoders in `campusenc.ts`). All are
 lossless against the 16-bit packed files (`pack.json`, `terrain.u16.bin`, `shells.pos16.bin`, `shells.idx16.bin`):
 `scripts/encode_campus.mjs` decodes each with the client's decoder and fails on any difference. Fallback order in the
-client: `*.enc.bin` → packed 16-bit → raw float32 (`?enc=0` forces the fallback).
+client: `*.enc.bin` → packed 16-bit → raw float32 (`?enc=0` forces the fallback). The critical files are all requested
+at once when the game bundle starts (`client/src/world/prefetch.ts`, imported first by main.ts via `earlyload.ts`); the
+`.enc.bin` bytes are fetched on the main thread and transferred to the decode worker.
 - `shells.enc.bin` (`SHL1`): building count, vertex count, index count; per building `vn, in` (u32) and origin (3 × i32,
   = `pack.json` origins); then, per building, each vertex is a back-reference to an identical earlier vertex of the same
   building or a new one; a new vertex's xz is a back-reference to an earlier xz or a zigzag delta from the previous new
   xz, and its y likewise; indices are zigzag(nextNew − index). Streams: LEB128 varints, int16 deltas as byte planes.
 - `terrain.enc.bin` (`TER1`): cols, rows, min (f64), scale (f64), then the `terrain.u16.bin` heights as zigzag residuals of
   the left + up − up-left predictor, two byte planes. Height = min + u × scale (same arithmetic as the packed path).
+- `buildings2.enc.bin` (`BLD1`, 0.55 MB vs 1.28 MB for the gzipped JSON): `buildings2.json` itself, deep-equal after
+  decoding (same keys in the same order, every number `Object.is`-identical). A JSON header holds the file's other keys,
+  key-order templates and the scalar columns (each numeric column fixed-point, `value = int / scale` with the coarsest
+  scale that reproduces every value exactly, i.e. the double `JSON.parse` gives for the 2–3 decimal source text, else
+  left as JSON; `−0` positions listed); geometry is zigzag-LEB128 streams: lengths, ring/hole/rim xz as fixed-point
+  deltas, rim point codes (new xz / the next ring vertex / same xz as before), rim y and grade deltas. The client
+  falls back to `buildings2.json` (`?enc=0`, or a failed decode); dev pages and scripts keep reading the JSON.
 - `trees.enc.bin` (`RAW0`, gzip of `trees.bin`), `backdrop/terrain.enc.bin` (`SHF4`, byte-shuffled float32, gzip).
 - `ground/[ab]_*.webp`, `ground/preview_full.webp`: lossless WebP of the PNGs (pixel-identical, `exact`); the client
   tries the `.webp` first and falls back to the `.png`.

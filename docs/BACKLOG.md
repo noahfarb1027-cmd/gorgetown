@@ -6,11 +6,8 @@ P0 = breaks the core loop or looks broken; P1 = clearly below the bar; P2 = poli
 ### Performance / loading
 - Budget gate: `node scripts/qa/budget.mjs` (after `npx vite build` in client/; counts bytes on the wire: .bin/images as
   stored, JSON/JS/CSS gzipped). Current: 6.4 MB critical path (~2.6 s @ 20 Mbit); was 13.3 MB on the wire before the
-  pre-compressed buffers (8.1 MB by the old all-gzip count).
+  pre-compressed buffers (8.1 MB by the old all-gzip count). Now 5.7 MB (~2.3 s): buildings2.enc.bin, see Done.
 - P1 First-frame shader compile ~2 s (hidden behind the card). Re-measure the far-building build after the 12 ms slicing.
-- P2 Load waterfall: terrain → ground/preview_full → buildings JSON run one after another in world.load (only
-  shells.enc.bin is prefetched); start the JSON fetches up front too. buildings2.json (1.25 MB gzip) is now the largest
-  critical file.
 - P2 backdrop/ortho.jpg (4 MB aerial, deferred) and itex/*.jpg are still JPEG; a WebP/KTX2 pass would be lossy (needs a
   visual sign-off).
 
@@ -30,6 +27,12 @@ P0 = breaks the core loop or looks broken; P1 = clearly below the bar; P2 = poli
 - Supabase auth/economy live, Fly multiplayer, domain, Resend — see NOAH_TODO.md
 
 ## Done (moved out of the open list after the 2026-11-28 audit)
+- P2 Load waterfall: every critical campus file (terrain, buildings, shells, ground manifest + far map, styles/places/
+  props/collectibles JSON) is requested at once when the bundle starts (world/prefetch.ts via earlyload.ts, the first
+  import of main.ts); each is downloaded once (props.json was fetched twice). Not `<link rel=preload>`: at 20 Mbit the
+  preloads shared the link with the game bundle (bundle start 0.64 s → 1.85 s, no earlier world). buildings2.json →
+  buildings2.enc.bin (BLD1, lossless, 1279 → 546 KB on the wire). The 4096² backdrop aerial uploads in 256-row bands,
+  one per frame (uploadBitmapSliced, texload.ts): longest upload call ~35 ms (one) / 2–3 ms typical, was one ~145 ms.
 - P1 Vercel compression: Vercel compresses only allowlisted MIME types; .bin is application/octet-stream (not on it), so
   the buffers went out raw (~8.3 MB critical). Now pre-compressed `*.enc.bin` (gzip inside, decoded in a worker;
   docs/WORLD_FORMAT.md "Delivery encodings"), deploy-client.sh pins their Content-Type and refuses an uncompressed one.

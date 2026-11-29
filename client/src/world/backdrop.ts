@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { loadEncoded } from "./bindecode";
-import { loadTextureOffThread } from "./texload";
+import { loadTextureOffThread, uploadBitmapSliced } from "./texload";
 import type { Terrain, TerrainMeta } from "./terrain";
 
 /** Coarse real terrain + aerial imagery out to the horizon (West Hill, the valley, Cayuga Lake). */
@@ -9,7 +9,14 @@ export class Backdrop {
   lake: { rings: [number, number][][]; y: number } | null = null;
   mapImage: { url: string; minX: number; minZ: number; maxX: number; maxZ: number } | null = null;
 
-  async load(base: string, campus: Terrain) {
+  /** Resolves once the aerial is on the GPU and the backdrop meshes are in the group (load() resolves before that). */
+  textured: Promise<void> = Promise.resolve();
+
+  /**
+   * `renderer`: upload the 4096² aerial in bands (uploadBitmapSliced) instead of whole at its first draw; `prepare`:
+   * compile the textured meshes' programs (World.precompile) before they join the scene.
+   */
+  async load(base: string, campus: Terrain, renderer?: THREE.WebGLRenderer, prepare?: (o: THREE.Object3D) => Promise<void>) {
     const j = async <T>(u: string): Promise<T | null> => { try { const r = await fetch(u); return r.ok && (r.headers.get("content-type") ?? "").includes("json") ? ((await r.json()) as T) : null; } catch { return null; } };
     const [meta, ob, lake, mapB] = await Promise.all([
       j<TerrainMeta & { lakeLevel?: number }>(`${base}/backdrop/terrain.json`), j<{ minX: number; minZ: number; maxX: number; maxZ: number }>(`${base}/backdrop/ortho.json`),
@@ -54,8 +61,7 @@ export class Backdrop {
     g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); g.setIndex(new THREE.BufferAttribute(idx.slice(0, q), 1));
     g.computeVertexNormals();
     const mat = new THREE.MeshStandardMaterial({ color: ob ? "#ffffff" : "#5f6f4a", roughness: 1 });
-    if (ob) { try { const t = await loadTextureOffThread(`${base}/backdrop/ortho.jpg`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; mat.map = t; } catch { /* plain */ } }
-    const v = new THREE.Vector3(), I = g.index!.array as Uint32Array;
+    const v = new THREE.Vector3(), I = g.index!.array as Uint32Array, meshes: THREE.Mesh[] = [];
     for (const [start, count] of ranges) {
       const cg = new THREE.BufferGeometry();
       for (const k of Object.keys(g.attributes)) cg.setAttribute(k, g.attributes[k]);
@@ -64,7 +70,20 @@ export class Backdrop {
       for (let i = start; i < start + count; i++) box.expandByPoint(v.fromBufferAttribute(g.attributes.position as THREE.BufferAttribute, I[i]));
       cg.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); cg.boundingBox = box;
       const mesh = new THREE.Mesh(cg, mat); mesh.name = "backdrop"; mesh.receiveShadow = false;
-      this.group.add(mesh);
+      meshes.push(mesh);
     }
+    // the meshes join the scene once their aerial is complete on the GPU (never drawn half-uploaded or untextured)
+    this.textured = (async () => {
+      if (ob) {
+        try {
+          const t = await loadTextureOffThread(`${base}/backdrop/ortho.jpg`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+          if (renderer) await uploadBitmapSliced(renderer, t);
+          mat.map = t;
+        } catch { /* plain */ }
+      }
+      const g = new THREE.Group(); g.add(...meshes);
+      if (prepare) await prepare(g).catch(() => { /* compiled on first draw instead */ });
+      this.group.add(...meshes);
+    })().catch((e) => console.warn("backdrop texture", e));
   }
 }

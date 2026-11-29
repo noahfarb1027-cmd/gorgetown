@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { loadTrees, prefetchEncoded } from "./bindecode";
+import { loadTrees } from "./bindecode";
+import { startCampusLoad } from "./prefetch";
 import { Terrain, Ground } from "./terrain";
 import { Environment, gameNow } from "./sky";
 import { Buildings, COLLIDE, pushOutBox } from "./buildings";
@@ -50,17 +51,21 @@ export class World implements Space {
   async load(base = "/campus", onProgress?: (pct: number, label: string) => void) {
     const P = (p: number, l: string) => onProgress?.(p, l);
     P(0.05, "Reading the land");
-    prefetchEncoded(`${base}/shells.enc.bin`); // the biggest download: in flight while the terrain and ground load
+    // Every critical download is in flight at once (main.ts started them at bundle start: earlyload.ts / prefetch.ts),
+    // instead of terrain → ground → buildings one after another; each stage below awaits only its own files.
+    startCampusLoad(base);
     this.terrain = await Terrain.load(base);
     this.env = new Environment(this.scene, this.renderer, this.quality);
     this.env.loadWeather().then(() => this.pushLook(true));
     this.ground = new Ground(this.terrain, base, this.quality);
     this.scene.add(this.ground.mesh);
     P(0.15, "Laying paths and roads");
-    await this.ground.init(base);
+    // the ground's far map decodes off the main thread while the buildings are surveyed (nothing draws before load ends)
+    const groundP = this.ground.init(base);
     this.buildings = new Buildings(this.terrain, this.renderer, this.quality);
     this.scene.add(this.buildings.group);
     await this.buildings.load(base, (l, f) => P(0.25 + 0.43 * (f ?? 0), l));
+    await groundP;
     const bridges = new Bridges(this.terrain); bridges.build(this.buildings.list.map((b) => b.rec)); this.scene.add(bridges.group); this.bridges = bridges;
     this.scene.add(buildLandmarks(this.terrain));
     await new Promise<void>((r) => setTimeout(r, 0));
@@ -69,7 +74,7 @@ export class World implements Space {
     this.props = new Props(this.terrain, this.quality);
     this.scene.add(this.props.group, this.water.group, this.backdrop.group);
     // The far horizon (terrain + 4 MB aerial) streams in after the player can already see campus.
-    this.backdrop.load(base, this.terrain).then(() => this.water.load(base, this.backdrop.lake)).catch((e) => console.warn("backdrop", e));
+    this.backdrop.load(base, this.terrain, this.renderer, (o) => this.precompile(o)).then(() => this.water.load(base, this.backdrop.lake)).catch((e) => console.warn("backdrop", e));
     // Trees stream in right after the first frame (−1 MB on the critical path); props are small and needed for collisions.
     // With deferVeg the trunks (collision) still arrive now; the trees' textures, GPU upload and shaders wait for
     // startDeferred() (main.ts: after "Campus ready").

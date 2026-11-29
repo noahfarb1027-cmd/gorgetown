@@ -1,3 +1,4 @@
+import "./world/earlyload"; // first: the campus downloads start before anything else is evaluated (world/prefetch.ts)
 import * as THREE from "three";
 import { World } from "./world/world";
 import { gameNow } from "./world/sky";

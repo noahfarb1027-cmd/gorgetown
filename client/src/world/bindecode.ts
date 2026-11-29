@@ -1,9 +1,12 @@
 /**
  * Load a pre-compressed campus buffer (*.enc.bin): fetched, gunzipped and decoded in a worker (bindecode.worker.ts),
- * so neither the download's unpacking nor the decode loops run on the main thread. Resolves null when the file is
+ * so neither the download's unpacking nor the decode loops run on the main thread. The download itself is made here
+ * (takeEarly: it may already be in flight from index.html's preload or prefetch.ts) and its bytes are transferred to
+ * the worker, so a preloaded file is never fetched a second time from the worker. Resolves null when the file is
  * missing or cannot be decoded here (no Worker / DecompressionStream): callers then take their raw fallback path.
  */
 import type { Decoded } from "./campusenc";
+import { takeEarly } from "./prefetch";
 
 const early = new Map<string, Promise<Decoded | null>>();
 /** Start loading now (World.load: the shells while the terrain and ground load); loadEncoded(url) later takes it over. */
@@ -27,7 +30,11 @@ function start(url: string): Promise<Decoded | null> {
       done(e.data.ok ? e.data.d! : null);
     };
     w.onerror = (e) => { console.warn("bindecode worker", e.message); done(null); };
-    w.postMessage({ url: new URL(url, location.href).href });
+    takeEarly(url).then(async (r) => {
+      if (!r.ok || (r.headers.get("content-type") ?? "").includes("html")) throw new Error(`${url}: ${r.status}`);
+      const buf = await r.arrayBuffer();
+      w.postMessage({ url, buf }, [buf]);
+    }).catch((e) => { console.info("encoded campus data unavailable, using the raw files:", String(e)); done(null); });
   });
 }
 

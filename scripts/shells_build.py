@@ -10,6 +10,7 @@ Inputs : data/raw/cu_buildings.geojson, data/raw/osm_buildings.geojson (shells_o
          (shells_points.py), client/public/campus/terrain.*, ortho/campus.jpg, buildings.json (v1: bridge decks, flags),
          data/raw/facilities/<fac>.json.
 Outputs: client/public/campus/buildings2.json, shells.pos.bin (float32 xyz), shells.idx.bin (uint32, local indices).
+        Then run scripts/pack_campus.py: it re-derives the delivery encodings (shells.enc.bin, buildings2.enc.bin, …).
 
 Method per building (local frame: x east, n north, y = NAVD88 - 230):
   1. LiDAR returns inside the footprint and > 2 m above the terrain, minus non-last returns of multi-return pulses

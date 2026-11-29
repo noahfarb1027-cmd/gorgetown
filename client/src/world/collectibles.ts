@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { Terrain } from "./terrain";
+import { campusJSON } from "./prefetch";
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -28,7 +29,7 @@ export class Collectibles {
   }
 
   async load(base = "/campus") {
-    try { const r = await fetch(`${base}/collectibles.json`); if (!r.ok) return; this.data = await r.json(); } catch { return; }
+    const f = await campusJSON<File>(`${base}/collectibles.json`); if (!f) return; this.data = f;
     const d = this.data!;
     // ID cards: a credit-card sized white card with a carnelian stripe, floating and spinning
     const c = document.createElement("canvas"); c.width = 256; c.height = 160;
