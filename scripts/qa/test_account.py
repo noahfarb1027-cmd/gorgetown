@@ -5,7 +5,7 @@ Ensures a dedicated test user exists in the live Supabase project, gives it a fr
 (nothing secret is ever stored in the repo), signs in with it and prints the session JSON to stdout, so Playwright
 bots can play the real signed-in game.
 
-  python3 scripts/qa/test_account.py > /tmp/session.json
+  python3 scripts/qa/test_account.py [N] > /tmp/session.json
 
 Needs: the Supabase access token injected by the session proxy for api.supabase.com (Management API) and network
 access to the project host. The address uses a hyphen, which no real NetID has, so it can never belong to a student;
@@ -14,8 +14,10 @@ no email is ever sent to it (the user is created confirmed, and sign-in is by pa
 import json, secrets, sys, urllib.request, urllib.error, os
 
 REF = "njnwdjligpigmzkamfgz"
-EMAIL = "gorgetown-qa@cornell.edu"
-FIRST, LAST_INITIAL, CLASS_YEAR = "QA", "B", 2029
+# Optional argument N (2, 3, …) gives extra accounts gorgetown-qaN@cornell.edu, e.g. for two-player tests.
+N = int(sys.argv[1]) if len(sys.argv) > 1 else 1
+EMAIL = "gorgetown-qa@cornell.edu" if N == 1 else f"gorgetown-qa{N}@cornell.edu"
+FIRST, LAST_INITIAL, CLASS_YEAR = ("QA", "B", 2029) if N == 1 else (f"QA{N}", "B", 2029)
 API = f"https://api.supabase.com/v1/projects/{REF}"
 PROJECT = f"https://{REF}.supabase.co"
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))

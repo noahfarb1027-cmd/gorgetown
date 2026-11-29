@@ -29,31 +29,8 @@ jobs:
           J
           ROOM=$(node -e "import('$GITHUB_WORKSPACE/shared/config.ts').catch(()=>null)" 2>/dev/null; grep -oE 'roomName: *"[^"]+"' $GITHUB_WORKSPACE/shared/config.ts | head -1 | sed -E 's/.*"([^"]+)"/\1/')
           echo "room name: $ROOM"
-          node j.mjs "$ROOM" || true
-      - name: Two players see each other
-        run: |
-          cd /tmp/s && cat > two.mjs <<'J'
-          import { Client } from "@colyseus/sdk";
-          const URL = "wss://gorgetown-game-server.fly.dev", sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-          const kill = setTimeout(() => { console.log("TIMEOUT"); process.exit(2); }, 45000);
-          const a = await new Client(URL).joinOrCreate("campus", { guestName: "Alpha", x: 10, z: 10 });
-          const b = await new Client(URL).joinOrCreate("campus", { guestName: "Bravo", x: 12, z: 10 });
-          console.log("A", a.roomId, a.sessionId, "| B", b.roomId, b.sessionId);
-          if (a.roomId !== b.roomId) { console.log("FAIL: players landed in different rooms"); process.exit(1); }
-          await sleep(1500);
-          const seesA = () => b.state.players?.get(a.sessionId), seesB = () => a.state.players?.get(b.sessionId);
-          console.log("B sees A:", !!seesA(), "| A sees B:", !!seesB(), "| players in room:", b.state.players?.size);
-          // A walks 3 m east in small steps (within the server's speed check); B should see the new position.
-          const p0 = seesA(); const x0 = p0?.x ?? 0, z0 = p0?.z ?? 0, y0 = p0?.y ?? 0;
-          for (let i = 1; i <= 15; i++) { a.send("move", { x: +(x0 + i * 0.2).toFixed(2), y: y0, z: z0, ry: 0, a: 1 }); await sleep(100); }
-          await sleep(1000);
-          const moved = seesA()?.x ?? NaN;
-          console.log(`A moved ${x0.toFixed(2)} -> ${moved.toFixed?.(2)} as seen by B`);
-          const ok = !!seesA() && !!seesB() && Math.abs(moved - (x0 + 3)) < 0.5;
-          console.log(ok ? "PASS: two players share a room and see each other move" : "FAIL");
-          a.leave(); b.leave(); clearTimeout(kill); await sleep(500); process.exit(ok ? 0 : 1);
-          J
-          node two.mjs
+          node j.mjs "$ROOM" || true   # the server is sign-in only: "Sign in with your cornell.edu email" here means it is up
+          # Full signed-in two-player check: scripts/qa/two_players.mjs (needs the QA test accounts; run from a session).
       - uses: superfly/flyctl-actions/setup-flyctl@master
       - name: Fly status + logs
         run: |
