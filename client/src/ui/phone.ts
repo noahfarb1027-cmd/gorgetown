@@ -1,9 +1,10 @@
 /**
- * The Phone (docs/SPECS.md §3): Activities · Missions · Collection · Friends · Wallet · Store · Market · Settings.
+ * The Phone (docs/SPECS.md §3): Activities · Missions · Inbox · Collection · Friends · Wallet · Store · Market · Settings.
  * Store (§15) and Market (§14) are host-provided tabs that render into their own container.
  * Editorial paper sheet (right drawer on desktop, bottom sheet on phones). Opens with Tab or the phone button.
  */
 import { GAME } from "../../../shared/config";
+import { inbox, ago } from "./inbox";
 
 export interface PhoneHost {
   activities(): { key: string; title: string; kicker: string; best: number | null; units: string; x?: number; z?: number; where: string; unavailable?: string | null }[];
@@ -16,6 +17,8 @@ export interface PhoneHost {
   rank(): { rank: string; next: string | null; progress: number };
   player(): { x: number; z: number };
   goTo(x: number, z: number, label: string): void;
+  /** Inbox "Show on map": open the campus map at a world position. */
+  showOnMap?(x: number, z: number): void;
   /** Extra tabs inserted before Settings (Store, Market). render() fills the tab's container; leave() when switching away. */
   tabs?: { name: string; render(el: HTMLElement): void; leave?(): void }[];
   settings: { quality: "high" | "low"; muted: boolean; setQuality(q: "high" | "low"): void; setMuted(m: boolean): void; editAvatar(): void;
@@ -27,7 +30,7 @@ export interface PhoneHost {
   sound?(kind: "open" | "close"): void;
 }
 
-const BASE_TABS = ["Activities", "Missions", "Collection", "Friends", "Wallet", "Settings"] as const;
+const BASE_TABS = ["Activities", "Missions", "Inbox", "Collection", "Friends", "Wallet", "Settings"] as const;
 type Tab = string;
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const mins = (m: number) => (m < 1 ? "<1 min" : `${Math.round(m)} min`);
@@ -38,7 +41,7 @@ export function createPhone(host: PhoneHost) {
   document.getElementById("ui")!.appendChild(el);
   let tab: Tab = "Activities";
   const extra = host.tabs ?? [];
-  const TABS: Tab[] = [...BASE_TABS.slice(0, 5), ...extra.map((t) => t.name), "Settings"];
+  const TABS: Tab[] = [...BASE_TABS.slice(0, 6), ...extra.map((t) => t.name), "Settings"];
   const custom = (t: Tab) => extra.find((x) => x.name === t);
 
   const btn = document.createElement("button");
@@ -47,6 +50,16 @@ export function createPhone(host: PhoneHost) {
   // sit in the HUD's top-right button row (before "Campus map") so it never overlaps it; fall back to absolute
   const mapBtn = document.querySelector<HTMLElement>('#ui [data-a="map"]');
   if (mapBtn?.parentElement) { btn.classList.add("inrow"); mapBtn.parentElement.insertBefore(btn, mapBtn); } else document.getElementById("ui")!.appendChild(btn);
+  const badge = document.createElement("span"); badge.className = "ph-badge"; badge.hidden = true; btn.appendChild(badge);
+  const paintBadge = () => {
+    const n = inbox.unread;
+    badge.hidden = !n; badge.textContent = n > 99 ? "99+" : String(n);
+    btn.setAttribute("aria-label", n ? `Open phone (${n} unread)` : "Open phone");
+    const tb = el.querySelector<HTMLElement>('[data-tab="Inbox"] .ph-badge'); if (tb) { tb.hidden = !n; tb.textContent = badge.textContent; }
+  };
+  paintBadge();
+  let rendering = false; const fresh = new Set<number>();
+  inbox.onChange(() => { if (rendering) return; if (!el.hidden && tab === "Inbox") render(); else paintBadge(); });
   btn.onclick = () => (el.hidden ? open() : close());
   addEventListener("keydown", (e) => {
     if ((e.target as HTMLElement)?.tagName === "INPUT") return;
@@ -66,6 +79,11 @@ export function createPhone(host: PhoneHost) {
       <div class="ph-sms"><div class="ph-from">${esc(m.from)}</div><div class="ph-bubble">${esc(m.sms)}</div></div>
       <div class="ph-row"><div class="ph-main"><div class="ph-k">${esc(m.title.toUpperCase())} · STEP ${m.index + 1} OF ${m.total}</div><div class="ph-t">${esc(m.step)}</div></div>
       ${m.x !== undefined ? `<button class="ph-go" data-go="${m.x},${m.z},${esc(m.step)}">Go</button>` : ""}</div>`).join("") || `<p class="ph-empty">All caught up. New missions arrive with the academic calendar.</p>`;
+    if (tab === "Inbox") { const now = Date.now(); return inbox.list().map((m) => `
+      <div class="ph-sms ph-msg${fresh.has(m.id) ? " new" : ""}"><div class="ph-from"><span>${esc(m.from)}</span><span class="ph-when">${esc([m.clock, ago(m.at, now)].filter(Boolean).join(" · "))}</span></div>
+      <div class="ph-bubble">${esc(m.text)}</div>
+      ${m.x !== undefined && m.z !== undefined && host.showOnMap ? `<div><button class="ph-maplink" data-map="${m.x},${m.z}">Show on map</button></div>` : ""}</div>`).join("")
+      || `<p class="ph-empty">No messages yet. Mission texts, friends' invites and campus alerts land here.</p>`; }
     if (tab === "Collection") { const c = host.collection(), r = host.rank(); return `
       <div class="ph-stat"><span>Rank</span><b>${esc(r.rank)}</b></div>
       ${r.next ? `<div class="ph-bar"><i style="width:${Math.round(r.progress * 100)}%"></i></div><p class="ph-s">${Math.round(r.progress * 100)}% to ${esc(r.next)}</p>` : ""}
@@ -88,9 +106,13 @@ export function createPhone(host: PhoneHost) {
   }
 
   function render() {
+    if (tab === "Inbox") { // opened = read; the list keeps highlighting what was new until the tab is left
+      for (const m of inbox.list()) if (!m.read) fresh.add(m.id);
+      rendering = true; inbox.markAllRead(); rendering = false;
+    } else fresh.clear();
     el.innerHTML = `
       <div class="ph-head"><span class="ph-kick">${GAME.displayName.toUpperCase()} · PHONE</span><button class="ph-x" aria-label="Close">✕</button></div>
-      <nav class="ph-tabs">${TABS.map((t) => `<button class="${t === tab ? "on" : ""}" data-tab="${t}">${t}</button>`).join("")}</nav>
+      <nav class="ph-tabs">${TABS.map((t) => `<button class="${t === tab ? "on" : ""}" data-tab="${t}">${t}${t === "Inbox" ? `<span class="ph-badge" hidden></span>` : ""}</button>`).join("")}</nav>
       <div class="ph-body">${body()}</div>`;
     el.querySelector(".ph-x")!.addEventListener("click", close);
     el.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach((b) => (b.onclick = () => { if (b.dataset.tab !== tab) custom(tab)?.leave?.(); tab = b.dataset.tab as Tab; render(); }));
@@ -98,6 +120,8 @@ export function createPhone(host: PhoneHost) {
     if (ct && box) ct.render(box);
     const sx = el.querySelector<HTMLElement>(".ph-set-extra"); if (sx) host.settings.extra?.(sx); // STORY
     el.querySelectorAll<HTMLButtonElement>("[data-go]").forEach((b) => (b.onclick = () => { const [x, z, ...l] = b.dataset.go!.split(","); host.goTo(+x, +z, l.join(",")); close(); }));
+    el.querySelectorAll<HTMLButtonElement>("[data-map]").forEach((b) => (b.onclick = () => { const [x, z] = b.dataset.map!.split(",").map(Number); close(); host.showOnMap?.(x, z); }));
+    paintBadge();
     el.querySelectorAll<HTMLButtonElement>("[data-inv]").forEach((b) => (b.onclick = () => host.invite?.(b.dataset.inv!, b.dataset.name ?? "")));
     el.querySelectorAll<HTMLButtonElement>("[data-q]").forEach((b) => (b.onclick = () => host.settings.setQuality(b.dataset.q as "high" | "low")));
     el.querySelectorAll<HTMLButtonElement>("[data-m]").forEach((b) => (b.onclick = () => { host.settings.setMuted(b.dataset.m === "1"); render(); }));
@@ -105,6 +129,6 @@ export function createPhone(host: PhoneHost) {
     el.querySelector<HTMLButtonElement>("[data-avatar]")?.addEventListener("click", () => { close(); host.settings.editAvatar(); });
   }
   function open(t?: Tab) { if (t && t !== tab) custom(tab)?.leave?.(); if (t) tab = t; render(); if (el.hidden) host.sound?.("open"); el.hidden = false; btn.classList.add("on"); }
-  function close() { if (!el.hidden) host.sound?.("close"); el.hidden = true; btn.classList.remove("on"); custom(tab)?.leave?.(); }
+  function close() { fresh.clear(); if (!el.hidden) host.sound?.("close"); el.hidden = true; btn.classList.remove("on"); custom(tab)?.leave?.(); }
   return { open, close, refresh: () => { if (!el.hidden) render(); }, get isOpen() { return !el.hidden; } };
 }

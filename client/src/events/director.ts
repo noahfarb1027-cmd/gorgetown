@@ -3,6 +3,7 @@ import { Avatar } from "../avatar";
 import type { Building } from "../world/buildings";
 import type { World } from "../world/world";
 import { gameNow } from "../world/sky";
+import { inbox } from "../ui/inbox";
 
 /**
  * Random events (docs/SPECS.md §2): short emergent moments near the player, at most one at a time,
@@ -116,9 +117,10 @@ function food(h: EventHost): GameEvent | null {
     .map((b) => ({ b, d: Math.hypot(b.cx - P.x, b.cz - P.z) })).filter((q) => q.d > 120 && q.d < 450);
   if (!cands.length) return null;
   const { b } = cands[Math.floor(h.rand() * cands.length)];
-  const what = ["pizza", "bagels", "cookies", "dumplings", "apple cider donuts"][Math.floor(h.rand() * 6)];
+  const foods = ["pizza", "bagels", "cookies", "dumplings", "apple cider donuts"], what = foods[Math.floor(h.rand() * foods.length)]; // (was * 6: "Free undefined" 1 in 6)
   const marker = beacon(); marker.position.set(b.cx, h.world.terrain.heightAt(b.cx, b.cz), b.cz); h.scene.add(marker);
   h.toast(`📱 Free ${what} outside ${b.facts!.name}! First ones there get it. 3:00 left.`, 6000);
+  inbox.push({ kind: "event", from: "Campus alert", text: `Free ${what} outside ${b.facts!.name}! First ones there get it.`, x: b.cx, z: b.cz });
   let t = 180;
   return {
     id: "food",
@@ -155,6 +157,7 @@ function tourist(h: EventHost): GameEvent | null {
   let following = false, t = 0, done = false;
   const name = target.facts?.name ?? target.rec.name ?? "that building";
   h.toast(`A lost visitor waves you down: "Excuse me, where's ${name}?"`, 6000);
+  inbox.push({ kind: "event", from: "Lost visitor", text: `"Excuse me, where's ${name}?" Walk them there for a tip.`, x: target.cx, z: target.cz });
   return {
     id: "tourist",
     update(dt) {

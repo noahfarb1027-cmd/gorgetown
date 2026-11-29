@@ -1,5 +1,6 @@
 import type { Net } from "../net";
 import { TRIVIA, TRIVIA_VENUE, type TriviaMsg, type TriviaRow, type TriviaYou } from "../../../shared/trivia";
+import { inbox } from "../ui/inbox";
 
 /**
  * Cornell Trivia Night (docs/SPECS.md §13). Nightly at 9 pm (Ithaca time) in Willard Straight Hall. While you're inside
@@ -152,6 +153,7 @@ export class TriviaNight {
         if (this.present) this.setView("lobby");
         else this.h.toast(m.debug ? `Trivia Night (test round) starts in Willard Straight in ${Math.round((m.startAt - m.now) / 1000)} s.`
           : `Cornell Trivia Night starts at ${clock(m.startAt)} in Willard Straight Hall. Head over to play.`, 6000);
+        if (!this.present && !m.debug) inbox.push({ kind: "event", from: "Trivia Night", text: `Cornell Trivia Night starts at ${clock(m.startAt)} in Willard Straight Hall. Head over to play.`, x: TRIVIA_VENUE.x, z: TRIVIA_VENUE.z });
         break;
       case "status":
         if (m.phase === "lobby") { this.startLocal = Date.now() + (m.startAt - m.now); if (this.present && this.view === "none") this.setView("lobby"); }

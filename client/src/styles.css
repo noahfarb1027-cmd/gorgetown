@@ -314,7 +314,7 @@ body.gt-shooting .boost-btn, body.gt-shooting .scoot-btn { visibility: hidden; }
 
 /* ── Phone (ui/phone.ts) ── */
 .gt-phone-btn { position: absolute; top: max(14px, var(--sat, 0px)); right: 132px; z-index: 12; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 4px; background: rgba(30,31,27,.82); color: #f3efe7; cursor: pointer; backdrop-filter: blur(6px); }
-.gt-phone-btn.inrow { position: static; flex: none; }
+.gt-phone-btn.inrow { position: relative; top: auto; right: auto; flex: none; } /* relative only to anchor the unread badge */
 .gt-phone-btn.on { background: var(--paper); color: var(--ink); }
 .gt-phone { position: absolute; top: 0; right: 0; bottom: 0; z-index: 25; width: min(420px, 100%); background: var(--paper); color: var(--ink); border-left: 1px solid rgba(0,0,0,.15); display: flex; flex-direction: column; box-shadow: -20px 0 60px rgba(0,0,0,.25); }
 .ph-head { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px 10px; }
@@ -402,3 +402,13 @@ body.gt-shooting .boost-btn, body.gt-shooting .scoot-btn { visibility: hidden; }
 .cr-chip.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
 .cr-chip .cr-lock { position: static; margin-left: 2px; }
 .cr-hint { margin: 10px 0 0; font: 400 12px var(--sans); color: var(--muted); } .cr-hint.on { color: var(--red); }
+/* Phone Inbox (ui/inbox.ts): unread badges, message rows */
+.ph-badge { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--red); color: #fff; font: 700 11px/18px var(--sans); text-align: center; box-shadow: 0 0 0 2px var(--paper); pointer-events: none; }
+.ph-tabs .ph-badge { position: static; display: inline-block; margin-left: 6px; vertical-align: 1px; min-width: 16px; height: 16px; font-size: 10px; line-height: 16px; box-shadow: none; }
+.ph-badge[hidden] { display: none !important; }
+.ph-msg { padding-bottom: 12px; border-bottom: 1px solid var(--paper-2); }
+.ph-msg .ph-from { display: flex; justify-content: space-between; gap: 10px; }
+.ph-when { font-weight: 400; color: var(--muted); white-space: nowrap; }
+.ph-msg.new .ph-bubble { border-color: var(--red); box-shadow: inset 3px 0 0 var(--red); }
+.ph-maplink { margin-top: 8px; min-height: 32px; padding: 0 12px; border: 1px solid var(--ink); border-radius: 3px; background: transparent; color: var(--ink); font: 600 12.5px var(--sans); cursor: pointer; }
+.ph-maplink:hover { background: var(--ink); color: var(--paper); }

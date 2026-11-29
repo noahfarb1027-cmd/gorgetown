@@ -6,6 +6,7 @@ import type { Net } from "../net";
 import { Avatar } from "../avatar";
 import { DRAGON_COLOURS, DRAGON_MAX_SHARED, DRAGON_PATTERNS, DRAGON_SEG_KEY, parseDragonSeg, type DragonMsg, type DragonPattern, type DragonSeg } from "../../../shared/dragon";
 import { dragonForce, isDragonDay, loadDragonCalendar, nyToday, paradeStarts } from "./dragon_calendar";
+import { inbox } from "../ui/inbox";
 
 /**
  * Dragon Day parade (docs/SPECS.md §12). On Dragon Day (data: /campus/calendar.json; `?dragon=1` forces it) a
@@ -324,7 +325,7 @@ export class DragonParade {
     for (const s of this.starts) { if (now >= s && now < s + D) cur = s; else if (s > now && next === null) next = s; }
     for (const s of this.starts) {
       const k5 = `${s}:5`, k0 = `${s}:0`;
-      if (now >= s - 5 * 60_000 && now < s - 30_000 && !this.told.has(k5)) { this.told.add(k5); this.h.toast("🐉 Dragon Day: the parade leaves Rand Hall in 5 minutes. Line the Arts Quad!", 7000); }
+      if (now >= s - 5 * 60_000 && now < s - 30_000 && !this.told.has(k5)) { this.told.add(k5); this.h.toast("🐉 Dragon Day: the parade leaves Rand Hall in 5 minutes. Line the Arts Quad!", 7000); inbox.push({ kind: "event", from: "Dragon Day", text: "The parade leaves Rand Hall in 5 minutes. Line the Arts Quad!" }); }
       if (now >= s && now < s + 60_000 && !this.told.has(k0)) { this.told.add(k0); this.told.add(k5); this.h.toast("🐉 The dragon is on the move! It's crossing the Arts Quad toward Ho Plaza.", 7000); }
     }
     if (cur === null) {

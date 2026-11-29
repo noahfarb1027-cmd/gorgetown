@@ -195,7 +195,12 @@ export function createHud(session: Session, host: HudHost, opts: HudOptions = {}
       requestAnimationFrame(() => n.classList.add("is-in"));
       setTimeout(() => { n.classList.remove("is-in"); setTimeout(() => n.remove(), 320); }, ms);
     },
-    openMap() { if (open !== "map") openPanel("map"); },
+    openMap(at) {
+      if (!at) { if (open !== "map") openPanel("map"); return; }
+      let best: PlaceEntry | null = null, bd = Infinity;
+      for (const p of host.places()) { const d = Math.hypot(p.x - at.x, p.z - at.z); if (d < bd) { bd = d; best = p; } }
+      if (best) openPanel("map", best.id); else if (open !== "map") openPanel("map");
+    },
     closePanels() { closePanel(); setPop(false); },
     dispose() { removeEventListener("keydown", onKey); timers.forEach(clearInterval); view?.dispose?.(); root.remove(); document.body.classList.remove("gt-shooting"); },
   };

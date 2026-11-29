@@ -17,6 +17,7 @@ import { DragonParade } from "./events/dragon";
 import { Progress, MISSIONS } from "./progress/progress";
 import { creditPreview, previewBalance, previewLedger } from "./progress/bux";
 import { createPhone } from "./ui/phone";
+import { inbox } from "./ui/inbox";
 import { openCreator } from "./ui/creator";
 import { createStore } from "./ui/store";
 import { createMarket } from "./ui/market";
@@ -138,7 +139,7 @@ export function setupExtras(h: ExtrasHost) {
     inOwnRoom: () => dormState.current === "own",
   };
   if (homeDorm()) dormDone(progress.report({ dorm: true })); // chose a dorm before this mission step existed
-  dormLink.onInvite = (inv) => { h.hud.toast(`📱 ${inv.from.replace(/ \(guest\)$/, "")} invited you to their room.`, 4000); inviteCard(inv, dormHall(inv.hall)?.name ?? "", () => void dormState.acceptInvite(inv)); };
+  dormLink.onInvite = (inv) => { h.hud.toast(`📱 ${inv.from.replace(/ \(guest\)$/, "")} invited you to their room.`, 4000); inbox.push({ kind: "friend", from: inv.from.replace(/ \(guest\)$/, ""), text: `Invited you to their room${dormHall(inv.hall)?.name ? ` in ${dormHall(inv.hall)!.name}` : ""}. Accept from the invite card while it is open.` }); inviteCard(inv, dormHall(inv.hall)?.name ?? "", () => void dormState.acceptInvite(inv)); };
   dormLink.onError = (r) => h.hud.toast(({ offline: "They just went offline.", rate: "Slow down — too many invites this minute.", full: "Your room is full (6 visitors max).", self: "That's you.", no_ticket: "Couldn't open your room. Try again.", bad: "Invite failed." } as Record<string, string>)[r] ?? "Invite failed.");
   if (h.online()) void dormState.inv.refresh();
   const store = createStore({
@@ -227,6 +228,7 @@ export function setupExtras(h: ExtrasHost) {
     wallet: () => ({ balance: h.online() ? 0 : previewBalance(), preview: !h.online(), ledger: previewLedger() }),
     rank: () => progress.rank,
     player: () => ({ x: h.player.pos.x, z: h.player.pos.z }),
+    showOnMap: (x, z) => h.hud.openMap({ x, z }), // Inbox "Show on map"
     goTo: (x, z, label) => { if (travelLocked()) { h.hud.toast(TRAVEL_LOCKED_MSG, 5000); return; } h.teleport(x, z); h.hud.toast(`Travelled to ${label}`); },
     tabs: [
       { name: "Story", render: (el) => renderStoryTab(el, story, () => phone.close()) }, // STORY
@@ -325,7 +327,7 @@ export function setupExtras(h: ExtrasHost) {
       t += dt; const P = h.player.pos;
       story.update(dt); // STORY: before the indoor early return (enter / room / decorate objectives)
       if (!firstMsgShown && t > 6 && story.active) firstMsgShown = true; // STORY: the story has its own texts
-      if (!firstMsgShown && t > 6) { firstMsgShown = true; const cur = progress.current()[0]; if (cur) h.hud.toast(`📱 ${cur.step.from}: ${cur.step.sms}`, 9000); }
+      if (!firstMsgShown && t > 6) { firstMsgShown = true; const cur = progress.current()[0]; if (cur) { h.hud.toast(`📱 ${cur.step.from}: ${cur.step.sms}`, 9000); inbox.push({ kind: "mission", from: cur.step.from, text: cur.step.sms, ...goalXZ(cur.step.goal) }); } }
       // audio (the engine samples sense() at 10 Hz)
       if (audio.ctx && (lampT -= dt) <= 0) { lampT = 0.4; lampDist = 99; const lp = h.world.props?.lampPos; if (lp && h.world.look.night > 0.6) for (let i = 0; i < lp.length; i += 3) { const d = Math.hypot(lp[i] - P.x, lp[i + 2] - P.z); if (d < lampDist) lampDist = d; } }
       audio.update(dt, Math.hypot(h.player.vel.x, h.player.vel.z), h.player.grounded, sense);
@@ -382,7 +384,7 @@ export function setupExtras(h: ExtrasHost) {
       // missions with position goals (checked twice a second)
       if ((missionT += dt) > 0.5) {
         missionT = 0; const r = progress.report({ at: { x: P.x, z: P.z } });
-        for (const d of r.done) { h.hud.toast(`✓ ${d.step.text} · +${d.step.reward} Bux`, 4500); if (!h.online()) h.hud.setBux(creditPreview(d.step.reward, "mission")); const nx = progress.current().find((c) => c.m.id === d.m.id); if (nx) setTimeout(() => h.hud.toast(`📱 ${nx.step.from}: ${nx.step.sms}`, 9000), 5000); }
+        for (const d of r.done) { h.hud.toast(`✓ ${d.step.text} · +${d.step.reward} Bux`, 4500); if (!h.online()) h.hud.setBux(creditPreview(d.step.reward, "mission")); const nx = progress.current().find((c) => c.m.id === d.m.id); if (nx) setTimeout(() => { h.hud.toast(`📱 ${nx.step.from}: ${nx.step.sms}`, 9000); inbox.push({ kind: "mission", from: nx.step.from, text: nx.step.sms, ...goalXZ(nx.step.goal) }); }, 5000); }
         if (r.rankUp) rankUp(r.rankUp);
       }
       void nearT; void DEFAULT_LOOK;

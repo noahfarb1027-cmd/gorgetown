@@ -27,7 +27,8 @@ export interface Hud {
   /** Story Mode: the clock chip shows the story date, term and weather instead (null = back to clock + live weather). */
   setClockOverride?(text: string | null): void;
   toast(text: string, ms?: number): void;
-  openMap(): void; closePanels(): void;
+  /** Open the campus map; with `at`, select the place nearest that world position (Phone Inbox "Show on map"). */
+  openMap(at?: { x: number; z: number }): void; closePanels(): void;
   dispose(): void;
 }
 export { runLanding } from "./landing";

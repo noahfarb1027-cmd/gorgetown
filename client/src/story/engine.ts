@@ -18,6 +18,7 @@ import * as S from "./state";
 import { StoryWorld } from "./world";
 import { ArrivalBanner, ScreenPin, Tracker } from "./hud";
 import * as UI from "./ui";
+import { inbox } from "../ui/inbox";
 import { esc } from "./ui";
 import { playFinale } from "./finale";
 import * as Sync from "./sync";
@@ -239,6 +240,7 @@ export class Story {
     this.s.inbox.push({ from, text, at: Date.now(), ch: this.s.ch });
     if (this.s.inbox.length > 300) this.s.inbox.splice(0, this.s.inbox.length - 300);
     if (toast) this.h.toast(`📱 ${cast(from).name}: ${text}`, 9000);
+    inbox.push({ kind: "story", from: cast(from).name, text }); // Phone Inbox
   }
 
   private async chapterOpen() {

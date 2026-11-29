@@ -16,11 +16,9 @@ P0 = breaks the core loop or looks broken; P1 = clearly below the bar; P2 = poli
 - P2 Specs are text-sourced (no photo viewed) — validate top 20 against photos when an image source is available.
 
 ### Phone
-- P2 Inbox: mission texts only arrive as 📱 toasts; the Phone has no Inbox tab to re-read them (PLAN §4 listed one).
 
 ### Interiors
 - P2 Decor pieces are separate draws (~106 in a heavily decorated double) → merge static decor per room.
-- P2 Milstein: the "bump" is modelled on the crit-room floor; in reality the crit room sits beneath it.
 
 ### Fact integrity
 - Rule: trivia uses only facility-record fields (built, architect) + zone/style until verified (gate: `node scripts/qa/places_sources.mjs`).

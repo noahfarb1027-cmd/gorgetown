@@ -4,7 +4,10 @@
  * cell before it renders (ceilings, windows), drop vocabulary phrases it models itself, replace the furnishing
  * programme and add its own geometry + colliders.
  *   gates   — Gates Hall atrium: 16.5 m skylit void, orange fritted glass on N + E, open steel stairs criss-crossing it
- *   bump    — Milstein crit room: "the bump", a concrete dome rising from the floor with seating terraced on its slope
+ *   crit    — Milstein crit room, UNDER "the bump": a two-storey concrete review space whose ceiling is the dome's
+ *             underside (a concrete cap rising out of a flat plate, punched with a grid of round lights), pin-up walls
+ *   bump    — Milstein auditorium, ON "the bump": the dome's top surface rising into the plaza level, fixed seats
+ *             terraced on its slope, movable rows on the flat floor in front of the screen
  *   gould   — Gould Reading Room: 55 × 14.6 × 15.2 m, pointed rib vaults springing from wall shafts, tall lancet windows
  *   muiho   — Mui Ho Fine Arts Library: steel book mezzanines hung from the roof on rods, the lowest 1.2 m off the slab
  *   bailey  — Bailey Hall: U-shaped (horseshoe) balcony on silver columns, thistle-blue ceiling under a rotunda saucer
@@ -14,7 +17,7 @@
  */
 import type { Room } from "../kit/room";
 import { table, chair, sofa, railing, stair, bookcase, board, rug, boxL, segL, deskLamp, plaque, type Col } from "../kit/parts";
-import { lowTable, plant, circL, stacks, stool, floorL } from "../kit/furniture";
+import { lowTable, plant, circL, stacks, stool, floorL, screen } from "../kit/furniture";
 import * as THREE from "three";
 import type { Cell } from "./plan";
 import type { VX } from "./vocab";
@@ -42,7 +45,8 @@ export interface Sig {
 export function signatureOf(fac: string, r: SpecRoom): Sig | null {
   const n = `${r.name} ${r.kind}`.toLowerCase();
   if (fac === "2044" && /atrium/.test(n)) return GATES;
-  if (fac === "3802" && /crit/.test(n)) return BUMP;
+  if (fac === "3802" && /crit/.test(n)) return CRIT;
+  if (fac === "3802" && /auditorium|bump/.test(n)) return BUMP;
   if (fac === "2021" && /gould|reading/.test(n)) return GOULD;
   if (fac === "2017" && /mui ho|fine arts library/.test(n)) return MUIHO;
   if (fac === "1024" && /auditorium/.test(n)) return BAILEY;
@@ -128,34 +132,76 @@ const GATES: Sig = {
   spawn: () => [-0.5, 0, -1.2],
 };
 
-// ───────────────────────── Milstein crit room: the bump ─────────────────────────
+// ───────────────────────── Milstein: the bump (auditorium, plaza level) + the crit room beneath it ─────────────────────────
+// The bump is one poured-concrete dome: its top surface rises out of the plaza-level floor and carries the auditorium's
+// tiered seats; its underside is the ceiling of the two-storey crit room below (Architectural Record; Domus).
 const BUMP: Sig = {
-  id: "bump", size: [22, 22, 7], noProg: true,
-  skip: /dome|bridge|circular two-storey/,
-  prep(c, flags) { flags.delete("dome"); c.ceil = { mat: "concrete", color: "#c9c6bf" }; c.ceilFeature = "plain"; c.floor = { mat: "concrete", color: "#b5b1a8" }; c.wall = { mat: "concrete", color: "#cfccc4" }; c.dado = null; },
+  id: "bump", size: [20, 20, 7], noProg: true,
+  skip: /dome|bump|tiered seats|movable seats|bridge|circular two-storey|\bstage\b/,
+  // the generic theatre path sinks the floor for a rake; the bump *is* the rake, so the floor stays at plaza level (glass sides)
+  prep(c, flags) { c.h += c.y; c.y = 0; c.ext = "we"; flags.delete("dome"); c.ceil = { mat: "concrete", color: "#c9c6bf" }; c.ceilFeature = "plain"; c.floor = { mat: "concrete", color: "#b5b1a8" }; c.wall = { mat: "concrete", color: "#cfccc4" }; c.dado = null; },
   build(x) {
-    const { R, F } = x, b = R.b, rb = Math.min(F.w, F.d) * 0.3, cz = -F.d * 0.5, rings = 6, rise = 0.42, top = 1.6, tread = (rb - top) / rings;
+    const { R, F } = x, b = R.b, rb = Math.min(F.w, F.d) * 0.28, cz = -F.d * 0.36, rings = 6, rise = 0.42, top = 1.6, tread = (rb - top) / rings;
     // terraced concrete dome: each ring a 0.42 m step (a seat), flat crown
     const prof: [number, number][] = [], chf = 0.16;
     for (let k = 0; k < rings; k++) { const r0 = rb - k * tread; prof.push([r0, k * rise], [r0 - chf, (k + 1) * rise]); }
     prof.push([top, rings * rise], [0.02, rings * rise]);
     F.run(() => {
       b.color("#b7b3aa"); b.at(0, 0, cz, 0, () => b.lathe(R.mat("concrete"), prof, 56, false));
-      // cushions on the terraces facing the pin-up wall (−z half)
-      for (let k = 1; k < rings; k++) { const r0 = rb - k * tread + 0.1, r1 = rb - (k - 1) * tread - 0.25; b.color(k % 2 ? "#3a3d40" : "#5a5f63"); b.grid(R.flat, 12, 1, (u, v) => { const a = Math.PI * (1.15 + 0.7 * u), r = r0 + (r1 - r0) * v; return [Math.cos(a) * r, k * rise + 0.04, cz + Math.sin(a) * r, 0, 1, 0]; }); }
-      // a clear gap: the review floor between the bump and the pin-up wall; pin-up boards on the back + side walls
+      // fixed seat cushions on the slope facing the screen (−z half)
+      for (let k = 1; k < rings; k++) { const r0 = rb - k * tread + 0.1, r1 = rb - (k - 1) * tread - 0.25; b.color(k % 2 ? "#1c1c1c" : "#2f3336"); b.grid(R.flat, 12, 1, (u, v) => { const a = Math.PI * (1.15 + 0.7 * u), r = r0 + (r1 - r0) * v; return [Math.cos(a) * r, k * rise + 0.04, cz + Math.sin(a) * r, 0, 1, 0]; }); }
     });
     const [wx, wz] = F.wxz(0, cz), base = x.c.y;
     R.space.patch(wx - rb, wz - rb, wx + rb, wz + rb, (px, pz) => { const r = Math.hypot(px - wx, pz - wz); if (r <= top) return base + rings * rise; const q = Math.max(0, rb - r), k = Math.min(rings - 1, Math.floor(q / tread)), dr = q - k * tread; return base + k * rise + Math.min(1, dr / chf) * rise; }, (px, pz) => Math.hypot(px - wx, pz - wz) < rb);
     x.F.placed.push(F.foot(0, cz, rb * 2 + 0.6, rb * 2 + 0.6));
-    for (const t of [-F.w * 0.3, 0, F.w * 0.3]) if (F.wallFree("back", t, 1.6)) F.wall("back", t, () => board(R, 0, 1.6, 3.0, 1.6, "white", x.seed + (t | 0)));
-    for (const wh of ["left", "right"] as const) for (const t of [-F.d * 0.3, -F.d * 0.7]) if (F.wallFree(wh, t, 1.6)) F.wall(wh, t, () => board(R, 0, 1.6, 3.0, 1.6, "white", x.seed + (t | 0)));
-    // movable review seating in an arc in front of the back wall
-    for (let i = 0; i < 7; i++) { const a = -0.9 + (i / 6) * 1.8; F.put(Math.sin(a) * 4.2, -F.d + 1.6 + (1 - Math.cos(a)) * 1.8 + 0.6, 0.6, 0.6, a, () => chair(R, "#2f3336", "#2f3336"), 0.05); }
+    // projection screen on the back wall; movable black chairs in arcs on the flat floor between it and the bump
+    if (F.wallFree("back", 0, 3.2, 4.5)) F.wall("back", 0, () => screen(R, 6, 3.2, 1.2));
+    // (rows on circles centred at the screen, each chair turned to face it)
+    const zc = -F.d + 0.3, zf = cz - rb - 0.8;
+    for (let rr = 2.6; zc + rr <= zf; rr += 0.95) { const n = Math.floor((rr * 1.7) / 0.62) + 1; for (let i = 0; i < n; i++) { const a = (i / (n - 1) - 0.5) * 1.7, px = Math.sin(a) * rr, pz = zc + Math.cos(a) * rr; if (Math.abs(px) < F.w / 2 - 0.7) F.put(px, pz, 0.5, 0.5, a + Math.PI, () => chair(R, "#1c1c1c", "#1c1c1c"), 0.04); } }
     F.seal();
-    // round ceiling lights in the concrete plate
     F.run(() => { b.occ = false; b.glow([2.0, 2.0, 1.9], [2.3, 2.2, 2.0]); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) b.at(-F.w * 0.36 + i * F.w * 0.24, x.h - 0.02, -F.d * 0.14 - j * F.d * 0.24, 0, () => b.cyl(R.flat, 0, 0, 0, 0.5, 0.01, 16, { top: false, bot: true })); b.glow(null); b.occ = true; });
   },
+  spawn: (c) => [(c.x1 - c.x0) * 0.36, 0, -1.4], // beside the bump, not on its terraces
+};
+
+/** The crit room: flat review floor, ceiling = the bump's underside (a concrete cap rising from a flat plate). */
+const CRIT_PLATE = 4.4;
+const CRIT: Sig = {
+  id: "crit", size: [24, 24, 7], noProg: true,
+  skip: /dome|bridge|circular two-storey|circular light|grid of circular|pin-up|movable seating/,
+  // below the plaza: daylight only from one side, so the back and left walls are free for pin-ups
+  prep(c, flags) { c.ext = c.ext.replace(/[nw]/g, ""); flags.delete("dome"); c.ceil = null; c.ceilFeature = "plain"; c.floor = { mat: "concrete", color: "#b5b1a8" }; c.wall = { mat: "concrete", color: "#cfccc4" }; c.dado = null; },
+  build(x) {
+    const { R, F } = x, b = R.b, H = x.h, hw = F.w / 2, hd = F.d / 2, cz = -hd, rd = Math.min(hw, hd) - 1.2, crown = H - 0.25, yp = CRIT_PLATE;
+    // ceiling height over (dx, dz) from the room centre: the flat plate outside rd, the dome cap inside
+    const ceilY = (dx: number, dz: number) => { const s = Math.min(1, Math.hypot(dx, dz) / rd); return yp + (crown - yp) * Math.pow(1 - s * s, 0.55); };
+    const prof: [number, number][] = []; for (let i = 0; i <= 14; i++) { const s = 1 - i / 14, r = Math.max(0.02, s * rd); prof.push([r, ceilY(r, 0)]); }
+    const edge = (a: number) => Math.min(hw / Math.max(1e-4, Math.abs(Math.cos(a))), hd / Math.max(1e-4, Math.abs(Math.sin(a))));
+    F.run(() => {
+      b.color("#b9b5ac");
+      // the dome's underside (seen from below) and the flat concrete plate around it out to the walls
+      b.at(0, 0, cz, 0, () => b.lathe(R.mat("concrete"), prof, 64, true, true));
+      b.grid(R.mat("concrete"), 64, 2, (u, v) => { const a = u * Math.PI * 2, r = rd + (edge(a) - rd) * v; return [Math.cos(a) * r, yp, cz + Math.sin(a) * r, 0, -1, 0]; }, true);
+      // a thin downstand ring where the cap springs from the plate
+      b.color("#a9a59c"); b.at(0, 0, cz, 0, () => b.cyl(R.flat, 0, yp - 0.12, 0, rd + 0.06, 0.12, 64, { top: false, bot: false }));
+      // the grid of round light openings, conforming to the ceiling
+      b.occ = false; b.glow([2.0, 2.0, 1.92], [2.3, 2.2, 2.0]);
+      for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) {
+        const px = i * 2.5, pz = j * 2.5, rr = Math.hypot(px, pz);
+        if (Math.abs(px) > hw - 1 || Math.abs(pz) > hd - 1 || Math.abs(rr - rd) < 0.9) continue;
+        b.grid(R.flat, 14, 1, (u, v) => { const a = u * Math.PI * 2, q = v * 0.32, qx = px + Math.cos(a) * q, qz = pz + Math.sin(a) * q; return [qx, ceilY(qx, qz) - 0.03, cz + qz, 0, -1, 0]; }, true);
+      }
+      b.glow(null); b.occ = true;
+    });
+    // pin-up walls all round; review chairs in an arc facing the back wall; a few model plinths on the review floor
+    for (const t of [-F.w * 0.3, 0, F.w * 0.3]) if (F.wallFree("back", t, 1.6)) F.wall("back", t, () => board(R, 0, 1.6, 3.0, 1.6, "white", x.seed + (t | 0)));
+    for (const wh of ["left", "right"] as const) for (const t of [-F.d * 0.3, -F.d * 0.7]) if (F.wallFree(wh, t, 1.6)) F.wall(wh, t, () => board(R, 0, 1.6, 3.0, 1.6, "cork", x.seed + (t | 0)));
+    for (let i = 0; i < 9; i++) { const a = (i / 8 - 0.5) * 1.8; F.put(Math.sin(a) * 5.5, -F.d + 0.3 + Math.cos(a) * 5.5, 0.6, 0.6, a + Math.PI, () => chair(R, "#2f3336", "#2f3336"), 0.05); }
+    for (const [px, pz] of [[-3.2, cz + 2.6], [3.4, cz + 3.4]] as [number, number][]) F.put(px, pz, 1.2, 1.2, 0.3, () => { b.color("#ecebe6"); b.box(R.flat, -0.5, 0, -0.5, 0.5, 0.9, 0.5, "xXYzZ"); b.color("#d8cfbf"); b.box(R.mat("planks"), -0.3, 0.9, -0.25, 0.25, 1.15, 0.3, "xXYzZ"); boxL(R, 0, 0, 1, 1, 0, 0.9); }, 0.3);
+    F.seal();
+  },
+  spawn: () => [0, 0, -1.6],
 };
 
 // ───────────────────────── Gould Reading Room ─────────────────────────
