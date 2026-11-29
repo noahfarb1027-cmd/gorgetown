@@ -18,6 +18,7 @@ import { createMarkers, type Markers } from "./activities/markers";
 import { activityForHotspot, exteriorActivities, loadActivity, loadAll } from "./activities/registry";
 import { setupExtras } from "./extras";
 import { shouldPlayIntro, flyIn } from "./intro";
+import { setupOnboarding } from "./ui/onboarding";
 import type { Activity } from "./activities/types";
 
 interface InteriorHandle {
@@ -261,6 +262,8 @@ async function boot() {
     enterRoom: async (fac, room) => { if (inside) exitInterior(); const b = fac ? B.byFac.get(fac)?.[0] : null; if (b) await enterBuilding(b, room); },
     look, setLook: (l) => { Object.assign(look, l); avatar.setLook(look); net.send("look", look); try { localStorage.setItem("gt_look", JSON.stringify(look)); } catch { /* ignore */ } },
   });
+  // first-session "First Week" trail + controls hint (free roam, first-time players only) — client/src/ui/onboarding.ts
+  const onboard = setupOnboarding({ camera, world, hud, player, input, runner, story: extras.story, activities: () => allActs, inside: () => !!inside });
   // sitting (C): benches, interior seats, steps / ledges, grass — client/src/sit.ts
   const sit = setupSit({
     player, world, isInside: () => !!inside, interiorSeats: () => inside?.h.seats ?? null,
@@ -519,7 +522,7 @@ async function boot() {
     else hud.setPrompt(null);
   }
   loop();
-  (window as any).__gt = { world, player, net, hud, hasInteriors: () => !!interiors, tp: (x: number, z: number) => { player.pos.set(x, world.floorAt(x, z, 999), z); player.vel.set(0, 0, 0); net.teleport(player.pos.x, player.pos.y, player.pos.z); }, enter: (fac: string) => { const b = B.byFac.get(fac)?.[0]; if (b) return enterBuilding(b); }, warmed: () => warmFor?.b.rec.id ?? null, enterDoor: (fac: string) => { const b = B.byFac.get(fac)?.[0], ds = b ? B.doorsOf(b) : [], d = ds.find((q) => q.main) ?? ds[0]; if (b) return enterBuilding(b, undefined, d ?? null); }, exit: () => walkOut(), doors: () => ({ transit, doorArmed, exitArmed }), runner, sit, dummy, dummies, Avatar, seats: () => inside?.h.seats ?? [], hotspots: () => inside?.h.hotspots ?? [], exits: () => inside?.h.exits ?? [], inside: () => (inside ? { fac: inside.b.rec.fac, id: inside.h.id, title: inside.h.title } : null), play: (key: string) => loadActivity(key).then(playActivity), extras };
+  (window as any).__gt = { world, player, net, hud, hasInteriors: () => !!interiors, tp: (x: number, z: number) => { player.pos.set(x, world.floorAt(x, z, 999), z); player.vel.set(0, 0, 0); net.teleport(player.pos.x, player.pos.y, player.pos.z); }, enter: (fac: string) => { const b = B.byFac.get(fac)?.[0]; if (b) return enterBuilding(b); }, warmed: () => warmFor?.b.rec.id ?? null, enterDoor: (fac: string) => { const b = B.byFac.get(fac)?.[0], ds = b ? B.doorsOf(b) : [], d = ds.find((q) => q.main) ?? ds[0]; if (b) return enterBuilding(b, undefined, d ?? null); }, exit: () => walkOut(), doors: () => ({ transit, doorArmed, exitArmed }), runner, sit, dummy, dummies, Avatar, seats: () => inside?.h.seats ?? [], hotspots: () => inside?.h.hotspots ?? [], exits: () => inside?.h.exits ?? [], inside: () => (inside ? { fac: inside.b.rec.fac, id: inside.h.id, title: inside.h.title } : null), play: (key: string) => loadActivity(key).then(playActivity), extras, onboard };
 }
 
 function kindOf(b: Building): string {
