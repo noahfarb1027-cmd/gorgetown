@@ -209,12 +209,9 @@ export function profileFlow(resolve: Resolve, email: string, err = "") {
 }
 
 function enter(resolve: Resolve, token: string, profile: Profile, email?: string) {
-  identify(profile.id, {
-    $name: profile.display_name,
-    ...(email ? { email } : {}),
-    class_year: profile.class_year,
-    role: profile.role,
-  });
+  // Anonymous profile id only; no email or name leaves for analytics (owner's choice, 2026-11-30).
+  void email;
+  identify(profile.id, { class_year: profile.class_year, role: profile.role });
   supabase?.rpc("claim_daily");
   finish(resolve, { token, profile, name: profile.display_name });
 }

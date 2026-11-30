@@ -15,6 +15,7 @@ export function initAnalytics() {
 
   posthog.init(key, {
     api_host: host,
+    ui_host: "https://us.posthog.com", // api_host may be the same-origin /ingest proxy (deploy-client.sh rewrites)
     person_profiles: "identified_only",
     capture_pageview: true,
     capture_exceptions: {
