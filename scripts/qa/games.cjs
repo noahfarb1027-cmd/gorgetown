@@ -174,11 +174,54 @@ const wrapA = (x) => Math.atan2(Math.sin(x), Math.cos(x));
 const until = async (a, fn, ms = 60000, step = 25) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (!(await a.playing())) return false; const v = await fn(); if (v) return v; await sleep(step); } return false; };
 const idle = async (a, ms = 400000) => { await until(a, async () => false, ms, 300); };
 
+/**
+ * Shelver regression ("after you get one right, every Enter / move pops it out again"): shelve a book correctly, press
+ * Enter at once, then move the marker 10 times. Every placement may drop ONE book in and show ONE score pop; moving
+ * must never replay a drop-in (same book animating twice), add a pop, or change the tally.
+ */
+async function shelverRepop(a, s) {
+  const page = a.page;
+  await page.evaluate(() => {
+    const w = window; w.__shAnim = []; w.__shPops = 0;
+    document.addEventListener("animationstart", (e) => { if (e.animationName === "sh-in") w.__shAnim.push(e.target.textContent.trim()); });
+    new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.classList?.contains("fx-pop")) w.__shPops++; }).observe(document.querySelector(".ga-hud"), { childList: true, subtree: true });
+  });
+  const probe = () => page.evaluate(() => ({ anim: [...window.__shAnim], pops: window.__shPops, act: window.__act }));
+  await a.el(`.sh-gap[data-gap="${s.want}"]`);
+  await a.press("Enter");
+  await sleep(700);
+  const m0 = await probe();
+  for (let i = 0; i < 10; i++) { await a.press(i % 2 ? "ArrowRight" : "ArrowLeft"); await sleep(120); }
+  await sleep(500);
+  const m1 = await probe(), fail = [];
+  const placedNow = m1.act.placed - s.placed, rightNow = m1.act.right - s.right;
+  if (m1.act.right <= s.right) fail.push("the correct placement did not count");
+  if (new Set(m1.anim).size !== m1.anim.length) fail.push(`a shelved book dropped in again (${m1.anim.join(" | ")})`);
+  if (m1.pops !== placedNow) fail.push(`${m1.pops} score pops for ${placedNow} placements`);
+  if (rightNow > placedNow) fail.push("duplicate success");
+  // (a drop-in during the moves is fine only for a NEW book: a miss slides the book into its right gap after 1.6 s)
+  if (m1.act.placed === m0.act.placed && m1.pops !== m0.pops) fail.push(`10 moves added ${m1.pops - m0.pops} score pops`);
+  if (fail.length) throw new Error("shelver re-pop regression: " + fail.join("; "));
+  console.log(`      shelver re-pop check ok: ${placedNow} placement(s), ${m1.anim.length} drop-in(s), ${m1.pops} pop(s), no replays on 10 moves`);
+}
+
 const BOTS = {
   async dairy_scoop(a, lose) {
-    if (lose) return idle(a);
+    // ticket steps: holder (Q W E / [data-c]) → scoops (1–6 / [data-f], then Space / Drop over the cone) → topping
+    // (A S D / [data-t]) → Serve (Enter / [data-a=serve]); a wrong item is tossed (X / [data-a=toss]).
+    // lose: grabs the wrong cup or cone and serves it at once, every order ("Wrong order").
+    const CK = ["KeyQ", "KeyW", "KeyE"], TK = ["KeyA", "KeyS", "KeyD"];
+    let last = "";
     while (await a.playing()) {
       const s = await a.act(); if (!s) { await sleep(50); continue; }
+      if (lose) {
+        if (s.step === "cont" && s.order !== last) { last = s.order; const c = (s.want + 1) % 3; if (TOUCH) await a.el(`[data-c="${c}"]`); else await a.press(CK[c]); await sleep(150); await a.press("Enter"); }
+        await sleep(200); continue;
+      }
+      if (s.step === "cont") { if (TOUCH) await a.el(`[data-c="${s.want}"]`); else await a.press(CK[s.want]); await sleep(80); continue; }
+      if (s.step === "top") { if (TOUCH) await a.el(`[data-t="${s.want}"]`); else await a.press(TK[s.want]); await sleep(80); continue; }
+      if (s.step === "fix") { if (TOUCH) await a.el(`[data-a="toss"]`); else await a.press("KeyX"); await sleep(80); continue; }
+      if (s.step === "serve") { if (TOUCH) await a.el(`[data-a="serve"]`); else await a.press("Enter"); await sleep(150); continue; }
       if (s.hold !== s.want) { if (TOUCH) await a.el(`[data-f="${s.want}"]`); else await a.press(`Digit${s.want + 1}`); await sleep(60); continue; }
       if (Math.abs(s.x - s.lean) < s.tol * 0.45) { if (TOUCH) await a.btn("drop"); else await a.press("Space"); await sleep(120); }
       else await sleep(8);
@@ -197,13 +240,28 @@ const BOTS = {
     }
   },
   async field_goal(a, lose) {
-    const kick = () => (TOUCH ? a.btn("kick") : a.press("Space"));
+    // Two separate controls: AIM = hold ←/→ (touch: ◀ ▶ buttons), KICK = hold Space (touch: KICK), let go in the green.
+    // lose: never aims, taps KICK (a dribble: far too soft).
+    const f = new Fingers(a.page);
+    const kickDown = (on) => hold(a, f, on, "Space", "kick");
     while (await a.playing()) {
       const s = await a.act(); if (!s) { await sleep(50); continue; }
-      if (s.phase === "aim" && (lose || s.good)) { await kick(); await sleep(150); }
-      else if (s.phase === "power" && (lose ? s.power < 0.25 : s.power > s.need + 0.04)) { await kick(); await sleep(300); }
-      else await sleep(10);
+      if (s.phase !== "aim") { await sleep(40); continue; }
+      if (!lose && Math.abs(s.aimX - s.zoneC) > 0.3) { // steer the ring to the middle of the green zone (held key, short taps when close)
+        const right = s.aimX < s.zoneC, key = right ? "ArrowRight" : "ArrowLeft", btn = right ? "aimR" : "aimL";
+        await hold(a, f, true, key, btn);
+        await a.page.waitForFunction(([r]) => { const q = window.__act; return !q || q.phase !== "aim" || (r ? q.aimX >= q.zoneC - 0.25 : q.aimX <= q.zoneC + 0.25); }, [right], { polling: "raf", timeout: 8000 }).catch(() => {});
+        await hold(a, f, false, key, btn); await sleep(80); continue;
+      }
+      await sleep(lose ? 300 : 120);
+      await kickDown(true);
+      if (lose) await sleep(60);
+      // let go a little after the green starts (the needle keeps moving while the key-up travels)
+      else await a.page.waitForFunction(() => { const q = window.__act; return !q || q.phase === "flight" || q.phase === "result" || (q.phase === "charge" && q.power >= q.need + Math.min(0.03, (q.top - q.need) * 0.3)); }, null, { polling: "raf", timeout: 8000 }).catch(() => {});
+      await kickDown(false);
+      await until(a, async () => { const q = await a.act(); return q && q.phase !== "charge" && q.phase !== "aim"; }, 4000, 30);
     }
+    await f.all(); for (const k of [...(f.keys ?? [])]) await a.page.keyboard.up(k);
   },
   async prelim(a, lose) {
     let lastI = -1, qs = null;
@@ -233,8 +291,10 @@ const BOTS = {
     }
   },
   async shelver(a, lose) {
+    let repop = lose || TOUCH; // regression check runs once, on desktop, on the first scored book
     while (await a.playing()) {
       const s = await a.act(); if (!s || s.lock) { await sleep(80); continue; }
+      if (!repop && !s.practice && s.t > 20) { repop = true; await shelverRepop(a, s); continue; }
       const g = lose ? (s.want + 1) % (s.n + 1) : s.want;
       // keyboard on every other book, but never in the last seconds: a stray Enter on the results card means "Play again"
       if (TOUCH || s.placed % 2 || s.t < 5) await a.el(`.sh-gap[data-gap="${g}"]`);
