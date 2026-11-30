@@ -6,6 +6,9 @@
  * calls of every view.
  *
  * Usage: node scripts/qa/dorm_screens.cjs [base=http://localhost:4491] [--out docs/screens] [--only donlon,balch]
+ *        node scripts/qa/dorm_screens.cjs <base> --photo [--only mews,ckb]   the player-photo viewpoints (docs/DORMS.md
+ *        "From player photos"): portrait shots from where each photo was taken → docs/screens/dorm-photo-<view>.png
+ *        (our render only; the photos themselves are private and never go in the repo)
  */
 const { chromium } = require("playwright");
 const fs = require("fs"), path = require("path");
@@ -32,13 +35,23 @@ const HALLS = [
   ["risley", "3003", "risley_double", "corridor"], ["townhouse", "3030A", "townhouse_double", "apartment"], ["cook", "3031", "westhouse", "corridor"],
   ["gothic", "3004T", "gothic", "corridor"], ["cascadilla", "3001", "cascadilla_single", "corridor"], ["eco", "3127", "eco_double", "corridor"],
 ];
+// player-photo viewpoints: [file, hall code, room, camera x, eye y, z, yaw°, pitch°, vertical fov°]
+const PHOTO = [
+  ["mews-room", "3203", "dorm:@mews_double", 0.0, 1.45, 0.15, 0, -4, 80],          // Mews double from the door, straight down the room
+  ["mews-angle", "3203", "dorm:@mews_double", 0.95, 1.55, -0.25, 15, -10, 84],      // same room, from the right of the door, angled left
+  ["ckb-room", "3202", "dorm:@ckb_double", 0.55, 1.5, 0.35, -4, -18, 70],          // CKB through the open door (from the threshold)
+  ["ckb-door", "3202", "floor", -0.5, 1.5, -0.9, -55, -8, 62],                     // your CKB door from the corridor: plate, peephole, lever
+  ["court-hall", "3202", "floor", 0.2, 1.5, -0.8, 0, -6, 70],                        // Court corridor, the long view
+  ["kay-hall", "3202", "floor", 0.35, 1.5, -15.0, 2, -4, 70],                         // corridor end toward the glazed bridge / Kay
+  ["mcclintock-room", "3225", "dorm:@ncre_double", 0.35, 1.5, -0.2, -4, -10, 78],     // McClintock double from the door toward the window
+];
 const SIG = [["highrise", "3205", "skylounge"], ["jam", "3209", "pspace"], ["risley", "3003", "theatre"]];
 
 (async () => {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
   // walk: [x, z] — after loading, walk from the spawn toward (x, z) with the room's collision (never ends inside furniture)
-  const shoot = async (file, q, walk) => {
-    const p = await b.newPage({ viewport: { width: 960, height: 600 } }), errs = [];
+  const shoot = async (file, q, walk, vp = { width: 960, height: 600 }) => {
+    const p = await b.newPage({ viewport: vp }), errs = [];
     p.on("pageerror", (e) => errs.push(e.message));
     await p.goto(`${base}/dev/interior.html?${new URLSearchParams({ hour: "14", fov: "78", clean: "1", ...q })}`, { timeout: 180000 });
     await p.waitForFunction(() => window.__ready, null, { timeout: 240000 });
@@ -52,6 +65,13 @@ const SIG = [["highrise", "3205", "skylounge"], ["jam", "3209", "pspace"], ["ris
     return !errs.length;
   };
   let bad = 0;
+  if (a.includes("--photo")) {
+    for (const [nm, fac, room, x, y, z, yaw, pitch, fov] of PHOTO) {
+      if (ONLY.length && !ONLY.some((o) => nm.startsWith(o))) continue;
+      bad += !(await shoot(`dorm-photo-${nm}.png`, { fac, room, x: String(x), y: String(y), z: String(z), yaw: String(yaw), pitch: String(pitch), fov: String(fov) }, null, { width: 540, height: 720 }));
+    }
+    await b.close(); console.log(bad ? `${bad} view(s) had page errors` : "all views rendered"); process.exit(bad ? 1 : 0);
+  }
   for (const [nm, fac, room, st] of HALLS) {
     if (ONLY.length && !ONLY.includes(nm)) continue;
     const v = V[st];

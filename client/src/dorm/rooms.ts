@@ -18,7 +18,36 @@ import type { Surf, Col } from "../interiors/kit/parts";
 /** Cornell's standard pieces (m). */
 export const FURN = { bedW: 0.94, bedL: 2.16, deskW: 1.14, deskD: 0.61, dresserW: 0.91, dresserD: 0.51, wardW: 0.91, wardD: 0.61, wardH: 1.98, closetW: 0.97, closetD: 0.64, closetH: 2.24 } as const;
 
-export type Heat = "radiator" | "convector" | "fancoil" | "unit";
+export type Heat = "radiator" | "convector" | "fancoil" | "unit" | "none";
+/**
+ * A bedroom door as photographed (docs/DORMS.md "From player photos"): light oak-veneer leaf in a painted hollow-metal
+ * frame, dark grey room-number plate with braille and a paper-insert slot, peephole, satin lever. hinge = −1: hinged on
+ * the left as seen from the corridor.
+ */
+export interface DoorStyle { wood: Col; frame: Col; plate: boolean; hinge: -1 | 1 }
+/** What the player photos showed in a room (all optional; rooms without photos keep the plain kit). */
+export interface PhotoFit {
+  /** Bulkhead across the window wall (it carries the fan-coil / supply; no floor heater): height and depth (m). */
+  valance?: { h: number; d: number };
+  /** Picture rail along both long walls: colour (oak strip, or aluminium) and height of its top edge. */
+  rail?: { color: Col; y: number };
+  /** Round dome wall lights, one on each long wall (instead of a ceiling fixture), centre height. */
+  wallLamp?: { y: number };
+  /** Ladder-end bed frames (posts and three rails), the mattress top height, a bare mattress of this colour. */
+  ladder?: boolean; bedTop?: number; mattress?: Col;
+  /** Desk hutch (open bookshelf on the desk), sled-base chair with an upholstered seat/back of this colour. */
+  hutch?: boolean; sled?: Col;
+  /** MicroFridge (microwave on a mini-fridge) under the windows; wastebasket + blue recycling bin by the door; thermostat. */
+  micro?: boolean; bins?: boolean; thermostat?: boolean;
+  /** Bureau right after the desk (bed → desk → bureau along each long wall). */
+  pack?: boolean;
+  /** Window: frame colour, a low transom (height above the sill), the shade (roller or pleated cellular), how far down (0–1). */
+  winFrame?: Col; transom?: number; shade?: { color: Col; down: number; pleated?: boolean };
+  /** Baseboard colour; door style. */
+  base?: Col; door?: DoorStyle;
+  /** Open-shelf wardrobe (shelves + hanging rod, no doors) instead of an armoire. */
+  openWard?: boolean;
+}
 export interface RoomSpec extends DormRoomDims {
   id: string;
   /** "Balch double" — shown on the in-room card and the Phone store. */
@@ -29,14 +58,16 @@ export interface RoomSpec extends DormRoomDims {
   win: { w: number; h: number; sill: number; n: number; side: "n" | "e"; leaded?: boolean; sash?: boolean };
   lamp: "shade" | "bar" | "disc" | "globe";
   heat: Heat;
-  /** Wardrobe (free-standing armoire) or built-in closet, per occupant. */
-  store: "wardrobe" | "closet";
+  /** Wardrobe (free-standing armoire), built-in closet, or a closet recessed flush into the door wall, per occupant. */
+  store: "wardrobe" | "closet" | "recess";
   /** Bed height: low (frame at 0.45 m), raised (bunkable frame set high, drawers / storage under), and under-bed drawers. */
   bed: "low" | "raised"; drawers?: boolean;
   /** Where the desks go: under the window, or at the foot of the beds facing the side wall. */
   desk: "window" | "foot";
   nightstand?: boolean; shelf?: boolean; mirror?: boolean; ensuite?: boolean; fireplace?: boolean; deskLamp?: boolean;
   wood: Col; woodStore?: Col;
+  /** Details from player photos (docs/DORMS.md "From player photos"). */
+  photo?: PhotoFit;
   blurb: string;
   /** Short attribution shown with the facts (full sources in docs/DORMS.md). */
   src: string;
@@ -76,15 +107,21 @@ export const ROOMS: Record<string, RoomSpec> = {
   highrise_double: R("highrise_double", { name: "High Rise double", kind: "double", era: "midcentury", floor: carpet("#34507c"), wall: { mat: "cmu", color: "#e9e6dd" }, ceil: { mat: "flat", color: "#eeede6" },
     win: { w: 1.5, h: 1.4, sill: 0.8, n: 1, side: "n" }, lamp: "bar", heat: "convector", store: "wardrobe", bed: "low", desk: "foot", mirror: true, wood: "#b5916a",
     blurb: "Jameson / High Rise 5 (1971–72) double in a suite of 2 singles and 2 doubles: armoires, drawers under a mirror, blue carpet, no air conditioning.", src: "SCL Jameson Hall; Wikipedia: Cornell North Campus" }),
-  ckb_double: R("ckb_double", { name: "Court-Kay-Bauer double", kind: "double", era: "contemporary", floor: carpet("#6a6f74"), wall: { mat: "flat", color: "#f0ede6" }, ceil: { mat: "flat", color: "#f4f2ec" },
-    win: { w: 1.25, h: 1.6, sill: 0.75, n: 1, side: "n" }, lamp: "disc", heat: "fancoil", store: "closet", bed: "low", desk: "foot", wood: "#b9946a",
-    blurb: "Court-Kay-Bauer (2001) double off a corridor with shared bathrooms: built-in closets, drawers, desks, carpet, system-controlled air filtration.", src: "SCL Court-Kay-Bauer Hall" }),
-  mews_double: R("mews_double", { name: "Mews double", kind: "double", era: "contemporary", floor: carpet("#706a63"), wall: { mat: "flat", color: "#f1eee7" }, ceil: { mat: "flat", color: "#f4f2ec" },
-    win: { w: 1.2, h: 1.6, sill: 0.75, n: 1, side: "n" }, lamp: "disc", heat: "fancoil", store: "closet", bed: "low", desk: "window", deskLamp: true, wood: "#c09a6e",
-    blurb: "Mews Hall (2001) double in a pod of three to five rooms sharing two all-gender bathrooms: closets about 38\" × 25\" × 88\", a set of drawers, desks, carpet.", src: "SCL Mews Hall; Mews & Loving House amenities" }),
-  ncre_double: R("ncre_double", { name: "North Campus double", kind: "double", era: "contemporary", floor: { mat: "planks", color: "#b9946a" }, wall: { mat: "flat", color: "#f3f2ee" }, ceil: { mat: "flat", color: "#f6f5f1" },
-    win: { w: 1.4, h: 1.9, sill: 0.45, n: 1, side: "n" }, lamp: "disc", heat: "fancoil", store: "wardrobe", bed: "raised", drawers: true, desk: "window", wood: "#c9a978",
-    blurb: "Ruth Bader Ginsburg / Hu Shih / Barbara McClintock (2022–23) corridor double: wardrobe and three-drawer bureau each, drawers under the bed, communal or privacy-option bathrooms down the hall.", src: "SCL Ruth Bader Ginsburg / Hu Shih / Barbara McClintock Hall" }),
+  // CKB / Mews / McClintock: geometry, finishes and furniture from player photos (docs/DORMS.md "From player photos")
+  ckb_double: R("ckb_double", { name: "Court-Kay-Bauer double", kind: "double", era: "contemporary", floor: carpet("#56627a"), wall: { mat: "flat", color: "#f0eee8" }, ceil: { mat: "flat", color: "#f5f4f0" },
+    win: { w: 1.0, h: 1.5, sill: 0.8, n: 1, side: "n" }, lamp: "disc", heat: "none", store: "recess", bed: "raised", desk: "foot", wood: "#c48c50",
+    photo: { valance: { h: 0.22, d: 0.3 }, rail: { color: "#a07a50", y: 2.0 }, wallLamp: { y: 1.72 }, ladder: true, bedTop: 0.78, mattress: "#27386c", hutch: true, sled: "#2c3849", micro: true, bins: true, pack: true,
+      winFrame: "#2f6cb4", transom: 0.3, shade: { color: "#d9d0bd", down: 0.5 }, base: "#4a4540", door: { wood: "#dcb684", frame: "#8fcab2", plate: true, hinge: -1 } },
+    blurb: "Court-Kay-Bauer (2001) double off a corridor with shared bathrooms: navy speckled carpet, Cornell's oak ladder-end beds, desks and bureaus, a MicroFridge under the window, a bulkhead over the window wall and an oak door in a mint frame.", src: "SCL Court-Kay-Bauer Hall; player photos" }),
+  mews_double: R("mews_double", { name: "Mews double", kind: "double", era: "contemporary", floor: { mat: "planks", color: "#c2bdb4" }, wall: { mat: "flat", color: "#ede6d5" }, ceil: { mat: "flat", color: "#f3f0e8" },
+    win: { w: 0.72, h: 1.36, sill: 0.76, n: 2, side: "n" }, lamp: "disc", heat: "none", store: "recess", bed: "raised", desk: "foot", wood: "#c48f55",
+    photo: { valance: { h: 0.24, d: 0.32 }, rail: { color: "#7a5a3c", y: 2.0 }, wallLamp: { y: 1.72 }, ladder: true, bedTop: 0.8, mattress: "#ecebe6", hutch: true, sled: "#2c3849", micro: true, thermostat: true, pack: true,
+      winFrame: "#5b5f63", transom: 0.36, shade: { color: "#a69d8a", down: 0.35 }, base: "#4a4540", door: { wood: "#dcb684", frame: "#8fcab2", plate: true, hinge: -1 } },
+    blurb: "Mews Hall (2001) double in a pod sharing two all-gender bathrooms: a long room with two windows under a bulkhead, grey wood-look vinyl plank floor, oak ladder-end beds, desks with hutches, sled chairs, bureaus, a MicroFridge between the beds, dome wall lights and a picture rail.", src: "SCL Mews Hall; Mews & Loving House amenities; player photos" }),
+  ncre_double: R("ncre_double", { name: "North Campus double", kind: "double", era: "contemporary", floor: { mat: "planks", color: "#bab5ad" }, wall: { mat: "flat", color: "#f2f2ef" }, ceil: { mat: "flat", color: "#f5f5f2" },
+    win: { w: 1.6, h: 1.45, sill: 0.8, n: 1, side: "n" }, lamp: "disc", heat: "none", store: "wardrobe", bed: "raised", drawers: true, desk: "window", wood: "#8f6a47", woodStore: "#8a6545",
+    photo: { valance: { h: 0.42, d: 0.55 }, rail: { color: "#a3a39e", y: 2.05 }, ladder: true, openWard: true, winFrame: "#474b4f", transom: 0.3, shade: { color: "#f3f1ea", down: 0.75, pleated: true }, base: "#3a3836" },
+    blurb: "Ruth Bader Ginsburg / Hu Shih / Barbara McClintock (2022–23) corridor double: grey vinyl plank floor, walnut-tone ladder-end beds with drawers under, open-shelf wardrobe, a deep bulkhead over the window and a pleated shade; communal or privacy-option bathrooms down the hall.", src: "SCL Ruth Bader Ginsburg / Hu Shih / Barbara McClintock Hall; player photos (McClintock)" }),
   townhouse_double: R("townhouse_double", { name: "Townhouse double", kind: "double", era: "contemporary", floor: carpet("#7a7268"), wall: { mat: "flat", color: "#efe9de" }, ceil: { mat: "flat", color: "#f2efe8" },
     win: { w: 1.5, h: 1.3, sill: 0.85, n: 1, side: "n" }, lamp: "disc", heat: "unit", store: "wardrobe", bed: "low", desk: "foot", wood: "#8a6440",
     blurb: "Townhouse (1986) bedroom upstairs in a 4- or 6-person apartment: two beds, two desks, two armoires, two sets of drawers; its own manually controlled air conditioner.", src: "SCL Townhouse Apartments" }),
@@ -132,6 +169,9 @@ export interface FloorSpec {
   /** Lounge furniture accent. */
   seat: Col;
   facts: string[];
+  /** Corridor details from player photos: bedroom door style, oak chair rail and baseboard, a row of recessed downlights,
+   *  a glass-and-grid window wall at the corridor end, the stairwell sign plate, fire-alarm strobes. */
+  fit?: { door?: DoorStyle; oak?: Col; downlights?: boolean; glassEnd?: boolean; stairSign?: boolean; strobe?: boolean };
 }
 const F = (o: FloorSpec) => o;
 const plaster = (c: string): Surf => ({ mat: "concrete", color: c });
@@ -147,8 +187,9 @@ export const FLOORS: Record<string, FloorSpec> = {
     facts: ["Each group of rooms — one double, one triple, two singles — shares its own bathroom; groups are single gender, floors mixed.", "Each unit has a study room, a social lounge and a kitchen; the laundry (four washers, four dryers, red tile) is on the ground floor."] }),
   highrise: F({ style: "cluster", bath: "cluster", era: "midcentury", floor: carpet("#34507c"), wall: { mat: "cmu", color: "#e6e3da" }, ceil: { mat: "flat", color: "#eeede6" }, h: 2.45, lamp: "bar", lounge: "Unit lounge", kitchen: true, study: true, laundry: false, laundryNote: "Washers are on the ground floor.", sig: "skylounge", seat: "#2f4a7a",
     facts: ["Several rooms make a unit; units and floors are single gender; each unit has a study room, social lounge and kitchen.", "The Skylounge on the top floor looks out over all of North Campus: couches, a TV, a ping-pong table, big windows."] }),
-  ckb: F({ style: "corridor", bath: "communal", era: "contemporary", floor: carpet("#555a60"), wall: { mat: "flat", color: "#efece4" }, ceil: { mat: "acoustic", color: "#f0efea" }, h: 2.6, lamp: "disc", lounge: "Lounge", kitchen: true, study: true, laundry: false, laundryNote: "Laundry: two rows of dryers and three washers, ground floor.", sig: "bridge", seat: "#9a3a2a",
-    facts: ["Single and double rooms along corridors with shared bathrooms; lounges (red and yellow walls), study areas and shared kitchens.", "Court, Kay and Bauer are joined by an enclosed bridge on floors 2 and 3 and an open walkway on the fourth."] }),
+  ckb: F({ style: "corridor", bath: "communal", era: "contemporary", floor: carpet("#5b675d"), wall: { mat: "flat", color: "#cfe6d6" }, ceil: { mat: "flat", color: "#f4f3ef" }, h: 2.6, lamp: "disc", lounge: "Lounge", kitchen: true, study: true, laundry: false, laundryNote: "Laundry: two rows of dryers and three washers, ground floor.", sig: "bridge", seat: "#9a3a2a",
+    fit: { door: { wood: "#dcb684", frame: "#5fae98", plate: true, hinge: -1 }, oak: "#d2a76c", downlights: true, glassEnd: true, stairSign: true, strobe: true },
+    facts: ["Single and double rooms along corridors with shared bathrooms; lounges (red and yellow walls), study areas and shared kitchens.", "Court, Kay and Bauer are joined by an enclosed bridge on floors 2 and 3 and an open walkway on the fourth.", "The corridors (player photos): mint-green walls, dark green-grey carpet, an oak chair rail and baseboard, round downlights, oak doors in teal frames."] }),
   mews: F({ style: "pod", bath: "privacy", era: "contemporary", floor: carpet("#706a63"), wall: { mat: "flat", color: "#efece5" }, ceil: { mat: "flat", color: "#f3f1eb" }, h: 2.6, lamp: "disc", lounge: "Wing lounge", kitchen: true, study: true, laundry: false, laundryNote: "Laundry rooms are on the east and west sides of the first floor.", seat: "#c9a23a",
     facts: ["Pod-style hallways of three to five single and double rooms with two all-gender bathrooms per pod.", "One kitchen per wing and floor; two wings either side of a courtyard joined by the Lund study lounge."] }),
   ncre: F({ style: "corridor", bath: "privacy", era: "contemporary", floor: { mat: "tileBig", color: "#c9c6be" }, wall: { mat: "flat", color: "#f2f1ed" }, ceil: { mat: "flat", color: "#f5f4f0" }, h: 2.75, lamp: "disc", lounge: "Floor lounge", kitchen: true, study: true, laundry: false, laundryNote: "Laundry room with folding table and lounge chairs on the ground floor.", sig: "piano", seat: "#2f5a5e",

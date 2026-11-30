@@ -24,6 +24,7 @@ together.
 | [SUN-M] | Cornell Daily Sun, 2021-09-06, *Class of 2025 Becomes First to Experience Morrison, Ganędagǫ: Halls* |
 | [SCL:109 McGraw Place] | scl.cornell.edu/residential-life/housing/campus-housing/new-transfer-undergraduates/residence-halls/109-mcgraw-place |
 | [SCL:301 College Avenue] | scl.cornell.edu/residential-life/housing/campus-housing/upper-level-undergraduates/residence-halls/301-college-avenue |
+| [PHOTO:*hall*] | photos taken by players in that hall (private reference: the photos are **not** in the repo; only the observations below) |
 | [data] | the existing interior specs in `data/interiors/<fac>.json` (their own source lists) |
 
 ## What Cornell provides in every undergraduate room [LIC]
@@ -138,7 +139,39 @@ West Campus "Main" buildings. Apartment-style: the Townhouses, 301 College Avenu
 * **Single and double rooms along corridors, shared bathrooms**; lounges (red and yellow walls), study areas, shared
   kitchens, laundry (two rows of dryers, three washers); system-controlled air filtration [SCL:CKB].
 * Room: built-in closet, drawers, desks [SCL:CKB photos].
-* Game: double 3.5 × 4.7 × 2.6 m **(unverified)**, carpet, built-in closets; the floor ends in the glazed bridge to Kay.
+* Game: double 3.4 × 4.4 × 2.6 m, door at x = +0.7 hinged on the left (corridor view) **(size unverified; arrangement
+  and finishes from the photos below)**; floor = corridor + bridge to Kay.
+
+#### From player photos — CKB room (seen through its open door) [PHOTO:CKB]
+* **Door:** light oak-veneer leaf; a dark grey room-number plate with white numerals, braille dots and a clear
+  paper-insert slot below, on the hinge half of the leaf at about 1.2–1.5 m; a chrome peephole above it; a satin lever
+  with a round rose on the latch side at ~1.0 m. The **hollow-metal frame is painted mint / sea-foam green**; the strike
+  plate is on the latch jamb. Door hinged on the left as seen from the corridor, swinging into the room.
+* **Inside:** white walls; **navy-blue / grey-blue speckled loop carpet**; flat white ceiling with a **bulkhead across the
+  window wall** (a white box with a panel joint, ~0.2 m deep); a **wooden picture rail** on the side wall at ~2 m.
+* **Window:** one window on the far wall with its frame and lower rail **painted blue**, a beige roller shade about half
+  down; a low horizontal transom near the sill.
+* **Furniture:** an **oak bed with ladder ends** (two square posts, three rails) along the left wall, head to the window
+  wall, frame raised (~0.55 m deck), **navy vinyl mattress**; a black mini-fridge unit under the window beside it; an
+  **oak bureau/desk just inside the door on the latch side**, its front facing the doorway; a **grey wastebasket and a
+  blue recycling bin** on the floor between the door and that piece.
+* What the game takes from it: all of the above for `ckb_double` (navy speckle → carpet `#56627a`; door, plate,
+  peephole, lever, mint frame; bulkhead; picture rail; blue window frame + transom + shade; ladder beds with navy
+  mattresses; MicroFridge; bureau by the door with the two bins). **Assumed (not in the photo, carried over from the
+  Mews photos, same 2001 North Campus Residential Initiative build):** the second bed on the right wall, desks with
+  hutches and sled chairs at the foot of the beds, dome wall lights instead of a ceiling fixture, closets recessed into
+  the door wall.
+
+#### From player photos — Court and Kay corridors [PHOTO:Court, PHOTO:Kay]
+* **Walls pale mint / sea-foam green**; **dark green-grey low-pile carpet**; **light-oak chair rail at ~0.9 m and oak
+  baseboards** down both walls; flat white ceiling with a **row of recessed round downlights** (and smoke detectors).
+* **Light-oak room doors in teal / mint painted frames**; a **dark grey "STAIRWELL" sign plate** with the floor number
+  beside the stair door; a **red fire-alarm horn/strobe** high on the wall; a bulletin board.
+* The Kay end of the corridor is a **glass-and-grid window wall** (dark mullions, glazing with a fine square grid) where
+  it meets the link.
+* Game (`ckb` floor `fit`): mint walls `#cfe6d6`, carpet `#4b564d`, oak rail + base, downlights every ~2.4 m, the oak
+  doors with plates, stairwell plate, strobes, a glass-grid screen at the bridge end. People and bulletin-board text in
+  the photos are not modelled.
 
 ### Mews Hall (3203) — `mews_double`, floor `mews`
 * 2001 (North Campus Residential Initiative); two parallel wings around a courtyard joined by the Lund study lounge
@@ -147,8 +180,28 @@ West Campus "Main" buildings. Apartment-style: the Townhouses, 301 College Avenu
   [WP-N, Loving House]. XL twin, a set of drawers, desk + chair; **mostly carpet, LVT in 303–332**; one kitchen per
   wing/floor; laundry east and west on floor 1; meditation room, bike room [SCL:Mews].
 * Closets about 38" × 25" × 88" [SCL:Mews & Loving House amenities].
-* Game: double 3.4 × 4.6 × 2.6 m **(unverified)**, door on the left; floor = corridor + a pod with its own single-user
-  bathrooms + wing lounge + kitchen + study.
+* Game: double **3.1 × 4.9 × 2.6 m** (proportions estimated from the photos below), door centred; floor = corridor + a
+  pod with its own single-user bathrooms + wing lounge + kitchen + study.
+
+#### From player photos — Mews double (two views from the door) [PHOTO:Mews]
+* **Shape:** a long narrow room. From perspective: far wall ≈ 3.1 m wide, ceiling ≈ 2.6 m, the bed feet about half way
+  from the far wall to the camera → ≈ 4.5–5 m deep (width : depth : height ≈ 1.2 : 1.9 : 1).
+* **Window wall:** **two windows side by side** (each ≈ 0.72 m × 1.36 m, sill ≈ 0.76 m, ≈ 0.4 m apart) in dark grey
+  aluminium frames with a low transom; **beige roller shades** pulled part way down; a **bulkhead/soffit across the full
+  width of the window wall** at the ceiling (≈ 0.24 m deep, panel joints on its face). No heater under the windows.
+* **Finishes:** warm-white walls; flat white ceiling with **no ceiling fixture**; **grey wood-look vinyl plank floor**
+  (not carpet — consistent with "LVT in 303–332"); dark rubber base.
+* **Lights:** a **round dome wall light on each long wall** (Ø ≈ 0.33 m, centre ≈ 1.7 m), roughly above the bed foot /
+  hutch; a **wooden picture rail** along each long wall at ≈ 2 m, stopping short of the window wall.
+* **Furniture (Cornell's oak set):** two **oak XL-twin beds with ladder ends** (square posts, three rails) in the window
+  corners, heads to the window wall, raised (mattress top ≈ 0.8 m), metal side rails and deck, mattresses in white
+  protectors; a **black MicroFridge (microwave on a mini-fridge) between the beds** under the windows; along each long
+  wall after the bed an **oak desk with a hutch bookshelf** (two open compartments) and a drawer pedestal, an **oak
+  sled-base chair** with a **dark navy/slate upholstered seat and back**, then a **3-drawer oak bureau**; a **thermostat**
+  on the right wall above the bureau.
+* Not visible (behind the camera): the closets (SCL: ~38" × 25" × 88"). **Assumed:** recessed flush into the door wall
+  either side of a centred door, oak-veneer doors; the room door is the CKB-style oak door with a grey plate.
+* Game: all of the above for `mews_double`.
 
 ### Ruth Bader Ginsburg (3224), Hu Shih (3223), Barbara McClintock (3225) — `ncre_double`, floor `ncre`
 * 2022–23 (North Campus Residential Expansion). RBG: 504 residents [SCL:RBG].
@@ -158,9 +211,22 @@ West Campus "Main" buildings. Apartment-style: the Townhouses, 301 College Avenu
   [SCL:RBG][SCL:Hu Shih]; McClintock photo: "a bed with open drawers beneath it and an open armoire".
 * Lounges, study areas, shared kitchens, laundry with folding table and lounge chairs, a community piano (RBG),
   access to Novick's Café [SCL:RBG][SCL:McClintock].
-* Game: double 3.6 × 4.9 × 2.75 m, wood-look floor **(unverified)**, raised beds with drawers under, a tall low-sill
-  window, fan-coil **(unverified)**. Floor: corridor + privacy-option bathroom (shared vanity, lockable shower and
+* Game: double 3.6 × 4.9 × 2.75 m **(size unverified)**; finishes and furniture from the McClintock photos below
+  (grey vinyl planks, bulkhead, a 1.6 m window with pleated shade, ladder beds with drawers under, open wardrobes). Floor: corridor + privacy-option bathroom (shared vanity, lockable shower and
   toilet rooms) + lounge with piano + kitchen + study.
+
+#### From player photos — McClintock double [PHOTO:McClintock]
+* **Finishes:** bright white walls and flat white ceiling (drywall panel joints); **grey wood-look vinyl plank floor**;
+  a **deep bulkhead across the window wall** (≈ 0.4 m tall, ≈ 0.5 m deep) and another bulkhead with a linear diffuser
+  over the door end; a smoke detector high on the wall.
+* **Window:** one wide window (≈ 1.6 m) in a dark aluminium frame with a low transom, a **white pleated cellular
+  shade** mostly down.
+* **Picture rail in aluminium** (a grey metal strip at ≈ 2 m), not oak.
+* **Furniture in a walnut/medium-brown laminate, not oak:** raised beds with **ladder ends** and **two-drawer storage
+  under the bed**; an **open-shelf wardrobe** (side panels, shelves on one side, hanging space and hooks, no doors).
+* Game: `ncre_double` (RBG / Hu Shih / McClintock share the room type) gets the grey plank floor, bulkhead, aluminium
+  rail, pleated shade, transom, walnut-tone ladder beds with drawers and open wardrobes. **Assumed:** the same for RBG
+  and Hu Shih (same 2022–23 project); room size unchanged (unverified).
 
 ## North Campus — sophomore halls
 
@@ -303,11 +369,20 @@ McFaddin (3012, 1928, Bethe), Mennen (3014, 1931, Rose).
   gang bath [WP-N, Loving House]. A floor lounge only gets a **piano** where the hall's sources list one (Dickson,
   RBG/Hu Shih/McClintock, Ujamaa, Cascadilla's piano room, Risley's Piano Room); a **fireplace** only in Balch, Low
   Rise and Risley lounges [SCL photos]. Ecology House has no floor bathroom: each room's en-suite is the box by the door.
+* **Player photos.** Where players photographed a hall (CKB, Mews, McClintock) its room spec carries a `photo` block
+  (`rooms.ts PhotoFit`): bulkhead, picture rail, dome wall lights, ladder-end beds, bare mattresses, hutches, sled
+  chairs, MicroFridge, bins, thermostat, window transom and shade, the oak door with its grey plate (pieces in
+  `dormfurn.ts`); CKB's floor carries a `fit` block (oak rail/base, downlights, door style, stair plate, strobes, glass
+  end). Screenshots from each photo's viewpoint: `node scripts/qa/dorm_screens.cjs <base> --photo` →
+  `docs/screens/dorm-photo-*.png`. Halls without photos keep their previous furniture — the ladder-end bed and sled chair
+  are **not** assumed campus-wide.
 * **Saved layouts.** Layouts are still saved per template (`layout.t`, `public.dorm_rooms.template` — no DB change).
   `sanitizeLayout` checks coordinates against the template's *envelope* (the largest room of that template), so every
   existing save still validates. On entry, `DecorLayer.fit` keeps each piece where it is if it fits, otherwise clamps
   it inside the walls and nudges it on the 0.25 m grid (wall pieces along their wall; surface pieces onto a desk or
   bureau top), else puts it back in storage — and re-saves the fitted layout. Jameson's template changed from
-  contemporary to mid-century; `halls.ts RETEMPLATED` carries a Jameson resident's old layout over to the new template.
+  contemporary to mid-century; the player-photo refit changed the Mews box (3.4 × 4.6 → 3.1 × 4.9 m, door centred) and
+  the CKB box (3.5 × 4.7 → 3.4 × 4.4 m) inside the unchanged contemporary envelope, so their saved layouts are fitted
+  the same way (dorm_decorate.cjs seeds an old Mews layout); `halls.ts RETEMPLATED` carries a Jameson resident's old layout over to the new template.
   A DB migration is **not** needed; if one were wanted later, it would only add a nullable `room` column (room id) for
   analytics.

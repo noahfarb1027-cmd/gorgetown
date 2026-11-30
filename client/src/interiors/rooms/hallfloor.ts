@@ -19,7 +19,8 @@ import { piano, stage, plant } from "../kit/furniture";
 import { hall as hallOf } from "../../dorm/halls";
 import { hallFloor, hallRoom, roomNumber, type FloorSpec } from "../../dorm/rooms";
 import { dormState } from "../../dorm/state";
-import { Placer } from "./dormfurn";
+import { Placer, dormDoor, downlight, strobe, stairPlate, glassGrid } from "./dormfurn";
+import { put } from "../kit/parts";
 
 const TILE = { mat: "tile", color: "#d9d6cf" }, WALLTILE = { mat: "glazed", color: "#e8e6df" };
 
@@ -154,12 +155,38 @@ function lounge(R: Room, P: ReturnType<typeof makeProfile>, c: Cell, spec: Floor
 }
 
 /**
+ * Corridor details from player photos (CKB): an oak chair rail at 0.9 m and oak baseboard down both long walls (broken
+ * at doors and openings), the dark grey stairwell plate beside the stair door, red fire-alarm strobes.
+ */
+function corridorFit(R: Room, C: Cell, doorsAt: { s: Side; u: number }[], fit: NonNullable<FloorSpec["fit"]>, h: number, fl: string, Lc: number) {
+  const oak = fit.oak;
+  if (oak) for (const s of ["w", "e"] as Side[]) {
+    const cuts = [...doorsAt.filter((d) => d.s === s).map((d) => [d.u - 0.57, d.u + 0.57]), ...C.ops[s].filter((o) => (o.y0 ?? 0) < 0.9).map((o) => [o.u - o.w / 2 - 0.02, o.u + o.w / 2 + 0.02]), ...C.doors.filter((d) => d.side === s && (d.y ?? 0) > -1).map((d) => [d.u - 0.57, d.u + 0.57])].sort((a, b) => a[0] - b[0]);
+    let a = C.z0; const runs: [number, number][] = [];
+    for (const [c0, c1] of cuts) { if (c0 > a + 0.05) runs.push([a, c0]); a = Math.max(a, c1); }
+    if (C.z1 > a + 0.05) runs.push([a, C.z1]);
+    for (const [r0, r1] of runs) put(R, C, s, (r0 + r1) / 2, () => {
+      const L = r1 - r0; R.b.color(oak); R.b.box(R.flat, -L / 2, 0, 0, L / 2, 0.11, 0.018, "xXYZ");
+      R.b.color(oak); R.b.box(R.flat, -L / 2, 0.86, 0, L / 2, 0.93, 0.025, "xXyYZ"); R.b.color(oak, 0.85); R.b.box(R.flat, -L / 2, 0.86, 0.025, L / 2, 0.875, 0.03, "yZ");
+    });
+  }
+  if (fit.stairSign) put(R, C, "s", 0.76, () => stairPlate(R, 1.5, fl)); // beside the stair door, latch side
+  if (fit.strobe) for (const want of [-3.4, -Lc / 2 - 1, -Lc + 2.4]) {
+    const busy = (u: number) => doorsAt.some((d) => d.s === "w" && Math.abs(d.u - u) < 0.8) || C.ops.w.some((o) => Math.abs(o.u - u) < o.w / 2 + 0.3) || C.doors.some((d) => d.side === "w" && Math.abs(d.u - u) < 0.8);
+    let u = want; for (let k = 0; k < 20 && busy(u); k++) u = want + (k % 2 ? 1 : -1) * 0.25 * Math.ceil((k + 1) / 2);
+    if (!busy(u) && u < C.z1 - 0.5 && u > C.z0 + 0.5) put(R, C, "w", u, () => strobe(R, Math.min(h - 0.3, 2.15)));
+  }
+}
+
+/**
  * Lay out a floor by style. Corridor along −z from the stair door (z = 0, x = 0); the rooms the hall has open off it.
  * Your own room's door is an exit into your room (when this is your home hall) — or into "dorm:movein" when you have none.
  */
 function plan(c: Ctx, spec: FloorSpec, fac: string, back: string): Built {
   const P = makeProfile(c, "residence"); P.era = spec.era; P.theme = themeOf(c, spec.era, P.r); P.theme.radiators = /gothic|tudor|victorian|georgian/.test(spec.era);
   P.storeyH = spec.h + 0.35; P.theme.storeyH = P.storeyH; P.win = { w: 1.2, h: 1.5, sill: 0.85, spacing: 3.6 };
+  // photographed corridors: every door frame in the hall's paint, other doors (stairs, links) in the same oak
+  if (spec.fit?.door) { P.theme.trim = spec.fit.door.frame; (P.theme as { doorCol?: string }).doorCol = spec.fit.door.wood as string; }
   const H = hallOf(fac), name = H?.name ?? c.name, campus = H?.campus ?? "North";
   const R = new Room({ people: true, id: `${fac || "dev"}:floor`, title: spec.style === "apartment" ? "Your apartment" : spec.style === "cluster" ? "Your unit" : "Your floor", crumbs: [`${campus.toUpperCase()} CAMPUS`, name.toUpperCase()], quality: c.quality, bg: "#14110d", ambDay: [0.38, 0.37, 0.35], ambNight: [0.06, 0.055, 0.065], tess: 0.7, aoDist: 1.4 });
   const pl = new Plan(R, P), h = spec.h, num = roomNumber(fac), fl = num[0];
@@ -240,7 +267,13 @@ function plan(c: Ctx, spec: FloorSpec, fac: string, back: string): Built {
   if (spec.sig === "office") pl.closed(C, "w", -Lc + 1.6, "House Professor-Dean");
   if (spec.sig === "bridge") { const Bg = add({ x0: -X, z0: -Lc - 0.3 - 7, x1: X, z1: -Lc - 0.3 }, "corridor", "lobby", "Bridge to Kay Hall", { ext: "we", wall: { mat: "flat", color: "#e9e6de" } }); pl.link(C, Bg, 0, cw - 0.2, 2.3, "open"); pl.closed(Bg, "n", 0, "Kay Hall"); }
   if (sigRoom) pl.closed(C, "n", 0, spec.sig === "skylounge" ? "Skylounge" : spec.sig === "pspace" ? "P-Space" : "Theatre");
+  // photographed bedroom doors (CKB): the kit door is parked out of sight and the oak one drawn in its place after render
+  const fit = spec.fit, myDoors: { c: Cell; s: Side; u: number; label: string }[] = [];
+  if (fit?.door) for (const k of cells) for (const d of k.doors) if (/^\d{3}$/.test(d.label)) { myDoors.push({ c: k, s: d.side, u: d.u, label: d.label }); d.label = ""; d.y = -50; }
   pl.render();
+  if (fit?.door) for (const d of myDoors) put(R, d.c, d.s, d.u, () => dormDoor(R, fit.door!, { outside: true, plate: d.label }));
+  if (fit) corridorFit(R, C, myDoors.filter((d) => d.c === C).map((d) => ({ s: d.s, u: d.u })), fit, h, fl, Lc);
+  if (fit?.glassEnd && spec.sig === "bridge") { const Bg = cells.find((k) => k.name === "Bridge to Kay Hall"); if (Bg) put(R, Bg, "n", 0, () => { glassGrid(R, -X, -0.6, 0, 2.4); glassGrid(R, 0.6, X, 0, 2.4); glassGrid(R, -0.6, 0.6, 2.22, 2.4); }); }
   // ── furnish ──
   // a Mews pod's two all-gender bathrooms are single-user rooms (sink, toilet, shower), not a gang bath
   if (bathC) bathroom(R, bathC, spec.style === "pod" ? "cluster" : spec.bath, spec.bath === "privacy" ? 2 : 3);
@@ -259,7 +292,11 @@ function plan(c: Ctx, spec: FloorSpec, fac: string, back: string): Built {
   if (Fc.wallFree("left", -1.0, 0.5)) Fc.wall("left", -1.0, () => board(R, 0, 1.45, 0.9, 0.7, "cork", 7));
   if (spec.era === "contemporary" || spec.era === "midcentury") Fc.put(X - 0.35, -Lc + 0.5, 0.5, 0.5, 0, () => plant(R, 1.1, 3), 0.05);
   Fc.seal();
-  for (const k of cells) pl.lights(k, k.role === "corridor" ? spec.lamp : k === Lg ? (spec.era === "midcentury" ? "bar" : spec.lamp) : "disc", k.role === "corridor" ? 1.5 : 1.9, k.role === "corridor" ? 3.3 : 3.4);
+  for (const k of cells) {
+    // photographed corridors: a row of recessed round downlights down the middle of the ceiling
+    if (fit?.downlights && k.role === "corridor") { const n = Math.max(1, Math.round((k.z1 - k.z0) / 2.4)); for (let i = 0; i < n; i++) downlight(R, (k.x0 + k.x1) / 2, k.y + k.h, k.z0 + ((i + 0.5) * (k.z1 - k.z0)) / n, 1.8); continue; }
+    pl.lights(k, k.role === "corridor" ? spec.lamp : k === Lg ? (spec.era === "midcentury" ? "bar" : spec.lamp) : "disc", k.role === "corridor" ? 1.5 : 1.9, k.role === "corridor" ? 3.3 : 3.4);
+  }
   R.exit([0, 0, -0.7], spec.style === "cluster" ? "Stairs down to the lobby" : "Stairs down to the lobby", back, 1.0);
   if (sigRoom) {
     const lab = spec.sig === "skylounge" ? "Up to the Skylounge" : spec.sig === "pspace" ? "Down to the P-Space" : "To the Risley Theatre";

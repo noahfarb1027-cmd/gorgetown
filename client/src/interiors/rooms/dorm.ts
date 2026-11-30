@@ -24,7 +24,8 @@ import { frameFor } from "./furnish";
 import { makeProfile, themeOf } from "./profile";
 import { TEMPLATES, TEMPLATE_IDS, DORM, sanitizeLayout, emptyLayout, type TemplateId, type DormLayout, type PlacedDecor, type DormTemplate } from "../../../../shared/dorm";
 import { hallRoom, roomById, roomNumber, type RoomSpec } from "../../dorm/rooms";
-import { Placer, furnishRoom } from "./dormfurn";
+import { Placer, furnishRoom, dormDoor } from "./dormfurn";
+import { put } from "../kit/parts";
 import { DECOR, DECOR_BY_ID, DECOR_CATS, type Decor } from "../../../../shared/decor";
 import { dormState } from "../../dorm/state";
 import { hall as hallOf } from "../../dorm/halls";
@@ -107,18 +108,22 @@ export function buildDorm(c: Ctx, room: string, back: string): InteriorHandle {
 
   // shell: the hall's finishes, window(s) on its outside wall, ceiling height
   const P = makeProfile(c, "residence"); P.era = S.era; P.theme = themeOf(c, S.era, P.r); P.theme.radiators = false; P.theme.leaded = !!S.win.leaded;
+  const ph = S.photo ?? {};
+  if (ph.winFrame) P.theme.winFrame = ph.winFrame;
   const wallLen = S.win.side === "n" ? T.w : T.d;
   P.storeyH = T.h + 0.35; P.theme.storeyH = P.storeyH; P.win = { w: S.win.w, h: S.win.h, sill: S.win.sill, spacing: S.win.n > 1 ? ((wallLen - 0.8) / S.win.n) * 0.98 : 20 };
   const R = new Room({ people: false, id: `${fac || "dev"}:dorm:${S.id}`, title: owner ? `${owner}'s room` : mode === "dev" ? T.name : "Your room", crumbs: [`${campus.toUpperCase()} CAMPUS`, hallName.toUpperCase()], quality: c.quality, bg: "#14110d", ambDay: [0.4, 0.39, 0.37], ambNight: [0.07, 0.065, 0.075], tess: 0.6, aoDist: 1.2 });
   const pl = new Plan(R, P), W2 = T.w / 2;
   const D = pl.cell({ x0: -W2, z0: -T.d, x1: W2, z1: 0 }, "room", "dorm", T.h, { name: "Student Room", ext: S.win.side, floor: S.floor, wall: S.wall, ceil: S.ceil, ceilFeature: "plain", dado: null });
   if (S.win.sash) (D as Cell & { sash?: boolean }).sash = true;
-  pl.closed(D, "s", T.door, num);
+  // a photographed door (oak leaf, painted frame, lever) replaces the kit's door: the kit one is parked out of sight
+  pl.closed(D, "s", T.door, ph.door ? "" : num, ph.door ? -50 : 0);
   pl.render();
+  if (ph.door) put(R, D, "s", T.door, () => dormDoor(R, ph.door!, { outside: false }));
   if (mode === "visit") R.exit([T.door, 0, -0.7], `Leave ${owner}'s room`, "outside", 1.0);
   else R.exit([T.door, 0, -0.7], mode === "dev" ? "Back" : H ? "Out to the corridor" : "Back to the lobby", mode === "dev" || !H ? back : "floor", 1.0);
   const extra = builtins(R, D, T, S, seed);
-  pl.lights(D, S.lamp, 1.5, 4);
+  if (!ph.wallLamp) pl.lights(D, S.lamp, 1.5, 4); // (photographed rooms with dome wall lights have no ceiling fixture)
   const tops = R.surfaces.map((q) => ({ x0: q.x0, z0: q.z0, x1: q.x1, z1: q.z1, y: q.y })); // desk / bureau tops: what surface decor can stand on
   R.fact(S.name, `${S.blurb} ${T.w.toFixed(1)} × ${T.d.toFixed(1)} m (about ${Math.round(T.w * T.d * 10.764)} sq ft), ${T.h.toFixed(1)} m ceiling. Source: ${S.src}.`);
   if (H) R.fact(hallName, `${H.campus} Campus residence, room ${num}. ${mode === "visit" ? "Visiting by invitation." : "Your room — decorate it with things from the Phone Store."}`);
@@ -197,8 +202,8 @@ export function buildDorm(c: Ctx, room: string, back: string): InteriorHandle {
 
 /** Cornell's furniture for this room type, arranged as in that hall (dormfurn.ts). Returns wall-mounted obstacles (mirrors, shelves). */
 function builtins(R: Room, D: Cell, T: DormTemplate, S: RoomSpec, seed: number): AB[] {
-  const F = frameFor(R, D), cover = COVERS[seed % 5], cover2 = COVERS[(seed + 2) % 5], extra: AB[] = [];
-  const pc = new Placer(R, T.w, T.d, T.door, D.wins.map((w) => ({ side: w.side, u: w.u, w: w.w, sill: w.sill })));
+  const F = frameFor(R, D), cover = S.photo?.mattress ?? COVERS[seed % 5], cover2 = S.photo?.mattress ?? COVERS[(seed + 2) % 5], extra: AB[] = [];
+  const pc = new Placer(R, T.w, T.d, T.door, D.wins.map((w) => ({ side: w.side, u: w.u, w: w.w, sill: w.sill })), { hinge: S.photo?.door?.hinge });
   if (S.ensuite) ensuite(R, pc, T, S);
   const { wallAB } = furnishRoom(pc, S, [cover, cover2]);
   for (const q of wallAB) { const ab = wallAB0(q.wall as Side, q.u, (q.y0 + q.y1) / 2, q.L, q.y1 - q.y0, 0.3, T); extra.push(ab); }
