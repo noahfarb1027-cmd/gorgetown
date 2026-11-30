@@ -65,7 +65,6 @@ export const Y1F: Chapter = {
       talk("alvarez", fac(F.schoellkopf), ["Four years from now you'll walk onto this same field in a cap and gown. People always laugh when I say that. Then it happens.", "For now: which college admitted you? It decides most of your schedule — and what your capstone will be."], "Meet Prof. Alvarez at Schoellkopf"),
       choose(COLLEGE_CHOICE, "Tell Prof. Alvarez your college"),
     ], 50, "acad", 30, { photo: "Convocation at Schoellkopf" }),
-    q("y1f_id", "Your Student ID", "registrar", "Your student ID card is ready for pickup in Day Hall. Bring a photo ID. Smile optional.", [enter(F.day, "Pick up your ID at Day Hall")], 30, "explore", 30),
     q("y1f_swim", "The Swim Test", "jordan", "did u do the swim test yet?? you literally can't graduate without it. Helen Newman. go. now. I'll wait (I won't)", [play("swim_test", "Pass the Swim Test at Helen Newman Hall", { pass: true })], 120, "ath", 80,
       { req: "swim", done: "Swim Test: passed. One graduation requirement down on day one." }),
     ...byCollege("y1f_prelim", {

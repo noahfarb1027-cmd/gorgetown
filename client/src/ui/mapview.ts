@@ -1,4 +1,6 @@
 import { ICON, el, esc, placeName, placeZone } from "./dom";
+import { navHooks } from "./nav";
+import { featureLocked } from "../story/lock";
 import type { HudHost, PlaceEntry } from "./index";
 
 interface Bounds { minX: number; minZ: number; maxX: number; maxZ: number }
@@ -8,6 +10,8 @@ const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 export class MapView {
   el: HTMLElement;
   private world: HTMLElement; private layer: HTMLElement; private me: HTMLElement; private others: HTMLElement;
+  /** Minigame highlights (navHooks.activities): always-on gold badges so open-world players can see where to play. */
+  private acts: HTMLElement; private actList: { x: number; z: number; n: HTMLElement }[] = [];
   private b: Bounds; private s = 0.4; private cx = 0; private cz = 0; private W = 0; private H = 0;
   private places: PlaceEntry[] = []; private pins = new Map<string, HTMLElement>(); private sel: string | null = null;
   private pending: (() => void) | null = null; private ro: ResizeObserver; private dragged = false;
@@ -21,7 +25,8 @@ export class MapView {
     this.layer = el("div", "gt-map-layer");
     this.others = el("div", "gt-map-others");
     this.me = el("div", "gt-me", `<i></i>`);
-    this.layer.append(this.others, this.me);
+    this.acts = el("div", "gt-map-acts");
+    this.layer.append(this.acts, this.others, this.me);
     this.el.append(this.world, this.layer, el("div", "gt-map-north", "N"));
     const m = host.map;
     if (m) {
@@ -105,6 +110,28 @@ export class MapView {
     if (m) { m.x = p.x; m.z = p.z; } else { const n = el("div", `gt-map-${kind}`); this.layer.insertBefore(n, this.me); this.marks[kind] = { n, x: p.x, z: p.z }; }
     this.placeMarks();
   }
+  /** Rebuild the minigame highlights (cheap: a couple of dozen markers). Hidden while Story Mode locks activities. */
+  private buildActs() {
+    this.acts.textContent = ""; this.actList = [];
+    if (featureLocked("activities")) return;
+    for (const a of navHooks.activities()) {
+      const n = el("button", "gt-map-act", `<b aria-hidden="true">★</b><span>${esc(a.label ?? "Minigame")}</span>`) as HTMLButtonElement;
+      n.title = `${a.label ?? "Minigame"} · tap to set a waypoint`;
+      n.addEventListener("click", (e) => { e.stopPropagation(); this.opts.onDrop?.(a.x, a.z); });
+      this.acts.appendChild(n); this.actList.push({ x: a.x, z: a.z, n });
+    }
+  }
+  private placeActs() {
+    // labels never collide: a badge whose label would overlap an earlier one shows just its star (hover reveals it)
+    const s = this.s, boxes: { x: number; y: number }[] = [];
+    for (const a of this.actList) {
+      const x = a.x * s, y = a.z * s;
+      a.n.style.transform = `translate(${x}px, ${y}px)`;
+      const clash = boxes.some((b) => Math.abs(b.y - y) < 24 && x > b.x - 150 && x < b.x + 150);
+      a.n.classList.toggle("is-tight", clash);
+      if (!clash) boxes.push({ x, y });
+    }
+  }
   private placeMarks() { const s = this.s; for (const m of Object.values(this.marks)) if (m) m.n.style.transform = `translate(${m.x * s}px, ${m.z * s}px)`; }
   private minS() { return Math.min(this.W / (this.b.maxX - this.b.minX), this.H / (this.b.maxZ - this.b.minZ)) || 0.05; }
   private resize() {
@@ -177,6 +204,9 @@ export class MapView {
       t.style.opacity = s < 0.5 ? "1" : "0.45";
     });
     this.el.classList.toggle("is-near", s > 0.75);
+    if (!this.actList.length) this.buildActs();
+    this.placeActs();
+    this.el.classList.toggle("is-far", s < 0.35);
     this.placeMarks();
     this.tick();
     this.paint();

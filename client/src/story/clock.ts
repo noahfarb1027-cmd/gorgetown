@@ -12,7 +12,7 @@ import { dragonDate } from "../events/dragon_calendar";
 /** Calendar day (month 1-based) of each required quest slot, by base id. */
 const AT: Record<string, [number, number] | "dragon" | "slope" | "commencement"> = {
   // Freshman fall — move-in weekend, Convocation, the first prelim, the writing seminar, the Chimes before Thanksgiving
-  y1f_movein: [8, 22], y1f_unpack: [8, 22], y1f_floor: [8, 23], y1f_convo: [8, 24], y1f_id: [8, 26], y1f_swim: [8, 28],
+  y1f_movein: [8, 22], y1f_unpack: [8, 22], y1f_floor: [8, 23], y1f_convo: [8, 24], y1f_swim: [8, 28],
   y1f_prelim: [9, 24], y1f_fws: [10, 15], y1f_chimes: [11, 13],
   // Freshman spring — snow on the slope, the Harvard game, Dragon Day, finals, housing assignments
   y1s_snow: [1, 27], y1s_pe1: [2, 3], y1s_course: [2, 12], y1s_fws2: [2, 19], y1s_harvard: [2, 27], y1s_roomie: [3, 11],
@@ -38,7 +38,7 @@ const SPAN: Record<"Fall" | "Spring" | "Commencement", [[number, number], [numbe
 
 /** Hour (Ithaca) a quest or objective happens at, by base id (otherwise by activity, otherwise a class hour). */
 const HOUR: Record<string, number> = {
-  y1f_movein: 10, y1f_unpack: 12.5, y1f_floor: 19.5, y1f_convo: 16, y1f_id: 10, y2f_house: 18, y3s_fair: 11, y3s_warm: 14,
+  y1f_movein: 10, y1f_unpack: 12.5, y1f_floor: 19.5, y1f_convo: 16, y2f_house: 18, y3s_fair: 11, y3s_warm: 14,
   y4f_mentor: 17, y4f_room: 11, y2f_move: 11, y3f_move: 11, y4s_slope: 13, grad_walk: 10, y2f_clubfest: 13, y4s_clear: 10,
 };
 const ACT_HOUR: Record<string, number> = {
