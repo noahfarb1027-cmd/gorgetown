@@ -1,14 +1,31 @@
 import posthog from "posthog-js";
 
 const key = import.meta.env.VITE_POSTHOG_KEY as string | undefined;
+const host = import.meta.env.VITE_POSTHOG_HOST as string | undefined;
 let on = false;
 
 export function initAnalytics() {
-  if (!key) return;
+  if (!key || !host) {
+    if (import.meta.env.DEV) {
+      const missingVar = !key ? "VITE_POSTHOG_KEY" : "VITE_POSTHOG_HOST";
+      throw new Error(`${missingVar} variable required by PostHog is missing or un-configured, this causes events to be silently missed. This error stops appearing once ${missingVar} is configured`);
+    }
+    return;
+  }
+
   posthog.init(key, {
-    api_host: (import.meta.env.VITE_POSTHOG_HOST as string) || "https://us.i.posthog.com",
+    api_host: host,
     person_profiles: "identified_only",
     capture_pageview: true,
+    capture_exceptions: {
+      capture_unhandled_errors: true,
+      capture_unhandled_rejections: true,
+      capture_console_errors: false,
+    },
+    logs: {
+      serviceName: "gorgetown-client",
+      environment: import.meta.env.MODE,
+    },
   });
   on = true;
   const ref = new URLSearchParams(location.search).get("ref");
@@ -22,6 +39,16 @@ export function track(event: string, props?: Record<string, unknown>) {
 
 export function identify(userId: string, props: Record<string, unknown>) {
   if (on) posthog.identify(userId, props);
+}
+
+type LogProperties = Parameters<typeof posthog.logger.info>[1];
+
+export function logInfo(message: string, props?: LogProperties) {
+  if (on) posthog.logger.info(message, props);
+}
+
+export function logError(message: string, props?: LogProperties) {
+  if (on) posthog.logger.error(message, props);
 }
 
 /** Super-properties on every later event of this session (e.g. { guest: true }). Never personal info. */

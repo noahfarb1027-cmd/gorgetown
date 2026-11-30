@@ -6,7 +6,7 @@
 import type * as THREE from "three";
 import "./activity.css";
 import { GAME } from "../../../shared/config";
-import { track } from "../analytics";
+import { logError, logInfo, track } from "../analytics";
 import type { WorldLook } from "../world/types";
 import { gameNow } from "../world/sky";
 import type { Activity, ActivityContext, ActivityInput, ActivityResult, ActivityRun } from "./types";
@@ -296,11 +296,13 @@ export function createRunner(opts: RunnerOptions): Runner {
       if (old && run === old) { try { old.dispose(); } catch { /* ignore */ } run = null; }
       hudEl.innerHTML = ""; curHud = null; btnsEl.innerHTML = "";
       console.error(`activity ${a.key} failed to start`, e);
+      logError("activity_initialization_failed", { activity_key: a.key });
       setState("intro"); showIntro(a);
       const note = layer.querySelector("[data-note]"); if (note) { note.className = "ga-note is-warn"; note.textContent = "That didn't load. Try again in a moment."; }
       return;
     }
     track("activity_start", { key: a.key });
+    logInfo("activity_run_started", { activity_key: a.key });
     layer.innerHTML = "";
     countdown();
   }
@@ -357,6 +359,7 @@ export function createRunner(opts: RunnerOptions): Runner {
     outcomeP = wallet.finish(a, s, result, duration).then((o) => {
       lastOutcome = o;
       track("activity_finish", { key: a.key, score: result.score, passed: result.passed, payout: o.payout, preview: o.preview, rejected: o.rejected });
+      logInfo("activity_run_completed", { activity_key: a.key, passed: result.passed, preview: o.preview, outcome: o.rejected ?? "accepted", duration_ms: Math.round(duration) });
       try { if (!localStorage.getItem("gt.first_activity")) { localStorage.setItem("gt.first_activity", a.key); track("first_activity", { key: a.key }); } } catch { /* ignore */ }
       opts.onOutcome?.(a, result, o);
       return o;
