@@ -48,6 +48,11 @@ const MATS: Record<string, MatSpec> = {
   encaustic: { tex: "encaustic", uv: 0.8, sheen: 0.06 },
   glassblock: { tex: "glassblock", uv: 1.6, occ: false },
   inlay: { tex: "glassblock", uv: 0.8, occ: false, p: { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 } },
+  // White Hall style (kit/stonerow.ts): raised-panel oak wainscot (explicit UVs, one bay per tile), beadboard, slate
+  oakpanel: { tex: "oakpanel", uv: 1, sheen: 0.09 },
+  beadboard: { tex: "beadboard", uv: 0.6, sheen: 0.07 },
+  slate: { tex: "slate", uv: 2.4, sheen: 0.12 },
+  slateDiag: { tex: "slateDiag", uv: 2.4, sheen: 0.12 },
 };
 
 /** Per-room volume-AO uniforms (see Builder.aoVolume): occupancy 3D texture + its world box. */

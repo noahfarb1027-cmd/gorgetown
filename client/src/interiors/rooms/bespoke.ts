@@ -4,6 +4,7 @@ import { memorialRoom } from "./straight";
 import { barton, lynah, newmanPool, morrisonDining } from "./halls";
 import { towerStair, playingCabin, belfry } from "./mcgraw";
 import { hauntedHouse } from "./haunted";
+import { whiteAtrium, whiteLounge, morrillHall, mcgrawHall, mcgrawLecture } from "./stonerow";
 import { goldwinHall, kaufmann, olinLobby, olinStacks, sageNave, duffieldAtrium, klarmanAtrium, statlerLobby, johnsonGalleries, johnsonView, mannReading, barnesHall, barnesAuditorium, balchLounge, balchRoom, risleyDining, risleyLounge } from "./landmarks";
 export const BESPOKE: Record<string, Bespoke> = {
   "2010T": { kind: "tower", title: "McGraw Tower", first: "stair", rooms: { stair: towerStair, playing: playingCabin, belfry } },
@@ -24,6 +25,10 @@ export const BESPOKE: Record<string, Bespoke> = {
   "2009": { kind: "hall", title: "Barnes Hall", first: "hall", rooms: { hall: barnesHall, auditorium: barnesAuditorium } },
   "3009": { kind: "residence", title: "Balch Hall", first: "lounge", rooms: { lounge: balchLounge, room: balchRoom } },
   "3003": { kind: "residence", title: "Risley Hall", first: "dining", rooms: { dining: risleyDining, lounge: risleyLounge } },
+  // Stone Row in the White Hall style (rooms/stonerow.ts, kit/stonerow.ts; docs/INTERIORS.md §Stone Row)
+  "2002": { kind: "academic", title: "White Hall", first: "atrium", rooms: { atrium: whiteAtrium, lounge: whiteLounge } },
+  "2001": { kind: "academic", title: "Morrill Hall", first: "hall", rooms: { hall: morrillHall } },
+  "2003": { kind: "academic", title: "McGraw Hall", first: "hall", rooms: { hall: mcgrawHall, lecture: mcgrawLecture } },
   "4716": { kind: "haunted house", title: "The Haunted House", first: "house", rooms: { house: hauntedHouse } }, // in-world attraction (rooms/haunted.ts)
 };
 

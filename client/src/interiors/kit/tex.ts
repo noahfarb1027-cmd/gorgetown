@@ -259,6 +259,57 @@ const P: Record<string, { size: number; paint: Painter; alpha?: boolean }> = {
     }
     mottle(g, w, h, r, 0.05, 9);
   } },
+  // White Hall style (kit/stonerow.ts). One bay of raised-panel oak wainscot: stiles either side, rails top and bottom,
+  // a tall flat raised panel with a bevel (light from above). Used with explicit UVs: u = one bay, v = rail to rail.
+  oakpanel: { size: 512, paint: (g, w, h, r) => {
+    const grainV = (x0: number, y0: number, ww: number, hh: number, n: number) => { for (let i = 0; i < n; i++) { const x = x0 + r() * ww; g.strokeStyle = `rgba(90,50,15,${0.05 + r() * 0.09})`; g.lineWidth = 0.6 + r() * 2.2; g.beginPath(); g.moveTo(x, y0); g.bezierCurveTo(x + (r() - 0.5) * 18, y0 + hh * 0.33, x + (r() - 0.5) * 18, y0 + hh * 0.66, x + (r() - 0.5) * 6, y0 + hh); g.stroke(); } };
+    const grainH = (x0: number, y0: number, ww: number, hh: number, n: number) => { for (let i = 0; i < n; i++) { const y = y0 + r() * hh; g.strokeStyle = `rgba(90,50,15,${0.05 + r() * 0.08})`; g.lineWidth = 0.6 + r() * 1.6; g.beginPath(); g.moveTo(x0, y); g.bezierCurveTo(x0 + ww * 0.33, y + (r() - 0.5) * 5, x0 + ww * 0.66, y + (r() - 0.5) * 5, x0 + ww, y); g.stroke(); } };
+    const st = w * 0.13, rt = h * 0.1, rb = h * 0.13;
+    g.fillStyle = shade("#f3ead8", 1.0); g.fillRect(0, 0, w, h);
+    grainV(0, 0, st, h, 10); grainV(w - st, 0, st, h, 10); grainH(st, 0, w - 2 * st, rt, 8); grainH(st, h - rb, w - 2 * st, rb, 8);
+    // the panel (slightly richer), its bevel and the shadow line round it
+    const px0 = st, py0 = rt, px1 = w - st, py1 = h - rb, bv = w * 0.035;
+    g.fillStyle = shade("#ecdcc0", 0.98); g.fillRect(px0, py0, px1 - px0, py1 - py0); grainV(px0, py0, px1 - px0, py1 - py0, 34);
+    g.fillStyle = "rgba(255,245,225,0.32)"; g.beginPath(); g.moveTo(px0, py0); g.lineTo(px1, py0); g.lineTo(px1 - bv, py0 + bv); g.lineTo(px0 + bv, py0 + bv); g.closePath(); g.fill(); // top bevel lit
+    g.fillStyle = "rgba(70,40,15,0.22)"; g.beginPath(); g.moveTo(px0, py1); g.lineTo(px1, py1); g.lineTo(px1 - bv, py1 - bv); g.lineTo(px0 + bv, py1 - bv); g.closePath(); g.fill(); // bottom bevel shade
+    g.fillStyle = "rgba(70,40,15,0.12)"; g.beginPath(); g.moveTo(px0, py0); g.lineTo(px0 + bv, py0 + bv); g.lineTo(px0 + bv, py1 - bv); g.lineTo(px0, py1); g.closePath(); g.fill();
+    g.fillStyle = "rgba(255,245,225,0.14)"; g.beginPath(); g.moveTo(px1, py0); g.lineTo(px1 - bv, py0 + bv); g.lineTo(px1 - bv, py1 - bv); g.lineTo(px1, py1); g.closePath(); g.fill();
+    g.strokeStyle = "rgba(50,28,8,0.45)"; g.lineWidth = 2.5; g.strokeRect(px0, py0, px1 - px0, py1 - py0);
+    g.fillStyle = "rgba(50,28,8,0.35)"; g.fillRect(0, 0, 2, h); g.fillRect(w - 2, 0, 2, h); // joints between bays
+    mottle(g, w, h, r, 0.05, 5);
+  } },
+  // Vertical beaded / grooved oak boards (door jambs, arch reveals). Tile = 0.6 m (8 boards).
+  beadboard: { size: 512, paint: (g, w, h, r) => {
+    const n = 8, bw = w / n;
+    for (let i = 0; i < n; i++) {
+      g.fillStyle = shade("#f1e6d0", 0.94 + r() * 0.08); g.fillRect(i * bw, 0, bw, h);
+      for (let k = 0; k < 6; k++) { const x = i * bw + r() * bw; g.strokeStyle = `rgba(90,50,15,${0.05 + r() * 0.07})`; g.lineWidth = 0.6 + r() * 1.4; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + (r() - 0.5) * 6, h * 0.4, x + (r() - 0.5) * 6, h * 0.7, x, h); g.stroke(); }
+      g.fillStyle = "rgba(45,25,8,0.5)"; g.fillRect(i * bw, 0, 2.5, h); g.fillStyle = "rgba(255,240,210,0.25)"; g.fillRect(i * bw + 2.5, 0, 1.5, h);
+      g.fillStyle = "rgba(45,25,8,0.18)"; g.fillRect(i * bw + bw * 0.5 - 1, 0, 2, h); // the bead
+    }
+  } },
+  // Cleft slate tiles in staggered courses (0.6 × 0.3 m). Light grey: the tint sets the green-grey. Tile = 2.4 m.
+  slate: { size: 1024, paint: (g, w, h, r) => {
+    g.fillStyle = "#7c807e"; g.fillRect(0, 0, w, h);
+    const cols = 4, rows = 8, tw = w / cols, th = h / rows;
+    for (let j = 0; j < rows; j++) for (let i = -1; i < cols; i++) {
+      const x = i * tw + (j % 2 ? tw / 2 : 0), y = j * th, k = 0.8 + r() * 0.24;
+      g.fillStyle = shade("#e8ebe8", k, (r() - 0.5) * 6); g.fillRect(x + 2, y + 2, tw - 4, th - 4);
+      for (let s = 0; s < 5; s++) { g.fillStyle = `rgba(${r() > 0.5 ? "255,255,255" : "30,34,32"},${0.03 + r() * 0.05})`; const sx = x + r() * tw, sy = y + r() * th; g.beginPath(); g.ellipse(sx, sy, tw * (0.1 + r() * 0.3), th * (0.05 + r() * 0.15), r() * 0.4, 0, 6.3); g.fill(); }
+    }
+    mottle(g, w, h, r, 0.06, 9);
+  } },
+  // Slate squares laid on the diagonal (0.42 m), as on the atrium floor and the landings. Tile = 2.4 m.
+  slateDiag: { size: 1024, paint: (g, w, h, r) => {
+    g.fillStyle = "#7c807e"; g.fillRect(0, 0, w, h);
+    const n = 4, s = w / n;
+    for (let j = -1; j <= 2 * n; j++) for (let i = -1; i <= n; i++) {
+      const cx = i * s + (j % 2 ? s / 2 : 0), cy = (j * s) / 2, k = 0.8 + r() * 0.24, d = s / 2 - 2.5;
+      g.fillStyle = shade("#e8ebe8", k, (r() - 0.5) * 6); g.beginPath(); g.moveTo(cx, cy - d); g.lineTo(cx + d, cy); g.lineTo(cx, cy + d); g.lineTo(cx - d, cy); g.closePath(); g.fill();
+      for (let q = 0; q < 3; q++) { g.fillStyle = `rgba(${r() > 0.5 ? "255,255,255" : "30,34,32"},${0.03 + r() * 0.05})`; g.beginPath(); g.ellipse(cx + (r() - 0.5) * d, cy + (r() - 0.5) * d, d * (0.2 + r() * 0.3), d * (0.08 + r() * 0.15), r() * 3, 0, 6.3); g.fill(); }
+    }
+    mottle(g, w, h, r, 0.06, 9);
+  } },
 };
 
 function ashlar(g: G, w: number, h: number, r: () => number, pal: string[], mortar: string, courses: number[], minL: number, maxL: number) {

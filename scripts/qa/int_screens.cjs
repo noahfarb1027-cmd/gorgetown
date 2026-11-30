@@ -30,6 +30,18 @@ const VIEWS = [
   ["straight-browsing", { fac: "2020", room: "s1" }],
   ["bailey", { fac: "1024", room: "r0", pitch: "-12" }],
   ["bailey-hall", { fac: "1024", room: "r0", x: "0", y: "-1.0", z: "-21.2", yaw: "180", pitch: "18" }],
+  // Stone Row in the White Hall style (rooms/stonerow.ts): shoot with --prefix= to get docs/screens/white-*.png / stonerow-*.png
+  ["white-atrium", { fac: "2002", pitch: "8" }],
+  ["white-arch", { fac: "2002", x: "-1.5", y: "1.5", z: "-13.7", yaw: "-104", pitch: "7", fov: "84" }],
+  ["white-hall", { fac: "2002", x: "0", y: "1.5", z: "-15.4", yaw: "180", pitch: "13", fov: "90" }],
+  ["white-corridor", { fac: "2002", x: "4.6", y: "1.6", z: "-14.1", yaw: "-90" }],
+  ["white-mezzanine", { fac: "2002", x: "2.0", y: "6.7", z: "-6.3", yaw: "35", pitch: "-14" }],
+  ["white-stair", { fac: "2002", x: "2.0", y: "5.3", z: "-2.2", yaw: "20", pitch: "-4", fov: "84" }],
+  ["white-lounge", { fac: "2002", room: "lounge" }],
+  ["stonerow-morrill", { fac: "2001", pitch: "6" }],
+  ["stonerow-morrill-corridor", { fac: "2001", x: "-1.0", y: "1.6", z: "-8.35", yaw: "-90" }],
+  ["stonerow-mcgraw", { fac: "2003", pitch: "6" }],
+  ["stonerow-mcgraw-lecture", { fac: "2003", room: "lecture" }],
 ];
 
 // --set=name:fac:room[:yaw],… replaces the list (e.g. to shoot the rooms as they were before a change)

@@ -54,6 +54,12 @@ colour fields; Willard Straight's illustrations are shown as framed landscapes.
 | [MG-BAILEY] | Mitchell/Giurgola, *Cornell University Bailey Hall* renovation project page |
 | [FAC-1024] | `data/raw/facilities/1024.json` (two-storey rotunda roof, U-shaped auditorium) |
 | [MOOD-1024] | `data/interiors/1024.json` (~1,324 seats, U-shaped horseshoe balcony, muted silver balcony columns, thistle-blue ceiling, dark green-black seats in curved tiers, central oculus ring light) |
+| [CHRON-WH] | Cornell Chronicle, 2003-09, *White Hall's $12 million restoration* — news.cornell.edu/stories/2003/09/white-halls-12-million-restoration-dedication-ceremony-sept-12 (completed Jan 2003; central atrium the centrepiece; 65+ offices, classrooms, seminar rooms, "handsomely appointed lounges"; Government and Near Eastern Studies) |
+| [SUN-WH] | Cornell Daily Sun, 2003-09-15, *White Hall 21st-century renovation* (interior demolished; new joists on a steel and concrete frame; new central atrium) |
+| [PHOTOS-WH] | Four photos of White Hall's interior supplied by the user (private, **not in the repo**): the arch into the corridor, the atrium and mezzanine, the stair, the landing and mezzanine nook |
+| [SUN-2024] | Cornell Daily Sun, 2024-10-10, *McGraw Hall … departments brace for three-year relocation* (Morrill last gutted in 1973, White in 2003) |
+| [CHRON-MCG] | Cornell Chronicle news.cornell.edu/node/333018 and Facilities fcs.cornell.edu/node/16511 (McGraw interior renovation: construction through 2027, reopening planned 2028; salvaged cast-iron columns and carved mouldings to be shown at the entrance — also in `data/interiors/2003.json`) |
+| [PLACES] | `client/public/campus/places.json` (built years, architects, departments, Stone Row) |
 
 ---
 
@@ -157,6 +163,62 @@ stage; entered at the back of the main floor under the balcony.
 Already bespoke and photo-grounded (`straight.ts`, `landmarks.ts`, `halls.ts`); the screenshots taken for this pass
 (before-*) showed them reading as the real spaces, so they were left alone.
 
+## Stone Row in the White Hall style (White 2002, Morrill 2001, McGraw 2003)
+
+`rooms/stonerow.ts` (bespoke, registered in `rooms/bespoke.ts`), built from the vocabulary in `kit/stonerow.ts`; new
+procedural textures `oakpanel`, `beadboard`, `slate`, `slateDiag` (`kit/tex.ts`, materials in `kit/room.ts`).
+
+**The style** (from [PHOTOS-WH]): golden-oak raised-panel wainscot ~1.42 m high with a moulded cap rail and a grey
+slate base (`srWall`, `wainscot`); beadboard oak lining door jambs and arch reveals; butter-yellow plaster above; white
+ceilings with a shallow recessed panel framed by mouldings and a cove (`srCeiling`); big segmental oak arches with
+panelled soffits and broad oak architraves (`srArch`); oak doors with glazed transoms (`srDoor`); double frosted-globe
+sconces on dark bronze arms at the wainscot cap (`srSconce`); opal schoolhouse pendants (`srPendant`); dark
+grey-green slate floors, staggered and on the diagonal; straight slate-tread stairs with taupe stringers, white
+soffits, oak handrails (`srStair`, `srWallRail`); a taupe Arts-and-Crafts balustrade — rectangular frames, vertical
+bars, arched inner loops (`srBalustrade`, `srCurve`); round-arched blind recesses (`srRecess`); round-headed windows
+(`srWindow`). Light: warm, soft, moderately daylit (one shared mood for every Stone Row room).
+
+### White Hall (2002), rooms `atrium` (entrance) and `lounge`
+**Before:** the generic spec atrium (`data/interiors/2002.json`: size estimated, finishes "not documented").
+**Now:**
+* One of Stone Row's original buildings, built 1868 [PLACES]; named for Andrew Dickson White [PLACES]. $12M restoration
+  completed January 2003: interior gutted, new frame, **new central atrium as the centrepiece**, 65+ offices,
+  classrooms, seminar rooms and lounges; Government and Near Eastern Studies [CHRON-WH][SUN-WH].
+* **Matches the photos** [PHOTOS-WH]: the double-height stair hall entered through double oak doors under a
+  round-headed fanlight; oak arches on both sides at the inner end into the corridor along the rear wall (repeated
+  arches down its length, schoolhouse pendants, transomed oak doors on one side, deep-set windows on the other); the
+  straight slate flight up the west wall to the landing over the entry, the second flight back up the east wall to the
+  **bowed mezzanine** cantilevered over the middle of the hall (taupe balustrade with arched loops, deep taupe fascia,
+  white underside with a moulded panel and a pendant); the study nook on it (café tables, a large potted ficus in the
+  bow, a glazed oak display cabinet), the round-headed window in the rear wall above it, the arched doorway off it, the
+  blind arched recesses in the plaster, wall handrails on brackets; the stair **down to the lower level** beside the
+  walkway, guarded by the same balustrade; sconces down every wall at the wainscot cap.
+* **Approximated (unverified):** plan dimensions (hall 5.4 × 15.7 m, landing 3.0 m, mezzanine 5.1 m, ceiling 9 m) fitted
+  to the 51.8 × 16.9 m footprint; which wall each flight runs along; the corridor's length and door count; the wainscot
+  runs level behind the flights (in the photos it is visible beside the first flight); no third-floor gallery or upper
+  well (seen at the top of one photo); the lower level is a stub with a door to the `lounge`, a seminar room / lounge
+  whose size (8 × 6 m in the spec) and furnishing are guesses. No people, signs or notices from the photos are
+  reproduced; door labels carry only the departments' names.
+
+### Morrill Hall (2001), room `hall`; McGraw Hall (2003), rooms `hall` and `lecture`
+Each gets its own plan and programme in the same vocabulary: an entrance hall from the Arts Quad (Morrill 7.2 × 6.3 m
+with a flight up to an upper-floors door; McGraw 8.8 × 7.6 m with two slender cast-iron columns) opening through a
+big oak arch into a long arched corridor along the building. Morrill: language-department offices (Linguistics,
+Romance Studies) and classroom doors [PLACES]. McGraw: History and Anthropology offices and a lecture hall (`lecture`,
+size and layout unverified) [PLACES]. The spec rooms (`s<i>`, from `data/interiors/2001.json` / `2003.json`) are
+unchanged and still reached from the entrance markers.
+
+**Caution — sources disagree with sharing the style here.** No renovation like White Hall's is documented for either:
+Morrill was last gutted in **1973** [SUN-2024] (its spec describes plain white-plaster corridors), and McGraw is
+**gutted and under renovation until 2028** [CHRON-MCG]. The style is applied to them as the game's choice, at the
+user's request; their fact panels state the documented history. To undo, delete the `"2001"` / `"2003"` lines in
+`rooms/bespoke.ts`.
+
+### Other 19th-century buildings considered, left as they are
+Sibley (spec: Design Tech dome hub, studios), Lincoln (bespoke signatures in `music.ts`), Olive Tjaden and the Foundry
+(art studios), Sage Hall (modern atrium inside), Barnes, Sage Chapel, Uris Library and the A.D. White House (bespoke or
+sourced): none shares White Hall's 2003 interior, and each already has a sourced or bespoke room.
+
 ## Where real photos would help most
 1. **Okenshields** after the 2021 merger: which walls have windows, the ceiling, how the line is laid out.
 2. **The five West Campus dining rooms** — especially Cook, Keeton and Bethe: servery position, ceiling, glazing.
@@ -166,4 +228,5 @@ Already bespoke and photo-grounded (`straight.ts`, `landmarks.ts`, `halls.ts`); 
 6. **The Browsing Library**: windows, fireplace (if any), furniture.
 
 ## Screens
+`docs/screens/white-*.png`, `docs/screens/stonerow-*.png`: White Hall, Morrill and McGraw in the Stone Row style.
 `docs/screens/int-*.png` (taken with `scripts/qa/int_screens.cjs` on the QA build).
