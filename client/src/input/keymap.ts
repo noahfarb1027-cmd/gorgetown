@@ -11,7 +11,8 @@
  *
  * Not rebindable (stage-local, documented in the settings sheet): Esc (close / settings), Enter, the number keys that
  * pick answers and replies (trivia, story choices, challenge picker, rock-paper-scissors), each minigame's own keys
- * (activities/games/*: shown on their intro cards), and dorm decorating (R rotate, Enter place, Delete store).
+ * (activities/games/*: shown on their intro cards; there are no per-activity contexts here, so e.g. Field Goal's
+ * ← → / A D aim and hold Space / Enter to kick are fixed), and dorm decorating (R rotate, Enter place, Delete store).
  *
  * Saved in localStorage as gt_keys (only the actions that differ from the defaults). Touch controls are separate.
  */

@@ -44,7 +44,7 @@ const menu = qs.get("menu")?.split(",").map((s) => s.trim()).filter(Boolean) ?? 
 
 const runner = createRunner({
   renderer, quality, look,
-  data: { menu, windMs: +(qs.get("wind") ?? 4.5), windDir: 250, tempC: snow ? -3 : 9, snowing: !!snow },
+  data: { menu, windMs: +(qs.get("wind") ?? 4.5), windDir: +(qs.get("winddir") ?? 250), tempC: snow ? -3 : 9, snowing: !!snow },
   worldStage: { scene, terrainHeight: hill, floorAt: (x, z) => hill(x, z) },
   render: (s, c, dt) => pipe.render(s, c, dt),
   name: qs.get("name") ?? "Noah F",
@@ -53,7 +53,7 @@ const runner = createRunner({
   auto: { skipIntro: auto, afterResults: (qs.get("then") as "share" | "again" | "back" | null) ?? undefined },
   onOutcome: (a, r, o) => console.log("[harness] outcome", a.key, r, o),
 });
-(window as unknown as { __harness: unknown }).__harness = { runner, look };
+(window as unknown as { __harness: unknown }).__harness = { runner, look, pipe }; // pipe: QA (stage_shadow.cjs toggles AO)
 
 let last = performance.now();
 function loop() {
