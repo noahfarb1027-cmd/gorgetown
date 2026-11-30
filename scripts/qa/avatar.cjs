@@ -95,9 +95,10 @@ const SLIDE = 0.15;
       const idle = await step(3);
       ok("idle state", (idle.states.idle || 0) > 150, JSON.stringify(idle.states));
       await reset(); await p.keyboard.down("KeyW"); const walk = await step(5); await p.keyboard.up("KeyW");
-      ok("walk gait (W)", (walk.gaits.walk || 0) > 200, JSON.stringify(walk.gaits));
-      ok("default pace is a walk (1.5–1.9 m/s)", walk.avgSpeed >= 1.5 && walk.avgSpeed <= 1.9, `${walk.avgSpeed.toFixed(2)} m/s`);
-      slideOk("walk", walk, "walk");
+      // default pace is a brisk walk (SPEED.WALK 2.8): the blend sits between the walk and jog clips
+      ok("brisk walk gait (W)", (walk.gaits.walk || 0) + (walk.gaits.jog || 0) > 200, JSON.stringify(walk.gaits));
+      ok("default pace is a brisk walk (2.6–3.0 m/s)", walk.avgSpeed >= 2.6 && walk.avgSpeed <= 3.0, `${walk.avgSpeed.toFixed(2)} m/s`);
+      slideOk("brisk walk", walk, (walk.gaits.walk || 0) > (walk.gaits.jog || 0) ? "walk" : "jog");
       await reset(); await p.keyboard.down("ShiftLeft"); await p.keyboard.down("KeyW"); const run = await step(5); await p.keyboard.up("KeyW"); await p.keyboard.up("ShiftLeft");
       ok("run gait (Shift + W)", (run.gaits.run || 0) > 100, `${JSON.stringify(run.gaits)}, ${run.avgSpeed.toFixed(2)} m/s`);
       ok("passes through jog between walk and run", (run.gaits.jog || 0) > 5, JSON.stringify(run.gaits));

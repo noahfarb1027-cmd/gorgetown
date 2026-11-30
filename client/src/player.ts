@@ -14,7 +14,7 @@ import { keymap } from "./input/keymap";
  * JOG / BOOST are the old jog / boost paces, kept as reference speeds (the camera's speed lens starts above JOG; door
  * walk-ins carry at most IN_JOG).
  */
-export const SPEED = { WALK: 1.7, RUN: 5.2, SPRINT: 7.8, SCOOT: 20, IN_WALK: 1.35, IN_RUN: 3.4, JOG: 7.0, BOOST: 14.5, IN_JOG: 3.4, IN_BOOST: 3.4 } as const;
+export const SPEED = { WALK: 2.8, RUN: 5.2, SPRINT: 7.8, SCOOT: 20, IN_WALK: 2.0, IN_RUN: 3.4, JOG: 7.0, BOOST: 14.5, IN_JOG: 3.4, IN_BOOST: 3.4 } as const;
 /** Sprint stamina: seconds of sprint from full, seconds to refill from empty. */
 const STAMINA = { RUN_S: 7, REFILL_S: 14 } as const;
 const JUMP = 5.4, GRAV = 20; // real human scale (1.75 m)
