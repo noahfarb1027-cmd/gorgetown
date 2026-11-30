@@ -33,6 +33,9 @@ import urllib.request
 
 import numpy as np
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from overrides import rename  # noqa: E402  display-name overrides (data/overrides/renames.json)
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(ROOT, "data", "raw")
 CACHE = os.path.join(ROOT, "data", "cache")
@@ -317,7 +320,7 @@ def process_buildings(M, dtm_f, x0, y1, fwd, E0, N0):
                 continue  # degenerate sliver part of a multipolygon
             allpolys.append(poly)
             kind = p["Map_As_CU"]
-            rec = {"id": p["OBJECTID"], "code": p["fac_code"], "name": p["facil_name"], "kind": kind}
+            rec = {"id": p["OBJECTID"], "code": p["fac_code"], "name": rename(p["fac_code"], p["facil_name"]), "kind": kind}  # data/overrides/renames.json
             if len(parts) > 1:
                 rec["part"] = pi
             inside = cells_in(poly, x0, y1, M["dsm"].shape)

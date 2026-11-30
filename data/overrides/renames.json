@@ -1,0 +1,31 @@
+{
+  "note": "Display-name overrides applied by every build step that reads building names from raw downloads (scripts/overrides.py: build_campus.py, shells_lib.py; scripts/merge_styles.mjs for places/styles; scripts/apply_overrides.mjs patches already-built client/public/campus files). Raw downloads in data/raw stay untouched. scripts/qa/no_retired_names.mjs fails if a retired name reaches client/public or client/src.",
+  "retired": ["chi phi", "craigielea", "craiglea"],
+  "names": {
+    "4716": "The Haunted House"
+  },
+  "places": {
+    "4716": {
+      "name": "The Haunted House",
+      "short": "Haunted House",
+      "zone": "West Campus",
+      "styleLabel": "Tudor Revival",
+      "use": "Haunted house: enter if you dare",
+      "enterable": true,
+      "fiction": true,
+      "blurb": "A crooked half-timbered house above the gorge that nobody will admit to owning. The lights inside come on by themselves, the piano plays when no one is near it, and every visitor swears the portraits were watching. Light three candles and find your way out.",
+      "sources": ["Gorge Town in-world fiction (no real-world facts)"]
+    }
+  },
+  "styles": {
+    "4716": {
+      "wall": { "material": "stucco", "color": "#8d8a80", "accent": "#141210" },
+      "roof": { "material": "asphalt_shingle", "color": "#2f2626", "edge": "eave" },
+      "windows": { "glass": "dark", "frame": "#141210" },
+      "trim": { "material": "wood", "color": "#141210" },
+      "entrance": { "type": "porch", "side": "N", "color": "#1d1612", "steps": 3 },
+      "notes": "The Haunted House (Gorge Town fiction): sooty half-timbered upper floors with near-black studding over a ground storey of rough grey rubble stone; a round stair turret on the north front with a dark cone; small dark panes; a timber porch on Edgemoor Lane.",
+      "sources": ["footprint ring (buildings.json)", "Gorge Town in-world fiction"]
+    }
+  }
+}

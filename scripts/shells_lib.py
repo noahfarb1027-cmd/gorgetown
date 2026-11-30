@@ -5,6 +5,8 @@ import os
 
 import numpy as np
 
+from overrides import rename  # display-name overrides (data/overrides/renames.json); scripts/ is on sys.path
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(ROOT, "data", "raw")
 CACHE = os.path.join(ROOT, "data", "cache")
@@ -73,7 +75,7 @@ def load_cu_polys():
         for pi, poly in good:
             bid = f"cu{p['OBJECTID']}" + (f".{pi}" if len(parts) > 1 else "")
             fac = (p.get("fac_code") or "").strip() or None
-            out.append(({"id": bid, "fac": fac, "name": p.get("facil_name"), "kind": kindmap.get(p["Map_As_CU"], "cu")},
+            out.append(({"id": bid, "fac": fac, "name": rename(fac, p.get("facil_name")), "kind": kindmap.get(p["Map_As_CU"], "cu")},
                         poly))
     return out
 
@@ -105,7 +107,7 @@ def load_osm_polys(dedupe=True):
             poly = _clean_poly(en)
             if poly is None or poly.area < 12.0 or not ext.contains(poly):
                 continue
-            meta = {"id": bid0 + (f".{k}" if len(parts) > 1 else ""), "fac": None, "name": p.get("name"), "kind": "osm"}
+            meta = {"id": bid0 + (f".{k}" if len(parts) > 1 else ""), "fac": None, "name": rename(None, p.get("name")), "kind": "osm"}
             for key in ("height", "num_floors", "roof_shape", "class", "subtype"):
                 if p.get(key) is not None:
                     meta["osm_" + key] = p[key]

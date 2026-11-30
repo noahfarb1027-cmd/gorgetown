@@ -1526,12 +1526,12 @@
   "archetype": "tudor",
   "wall": {
    "material": "stucco",
-   "color": "#e4e4dc",
-   "accent": "#1c1c1c"
+   "color": "#8d8a80",
+   "accent": "#141210"
   },
   "roof": {
    "material": "asphalt_shingle",
-   "color": "#7a4f4c",
+   "color": "#2f2626",
    "edge": "eave"
   },
   "floors": 3,
@@ -1543,8 +1543,8 @@
    "spacing": 3.6,
    "group": 3,
    "sill": 0.9,
-   "frame": "#1c1c1c",
-   "glass": "clear",
+   "frame": "#141210",
+   "glass": "dark",
    "surround": "none",
    "shutters": null
   },
@@ -1554,12 +1554,12 @@
   },
   "trim": {
    "material": "wood",
-   "color": "#1c1c1c"
+   "color": "#141210"
   },
   "entrance": {
    "type": "porch",
    "side": "N",
-   "color": "#3a2a20",
+   "color": "#1d1612",
    "steps": 3
   },
   "features": [
@@ -1585,13 +1585,11 @@
     "count": 2
    }
   ],
-  "notes": "Craigielea: black-and-white half-timbered upper floors (close vertical studding, jettied, steep front gables with dark bargeboards) over a ground storey of rough grey rubble stone (spec'd as a 3.2 m plinth). On the north (Edgemoor Lane) front a ROUND stair turret, stone below and half-timbered above, capped by a sharp verdigris-copper cone; beside it a little oriel with a red hipped cap and a flat timber entrance porch. Dark red-brown roof, stone chimney. Turret sits west of centre on the N face.",
+  "notes": "The Haunted House (Gorge Town fiction): sooty half-timbered upper floors with near-black studding over a ground storey of rough grey rubble stone; a round stair turret on the north front with a dark cone; small dark panes; a timber porch on Edgemoor Lane.",
   "confidence": "photo",
   "sources": [
-   "Cornell Facilities photo (/tmp/claude-0/ref/fac/4716.jpg)",
-   "Cornell Facilities description (data/raw/facilities/4716.json)",
-   "NYS orthoimagery",
-   "footprint ring (buildings.json)"
+   "footprint ring (buildings.json)",
+   "Gorge Town in-world fiction"
   ]
  },
  "4761": {

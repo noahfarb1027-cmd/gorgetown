@@ -364,17 +364,16 @@
   ]
  },
  "4716": {
-  "short": "Chi Phi",
-  "built": 1890,
-  "architect": "William Henry Miller & Arthur N. Gibb",
-  "styleLabel": "Tudor Revival",
-  "use": "Fraternity house",
-  "enterable": false,
-  "blurb": "A half-timbered lodge on the edge of Cascadilla gorge by the architect of Uris Library. A fire gutted it in 1903 and Miller came back with his partner Gibb to rebuild it.",
-  "name": "Chi Phi (Craigielea)",
+  "name": "The Haunted House",
+  "short": "Haunted House",
   "zone": "West Campus",
+  "styleLabel": "Tudor Revival",
+  "use": "Haunted house: enter if you dare",
+  "enterable": true,
+  "fiction": true,
+  "blurb": "A crooked half-timbered house above the gorge that nobody will admit to owning. The lights inside come on by themselves, the piano plays when no one is near it, and every visitor swears the portraits were watching. Light three candles and find your way out.",
   "sources": [
-   "Cornell Facilities description (data/raw/facilities/4716.json)"
+   "Gorge Town in-world fiction (no real-world facts)"
   ]
  },
  "4761": {

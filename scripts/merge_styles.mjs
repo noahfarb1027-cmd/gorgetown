@@ -20,6 +20,11 @@ for (const reg of Object.keys(R)) {
   }
   for (const fac of Object.keys(p)) places[fac] ??= p[fac];
 }
+// data/overrides/renames.json: in-world replacements (a place entry replaced whole, a style patched key by key) —
+// applied last so re-researching a region never brings a retired name back (see scripts/apply_overrides.mjs)
+const ov = fs.existsSync("data/overrides/renames.json") ? JSON.parse(fs.readFileSync("data/overrides/renames.json")) : {};
+for (const [fac, p] of Object.entries(ov.places ?? {})) places[fac] = p;
+for (const [fac, s] of Object.entries(ov.styles ?? {})) if (styles[fac]) for (const [k, v] of Object.entries(s)) styles[fac][k] = v && typeof v === "object" && !Array.isArray(v) && styles[fac][k] && typeof styles[fac][k] === "object" ? { ...styles[fac][k], ...v } : v;
 fs.writeFileSync("client/public/campus/styles.json", JSON.stringify(styles));
 fs.writeFileSync("client/public/campus/places.json", JSON.stringify(places));
 const conf = {}; for (const s of Object.values(styles)) conf[s.confidence ?? "?"] = (conf[s.confidence ?? "?"] ?? 0) + 1;

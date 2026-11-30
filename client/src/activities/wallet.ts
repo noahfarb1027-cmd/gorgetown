@@ -31,6 +31,9 @@ export const PAYOUT: Record<string, PayoutRule> = {
   waterfall_run_foot: { base: 120, perPoint: 0, cap: 120, perHour: 3 },
   waterfall_run_bike: { base: 80, perPoint: 0, cap: 80, perHour: 3 },
   waterfall_run_gorge: { base: 80, perPoint: 0, cap: 80, perHour: 3 },
+  // The Haunted House candle hunt (interiors/rooms/haunted_fx.ts): a flat few Bux per escape, twice an hour at most.
+  // Not in Supabase yet (start_activity refuses the key, so every escape pays preview Bux, like the Waterfall Run).
+  haunted_house: { base: 30, perPoint: 0, cap: 30, perHour: 2 },
 };
 const DEFAULT_RULE: PayoutRule = { base: 20, perPoint: 0.05, cap: 60, perHour: 6 };
 export const ruleFor = (key: string) => PAYOUT[key] ?? DEFAULT_RULE;

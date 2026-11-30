@@ -967,8 +967,8 @@ Interior status legend: ✅ modelled as geometry · 💡 drives lighting · 🪑
 - tower (flat)
 
 
-## Chi Phi (Craigielea) (4716)
-*1890 · William Henry Miller & Arthur N. Gibb · Tudor Revival* · interior: derived (no spec)
+## The Haunted House (4716)
+*Tudor Revival* · interior: bespoke (rooms/haunted.ts: foyer, staircase, parlour, cellar)
 
 **Exterior:** tudor; walls stucco; roof asphalt_shingle, eave; 3 floors; windows rect_casement; entrance porch
 - tower (spire)

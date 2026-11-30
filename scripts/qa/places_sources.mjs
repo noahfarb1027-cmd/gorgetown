@@ -16,7 +16,7 @@ for (const [code, p] of Object.entries(places)) {
   if (p.blurb && !src.length) say(code, "blurb has no sources");
   for (const s of src) {
     if (BAD.test(s)) say(code, `unverified source tag: "${s}"`);
-    else if (!OK(s)) say(code, `source is neither a URL nor a Cornell record: "${s}"`);
+    else if (!OK(s) && !(p.fiction && /^Gorge Town in-world fiction/.test(s))) say(code, `source is neither a URL nor a Cornell record: "${s}"`); // fiction: an in-world place (data/overrides/renames.json)
   }
 }
 // regional source files that merge_styles.mjs reads: the same code must not still carry a flagged source there
