@@ -209,7 +209,7 @@ size and layout unverified) [PLACES]. The spec rooms (`s<i>`, from `data/interio
 unchanged and still reached from the entrance markers.
 
 **Caution — sources disagree with sharing the style here.** No renovation like White Hall's is documented for either:
-Morrill was last gutted in **1973** [SUN-2024] (its spec describes plain white-plaster corridors), and McGraw is
+**Update:** Morrill was switched back to its researched interior (the REAL fact-sheet room); only White and McGraw use the Stone Row style. Morrill was last gutted in **1973** [SUN-2024] (its spec describes plain white-plaster corridors), and McGraw is
 **gutted and under renovation until 2028** [CHRON-MCG]. The style is applied to them as the game's choice, at the
 user's request; their fact panels state the documented history. To undo, delete the `"2001"` / `"2003"` lines in
 `rooms/bespoke.ts`.
