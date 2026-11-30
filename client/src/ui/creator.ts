@@ -77,8 +77,9 @@ export function openCreator(initial: Look = DEFAULT_LOOK, name = "You", opts: Cr
     cam.position.set(0, 1.3, 4.6); cam.lookAt(0, 1.0, 0); // whole figure + name tag (≈ 2.2 m)
     const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.04, 48), new THREE.MeshStandardMaterial({ color: "#e8e0d0", roughness: 0.9 }));
     disc.position.y = -0.02; scene.add(disc);
-    // turntable: the feet turn with the body (no stepping on the spot)
-    const make = () => { const a = new Avatar(look, name); a.footLock = false; scene.add(a.root); return a; };
+    // turntable: the feet turn with the body (no stepping on the spot). LOD and update rate go by this preview camera,
+    // not the game camera (hundreds of metres away: low-detail mesh, updated every 8th frame, the pack spring flung)
+    const make = () => { const a = new Avatar(look, name); a.footLock = false; a.viewer = cam; scene.add(a.root); return a; };
     let av = make();
     const rebuild = () => { av.dispose(); av = make(); mark(); };
     const mark = () => {
@@ -120,15 +121,22 @@ export function openCreator(initial: Look = DEFAULT_LOOK, name = "You", opts: Cr
     const num = root.querySelector<HTMLInputElement>(".num")!;
     num.addEventListener("input", () => { const n = Math.max(0, Math.min(99, Math.floor(Number(num.value) || 0))); look = { ...look, jersey: n }; rebuild(); });
     mark();
-    let alive = true, t = 0, last = performance.now();
+    let alive = true, held = false, t = 0, last = performance.now();
+    const frame = (dt: number) => {
+      t += dt;
+      av.root.rotation.y = Math.sin(t * 0.6) * 0.9 + t * 0.15; av.anim = 0; av.tick(dt, 0);
+      r.render(scene, cam);
+    };
     const loop = () => {
       if (!alive) return;
-      const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
-      av.root.rotation.y = Math.sin(t * 0.6) * 0.9 + t * 0.15; av.anim = 0; av.tick(dt, 0);
-      r.render(scene, cam); requestAnimationFrame(loop);
+      const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now;
+      if (!held) frame(dt);
+      requestAnimationFrame(loop);
     };
     loop();
-    const close = (v: Look | null) => { alive = false; av.dispose(); r.dispose(); root.remove(); resolve(v); };
+    // QA (scripts/qa/backpack.cjs): the preview avatar, and fixed steps of this loop (the rAF loop pauses while held)
+    (window as unknown as { __gtCreator?: unknown }).__gtCreator = { avatar: () => av, hold: (on: boolean) => { held = on; last = performance.now(); }, step: (dt: number) => frame(dt) };
+    const close = (v: Look | null) => { alive = false; av.dispose(); r.dispose(); root.remove(); delete (window as unknown as { __gtCreator?: unknown }).__gtCreator; resolve(v); };
     root.querySelector('[data-a="done"]')!.addEventListener("click", () => close(look));
     root.querySelector('[data-a="skip"]')!.addEventListener("click", () => close(null));
   });

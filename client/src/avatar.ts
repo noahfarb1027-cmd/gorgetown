@@ -167,8 +167,18 @@ const wrapA = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = THREE.MathUtils.clamp;
 const D = Math.PI / 180;
 
-/** Critically damped 1-DOF spring. */
-class Spring { x = 0; v = 0; step(target: number, w: number, dt: number) { const a = w * w * (target - this.x) - 2 * w * this.v; this.v += a * dt; this.x += this.v * dt; return this.x; } }
+/** Critically damped 1-DOF spring, stepped with the exact solution (toward a target held over the step): stable and
+ *  the same at any frame rate or step size (an explicit Euler step blows up once w·dt passes ~1.5). */
+class Spring {
+  x = 0; v = 0;
+  step(target: number, w: number, dt: number) {
+    if (!(dt > 0)) return this.x;
+    const e = this.x - target, c = this.v + w * e, k = Math.exp(-w * dt);
+    this.x = target + (e + c * dt) * k; this.v = (this.v - w * c * dt) * k;
+    return this.x;
+  }
+  reset() { this.x = 0; this.v = 0; }
+}
 
 export type AvatarState = "idle" | "move" | "turn" | "takeoff" | "air" | "land" | "sit" | "scooter";
 export interface AvatarDbg {
@@ -195,6 +205,8 @@ export class Avatar {
   static climate = { warm: false, tempC: 10, raining: false, snowing: false };
   /** The camera (LOD and update rate by distance; Player sets it). */
   static viewer: THREE.Object3D | null = null;
+  /** This avatar's own viewer when it is drawn by another camera (the creator's preview): null = always near. */
+  viewer: THREE.Object3D | null | undefined = undefined;
   /** QA: compute the foot-slide readout (dbg.stanceSpeed) every update. */
   static debug = false;
   /** HOOK (bikes, client/src/bike/): poses an avatar that is riding (the local player or a remote rider: net state);
@@ -342,6 +354,7 @@ export class Avatar {
     this.mesh = mesh; this.lod = "hi";
     if (this.opacity < 1 && this.fadeMat) mesh.material = this.fadeMat;
     this.loco.reset(this.locoIn(0));
+    this.chestInit = false; // new body (rest pose, other height): the pack / hair springs restart at rest
     // hockey jersey number on the back (canvas texture: its own small mesh on the chest)
     if (L.jersey > 0) {
       const c = document.createElement("canvas"); c.width = c.height = 64;
@@ -399,7 +412,7 @@ export class Avatar {
   private idleI = 0; private idleT = 0; private idleNext = 8; private idleW = 0;
   private lean = 0; private roll = 0; private drop = 0; private lookY = 0;
   private sprHairX = new Spring(); private sprHairZ = new Spring(); private sprPackX = new Spring(); private sprPackZ = new Spring();
-  private chestPrev = new THREE.Vector3(); private chestVel = new THREE.Vector3(); private chestInit = false;
+  private chestPrev = new THREE.Vector3(); private chestVel = new THREE.Vector3(); private chestAcc = new THREE.Vector3(); private chestInit = false;
   private blinkT = 2 + Math.random() * 3; private blink = 0;
   private skipAcc = 0; private skipN = 0;
   private kickT = 0;
@@ -425,7 +438,7 @@ export class Avatar {
   tick(dt: number, speed: number) {
     if (Avatar.climate.warm !== this.builtWarm && (this.look.bottom ?? 0) === 0 && !this.look.goose) this.build();
     // distance LOD: lighter mesh beyond 28 m, fewer updates far away
-    const vw = Avatar.viewer;
+    const vw = this.viewer === undefined ? Avatar.viewer : this.viewer;
     if (vw) {
       const d = vw.position.distanceTo(this.root.position);
       const want = d > (this.lod === "lo" ? 24 : 30) ? "lo" : "hi";
@@ -522,7 +535,7 @@ export class Avatar {
     else if (dt > 0) {
       const dx = p.x - this.lastX, dy = p.y - this.lastY, dz = p.z - this.lastZ;
       if (dx * dx + dz * dz > 4 || Math.abs(dy) > 3) { // teleported
-        this.vel.set(0, 0, 0); this.vyM = 0;
+        this.vel.set(0, 0, 0); this.vyM = 0; this.chestInit = false;
         if (live) this.loco.reset(this.locoIn(0));
       } else if (live) {
         const kv = Math.min(1, dt * 12);
@@ -718,18 +731,32 @@ export class Avatar {
   /** Springs (hair, pack / hood), blinking. */
   private secondary(dt: number) {
     this.lastVy = this.vy ?? this.vyM;
-    const c = this.chest.matrixWorld.elements;
-    _v.set(c[12], c[13], c[14]);
-    if (!this.chestInit || dt <= 0) { this.chestPrev.copy(_v); this.chestVel.set(0, 0, 0); this.chestInit = true; }
-    const vx = (_v.x - this.chestPrev.x) / Math.max(dt, 1e-3), vy = (_v.y - this.chestPrev.y) / Math.max(dt, 1e-3), vz = (_v.z - this.chestPrev.z) / Math.max(dt, 1e-3);
-    const ax = (vx - this.chestVel.x) / Math.max(dt, 1e-3), ay = (vy - this.chestVel.y) / Math.max(dt, 1e-3), az = (vz - this.chestVel.z) / Math.max(dt, 1e-3);
-    this.chestVel.set(vx, vy, vz); this.chestPrev.copy(_v);
+    // the chest where this update's pose puts it (the renderer's matrices are last frame's, and never set before the
+    // first render: reading them gave a one-frame jump from the origin, and a lag that disagrees with dt)
+    this.chest.updateWorldMatrix(true, false);
+    _v.setFromMatrixPosition(this.chest.matrixWorld);
+    // new body, first update or a teleport (faster than anything walks or rides): start at rest, no fling
+    const far = 0.5 + 15 * Math.max(dt, 0);
+    if (!this.chestInit || _v.distanceToSquared(this.chestPrev) > far * far) {
+      this.chestPrev.copy(_v); this.chestVel.set(0, 0, 0); this.chestAcc.set(0, 0, 0); this.chestInit = true;
+      this.sprPackX.reset(); this.sprPackZ.reset(); this.sprHairX.reset(); this.sprHairZ.reset();
+    } else if (dt > 0) {
+      // velocity and acceleration, each low-passed with a time constant (the same at any frame rate; uneven frames
+      // and hitches no longer turn into acceleration spikes)
+      _v2.subVectors(_v, this.chestPrev).divideScalar(dt);
+      _v3.copy(this.chestVel); this.chestVel.lerp(_v2, 1 - Math.exp(-dt / 0.05));
+      _v3.subVectors(this.chestVel, _v3).divideScalar(dt);
+      this.chestAcc.lerp(_v3, 1 - Math.exp(-dt / 0.08));
+    }
+    this.chestPrev.copy(_v);
+    const ax = this.chestAcc.x, ay = this.chestAcc.y, az = this.chestAcc.z;
     // acceleration in the body frame (forward = facing, right, up)
     const yaw = this.root.rotation.y, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
     const aF = clamp(ax * fx + az * fz, -40, 40), aR = clamp(ax * -fz + az * fx, -40, 40), aU = clamp(ay, -60, 60);
-    // hanging parts lag the body: accelerating forward swings them back, bouncing lifts them
-    const px = this.sprPackX.step(clamp(-aF * 0.012 - aU * 0.004, -0.3, 0.25), 11, dt);
-    const pz = this.sprPackZ.step(clamp(aR * 0.01, -0.2, 0.2), 11, dt);
+    // hanging parts lag the body: accelerating forward swings them back, bouncing lifts them. The pack is strapped
+    // on: a few degrees at most (≈ 2 cm at its bottom), never a swing.
+    const px = clamp(this.sprPackX.step(clamp(-aF * 0.01 - aU * 0.003, -0.1, 0.08), 12, dt), -0.12, 0.1);
+    const pz = clamp(this.sprPackZ.step(clamp(aR * 0.006, -0.06, 0.06), 12, dt), -0.08, 0.08);
     this.setR(this.packBone, px, 0, pz);
     const tilt = this.P[C.BodyX] + this.P[C.SpX] + this.P[C.ChX] + this.P[C.NkX] + this.P[C.HdX];
     const hx = this.sprHairX.step(clamp(-aF * 0.02 - aU * 0.008 - tilt * 0.7, -0.7, 0.5), 8, dt);
