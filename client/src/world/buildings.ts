@@ -305,7 +305,9 @@ export class Buildings {
       const authored = rec.fac ? styles?.[rec.fac] ?? null : null;
       let style: BuildingStyle | null = authored;
       if (this.arch) { try { style = this.arch.resolveStyle(rec, authored); } catch (e) { console.warn("resolveStyle", rec.id, e); } }
-      const walk = rec.kind === "bridge" ? rec.deck ?? null : rec.kind === "underground" ? rec.top : null;
+      // bridges: their walkable floor is Bridges.deckAt (the decks as drawn, which rise bank to bank and run on to the
+      // ground) — not one flat height over the footprint
+      const walk = rec.kind === "underground" ? rec.top : null;
       const b: Building = {
         rec, style, facts: rec.fac ? places?.[rec.fac] ?? null : null, cx, cz, radius,
         solid: rec.kind !== "bridge" && rec.kind !== "underground", walkTop: walk,

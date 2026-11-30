@@ -8,6 +8,8 @@ import { Props } from "./props";
 import { Water } from "./water";
 import { Backdrop } from "./backdrop";
 import { Bridges } from "./bridges";
+import { Paths } from "./paths";
+import { campusJSON } from "./prefetch";
 import { Obstacles } from "./obstacles";
 import { Collectibles } from "./collectibles";
 import { buildLandmarks, LANDMARK_BOXES, LANDMARK_SOLIDS } from "./landmarks";
@@ -38,6 +40,9 @@ export class World implements Space {
   veg: Vegetation | null = null;
   obstacles = new Obstacles();
   bridges!: Bridges;
+  /** The road / path network and its surveyed profiles (paths.ts); graded: what grading moved. */
+  paths: Paths | null = null;
+  graded: { moved: number; most: number; mostAt: [number, number] } | null = null;
   venues: Venues | null = null; // venues/
   /** Where the last collide() left the player (swept collision; see collide). */
   private lastPos = new THREE.Vector3(NaN, 0, 0);
@@ -55,6 +60,12 @@ export class World implements Space {
     // instead of terrain → ground → buildings one after another; each stage below awaits only its own files.
     startCampusLoad(base);
     this.terrain = await Terrain.load(base);
+    // roads and paths graded into the terrain before anything is built on it (paths.ts); ?grade=0 for QA comparisons
+    this.paths = await Paths.load(base);
+    if (this.paths && new URLSearchParams(location.search).get("grade") !== "0") {
+      const water = (await campusJSON<{ ring: [number, number][] }[]>(`${base}/water.json`)) ?? [];
+      this.graded = this.paths.grade(this.terrain, water, () => false);
+    }
     this.env = new Environment(this.scene, this.renderer, this.quality);
     this.env.loadWeather().then(() => this.pushLook(true));
     this.ground = new Ground(this.terrain, base, this.quality);
@@ -66,7 +77,7 @@ export class World implements Space {
     this.scene.add(this.buildings.group);
     await this.buildings.load(base, (l, f) => P(0.25 + 0.43 * (f ?? 0), l));
     await groundP;
-    const bridges = new Bridges(this.terrain); bridges.build(this.buildings.list.map((b) => b.rec)); this.scene.add(bridges.group); this.bridges = bridges;
+    const bridges = new Bridges(this.terrain); bridges.build(this.buildings.list.map((b) => b.rec), this.paths?.spans() ?? [], this.paths?.profiles ?? []); this.scene.add(bridges.group); this.bridges = bridges;
     this.scene.add(buildLandmarks(this.terrain));
     await new Promise<void>((r) => setTimeout(r, 0));
     try { this.venues = await buildVenuesAsync(this.terrain, () => this.env.look.night, this.quality); this.scene.add(this.venues.group); } catch (e) { console.warn("venues", e); } // venues/ (one venue per task)
@@ -191,6 +202,8 @@ export class World implements Space {
    */
   stepAt(x: number, z: number, y: number): boolean {
     if (this.buildings.stairAt(x, z, y)) return true;
+    // a flight of outdoor steps on the path network, on the ground (not on a deck over it)
+    if (this.paths && Math.abs(this.terrain.heightAt(x, z) - y) < 0.06 && this.paths.stepAt(x, z)) return true;
     return !!this.venues && Math.abs(this.venues.surfaceAt(x, z, y + 0.05) - y) < 0.06 && this.terrain.heightAt(x, z) < y - 0.05;
   }
 

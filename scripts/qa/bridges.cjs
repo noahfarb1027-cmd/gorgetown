@@ -15,12 +15,17 @@
  *   rails     from points along the span and along each approach standing ≥ 0.6 m proud of the ground the player
  *             sprints / rides sideways into each railing (straight and at 35°): fails if it crosses the rail line
  *             where the ground beyond is ≥ 0.5 m down, or drops > 0.5 m below the deck it stood on.
+ *   network   for 4408 / 4409 / 4413 / 4401 (--network=fac,…): from the deck out along every surveyed way
+ *             (ground/roads.json) passing within 6 m of each end, 15 m away from the bridge — on foot always; by bike
+ *             where the way's surveyed profile is rideable (else the bike must stop with "Stairs ahead" / "Too high",
+ *             not fall).
  * Prints a per-bridge table; --json=FILE writes the rows. --shots=fac,fac saves docs/screens/bridge-<fac>-<tag>.png
  * (a canvas render of each listed bridge's worst end, --tag=before|after).
  *
  * Build + serve first (a frozen QA build):
  *   (cd client && npx vite build --mode qa --outDir /var/tmp/bridge-dist) && (cd /var/tmp/bridge-dist && python3 -m http.server 4730)
  * Usage: node scripts/qa/bridges.cjs [base=http://localhost:4730] [--only=4411,4409] [--no-bike] [--shots=4411] [--tag=after]
+ *        [--network=4408,4409] [--trace]   (--trace: where a network route stopped, and the bike's last positions)
  */
 let chromium; try { ({ chromium } = require("playwright")); } catch { ({ chromium } = require("/opt/node-tools/node_modules/playwright")); }
 const fs = require("fs"), path = require("path");
@@ -51,6 +56,7 @@ const OUT = path.join(__dirname, "..", "..", "docs", "screens");
     await p.waitForTimeout(3000);
     if (await p.locator(".gt-creator-card").waitFor({ timeout: 8000 }).then(() => true).catch(() => false)) await p.locator('.gt-creator-card [data-a="done"]').click();
     await p.waitForTimeout(1000);
+    if (flag("trace")) await S(() => { window.__brTrace = true; });
 
     // ── the in-page driver ──
     await S(() => {
@@ -89,7 +95,8 @@ const OUT = path.join(__dirname, "..", "..", "docs", "screens");
           [x, z] = P(B, u, 0); const f = bf(x, z, y);
           if (f - y > out.up) { out.up = f - y; out.upAt = u; } if (y - f > out.down) { out.down = y - f; out.downAt = u; }
           y = f;
-          if (Math.abs(u) < B.hx - 0.3) for (const v of [-(B.hz - 0.4), B.hz - 0.4]) { const [a, c] = P(B, u, v); n++; if (W.floorAt(a, c, B.deck + 0.2) >= B.deck - 0.05) ok++; }
+          // covered: the floor at the deck's edges (just inside the rails) is the deck on the centre line here
+          if (Math.abs(u) < B.hx - 0.3) { const dl = deckLine(B, u), ref = Number.isFinite(dl) ? dl : B.deck; for (const v of [-(B.hz - 0.4), B.hz - 0.4]) { const [a, c] = P(B, u, v); n++; if (W.floorAt(a, c, ref + 0.2) >= ref - 0.05) ok++; } }
         }
         out.cover = n ? ok / n : 1;
         for (const s of [-1, 1]) {
@@ -154,7 +161,9 @@ const OUT = path.join(__dirname, "..", "..", "docs", "screens");
           const y = pl.pos.y, grounded = mode === "bike" ? g.bikes.ride.h <= 0 : pl.grounded;
           if (res.trace && i % 6 === 0) res.trace.push([+u.toFixed(2), +v.toFixed(2), +y.toFixed(2), +W.floorAt(pl.pos.x, pl.pos.z, y).toFixed(2), mode === "bike" ? +g.bikes.ride.v.toFixed(1) : +Math.hypot(pl.vel.x, pl.vel.z).toFixed(1), mode === "bike" ? g.bikes.blocked : ""]);
           res.maxV = Math.max(res.maxV, Math.abs(v));
-          if (Math.abs(u) <= B.hx - 0.5 && Math.abs(v) <= B.hz) res.minRel = Math.min(res.minRel, y - B.deck);
+          // below the deck path: the bridge's own floor on the centre line here (a deck that rises bank to bank is
+          // not flat), else the footprint's deck height (a pre-fix build)
+          if (Math.abs(u) <= B.hx - 0.5 && Math.abs(v) <= B.hz) { const dl = deckLine(B, u); res.minRel = Math.min(res.minRel, y - (Number.isFinite(dl) ? Math.min(dl, B.deck + 2) : B.deck)); }
           // falls that start on the bridge or its approaches (not off a bank further out)
           if (!grounded) {
             // (on the deck's footprint, or on an approach: standing above the bare terrain — not off a bank past it)
@@ -167,13 +176,19 @@ const OUT = path.join(__dirname, "..", "..", "docs", "screens");
           if (Math.abs(u - lastU) < 0.002) {
             // a bike stopped by the terrain itself ("Too high to ride up" with the ground under the wheels and ahead
             // both bare terrain: a bank steeper than a bike rides, not the bridge) past the far end has made it across
-            if (mode === "bike" && still === 0) {
+            if (mode === "bike") {
               const fx = -Math.sin(g.bikes.ride.yaw), fz = -Math.cos(g.bikes.ride.yaw), ax = pl.pos.x + fx * 0.9, az = pl.pos.z + fz * 0.9;
               // the floor ahead is bare terrain and the terrain itself climbs > 0.18 m over the bike's look-ahead
               // (a seam — an approach ending below the ground — would show as a step with level terrain: not this)
-              const bare = Math.abs(W.floorAt(ax, az, y + 0.6) - T.heightAt(ax, az)) < 0.03 && T.heightAt(ax, az) - T.heightAt(pl.pos.x, pl.pos.z) > 0.18;
+              const bare = Math.abs(W.floorAt(ax, az, y + 0.6) - T.heightAt(ax, az)) < 0.03 && Math.abs(y - T.heightAt(pl.pos.x, pl.pos.z)) < 0.05 && T.heightAt(ax, az) - T.heightAt(pl.pos.x, pl.pos.z) > 0.18;
               res.bank = bare;
               if (bare && (u + s0 * (B.hx + 0.5)) * dir >= 0 && !st.bldg[(1 - s0) / 2]) res.reached = true;
+              // a bank on the way in, before the near end (the axis runs into it; the way on is the path along it):
+              // the bike never reached the bridge — the terrain's, reported as such
+              if (bare && (u - s0 * (B.hx + 0.5)) * dir <= 0) { res.reached = true; res.startBank = true; }
+              // real outdoor steps past the far end (the path network climbs a bank by a flight of steps): get off
+              // (or before the near end: the axis runs up those steps, the bike's way on is the path along the bank)
+              if (g.bikes.blocked === "Stairs ahead" && Math.abs(u) > B.hx - 0.5) { res.reached = true; res.stairs = true; }
             }
             // a skybridge's far end: stopped by the building's wall (its footprint reaches over the deck's end)
             if (still === 0 && st.bldg[(1 - s0) / 2] && (u + s0 * (B.hx - 6)) * dir >= 0) {
@@ -247,7 +262,88 @@ const OUT = path.join(__dirname, "..", "..", "docs", "screens");
         }
         return out;
       };
-      window.__br = { list, statics, cross, rails, prep, P, clearKeys };
+      /**
+       * From the deck out onto the path network at each end: the surveyed ways (ground/roads.json) passing within
+       * 6 m of the deck's end, followed 15 m away from the bridge (each direction that leads away). On foot every
+       * such route must be reached; by bike those whose surveyed profile is rideable (no steps, nothing steeper
+       * than 15 % over 2 m) must, and the others must stop the bike with "Stairs ahead" / "Too high" (not a fall).
+       */
+      const network = async (B) => {
+        const ways = window.__brWays ??= await (await fetch("/campus/ground/roads.json")).json();
+        const prof = W.paths ? W.paths.profiles : null, out = [];
+        for (const s0 of [-1, 1]) {
+          // off the bridge where its approach (if any) lands
+          const e0 = B.D && B.D.ends ? B.D.ends[(s0 + 1) / 2] : null, [ex, ez] = P(B, s0 * (B.hx + Math.max(0, e0 && e0.kind === "ground" ? e0.ext - 0.3 : 0)), 0);
+          const seen = new Set();
+          for (const [wi, w] of ways.entries()) {
+            const Q = w.pts; let best = 1e9, bs = 0, acc = 0;
+            const cum = [0]; for (let i = 1; i < Q.length; i++) cum.push(cum[i - 1] + Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1]));
+            for (let i = 0; i + 1 < Q.length; i++) {
+              const ax = Q[i][0], az = Q[i][1], dx = Q[i + 1][0] - ax, dz = Q[i + 1][1] - az, L2 = dx * dx + dz * dz || 1;
+              const t = Math.max(0, Math.min(1, ((ex - ax) * dx + (ez - az) * dz) / L2)), d = Math.hypot(ax + dx * t - ex, az + dz * t - ez);
+              if (d < best) { best = d; bs = cum[i] + t * Math.sqrt(L2); }
+            }
+            void acc;
+            if (best > 6) continue;
+            const at = (s) => { s = Math.max(0, Math.min(cum[cum.length - 1], s)); let i = 0; while (i < Q.length - 2 && cum[i + 1] < s) i++; const t = (s - cum[i]) / ((cum[i + 1] - cum[i]) || 1); return [Q[i][0] + (Q[i + 1][0] - Q[i][0]) * t, Q[i][1] + (Q[i + 1][1] - Q[i][1]) * t]; };
+            for (const dir of [-1, 1]) {
+              const sEnd = bs + dir * 15; if (sEnd < -0.5 || sEnd > cum[cum.length - 1] + 0.5) continue;
+              const [tx, tz] = at(sEnd);
+              // away from the bridge: the target is off the footprint (+2 m) and further from the centre than the end
+              const tu = (tx - B.X) * B.ux + (tz - B.Z) * B.uz, tv = (tx - B.X) * B.vx + (tz - B.Z) * B.vz;
+              if ((Math.abs(tu) < B.hx + 2 && Math.abs(tv) < B.hz + 2) || Math.hypot(tx - B.X, tz - B.Z) < B.hx) continue;
+              const key = `${Math.round(tx)},${Math.round(tz)}`; if (seen.has(key)) continue; seen.add(key);
+              // rideable? (the surveyed profile: steps, or > 1:5 over 2 m anywhere on the route)
+              let ride = w.kind !== "steps";
+              if (prof && prof[wi]) { const pr = prof[wi], a = Math.floor(Math.min(bs, sEnd) / 2), b = Math.ceil(Math.max(bs, sEnd) / 2); for (let i = Math.max(0, a); i < Math.min(pr.h.length - 1, b); i++) if (Math.abs(pr.h[i + 1] - pr.h[i]) > 0.3) ride = false; }
+              const wps = []; for (let s = bs; dir > 0 ? s <= sEnd : s >= sEnd; s += dir * 2) wps.push(at(s)); wps.push([tx, tz]);
+              // a route over the foot of a flight of steps is not rideable either
+              if (W.paths && wps.some(([x, z]) => W.paths.stepAt(x, z))) ride = false;
+              const row = { end: s0, way: w.name ?? "(" + w.kind + ")", kind: w.kind, rideable: ride };
+              for (const mode of ["walk", "bike"]) {
+                const [sx, sz] = P(B, s0 * (B.hx - 2), 0); startAt(sx, sz); clearKeys();
+                pl.pos.y = W.floorAt(sx, sz, deckLine(B, s0 * (B.hx - 2)) + 0.3); W.resetSweep();
+                const path = [[ex, ez], ...wps];
+                if (mode === "bike") {
+                  const bk = g.bikes; if (!bk || !bk.own) { row.bike = "no bike"; continue; }
+                  const yaw = Math.atan2(-(ex - sx), -(ez - sz)), bx = sx - (ex - sx) / 2 * 0.6, bz = sz - (ez - sz) / 2 * 0.6;
+                  bk.place(bk.own, sx, pl.pos.y, sz, yaw, 0); bk.getOn(bk.own);
+                  for (let i = 0; i < 240 && bk.mode !== "ride"; i++) { pl.tick(1 / 60); bk.update(1 / 60); }
+                  if (bk.mode !== "ride") { row.bike = "mount " + bk.mode; continue; } bk.ride.yaw = yaw; void bx; void bz;
+                }
+                let k = 0, fall = 0, fallY = null, prevY = pl.pos.y, blocked = "", stuck = 0, lx = pl.pos.x, lz = pl.pos.z;
+                for (let i = 0; i < 60 * 40 && k < path.length; i++) {
+                  const [wx, wz] = path[k], dx = wx - pl.pos.x, dz = wz - pl.pos.z;
+                  if (Math.hypot(dx, dz) < (k === path.length - 1 ? 1.5 : 2.5)) { k++; continue; }
+                  const want = Math.atan2(-dx, -dz);
+                  if (mode === "bike") { const err = wrap(want - g.bikes.ride.yaw); I.joy.set(Math.max(-1, Math.min(1, -err * 2.2)), 1); pl.tick(1 / 60); g.bikes.update(1 / 60); if (g.bikes.blocked) blocked = g.bikes.blocked; }
+                  else { I.yaw = want; I.keys.add("KeyW"); I.keys.add("ShiftLeft"); pl.tick(1 / 60); }
+                  const grounded = mode === "bike" ? g.bikes.ride.h <= 0 : pl.grounded;
+                  if (!grounded) { if (fallY === null) fallY = prevY; fall = Math.max(fall, fallY - pl.pos.y); } else fallY = null;
+                  prevY = pl.pos.y;
+                  if (window.__brTrace && mode === "bike" && i % 10 === 0) { (row.tr ??= []).push(`${pl.pos.x.toFixed(1)},${pl.pos.z.toFixed(1)},${pl.pos.y.toFixed(2)} f${W.floorAt(pl.pos.x - Math.sin(g.bikes.ride.yaw) * 0.9, pl.pos.z - Math.cos(g.bikes.ride.yaw) * 0.9, pl.pos.y + 0.6).toFixed(2)} t${W.terrain.heightAt(pl.pos.x, pl.pos.z).toFixed(2)} d${W.bridges.deckAt(pl.pos.x, pl.pos.z, pl.pos.y + 0.5).toFixed(2)} v${g.bikes.ride.v.toFixed(2)} yaw${g.bikes.ride.yaw.toFixed(2)} b${g.bikes.blocked} m${g.bikes.mode} st${W.stepAt(pl.pos.x - Math.sin(g.bikes.ride.yaw) * 0.9, pl.pos.z - Math.cos(g.bikes.ride.yaw) * 0.9, W.floorAt(pl.pos.x - Math.sin(g.bikes.ride.yaw) * 0.9, pl.pos.z - Math.cos(g.bikes.ride.yaw) * 0.9, pl.pos.y + 0.6))}`); if (row.tr.length > 14) row.tr.shift(); }
+                  if (Math.hypot(pl.pos.x - lx, pl.pos.z - lz) < 0.003) { if (++stuck > 120) break; } else stuck = 0;
+                  lx = pl.pos.x; lz = pl.pos.z;
+                }
+                const reached = k >= path.length, left = Math.hypot(pl.pos.x - tx, pl.pos.z - tz);
+                if (!reached && window.__brTrace) {
+                  // what holds it there: a railing, a building, a prop / tree, or the slope
+                  const P0 = pl.pos.clone(), probe = P0.clone(); W.collideAt(probe, 0.32);
+                  const rail = W.bridges.decks.some((D) => D.rails.some((r) => { const co = Math.cos(r.rot), si = Math.sin(r.rot), rx = P0.x - r.x, rz = P0.z - r.z; return Math.abs(rx * co + rz * si) < r.hx + 0.5 && Math.abs(-rx * si + rz * co) < r.hz + 0.5 && P0.y < r.y1 && P0.y + 1.7 > r.y0; }));
+                  row[mode + "At"] = `stop ${P0.x.toFixed(1)},${P0.z.toFixed(1)},${P0.y.toFixed(1)} next wp ${path[Math.min(k, path.length - 1)].map((n) => n.toFixed(1))} rail ${rail} obst ${W.obstacles.at(P0.x, P0.z).filter((o) => Math.hypot(o.x - P0.x, o.z - P0.z) < 1.5).map((o) => o.kind).join("/")} terr-ahead ${(() => { const [wx, wz] = path[Math.min(k, path.length - 1)], d = Math.hypot(wx - P0.x, wz - P0.z) || 1; return (W.terrain.heightAt(P0.x + (wx - P0.x) / d, P0.z + (wz - P0.z) / d) - W.terrain.heightAt(P0.x, P0.z)).toFixed(2); })()}`;
+                }
+                if (mode === "bike" && g.bikes.riding) g.bikes.dropNow();
+                clearKeys();
+                row[mode] = reached && fall <= 0.5 ? "ok" : `${reached ? "reached" : `stopped ${left.toFixed(1)} m short`}${blocked && !reached ? ` (${blocked})` : ""}${fall > 0.5 ? `, fell ${fall.toFixed(1)} m` : ""}`;
+                row[mode + "Pass"] = mode === "walk" ? reached && fall <= 0.5 : (ride ? reached && fall <= 0.5 : fall <= 0.5 && (reached || /Stairs|Too high/.test(blocked)));
+              }
+              out.push(row);
+            }
+          }
+        }
+        return out;
+      };
+      window.__br = { list, statics, cross, rails, prep, P, clearKeys, network };
     });
 
     const bridges = await S(() => window.__br.list.map((B) => ({ fac: B.fac, name: B.name, deck: B.deck, len: 2 * B.hx, wid: 2 * B.hz })));
@@ -286,6 +382,18 @@ const OUT = path.join(__dirname, "..", "..", "docs", "screens");
       console.log(`${ok ? "✓" : "✗"} ${br.fac.padEnd(5)} ${br.name.slice(0, 24).padEnd(24)} deck ${br.deck.toFixed(1).padStart(6)} L${br.len.toFixed(0).padStart(3)} | end gaps ${st.gaps.map((x) => x.toFixed(1).padStart(5)).join(" ")} | ends ${st.ends.join(" ").padEnd(22)} | step up ${st.up.toFixed(2)}${st.up > 0.5 ? `@${st.upAt.toFixed(0)}` : ""} down ${st.down.toFixed(2)}${st.down > 0.5 ? `@${st.downAt.toFixed(0)}` : ""} | cover ${(st.cover * 100).toFixed(0)}% | cross ${crossOk} | worst drop ${worstDrop.toFixed(1)} | rails ${rl.crossed + rl.dropped}/${rl.bots}${sky ? " | skybridge" : ""}`);
       for (const f of walkFail) console.log("      " + f);
       if (rl.why) console.log("      rails: " + rl.why);
+    }
+    // ── onto the path network at both ends (the bridges whose ends meet banks / steps / gorge trails) ──
+    const NET = (opt("network", "4408,4409,4413,4401")).split(",").filter((f) => !ONLY || ONLY.includes(f));
+    for (const fac of NET) {
+      const net = await S(async (fac) => { const R = window.__br, B = R.list.find((q) => q.fac === fac); if (!B) return null; await R.prep(B); return R.network(B); }, fac);
+      if (!net) continue;
+      const bad = net.filter((r) => !r.walkPass || !r.bikePass);
+      if (bad.length || !net.length) failed++;
+      const name = bridges.find((q) => q.fac === fac)?.name ?? fac;
+      console.log(`${bad.length || !net.length ? "✗" : "✓"} network ${fac} ${name}: ${net.length} routes from its ends onto the path network`);
+      for (const r of net) console.log(`      end ${r.end > 0 ? "+" : "-"} → ${r.way} [${r.kind}${r.rideable ? "" : ", not rideable"}]: walk ${r.walk}, bike ${r.bike}${r.walkPass && r.bikePass ? "" : "  ✗"}${r.walkAt ? `\n          walk ${r.walkAt}` : ""}${r.bikeAt ? `\n          bike ${r.bikeAt}` : ""}${r.bikeAt && r.tr ? `\n            ${r.tr.join("\n            ")}` : ""}`);
+      const row = rows.find((q) => q.fac === fac); if (row) row.network = net;
     }
     const jf = opt("json", ""); if (jf) fs.writeFileSync(jf, JSON.stringify(rows, null, 1));
 

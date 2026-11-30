@@ -21,6 +21,8 @@ const critical = [
   "terrain.json", ...pick(["terrain.enc.bin"], ["pack.json", "terrain.u16.bin"], ["terrain.bin"]),
   ...pick(["buildings2.enc.bin"], ["buildings2.json"]), ...pick(["shells.enc.bin"], ["pack.json", "shells.pos16.bin", "shells.idx16.bin"], ["shells.pos.bin", "shells.idx.bin"]),
   "styles.json", "places.json", "props.json", "ground/manifest.json", "collectibles.json",
+  // the road / path network and its profiles: world/paths.ts grades the terrain with them before anything is built
+  "ground/roads.json", "ground/paths_h.json", "ground/paths_h.bin", "water.json",
 ].filter((f, i, a) => a.indexOf(f) === i && has(f)).map(C);
 const tw = (f) => (has(f.replace(/\.png$/, ".webp")) ? f.replace(/\.png$/, ".webp") : f);
 const tiles = fs.readdirSync(C("ground")).filter((f) => /^[ab]_\d+_\d+\.png$/.test(f)).map((f) => C(tw("ground/" + f)));

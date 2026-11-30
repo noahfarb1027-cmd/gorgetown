@@ -41,6 +41,7 @@ export function startCampusLoad(base = "/campus"): void {
   if (started.has(base)) return;
   started.add(base);
   for (const f of ["terrain.enc.bin", "buildings2.enc.bin", "shells.enc.bin"]) prefetchEncoded(`${base}/${f}`); // (not with ?enc=0)
-  for (const f of ["terrain.json", "ground/manifest.json", "ground/preview_full.webp"]) prefetch(`${base}/${f}`);
+  for (const f of ["terrain.json", "ground/manifest.json", "ground/preview_full.webp", "ground/paths_h.bin"]) prefetch(`${base}/${f}`);
+  for (const f of ["ground/roads.json", "ground/paths_h.json", "water.json"]) void campusJSON(`${base}/${f}`); // paths.ts grades the terrain
   for (const f of ["styles.json", "places.json", "props.json", "collectibles.json"]) void campusJSON(`${base}/${f}`);
 }
