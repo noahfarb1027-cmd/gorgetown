@@ -11,6 +11,8 @@ export const Player = schema(
     z: t.float32(),
     ry: t.float32(),
     a: t.uint8(),
+    s: t.uint8(), // Avatar v3 animation state (MoveMsg.s); 0 from older clients
+    vy: t.int8(), // vertical speed × 4 while in the air (MoveMsg.v)
     emote: t.string(),
   },
   "Player",

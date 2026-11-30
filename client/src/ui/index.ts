@@ -2,7 +2,9 @@ import "../styles.css";
 import type { Profile } from "../supabase";
 import type { PlaceFacts } from "../world/types";
 
-export interface Session { token?: string; guestName?: string; profile?: Profile; name: string }
+export interface Session { token?: string; guestName?: string; profile?: Profile; name: string;
+  /** Guest mode (guest.ts): solo, local progress only, no game server, no Story Mode. */
+  guest?: boolean }
 
 /** One enterable/visitable place. */
 export interface PlaceEntry {

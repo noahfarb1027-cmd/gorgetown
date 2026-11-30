@@ -8,7 +8,7 @@ import { warmGpu } from "./gpuwarm";
 import { Avatar } from "./avatar";
 import { setupSit } from "./sit";
 import { weatherNow } from "./world/life/data";
-import { Input, Player, SPEED, type WalkSpace } from "./player";
+import { Input, Player, SPEED, headingTo, type WalkSpace } from "./player";
 import { Fade, RoomBackdrop, RoomCamera } from "./doorway";
 import { Net } from "./net";
 import { runLanding, createHud, type Hud, type HudHost, type PlaceEntry, type Session } from "./ui/index";
@@ -20,6 +20,14 @@ import { activityForHotspot, exteriorActivities, loadActivity, loadAll } from ".
 import { setupExtras } from "./extras";
 import { shouldPlayIntro, flyIn } from "./intro";
 import { setupOnboarding } from "./ui/onboarding";
+import { setupNav } from "./ui/waypoint";
+import { featureLocked } from "./story/lock";
+import { GUEST_MP_MSG } from "./guest";
+import { setupChallenges } from "./challenge";
+import { CameraRigs } from "./camera/rigs";
+import { GorgeMoves } from "./moves/gorge";
+import { Bikes } from "./bike/index";
+import { WaterfallRun, waterfallTeleported } from "./activities/waterfall/run"; // WATERFALL RUN: open-world speedrun
 import type { Activity } from "./activities/types";
 
 interface InteriorHandle {
@@ -167,13 +175,25 @@ async function boot() {
   scene.add(avatar.root);
   const input = new Input(canvas);
   const player = new Player(world, input, camera, avatar);
+  /** The objective right now (onboarding trail → story step → free-roam mission step), set once those exist. */
+  let objectiveSrc: (() => { x: number; z: number; indoor?: boolean } | null) | null = null;
+  let rigsRef: CameraRigs | null = null, gorgeRef: GorgeMoves | null = null, bikesRef: Bikes | null = null;
+  let wfrRef: WaterfallRun | null = null; // WATERFALL RUN
+  const objective = () => { try { return objectiveSrc?.() ?? null; } catch { return null; } };
   const arts = zones.find((z) => z.name === "ARTS QUAD") ?? { x: 0, z: 0 };
   const start = new URLSearchParams(location.search).get("at");
   const sb = start ? B.byFac.get(start)?.[0] ?? B.find(start) : null;
-  player.spawn((sb?.cx ?? arts.x) + (sb ? sb.radius + 8 : (Math.random() - 0.5) * 12), sb?.cz ?? arts.z + (Math.random() - 0.5) * 12);
-  input.yaw = Math.PI;
-  if (shouldPlayIntro() && tower) {
-    const P = player.pos, endPos = new THREE.Vector3(P.x, P.y + 1.35 + Math.sin(input.pitch) * input.dist, P.z - Math.cos(input.pitch) * input.dist);
+  // ?at=<fac>: on that building's doorstep facing its door; else the Arts Quad facing McGraw Tower (the intro flies
+  // from the tower down to behind you, so the view it ends on looks back at it). An objective re-aims it below.
+  const atDoor = sb ? landingAt(sb) : null;
+  player.spawn(atDoor?.x ?? arts.x + (Math.random() - 0.5) * 12, atDoor?.z ?? arts.z + (Math.random() - 0.5) * 12);
+  if (atDoor) player.faceToward(atDoor.fx, atDoor.fz, 0.32);
+  else if (tower && Math.hypot(tx - player.pos.x, tz - player.pos.z) < 600) player.faceToward(tx, tz, 0.32);
+  else player.face(Math.PI);
+  const introPlays = shouldPlayIntro() && !!tower;
+  if (introPlays) {
+    const P = player.pos, cd = Math.cos(input.pitch) * input.dist;
+    const endPos = new THREE.Vector3(P.x + Math.sin(input.yaw) * cd, P.y + 1.35 + Math.sin(input.pitch) * input.dist, P.z + Math.cos(input.yaw) * cd);
     await flyIn({
       camera, heightAt: (x, z) => world.terrain.heightAt(x, z), tower: new THREE.Vector3(tx, ty, tz),
       end: { pos: endPos, look: new THREE.Vector3(P.x, P.y + 1.3, P.z) },
@@ -202,9 +222,9 @@ async function boot() {
     goTo: (id) => {
       const p = placeById.get(id); const b = B.list.find((q) => q.rec.id === id);
       if (!p || !b) return;
-      if (inside) exitInterior();
-      player.spawn(b.cx + b.radius + 6, b.cz); player.vel.set(0, 0, 0);
-      net.teleport(player.pos.x, player.pos.y, player.pos.z);
+      // in front of its main door, facing it (an objective right there wins: see arrive)
+      const l = landingAt(b);
+      arrive(l.x, l.z, { x: l.fx, z: l.fz });
       track("place_goto", { place: p.name });
     },
     photograph: async () => { pipe.render(activeScene, camera, 0); return await new Promise((r) => renderer.domElement.toBlob((bl) => r(bl), "image/jpeg", 0.92)); },
@@ -236,10 +256,16 @@ async function boot() {
   document.fonts.ready.then(() => exteriorActivities()).then((acts) => { if (acts.length) markers = createMarkers(scene, acts, (x, z) => world.terrain.heightAt(x, z)); }).catch((e) => console.warn("activity markers", e));
   async function playActivity(a: Activity | null) {
     if (!a || runner.busy) return;
+    const locked = featureLocked("activities", a.key); // STORY: the orientation opens one minigame at a time (story/lock.ts)
+    if (locked) { hud.toast(locked, 4500); return; }
+    if (a.key === "waterfall_run") { hud.setPrompt(null); hud.closePanels(); wfrRef?.open(a); return; } // WATERFALL RUN: played in the open world, not a stage
     hud.setPrompt(null); hud.closePanels();
     player.vel.set(0, 0, 0);
     lastOutcome = null;
     const r = await runner.run(a);
+    // back in the world: camera snapped behind you, turned toward the next objective when it is close (≤ 250 m)
+    const next = objective();
+    if (next && !!next.indoor === !!inside && Math.hypot(next.x - player.pos.x, next.z - player.pos.z) < 250) player.faceToward(next.x, next.z); else player.face(player.ry);
     const o = lastOutcome as { payout: number; preview: boolean } | null;
     if (r && o && o.payout > 0) hud.toast(`+${o.payout} ${GAME.currency}${o.preview ? " (preview)" : ""} from ${a.title}`);
     if (r) extras.onActivity(a, r, o?.payout ?? 0);
@@ -257,7 +283,14 @@ async function boot() {
     isInside: () => !!inside,
     insideFac: () => inside?.b.rec.fac ?? null,
     interiorScene: () => inside?.h.scene ?? null, // audio: indoor footstep surfaces
-    teleport: (x, z) => { if (inside) exitInterior(); player.pos.set(x, world.floorAt(x, z, 999), z); player.vel.set(0, 0, 0); net.teleport(player.pos.x, player.pos.y, player.pos.z); },
+    teleport: (x, z) => arrive(x, z),
+    // Phone → Settings: camera view picker + motion, and the Gorge mode switches
+    settingsExtra: (el) => {
+      rigsRef?.renderSettings(el);
+      bikesRef?.renderSettings(el); // Big Red Bikes: your bike's colour
+      gorgeRef?.renderSettings(el, () => (session.guest ? "Not available for guests — sign in with your Cornell email to use it." : extras.story.active ? "Off while you play Story Mode — switch to Free roam to use it." : ""));
+    },
+    travelTo: (x, z) => { const l = approach(x, z); arrive(l.x, l.z, { x, z }); },
     setPromptOverride: (text, act) => { promptOverride = text ? { text, act } : null; },
     // dorm rooms (SPECS §10): enter a building's room directly (your room, a friend's room); null = back outside
     enterRoom: async (fac, room) => { if (inside) exitInterior(); const b = fac ? B.byFac.get(fac)?.[0] : null; if (b) await enterBuilding(b, room); },
@@ -265,14 +298,45 @@ async function boot() {
   });
   // first-session "First Week" trail + controls hint (free roam, first-time players only) — client/src/ui/onboarding.ts
   const onboard = setupOnboarding({ camera, world, hud, player, input, runner, story: extras.story, activities: () => allActs, inside: () => !!inside });
+  objectiveSrc = () => { const t = onboard.state(); return t.trail === "active" && t.target ? t.target : extras.objective(); };
+  // first frame: aim at the objective if there is one nearby (no intro shot to keep continuity with)
+  if (!introPlays && !inside) { const o = objective(); if (o && !o.indoor && Math.hypot(o.x - player.pos.x, o.z - player.pos.z) < 250) player.faceToward(o.x, o.z); }
   // sitting (C): benches, interior seats, steps / ledges, grass — client/src/sit.ts
   const sit = setupSit({
     player, world, isInside: () => !!inside, interiorSeats: () => inside?.h.seats ?? null,
     busy: () => runner.busy || transit || player.frozen, seatTaken: (x, z) => extras.life?.seatTaken(x, z) ?? false,
   });
+  // CHALLENGES (client/src/challenge, docs/REFERENCE_SSIM.md §e): T to challenge a nearby player; the server runs the games
+  const challenge = setupChallenges({
+    net, player, camera, scene, canvas, guest: !!session.guest, floorAt: (x, z) => world.floorAt(x, z, 999),
+    toast: (t, ms) => hud.toast(t, ms), setBux: (n) => hud.setBux(n),
+    busy: () => (player.frozen || document.body.classList.contains("sy-cine-on") ? "scene" : runner.busy ? "activity" : inside ? "inside" : ""),
+  });
+  // VIEWS (camera/rigs.ts, docs/REFERENCE_SSIM.md §d): F cycles camera rigs, V first person, Q shoulder side;
+  // cutscenes (Story shots, activities) own the camera while they run
+  const cutscene = () => player.frozen || runner.active || document.body.classList.contains("sy-cine-on");
+  const rigs = new CameraRigs({
+    player, input, camera, indoor: () => !!inside, cutscene, keysBlocked: () => runner.busy,
+    toast: (t, ms) => hud.toast(t, ms),
+  });
+  rigsRef = rigs;
+  // GORGE MODE (moves/gorge.ts, §f): off by default; open play only — never guests, Story Mode, challenges or indoors
+  const inChallenge = () => !!(challenge.debug.state() as { live?: unknown }).live;
+  const gorgeWhy = (o: { guest?: boolean } = {}) => (o.guest ?? !!session.guest) ? "Gorge mode is for signed-in players (guests play the regular moves)."
+    : extras.story.active ? "Gorge mode is off in Story Mode." : inChallenge() ? "Gorge mode is off during a challenge." : "";
+  const gorge = new GorgeMoves({
+    allowed: () => !gorgeWhy() && !inside && !transit && !runner.busy && !player.frozen && !player.auto && !player.sit && !cutscene(),
+    whyNot: () => gorgeWhy() || (inside ? "Gorge moves work outdoors." : ""),
+    toast: (t, ms) => hud.toast(t, ms),
+    floorAt: (x, z, y) => world.floorAt(x, z, y), collide: (q, r) => world.collideAt(q, r),
+  });
+  player.moves = gorge;
+  gorgeRef = gorge;
   net.onCount = (n) => hud.setOnline(n);
   net.onSay = (name, text) => hud.toast(`${name}: ${text}`);
-  net.connect({ token: session.token, guestName: session.guestName, look })
+  // GUEST (guest.ts): never connects to the game server — solo campus, no other players
+  if (session.guest) setTimeout(() => hud.toast(`Guest mode: explore campus and play the minigames solo. ${GUEST_MP_MSG}`, 7000), 2500);
+  else net.connect({ token: session.token, guestName: session.guestName, look })
     .then(() => { track("world_joined"); hud.toast("You're on campus. Everyone you see is a real player."); })
     .catch(() => hud.toast("Multiplayer is offline right now — exploring solo."));
 
@@ -290,6 +354,71 @@ async function boot() {
   let outdoorDist = input.dist;
   const CAM_NEAR = camera.near, CAM_FAR = camera.far;
 
+  // ── placement + facing: every spawn / travel / teleport / door lands you looking somewhere useful ──
+  /** A building's main door (its outward normal), else its main surveyed entrance pointing away from its centre. */
+  function mainDoor(b: Building): { x: number; z: number; nx: number; nz: number } {
+    const ds = B.doorsOf(b), d = ds.find((q) => q.main) ?? ds[0];
+    if (d) return d;
+    const e = b.entrances.find((q) => q.main) ?? b.entrances[0] ?? { x: b.cx + b.radius, z: b.cz };
+    const dx = e.x - b.cx, dz = e.z - b.cz, m = Math.hypot(dx, dz) || 1;
+    return { x: e.x, z: e.z, nx: dx / m, nz: dz / m };
+  }
+  /** Where to stand to arrive at building b: 4 m out from its main door, looking at it. */
+  function landingAt(b: Building) {
+    const d = mainDoor(b);
+    return { x: d.x + d.nx * 4, z: d.z + d.nz * 4, fx: d.x, fz: d.z };
+  }
+  /** A clear spot ~2.2 m from point (x, z) (an activity marker, a mission goal), on the side you are coming from:
+   *  inside an activity marker's 3.4 m "Play" prompt radius (activities/markers.ts nearest(…, 3.4)), so it shows at once. */
+  function approach(x: number, z: number): { x: number; z: number } {
+    const y0 = world.floorAt(x, z, 999), a0 = Math.atan2(player.pos.z - z, player.pos.x - x), q = new THREE.Vector3();
+    for (let k = 0; k < 8; k++) {
+      const a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 4);
+      const px = x + Math.cos(a) * 2.2, pz = z + Math.sin(a) * 2.2, py = world.floorAt(px, pz, y0 + 2);
+      if (Math.abs(py - y0) > 1.2) continue;
+      q.set(px, py, pz); world.collide(q, 0.4);
+      if (Math.hypot(q.x - px, q.z - pz) < 0.01 && !B.nearest(px, pz, 0.6)) return { x: px, z: pz };
+    }
+    return { x, z };
+  }
+  /**
+   * Which way to look after arriving outdoors at (x, z): the objective (marker / story pin / mission goal) when it is
+   * within 250 m (and, for travel to a chosen destination, at that destination); else the destination itself (a
+   * building's door, an activity marker); else the nearest building's main door within 60 m; else null (keep).
+   */
+  function arrivalHeading(x: number, z: number, dest?: { x: number; z: number } | null): number | null {
+    const o = objective();
+    if (o && !o.indoor) {
+      const d = Math.hypot(o.x - x, o.z - z);
+      if (d > 1.5 && d < 250 && (!dest || Math.hypot(o.x - dest.x, o.z - dest.z) < 40)) return headingTo(o.x - x, o.z - z);
+    }
+    if (dest && Math.hypot(dest.x - x, dest.z - z) > 0.5) return headingTo(dest.x - x, dest.z - z);
+    const b = B.nearest(x, z, 60);
+    if (b) { const d = mainDoor(b); if (Math.hypot(d.x - x, d.z - z) > 1.5) return headingTo(d.x - x, d.z - z); }
+    return null;
+  }
+  /** The shared outdoor teleport: out of any interior, onto the ground at (x, z), facing arrivalHeading, camera snapped. */
+  function arrive(x: number, z: number, dest?: { x: number; z: number } | null) {
+    waterfallTeleported(); // WATERFALL RUN: fast travel / any teleport voids a run in progress
+    if (inside) exitInterior();
+    player.spawn(x, z, 999); player.vel.set(0, 0, 0);
+    const h = arrivalHeading(x, z, dest);
+    player.face(h ?? player.ry, Math.min(Math.max(input.pitch, 0.2), 0.5));
+    net.teleport(player.pos.x, player.pos.y, player.pos.z);
+  }
+  /** Indoors, on entering a room: toward the objective's indoor pin (hotspot / exit) when there is one, else the
+   *  room's spawn heading — unless that looks straight into a wall within 1.6 m, then the most open direction near it. */
+  function roomHeading(h: InteriorHandle, cam: RoomCamera): number {
+    const o = objective(), P = h.spawn.pos;
+    if (o?.indoor && Math.hypot(o.x - P.x, o.z - P.z) > 1) return headingTo(o.x - P.x, o.z - P.z);
+    const head = new THREE.Vector3(P.x, P.y + 1.35, P.z), dir = new THREE.Vector3();
+    const free = (ry: number) => cam.cast(head, dir.set(-Math.sin(ry), 0, -Math.cos(ry)), 12);
+    if (free(h.spawn.ry) >= 1.6) return h.spawn.ry;
+    let best = h.spawn.ry, bs = -1;
+    for (let k = 0; k < 16; k++) { const ry = h.spawn.ry + (k * Math.PI) / 8, sc = free(ry) * (1.2 - Math.abs(wrapA(ry - h.spawn.ry)) / (Math.PI * 2)); if (sc > bs) { bs = sc; best = ry; } }
+    return best;
+  }
+
   async function enterBuilding(b: Building, room?: string, door?: Door | null) {
     if (!interiors || inside || transit) return;
     transit = true;
@@ -297,7 +426,7 @@ async function boot() {
     warmFor = null; // a prewarm still drawing stops here (the room it warms may be the one entered: finished below)
     hud.setPrompt(null);
     const name = b.facts?.short ?? b.facts?.name ?? prettify(b.rec.name);
-    const rel = door ? wrapA(input.yaw - player.ry) : 0, carry = door ? Math.max(3, Math.min(player.speed, SPEED.IN_JOG)) : 0;
+    const carry = door ? Math.max(3, Math.min(player.speed, SPEED.IN_JOG)) : 0;
     const outPos = player.pos.clone(), outRy = player.ry;
     if (door) player.auto = new THREE.Vector3(-door.nx, 0, -door.nz).multiplyScalar(Math.max(3, Math.min(player.speed, 7)));
     try {
@@ -321,10 +450,11 @@ async function boot() {
       player.space = h.space; player.indoor = true; player.camClip = cam.clip; input.setScooterAllowed(false);
       camera.near = 0.08; camera.far = 4000; camera.updateProjectionMatrix();
       outdoorDist = input.dist;
-      input.setZoomRange(cam.min, cam.max, Math.min(outdoorDist, cam.max * 0.85), 0.8);
-      input.pitch = Math.min(input.pitch, 0.42);
-      player.pos.copy(h.spawn.pos); player.ry = h.spawn.ry; player.vel.copy(fwd(h.spawn.ry, carry)); input.yaw = h.spawn.ry + rel;
-      player.snapCamera();
+      input.setZoomRange(cam.min, cam.max, Math.min(outdoorDist, cam.max * 0.9), 0.85);
+      player.indoorFov = cam.fov;
+      // into the room (or toward the objective's pin), camera straight behind: no carried-over outdoor camera angle
+      player.pos.copy(h.spawn.pos); player.face(roomHeading(h, cam));
+      if (Math.abs(wrapA(player.ry - h.spawn.ry)) < 0.6) player.vel.copy(fwd(player.ry, carry)); // keep walking in
       exitArmed = false;
       hud.setPlace(h.crumbs, h.title);
       track("interior_enter", { place: h.title, via: door ? "door" : "prompt" });
@@ -352,9 +482,10 @@ async function boot() {
       const cam = new RoomCamera(h.scene, h.space as WalkSpace & { has?(x: number, z: number): boolean }, h.spawn.pos);
       inside.h = h; inside.cam = cam; inside.back = new RoomBackdrop(h.scene);
       activeScene = h.scene; player.space = h.space; player.camClip = cam.clip;
-      input.setZoomRange(cam.min, cam.max, Math.min(input.dist, cam.max * 0.85), 0.8);
-      player.pos.copy(h.spawn.pos); player.vel.set(0, 0, 0); player.ry = h.spawn.ry; input.yaw = h.spawn.ry;
-      player.snapCamera(); exitArmed = false;
+      input.setZoomRange(cam.min, cam.max, Math.min(input.dist, cam.max * 0.9), 0.85);
+      player.indoorFov = cam.fov;
+      player.pos.copy(h.spawn.pos); player.vel.set(0, 0, 0); player.face(roomHeading(h, cam));
+      exitArmed = false;
       hud.setPlace(h.crumbs, h.title);
     } catch (e) { console.error("room failed", e); }
     player.frozen = false;
@@ -363,7 +494,7 @@ async function boot() {
     transit = false;
   }
   /** Back outside at once (map travel, teleports): on the doorstep you came in by, facing out. */
-  function exitInterior(carry = 0, rel = 0, out?: { x: number; z: number }) {
+  function exitInterior(carry = 0, out?: { x: number; z: number }) {
     if (!inside) return;
     const { h, outPos, outRy, cam, back } = inside;
     if (out) outPos.set(out.x, outPos.y, out.z); // an exit to a particular real door
@@ -371,13 +502,18 @@ async function boot() {
     h.scene.remove(avatar.root); scene.add(avatar.root); cam.dispose(); back.dispose(); h.dispose();
     activeScene = scene; player.space = world; player.indoor = false; player.camClip = null; player.auto = null; input.setScooterAllowed(true);
     camera.near = CAM_NEAR; camera.far = CAM_FAR; camera.updateProjectionMatrix();
-    input.setZoomRange(3, 40, outdoorDist);
+    input.setZoomRange(...(rigsRef?.spec.zoom ?? [3, 40]), outdoorDist); // the camera rig's outdoor zoom range
+    // out of the door, camera behind; toward the objective instead when it lies roughly ahead (not back through
+    // the building you just left)
+    let out0: number;
     if (d) {
       const x = d.x + d.nx * 1.05, z = d.z + d.nz * 1.05;
-      player.pos.set(x, world.floorAt(x, z, d.y + 1.5), z); player.ry = Math.atan2(-d.nx, -d.nz);
-    } else { player.pos.copy(outPos); player.ry = outRy + Math.PI; }
-    player.vel.copy(fwd(player.ry, carry)); input.yaw = player.ry + rel;
-    player.snapCamera();
+      player.pos.set(x, world.floorAt(x, z, d.y + 1.5), z); out0 = headingTo(d.nx, d.nz);
+    } else { player.pos.copy(outPos); out0 = outRy + Math.PI; }
+    const o = objective();
+    const toObj = o && !o.indoor && Math.hypot(o.x - player.pos.x, o.z - player.pos.z) > 3 ? headingTo(o.x - player.pos.x, o.z - player.pos.z) : null;
+    player.face(toObj != null && Math.abs(wrapA(toObj - out0)) < 1.6 ? toObj : out0);
+    if (carry) player.vel.copy(fwd(out0, carry));
     doorArmed = false;
     inside = null; lastPlace = "";
     net.holdAt = null;
@@ -388,10 +524,10 @@ async function boot() {
     if (!inside || transit) return;
     transit = true;
     hud.setPrompt(null);
-    const rel = wrapA(input.yaw - player.ry), carry = Math.max(3, Math.min(player.speed, SPEED.JOG));
+    const carry = Math.max(3, Math.min(player.speed, SPEED.JOG));
     if (e) { const v = new THREE.Vector3(e.pos.x - player.pos.x, 0, e.pos.z - player.pos.z); if (v.lengthSq() > 0.04) player.auto = v.setLength(Math.max(3, Math.min(player.speed, 5))); }
     await fade.to(1, e ? 170 : 220);
-    exitInterior(e ? carry : 0, e ? rel : 0, out);
+    exitInterior(e ? carry : 0, out);
     await fade.to(0, 240);
     transit = false;
   }
@@ -423,6 +559,29 @@ async function boot() {
     if (toward > 1.5) walkOut(hit);
   }
 
+  // minimap + waypoints (ui/minimap.ts, ui/waypoint.ts): HUD corner map, map-sheet waypoints, the gold light column
+  // Big Red Bikes (client/src/bike/): your own bike (B), bike-share docks on real racks, riding physics and the rider
+  const bikes = bikesRef = new Bikes({
+    scene, world, player, input, net, toast: (t, ms) => hud.toast(t, ms), inside: () => !!inside, busy: () => runner.busy || transit,
+    locked: () => { const l = featureLocked("travel"); return l ? l.replace(/^Travel\b/, "Bikes") : null; }, // STORY: the orientation opens bikes with travel
+  });
+  setupNav({
+    scene, camera, hud, player, guest: !!session.guest, online: host.online, objective,
+    floorAt: (x, z) => world.floorAt(x, z, 999),
+    buildings: () => B.list.filter((b) => b.rec.kind !== "underground" && b.rec.ring?.length > 2).map((b) => ({ ring: b.rec.ring, named: !!b.facts })),
+    lake: () => world.backdrop.lake?.rings ?? [],
+    riding: () => input.scooter || bikes.riding, inside: () => !!inside, busy: () => runner.busy || transit,
+    activities: () => allActs.filter((a) => a.venue.marker).map((a) => ({ x: a.venue.marker!.x, z: a.venue.marker!.z, label: a.title })),
+    travel: (x, z) => { const l = approach(x, z); arrive(l.x, l.z, { x, z }); },
+  });
+  // WATERFALL RUN (activities/waterfall/run.ts): timer HUD, checkpoints, splits, per-mode bests, payout via the wallet
+  wfrRef = new WaterfallRun({
+    scene, player, wallet: runner.wallet, floorAt: (x, z, y) => world.floorAt(x, z, y), terrainAt: (x, z) => world.terrain.heightAt(x, z),
+    toast: (t, ms) => hud.toast(t, ms), setBux: (n) => hud.setBux(n), signedIn: () => !!session.profile,
+    inside: () => !!inside, busy: () => runner.busy || transit, riding: () => input.scooter || bikes.riding, gorge: () => gorge.active,
+    travelTo: (x, z) => { const l = approach(x, z); arrive(l.x, l.z, { x, z }); }, sfx: (k) => runner.sfx.play(k),
+    onDone: (a, r, payout) => extras.onActivity(a, r, payout),
+  });
   // dev / QA: extra avatars posed in the world (__gt.dummy(look, x, z, ry, anim)) for screenshots and crowd checks
   const dummies: Avatar[] = [];
   const dummy = (l: Partial<Look>, x: number, z: number, ry = 0, anim = 0, name?: string) => {
@@ -434,12 +593,16 @@ async function boot() {
   const loop = () => {
     const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000);
     last = now;
+    rigsRef?.frame(dt); // camera rig blend → Player's CameraRig
     if (!runner.busy) { player.tick(dt); doorway(); }
+    bikes.update(dt);
+    wfrRef?.update(dt); // WATERFALL RUN
     net.tick(dt);
     if (!runner.active || runner.usesWorld) world.update(dt, inside ? inside.outPos : player.pos, camera);
     if (inside && !runner.active) { inside.h.update(dt, world.look); inside.back.update(world.look.night); }
     if (!inside) markers?.update(dt, player.pos, world.look.night);
     if (!runner.busy) extras.update(dt);
+    challenge.update(dt);
     sit.update(dt);
     for (const d of dummies) d.tick(dt, 0);
     pipe.setNight(inside || (runner.active && !runner.usesWorld) ? 0 : world.look.night);
@@ -513,17 +676,24 @@ async function boot() {
     const key = crumbs.join("/") + title;
     if (key !== lastPlace) { lastPlace = key; hud.setPlace(crumbs, title); hud.setFocus(b ? placeById.get(b.rec.id) ?? null : null); }
     // doors: real door from the architecture system, else the footprint edge of a named building
+    const bp = bikes.prompt(); // riding: Get off / Dock wins over markers and doors; parked bikes and docks after markers
+    if (bp?.hi) return hud.setPrompt(bp.text, bp.act);
     const mk = markers?.nearest(player.pos, 3.4);
     if (mk) return hud.setPrompt(`Play: ${mk.activity.venue.marker?.label || mk.activity.title}`, () => playActivity(mk.activity));
     const door = B.doorNear(x, z, 2.8);
     const near = door?.b ?? (B.nearest(x, z, 1.6));
+    // a share dock's prompt (hi = false) yields to a door you're standing at: docks sit by entrances (RPCC), and its
+    // 3.6 m radius would otherwise hide "Enter …" (step back from the door to take a bike)
+    if (bp && !(near && interiors && near.rec.kind !== "bridge")) return hud.setPrompt(bp.text, bp.act);
     // world prompts (plaques, events) are proximity-tight (≤ 2 m), so they win over a nearby door
     if (promptOverride) hud.setPrompt(promptOverride.text, promptOverride.act);
     else if (near && interiors && near.rec.kind !== "bridge") hud.setPrompt(`Enter ${near.facts?.short ?? near.facts?.name ?? prettify(near.rec.name)}`, () => enterBuilding(near));
     else hud.setPrompt(null);
   }
   loop();
-  (window as any).__gt = { world, player, net, hud, hasInteriors: () => !!interiors, tp: (x: number, z: number) => { player.pos.set(x, world.floorAt(x, z, 999), z); player.vel.set(0, 0, 0); net.teleport(player.pos.x, player.pos.y, player.pos.z); }, enter: (fac: string) => { const b = B.byFac.get(fac)?.[0]; if (b) return enterBuilding(b); }, warmed: () => warmFor?.b.rec.id ?? null, enterDoor: (fac: string) => { const b = B.byFac.get(fac)?.[0], ds = b ? B.doorsOf(b) : [], d = ds.find((q) => q.main) ?? ds[0]; if (b) return enterBuilding(b, undefined, d ?? null); }, exit: () => walkOut(), doors: () => ({ transit, doorArmed, exitArmed }), runner, sit, dummy, dummies, Avatar, seats: () => inside?.h.seats ?? [], hotspots: () => inside?.h.hotspots ?? [], exits: () => inside?.h.exits ?? [], inside: () => (inside ? { fac: inside.b.rec.fac, id: inside.h.id, title: inside.h.title } : null), play: (key: string) => loadActivity(key).then(playActivity), extras, onboard };
+  (window as any).__gt = { world, player, net, hud, hasInteriors: () => !!interiors, tp: (x: number, z: number) => { player.pos.set(x, world.floorAt(x, z, 999), z); player.vel.set(0, 0, 0); net.teleport(player.pos.x, player.pos.y, player.pos.z); }, enter: (fac: string) => { const b = B.byFac.get(fac)?.[0]; if (b) return enterBuilding(b); }, room: async (fac: string, room: string) => { if (inside) exitInterior(); const b = B.byFac.get(fac)?.[0]; if (b) await enterBuilding(b, room); }, goRoom: (to: string) => goRoom(to), camera, roomCam: () => inside?.cam ?? null, objective, host, markerNear: (r: number) => markers?.nearest(player.pos, r)?.activity.key ?? null, markerSpots: () => allActs.filter((a) => a.venue.marker).map((a) => ({ key: a.key, x: a.venue.marker!.x, z: a.venue.marker!.z })), travelTo: (x: number, z: number) => { const l = approach(x, z); arrive(l.x, l.z, { x, z }); }, warmed: () => warmFor?.b.rec.id ?? null, enterDoor: (fac: string) => { const b = B.byFac.get(fac)?.[0], ds = b ? B.doorsOf(b) : [], d = ds.find((q) => q.main) ?? ds[0]; if (b) return enterBuilding(b, undefined, d ?? null); }, exit: () => walkOut(), doors: () => ({ transit, doorArmed, exitArmed }), runner, sit, dummy, dummies, Avatar, seats: () => inside?.h.seats ?? [], hotspots: () => inside?.h.hotspots ?? [], exits: () => inside?.h.exits ?? [], inside: () => (inside ? { fac: inside.b.rec.fac, id: inside.h.id, title: inside.h.title, spawnRy: inside.h.spawn.ry } : null), play: (key: string) => loadActivity(key).then(playActivity), extras, onboard, rigs, gorge, gorgeGate: (o: { guest?: boolean }) => ({ allowed: !gorgeWhy(o), why: gorgeWhy(o) }) };
+  (window as any).__gt.bikes = bikes;
+  (window as any).__gt.wfr = wfrRef; // WATERFALL RUN (QA: scripts/qa/waterfall_run.cjs)
 }
 
 function kindOf(b: Building): string {

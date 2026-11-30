@@ -3,6 +3,7 @@ import type { World } from "../world/world";
 import type { Player } from "../player";
 import type { Net } from "../net";
 import { SNOW, SNOW_ZONES, snowZoneAt, type SnowMsg, type SnowZone } from "../../../shared/snowball";
+import { isGuest, GUEST_MP_MSG } from "../guest";
 
 /**
  * Snowball fight on the Arts Quad (docs/SPECS.md §11). Active only when the world has snow (look.snow > 0.2,
@@ -210,7 +211,7 @@ export class SnowballFight {
     if (zone !== this.zone) {
       this.zone = zone;
       if (zone) {
-        if (!this.h.net.room) { if (!this.noNetToast) { this.noNetToast = true; this.h.toast("Snowball fights need multiplayer — the server is offline.", 3500); } }
+        if (!this.h.net.room) { if (!this.noNetToast) { this.noNetToast = true; this.h.toast(isGuest() ? `Snowball fight on the quad! ${GUEST_MP_MSG}` : "Snowball fights need multiplayer — the server is offline.", 3500); } }
         else { this.h.toast(`❄ Snowball fight on the ${SNOW_ZONES[zone].name}. Three hits and you're out for 10 s.`, 4000); this.h.net.send("snow_board", {}); this.hintT = 5; }
       }
     }

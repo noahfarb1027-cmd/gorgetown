@@ -1,6 +1,7 @@
 import type { Net } from "../net";
 import { TRIVIA, TRIVIA_VENUE, type TriviaMsg, type TriviaRow, type TriviaYou } from "../../../shared/trivia";
 import { inbox } from "../ui/inbox";
+import { isGuest, GUEST_MP_MSG } from "../guest";
 
 /**
  * Cornell Trivia Night (docs/SPECS.md §13). Nightly at 9 pm (Ithaca time) in Willard Straight Hall. While you're inside
@@ -224,7 +225,7 @@ export class TriviaNight {
       this.present = inside;
       if (inside) {
         this.joinT = 0;
-        if (!net.room && !this.offlineToast) { this.offlineToast = true; this.h.toast("Trivia Night needs multiplayer — the server is offline.", 3500); }
+        if (!net.room && !this.offlineToast) { this.offlineToast = true; this.h.toast(isGuest() ? `Trivia Night is played live with others. ${GUEST_MP_MSG}` : "Trivia Night needs multiplayer — the server is offline.", 3500); }
       } else if (was) {
         net.triviaLeave();
         this.visitToast = false;

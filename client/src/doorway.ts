@@ -72,7 +72,12 @@ export class RoomCamera {
     this.height = up < 30 ? up + 1.35 : 12;
     // zoom range by room height: a 2.7 m dorm room ≈ 2.4 m, a 6 m+ hall gets the full 4 m
     this.max = THREE.MathUtils.clamp(1.1 + this.height * 0.48, 2.2, 4);
+    // lens by room height: a 2.4 m dorm room 72° (the camera can only get ≈ 1.2–1.8 m back, so a wider view keeps the
+    // avatar near half the screen height instead of filling it), easing to 62° in 4.9 m+ halls (outdoors: 58°)
+    this.fov = THREE.MathUtils.clamp(72 - (this.height - 2.4) * 4, 62, 72);
   }
+  /** Vertical field of view for this room (degrees). */
+  fov = 70;
 
   /** Distance along `dir` (unit) from `o` to the first room surface, or `far` if none. */
   cast(o: THREE.Vector3, dir: THREE.Vector3, far: number): number {

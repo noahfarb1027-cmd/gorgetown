@@ -82,6 +82,9 @@ export interface ChoiceDef {
  */
 export type BranchKey = "riley" | "focus" | "summer" | "advice";
 
+/** The orientation's own steps (tutorial.ts): controls, then the phone. World steps use the normal kinds. */
+export type TutId = "move" | "look" | "run" | "jump" | "text" | "phone" | "inbox" | "map" | "travel";
+
 export type Obj = (
   | { k: "go"; at: Place }
   | { k: "enter"; fac: string[] }
@@ -98,6 +101,8 @@ export type Obj = (
   | { k: "any"; of: Obj[] }
   | { k: "reqs" }
   | { k: "ceremony" }
+  /** a Story Mode orientation step (tutorial.ts) checked by the engine's tutorial; `via` = where it points (Travel) */
+  | { k: "tut"; id: TutId; via?: Obj }
 ) & { /** HUD text */ t: string };
 
 /** A course on the semester's schedule. `q` ties its grade to a required quest (graded by that quest's play objective). */

@@ -1,0 +1,15 @@
+/* Camera view button (camera/rigs.ts): above the scooter button; tap cycles, long press = first person */
+.gt-cam-btn { position: fixed; right: max(30px, var(--sar, 0px)); bottom: calc(max(12px, var(--sab, 0px)) + 232px); height: 40px; padding: 0 12px 0 10px; border-radius: 20px; border: 1px solid rgba(255, 255, 255, .42); background: rgba(30, 31, 27, .78); color: #fff; display: flex; align-items: center; gap: 6px; font: 600 12px/1 var(--sans, system-ui); letter-spacing: .02em; box-shadow: 0 6px 22px rgba(0, 0, 0, .3); z-index: 5; touch-action: none; cursor: pointer; }
+.gt-cam-btn:hover { background: rgba(30, 31, 27, .92); }
+.gt-cam-btn kbd { margin-left: 2px; min-width: 16px; padding: 0 4px; border-radius: 5px; background: var(--paper, #f3efe6); color: var(--ink, #1e1f1b); font: 700 10px/16px var(--sans, system-ui); }
+.gt-cam-btn[hidden] { display: none; }
+@media (pointer: fine) { .gt-cam-btn { right: max(20px, var(--sar, 0px)); bottom: calc(max(16px, var(--sab, 0px)) + 152px); } }
+body.gt-shooting .gt-cam-btn { visibility: hidden; }
+.gt-cam-sel { font: 500 14px var(--sans, system-ui); padding: 4px 8px; border-radius: 6px; border: 1px solid var(--paper-2, #ddd); background: var(--paper, #fff); color: inherit; }
+.gt-cam-set input[type=range], .gt-gorge input[type=range] { width: 140px; }
+.gt-gorge .ph-stat.sub { padding-left: 14px; font-size: 13px; }
+.gt-gorge .ph-stat.sub kbd { font: 700 10px/16px var(--sans, system-ui); padding: 0 4px; border-radius: 4px; background: var(--paper-2, #eee); margin-left: 6px; }
+/* Gorge mode: the hop charge meter */
+.gt-hop { position: fixed; left: 50%; bottom: calc(110px + env(safe-area-inset-bottom)); width: 140px; height: 6px; margin-left: -70px; border-radius: 3px; background: rgba(20, 20, 24, .4); overflow: hidden; pointer-events: none; z-index: 5; }
+.gt-hop i { display: block; height: 100%; background: #b31b1b; transform-origin: left; }
+.gt-hop[hidden] { display: none; }

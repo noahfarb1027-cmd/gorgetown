@@ -45,6 +45,10 @@ button { font: inherit; cursor: pointer; color: inherit; }
 .row2 { display: flex; gap: 12px; } .row2 > label { flex: 1; min-width: 0; } .row2 > .narrow { flex: 0 0 112px; }
 .big { display: block; width: 100%; height: 52px; margin-top: 14px; border: 1px solid var(--ink); border-radius: 3px; background: var(--ink); color: #fff; font-weight: 500; font-size: 16.5px; letter-spacing: .01em; transition: background .15s, transform .08s; }
 .big:hover { background: #000; } .big:active { transform: translateY(1px); } .big:disabled { opacity: .55; cursor: default; }
+/* sign-in card: "Explore as a guest" (guest.ts) under the Cornell email form */
+.big.ghost { background: transparent; color: var(--ink); margin-top: 10px; } .big.ghost:hover { background: rgba(30, 31, 27, .06); }
+.gt-or { display: flex; align-items: center; gap: 10px; margin: 16px 0 0; font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; color: var(--muted); }
+.gt-or::before, .gt-or::after { content: ""; flex: 1; border-top: 1px solid var(--rule); }
 .link { background: none; border: 0; color: var(--ink); font-weight: 500; font-size: 14px; padding: 0; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
 .err { color: var(--red); font-weight: 500; min-height: 1.3em; margin: 8px 0 0; font-size: 13.5px; }
 .hint { font-size: 13px; line-height: 1.5; color: var(--muted); margin: 10px 0 0; } .hint b { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }

@@ -6,24 +6,98 @@ export interface WalkSpace extends Space { clipCamera?(head: THREE.Vector3, cam:
 import { Avatar } from "./avatar";
 
 /**
- * Speeds (m/s). Campus is ~3 km across, so the default gait is a brisk jog; Shift (or the touch boost button) is a
- * sprint boost, and B toggles a kick scooter. Indoors everything is scaled down so small rooms stay walkable.
- * NET.maxSpeed (shared/config.ts) must stay above SCOOT plus margin: the server rejects faster moves.
+ * Speeds (m/s), Avatar v3 (docs/REFERENCE_SSIM.md "Avatar v3" §8): a human walk by default (W), a run with Shift held
+ * (or the touch boost button), a sprint on a double-tap of Shift (double-tap the boost button) that spends stamina;
+ * B toggles the kick scooter for distance (and the TCAT buses / map travel). Indoors: a slower walk and run, no
+ * sprint. NET.maxSpeed (shared/config.ts) must stay above SCOOT plus margin: the server rejects faster moves.
+ * JOG / BOOST are the old jog / boost paces, kept as reference speeds (the camera's speed lens starts above JOG; door
+ * walk-ins carry at most IN_JOG).
  */
-export const SPEED = { JOG: 7.0, BOOST: 14.5, SCOOT: 20, IN_JOG: 4.6, IN_BOOST: 7.0 } as const;
+export const SPEED = { WALK: 1.7, RUN: 5.2, SPRINT: 7.8, SCOOT: 20, IN_WALK: 1.35, IN_RUN: 3.4, JOG: 7.0, BOOST: 14.5, IN_JOG: 3.4, IN_BOOST: 3.4 } as const;
+/** Sprint stamina: seconds of sprint from full, seconds to refill from empty. */
+const STAMINA = { RUN_S: 7, REFILL_S: 14 } as const;
 const JUMP = 5.4, GRAV = 20; // real human scale (1.75 m)
 const RADIUS = 0.32, SUBSTEP = 0.2; // substep < radius: no tunnelling through walls, trunks or lamp posts
-const FOV = 58;
+/**
+ * Camera rig: every tunable of the third-person camera in one object, so view presets (docs/REFERENCE_SSIM.md
+ * "(d) View options") can swap a whole rig with Player.setRig() without touching updateCamera.
+ *
+ * Interior defaults are measured in the real rooms (scripts/qa/cam_rooms.cjs): the avatar is 1.78 m (doors
+ * 2.05–2.1 m, dorm ceilings 2.4–3.5 m, rooms 2.9–4.3 m across: true to life, so the scale stays), but the old chase
+ * camera sat 1.2–1.9 m straight behind the head at eye height with a 58° lens, so the avatar filled 77–100 % of the
+ * screen height and covered its centre. Indoors the camera now orbits a point beside the head (over the shoulder,
+ * the side with more room), starts higher (pitch ≈ 29°, ceiling permitting), uses a wider lens (RoomCamera.fov) and
+ * fades the avatar when walls push it in close.
+ */
+export interface CameraRig {
+  /** Outdoor lens (vertical degrees) and the extra degrees at full boost / scooter speed. */
+  fov: number; speedFov: number;
+  /** Orbit pivot above the feet (m) and the look-at height. */
+  pivotY: number; lookY: number;
+  /** Over-the-shoulder offset indoors / outdoors (m, the side with more room; 0 = centred). */
+  shoulderIn: number; shoulderOut: number;
+  /** Pitch a room starts at (radians down). */
+  indoorPitch: number;
+  /** Camera distance from the head (m) below which the avatar is hidden / fully solid; see-through in between. */
+  fadeIn: number; fadeOut: number;
+  /** How far ahead (m) the view looks once pushed in to fadeIn (first-person into the room). */
+  lookAhead: number;
+  /** Boxed in by a wall behind: trade distance for height (boom up over the shoulder). */
+  boom: boolean;
+  /** Outdoors: a horizontal field of view (degrees) instead of `fov` (ultrawide lenses), 0 = use fov. */
+  hfov: number;
+  /** Outdoors: camera position lag (follow rate, 1/s; 0 = rigid). */
+  lag: number;
+  /** First person blend (0 third person … 1 eyes) and the eye height above the feet (m). */
+  first: number; eyeY: number;
+  /** Preferred over-the-shoulder side: 1 right, -1 left (the other side is used when this one has no room). */
+  side: number;
+  /** HOOK (bikes, client/src/bike/): outdoors, look this far (m) ahead of the pivot along the view (0 / unset = none). */
+  ahead?: number;
+  /** HOOK (bikes): outdoor distance multiplier on the zoom (1 / unset = the zoom as set). */
+  distK?: number;
+}
+export const DEFAULT_RIG: Readonly<CameraRig> = {
+  fov: 58, speedFov: 7, pivotY: 1.35, lookY: 1.3, shoulderIn: 0.42, shoulderOut: 0, indoorPitch: 0.5,
+  fadeIn: 0.7, fadeOut: 1.35, lookAhead: 2, boom: true, hfov: 0, lag: 0, first: 0, eyeY: 1.62, side: 1,
+};
+let RIG: CameraRig = { ...DEFAULT_RIG };
 /** Per-frame scratch vectors (tick / updateCamera run every frame: no garbage). */
-const _target = new THREE.Vector3(), _back = new THREE.Vector3(), _kick = new THREE.Vector3(), _head = new THREE.Vector3(), _want = new THREE.Vector3();
+const _target = new THREE.Vector3(), _back = new THREE.Vector3(), _kick = new THREE.Vector3(), _head = new THREE.Vector3(), _want = new THREE.Vector3(),
+  _pivot = new THREE.Vector3(), _side = new THREE.Vector3(), _alt = new THREE.Vector3(), _look = new THREE.Vector3(), _eye = new THREE.Vector3();
+
+/**
+ * Optional movement extensions (Gorge mode: client/src/moves/gorge.ts). Player calls them at fixed points of tick();
+ * each returns true when it took over that part this frame. Collision, floors and substeps stay the Player's.
+ */
+export interface MoveExt {
+  /** A scripted move (a ledge mantle) owns the position this frame: physics skipped. */
+  own?(p: Player, dt: number): boolean;
+  /** Instead of the walk ramp: set the horizontal velocity itself (glide, slide, charging a hop). dx/dz: input dir. */
+  steer?(p: Player, dt: number, dx: number, dz: number, mag: number): boolean;
+  /** Jump handling before the normal ground jump (double jump, charged hop); true = this frame's press is used. */
+  jump?(p: Player, dt: number): boolean;
+  /** After gravity: adjust vel.y (glider sink). */
+  fall?(p: Player, dt: number): void;
+  /** After the avatar's anim is set: pose overrides (Avatar.funPose). */
+  pose?(p: Player): void;
+}
 
 export class Input {
   keys = new Set<string>();
   joy = new THREE.Vector2(); // -1..1, y forward
   /** Touch boost button held. */
   touchBoost = false;
+  /** Sprint latched by a double-tap of Shift / the boost button, until it is released. */
+  sprintLatch = false;
+  private lastRunUp = -1;
+  private stamEl: HTMLDivElement | null = null;
   /** Scooter on (B key / touch button). */
   scooter = false;
+  /** HOOK (bikes): B pressed (shift = Shift held); return true to use it (the bike call), false = the scooter toggle. */
+  onRideKey?: (shift: boolean) => boolean;
+  /** A ride (scooter, called bike, bike share) was used this session (onboarding). */
+  rideUsed = false;
   jumpPressed = false;
   yaw = 0;
   pitch = 0.32;
@@ -43,10 +117,12 @@ export class Input {
     addEventListener("keydown", (e) => {
       if ((e.target as HTMLElement)?.tagName === "INPUT" || (e.target as HTMLElement)?.tagName === "TEXTAREA") return;
       this.keys.add(e.code);
+      if ((e.code === "ShiftLeft" || e.code === "ShiftRight") && !e.repeat) this.runDown();
       if (e.code === "Space") this.jumpPressed = true;
-      if (e.code === "KeyB" && !e.repeat) this.setScooter(!this.scooter);
+      // B calls your bike (client/src/bike/); Shift+B (or B with no bikes) toggles the kick scooter
+      if (e.code === "KeyB" && !e.repeat && !this.onRideKey?.(e.shiftKey)) this.setScooter(!this.scooter);
     });
-    addEventListener("keyup", (e) => this.keys.delete(e.code));
+    addEventListener("keyup", (e) => { this.keys.delete(e.code); if (e.code === "ShiftLeft" || e.code === "ShiftRight") this.runUp(); });
     addEventListener("blur", () => { this.keys.clear(); this.touchBoost = false; });
     el.addEventListener("pointerdown", (e) => {
       if (this.drag) return;
@@ -72,8 +148,8 @@ export class Input {
     const touch = matchMedia("(pointer: coarse)").matches;
     const sc = document.createElement("button");
     sc.className = "scoot-btn off" + (touch ? "" : " desk"); // shown once play starts (main.ts: setScooterAllowed)
-    sc.setAttribute("aria-label", "Scooter (B)"); sc.title = "Scooter (B)";
-    sc.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="2.5"/><circle cx="18.5" cy="17.5" r="2.5"/><path d="M8 17.5h7.5L17 5h3"/></svg>${touch ? "" : "<kbd>B</kbd>"}`;
+    sc.setAttribute("aria-label", "Scooter (Shift+B)"); sc.title = "Kick scooter (Shift+B)";
+    sc.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="2.5"/><circle cx="18.5" cy="17.5" r="2.5"/><path d="M8 17.5h7.5L17 5h3"/></svg>${touch ? "" : "<kbd>⇧B</kbd>"}`;
     sc.addEventListener("pointerdown", (e) => { e.stopPropagation(); e.preventDefault(); this.setScooter(!this.scooter); });
     document.body.appendChild(sc);
     this.scootBtn = sc;
@@ -97,8 +173,9 @@ export class Input {
     this.distMin = min; this.distMax = max; this.pitchMax = pitchMax;
     const indoor = pitchMax < 1.25;
     this.pitchMin = indoor ? 0.12 : -0.15;
-    // entering a room: start from a calm eye-level-ish view (an outdoor look-up angle carried inside = staring at the ceiling)
-    this.pitch = indoor ? 0.3 : THREE.MathUtils.clamp(this.pitch, this.pitchMin, pitchMax);
+    // entering a room: start from a raised over-the-shoulder view (≈ 29° down: the floor, furniture and the far wall in
+    // frame; an outdoor look-up angle carried inside = staring at the ceiling). The ceiling clip lowers it in low rooms.
+    this.pitch = indoor ? RIG.indoorPitch : THREE.MathUtils.clamp(this.pitch, this.pitchMin, pitchMax);
     this.dist = THREE.MathUtils.clamp(dist ?? this.dist, min, max);
   }
 
@@ -116,9 +193,9 @@ export class Input {
     document.body.appendChild(jump);
     // hold to sprint
     const boost = document.createElement("button");
-    boost.className = "boost-btn"; boost.textContent = "»"; boost.setAttribute("aria-label", "Sprint (hold)");
-    const bOn = (e: PointerEvent) => { e.stopPropagation(); e.preventDefault(); this.touchBoost = true; boost.classList.add("on"); try { boost.setPointerCapture(e.pointerId); } catch { /* ignore */ } };
-    const bOff = () => { this.touchBoost = false; boost.classList.remove("on"); };
+    boost.className = "boost-btn"; boost.textContent = "»"; boost.setAttribute("aria-label", "Run (hold; double-tap to sprint)");
+    const bOn = (e: PointerEvent) => { e.stopPropagation(); e.preventDefault(); this.touchBoost = true; this.runDown(); boost.classList.add("on"); try { boost.setPointerCapture(e.pointerId); } catch { /* ignore */ } };
+    const bOff = () => { if (this.touchBoost) this.runUp(); this.touchBoost = false; boost.classList.remove("on"); };
     boost.addEventListener("pointerdown", bOn);
     boost.addEventListener("pointerup", bOff); boost.addEventListener("pointercancel", bOff); boost.addEventListener("lostpointercapture", bOff);
     document.body.appendChild(boost);
@@ -138,6 +215,23 @@ export class Input {
     const up = (e: PointerEvent) => { if (e.pointerId !== id) return; id = -1; this.joy.set(0, 0); knob.style.transform = ""; };
     base.addEventListener("pointerup", up);
     base.addEventListener("pointercancel", up);
+  }
+
+  /** Run key pressed / released: a second press within 0.3 s latches a sprint (until released). */
+  private runDown() { if (performance.now() - this.lastRunUp < 300) this.sprintLatch = true; }
+  private runUp() { this.sprintLatch = false; this.lastRunUp = performance.now(); }
+
+  /** Sprint stamina bar (0..1): shown while sprinting or refilling. */
+  setStamina(v: number, shown: boolean) {
+    if (!this.stamEl) {
+      if (!shown) return;
+      const el = document.createElement("div"); el.className = "gt-stamina"; el.setAttribute("aria-hidden", "true");
+      el.style.cssText = "position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));width:120px;height:5px;margin-left:-60px;border-radius:3px;background:rgba(20,20,24,.35);pointer-events:none;transition:opacity .4s;z-index:5;overflow:hidden";
+      el.innerHTML = `<i style="display:block;height:100%;width:100%;background:#f3efe6;border-radius:3px;transform-origin:left"></i>`;
+      document.body.appendChild(el); this.stamEl = el;
+    }
+    this.stamEl.style.opacity = shown ? "1" : "0";
+    (this.stamEl.firstChild as HTMLElement).style.transform = `scaleX(${Math.max(0, Math.min(1, v)).toFixed(3)})`;
   }
 
   move(): { x: number; y: number; boost: boolean } {
@@ -216,6 +310,10 @@ export class Player {
   camClip: ((head: THREE.Vector3, cam: THREE.Vector3) => void) | null = null;
   /** Current horizontal speed (m/s). */
   speed = 0;
+  /** Hold this heading instead of turning to the motion (aiming, scripted backpedals and side-steps); null = off. */
+  faceLock: number | null = null;
+  /** Sprint stamina 0..1 and whether the player is sprinting now. */
+  stamina = 1; sprinting = false;
   private groundSpeed = 0;
   private camOff = new THREE.Vector3(); // smoothed camera offset from the head (no lag at speed)
   private headY = 0;
@@ -223,12 +321,27 @@ export class Player {
   private dust = new Dust();
   private wasBoost = false;
   private stepT = 0;
-  private fov = FOV;
+  private fov = DEFAULT_RIG.fov;
+  /** Over-the-shoulder offset now (m, + = right of the camera's view); 0 outdoors. */
+  private shoulder = 0;
+  /** Interior lens (main.ts sets it per room from RoomCamera.fov). */
+  indoorFov = 70;
+  /** Movement extensions (Gorge mode), null = the regular moves only. */
+  moves: MoveExt | null = null;
+  /** HOOK (bikes, client/src/bike/): a vehicle that owns the movement while mounting / riding (tick returns true when
+   *  it did: position, velocity, heading and the avatar are its; Player still runs the camera and dust). */
+  vehicle: { tick(p: Player, dt: number): boolean; riding(): boolean } | null = null;
+  private lagPos = new THREE.Vector3();
+  private lagInit = false;
+  /** camera.near before first person lowered it (restored when leaving first person). */
+  private fpNear = 0;
+  private fovSnap = false;
 
   space: WalkSpace;
-  constructor(space: WalkSpace, private input: Input, private camera: THREE.PerspectiveCamera, avatar: Avatar) {
+  constructor(space: WalkSpace, readonly input: Input, private camera: THREE.PerspectiveCamera, avatar: Avatar) {
     this.avatar = avatar;
     this.space = space;
+    Avatar.viewer = camera; // avatars near the camera get the full mesh and every-frame updates
   }
 
   spawn(x: number, z: number, y?: number) {
@@ -238,11 +351,40 @@ export class Player {
   }
 
   /** Put the camera straight at its resting spot next frame (after a cut / teleport). */
-  snapCamera() { this.camInit = false; }
+  snapCamera() { this.camInit = false; this.lagInit = false; }
+
+  /**
+   * The one way to set which way the player looks after being placed (spawn, travel, doors, story, activities): turn
+   * the avatar to heading `ry` (the avatar faces -z at 0), put the camera straight behind it (yaw = ry) and snap it
+   * there next frame — no lerp from the old view. `pitch` optionally sets the look-down angle (clamped to the range).
+   */
+  face(ry: number, pitch?: number) {
+    if (!Number.isFinite(ry)) return;
+    this.ry = Math.atan2(Math.sin(ry), Math.cos(ry));
+    this.input.yaw = this.ry;
+    if (pitch != null) this.input.pitch = THREE.MathUtils.clamp(pitch, this.input.pitchMin, this.input.pitchMax);
+    this.vel.x = this.vel.z = 0; // a carried run-up would turn the avatar straight back toward it
+    this.snapCamera();
+  }
+  /** Swap the camera rig (view presets); fields left out keep their defaults (call player.snapCamera() for a cut). */
+  static setRig(r: Partial<CameraRig>) { RIG = { ...DEFAULT_RIG, ...r }; }
+  static get rig(): Readonly<CameraRig> { return RIG; }
+  /** Pull `cam` in so it stays clear of walls as seen from `from` (the room's ray casts indoors, the world's outside). */
+  private clipTo(from: THREE.Vector3, cam: THREE.Vector3) {
+    if (this.camClip) this.camClip(from, cam);
+    else if (this.space.clipCamera) this.space.clipCamera(from, cam);
+  }
+  /** face() toward the point x, z (ignored when standing on it). */
+  faceToward(x: number, z: number, pitch?: number) {
+    const dx = x - this.pos.x, dz = z - this.pos.z;
+    if (dx * dx + dz * dz < 0.04) { if (pitch != null) this.face(this.ry, pitch); else this.snapCamera(); return; }
+    this.face(headingTo(dx, dz), pitch);
+  }
 
   private get scooting() { return this.input.scooter && !this.indoor; }
 
   sitDown(s: SeatSpot) {
+    if (this.vehicle?.riding()) return;
     if (this.frozen || this.auto || !this.grounded) return;
     this.input.setScooter(false);
     this.sit = s; this.vel.set(0, 0, 0); this.speed = 0; this.groundSpeed = 0;
@@ -263,6 +405,8 @@ export class Player {
     }
   }
   private sitFrom = new THREE.Vector3();
+  /** The avatar's foot probe: floor height of whatever space the player is in. */
+  private floorProbe = (x: number, z: number, y: number) => this.space.floorAt(x, z, y);
 
   /** Seated: hold the pose until the player moves (then stand up and carry on this frame). */
   private tickSit(dt: number): boolean {
@@ -277,7 +421,7 @@ export class Player {
     this.pos.set(s.x, s.y, s.z);
     let d = s.ry - this.ry; d = Math.atan2(Math.sin(d), Math.cos(d));
     this.ry += d * Math.min(1, dt * 10);
-    this.avatar.anim = s.kind; this.avatar.seatH = s.h;
+    this.avatar.anim = s.kind; this.avatar.seatH = s.h; this.avatar.vy = 0; this.avatar.lookYaw = this.input.yaw;
     this.avatar.root.position.copy(this.pos);
     this.avatar.root.rotation.y = this.ry;
     this.avatar.tick(dt, 0);
@@ -287,7 +431,12 @@ export class Player {
   }
 
   tick(dt: number) {
+    if (this.vehicle?.tick(this, dt)) { this.dust.tick(dt); this.updateCamera(dt, this.speed); return; }
     if (this.sit && this.tickSit(dt)) return;
+    if (this.moves?.own?.(this, dt)) {
+      this.avatar.root.position.copy(this.pos); this.avatar.root.rotation.y = this.ry; this.moves.pose?.(this);
+      this.avatar.tick(dt, 0.01); this.dust.tick(dt); this.updateCamera(dt, 0); return;
+    }
     const m = this.frozen ? { x: 0, y: 0, boost: false } : this.input.move();
     const yaw = this.input.yaw;
     // Camera-relative: forward = -z rotated by yaw.
@@ -296,25 +445,35 @@ export class Player {
     const dx = fx * m.y + rx * m.x, dz = fz * m.y + rz * m.x;
     const mag = Math.min(1, Math.hypot(m.x, m.y));
     const scoot = this.scooting;
-    const top = scoot ? SPEED.SCOOT : this.indoor ? (m.boost ? SPEED.IN_BOOST : SPEED.IN_JOG) : m.boost ? SPEED.BOOST : SPEED.JOG;
+    // gait: walk by default, run with Shift, sprint (double-tap) while stamina lasts
+    const wantSprint = !scoot && !this.indoor && m.boost && this.input.sprintLatch && mag > 0.2;
+    this.sprinting = wantSprint && (this.sprinting ? this.stamina > 0 : this.stamina > 0.15);
+    this.stamina = THREE.MathUtils.clamp(this.stamina + (this.sprinting ? -dt / STAMINA.RUN_S : dt / STAMINA.REFILL_S), 0, 1);
+    this.input.setStamina(this.stamina, this.sprinting || (this.stamina < 0.999 && !this.indoor));
+    const top = scoot ? SPEED.SCOOT : this.indoor ? (m.boost ? SPEED.IN_RUN : SPEED.IN_WALK) : this.sprinting ? SPEED.SPRINT : m.boost ? SPEED.RUN : SPEED.WALK;
     const target = _target.set(dx, 0, dz);
     if (target.lengthSq() > 1e-8) target.normalize().multiplyScalar(top * mag); else target.set(0, 0, 0);
     if (this.auto) target.copy(this.auto);
     const hs0 = Math.hypot(this.vel.x, this.vel.z), ts = target.length();
-    // Ramp: snappy up to a jog, a short build-up into the boost / scooter (so it reads as acceleration, not a cut),
-    // quick to stop. Air control is weak.
-    const jog = this.indoor ? SPEED.IN_JOG : SPEED.JOG;
-    const accel = !this.grounded ? 3 : ts < hs0 - 0.3 ? (scoot ? 4 : 11) : hs0 < jog - 0.5 ? (scoot ? 4 : 13) : scoot ? 2.6 : 4.5;
-    this.vel.x += (target.x - this.vel.x) * Math.min(1, accel * dt);
-    this.vel.z += (target.z - this.vel.z) * Math.min(1, accel * dt);
+    // Ramp like a person: quick into a walk, a build-up into a run and more into a sprint or the scooter (it reads as
+    // acceleration, and the avatar's lean follows it), a couple of steps to stop. Air control is weak.
+    const run = this.indoor ? SPEED.IN_RUN : SPEED.RUN;
+    const accel = !this.grounded ? 3 : ts < hs0 - 0.3 ? (scoot ? 4 : hs0 > run + 0.5 ? 4.5 : 7) : scoot ? (hs0 < 6.5 ? 4 : 2.6) : hs0 < SPEED.WALK + 0.3 ? 9 : hs0 < run - 0.4 ? 3.2 : 2.4;
+    if (this.auto || !this.moves?.steer?.(this, dt, dx, dz, mag)) {
+      this.vel.x += (target.x - this.vel.x) * Math.min(1, accel * dt);
+      this.vel.z += (target.z - this.vel.z) * Math.min(1, accel * dt);
+    }
 
+    if (!this.frozen && !this.auto && this.moves?.jump?.(this, dt)) this.input.jumpPressed = false;
     if (this.input.jumpPressed && this.grounded && !this.frozen && !this.auto) { this.vel.y = JUMP; this.grounded = false; }
     this.input.jumpPressed = false;
     this.vel.y -= GRAV * dt;
+    this.moves?.fall?.(this, dt);
 
     // Substep so a fast mover can't skip through a wall, trunk or lamp post in one frame.
     const travel = Math.hypot(this.vel.x, this.vel.z) * dt;
-    const n = Math.min(16, Math.max(1, Math.ceil(travel / SUBSTEP)));
+    // (vertical too: a fast fall or a big hop must not skip a deck / tread top between two floor checks)
+    const n = Math.min(24, Math.max(1, Math.ceil(travel / SUBSTEP), Math.ceil((Math.abs(this.vel.y) * dt) / 0.3)));
     const h = dt / n, sx = this.pos.x, sz = this.pos.z;
     for (let i = 0; i < n; i++) {
       this.pos.x += this.vel.x * h; this.pos.z += this.vel.z * h; this.pos.y += this.vel.y * h;
@@ -331,16 +490,21 @@ export class Player {
     const moved = dt > 0 ? Math.hypot(this.pos.x - sx, this.pos.z - sz) / dt : 0;
     this.groundSpeed += (Math.min(moved, hs + 0.5) - this.groundSpeed) * Math.min(1, dt * 12);
     const gs = this.groundSpeed;
-    if (hs > 0.3) {
+    if (this.faceLock != null) { const d = Math.atan2(Math.sin(this.faceLock - this.ry), Math.cos(this.faceLock - this.ry)); this.ry += d * Math.min(1, dt * 12); }
+    else if (hs > 0.3) {
       const want = Math.atan2(-this.vel.x, -this.vel.z);
       let d = want - this.ry;
       d = Math.atan2(Math.sin(d), Math.cos(d));
       this.ry += d * Math.min(1, dt * (scoot ? 7 : 12));
     }
-    this.avatar.anim = !this.grounded && !scoot ? 3 : scoot ? 4 : gs > 9.5 ? 2 : gs > 0.4 ? 1 : 0;
-    this.avatar.root.position.copy(this.pos);
-    this.avatar.root.rotation.y = this.ry;
-    this.avatar.tick(dt, Math.max(0.01, gs));
+    const av = this.avatar;
+    av.anim = !this.grounded && !scoot ? 3 : scoot ? 4 : this.sprinting && gs > SPEED.RUN + 0.5 ? 2 : gs > 0.4 ? 1 : 0;
+    this.moves?.pose?.(this);
+    av.root.position.copy(this.pos);
+    av.root.rotation.y = this.ry;
+    av.vy = this.grounded ? 0 : this.vel.y;
+    av.ground = this.floorProbe; av.lookYaw = this.frozen ? null : this.input.yaw;
+    av.tick(dt, Math.max(0.01, gs));
 
     // dust: a kick when the boost bites, then a puff on footfalls while sprinting; scooter skids on hard turns
     const par = this.avatar.root.parent;
@@ -349,7 +513,7 @@ export class Player {
     const boosting = !scoot && m.boost && mag > 0.2 && this.grounded;
     if (boosting && !this.wasBoost && !this.indoor) this.dust.emit(this.pos, _kick.copy(back).multiplyScalar(2.2), 9, 1.3);
     this.wasBoost = boosting;
-    if (this.grounded && !this.indoor && gs > 9 && (this.stepT -= dt) <= 0) { this.dust.emit(this.pos, back, scoot ? 1 : 2, 0.6); this.stepT = scoot ? 0.16 : 0.13; }
+    if (this.grounded && !this.indoor && gs > SPEED.RUN + 1.5 && (this.stepT -= dt) <= 0) { this.dust.emit(this.pos, back, scoot ? 1 : 2, 0.6); this.stepT = scoot ? 0.16 : 0.13; }
     this.dust.tick(dt);
 
     this.updateCamera(dt, gs);
@@ -363,33 +527,93 @@ export class Player {
     // seated: the camera eases down with the head (bench ≈ 0.25 m lower, ground / step ≈ 0.65 m)
     const lift = !this.sit ? 0 : this.sit.kind === 5 ? Math.max(0.1, 0.71 - this.sit.h) : 0.64;
     this.sitLift += (lift - this.sitLift) * Math.min(1, dt * 3);
-    const head = _head.set(this.pos.x, this.headY + 1.35 - this.sitLift, this.pos.z);
+    const R = RIG, head = _head.set(this.pos.x, this.headY + R.pivotY - this.sitLift, this.pos.z);
+    // interiors: orbit a point over the shoulder (right, or left when the wall is closer on the right), so the avatar
+    // stands off to one side and the middle of the screen shows the room; pulled in at once when a wall gets close
+    const sh = this.indoor ? R.shoulderIn : R.shoulderOut;
+    if (sh > 0 && (this.camClip || !this.indoor)) {
+      const rx = Math.cos(yaw), rz = -Math.sin(yaw); // camera right
+      const room = (k: number) => { _side.set(head.x + rx * k * (sh + 0.3), head.y, head.z + rz * k * (sh + 0.3)); this.clipTo(head, _side); return Math.max(0, Math.hypot(_side.x - head.x, _side.z - head.z) - 0.05); };
+      // the preferred side (R.side: Q swaps it) unless it has no room and the other side has more
+      const k = R.side < 0 ? -1 : 1, fp = room(k), fo = fp < sh || this.shoulder * k < 0 ? room(-k) : 0;
+      const to = fp >= sh || fp >= fo ? k * Math.min(sh, fp) : -k * Math.min(sh, fo);
+      this.shoulder = !this.camInit ? to : this.shoulder + (to - this.shoulder) * Math.min(1, dt * 5);
+      // never past the wall on either side (a wall that comes close pushes it in at once)
+      const fr = k > 0 ? fp : fo, fl = k > 0 ? fo : fp;
+      this.shoulder = THREE.MathUtils.clamp(this.shoulder, -fl, fr);
+      _pivot.set(head.x + rx * this.shoulder, head.y, head.z + rz * this.shoulder);
+    } else { this.shoulder = 0; _pivot.copy(head); }
+    const pivot = _pivot;
     // portrait phones: the horizontal view is narrow, so the same distance makes the avatar fill the screen — pull back
-    const p = this.input.pitch, d = this.input.dist * (this.camera.aspect < 1 && !this.indoor ? 1.4 : 1);
+    const p = this.input.pitch, d = this.input.dist * (this.camera.aspect < 1 && !this.indoor ? 1.4 : 1) * (this.indoor ? 1 : R.distK ?? 1);
     const want = _want.set(
-      head.x + Math.sin(yaw) * Math.cos(p) * d,
-      head.y + Math.sin(p) * d,
-      head.z + Math.cos(yaw) * Math.cos(p) * d,
+      pivot.x + Math.sin(yaw) * Math.cos(p) * d,
+      pivot.y + Math.sin(p) * d,
+      pivot.z + Math.cos(yaw) * Math.cos(p) * d,
     );
-    if (this.camClip) this.camClip(head, want);
-    else if (this.space.clipCamera) this.space.clipCamera(head, want);
+    if (this.camClip) {
+      this.camClip(pivot, want);
+      // boxed in (a wall close behind): boom up over the shoulder instead — the same length spent on height shows the
+      // floor around you and shrinks the avatar on screen, where pulling straight in would fill the screen with it
+      const got = want.distanceTo(pivot);
+      if (R.boom && got < d * 0.85 && p < this.input.pitchMax) {
+        const p2 = Math.min(this.input.pitchMax, p + 0.4 * (1 - got / d) + 0.1);
+        _alt.set(pivot.x + Math.sin(yaw) * Math.cos(p2) * d, pivot.y + Math.sin(p2) * d, pivot.z + Math.cos(yaw) * Math.cos(p2) * d);
+        this.camClip(pivot, _alt);
+        if (_alt.distanceTo(pivot) > got + 0.08) want.copy(_alt);
+      }
+    } else if (this.space.clipCamera) this.space.clipCamera(pivot, want);
     else { const g = this.space.floorAt(want.x, want.z, want.y) + 0.4; if (want.y < g) want.y = g; }
-    const off = want.sub(head);
-    if (!this.camInit) { this.camOff.copy(off); this.camInit = true; }
+    const off = want.sub(head); // camera offset from the head
+    const toPivot = _side.subVectors(pivot, head);
+    if (!this.camInit) { this.camOff.copy(off); this.camInit = true; this.fovSnap = true; }
     else {
       // pull in at once when something gets between camera and head (never see through a wall), ease back out
-      const cur = this.camOff.length(), tgt = off.length();
-      if (tgt < cur - 0.02) { this.camOff.lerp(off, Math.min(1, dt * 30)); if (this.camOff.length() > tgt) this.camOff.setLength(tgt); }
+      const cur = this.camOff.distanceTo(toPivot), tgt = off.distanceTo(toPivot);
+      if (tgt < cur - 0.02) { this.camOff.lerp(off, Math.min(1, dt * 30)); const v = this.camOff.sub(toPivot); if (v.length() > tgt) v.setLength(tgt); this.camOff.add(toPivot); }
       else this.camOff.lerp(off, Math.min(1, dt * 9));
     }
-    // No room to pull back (wall behind): go first person rather than staring at the back of the head.
-    this.avatar.root.visible = this.camOff.length() > 1.0;
-    this.camera.position.copy(head).add(this.camOff);
-    this.camera.lookAt(this.pos.x, this.headY + 1.3 - this.sitLift, this.pos.z);
-    // speed → a slightly wider lens (boost / scooter)
+    const fp = R.first; // first-person blend (camera rigs)
+    this.avatar.showTag(!this.indoor && fp < 0.5);
+    // camera close to the head (a wall right behind): see-through, then hidden — never a view from inside the head
+    const near = this.camOff.length();
+    const op = near <= R.fadeIn ? 0 : near >= R.fadeOut ? 1 : 0.3 + 0.7 * THREE.MathUtils.smoothstep(near, R.fadeIn, R.fadeOut);
+    this.avatar.firstPerson = fp >= 0.5;
+    this.avatar.setOpacity(op * (1 - THREE.MathUtils.smoothstep(fp, 0.25, 0.6)));
+    const cam = _eye.copy(head).add(this.camOff);
+    // outdoors a rig may trail the camera a little (telephoto): eased toward its spot, never in the indoor room fit
+    if (R.lag > 0 && !this.indoor && fp < 0.01) {
+      if (!this.lagInit) { this.lagPos.copy(cam); this.lagInit = true; }
+      else { this.lagPos.lerp(cam, 1 - Math.exp(-R.lag * dt)); cam.copy(this.lagPos); }
+    } else { this.lagPos.copy(cam); this.lagInit = true; }
+    this.camera.position.copy(cam);
+    // the closer the camera is pushed in, the further ahead it looks: at "hidden" it is a first-person view into the
+    // room (looking at the pivot from 0.5 m would stare at the floor by your feet)
+    const ahead = THREE.MathUtils.clamp((R.fadeOut - near) / Math.max(0.01, R.fadeOut - R.fadeIn), 0, 1) * R.lookAhead;
+    const look = _look.set(pivot.x - Math.sin(yaw) * ahead, this.headY + R.lookY - this.sitLift - ahead * 0.2, pivot.z - Math.cos(yaw) * ahead);
+    if (R.ahead && !this.indoor) { look.x -= Math.sin(yaw) * R.ahead; look.z -= Math.cos(yaw) * R.ahead; } // bikes: look down the road
+    if (fp > 0.001) {
+      // first person: the eyes (at the avatar's eye height), looking along yaw / pitch (pitch > 0 looks down)
+      const pp = this.input.pitch, ey = this.headY + R.eyeY - this.sitLift;
+      _side.set(this.pos.x - Math.sin(yaw) * 0.05, ey, this.pos.z - Math.cos(yaw) * 0.05);
+      this.camera.position.lerp(_side, fp);
+      _alt.set(_side.x - Math.sin(yaw) * Math.cos(pp) * 6, ey - Math.sin(pp) * 6, _side.z - Math.cos(yaw) * Math.cos(pp) * 6);
+      look.lerp(_alt, fp);
+      // a wall can be ~0.3 m from the eyes: a shorter near plane so it never cuts through it
+      if (fp >= 0.5 && this.camera.near > 0.1) { this.fpNear = this.camera.near; this.camera.near = 0.06; this.camera.updateProjectionMatrix(); }
+    }
+    if (fp < 0.5 && this.fpNear && this.camera.near === 0.06) { this.camera.near = this.fpNear; this.fpNear = 0; this.camera.updateProjectionMatrix(); }
+    this.camera.lookAt(look);
+    // speed → a slightly wider lens (boost / scooter); an ultrawide rig sets the horizontal angle instead
     const k = THREE.MathUtils.clamp((hs - SPEED.JOG - 0.5) / (SPEED.BOOST - SPEED.JOG), 0, 1.4);
-    const fovT = FOV + (this.indoor ? 0 : k * 7);
+    const vfov = R.hfov > 0 ? Math.min(100, (2 * Math.atan(Math.tan((R.hfov * Math.PI) / 360) / Math.max(0.3, this.camera.aspect)) * 180) / Math.PI) : R.fov;
+    // indoors the room's lens (RoomCamera.fov), except in first person
+    const fovT = this.indoor ? THREE.MathUtils.lerp(this.indoorFov, R.fov, fp) : vfov + k * R.speedFov;
+    if (this.fovSnap) { this.fov = fovT; this.fovSnap = false; }
     this.fov += (fovT - this.fov) * Math.min(1, dt * 3.5);
     if (Math.abs(this.camera.fov - this.fov) > 0.01) { this.camera.fov = this.fov; this.camera.updateProjectionMatrix(); }
   }
 }
+
+/** Heading (Player.ry / Input.yaw) that faces along dx, dz: the avatar faces -z at 0. */
+export function headingTo(dx: number, dz: number) { return Math.atan2(-dx, -dz); }

@@ -44,15 +44,37 @@ class Inbox {
   private subs = new Set<() => void>();
 
   /** Add a message (`from` is the sender's display name). Duplicates arriving within 2 s are dropped. */
-  push(m: { kind: InboxKind; from: string; text: string; x?: number; z?: number }) {
+  push(m: { kind: InboxKind; from: string; text: string; x?: number; z?: number; /** file it as already read (an old save catching up) */ read?: boolean }) {
     const now = Date.now(), last = this.msgs[this.msgs.length - 1];
     if (last && last.text === m.text && last.from === m.from && now - last.at < 2000) return;
     let clock = ""; try { clock = fmt.format(gameNow()); } catch { /* ignore */ }
     const msg: InboxMsg = { id: (last?.id ?? 0) + 1, kind: m.kind, from: m.from, text: m.text, at: now, clock };
     if (Number.isFinite(m.x) && Number.isFinite(m.z)) { msg.x = m.x; msg.z = m.z; }
+    if (m.read) msg.read = true;
     this.msgs.push(msg);
     if (this.msgs.length > MAX) this.msgs.splice(0, this.msgs.length - MAX);
     this.save();
+  }
+  /**
+   * Paced delivery (free-roam mission texts): queue a text; one goes out at a time, at least `gap` ms after the last
+   * (toast via `show`, then into the Inbox), so finishing several mission steps at once never floods the screen.
+   */
+  later(m: { kind: InboxKind; from: string; text: string; x?: number; z?: number }, show?: (m: { from: string; text: string }) => void, gap = 8000) {
+    if (this.queue.some((q) => q.m.text === m.text && q.m.from === m.from)) return;
+    this.queue.push({ m, show, gap });
+    if (!this.timer) this.timer = window.setInterval(() => this.pump(), 500);
+    this.pump();
+  }
+  get queued() { return this.queue.length; }
+  private queue: { m: { kind: InboxKind; from: string; text: string; x?: number; z?: number }; show?: (m: { from: string; text: string }) => void; gap: number }[] = [];
+  private timer = 0; private lastOut = -1e9;
+  private pump() {
+    const q = this.queue[0];
+    if (!q) { clearInterval(this.timer); this.timer = 0; return; }
+    if (performance.now() - this.lastOut < q.gap) return;
+    this.queue.shift(); this.lastOut = performance.now();
+    try { q.show?.(q.m); } catch (e) { console.error(e); }
+    this.push(q.m);
   }
   /** Newest first. */
   list(): readonly InboxMsg[] { return this.visible().reverse(); }

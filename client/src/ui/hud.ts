@@ -1,6 +1,7 @@
-import { travelLocked, TRAVEL_LOCKED_MSG } from "../story/lock";
+import { featureLocked, lockedPoke, travelLocked, TRAVEL_LOCKED_MSG } from "../story/lock";
 import { GAME } from "../../../shared/config";
 import { track } from "../analytics";
+import { GUEST_MP_MSG } from "../guest";
 import { ICON, $, $$, el, esc, uiRoot } from "./dom";
 import { connectionsPanel, guidePanel, helpPanel, placePanel, type Ctx, type PanelKind, type PanelView } from "./panels";
 import { photoSheet } from "./photo";
@@ -44,7 +45,7 @@ export function createHud(session: Session, host: HudHost, opts: HudOptions = {}
         <button type="button" class="gt-btn" data-a="connections">Connections ${ICON.out}</button>
       </div>
     </div>
-    <p class="gt-foot">${esc(GAME.disclaimer)}${session.guestName ? " · Guest preview" : ""}</p>
+    <p class="gt-foot">${esc(GAME.disclaimer)}${session.guest ? " · Guest mode" : session.guestName ? " · Guest preview" : ""}</p>
     <div class="gt-scrim"></div>
     <aside class="gt-sheet" role="dialog" aria-hidden="true" tabindex="-1">
       <header class="gt-sheet-head"><span class="gt-kicker">${esc(GAME.displayName)}<i></i><span data-label></span></span><button type="button" class="gt-x" data-a="close" aria-label="Close">${ICON.close}</button></header>
@@ -52,6 +53,10 @@ export function createHud(session: Session, host: HudHost, opts: HudOptions = {}
     </aside>
     <div class="gt-flash"></div>`);
   uiRoot().appendChild(root);
+  if (session.guest) { // GUEST (guest.ts): solo — no emote / phrase button, and a "Guest" chip instead of the online count
+    $<HTMLElement>(".gt-say", root).style.display = "none";
+    const chip = $<HTMLElement>(".gt-on", root); chip.innerHTML = `<i></i>Guest<b data-on hidden></b>`; chip.title = GUEST_MP_MSG;
+  }
 
   const sheet = $(".gt-sheet", root), body = $(".gt-sheet-body", root), prompt = $<HTMLButtonElement>(".gt-prompt", root), pop = $(".gt-pop", root), toasts = $(".gt-toasts", root);
   let focus: PlaceEntry | null = null, title = "", crumbsKey = "", open: PanelKind | null = null, view: PanelView | null = null, act: (() => void) | null = null;
@@ -63,10 +68,12 @@ export function createHud(session: Session, host: HudHost, opts: HudOptions = {}
     open: (k, arg) => openPanel(k, arg),
     close: () => closePanel(),
     go: (id) => { if (travelLocked()) { closePanel(); hud.toast(TRAVEL_LOCKED_MSG, 5000); return; } track("place_goto", { id }); closePanel(); host.goTo(id); },
+    toast: (t, ms) => hud.toast(t, ms ?? 4500), // waypoints (ui/nav.ts)
   };
 
   function openPanel(kind: PanelKind, arg?: string) {
     if (open === kind && !arg) return closePanel();
+    if (kind === "map" && featureLocked("map")) { lockedPoke("map"); return; } // STORY: orientation teaches the map later
     if (!open) lastFocus = document.activeElement as HTMLElement | null;
     view?.dispose?.();
     body.innerHTML = ""; body.onclick = null; body.scrollTop = 0;

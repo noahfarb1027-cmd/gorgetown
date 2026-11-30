@@ -1,4 +1,4 @@
-import { travelLocked, TRAVEL_LOCKED_MSG } from "./story/lock";
+import { featureLocked, travelLocked, TRAVEL_LOCKED_MSG } from "./story/lock";
 /**
  * Open-world layer wiring (docs/SPECS.md §1–8): collectibles, random events, missions + rank, the Phone,
  * avatar creator, world audio and McGraw Tower concerts. main.ts calls setupExtras(...) once and update(dt) per frame.
@@ -6,6 +6,7 @@ import { travelLocked, TRAVEL_LOCKED_MSG } from "./story/lock";
 import * as THREE from "three";
 import type { World } from "./world/world";
 import type { Player } from "./player";
+import { SPEED } from "./player";
 import type { Net } from "./net";
 import type { Hud } from "./ui/index";
 import type { Activity, ActivityResult } from "./activities/types";
@@ -31,6 +32,7 @@ import { caption, firstTime, focusVolume, soundHint } from "./audio/notice";
 import { ithacaClock } from "./world/life/data";
 import { DEFAULT_LOOK, type Look } from "../../shared/config";
 import { track } from "./analytics";
+import { isGuest, signInFromGuest, GUEST_BLURB, GUEST_MP_MSG, GUEST_SENDER } from "./guest";
 import { dormState } from "./dorm/state";
 import { DormLink } from "./dorm/link";
 import { inviteCard } from "./dorm/ui";
@@ -38,6 +40,7 @@ import { hall as dormHall, homeDorm, HALLS } from "./dorm/halls";
 import { CampusLife, lifeEnabled } from "./world/life";
 // STORY (docs/STORY.md §11): Story Mode engine, Phone tab, Settings switch, mode chooser
 import { Story } from "./story/engine";
+import { objOf } from "./story/state";
 import { renderStoryTab, renderModeSetting } from "./story/phone_tab";
 import { modeChooser } from "./story/ui";
 import { hallRoom } from "./dorm/rooms";
@@ -51,6 +54,10 @@ export interface ExtrasHost {
   isInside(): boolean;
   insideFac(): string | null;
   teleport(x: number, z: number): void;
+  /** Travel to a point of interest (activity marker, mission goal): land a few metres off it, facing it. */
+  travelTo(x: number, z: number): void;
+  /** More rows at the end of Phone → Settings' top section (camera views, Gorge mode). */
+  settingsExtra?(el: HTMLElement): void;
   setPromptOverride(text: string | null, act?: () => void): void;
   look: Look; setLook(l: Look): void;
   quality: "high" | "low";
@@ -65,6 +72,13 @@ const BELL_QUIET_S = 20; // seconds of running audio before the tower may ring (
 
 export function setupExtras(h: ExtrasHost) {
   const progress = new Progress();
+  // GUEST (guest.ts): no Story Mode, no characters that talk or text, no Market / Friends; mission tips come from the Campus Guide
+  const guest = isGuest();
+  const sender = (from: string) => (guest ? GUEST_SENDER : from);
+  const guestSetting = (el: HTMLElement) => {
+    el.innerHTML = `<div class="ph-stat"><span>Guest mode</span><button class="ph-go" data-signin="1">Sign in with Cornell email</button></div><p class="ph-s">${GUEST_BLURB}</p>`;
+    el.querySelector<HTMLButtonElement>("[data-signin]")!.onclick = () => { track("guest_sign_in_click"); signInFromGuest(); };
+  };
   // STORY: a story prompt (talk to an NPC, only within ~3 m of one) wins over world prompts (plaques, events) and
   // survives their per-frame "null" resets
   const rawPrompt = h.setPromptOverride.bind(h);
@@ -98,6 +112,8 @@ export function setupExtras(h: ExtrasHost) {
     world: h.world, scene: h.scene, player: () => h.player.pos,
     toast: (t, ms) => h.hud.toast(t, ms), prompt: (t, a) => h.setPromptOverride(t, a), pay, rand, travel: (x, z) => h.teleport(x, z),
     busOnDemand: () => !!storyRef?.active && !storyRef.s.gradAt, // STORY: "Wait for the next bus" at real stops
+    characters: () => !guest, // GUEST: no lost visitor who waves you down and talks
+    inside: () => (h.isInside() ? h.insideFac() ?? "" : null), // indoors the lost visitor waits at the door
   });
 
   // ── snowball fight (SPECS §11) ──
@@ -134,7 +150,21 @@ export function setupExtras(h: ExtrasHost) {
   // ── dorm room (SPECS §10): home dorm, decor, invites ──
   const dormLink = new DormLink(h.net, () => h.look);
   dormState.link = dormLink;
-  const dormDone = (r: ReturnType<typeof progress.report>) => { for (const d of r.done) { h.hud.toast(`✓ ${d.step.text} · +${d.step.reward} Bux`, 4500); if (!h.online()) h.hud.setBux(creditPreview(d.step.reward, "mission")); } if (r.rankUp) rankUp(r.rankUp); };
+  /**
+   * Mission steps done: Bux, a ✓ toast (not during Story Mode's orientation — lock.ts "missions"), and in free roam the
+   * mission's next text, paced one at a time through the Inbox (never several at once).
+   */
+  const missionDone = (r: ReturnType<typeof progress.report>) => {
+    const quiet = !!featureLocked("missions");
+    for (const d of r.done) {
+      if (!h.online()) h.hud.setBux(creditPreview(d.step.reward, "mission"));
+      if (!quiet) h.hud.toast(`✓ ${d.step.text} · +${d.step.reward} Bux`, 4500);
+      const nx = progress.current().find((c) => c.m.id === d.m.id);
+      if (nx && !storyRef?.active) inbox.later({ kind: "mission", from: sender(nx.step.from), text: nx.step.sms, ...goalXZ(nx.step.goal) }, (m) => h.hud.toast(`📱 ${m.from}: ${m.text}`, 9000));
+    }
+    if (r.rankUp && !quiet) rankUp(r.rankUp);
+  };
+  const dormDone = missionDone;
   dormState.hooks = {
     toast: (t, ms) => h.hud.toast(t, ms), setBux: (n) => h.hud.setBux(n), online: () => h.online(),
     player: () => ({ pos: h.player.pos, ry: h.player.ry, anim: h.player.avatar.anim }), look: () => h.look,
@@ -187,12 +217,20 @@ export function setupExtras(h: ExtrasHost) {
     // STORY: scripted shots (move-in sweep, last walk) override the player's camera after player.tick each frame
     camera: () => (h.player as unknown as { camera?: THREE.PerspectiveCamera }).camera ?? null,
     freeze: (on) => { h.player.frozen = on; if (on) h.player.vel.set(0, 0, 0); else h.player.snapCamera(); },
-    // STORY: Travel lands you facing the target (the avatar faces -z at ry 0; the camera's forward is -z rotated by yaw)
-    face: (x, z) => {
-      const P = h.player.pos, a = Math.atan2(-(x - P.x), -(z - P.z));
-      h.player.ry = a; const inp = (h.player as unknown as { input?: { yaw: number } }).input; if (inp) inp.yaw = a;
-      h.player.snapCamera();
+    // STORY: the orientation checks (tutorial.ts) read the player's motion and the camera input — read-only
+    motion: () => {
+      const pl = h.player, inp = (pl as unknown as { input?: { yaw: number; pitch: number; dist: number } }).input;
+      // running = the run key (Shift / touch boost) held or a sprint, on foot (no scooter / bike), and really moving faster
+      // than a walk (player.ts SPEED) — not a raw speed threshold, so gait tuning can't break the tutorial's run step
+      const sp = Math.hypot(pl.vel.x, pl.vel.z);
+      const onFoot = !pl.input.scooter && !pl.vehicle?.riding();
+      const running = !pl.frozen && onFoot && (pl.sprinting || pl.input.move().boost) && sp > SPEED.WALK + 0.5;
+      return { speed: sp, running, vy: pl.vel.y, grounded: pl.grounded, yaw: inp?.yaw ?? pl.ry, pitch: inp?.pitch ?? 0, zoom: inp?.dist ?? 0, frozen: pl.frozen };
     },
+    phoneTab: () => (phone.isOpen ? phone.tab : null),
+    closePanels: () => { h.hud.closePanels(); phone.close(); },
+    // STORY: Travel lands you facing the target (the avatar faces -z at ry 0; the camera's forward is -z rotated by yaw)
+    face: (x, z) => h.player.faceToward(x, z),
     // STORY: the indoor pin reads the current interior's hotspots / exits from main.ts's dev handle (no main.ts change)
     indoor: () => {
       const g = (window as unknown as { __gt?: { hotspots(): { id: string; pos: THREE.Vector3; radius: number; label: string }[]; exits(): { to: string; pos: THREE.Vector3; label?: string }[] } }).__gt;
@@ -225,19 +263,21 @@ export function setupExtras(h: ExtrasHost) {
   const badges = () => { const c = C?.counts(); const b: string[] = []; if (c && c.ids >= 25) b.push("Lost & Found"); if (c && c.plaquesTotal && c.plaques >= c.plaquesTotal) b.push("Campus Historian"); return b; };
   const phone = createPhone({
     activities: () => h.activities().map((a) => ({ key: a.key, title: a.title, kicker: a.kicker, best: h.bestOf(a.key), units: a.units, x: a.venue.marker?.x ?? venueXZ(a)?.x, z: a.venue.marker?.z ?? venueXZ(a)?.z, where: a.kicker.split("·")[0].trim(), unavailable: a.unavailable?.(h.world.look, gameNow()) ?? null })),
-    missions: () => progress.current().map(({ m, step, index }) => ({ title: m.title, step: step.text, from: step.from, sms: step.sms, index, total: m.steps.length, ...goalXZ(step.goal) })),
+    missions: () => progress.current().map(({ m, step, index }) => ({ title: m.title, step: step.text, from: sender(step.from), sms: step.sms, index, total: m.steps.length, ...goalXZ(step.goal) })),
     collection: () => ({ ...(C?.counts() ?? { ids: 0, idsTotal: 0, plaques: 0, plaquesTotal: 0 }), badges: badges() }),
+    friendsEmpty: guest ? `You're exploring as a guest, so there's nobody else here. ${GUEST_MP_MSG}` : undefined,
     friends: () => [...h.net.remotes.entries()].map(([id, r]) => ({ id, name: r.name, x: r.avatar.root.position.x, z: r.avatar.root.position.z })),
     invite: (id, name) => { phone.close(); void dormState.inviteFriend(id, name); },
     wallet: () => ({ balance: h.online() ? 0 : previewBalance(), preview: !h.online(), ledger: previewLedger() }),
     rank: () => progress.rank,
     player: () => ({ x: h.player.pos.x, z: h.player.pos.z }),
     showOnMap: (x, z) => h.hud.openMap({ x, z }), // Inbox "Show on map"
-    goTo: (x, z, label) => { if (travelLocked()) { h.hud.toast(TRAVEL_LOCKED_MSG, 5000); return; } h.teleport(x, z); h.hud.toast(`Travelled to ${label}`); },
+    goTo: (x, z, label) => { if (travelLocked()) { h.hud.toast(TRAVEL_LOCKED_MSG, 5000); return; } h.travelTo(x, z); h.hud.toast(`Travelled to ${label}`); },
     tabs: [
-      { name: "Story", render: (el) => renderStoryTab(el, story, () => phone.close()) }, // STORY
+      ...(guest ? [] : [{ name: "Story", render: (el: HTMLElement) => renderStoryTab(el, story, () => phone.close()) }]), // STORY (never for guests)
       { name: "Store", render: (el) => store.render(el) },
-      { name: "Market", render: (el) => market.render(el), leave: () => market.leave() },
+      guest ? { name: "Market", render: (el: HTMLElement) => { el.innerHTML = `<p class="ph-empty">The Market is where players trade items with each other. ${GUEST_MP_MSG}</p>`; } }
+        : { name: "Market", render: (el: HTMLElement) => market.render(el), leave: () => market.leave() },
     ],
     settings: {
       quality: h.quality, get muted() { return audio.muted; }, get volume() { return audio.volume; },
@@ -245,7 +285,7 @@ export function setupExtras(h: ExtrasHost) {
       setQuality: (q) => { const u = new URL(location.href); u.searchParams.set("q", q); location.href = u.toString(); },
       setMuted: (m) => { audio.setMuted(m); try { localStorage.setItem("gt_muted", m ? "1" : "0"); } catch { /* ignore */ } },
       editAvatar: () => openCreator(h.look, "You", { owns }).then((l) => l && h.setLook(l)),
-      extra: (el) => renderModeSetting(el, story, () => phone.close()), // STORY
+      extra: (el) => { if (guest) guestSetting(el); else renderModeSetting(el, story, () => phone.close()); h.settingsExtra?.(el); }, // STORY · GUEST: sign in instead · VIEWS / GORGE
     },
     sound: (k) => audio.ui(k),
   });
@@ -268,9 +308,9 @@ export function setupExtras(h: ExtrasHost) {
       openCreator(h.look, "You", { owns }).then(async (l) => {
         try { localStorage.setItem("gt_look_set", "1"); } catch { /* ignore */ } if (l) h.setLook(l);
         // STORY: new-game choice right after the creator
-        if (story.mode === null) { const m = await modeChooser(); if (m === "story") void story.startNew(); else story.setMode("free"); }
+        if (story.mode === null && !guest) { const m = await modeChooser(); if (m === "story") void story.startNew(); else story.setMode("free"); }
       });
-    } else if (story.mode === null && !localStorage.getItem("gt_story_hint")) { // returning players: no modal, just a hint
+    } else if (story.mode === null && !guest && !localStorage.getItem("gt_story_hint")) { // returning players: no modal, just a hint
       localStorage.setItem("gt_story_hint", "1"); setTimeout(() => h.hud.toast("New: Story Mode, an optional guided campaign. Phone → Story.", 7000), 12000);
     }
   } catch { /* ignore */ }
@@ -320,18 +360,35 @@ export function setupExtras(h: ExtrasHost) {
     phone, progress, audio, inventory: inv, events, life, chimeHour, surfaceHere,
     /** Activity finished (from the runner). */
     story, // STORY (dev hooks: __gt.extras.story.dev)
+    /**
+     * Where the player should be pointed after a teleport / door / activity: the story step's pin (outdoors or, with
+     * indoor = true, the hotspot / exit in this room), else its target; in free roam the first open mission step's goal.
+     */
+    objective(): { x: number; z: number; indoor?: boolean } | null {
+      if (story.active && !story.s.gradAt) {
+        const q = story.focus(), o = q && objOf(q, story.s);
+        if (q && o) {
+          const pt = story.guide(q, o).point;
+          // (indoors with an outdoor goal the pin is just "Exit · …": a room you walk into shouldn't turn you round)
+          if (pt && !(pt.indoor && pt.label.startsWith("Exit · "))) return { x: pt.x, z: pt.z, indoor: !!pt.indoor };
+          const t = story.target(o); if (t) return { x: t.x, z: t.z };
+        }
+        return null;
+      }
+      for (const c of progress.current()) { const g = goalXZ(c.step.goal); if (g.x != null && g.z != null) return { x: g.x, z: g.z }; }
+      return null;
+    },
     onActivity(a: Activity, r: ActivityResult, payout: number) {
       story.onActivity(a, r); // STORY
       const rep = progress.report({ activity: { key: a.key, passed: r.passed, score: r.score }, bux: payout });
-      for (const d of rep.done) { h.hud.toast(`✓ ${d.step.text} · +${d.step.reward} Bux`, 4500); if (!h.online()) h.hud.setBux(creditPreview(d.step.reward, "mission")); }
-      if (rep.rankUp) rankUp(rep.rankUp);
+      missionDone(rep);
       phone.refresh();
     },
     update(dt: number) {
       t += dt; const P = h.player.pos;
       story.update(dt); // STORY: before the indoor early return (enter / room / decorate objectives)
       if (!firstMsgShown && t > 6 && story.active) firstMsgShown = true; // STORY: the story has its own texts
-      if (!firstMsgShown && t > 6) { firstMsgShown = true; const cur = progress.current()[0]; if (cur) { h.hud.toast(`📱 ${cur.step.from}: ${cur.step.sms}`, 9000); inbox.push({ kind: "mission", from: cur.step.from, text: cur.step.sms, ...goalXZ(cur.step.goal) }); } }
+      if (!firstMsgShown && t > 6) { firstMsgShown = true; const cur = progress.current()[0]; if (cur) inbox.later({ kind: "mission", from: sender(cur.step.from), text: cur.step.sms, ...goalXZ(cur.step.goal) }, (m) => h.hud.toast(`📱 ${m.from}: ${m.text}`, 9000)); }
       // audio (the engine samples sense() at 10 Hz)
       if (audio.ctx && (lampT -= dt) <= 0) { lampT = 0.4; lampDist = 99; const lp = h.world.props?.lampPos; if (lp && h.world.look.night > 0.6) for (let i = 0; i < lp.length; i += 3) { const d = Math.hypot(lp[i] - P.x, lp[i + 2] - P.z); if (d < lampDist) lampDist = d; } }
       audio.update(dt, Math.hypot(h.player.vel.x, h.player.vel.z), h.player.grounded, sense);
@@ -351,8 +408,10 @@ export function setupExtras(h: ExtrasHost) {
         }
         if (CONCERTS.some(([hh, mm]) => ny.getHours() === hh && ny.getMinutes() === mm) && key !== lastConcert && ny.getDay() !== 0 && ny.getDay() !== 6 && settled) { lastConcert = key; concert(); }
       }
-      trivia.update(dt); // before the indoor early return: trivia happens inside Willard Straight
-      dragon.update(dt); // also before it: parade timing + toasts keep running while you're indoors
+      // STORY: the orientation holds live events until campus opens (lock.ts "events"); free roam never locks
+      const eventsOn = !featureLocked("events");
+      if (eventsOn) trivia.update(dt); // before the indoor early return: trivia happens inside Willard Straight
+      if (eventsOn) dragon.update(dt); // also before it: parade timing + toasts keep running while you're indoors
       life?.setVisible(!h.isInside());
       if (!h.isInside()) {
         life?.update(dt);
@@ -366,8 +425,9 @@ export function setupExtras(h: ExtrasHost) {
         if (shoved) h.world.collide(P0, 0.32);
       }
       if (h.isInside()) {
+        if (eventsOn) events.update(dt); else events.stop(); // only the running event (the lost visitor waits outside); nothing new starts
         const fac = h.insideFac();
-        if (fac && fac !== lastFac) { lastFac = fac; const r = progress.report({ enter: fac }); for (const d of r.done) { h.hud.toast(`✓ ${d.step.text} · +${d.step.reward} Bux`, 4500); if (!h.online()) h.hud.setBux(creditPreview(d.step.reward, "mission")); } if (r.rankUp) rankUp(r.rankUp); }
+        if (fac && fac !== lastFac) { lastFac = fac; missionDone(progress.report({ enter: fac })); }
         return;
       }
       lastFac = null;
@@ -388,13 +448,12 @@ export function setupExtras(h: ExtrasHost) {
       });
       else if (!pl && !plaqueOpen) h.setPromptOverride(null);
       // events
-      events.update(dt);
-      snowball.update(dt);
+      if (eventsOn) events.update(dt); else events.stop(); // locked mid-event (Story orientation): its NPC / marker goes too
+      if (eventsOn) snowball.update(dt);
       // missions with position goals (checked twice a second)
       if ((missionT += dt) > 0.5) {
         missionT = 0; const r = progress.report({ at: { x: P.x, z: P.z } });
-        for (const d of r.done) { h.hud.toast(`✓ ${d.step.text} · +${d.step.reward} Bux`, 4500); if (!h.online()) h.hud.setBux(creditPreview(d.step.reward, "mission")); const nx = progress.current().find((c) => c.m.id === d.m.id); if (nx) setTimeout(() => { h.hud.toast(`📱 ${nx.step.from}: ${nx.step.sms}`, 9000); inbox.push({ kind: "mission", from: nx.step.from, text: nx.step.sms, ...goalXZ(nx.step.goal) }); }, 5000); }
-        if (r.rankUp) rankUp(r.rankUp);
+        missionDone(r);
       }
       void nearT; void DEFAULT_LOOK;
     },

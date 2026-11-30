@@ -4,6 +4,7 @@
 import type { BranchKey, Chapter, Club, College, Course, Mate, Obj, Quest, Track } from "./types";
 import { TRACKS } from "./types";
 import { CHAPTERS, QUEST_BY_ID } from "./quests";
+import { TUT_QUEST } from "./quests/tutorial";
 
 const KEY = "gt_story_v1";
 export const GRAD_POINTS = 6400;
@@ -45,18 +46,35 @@ export interface Save {
   enc: Record<string, number>;
   /** places you went for quests (the senior "last walk" montage): name, x/z, chapter, quest title */
   seen: { n: string; x: number; z: number; ch: number; q: string }[];
+  /**
+   * The guided opening (tutorial.ts): "orient" = the locked orientation steps (controls → waypoint → door + person →
+   * phone → travel → first activity; progress in prog[TUT_ID]), "home" = move-in + unpack with the rest still gated,
+   * "done" = campus open. Saves from before the tutorial existed load as "done" (never re-locked).
+   */
+  tut: "orient" | "home" | "done";
+  /** orientation was skipped (Skip tutorial) */
+  tutSkipped?: boolean;
 }
 
 const blankPts = (): Record<Track, number> => ({ acad: 0, social: 0, ath: 0, explore: 0, dorm: 0 });
 export const blank = (): Save => ({
   v: 1, mode: null, ch: 0, chShown: -1, intro: false, done: {}, prog: {}, sent: {}, choices: {}, grades: {}, pts: blankPts(), plays: {},
-  inbox: [], dorms: [], transcripts: [], tracked: null, claimed: {}, startedAt: Date.now(), gradAt: null, gradScore: null, enc: {}, seen: [],
+  inbox: [], dorms: [], transcripts: [], tracked: null, claimed: {}, startedAt: Date.now(), gradAt: null, gradScore: null, enc: {}, seen: [], tut: tutDoneHere() ? "done" : "orient",
 });
+/** Device flag: someone here finished or skipped the orientation once — a new story (Start over) doesn't repeat it. */
+const TUT_KEY = "gt_tut_done";
+export function tutDoneHere() { try { return !!localStorage.getItem(TUT_KEY); } catch { return false; } }
+export function markTutDone() { try { localStorage.setItem(TUT_KEY, "1"); } catch { /* private mode */ } }
 
 export function load(): Save {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? "null");
-    if (v && v.v === 1) { const b = blank(); return { ...b, ...v, pts: { ...b.pts, ...(v.pts ?? {}) } }; }
+    if (v && v.v === 1) {
+      const b = blank(), out: Save = { ...b, ...v, pts: { ...b.pts, ...(v.pts ?? {}) } };
+      // a save from before the orientation existed: anyone already past the intro is never locked again
+      if (v.tut !== "orient" && v.tut !== "home" && v.tut !== "done") out.tut = v.intro || Object.keys(v.done ?? {}).length || tutDoneHere() ? "done" : "orient";
+      return out;
+    }
   } catch { /* corrupt → fresh */ }
   return blank();
 }
@@ -114,6 +132,7 @@ export function currentRequired(s: Save): Quest | null {
 /** Quests being evaluated right now: the current required one + every open side quest so far. */
 export function available(s: Save): Quest[] {
   if (s.mode !== "story" || s.gradAt) return [];
+  if (s.tut === "orient") return [TUT_QUEST]; // the orientation runs alone: no quests, sides or encounters yet
   const out: Quest[] = [];
   const cur = currentRequired(s); if (cur) out.push(cur);
   for (let i = 0; i <= Math.min(s.ch, CHAPTERS.length - 1); i++) for (const q of sidesOf(CHAPTERS[i], s)) if (!s.done[q.id]) out.push(q);

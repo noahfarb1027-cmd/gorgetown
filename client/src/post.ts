@@ -36,6 +36,15 @@ export function makeRenderer(canvas: HTMLCanvasElement, quality: Quality) {
   return renderer;
 }
 
+/**
+ * Screen-space AO tuning. Outdoors: building-scale (2.2 m) occlusion. Indoors the rooms carry their own baked AO and the
+ * only dynamic things are people, so the outdoor radius drew a big, blotchy dark halo around the player on the floor and
+ * the walls nearby (the "shadow of the user indoors"; it even stayed when the avatar faded out near a wall). Indoors it is
+ * a contact shadow: a soft, small darkening right under the feet (scripts/qa/indoor_shadow.cjs).
+ */
+export const AO_OUTDOOR = { aoRadius: 2.2, distanceFalloff: 1.0, intensity: 2.4, denoiseRadius: 10 };
+export const AO_INDOOR = { aoRadius: 0.4, distanceFalloff: 0.3, intensity: 1.4, denoiseRadius: 6 };
+
 /** Frame pipeline: ambient occlusion → bloom (lit windows, lamps, sun) → tone map → SMAA. "low" renders directly. */
 export class Pipeline {
   private composer: EffectComposer | null = null;
@@ -44,7 +53,10 @@ export class Pipeline {
   private bloom: BloomEffect | null = null;
   private tone: ToneMappingEffect | null = null;
 
+  /** The exterior world's scene (the one the pipeline was made for). */
+  private outdoor: THREE.Scene;
   constructor(private renderer: THREE.WebGLRenderer, private quality: Quality, scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
+    this.outdoor = scene;
     if (quality !== "high") return;
     const qp = new URLSearchParams(location.search);
     const composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: 0 });
@@ -53,7 +65,7 @@ export class Pipeline {
     if (!qp.has("noao")) try {
       this.ao = new N8AOPostPass(scene, camera, innerWidth, innerHeight);
       const c = this.ao.configuration;
-      c.aoRadius = 2.2; c.distanceFalloff = 1.0; c.intensity = 2.4; c.aoSamples = 12; c.denoiseSamples = 6; c.denoiseRadius = 10; c.halfRes = true; c.depthAwareUpsampling = true; c.screenSpaceRadius = false;
+      Object.assign(c, AO_OUTDOOR); c.aoSamples = 12; c.denoiseSamples = 6; c.halfRes = true; c.depthAwareUpsampling = true; c.screenSpaceRadius = false;
       c.color = new THREE.Color(0.02, 0.025, 0.04);
       composer.addPass(this.ao);
     } catch (e) { console.warn("AO unavailable", e); this.ao = null; }
@@ -84,7 +96,13 @@ export class Pipeline {
   /** Swap what is being rendered (exterior world ↔ an interior scene). */
   setScene(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
     if (this.render1) { this.render1.mainScene = scene; this.render1.mainCamera = camera; }
-    if (this.ao) { this.ao.scene = scene; this.ao.camera = camera; }
+    if (this.ao) {
+      this.ao.scene = scene; this.ao.camera = camera;
+      // interiors (interiors/kit/room.ts scenes, which carry userData.exposure); the world and minigame stages keep the outdoor AO
+      const prof = scene !== this.outdoor && "exposure" in scene.userData ? AO_INDOOR : AO_OUTDOOR;
+      const c = this.ao.configuration as Record<string, number>;
+      for (const [k, v] of Object.entries(prof)) if (c[k] !== v) c[k] = v;
+    }
     this.scene = scene; this.camera = camera;
   }
   private scene: THREE.Scene | null = null;

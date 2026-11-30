@@ -16,6 +16,8 @@
  *   --again  after the results card, test Play again (fresh HUD) → pause → Leave run instead of Done.
  *   --world  instead: in the real game, launch every activity from its world marker / interior hotspot (press E → intro → Esc).
  *   --shots  write one mid-play screenshot per game: <dir>/game-<key>.png (desktop) or game-<key>-touch.png.
+ *   --repeat=N  play each game N times (pass rates). Chimes only: --jitter=MS [--slip=P] [--drop=P] [--chimes=easy|normal]
+ *            plays like a person (timing error σ = MS) instead of perfectly; e.g. --only=chimes --jitter=80 --repeat=5.
  * Exit code 0 only if every game passed every check.
  */
 const { chromium } = require("playwright");
@@ -204,9 +206,14 @@ const BOTS = {
     }
   },
   async prelim(a, lose) {
-    let lastI = -1;
+    let lastI = -1, qs = null;
     while (await a.playing()) {
       const s = await a.act(); if (!s || s.locked || s.i === lastI || s.i < 0) { await sleep(100); continue; }
+      if (!qs && s.qs) { // the run's question list: no architect / designer / style questions, none repeated
+        qs = s.qs; const arch = qs.filter((q) => /architect|designed|architectural style/i.test(q));
+        console.log(`   · prelim: ${qs.length} questions, ${new Set(qs).size} distinct, ${new Set(s.cats).size} categories, ${arch.length} architect`);
+        if (arch.length || new Set(qs).size !== qs.length) throw new Error(`prelim question pool: ${arch.length ? `architect question "${arch[0]}"` : "repeated question"}`);
+      }
       await sleep(700); // read the question
       const k = lose ? (s.answer + 1) % 4 : s.answer;
       if (TOUCH) await a.el(`.pr-opts button[data-k="${k}"]`); else await a.press(`Digit${k + 1}`);
@@ -241,10 +248,15 @@ const BOTS = {
   },
   async stargazing(a, lose) {
     if (lose) return idle(a);
+    const t0 = Date.now();
     while (await a.playing()) {
       const s = await a.act(); if (!s || !s.vis) { await sleep(150); continue; }
       await sleep(250); // let the view settle
       const q = await a.act(); if (!q || !q.vis) continue;
+      // how many constellations are up depends on the real sky (time of day): with few, even a human-paced bot ends
+      // before minDurationMs (30 s, wall clock) and the payout is refused as implausible. Hold the last constellation's
+      // stars until 33 s have passed, like a player taking their time.
+      if (q.ci >= q.n - 1) { const left = 33000 - (Date.now() - t0); if (left > 0) await sleep(left); const r = await a.act(); if (!r || !r.vis) continue; await a.tapAt(r.sx, r.sy); await sleep(1700); continue; }
       await a.tapAt(q.sx, q.sy); await sleep(1700); // human pace (a perfect bot would beat minDurationMs)
     }
   },
@@ -263,23 +275,43 @@ const BOTS = {
       await sleep(200);
     }
   },
+  /**
+   * --jitter=MS: a human-like player instead of a perfect one: every press lands at the note's time + N(0, MS) (σ = MS,
+   * so a third of the presses are more than MS off), --slip=P of them on a neighbouring lever, --drop=P not at all.
+   * --chimes=easy|normal picks the part (default: whatever a first-timer gets by pressing Enter / tapping the first option).
+   * Prints the run's accuracy and judgements (window.__act) so pass rates can be compared before / after tuning.
+   */
   async chimes(a, lose) {
     const KEYS = ["KeyA", "KeyS", "KeyD", "KeyF", "KeyG", "KeyH", "KeyJ", "KeyK"];
+    const J = +opt("jitter", 0) / 1000, SLIP = +opt("slip", J ? 0.05 : 0), DROP = +opt("drop", J ? 0.03 : 0), part = opt("chimes", null);
+    const gauss = () => { let u = 0; while (!u) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random()); };
     await sleep(800);
-    if (TOUCH) await a.btn("normal"); else await a.press("Digit2");
+    if (part === "easy") { if (TOUCH) await a.btn("easy"); else await a.press("Digit1"); }
+    else if (part === "normal") { if (TOUCH) await a.btn("normal"); else await a.press("Digit2"); }
+    else if (TOUCH) await a.btn("normal"); else await a.press("Enter"); // the default pick
     if (lose) return idle(a);
-    const done = new Set();
+    const done = new Set(), errs = new Map();
+    let last = null;
     while (await a.playing()) {
       const s = await a.act(); if (!s || !s.up) { await sleep(30); continue; }
+      last = s;
       const n = s.up.find(([l, t]) => !done.has(`${l}:${t}`) && t > s.songT - 0.05);
       if (!n) { await sleep(30); continue; }
-      const wait = n[1] - s.songT;
+      const id = `${n[0]}:${n[1]}`;
+      if (!errs.has(id)) errs.set(id, J ? Math.max(-2.5 * J, Math.min(2.5 * J, J * gauss())) : 0); // one draw per note
+      const err = errs.get(id);
+      const at = n[1] + err;
+      const wait = at - s.songT;
       if (wait > 0.3) { await sleep(Math.min(300, (wait - 0.25) * 400)); continue; }
-      // (a finger tap takes a little longer to land than a key press: lead it slightly)
-      await a.page.waitForFunction(([t, lead]) => { const q = window.__act; return !q || q.songT >= t - lead; }, [n[1], TOUCH ? 0.09 : 0.015], { polling: "raf", timeout: 3000 }).catch(() => {});
       done.add(`${n[0]}:${n[1]}`);
-      if (TOUCH) await a.tapAt(s.screen[n[0]] * 0.5 + 0.5, 0.78); else await a.press(KEYS[n[0]]);
+      if (J && Math.random() < DROP) continue;
+      // (a finger tap takes a little longer to land than a key press: lead it slightly)
+      await a.page.waitForFunction(([t, lead]) => { const q = window.__act; return !q || q.songT >= t - lead; }, [at, TOUCH ? 0.09 : 0.015], { polling: "raf", timeout: 3000 }).catch(() => {});
+      const lane = J && Math.random() < SLIP ? Math.max(0, Math.min(7, n[0] + (Math.random() < 0.5 ? -1 : 1))) : n[0];
+      if (TOUCH) await a.tapAt(s.screen[lane] * 0.5 + 0.5, 0.78); else await a.press(KEYS[lane]);
     }
+    const fin = await a.act().catch(() => null) ?? last;
+    if (fin) console.log(`   · chimes${J ? ` (jitter σ ${J * 1000} ms, slip ${SLIP}, drop ${DROP})` : ""}: ${fin.part ?? "?"} acc ${Math.round((fin.acc ?? 0) * 100)}%${fin.judge ? ` · ${JSON.stringify(fin.judge)}` : ""}`);
   },
   async lynah_shootout(a, lose) {
     const page = a.page; let lastShot = -1;
@@ -547,7 +579,7 @@ async function runGame(browser, key) {
 (async () => {
   const all = Object.keys(BOTS);
   const only = opt("only", null);
-  const keys = only ? only.split(",") : all;
+  const keys = (only ? only.split(",") : all).flatMap((k) => Array(Math.max(1, +opt("repeat", 1))).fill(k)); // --repeat=N: each game N times (pass rates)
   if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
   const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--autoplay-policy=no-user-gesture-required"] });
   if (flag("world")) { const good = await worldCheck(browser); await browser.close(); process.exit(good ? 0 : 1); }

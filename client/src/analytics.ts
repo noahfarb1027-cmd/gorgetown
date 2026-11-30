@@ -23,3 +23,8 @@ export function track(event: string, props?: Record<string, unknown>) {
 export function identify(userId: string, props: Record<string, unknown>) {
   if (on) posthog.identify(userId, props);
 }
+
+/** Super-properties on every later event of this session (e.g. { guest: true }). Never personal info. */
+export function tagSession(props: Record<string, string | number | boolean>) {
+  if (on) posthog.register(props);
+}

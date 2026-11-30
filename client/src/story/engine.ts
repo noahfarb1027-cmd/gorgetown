@@ -8,7 +8,11 @@ import type { Activity, ActivityResult } from "../activities/types";
 import type { Building } from "../world/buildings";
 import { gameNow, nudgeSky, setClockOverride, type Weather } from "../world/sky";
 import { StoryClock, chapterYear, ithacaInstant, ithacaParts, objHour, questDay, type Ymd } from "./clock";
-import { setStoryActiveSource } from "./lock";
+import { setLockSource, setStoryActiveSource, type Feature } from "./lock";
+import { isGuest } from "../guest";
+import { TUT_ACT, TUT_AREA, TUT_DOOR, TUT_ID, TUT_QUEST, TUT_SMS, TUT_SPOT, tutGroup, tutIndex } from "./quests/tutorial";
+import { TUT_LOCK_MSG, Tutorial, type TutMotion } from "./tutorial";
+import { TextQueue, type QueuedText } from "./texts";
 import { forecastText, storyWeather } from "./climate";
 import { HALLS, firstYearOk, hallKind, upperYearOk, type Hall } from "../dorm/halls";
 import { roomNumber } from "../dorm/rooms";
@@ -78,6 +82,12 @@ export interface StoryHost {
   camera?(): THREE.PerspectiveCamera | null;
   /** Freeze / unfreeze player input during a scripted shot (unfreeze also snaps the camera back). */
   freeze?(on: boolean): void;
+  /** Orientation checks (tutorial.ts): the player's speed, vertical speed, footing and camera yaw / pitch / zoom. */
+  motion?(): TutMotion | null;
+  /** The Phone's open tab (null = closed). */
+  phoneTab?(): string | null;
+  /** Close the HUD's sheets (map) and the Phone: Travel lands you in the world, not behind a panel. */
+  closePanels?(): void;
 }
 
 /** Activity → track for the per-play bonus. */
@@ -125,6 +135,14 @@ export class Story {
   private settle: { fac: string; until: number; x: number; z: number } | null = null;
   /** Last move-in sweep timing (QA): camera time excluding the room load, and the load itself. */
   sweepMs: { planned: number; shots: number; roomLoad: number; skipped: boolean; captions: string[]; establish: number } | null = null;
+  /** The guided opening (tutorial.ts) and the one-at-a-time text queue (texts.ts). */
+  tut: Tutorial;
+  texts = new TextQueue();
+  private popping = false;
+  private lastSideAt = 0;
+  private caughtUp = false;
+  private lockToastAt = 0;
+  private awayT = 0;
   /** ?enc=0 (QA bots that script chapter one): no random encounters. */
   private encOff = (() => { try { return new URLSearchParams(location.search).get("enc") === "0"; } catch { return false; } })();
 
@@ -132,29 +150,158 @@ export class Story {
     this.world = new StoryWorld({ scene: h.scene, floorAt: (x, z) => h.floorAt(x, z), player: () => h.player().pos });
     this.cine = new CineCam(() => h.camera?.() ?? null);
     this.tracker.onButton = (id) => void this.button(id);
-    this.tracker.onOpen = () => h.openPhone();
+    this.tracker.onOpen = () => { if (!this.lockReason("phone")) h.openPhone(); };
     try { const q = new URLSearchParams(location.search).get("story"); if (q === "0") this.s.mode = "free"; if (q === "1" && this.s.mode !== "story") this.s.mode = "story"; } catch { /* ignore */ }
+    // ?tut=0 (QA bots that script chapter one): the orientation counts as done, as if skipped
+    try { if (new URLSearchParams(location.search).get("tut") === "0" && this.s.tut !== "done") { this.s.tut = "done"; this.s.tutSkipped = true; } } catch { /* ignore */ }
+    this.tut = new Tutorial({
+      motion: () => h.motion?.() ?? null, phoneTab: () => h.phoneTab?.() ?? null, inside: () => h.inside(),
+      player: () => { const P = h.player().pos; return { x: P.x, z: P.z }; },
+    });
+    this.tut.onSkip = () => void this.skipTutorial();
     if (h.online()) void this.resync();
     setStoryActiveSource(() => this.active); // the free-roam gate for story-persona text (lock.ts storyActive)
+    setLockSource((f, arg) => this.lockReason(f, arg)); // the orientation's feature gates (lock.ts featureLocked)
+    addEventListener("gt-locked", (e) => {
+      const why = this.lockReason((e as CustomEvent<Feature>).detail);
+      if (why && performance.now() - this.lockToastAt > 2500) { this.lockToastAt = performance.now(); h.toast(why, 4000); }
+    });
   }
 
   get mode() { return this.s.mode; }
-  get active() { return this.s.mode === "story"; }
+  get active() { return this.s.mode === "story" && !isGuest(); } // GUEST (guest.ts): guests are always free roam
+  /** The guided opening is running (features gated): Story Mode, past the intro cards, campus not open yet. */
+  get tutorial() { return this.active && this.s.intro && this.s.tut !== "done" && !this.s.gradAt; }
+
+  // ───────────────────────── orientation (tutorial.ts) ─────────────────────────
+  /** Why feature `f` is still locked by the orientation (null = open). Free roam and a finished orientation: null. */
+  lockReason(f: Feature, arg?: string): string | null {
+    if (!this.tutorial || this.s.tut === "done") return null;
+    const o = this.s.prog[TUT_ID]?.o ?? 0;
+    return this.tut.locked(this.s.tut === "home" ? "home" : "orient", o, f, arg) ? TUT_LOCK_MSG[f] || "Unlocks after orientation." : null;
+  }
+  /** The orientation's current objective index (null outside the "orient" stage). */
+  private tutO() { return this.active && this.s.tut === "orient" ? this.s.prog[TUT_ID]?.o ?? 0 : null; }
+  private lockKey = "";
+  /** Locked controls look locked (dimmed, with a lock badge): body classes sy-lock-phone / sy-lock-map. */
+  private lockClasses() {
+    const ph = !!this.lockReason("phone"), mp = !!this.lockReason("map"), k = `${ph}${mp}`;
+    if (k === this.lockKey) return; this.lockKey = k;
+    document.body.classList.toggle("sy-lock-phone", ph); document.body.classList.toggle("sy-lock-map", mp);
+  }
+  /** Every frame during the orientation: measure the step, the control card, the soft boundary. */
+  private tutFrame(dt: number) {
+    const o = this.tutO();
+    const calm = !this.busy && UI.overlays === 0 && !this.cine.playing && this.s.chShown >= this.s.ch;
+    if (o === null || !calm) { this.tut.show(null); return; }
+    this.tut.tick(dt, o);
+    // Maya's text for the phone step (re-sent after a reload: the queue lives in memory)
+    const cur = TUT_QUEST.objs[o];
+    if (cur?.k === "tut" && cur.id === "text" && !this.tut.textAck && !this.popping && !this.texts.has(TUT_ID)) this.onObjStart(TUT_QUEST);
+    // the welcome text: one, as the orientation starts
+    if (!this.s.sent.tut_welcome) { this.s.sent.tut_welcome = 1; this.queueText({ from: "maya", text: "Hiii, it's Maya, your RA! 🎉 Welcome to North Campus. Find your feet first — then come find me by the move-in carts on the lawn.", major: false, tut: true }); this.save(); }
+    // soft boundary: past R the card says the way back and the pin points to the carts; well past it, a volunteer walks you back
+    const A = this.tut.area(o), P = this.h.player().pos;
+    let away = false;
+    if (A && !this.h.inside()) {
+      const d = Math.hypot(P.x - A.x, P.z - A.z);
+      away = d > A.r;
+      this.awayT = away ? this.awayT + dt : 0;
+      if (d > A.r + 45 || (away && this.awayT > 25)) {
+        const k = (A.r - 12) / (d || 1), x = A.x + (P.x - A.x) * k, z = A.z + (P.z - A.z) * k;
+        this.h.teleport(x, z); this.h.face?.(TUT_SPOT.x, TUT_SPOT.z); this.awayT = 0;
+        this.h.toast("A move-in volunteer waves you back toward the carts: orientation first, then the whole campus is yours.", 6000);
+        track("story_tut_boundary", { o });
+      }
+    }
+    this.tut.show(o, { away, low: this.tut.touch && o === tutIndex("travel") });
+  }
+  /** Orientation steps done: on to move-in (the real first quests), the rest still gated until your room's unpacked. */
+  private finishOrientation() {
+    this.s.tut = "home"; this.save();
+    track("story_tut", { stage: "home", log: this.tut.log.map((l) => l.id).join(",") });
+    this.tut.show(null);
+  }
+  /** Campus opens: everything unlocks (after Unpack, or on Skip). */
+  private async campusOpens(card: boolean) {
+    this.s.tut = "done"; S.markTutDone(); this.save(); this.tut.show(null);
+    this.lastSideAt = performance.now() - 45000; // the first side-quest invite ~30 s from now
+    track("story_tut", { stage: "done", skipped: !!this.s.tutSkipped });
+    if (!card) return;
+    while (this.busy) await new Promise((r) => setTimeout(r, 120));
+    this.busy = true;
+    try {
+      await UI.infoCard("ORIENTATION COMPLETE · 8 OF 8", "Campus is open", `<b>Everything's unlocked.</b> All 16 minigames (every glowing ring), live campus events — free food, lost visitors, Trivia Night — side quests from your friends, the Store and the rest of your Phone. Story Mode has no map teleports: walk, hustle, ride your scooter or press <b>Travel</b> in the tracker. Maya's floor meeting is next.`, "Let's go");
+    } finally { this.busy = false; }
+  }
+  /** "Skip tutorial" (the orientation card / tracker): confirm, then everything unlocks; never asked again here. */
+  async skipTutorial(confirm = true) {
+    if (!this.tutorial || this.busy) return;
+    if (confirm) {
+      this.busy = true;
+      let yes = false;
+      try { yes = await UI.confirmCard("STORY MODE · ORIENTATION", "Skip the tutorial?", "Everything unlocks now — the map, minigames, events, the Store and the whole Phone. You'll start move-in day by choosing your residence hall. (Controls are in <b>?</b> at the top right any time.)", "Skip tutorial", "Keep going"); }
+      finally { this.busy = false; }
+      if (!yes) return;
+    }
+    this.s.tutSkipped = true;
+    track("story_tut_skip", { at: this.s.tut, o: this.s.prog[TUT_ID]?.o ?? 0 });
+    await this.campusOpens(false);
+    this.h.toast("Tutorial skipped — the whole campus is unlocked. Maya's text is next.", 5000);
+  }
+
+  // ───────────────────────── texts: one at a time (texts.ts) ─────────────────────────
+  private queueText(t: QueuedText) { if (this.active) this.texts.push(t); }
+  /** Deliver the next queued text when nothing else is on screen: a pop-up for a major text, a toast otherwise. */
+  private flushTexts() {
+    if (!this.texts.size || this.popping || this.busy || UI.overlays > 0 || this.cine.playing || document.body.classList.contains("sy-cine-on")) return;
+    const o = this.tutO();
+    const t = this.texts.next(performance.now(), o !== null && o < tutIndex("phone"));
+    if (!t) return;
+    if (!t.major) { this.text(t.from, t.text, "toast"); return; }
+    void this.popText(t);
+  }
+  /** The phone pop-up for an important text; a reply or the quest's own action happens right there. */
+  private async popText(t: QueuedText) {
+    const q = t.q ? (t.q === TUT_ID ? TUT_QUEST : QUEST_BY_ID.get(t.q)?.q ?? null) : null;
+    const o = q && q.id !== TUT_ID ? S.objOf(q, this.s) : null;
+    const startsChoice = o?.k === "choice" && o.choice.options.length <= 6 ? o.choice : null;
+    this.popping = true; this.busy = true; this.h.freeze?.(true); this.h.setPrompt(null);
+    this.text(t.from, t.text, "none");
+    let pick: string | null = null;
+    try {
+      const enc = q ? ENC_BY_ID.get(q.id) : undefined;
+      pick = await UI.phonePop({
+        who: cast(t.from), text: t.text,
+        kicker: enc ? `CAMPUS ENCOUNTER · ${q!.title.toUpperCase()}` : q && q.id !== TUT_ID ? `NEW QUEST · ${q.title.toUpperCase()}` : "NEW TEXT",
+        replies: t.replies ?? startsChoice?.options.map((x) => ({ id: x.id, label: x.label })),
+        primary: o?.k === "dorm" ? "Choose your hall" : o?.k === "move" ? "Choose housing" : undefined,
+        later: startsChoice || o?.k === "dorm" || o?.k === "move" ? "Later" : false,
+      });
+    } finally { this.h.freeze?.(false); this.busy = false; this.popping = false; }
+    track("story_text_pop", { q: q?.id ?? "-", pick: pick ?? "later" });
+    if (q?.id === TUT_ID) { this.tut.textAck = true; if (pick === "where") this.queueText({ from: "maya", text: "Press Tab (or tap the phone button, top right). Story shows what to do next; Inbox keeps every text; the campus map is the M key.", major: false, tut: true }); else this.queueText({ from: "maya", text: "Look at you, keys and everything 🔑 Open your Phone — Story has what's next, Inbox has every text. Then: the Dairy Bar. Orientation volunteers are scooping for move-in families and they're one person short.", major: false, tut: true }); return; }
+    if (!q || !o || S.objOf(q, this.s) !== o) return;
+    if (startsChoice && pick) { this.applyChoice(startsChoice, pick); this.advance(q); return; }
+    if ((o.k === "dorm" || o.k === "move") && pick) await this.act(q, o);
+  }
+
   private save() { S.save(this.s); this.h.changed(); }
 
   // ───────────────────────── mode + onboarding ─────────────────────────
   setMode(m: "story" | "free") {
     this.s.mode = m; this.save(); track("story_mode", { mode: m });
-    if (m === "free") { this.tracker.hide(); this.world.setBeacon(null); this.world.setNpcs([]); this.h.setPrompt(null); }
+    if (m === "free") { this.tracker.hide(); this.world.setBeacon(null); this.world.setNpcs([]); this.h.setPrompt(null); this.tut.show(null); this.texts.clear(); }
   }
   /** Fresh story from move-in day. */
-  async startNew() { this.s = S.reset(); YB.resetYearbook(); this.s.mode = "story"; this.rollMate(); this.save(); await this.intro(); }
+  async startNew() { if (isGuest()) return; this.s = S.reset(); YB.resetYearbook(); this.s.mode = "story"; this.rollMate(); this.save(); await this.intro(); }
   /** Riley's personality for this story (seeded by the save): night owl, neat freak, plant parent or music head. */
   private rollMate() { if (!this.s.choices.mate) this.s.choices.mate = MATES[Math.floor(this.s.startedAt / 997) % MATES.length].id; }
   async intro() {
     if (this.busy) return; this.busy = true;
     try {
       this.h.teleport(NORTH_SPAWN.x, NORTH_SPAWN.z);
+      if (this.s.tut === "orient") this.h.face?.(TUT_SPOT.x, TUT_SPOT.z); // orientation: look toward the move-in carts
       // the premise first: you're a first-year, this is Riley, your choices shape the four years — and how to leave
       const mate = MATES.find((m) => m.id === this.s.choices.mate) ?? MATES[0];
       if ((await UI.storyIntro({ riley: cast("riley"), mate })) === "free") { this.setMode("free"); this.h.toast("Free roam. Story Mode is in Phone → Story whenever you want it.", 6000); return; }
@@ -171,6 +318,7 @@ export class Story {
   // ───────────────────────── frame ─────────────────────────
   update(dt: number) {
     this.cine.apply(); // after the player placed the camera, before this frame renders
+    this.lockClasses();
     const on = this.active && !this.s.gradAt;
     if (on !== this.clockOn) {
       this.clockOn = on;
@@ -184,13 +332,17 @@ export class Story {
     this.world.setVisible(!this.h.inside());
     this.world.update(dt);
     this.pinTick();
+    this.tutFrame(dt);
     if (this.busy || UI.overlays > 0) return;
     if (this.s.gradAt) { this.renderTracker(); return; }
     if (this.s.chShown < this.s.ch) { void this.chapterOpen(); return; }
+    if (!this.caughtUp) { this.caughtUp = true; this.catchUp(); }
     this.deliver();
+    this.flushTexts();
     // objective checks ~6×/s
     if ((this.evalT += dt) < 0.16) return; this.evalT = 0;
     for (const q of S.available(this.s)) this.check(q);
+    this.dripSide();
     this.expireEncounters();
     this.coachTick();
     this.placeNpcs();
@@ -235,21 +387,42 @@ export class Story {
     const k = `wx:${day.y}-${day.m + 1}-${day.d}`; if (this.s.sent[k]) return;
     const f = forecastText(day.y, day.m, day.d);
     if (!f.notable && !firstOfTerm) return;
-    this.s.sent[k] = 1; this.text("fam", f.text, f.notable); this.save();
+    this.s.sent[k] = 1; this.queueText({ from: "fam", text: f.text, major: false }); this.save();
   }
   /** QA / dev: the story date (ISO) and weather. */
   storyNow() { return { at: this.clock.now().toISOString(), parts: ithacaParts(this.clock.now()), wx: this.wx }; }
 
+  /** The current required quest's opening text (a pop-up). Held during the orientation's own steps. */
   private deliver() {
+    if (this.s.tut === "orient") return;
     const cur = S.currentRequired(this.s);
-    if (cur && !this.s.sent[cur.id]) { this.s.sent[cur.id] = 1; this.text(cur.from, cur.sms, true); this.onObjStart(cur); this.save(); }
+    if (cur && !this.s.sent[cur.id]) { this.s.sent[cur.id] = 1; this.queueText({ from: cur.from, text: (this.s.prog[TUT_ID] && !this.s.tutSkipped ? TUT_SMS[cur.id] : null) ?? cur.sms, major: true, q: cur.id }); this.onObjStart(cur); this.save(); }
   }
-  private text(from: string, text: string, toast: boolean) {
+  /**
+   * Put a text in the story inbox + the Phone Inbox now: "toast" also flashes it, "none" doesn't (the pop-up shows it),
+   * "silent" files it as already read (catching an old save up). Everything else goes through queueText().
+   */
+  private text(from: string, text: string, how: "toast" | "none" | "silent") {
     if (!this.active) return; // free roam never hears from the story cast (an async step finishing after a mode switch)
     this.s.inbox.push({ from, text, at: Date.now(), ch: this.s.ch });
     if (this.s.inbox.length > 300) this.s.inbox.splice(0, this.s.inbox.length - 300);
-    if (toast) this.h.toast(`📱 ${cast(from).name}: ${text}`, 9000);
-    inbox.push({ kind: "story", from: cast(from).name, text }); // Phone Inbox
+    if (how === "toast") this.h.toast(`📱 ${cast(from).name}: ${text}`, 9000);
+    inbox.push({ kind: "story", from: cast(from).name, text, read: how === "silent" }); // Phone Inbox
+    S.save(this.s); // (not this.save(): a text arriving mustn't redraw an open Phone tab under your finger)
+  }
+  /** A save that is behind (side quests added to semesters already played): file their texts quietly, no toasts. */
+  private catchUp() {
+    let n = 0;
+    for (let i = 0; i < Math.min(this.s.ch, CHAPTERS.length); i++) for (const q of S.sidesOf(CHAPTERS[i], this.s)) if (!this.s.sent[q.id]) { this.s.sent[q.id] = 1; this.text(q.from, q.sms, "silent"); n++; }
+    if (n) this.save();
+  }
+  /** Side quests: one invite at a time (~75 s apart), once campus is open, never on top of another text. */
+  private dripSide() {
+    if (this.s.tut !== "done" || this.s.gradAt || this.texts.size || performance.now() - this.lastSideAt < 75000) return;
+    const q = S.sidesOf(S.chapter(this.s), this.s).find((x) => !this.s.sent[x.id] && !this.s.done[x.id]);
+    if (!q) return;
+    this.lastSideAt = performance.now(); this.s.sent[q.id] = 1;
+    this.queueText({ from: q.from, text: q.sms, major: false }); S.save(this.s);
   }
 
   private async chapterOpen() {
@@ -259,10 +432,10 @@ export class Story {
       await UI.titleCard(c, this.s.ch);
       this.s.chShown = this.s.ch;
       const sides = S.sidesOf(c, this.s);
-      for (const q of sides) if (!this.s.sent[q.id]) { this.s.sent[q.id] = 1; this.text(q.from, q.sms, false); }
-      if (sides.length) this.h.toast(`${sides.length} side quest${sides.length > 1 ? "s" : ""} this semester — Phone → Story.`, 5000);
+      // side-quest invites come one at a time once the semester's first quest is under way (dripSide), not all at once
+      this.lastSideAt = performance.now() - 30000;
       // "remember when…": earlier choices come back as texts when a semester opens (branches.ts)
-      for (const cb of CALLBACKS) if (cb.ch === this.s.ch && !this.s.sent[cb.id] && cb.when(this.s)) { this.s.sent[cb.id] = 1; this.text(cb.from, cb.text, true); }
+      for (const cb of CALLBACKS) if (cb.ch === this.s.ch && !this.s.sent[cb.id] && cb.when(this.s)) { this.s.sent[cb.id] = 1; this.queueText({ from: cb.from, text: cb.text, major: false }); }
       for (const q of sides) this.onObjStart(q);
       track("story_chapter", { ch: c.id });
       this.save();
@@ -279,7 +452,9 @@ export class Story {
     const p = this.prog(q);
     for (const l of this.leaves(o)) if (l.k === "collect") p.base = this.h.collected();
     this.timeAt.delete(q.id);
-    if (o.k === "choice" || o.k === "dorm" || o.k === "move") setTimeout(() => { if (S.objOf(q, this.s) === o && !this.busy && UI.overlays === 0) void this.act(q, o); }, o.k === "dorm" ? 600 : 1800);
+    if (q.id === TUT_ID && o.k === "tut" && o.id === "text") this.queueText({ from: "maya", text: "Got your keys? 🔑 This is your phone — when something needs you, a text pops up like this one. Reply right here.", major: true, q: TUT_ID, tut: true, replies: [{ id: "omw", label: "Got them! What's next?" }, { id: "where", label: "Where do I find all this?" }] });
+    // a choice / housing step opens its card — unless its quest's text is about to pop up (the pop-up's reply does it)
+    if (o.k === "choice" || o.k === "dorm" || o.k === "move") setTimeout(() => { if (S.objOf(q, this.s) === o && !this.busy && !this.popping && UI.overlays === 0 && !this.texts.has(q.id)) void this.act(q, o); }, o.k === "dorm" ? 600 : 1800);
     if (o.k === "ceremony") setTimeout(() => void this.act(q, o), 400);
   }
 
@@ -297,6 +472,7 @@ export class Story {
       case "decorate": return this.h.placed() >= o.n;
       case "collect": return this.h.collected() - (this.prog(q).base ?? this.h.collected()) >= o.n;
       case "reqs": return S.reqsMet(this.s);
+      case "tut": return o.id === "travel" ? this.tut.met("travel") || (() => { const t = o.via ? this.target(o.via) : null; return !!t && !this.h.inside() && Math.hypot(P.x - t.x, P.z - t.z) < 40; })() : this.tut.met(o.id);
       case "time": {
         const here = !o.at || (() => { const t = this.place(o.at!); return !!t && !this.h.inside() && Math.hypot(P.x - t.x, P.z - t.z) < Math.max(t.r, 30); })();
         if (here) this.timeAt.set(q.id, (this.timeAt.get(q.id) ?? 0) + 0.16); else this.timeAt.delete(q.id);
@@ -310,6 +486,7 @@ export class Story {
     const p = this.prog(q);
     this.remember(q, q.objs[p.o]);
     p.o++;
+    if (q.id === TUT_ID && p.o >= q.objs.length) { this.h.toast(`✓ ${q.objs[p.o - 1].t}`, 3500); this.finishOrientation(); return; }
     if (p.o >= q.objs.length) { void this.completeQuest(q); return; }
     const next = q.objs[p.o];
     this.h.toast(`✓ ${q.objs[p.o - 1].t} — next: ${next.t}`, 4000);
@@ -350,7 +527,7 @@ export class Story {
     if (c.id === "declare" && pick !== "stay") this.s.choices.college = pick;
     const opt = c.options.find((x) => x.id === pick);
     if (opt?.pts) this.s.pts[opt.track ?? "social"] += opt.pts;
-    if (opt?.reply) { const who = opt.reply.split(":")[0]; const id = Object.values(CAST).find((m) => m.name === who)?.id; this.text(id ?? "riley", opt.reply.replace(/^[^:]+:\s*/, ""), true); }
+    if (opt?.reply) { const who = opt.reply.split(":")[0]; const id = Object.values(CAST).find((m) => m.name === who)?.id; this.queueText({ from: id ?? "riley", text: opt.reply.replace(/^[^:]+:\s*/, ""), major: false }); }
     if (c.id === "college") { const col = COLLEGES.find((x) => x.id === pick); if (col) this.h.toast(`You're in the ${col.name}.`, 4000); }
     if (c.id === "club") { const cl = CLUBS.find((x) => x.id === pick); if (cl) this.h.toast(`Welcome to the ${cl.name}!`, 4000); }
     if (c.remember) setTimeout(() => this.h.toast(`◆ This will be remembered. ${c.remember}`, 6000), 600);
@@ -437,12 +614,13 @@ export class Story {
     if (!this.h.online()) { if (r.bux) this.h.pay(r.bux, `story:${q.id}`); if (r.gift?.length) this.h.gift(r.gift); }
     else void Sync.claimQuest(q.id).then((c) => { if (c.ok) { this.s.claimed[q.id] = 1; if (c.balance != null) this.h.setBux(c.balance); if (r.gift?.length) this.h.gift(r.gift); this.save(); } else console.warn("story claim", q.id, c.error); });
     this.h.toast(`★ ${q.title} complete · +${r.pts} points${r.bux ? ` · +${r.bux} Bux` : ""}`, 5000);
-    if (q.done) setTimeout(() => this.text(q.from, q.done!, true), 1200);
+    if (q.done) this.queueText({ from: q.from, text: q.done, major: false });
     track("story_quest", { id: q.id });
     if (this.s.tracked === q.id) this.s.tracked = null;
     this.save();
     if (q.photo) this.takePhoto(q.id, q.photo, this.lastSpot);
     if (q.walk) await this.lastWalk();
+    if (q.id === "y1f_unpack" && this.s.tut === "home") await this.campusOpens(true); // orientation 8 of 8
     const side = QUEST_BY_ID.get(q.id)?.side;
     if (!side && S.currentRequired(this.s)) this.maybeEncounter(q.id);
     if (!side && !S.currentRequired(this.s)) await this.chapterDone();
@@ -582,7 +760,7 @@ export class Story {
 
   /** After a required quest: maybe a random campus encounter (one open at a time, one a semester). */
   private maybeEncounter(after: string) {
-    const c = S.chapter(this.s); if (c.term === "Commencement" || this.encOff) return;
+    const c = S.chapter(this.s); if (c.term === "Commencement" || this.encOff || this.s.tut !== "done") return;
     const e = rollEncounter({ seed: this.s.startedAt, after, year: c.year, month: ithacaParts(this.clock.now()).m, done: this.s.done, open: this.s.enc, ch: this.s.ch });
     if (e) setTimeout(() => this.openEncounter(e.q.id), 2500);
   }
@@ -599,8 +777,7 @@ export class Story {
     const e = ENC_BY_ID.get(id); if (!e || this.s.done[id] || !this.active) return;
     this.s.enc[id] = this.s.ch;
     if (!this.s.tracked) this.s.tracked = id;
-    this.text(e.q.from, e.q.sms, true);
-    this.h.toast(`Campus encounter: ${e.q.title} — tracking it (Phone → Story to switch back).`, 6000);
+    this.queueText({ from: e.q.from, text: `${e.q.sms}\n\n(Campus encounter — the tracker follows it now. Phone → Story switches back.)`, major: true, q: id });
     this.onObjStart(e.q);
     track("story_encounter", { id });
     this.save();
@@ -669,6 +846,7 @@ export class Story {
         if (a.venue.fac) { const b = this.h.building(a.venue.fac); if (b) return { ...this.spotFor(b), r: 6, name: b.facts?.name ?? a.title, fac: a.venue.fac }; }
         return null;
       }
+      case "tut": return o.via ? this.target(o.via) : null;
       case "any": { for (const l of o.of) { if (l.k === "play") { const a = this.h.activities().find((x) => x.key === l.key); if (a?.unavailable?.({ snow: Math.min(1, (this.wx?.snowDepth ?? 0) * 12), season: 0, night: 0 } as never, gameNow())) continue; } const t = this.target(l); if (t) return t; } return null; }
       default: return null;
     }
@@ -699,7 +877,10 @@ export class Story {
   private placeNpcs() {
     const list: { id: string; x: number; z: number; q: Quest; o: Extract<Obj, { k: "talk" }> }[] = [];
     for (const q of S.available(this.s)) for (const l of this.leaves(S.objOf(q, this.s))) if (l.k === "talk" && !list.some((n) => n.id === l.npc)) { const s = this.npcSpot(l); if (s) list.push({ id: l.npc, ...s, q, o: l }); }
-    this.world.setNpcs(list);
+    // orientation: Maya already waits at the carts while you follow the pin to her (no prompt until it's her step)
+    const tg = this.tutO(), nx = tg !== null ? TUT_QUEST.objs[tg + 1] : null;
+    const early = tg !== null && TUT_QUEST.objs[tg]?.k === "go" && nx?.k === "talk" ? (() => { const sp = this.npcSpot(nx); return sp ? { id: nx.npc, ...sp } : null; })() : null;
+    this.world.setNpcs(early ? [...list, early] : list);
     if (this.h.inside()) { if (this.promptNpc) { this.promptNpc = null; this.h.setPrompt(null); } return; }
     const P = this.h.player().pos;
     const near = list.find((n) => Math.hypot(n.x - P.x, n.z - P.z) < 3.4);
@@ -709,10 +890,13 @@ export class Story {
 
   /** Quest the tracker follows: a tracked side quest, else the current required one, else the first side. */
   focus(): Quest | null {
+    if (this.s.tut === "orient" && this.active) return TUT_QUEST;
     const av = S.available(this.s);
     return av.find((q) => q.id === this.s.tracked) ?? S.currentRequired(this.s) ?? av[0] ?? null;
   }
-  private kicker() { const c = S.chapter(this.s); return c.term === "Commencement" ? "COMMENCEMENT" : `${YEAR_NAME[c.year]} ${c.term} · Ch. ${this.s.ch + 1}`.toUpperCase(); }
+  private kicker() {
+    if (this.tutorial) { const o = this.tutO(); const g = o === null ? 6 : tutGroup(o); return `ORIENTATION · ${g + 1} OF 8`; }
+    const c = S.chapter(this.s); return c.term === "Commencement" ? "COMMENCEMENT" : `${YEAR_NAME[c.year]} ${c.term} · Ch. ${this.s.ch + 1}`.toUpperCase(); }
   private renderTracker() {
     if (this.s.gradAt) { this.tracker.set({ kicker: "ALUM", quest: "You graduated!", obj: "Campus is yours. Phone → Story has your diploma and transcript.", buttons: [] }); this.world.setBeacon(null); return; }
     const q = this.focus(); if (!q) { this.tracker.hide(); this.world.setBeacon(null); return; }
@@ -723,20 +907,24 @@ export class Story {
     if (o.k === "dorm") buttons.push({ id: "act", label: "Choose your dorm", go: true });
     if (o.k === "move") buttons.push({ id: "act", label: "Choose housing", go: true });
     if (o.k === "room" || o.k === "decorate") { if (!this.h.inOwnRoom() && this.h.home()) buttons.push({ id: "room", label: "Go to room", go: true }); }
-    if (o.k === "decorate" && this.h.inOwnRoom()) buttons.push({ id: "phone", label: "Decor store" });
+    if (o.k === "decorate" && this.h.inOwnRoom() && !this.lockReason("store")) buttons.push({ id: "phone", label: "Decor store" });
     if (o.k === "time") {
       const hr = nyHour(); const tAt = this.timeAt.get(q.id) ?? 0;
       if (!inWindow(hr, o.from, o.to) && (tAt > 0 || !o.at)) buttons.push({ id: "wait", label: `Skip to ${fmtHour(o.from)}`, go: true });
     }
     const g = (this.guideNow = this.guide(q, o));
     const tp = t ?? g.point ?? null; // collect steps have no fixed target: the pin (nearest find) is where Travel goes
-    if (tp && !g.here && (inside || Math.hypot(tp.x - P.x, tp.z - P.z) > 25) && o.k !== "room" && o.k !== "decorate") buttons.push({ id: "travel", label: "Travel", go: !buttons.some((b) => b.go) });
+    if (tp && !g.here && (inside || Math.hypot(tp.x - P.x, tp.z - P.z) > 25) && o.k !== "room" && o.k !== "decorate" && !this.lockReason("travel")) buttons.push({ id: "travel", label: "Travel", go: !buttons.some((b) => b.go) });
+    if (this.tutorial) buttons.push({ id: "skiptut", label: "Skip tutorial" });
     let objText = o.t;
     if (o.k === "collect") objText += ` (${Math.max(0, Math.min(o.n, this.h.collected() - (this.prog(q).base ?? 0)))}/${o.n})`;
     if (o.k === "decorate") objText += ` (${Math.min(o.n, this.h.placed())}/${o.n})`;
     if (o.k === "time" && !inWindow(nyHour(), o.from, o.to)) objText += ` — it's ${fmtHour(nyHour())} in Ithaca`;
     const side = QUEST_BY_ID.get(q.id)?.side;
-    this.tracker.set({ kicker: (side ? "SIDE QUEST · " : "") + this.kicker(), quest: q.title, obj: `${objText}${q.objs.length > 1 ? ` · ${(this.prog(q).o ?? 0) + 1}/${q.objs.length}` : ""}`, dist: t && !inside ? Math.hypot(t.x - P.x, t.z - P.z) : null, inside: inside && !!t, buttons, how: g.how, wait: g.wait });
+    if (q.id === TUT_ID) objText = o.t;
+    this.tracker.set({ kicker: (side ? "SIDE QUEST · " : "") + this.kicker(), quest: q.title, obj: `${objText}${q.objs.length > 1 && q.id !== TUT_ID ? ` · ${(this.prog(q).o ?? 0) + 1}/${q.objs.length}` : ""}`, dist: t && !inside ? Math.hypot(t.x - P.x, t.z - P.z) : null, inside: inside && !!t, buttons, how: g.how, wait: g.wait });
+    // phones: the orientation card stands in for the tracker (one card, not two) — except at Travel, which it teaches
+    this.tracker.el.classList.toggle("sy-tk-off", q.id === TUT_ID && this.tut.touch && !(o.k === "tut" && o.id === "travel"));
     this.arrival(q, o, g, t);
     this.world.setBeacon(t && !inside ? t : null);
     // bearing relative to the camera's look direction (falls back to the avatar's facing)
@@ -750,11 +938,12 @@ export class Story {
   }
 
   private async button(id: string) {
+    if (id === "skiptut") return this.skipTutorial();
     const q = this.focus(); if (!q) return; const o = S.objOf(q, this.s); if (!o) return;
     if (id === "act") return this.act(q, o);
     if (id === "room") { const hl = this.h.home(); if (hl) await this.h.enterRoom(hl.fac, "dorm"); return; }
     if (id === "phone") return this.h.openPhone();
-    if (id === "travel") return this.travel(q, o);
+    if (id === "travel") { if (this.lockReason("travel")) return; return this.travel(q, o); }
     if (id === "wait" && o.k === "time") {
       this.busy = true;
       try { await UI.infoCard("TIME PASSES", `Hours later…`, `You wait it out until ${fmtHour(o.from)}. (Ithaca's real clock didn't move — the story did.)`); } finally { this.busy = false; }
@@ -765,6 +954,7 @@ export class Story {
   // ───────────────────────── objective guidance ─────────────────────────
   /** The leaf of an `any` the tracker points at (the first available option with a target), else o itself. */
   private leafOf(o: Obj): Obj {
+    if (o.k === "tut" && o.via) return o.via;
     if (o.k !== "any") return o;
     for (const l of o.of) { if (l.k === "play" && this.unavailable(l.key)) continue; if (this.target(l)) return l; }
     return o.of[0];
@@ -805,6 +995,7 @@ export class Story {
     const g = (x: Guide): Guide => ({ ...x, how: x.how + alt, wait: x.wait ?? (closed ? `${closed} Use the other option.` : undefined) });
     const lift = (x: number, z: number, y = 2.7) => this.h.floorAt(x, z) + y;
     const out = (fac: string | null) => (inside && here !== fac ? `You're inside ${this.bname(this.h.building(here ?? ""), here ?? "")}: walk out the way you came (or press Travel). ` : "");
+    if (o.k === "tut") return o.via ? { how: `Press Travel (above) to go straight to ${this.target(o.via)?.name ?? "it"}.` } : { how: this.tut.touch ? "Follow the orientation card on screen." : "Follow the orientation card at the bottom of the screen.", here: true };
     switch (L.k) {
       case "go": { const t = this.place(L.at); if (!t) return { how: L.t };
         return g({ how: `${out(null)}Walk into the glowing ring at ${t.name}.`, point: { x: t.x, y: lift(t.x, t.z), z: t.z, label: t.name } }); }
@@ -880,6 +1071,7 @@ export class Story {
 
   /** First time you're near the objective's spot (walking or Travel): a banner with exactly what to do. */
   private arrival(q: Quest, o: Obj, g: Guide, t: { x: number; z: number; r: number; name: string } | null) {
+    if (q.id === TUT_ID) return; // the orientation card already says what to do here
     const key = `${q.id}:${this.s.prog[q.id]?.o ?? 0}`;
     if (this.arrivedKey === key) return;
     if (o.k === "decorate" && this.coach.visible) { this.arrivedKey = key; return; } // the unpack coach already guides it
@@ -979,10 +1171,12 @@ export class Story {
   private travel(q: Quest, o: Obj) {
     const ap = this.approach(o) ?? (() => { const t = this.target(o); return t ? { x: t.x + 1.5, z: t.z + 1.5, fx: t.x, fz: t.z, name: t.name } as { x: number; z: number; fx: number; fz: number; name: string; fac?: string } : null; })();
     if (!ap) return;
+    this.h.closePanels?.();
     this.h.teleport(ap.x, ap.z); this.h.face?.(ap.fx, ap.fz);
     this.settle = ap.fac ? { fac: ap.fac, until: performance.now() + 20000, x: ap.x, z: ap.z } : null;
     this.arrivedKey = ""; // the arrival banner says what to do here
     this.h.toast(`Travelled to ${ap.name}`, 2500);
+    if (q.id === TUT_ID && o.k === "tut" && o.id === "travel") this.tut.travelled = true;
     track("story_travel", { q: q.id, k: o.k });
   }
 
@@ -999,6 +1193,8 @@ export class Story {
   private async resync() {
     const srv = await Sync.fetchProgress(); if (!srv) return;
     for (const id of srv.claimed) this.s.claimed[id] = 1;
+    // this account already moved in (on another device): the orientation never locks it again
+    if ((srv.ord > 0 || srv.claimed.length) && this.s.tut !== "done") { this.s.tut = "done"; S.markTutDone(); this.tut.show(null); }
     // claim locally-finished quests the server hasn't seen, required ones in order
     const pending = Object.keys(this.s.done).filter((id) => !this.s.claimed[id]).sort((a, b) => (ORD.get(a) ?? 1e9) - (ORD.get(b) ?? 1e9));
     for (const id of pending) { const c = await Sync.claimQuest(id); if (c.ok) { this.s.claimed[id] = 1; if (c.balance != null) this.h.setBux(c.balance); } }
@@ -1009,7 +1205,7 @@ export class Story {
   view() {
     const s = this.s, c = S.chapter(s), cur = S.currentRequired(s);
     return {
-      s, chapter: c, kicker: this.kicker(), current: cur, focus: this.focus(),
+      s, chapter: c, kicker: this.kicker(), current: s.tut === "orient" ? TUT_QUEST : cur, focus: this.focus(),
       sides: S.available(s).filter((q) => QUEST_BY_ID.get(q.id)?.side),
       reqs: S.requirements(s), gpa: S.cumulativeGpa(s), credits: S.credits(s), pts: S.totalPts(s),
       college: COLLEGES.find((x) => x.id === S.college(s)) ?? null, club: CLUBS.find((x) => x.id === S.club(s)) ?? null,
@@ -1020,6 +1216,13 @@ export class Story {
   // ───────────────────────── dev hooks (QA bots) ─────────────────────────
   dev = {
     state: () => JSON.parse(JSON.stringify(this.s)) as S.Save,
+    /** QA (story_tutorial.cjs): orientation stage, step, what each check measured, and every feature gate now. */
+    tut: () => ({ stage: this.s.tut, on: this.tutorial, o: this.s.prog[TUT_ID]?.o ?? 0, step: TUT_QUEST.objs[this.s.prog[TUT_ID]?.o ?? 0]?.t ?? null, log: this.tut.log, skipped: !!this.s.tutSkipped,
+      locks: Object.fromEntries((["phone", "map", "travel", "store", "tabs", "activities", "events", "missions"] as Feature[]).map((f) => [f, !!this.lockReason(f)])), otherAct: !!this.lockReason("activities", "prelim"), tutAct: !!this.lockReason("activities", TUT_ACT),
+      area: TUT_AREA, spot: TUT_SPOT, door: TUT_DOOR, card: this.tut.el.hidden ? null : this.tut.el.innerText }),
+    /** QA: texts delivered so far (performance.now ms) and still queued. */
+    texts: () => ({ log: this.texts.log.slice(), queued: this.texts.items.map((t) => ({ from: t.from, major: t.major })), now: performance.now(), popping: this.popping }),
+    skipTut: () => this.skipTutorial(false),
     current: () => { const q = this.focus(); return q ? { id: q.id, obj: S.objOf(q, this.s), o: this.s.prog[q.id]?.o ?? 0, busy: this.busy, overlays: UI.overlays } : null; },
     /** Simulate a finished activity (same path as the runner's onActivity). */
     activity: (key: string, passed = true, score = 500) => this.onActivity({ key, title: key } as Activity, { score, passed, display: `${score}` }),

@@ -8,6 +8,7 @@ import { TriviaSim } from "./trivia.js";
 import { DragonBoard } from "./dragon.js";
 import { market } from "./market.js";
 import { dormHub } from "./dorm.js";
+import { ChallengeHub } from "./challenge.js";
 
 export { Player };
 
@@ -28,12 +29,14 @@ export class CampusRoom extends Room {
   private snow!: SnowballSim;
   private trivia!: TriviaSim;
   private dragon!: DragonBoard;
+  private challenge!: ChallengeHub;
 
   onCreate() {
     this.patchRate = NET.patchRateMs;
     this.snow = new SnowballSim(this, () => this.state.players as unknown as Map<string, PlayerT>);
     this.trivia = new TriviaSim(this, () => this.state.players as unknown as Map<string, PlayerT>);
     this.dragon = new DragonBoard(this);
+    this.challenge = new ChallengeHub(this, () => this.state.players as unknown as Map<string, PlayerT>); // Challenges (REFERENCE_SSIM §e)
     market.attach(this); // Eco-Market (SPECS §14): one global book shared by every room instance
     dormHub.attach(this); // Dorm rooms (SPECS §10): dorm_open tickets + invites to other campus sessions
     // Every 5 s, store signed-in players' positions (server-trusted) so collect() can validate proximity.
@@ -57,7 +60,7 @@ export class CampusRoom extends Room {
         return;
       }
       this.lastMove.set(client.sessionId, now);
-      p.x = m.x; p.y = m.y; p.z = m.z; p.ry = m.ry; p.a = (m.a | 0) & 7;
+      p.x = m.x; p.y = m.y; p.z = m.z; p.ry = m.ry; p.a = (m.a | 0) & 7; p.s = (m.s! | 0) & 0xff; p.vy = Math.max(-127, Math.min(127, m.v! | 0));
     });
 
     // Explicit relocation (map "Go there", leaving a building): position isn't tied to the economy, so
@@ -129,6 +132,7 @@ export class CampusRoom extends Room {
     this.snow.leave(client.sessionId);
     this.trivia.leave(client.sessionId);
     this.dragon.leave(client.sessionId);
+    this.challenge.leave(client.sessionId);
     market.leave(client.sessionId);
     dormHub.leave(client.sessionId);
   }

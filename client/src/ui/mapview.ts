@@ -11,8 +11,10 @@ export class MapView {
   private b: Bounds; private s = 0.4; private cx = 0; private cz = 0; private W = 0; private H = 0;
   private places: PlaceEntry[] = []; private pins = new Map<string, HTMLElement>(); private sel: string | null = null;
   private pending: (() => void) | null = null; private ro: ResizeObserver; private dragged = false;
+  /** Navigation marks (ui/nav.ts): a dropped pin, the active waypoint and the objective. */
+  private marks: Record<"drop" | "wp" | "obj", { n: HTMLElement; x: number; z: number } | null> = { drop: null, wp: null, obj: null };
 
-  constructor(private host: HudHost, private opts: { interactive?: boolean; onPick?: (id: string) => void } = {}) {
+  constructor(private host: HudHost, private opts: { interactive?: boolean; onPick?: (id: string) => void; onDrop?: (x: number, z: number) => void } = {}) {
     const interactive = opts.interactive !== false;
     this.el = el("div", "gt-map" + (interactive ? "" : " is-static"));
     this.world = el("div", "gt-map-world");
@@ -56,7 +58,7 @@ export class MapView {
     });
     const pts = new Map<number, { x: number; y: number }>();
     let pinch = 0;
-    this.el.addEventListener("pointerdown", (e) => { pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); this.dragged = false; pinch = 0; });
+    this.el.addEventListener("pointerdown", (e) => { pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 1) this.dragged = false; pinch = 0; });
     this.el.addEventListener("pointermove", (e) => {
       const p = pts.get(e.pointerId);
       if (!p) return;
@@ -70,8 +72,14 @@ export class MapView {
         pinch = d;
       } else { this.cx -= dx / this.s; this.cz -= dy / this.s; this.paint(); }
     });
-    const up = (e: PointerEvent) => { pts.delete(e.pointerId); pinch = 0; this.el.classList.remove("is-drag"); };
+    const up = (e: PointerEvent) => {
+      const single = pts.size === 1;
+      pts.delete(e.pointerId); pinch = 0; this.el.classList.remove("is-drag");
+      // touch: a tap on open ground (not a pin, not the buttons) drops a pin; the mouse uses right-click (below)
+      if (e.type === "pointerup" && single && !this.dragged && e.pointerType !== "mouse" && this.opts.onDrop && !(e.target as HTMLElement).closest("[data-id], .gt-map-ctl")) this.drop(e.clientX, e.clientY);
+    };
     this.el.addEventListener("pointerup", up); this.el.addEventListener("pointercancel", up);
+    this.el.addEventListener("contextmenu", (e) => { e.preventDefault(); if (this.opts.onDrop) this.drop(e.clientX, e.clientY); });
     this.el.addEventListener("wheel", (e) => { e.preventDefault(); const r = this.el.getBoundingClientRect(); this.zoomAt(Math.exp(-e.deltaY * 0.0016), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
     this.el.addEventListener("dblclick", (e) => { const r = this.el.getBoundingClientRect(); this.zoomAt(1.8, e.clientX - r.left, e.clientY - r.top); });
     this.layer.addEventListener("click", (e) => {
@@ -80,6 +88,24 @@ export class MapView {
     });
   }
 
+  /** Client px → world x/z on the current view. */
+  toWorld(clientX: number, clientY: number) {
+    const r = this.el.getBoundingClientRect();
+    return { x: this.cx + (clientX - r.left - this.W / 2) / this.s, z: this.cz + (clientY - r.top - this.H / 2) / this.s };
+  }
+  private drop(clientX: number, clientY: number) {
+    const w = this.toWorld(clientX, clientY), b = this.b;
+    if (w.x < b.minX || w.x > b.maxX || w.z < b.minZ || w.z > b.maxZ) return;
+    this.opts.onDrop?.(w.x, w.z);
+  }
+  /** Show / move / remove a navigation mark (null removes it). */
+  setMark(kind: "drop" | "wp" | "obj", p: { x: number; z: number } | null) {
+    const m = this.marks[kind];
+    if (!p) { m?.n.remove(); this.marks[kind] = null; return; }
+    if (m) { m.x = p.x; m.z = p.z; } else { const n = el("div", `gt-map-${kind}`); this.layer.insertBefore(n, this.me); this.marks[kind] = { n, x: p.x, z: p.z }; }
+    this.placeMarks();
+  }
+  private placeMarks() { const s = this.s; for (const m of Object.values(this.marks)) if (m) m.n.style.transform = `translate(${m.x * s}px, ${m.z * s}px)`; }
   private minS() { return Math.min(this.W / (this.b.maxX - this.b.minX), this.H / (this.b.maxZ - this.b.minZ)) || 0.05; }
   private resize() {
     const w = this.el.clientWidth, h = this.el.clientHeight;
@@ -151,6 +177,7 @@ export class MapView {
       t.style.opacity = s < 0.5 ? "1" : "0.45";
     });
     this.el.classList.toggle("is-near", s > 0.75);
+    this.placeMarks();
     this.tick();
     this.paint();
   }

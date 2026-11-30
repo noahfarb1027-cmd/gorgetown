@@ -305,3 +305,49 @@ export function infoCard(kicker: string, title: string, body: string, cta = "Con
     el.querySelector<HTMLButtonElement>(".sy-btn")!.onclick = end;
   });
 }
+
+// ── an important text: the phone pops up over the game until you read it (and reply right there) ──
+/**
+ * Phone-style text pop-up (docs/STORY.md §9b): a text that starts a quest or asks you something. It holds the game
+ * (the engine freezes the player while it's up) until you dismiss it or reply: Enter / E / Space or tap the main
+ * button, 1–9 or tap a reply, Esc = later (when allowed). Keys are ignored for the first moment so a key you were
+ * already holding doesn't dismiss it unseen. Resolves "ok", a reply id, or null (later).
+ */
+export function phonePop(o: { who: CastMember; text: string; kicker?: string; replies?: { id: string; label: string }[]; primary?: string; later?: string | false; clock?: string }): Promise<string | null> {
+  return new Promise((res) => {
+    const el = document.createElement("div"); el.className = "sy-scrim sy-popwrap";
+    const reps = o.replies ?? [];
+    el.innerHTML = `<div class="sy-pop" role="alertdialog" aria-label="Text from ${esc(o.who.name)}" aria-describedby="sy-pop-b">
+      <div class="sy-pop-bar"><span>${esc(o.kicker ?? "NEW TEXT")}</span><span>${esc(o.clock ?? "now")}</span></div>
+      <div class="sy-pop-h">${avatar(o.who)}<div><b>${esc(o.who.name)}</b><span>${esc(o.who.role)}</span></div></div>
+      <div class="sy-pop-b" id="sy-pop-b">${esc(o.text)}</div>
+      ${reps.length ? `<div class="sy-pop-k">REPLY</div><div class="sy-pop-r">${reps.map((r, i) => `<button type="button" class="sy-opt sy-pop-rep" data-o="${esc(r.id)}">${kbd(i) ? `<kbd>${kbd(i)}</kbd>` : ""}<b>${esc(r.label)}</b></button>`).join("")}</div>` : ""}
+      <div class="sy-row">${o.primary !== undefined || !reps.length ? `<button type="button" class="sy-btn go" data-a="ok">${esc(o.primary ?? "Got it")}${o.primary === undefined ? " <kbd>Enter</kbd>" : ""}</button>` : ""}${o.later ? `<button type="button" class="sy-btn" data-a="later">${esc(o.later)}</button>` : ""}</div></div>`;
+    const t0 = performance.now();
+    const end = (v: string | null) => { close(); res(v); };
+    const close = mount(el, (e) => {
+      if (performance.now() - t0 < 450) return;
+      const i = digitPick(e.code, reps.length);
+      if (i >= 0 && reps[i]) return end(reps[i].id);
+      if (e.code === "Enter" || e.code === "Space" || e.code === "KeyE") return end(o.primary !== undefined || !reps.length ? "ok" : reps[0].id);
+      if (e.code === "Escape" && o.later) end(null);
+    });
+    el.querySelectorAll<HTMLButtonElement>("[data-o]").forEach((b) => (b.onclick = () => end(b.dataset.o!)));
+    el.querySelector<HTMLButtonElement>("[data-a=ok]")?.addEventListener("click", () => end("ok"));
+    el.querySelector<HTMLButtonElement>("[data-a=later]")?.addEventListener("click", () => end(null));
+    // a click on the dimmed game behind does nothing: the text needs an answer
+    setTimeout(() => el.querySelector<HTMLButtonElement>(".sy-pop .sy-btn.go, .sy-pop .sy-opt")?.focus({ preventScroll: true }), 50);
+  });
+}
+
+/** Two-button confirm card (Skip tutorial?). */
+export function confirmCard(kicker: string, title: string, body: string, yes: string, no: string): Promise<boolean> {
+  return new Promise((res) => {
+    const el = document.createElement("div"); el.className = "sy-scrim";
+    el.innerHTML = `<div class="sy-card" role="dialog" aria-label="${esc(title)}"><div class="sy-k">${esc(kicker)}</div><h2 class="sy-h">${esc(title)}</h2><p class="sy-p">${body}</p><div class="sy-row"><button class="sy-btn go" data-a="yes">${esc(yes)}</button><button class="sy-btn" data-a="no">${esc(no)}</button></div></div>`;
+    const end = (v: boolean) => { close(); res(v); };
+    const close = mount(el, (e) => { if (e.code === "Enter") end(true); if (e.code === "Escape") end(false); });
+    el.querySelector<HTMLButtonElement>("[data-a=yes]")!.onclick = () => end(true);
+    el.querySelector<HTMLButtonElement>("[data-a=no]")!.onclick = () => end(false);
+  });
+}

@@ -15,7 +15,9 @@ const SKINS = ["#f1c9a5", "#e0ac69", "#c68c5e", "#a56b43", "#7a4b2a", "#4f301b"]
 const TOPS = ["Hoodie", "Jacket", "Tee", "Crewneck"];
 const BOTTOMS = ["Auto", "Pants", "Shorts"];
 const SHOES = ["#f2f2f2", "#1f2024", "#b31b1b", "#3d5a80", "#c9b48a"];
-const NUMERIC = new Set(["hat", "hair", "top", "bottom"]);
+const NUMERIC = new Set(["hat", "hair", "top", "bottom", "build", "h"]);
+const BUILDS = ["Slim", "Broad"];
+const HEIGHTS: [number, string][] = [[-4, "Shorter"], [0, "Average"], [4, "Taller"]];
 const HATS: [number, string][] = [[0, "None"], [1, "Beanie"], [2, "Cap"]];
 const ITEM_ROWS: [Exclude<Slot, "hoodie" | "hat">, string, keyof Look][] = [["scarf", "Scarf", "scarf"], ["pack", "Backpack", "pack"], ["charm", "Backpack charm", "charm"], ["glasses", "Glasses", "glasses"]];
 
@@ -31,7 +33,7 @@ export function openCreator(initial: Look = DEFAULT_LOOK, name = "You", opts: Cr
     // never keep an item the player doesn't own (e.g. sold on the market)
     for (const k of ["hatItem", "scarf", "pack", "charm", "glasses"] as const) if (look[k] && !owns(look[k]!)) look[k] = undefined;
     // v2 avatar fields: show the style an older saved look renders with (saved once the player confirms)
-    { const st = lookStyle(look); look = { ...look, hair: look.hair ?? st.hair, hairColor: look.hairColor ?? st.hairColor, top: look.top ?? 0, bottom: look.bottom ?? 0, shoes: look.shoes ?? st.shoes }; }
+    { const st = lookStyle(look); look = { ...look, hair: look.hair ?? st.hair, hairColor: look.hairColor ?? st.hairColor, top: look.top ?? 0, bottom: look.bottom ?? 0, shoes: look.shoes ?? st.shoes, build: look.build ?? st.build }; }
     const shopHoodie = COSMETICS.filter((c) => c.slot === "hoodie");
     if (shopHoodie.some((c) => c.color === look.hoodie && !owns(c.id))) look.hoodie = DEFAULT_LOOK.hoodie;
     const lock = (id: string) => { const c = cosmetic(id)!; return owns(id) ? "" : `<em class="cr-lock">${c.price}</em>`; };
@@ -45,6 +47,8 @@ export function openCreator(initial: Look = DEFAULT_LOOK, name = "You", opts: Cr
           <canvas class="gt-creator-stage" width="520" height="620"></canvas>
           <div class="gt-creator-opts">
             <label>Hoodie</label><div class="sw" data-k="hoodie">${HOODIES.map((c) => `<button style="--c:${c}" data-v="${c}" aria-label="${c}"></button>`).join("")}${shopHoodie.map((c) => `<button style="--c:${c.color}" data-v="${c.color}" data-item="${c.id}" class="${owns(c.id) ? "" : "locked"}" aria-label="${c.name}" title="${c.name}${owns(c.id) ? "" : ` · ${c.price} ${GAME.currencyShort} in the Store`}">${owns(c.id) ? "" : `<em class="cr-lock">${c.price}</em>`}</button>`).join("")}</div>
+            <label>Build</label><div class="seg" data-k="build">${BUILDS.map((t, i) => `<button data-v="${i}">${t}</button>`).join("")}</div>
+            <label>Height</label><div class="seg" data-k="h">${HEIGHTS.map(([v, t]) => `<button data-v="${v}">${t}</button>`).join("")}</div>
             <label>Top</label><div class="seg" data-k="top">${TOPS.map((t, i) => `<button data-v="${i}">${t}</button>`).join("")}</div>
             <label>Pants</label><div class="sw" data-k="pants">${PANTS.map((c) => `<button style="--c:${c}" data-v="${c}"></button>`).join("")}</div>
             <label>Bottoms</label><div class="seg" data-k="bottom">${BOTTOMS.map((t, i) => `<button data-v="${i}" ${i === 0 ? 'title="Shorts when it is warm out"' : ""}>${t}</button>`).join("")}</div>
@@ -73,14 +77,15 @@ export function openCreator(initial: Look = DEFAULT_LOOK, name = "You", opts: Cr
     cam.position.set(0, 1.3, 4.6); cam.lookAt(0, 1.0, 0); // whole figure + name tag (≈ 2.2 m)
     const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.04, 48), new THREE.MeshStandardMaterial({ color: "#e8e0d0", roughness: 0.9 }));
     disc.position.y = -0.02; scene.add(disc);
-    let av = new Avatar(look, name);
-    scene.add(av.root);
-    const rebuild = () => { av.dispose(); av = new Avatar(look, name); scene.add(av.root); mark(); };
+    // turntable: the feet turn with the body (no stepping on the spot)
+    const make = () => { const a = new Avatar(look, name); a.footLock = false; scene.add(a.root); return a; };
+    let av = make();
+    const rebuild = () => { av.dispose(); av = make(); mark(); };
     const mark = () => {
       root.querySelectorAll<HTMLElement>("[data-k]").forEach((grp) => {
         const k = grp.dataset.k as keyof Look;
         grp.querySelectorAll<HTMLButtonElement>("button").forEach((b) => {
-          const v = b.dataset.v!, cur = String(k === "goose" ? (look.goose ? 1 : 0) : look[k]);
+          const v = b.dataset.v!, cur = String(k === "goose" ? (look.goose ? 1 : 0) : k === "h" ? (look.h ?? 0) : look[k]);
           b.classList.toggle("on", v === cur);
         });
       });
@@ -109,6 +114,7 @@ export function openCreator(initial: Look = DEFAULT_LOOK, name = "You", opts: Cr
       const k = grp.dataset.k!, v = b.dataset.v!;
       if (b.dataset.item && !owns(b.dataset.item)) { locked(b.dataset.item); return; }
       look = { ...look, [k]: NUMERIC.has(k) ? Number(v) : k === "goose" ? v === "1" : v } as Look;
+      if (k === "h" && !look.h) delete look.h;
       rebuild();
     }));
     const num = root.querySelector<HTMLInputElement>(".num")!;

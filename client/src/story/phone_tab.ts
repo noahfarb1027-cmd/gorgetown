@@ -32,7 +32,7 @@ export function renderStoryTab(el: HTMLElement, story: Story, close: () => void)
     if (sub === "story") {
       const q = v.current, o = q ? S.objOf(q, s) : null;
       body += `<div class="sy-sec">NOW</div>`;
-      body += q ? `<div class="sy-q">${avatar(cast(q.from), true)}<div><b>${esc(q.title)}</b><small>${esc(o?.t ?? "")} · step ${(s.prog[q.id]?.o ?? 0) + 1} of ${q.objs.length}</small><small>${esc(q.sms)}</small></div>${s.tracked ? `<button data-track="">Track</button>` : ""}</div>`
+      body += q ? `<div class="sy-q">${avatar(cast(q.from), true)}<div><b>${esc(q.title)}</b><small>${esc(o?.t ?? "")}${q.id === "tut_orient" ? ` · ${esc(v.kicker.toLowerCase())}` : ` · step ${(s.prog[q.id]?.o ?? 0) + 1} of ${q.objs.length}`}</small>${q.sms ? `<small>${esc(q.sms)}</small>` : ""}</div>${s.tracked ? `<button data-track="">Track</button>` : ""}</div>`
         : s.gradAt ? `<p class="ph-s">You graduated${s.gradScore ? ` with a graduation score of ${s.gradScore.toLocaleString()}` : ""}. 🎓</p>` : `<p class="ph-s">Semester wrapping up…</p>`;
       body += `<div class="sy-sec">SIDE QUESTS</div>` + (v.sides.length ? v.sides.map((x) => { const so = S.objOf(x, s); return `<div class="sy-q">${avatar(cast(x.from), true)}<div><b>${esc(x.title)}</b><small>${esc(so?.t ?? "")} · +${x.reward.pts} pts</small></div><button data-track="${esc(x.id)}">${s.tracked === x.id ? "Tracking" : "Track"}</button></div>`; }).join("") : `<p class="ph-s">None open right now.</p>`);
       body += `<div class="sy-sec">GRADUATION REQUIREMENTS</div>` + v.reqs.map((r) => `<div class="sy-req ${r.ok ? "ok" : ""}"><i>${r.ok ? "✓" : "○"}</i><div>${esc(r.label)}<small>${esc(r.detail)}</small></div></div>`).join("");

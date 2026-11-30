@@ -210,6 +210,10 @@ export class World implements Space {
     L.copy(pos);
   }
 
+  /** Resolve a probe circle on its own (no sweep from the player's last position, anchor untouched): "would a body
+   *  fit here?" checks (moves/gorge.ts ledge mantle). */
+  collideAt(pos: THREE.Vector3, radius: number): void { this.collideOnce(pos, radius); }
+
   /** Forget the swept-collision anchor (after a teleport the caller knows about; QA bots). */
   resetSweep() { this.lastPos.x = NaN; }
 

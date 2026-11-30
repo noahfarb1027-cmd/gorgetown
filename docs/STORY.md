@@ -117,6 +117,39 @@ Screenshots (`node scripts/qa/story_clarity.cjs`, GT_QA_DOCS=1): `docs/screens/s
 `story2-remember-desktop.png` / `-phone.png` (a branch card) and `story2-recap-desktop.png` / `-phone.png` (Phone →
 Story → Record, "Your choices").
 
+## 3a. Move-in orientation: the locked opening (`story/tutorial.ts`, `story/quests/tutorial.ts`)
+
+Play-test feedback: the opening was too open — you were dropped on campus with everything available before learning
+anything. Story Mode now opens like a well-made open-world game: one thing at a time, each step checking that the
+action really happened (never a timer), the rest of the game unlocking as you go. Maya, your RA, runs it on move-in day.
+
+| # | Group | Step (verified by) | Unlocks after |
+|---|---|---|---|
+| 1 | Controls | Walk (10 m walked: WASD / arrows, or the joystick) → Look around (camera turned ~75°: mouse drag + scroll zoom / finger drag) → Run (1.4 s at a sprint: Shift + W, or » with the joystick) → Jump (a real jump: Space / ⤒) | — |
+| 2 | Waypoint | Follow the pin + light column to the move-in carts (Maya waits there) | — |
+| 3 | Interact | Talk to Maya (E / tap the prompt) → walk through Robert Purcell Community Center's doors ("keys first") | — |
+| 4 | Phone | Maya's text **pops up** (§9b) — reply right there → open the Phone (Tab / phone button; lands on Story) → Inbox tab → campus map (M / Campus map) | Phone at "open the Phone", map at "open the map" |
+| 5 | Fast travel | Press **Travel** in the tracker → the Dairy Bar | Travel |
+| 6 | Activity | Serve cones at the Dairy Bar (any score) | that one minigame (from step 5) |
+| 7 | Your room | Maya's move-in text pops up → *Choose your hall* → the move-in sweep → Unpack (decorate 2, the unpack coach) | Store + Market |
+| 8 | Campus opens | "Campus is open" card | everything else: every minigame, the other Phone tabs, live events (free food, visitors, buses, trivia, snowball, the dragon), free-roam mission toasts, side-quest invites, campus encounters |
+
+- **Gates** live in `lock.ts` (`featureLocked(f)`): the Phone button / Tab, the map (M, Campus map, Inbox "Show on map"),
+  the tracker's Travel, the Store/Market tabs, the other Phone tabs, other minigames (main.ts `playActivity`), the
+  events director and mission toasts (extras.ts). Locked buttons are dimmed with a 🔒 and answer with a toast saying
+  when they open. Free roam never locks anything (the engine's lock source only answers in Story Mode).
+- **Soft boundary** (steps 1–4): past 120 m from the carts the card says the way back and the pin points there; 45 m
+  further (or 25 s outside) a move-in volunteer walks you back in with a toast. No invisible walls.
+- **The card** (`.sy-tut`): "Orientation · n of 8 · group", the step, the real key glyphs (or the touch control, which
+  pulses), a progress bar for walk / look / run, 8 progress dots and **Skip tutorial** (also in the tracker). Skip asks
+  to confirm, then everything unlocks and move-in starts with Maya's text.
+- **Never re-locked**: progress is the story save (`tut: "orient" | "home" | "done"`, step in `prog.tut_orient`). Saves
+  from before the orientation load as done; finishing or skipping also sets the device flag `gt_tut_done`, so "Start
+  over" doesn't repeat it; signed in, server progress (any claimed quest, `story_progress.ord > 0`) marks it done. The
+  orientation is a virtual quest — never claimed, so the server's quest order is unchanged (no DB change).
+- `?tut=0` (QA bots that script chapter one) counts it as skipped. QA: `node scripts/qa/story_tutorial.cjs`
+  (desktop + phone, skip, free roam); screenshots `docs/screens/tut-*.png`.
+
 ## 4. The cast (invented; illustrated initials only)
 
 | Who | Role | Arc |
@@ -304,6 +337,19 @@ takes a yearbook photo on completion; `walk: true` plays the last-walk montage o
   **transcript**, **graduation + credits**, **mode chooser**, **cinematic captions**.
 - **Phone → Story** tab: chapter, current objective, quests (track a side quest), inbox threads with initials
   avatars, requirements checklist, transcript, Story/Free roam switch. Settings also has the switch.
+
+## 9b. Texts: one at a time, and the important ones hold the game (`story/texts.ts`, `ui.ts phonePop`)
+
+Play-test feedback: lots of texts landed at once at the start, and they were easy to miss. Now every story text goes
+through one queue: **major** texts (one that opens a quest or an encounter, or asks for a choice) are a phone-style
+**pop-up** that freezes the player until you answer it (Enter / E / Space or the button; 1–9 or tap a reply; keys are
+ignored for the first ~0.5 s); a quest whose first step is a choice or housing is answered right in the pop-up
+("Choose your hall", reply chips), with *Later* where it makes sense. **Minor** texts (a reply, a thank-you, the
+forecast, a callback) are toasts. Deliveries are spaced (pop-up ≥ 2.5 s after the last text, toast ≥ 6 s) and wait
+while any card, cinematic or minigame is up. Only the current required quest's text is sent; side quests are invited
+one at a time (~75 s apart, after the orientation) instead of all at once when a semester opens; texts an old save
+missed are filed quietly in the Inbox (already read, no toasts). Free roam: mission texts go through the Inbox's paced
+queue (`inbox.later`, ≥ 8 s apart) and never show the story cast.
 
 ## 10. Content rules
 

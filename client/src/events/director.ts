@@ -22,9 +22,19 @@ export interface EventHost {
   travel?(x: number, z: number, label: string): void;
   /** Story Mode: offer "Wait for the next bus" at any real stop (a bus then arrives within ~20 s). */
   busOnDemand?(): boolean;
+  /** false (guest mode): no events with a character who talks to you (the lost visitor). */
+  characters?(): boolean;
+  /** The facility code of the interior the player is in, null outdoors (player() is then in that room's own frame). */
+  inside?(): string | null;
 }
 
-interface GameEvent { id: string; update(dt: number): boolean /* false = finished */; dispose(): void }
+interface GameEvent {
+  id: string;
+  update(dt: number): boolean /* false = finished */;
+  /** While the player is indoors (player() is then in room coordinates, not the world's): false = finished. */
+  indoors?(dt: number, fac: string): boolean;
+  dispose(): void;
+}
 
 const COOLDOWN = 240, FIRST = 75;
 
@@ -52,19 +62,27 @@ export class EventDirector {
     if (this.called && this.forced !== "bus") this.called = false;
   }
 
+  /** End the running event at once (events got locked, the director is torn down): its NPC / marker is removed. */
+  stop() { if (this.active) { this.active.dispose(); this.active = null; this.wait = Math.max(this.wait, 30); } }
+
   update(dt: number) {
+    const fac = this.h.inside?.() ?? null;
     if (this.active) {
-      if (!this.active.update(dt)) { this.active.dispose(); this.active = null; this.wait = COOLDOWN * (0.7 + 0.6 * this.h.rand()); }
+      // indoors only an event that knows about interiors runs (the lost visitor waits at the door); the others pause
+      const alive = fac != null ? this.active.indoors?.(dt, fac) ?? true : this.active.update(dt);
+      if (!alive) { this.active.dispose(); this.active = null; this.wait = COOLDOWN * (0.7 + 0.6 * this.h.rand()); }
       return;
     }
+    if (fac != null) return; // nothing new starts indoors
     this.busOffer();
     if ((this.wait -= dt) > 0) return;
     const hour = +new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" }).format(gameNow());
-    const pool = ["tourist", ...(nearStop(this.h) ? ["bus", "bus"] : []), ...((hour >= 11 && hour < 14) || (hour >= 17 && hour < 21) || this.forced ? ["food"] : [])];
+    const chars = this.h.characters?.() !== false;
+    const pool = [...(chars ? ["tourist"] : []), ...(nearStop(this.h) ? ["bus", "bus"] : []), ...((hour >= 11 && hour < 14) || (hour >= 17 && hour < 21) || this.forced ? ["food"] : [])];
     const wasForced = this.forced, pick = this.forced ?? pool[Math.floor(this.h.rand() * pool.length)];
     this.forced = null;
     if (this.offered) { this.offered = false; this.h.prompt(null); }
-    this.active = pick === "food" ? food(this.h) : pick === "bus" ? bus(this.h) : tourist(this.h);
+    this.active = pick === "food" ? food(this.h) : pick === "bus" ? bus(this.h) : chars ? tourist(this.h) : null;
     if (!this.active) { this.wait = wasForced ? 0.3 : 30; this.forced = wasForced; } // a forced event retries until its conditions hold
   }
 }
@@ -104,45 +122,90 @@ function beacon(): THREE.Group {
 }
 
 // ───────────────────── Lost tourist ─────────────────────
+/** Lost-visitor tuning (QA: scripts/qa/visitor.cjs). Distances in metres, times in seconds. */
+export const VISITOR = {
+  ASK_S: 45, ASK_GONE: 30, FOLLOW: 2.6, PERSONAL: 1.3, WALK: 1.7, JOG: 4.6, SPRINT: 7.5,
+  BEHIND: 30, BEHIND_S: 10, LOST: 60, JUMP: 18, DOOR_S: 90, ARRIVE: 15, MAX_S: 300,
+};
 function tourist(h: EventHost): GameEvent | null {
-  const P = h.player(), B = h.world.buildings;
+  const P = h.player(), B = h.world.buildings, V = VISITOR;
   const famous = ["2010T", "2013", "2020", "2005", "2047", "1001", "2004", "2086", "3009", "2016"].map((f) => B.byFac.get(f)?.[0]).filter(Boolean) as Building[];
   const dest = famous.filter((b) => { const d = Math.hypot(b.cx - P.x, b.cz - P.z); return d > 80 && d < 600; });
   if (!dest.length) return null;
   const target = dest[Math.floor(h.rand() * dest.length)];
   const npc = new Avatar({ hoodie: "#2f6db3", pants: "#c9b89a", skin: "#c68c5e", hat: 2, goose: false, jersey: 0 }, "Visitor", true);
+  const r = npc.root, pos = r.position;
   const a = h.rand() * 6.28, nx = P.x + Math.sin(a) * 4, nz = P.z + Math.cos(a) * 4;
-  npc.root.position.set(nx, h.world.floorAt(nx, nz, 999), nz); h.scene.add(npc.root);
-  let following = false, t = 0, done = false;
+  pos.set(nx, h.world.floorAt(nx, nz, 999), nz); h.world.buildings.collide(pos, 0.3); pos.y = h.world.floorAt(pos.x, pos.z, 999);
+  h.scene.add(r);
+  /** ask → (accepted) guide → over. Following happens ONLY in "guide". */
+  let phase: "ask" | "guide" | "over" = "ask", t = 0, behindT = 0, doorT = 0, prompted = false, waitedInside = false;
+  const last = new THREE.Vector3().copy(P);
   const name = target.facts?.name ?? target.rec.name ?? "that building";
   h.toast(`A lost visitor waves you down: "Excuse me, where's ${name}?"`, 6000);
   inbox.push({ kind: "event", from: "Lost visitor", text: `"Excuse me, where's ${name}?" Walk them there for a tip.`, x: target.cx, z: target.cz });
+  const unprompt = () => { if (prompted) { prompted = false; h.prompt(null); } };
+  const face = (x: number, z: number, dt: number) => { // the avatar faces -z at ry 0 (player.ts / story/world.ts convention)
+    const want = Math.atan2(-(x - pos.x), -(z - pos.z)), d = Math.atan2(Math.sin(want - r.rotation.y), Math.cos(want - r.rotation.y));
+    r.rotation.y += d * Math.min(1, dt * 8);
+  };
+  const end = (msg: string | null) => { phase = "over"; unprompt(); if (msg) h.toast(msg, 5000); return false; };
+  const thanks = () => { const tip = 30 + Math.floor(h.rand() * 31); h.pay(tip, "tourist_tip"); return end(`"Thank you! Go Big Red!" They tip you ${tip} Bux.`); };
+  const atGoal = () => Math.hypot(pos.x - target.cx, pos.z - target.cz) - target.radius < V.ARRIVE;
+  const dbg = { phase: () => phase, pos, target: { x: target.cx, z: target.cz, fac: target.rec.fac } };
+  (window as unknown as { __visitor?: unknown }).__visitor = dbg; // QA (scripts/qa/visitor.cjs)
   return {
     id: "tourist",
     update(dt) {
-      t += dt; const p = h.player(), r = npc.root;
-      const dPlayer = Math.hypot(p.x - r.position.x, p.z - r.position.z);
-      if (!following) {
-        r.lookAt(p.x, r.position.y, p.z);
-        if (dPlayer < 3) h.prompt(`Show them to ${name}`, () => { following = true; h.prompt(null); h.toast(`Lead the way to ${name}. Open the map (M) if you need it.`); });
-        else h.prompt(null);
-        if (t > 45 && !following) { h.toast("The visitor found a campus map sign instead."); return false; }
+      if (phase === "over") return false;
+      t += dt; const p = h.player();
+      const jump = Math.hypot(p.x - last.x, p.z - last.z); last.copy(p);
+      const dPlayer = Math.hypot(p.x - pos.x, p.z - pos.z);
+      if (waitedInside) { waitedInside = false; if (doorT > V.DOOR_S) return end(`The visitor waited a while, then asked someone else for directions. No hard feelings!`); }
+      if (phase === "ask") {
+        face(p.x, p.z, dt); npc.anim = 0; npc.tick(dt, 0);
+        // re-asserted every frame while close (the plaque code clears the shared prompt slot each frame); cleared once
+        // when you step away, so it never wipes a plaque's prompt elsewhere
+        if (dPlayer < 3) {
+          prompted = true;
+          h.prompt(`Show them to ${name}`, () => { phase = "guide"; t = 0; unprompt(); h.toast(`Lead the way to ${name}. They'll follow you; open the map (M) if you need it.`); });
+        } else unprompt();
+        if (t > V.ASK_S) return end("The visitor found a campus map sign instead.");
+        if (dPlayer > V.ASK_GONE || jump > V.JUMP) return end(null); // walked or travelled off: they ask someone else (no follow)
         return true;
       }
-      // follow ~2.5 m behind the player
-      if (dPlayer > 2.5) {
-        const k = Math.min(1, (dPlayer - 2.5) / dPlayer) * Math.min(1, dt * 3.5);
-        r.position.x += (p.x - r.position.x) * k; r.position.z += (p.z - r.position.z) * k;
-        r.position.y = h.world.floorAt(r.position.x, r.position.z, r.position.y + 1);
-        r.lookAt(p.x, r.position.y, p.z); npc.anim = 1;
-      } else npc.anim = 0;
-      npc.tick(dt, 1);
-      const dGoal = Math.hypot(r.position.x - target.cx, r.position.z - target.cz) - target.radius;
-      if (dGoal < 15 && !done) { done = true; const tip = 30 + Math.floor(h.rand() * 31); h.pay(tip, "tourist_tip"); h.toast(`"Thank you! Go Big Red!" They tip you ${tip} Bux.`); t = 0; following = false; return false; }
-      if (t > 240) { h.toast("The visitor got tired and called a cab."); return false; }
+      // ── guiding: follow a few metres behind, at a person's pace, never through walls or into the player ──
+      if (jump > V.JUMP) return end(`You hopped away, so the visitor will find ${name} on their own. Thanks anyway!`);
+      if (dPlayer > V.LOST) return end(`The visitor lost sight of you. "No worries, I'll ask someone else!"`);
+      behindT = dPlayer > V.BEHIND ? behindT + dt : 0;
+      if (behindT > V.BEHIND_S) return end(`The visitor couldn't keep up. "I'll find it from here. Thanks anyway!"`);
+      let moved = 0;
+      if (dPlayer > V.FOLLOW || dPlayer < V.PERSONAL) {
+        const want = dPlayer > V.FOLLOW ? dPlayer - V.FOLLOW : dPlayer - V.PERSONAL; // < 0: step back out of the player's way
+        const sp = dPlayer > 14 ? V.SPRINT : dPlayer > 6 ? V.JOG : V.WALK;
+        const step = Math.sign(want) * Math.min(Math.abs(want), sp * dt), ux = (p.x - pos.x) / (dPlayer || 1), uz = (p.z - pos.z) / (dPlayer || 1);
+        const ox = pos.x, oz = pos.z;
+        pos.x += ux * step; pos.z += uz * step;
+        h.world.buildings.collide(pos, 0.3); h.world.obstacles.collide(pos, 0.3); // solid walls: never into a building
+        pos.y = h.world.floorAt(pos.x, pos.z, pos.y + 1);
+        moved = Math.hypot(pos.x - ox, pos.z - oz) / Math.max(dt, 1e-4);
+      }
+      face(p.x, p.z, dt);
+      npc.anim = moved > 5 ? 2 : moved > 0.3 ? 1 : 0; npc.tick(dt, 0);
+      if (atGoal() && Math.hypot(p.x - target.cx, p.z - target.cz) - target.radius < V.ARRIVE + 10) return thanks();
+      if (t > V.MAX_S) return end("The visitor got tired and called a cab.");
       return true;
     },
-    dispose() { h.scene.remove(npc.root); h.prompt(null); },
+    // indoors the visitor waits outside the door (never in the interior); taking them into the right building counts
+    indoors(dt, fac) {
+      if (phase === "over") return false;
+      if (phase === "ask") return end(null);
+      if (fac === target.rec.fac && atGoal()) return thanks();
+      if (!waitedInside) h.toast("The visitor waits for you outside.", 3000);
+      waitedInside = true; doorT += dt; t += dt;
+      return true;
+    },
+    dispose() { unprompt(); npc.dispose(); r.removeFromParent(); if ((window as unknown as { __visitor?: unknown }).__visitor === dbg) delete (window as unknown as { __visitor?: unknown }).__visitor; },
   };
 }
 

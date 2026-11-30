@@ -5,9 +5,9 @@
  */
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { RIG, Bone, torsoParts, armParts, legParts, headParts, hairParts, softBox, type RigPart, type Role } from "../../avatar_rig";
+import { RIG, Bone, torsoParts, armParts, legParts, headParts, hairParts, HEAD_XF, TORSO_XF, type RigPart, type Role } from "../../avatar_rig";
 
-export interface Part { g: THREE.BufferGeometry; grp: number; slot: number; color?: string; at?: [number, number, number]; rot?: [number, number, number] }
+export interface Part { g: THREE.BufferGeometry; grp: number; slot: number; color?: string; at?: [number, number, number]; rot?: [number, number, number]; sc?: [number, number, number] }
 
 const C = new THREE.Color();
 
@@ -20,7 +20,7 @@ export function merge(parts: Part[]): THREE.BufferGeometry {
     g.setAttribute("position", src.attributes.position.clone());
     g.setAttribute("normal", src.attributes.normal.clone());
     E.set(...(p.rot ?? [0, 0, 0])); Q.setFromEuler(E);
-    M.compose(new THREE.Vector3(...(p.at ?? [0, 0, 0])), Q, new THREE.Vector3(1, 1, 1));
+    M.compose(new THREE.Vector3(...(p.at ?? [0, 0, 0])), Q, new THREE.Vector3(...(p.sc ?? [1, 1, 1])));
     g.applyMatrix4(M);
     const n = g.attributes.position.count, col = new Float32Array(n * 3), lp = new Float32Array(n * 2);
     C.set(p.color ?? "#ffffff");
@@ -62,9 +62,12 @@ export const V = { all: 0, umbrella: 1, beanie: 2, pack: 3, hood: 4, jacket: 5, 
 /** Hair styles pedestrians use (avatar_rig HAIR_STYLES indices). */
 export const PED_HAIR = [0, 2, 4, 5, 6];
 
-const BONE_GRP: Record<number, number> = { [Bone.Body]: 0, [Bone.Spine]: 0, [Bone.Head]: 0, [Bone.ArmL]: 5, [Bone.ForeL]: 10, [Bone.ArmR]: 6, [Bone.ForeR]: 11, [Bone.LegL]: 1, [Bone.ShinL]: 3, [Bone.LegR]: 2, [Bone.ShinR]: 4 };
+// Avatar v3 bones the shader doesn't pose ride with their parent's group: hands with the forearms, feet with the shins,
+// chest / neck / jaw / lids / hair / pack with the rigid body.
+const BONE_GRP: Record<number, number> = { [Bone.Body]: 0, [Bone.Spine]: 0, [Bone.Head]: 0, [Bone.ArmL]: 5, [Bone.ForeL]: 10, [Bone.ArmR]: 6, [Bone.ForeR]: 11, [Bone.LegL]: 1, [Bone.ShinL]: 3, [Bone.LegR]: 2, [Bone.ShinR]: 4,
+  [Bone.Chest]: 0, [Bone.Neck]: 0, [Bone.HandL]: 10, [Bone.HandR]: 11, [Bone.FootL]: 3, [Bone.FootR]: 4, [Bone.Jaw]: 0, [Bone.Lids]: 0, [Bone.Hair]: 0, [Bone.Pack]: 0 };
 const ROLE_SLOT: Partial<Record<Role, number>> = { top: S.top, topShade: S.topShade, topDark: S.topDark, pants: S.pants, pantsShade: S.pantsShade, skin: S.skin, skinShade: S.skinShade, hair: S.hair, shoe: S.shoe };
-const ROLE_FIXED: Partial<Record<Role, string>> = { eye: "#1b1b1f", white: "#ffffff", lip: "#7a4440", sole: "#ddd8cc", sock: "#efeee9", fixed: "#ecebe6" };
+const ROLE_FIXED: Partial<Record<Role, string>> = { eye: "#1b1b1f", white: "#ffffff", lip: "#7a4440", sole: "#ddd8cc", sock: "#efeee9", fixed: "#ecebe6", mouth: "#3a1d1c", iris: "#2a1f18" };
 const TAG_VAR: Record<string, number> = { hood: V.hood, jacket: V.jacket, crew: V.crew, tee: V.tee, shorts: V.shorts, pants: V.pants, cuff: V.cuff };
 
 function rigToParts(list: RigPart[], variant = 0): Part[] {
@@ -81,7 +84,7 @@ function umbrellaParts(segs: number, pole: boolean): Part[] {
   const sh = new THREE.Vector3(RIG.shoulderX, RIG.shoulderY, 0), ua = RIG.shoulderY - RIG.elbowY, fa = RIG.elbowY - RIG.wristY + 0.03;
   const elbow = sh.clone().add(new THREE.Vector3(0, -ua * Math.cos(UMB_ARM), -ua * Math.sin(UMB_ARM)));
   const fa2 = UMB_ARM + UMB_ELBOW, hand = elbow.clone().add(new THREE.Vector3(0, -fa * Math.cos(fa2), -fa * Math.sin(fa2)));
-  const top = new THREE.Vector3(0.24, 1.98, -0.32);
+  const top = new THREE.Vector3(0.22, 1.86, -0.3);
   const out: Part[] = [{ g: new THREE.ConeGeometry(1.0, 0.38, segs, 1, true), grp: G.umbrella, slot: S.acc + 16 * V.umbrella, at: [top.x, top.y - 0.19, top.z] }];
   if (pole) {
     const dir = top.clone().sub(hand), len = dir.length();
@@ -98,37 +101,45 @@ function umbrellaParts(segs: number, pole: boolean): Part[] {
  * `indoor` (interior NPCs, interiors/kit/life.ts): no umbrella or beanie geometry — nobody carries them inside.
  */
 export function personNear(indoor = false): THREE.BufferGeometry {
-  const H = RIG.headY, Z = RIG.headZ;
   const rig: RigPart[] = [...torsoParts("hoodie", "lo", true), ...armParts(-1, "hoodie", "lo", true), ...armParts(1, "hoodie", "lo", true),
     ...legParts(-1, false, "lo", true), ...legParts(1, false, "lo", true), ...headParts("lo")];
   // jacket details are drawn by the hood/jacket/crew variants; drop the waist band (fine at this size)
   const parts = rigToParts(rig);
   PED_HAIR.forEach((st, i) => parts.push(...rigToParts(hairParts(st, "lo"), V.hair0 + i)));
   // beanie (accessory colour), worn over any hair
-  if (!indoor) parts.push({ g: new THREE.SphereGeometry(0.292, 8, 4, 0, Math.PI * 2, 0, 1.32), grp: G.rigid, slot: S.acc + 16 * V.beanie, at: [0, H + 0.01, Z + 0.01], rot: [0.3, 0, 0] });
-  if (!indoor) parts.push({ g: new THREE.CylinderGeometry(0.29, 0.296, 0.075, 8, 1, true), grp: G.rigid, slot: S.acc + 16 * V.beanie, at: [0, H + 0.098, Z + 0.035], rot: [0.3, 0, 0] });
+  // (drawn in the v2 head / torso space like avatar_items.ts, carried onto the v3 body)
+  const legacy = (g: THREE.BufferGeometry, m: THREE.Matrix4, at: [number, number, number], rot: [number, number, number] = [0, 0, 0]) => {
+    g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), new THREE.Vector3(1, 1, 1)));
+    return g.applyMatrix4(m);
+  };
+  const LH = 1.1, LZ = -0.01;
+  if (!indoor) parts.push({ g: legacy(new THREE.SphereGeometry(0.292, 8, 4, 0, Math.PI * 2, 0, 1.32), HEAD_XF, [0, LH + 0.01, LZ + 0.01], [0.3, 0, 0]), grp: G.rigid, slot: S.acc + 16 * V.beanie });
+  if (!indoor) parts.push({ g: legacy(new THREE.CylinderGeometry(0.29, 0.296, 0.075, 8, 1, true), HEAD_XF, [0, LH + 0.098, LZ + 0.035], [0.3, 0, 0]), grp: G.rigid, slot: S.acc + 16 * V.beanie });
   // backpack + straps
-  parts.push({ g: box(0.34, 0.42, 0.15), grp: G.rigid, slot: S.pack + 16 * V.pack, at: [0, 0.44, 0.245] });
-  for (const s of [-1, 1]) parts.push({ g: box(0.034, 0.24, 0.014), grp: G.rigid, slot: S.pack + 16 * V.pack, at: [s * 0.165, 0.63, -0.16], rot: [-0.1, 0, s * 0.1] });
+  parts.push({ g: legacy(box(0.34, 0.42, 0.15), TORSO_XF, [0, 0.44, 0.225]), grp: G.rigid, slot: S.pack + 16 * V.pack });
+  for (const s of [-1, 1]) parts.push({ g: legacy(box(0.034, 0.24, 0.014), TORSO_XF, [s * 0.165, 0.63, -0.16], [-0.1, 0, s * 0.1]), grp: G.rigid, slot: S.pack + 16 * V.pack });
   if (!indoor) parts.push(...umbrellaParts(8, true));
   return merge(parts);
 }
 
 /** Far LOD (~150 triangles): blocky torso, head with hair cap, two straight legs, two arms, umbrella canopy. */
 export function personFar(indoor = false): THREE.BufferGeometry {
-  const R = RIG, legH = R.hipY - R.soleY, armH = R.shoulderY - R.wristY + 0.06;
+  const R = RIG, legH = R.hipY - R.soleY + 0.04, armH = R.shoulderY - R.wristY + 0.18, [kx, ky, kz] = R.skullR;
   return merge([
-    { g: box(0.42, 0.62, 0.3), grp: G.rigid, slot: S.top, at: [0, 0.44, 0] },
-    { g: box(0.38, 0.22, 0.26), grp: G.rigid, slot: S.pants, at: [0, 0.03, 0] },
-    { g: new THREE.SphereGeometry(0.24, 6, 4), grp: G.rigid, slot: S.skin, at: [0, R.headY, R.headZ] },
-    { g: new THREE.SphereGeometry(0.262, 6, 3, 0, Math.PI * 2, 0, 1.4), grp: G.rigid, slot: S.hair, at: [0, R.headY + 0.01, R.headZ + 0.02], rot: [0.4, 0, 0] },
-    { g: box(0.17, legH, 0.19), grp: G.thighL, slot: S.legLower, at: [-R.hipX, R.hipY - legH / 2, 0] },
-    { g: box(0.17, legH, 0.19), grp: G.thighR, slot: S.legLower, at: [R.hipX, R.hipY - legH / 2, 0] },
-    { g: box(0.14, armH, 0.15), grp: G.armL, slot: S.sleeve, at: [-R.shoulderX - 0.01, R.shoulderY - armH / 2 + 0.03, 0] },
-    { g: box(0.14, armH, 0.15), grp: G.armR, slot: S.sleeve, at: [R.shoulderX + 0.01, R.shoulderY - armH / 2 + 0.03, 0] },
+    { g: box(0.36, 0.58, 0.26), grp: G.rigid, slot: S.top, at: [0, 0.68, 0] },
+    { g: box(0.38, 0.26, 0.26), grp: G.rigid, slot: S.pants, at: [0, 0.3, 0] },
+    { g: box(0.12, 0.14, 0.12), grp: G.rigid, slot: S.skin, at: [0, 1.0, 0] },
+    { g: new THREE.SphereGeometry(1, 6, 4), grp: G.rigid, slot: S.skin, at: [0, R.skullY - 0.04, R.headZ], rot: [0, 0, 0], ...scaleOf(kx, ky * 1.2, kz) },
+    { g: new THREE.SphereGeometry(1, 6, 3, 0, Math.PI * 2, 0, 1.5), grp: G.rigid, slot: S.hair, at: [0, R.skullY + 0.005, R.headZ + 0.01], rot: [0.45, 0, 0], ...scaleOf(kx * 1.07, ky * 1.07, kz * 1.07) },
+    { g: box(0.16, legH, 0.18), grp: G.thighL, slot: S.legLower, at: [-R.hipX, R.hipY - legH / 2 + 0.04, 0] },
+    { g: box(0.16, legH, 0.18), grp: G.thighR, slot: S.legLower, at: [R.hipX, R.hipY - legH / 2 + 0.04, 0] },
+    { g: box(0.11, armH, 0.12), grp: G.armL, slot: S.sleeve, at: [-R.shoulderX - 0.01, R.shoulderY - armH / 2 + 0.04, 0] },
+    { g: box(0.11, armH, 0.12), grp: G.armR, slot: S.sleeve, at: [R.shoulderX + 0.01, R.shoulderY - armH / 2 + 0.04, 0] },
     ...(indoor ? [] : umbrellaParts(6, false)),
   ]);
 }
+/** Bake a scale into a part's geometry (merge() only places and rotates). */
+function scaleOf(x: number, y: number, z: number) { return { sc: [x, y, z] as [number, number, number] }; }
 
 // ───────────────────────── vehicles (facing +z) ─────────────────────────
 // Groups: 0 body. Slots: 0 paint (per instance), 3 fixed, 6 headlight, 7 taillight, 8 window glow (buses).

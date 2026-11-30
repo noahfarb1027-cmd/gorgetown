@@ -1,10 +1,12 @@
 /** Story Mode has no fast travel: the map/phone "Go there" and friend teleports are disabled while a story run is active
  *  (before graduation). Walking, boosting, the scooter and catching a real campus bus still get you around. */
 import { load } from "./state";
+import { isGuest } from "../guest";
 export function travelLocked(): boolean {
+  if (isGuest()) return false; // GUEST: never in Story Mode
   try { const s = load(); return s.mode === "story" && !s.gradAt; } catch { return false; }
 }
-export const TRAVEL_LOCKED_MSG = "No fast travel in Story Mode — walk, hold Shift to hustle, press B for your scooter, or catch a campus bus.";
+export const TRAVEL_LOCKED_MSG = "No fast travel in Story Mode — walk, hold Shift to hustle, press B for your bike, or catch a campus bus.";
 
 /**
  * The one gate for story-persona content (freshman / first-year, the RA, Riley and the rest of the cast, move-in,
@@ -15,5 +17,24 @@ export const TRAVEL_LOCKED_MSG = "No fast travel in Story Mode — walk, hold Sh
 let source: (() => boolean) | null = null;
 export function setStoryActiveSource(f: (() => boolean) | null) { source = f; }
 export function storyActive(): boolean {
+  if (isGuest()) return false; // GUEST (guest.ts): guests are always free roam
   try { return source ? source() : load().mode === "story"; } catch { return false; }
 }
+
+/**
+ * Story Mode's guided opening (tutorial.ts) gates whole features until the step that teaches them. Other modules ask
+ * here instead of importing the engine: `featureLocked("map")` returns the friendly reason it is still locked, or null.
+ * Free roam (and a finished or skipped orientation) never locks anything.
+ *   phone — the Phone button / Tab · map — the campus map (M) · travel — the tracker's Travel · store — Store + Market
+ *   tabs — the other Phone tabs · activities — minigames other than the one being taught (`arg` = activity key)
+ *   events — the live-events director (free food, lost visitors, buses, trivia, snowball, the dragon)
+ *   missions — free-roam mission toasts and texts
+ */
+export type Feature = "phone" | "map" | "travel" | "store" | "tabs" | "activities" | "events" | "missions";
+let lockSrc: ((f: Feature, arg?: string) => string | null) | null = null;
+export function setLockSource(f: ((f: Feature, arg?: string) => string | null) | null) { lockSrc = f; }
+export function featureLocked(f: Feature, arg?: string): string | null {
+  try { return lockSrc ? lockSrc(f, arg) : null; } catch { return null; }
+}
+/** A locked control was used (key or button): the engine answers with a gentle toast saying when it unlocks. */
+export function lockedPoke(f: Feature) { try { dispatchEvent(new CustomEvent("gt-locked", { detail: f })); } catch { /* ignore */ } }

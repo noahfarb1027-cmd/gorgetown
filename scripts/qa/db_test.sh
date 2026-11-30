@@ -21,3 +21,5 @@ echo "== RLS (expected: own rows only; self-update of bux and ledger inserts ref
 psql -h /var/tmp -p $PORT -U postgres -d gt_test -tA -f scripts/qa/db/rls.sql 2>&1 | grep -v "^$\|CONTEXT\|^LINE\|^ *\^"
 echo "== story (0009 + 0010; expected errors: out of order ×3, already claimed ×3, not yet ×5, RLS insert refused, already graduated)"
 psql -h /var/tmp -p $PORT -U postgres -d gt_test -tA -f scripts/qa/db/story.sql 2>&1 | grep -v "^$\|CONTEXT\|^LINE\|^ *\^\|PL/pgSQL"
+echo "== challenges (0013; expected: permission denied ×1, every check true, balances 115/120/125/115/140/155)"
+psql -h /var/tmp -p $PORT -U postgres -d gt_test -tA -f scripts/qa/db/challenge.sql 2>&1 | grep -v "^$\|CONTEXT\|^LINE\|^ *\^\|PL/pgSQL"

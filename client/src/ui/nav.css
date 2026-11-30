@@ -1,0 +1,68 @@
+/* ───────────── Minimap + waypoint (ui/minimap.ts, ui/waypoint.ts) ───────────── */
+.gt-mm { --mm: 132px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; margin-top: 2px; pointer-events: none; }
+.gt-mm > * { pointer-events: auto; }
+.gt-mm.is-off { visibility: hidden; }
+.gt-mm-card { width: var(--mm); padding: 4px; background: var(--paper); color: var(--ink); border: 1px solid rgba(30, 31, 27, .5); border-radius: 10px; box-shadow: 0 6px 22px rgba(0, 0, 0, .28); }
+.gt-mm-face { display: block; width: 100%; aspect-ratio: 1; padding: 0; border: 0; border-radius: 7px; overflow: hidden; background: #e4ddcd; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(30, 31, 27, .18); }
+.gt-mm-face canvas { display: block; width: 100%; height: 100%; }
+.gt-mm-bar { display: flex; gap: 3px; margin-top: 4px; }
+.gt-mm-bar button { flex: 1; display: grid; place-items: center; height: 22px; padding: 0; background: var(--paper-2); color: var(--ink); border: 1px solid #cbc4b4; border-radius: 4px; font: 600 14px/1 var(--sans); position: relative; }
+.gt-mm-bar button::after { content: ""; position: absolute; inset: -4px -1px; }
+.gt-mm-bar button:hover:not(:disabled) { border-color: var(--ink); } .gt-mm-bar button:disabled { opacity: .4; cursor: default; }
+.gt-mm-rot span { font-size: 10.5px; letter-spacing: .04em; transition: transform .2s var(--ease); }
+.gt-mm-rot[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.gt-mm-rot[aria-pressed="true"] span::after { content: "↻"; margin-left: 1px; }
+.gt-mm-show { display: none; width: 44px; height: 44px; place-items: center; padding: 0; background: rgba(34, 35, 31, .93); color: #fff; border: 1px solid rgba(255, 255, 255, .3); border-radius: 4px; box-shadow: 0 2px 14px rgba(0, 0, 0, .22); }
+.gt-mm.is-closed .gt-mm-card { display: none; } .gt-mm.is-closed .gt-mm-show { display: grid; }
+.gt-mm-guide { display: flex; align-items: center; gap: 6px; max-width: max(var(--mm), 168px); height: 26px; padding: 0 4px 0 8px; border-radius: 3px; background: rgba(24, 25, 22, .72); border: 1px solid rgba(255, 255, 255, .16);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); font-size: 11.5px; font-weight: 500; white-space: nowrap; color: #fff; }
+.gt-mm-guide[hidden] { display: none; }
+.gt-mm-guide b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.gt-mm-guide span { min-width: 0; overflow: hidden; text-overflow: ellipsis; opacity: .82; }
+.gt-mm-guide .gt-mm-arrow { display: grid; place-items: center; width: 14px; height: 14px; color: #e3a93b; flex: none; }
+.gt-mm-guide.is-wp .gt-mm-arrow { color: #f6d58e; }
+.gt-mm-guide button { display: none; width: 22px; height: 22px; padding: 0; margin-left: auto; background: none; border: 0; color: #fff; font-size: 16px; line-height: 1; opacity: .75; flex: none; }
+.gt-mm-guide.is-wp button { display: grid; place-items: center; } .gt-mm-guide button:hover { opacity: 1; }
+.gt-mm-guide:not(.is-wp) { padding-right: 8px; }
+
+.gt-wp-pin { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none !important; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 120px; margin: -50px 0 0 -60px; text-align: center; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .8); }
+.gt-wp-pin[hidden] { display: none; }
+.gt-wp-pin .gt-wp-a { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgba(30, 31, 27, .82); color: #f6d58e; box-shadow: 0 2px 10px rgba(0, 0, 0, .35); order: 3; }
+.gt-wp-pin b { font: 600 12px/1.2 var(--sans); max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gt-wp-pin small { font: 500 11px/1.2 var(--sans); opacity: .9; font-variant-numeric: tabular-nums; }
+.gt-wp-pin.is-edge { margin: -24px 0 0 -60px; } .gt-wp-pin.is-edge b { display: none; }
+.gt-wp-pin.is-edge .gt-wp-a { order: 0; }
+body.sy-cine-on .gt-mm, body.sy-cine-on .gt-wp-pin { visibility: hidden; }
+
+/* short screens (800×450) and phones: a smaller face */
+@media (max-height: 520px) { .gt-mm { --mm: 108px; } }
+@media (max-width: 759px) {
+  .gt-mm { --mm: 104px; gap: 5px; }
+  .gt-mm-bar button { height: 26px; }
+  .gt-mm-guide { height: 24px; font-size: 11px; }
+  body:has(.gt-hud.has-sheet) .gt-sit { display: none; } /* the bottom sheet covers the world: no "Sit" prompt over it */
+}
+
+/* big map: dropped pin, waypoint and objective marks (ui/mapview.ts) */
+.gt-map-drop, .gt-map-wp, .gt-map-obj { width: 0; height: 0; pointer-events: none; z-index: 4; }
+.gt-map-drop::before { content: ""; position: absolute; left: -9px; top: -24px; width: 18px; height: 18px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--ink); border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .45); }
+.gt-map-wp::before { content: ""; position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 50%; background: #f6d58e; border: 2px solid var(--ink); box-shadow: 0 0 0 5px rgba(246, 213, 142, .35); }
+.gt-map-wp::after { content: ""; position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: var(--ink); }
+.gt-map-obj::before { content: ""; position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; background: #e3a93b; border: 1.5px solid var(--ink); transform: rotate(45deg); }
+.gt-map-hint { position: absolute; left: 8px; bottom: 8px; max-width: calc(100% - 140px); padding: 4px 7px; font-size: 10.5px; line-height: 1.3; color: var(--muted); background: rgba(243, 239, 231, .9); border-radius: 2px; pointer-events: none; }
+.gt-pick-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.gt-pick-acts > * { flex: 1 1 auto; }
+.gt-pick-k { margin: 14px 0 0; font-size: 10px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+
+/* Map sheet open on a narrow desktop window (800–960 px, the drawer covers > 45 %): the place title has no room left,
+   so it steps aside instead of collapsing into a one-letter column; the prompt centres on the free part. */
+@media (min-width: 760px) {
+  .has-sheet .gt-prompt { left: calc((100% - var(--drawer)) / 2); }
+  body:has(.gt-hud.has-sheet) .gt-sit { left: calc((100vw - var(--drawer)) / 2); }
+}
+@media (min-width: 760px) and (max-width: 959px) {
+  .has-sheet .gt-where { visibility: hidden; opacity: 0; }
+}
+.gt-where { min-width: 0; }
+.has-sheet .gt-crumbs { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+.has-sheet .gt-title { overflow-wrap: break-word; }

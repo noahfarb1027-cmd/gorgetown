@@ -8,7 +8,7 @@ import { coach, flash, pop, qa } from "../fx";
  * reach each stop, and answer the group's question about it. Every run picks a new route: 4 stops from a pool of
  * real landmarks within ~260 m of the start marker, ordered as the shortest loop, never the previous run's route
  * (localStorage `gt_tour_last`). Questions are generated from client/public/campus/places.json (fact-checked:
- * docs/FACTCHECK.md): who designed it, the decade it opened, what is in it today. The time limit scales with the
+ * docs/FACTCHECK.md): what is in it today, where on campus it is, the decade it opened ("who designed it" only for I. M. Pei / Richard Meier). The time limit scales with the
  * route's length. Walking too fast loses the group. Score ≤ 1000 (server: tour_guide).
  */
 export interface Stop { fac: string; name: string; x: number; z: number }
@@ -96,7 +96,14 @@ const saveRoute = (r: Route) => { try { localStorage.setItem(LAST_KEY, JSON.stri
 export const timeLimit = (walk: number) => Math.round(60 + (walk / WALK) * 1.6 + 4 * 10);
 
 // ───────────────────────── questions from places.json ─────────────────────────
-interface Place { name: string; built?: number | null; architect?: string | null; use?: string | null; sources?: string[] }
+interface Place { name: string; built?: number | null; architect?: string | null; use?: string | null; zone?: string | null; sources?: string[] }
+/** "Who designed it?" only for the household-name architects; for everything else the visitors ask what's inside,
+ *  where it is or when it opened (players: "nobody knows these"). */
+const FAMOUS_ARCHITECT = /\bI\.? ?M\.? Pei\b|\bRichard Meier\b/i;
+// the quads and the athletic fields are all part of Central Campus: never a wrong answer that overlaps the right one
+const QUADS = new Set(["Arts Quad", "Ag Quad", "Engineering Quad"]);
+const ZONES = new Set(["North Campus", "West Campus", "Central Campus", "Arts Quad", "Ag Quad", "Engineering Quad", "Collegetown", "Athletics"]); // the parts of campus a visitor would know
+const overlaps = (a: string, b: string) => (a === "Central Campus" && (QUADS.has(b) || b === "Athletics")) || (b === "Central Campus" && (QUADS.has(a) || a === "Athletics"));
 export interface Question { q: string; options: string[]; answer: number; source: string }
 const STOPW = new Set(["and", "the", "of", "for", "with", "other", "new", "york", "state", "architect", "architects", "partners", "associates", "addition", "later", "additions"]);
 const words = (t: string) => new Set(t.toLowerCase().replace(/&/g, " ").split(/[^a-zà-ÿ]+/).filter((w) => w.length > 2 && !STOPW.has(w)).map((w) => w.replace(/s$/, "")));
@@ -118,9 +125,14 @@ export function questionFor(fac: string, places: Record<string, Place>, rand: ()
   const src = `places.json ${fac}${p.sources?.[0] ? ` · ${p.sources[0]}` : ""}`;
   const make: Record<string, () => Question | null> = {
     architect: () => {
-      const a = p.architect; if (!a || /^cornell university$/i.test(a)) return null;
+      const a = p.architect; if (!a || !FAMOUS_ARCHITECT.test(a)) return null;
       const wrong = [...new Set(others.map((o) => o.architect).filter((x): x is string => !!x && !/^cornell university$/i.test(x) && !shares(x, a)))];
       return mc(`Who designed ${p.name}?`, a, wrong, src, rand);
+    },
+    zone: () => {
+      const z = p.zone; if (!z || !ZONES.has(z)) return null;
+      const wrong = [...ZONES].filter((x) => x !== z && !overlaps(x, z));
+      return mc(`Which part of campus is ${p.name} in?`, z, wrong, src, rand);
     },
     decade: () => {
       if (!p.built) return null;

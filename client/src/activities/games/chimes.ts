@@ -22,18 +22,27 @@ const KEYL = ["A", "S", "D", "F", "G", "H", "J", "K"];
 const LANE_COL = ["#b31b1b", "#cf4f2b", "#e08a2e", "#e9c46a", "#93b36a", "#4f9a8e", "#3d6fa3", "#6a4fa0"];
 
 // ---------------------------------------------------------------- tunes: [lane (−1 = rest), beats]
-type Tune = { title: string; sub: string; bpm: [number, number]; notes: [number, number][] };
+type Tune = { title: string; sub: string; bpm: [number, number]; notes: [number, number][]; warm?: boolean };
 const A1: [number, number][] = [[3, .5], [4, .5], [5, .75], [4, .25], [3, .5], [1, .5], [1, .5], [0, .5], [4, .75], [3, .25], [2, .5], [3, .5], [4, 2]];
 const A2: [number, number][] = [[3, .5], [4, .5], [5, .75], [4, .25], [3, .5], [1, .5], [1, .5], [0, .5], [4, .75], [5, .25], [4, .5], [2, .5], [3, 1.5], [-1, .5]];
+// Fair for a first-timer (scripts/qa/games.cjs --only=chimes --jitter=80): an unscored warm-up, then the set ramps up —
+// Westminster (slow, four-note phrases) → Ode to Joy (steady quarter notes) → the alma mater (dotted rhythms, 16ths) last.
 const TUNES: Tune[] = [
-  { title: "Westminster Quarters", sub: "The hour chime · 1793", bpm: [96, 84],
+  { title: "Warm-up", sub: "Not scored · pull each lever as its note reaches the line", bpm: [66, 60], warm: true, notes: [[0, 2], [4, 2], [7, 2], [4, 2], [0, 2]] },
+  { title: "Westminster Quarters", sub: "The hour chime · 1793", bpm: [84, 72],
     notes: ([[3, 5, 4, 0], [3, 4, 5, 3], [5, 3, 4, 0], [0, 4, 5, 3]] as number[][]).flatMap((c) => [[c[0], 1], [c[1], 1], [c[2], 1], [c[3], 3]] as [number, number][]) },
-  { title: "Far Above Cayuga's Waters", sub: "Alma mater · 1870 · tune “Annie Lisle” (H. S. Thompson, 1857)", bpm: [72, 60], notes: [...A1, ...A2, ...A1, ...A2] },
-  { title: "Ode to Joy", sub: "Beethoven · Symphony No. 9 · 1824", bpm: [112, 96],
+  { title: "Ode to Joy", sub: "Beethoven · Symphony No. 9 · 1824", bpm: [104, 88],
     notes: [[5, 1], [5, 1], [6, 1], [7, 1], [7, 1], [6, 1], [5, 1], [4, 1], [3, 1], [3, 1], [4, 1], [5, 1], [5, 1.5], [4, .5], [4, 2],
       [5, 1], [5, 1], [6, 1], [7, 1], [7, 1], [6, 1], [5, 1], [4, 1], [3, 1], [3, 1], [4, 1], [5, 1], [4, 1.5], [3, .5], [3, 2]] },
+  { title: "Far Above Cayuga's Waters", sub: "Alma mater · 1870 · tune “Annie Lisle” (H. S. Thompson, 1857)", bpm: [72, 60], notes: [...A1, ...A2, ...A1, ...A2] },
 ];
-interface Note { t: number; lane: number; ghost: boolean; judged: boolean; hit: number; tune: number }
+/** Hit windows (s, ±): Perfect / Great / Good. (Before the fairness pass: Normal 60 / 110 / 170 ms, Easy 90 / 150 / 220.) */
+export const CHIME_WINDOWS = { normal: { p: 0.075, g: 0.13, o: 0.2 }, easy: { p: 0.1, g: 0.17, o: 0.25 } };
+/** Credit per judgement, and what a press on no note costs (was 0.4 for Good and 0.25 per stray). */
+export const CHIME_CREDIT = { p: 1, g: 0.8, o: 0.55, stray: 0.1 };
+/** Pass = ring at least this share of the (scored) notes, any timing; the score still rewards timing and combos. */
+export const CHIME_PASS = 0.5;
+interface Note { t: number; lane: number; ghost: boolean; judged: boolean; hit: number; tune: number; warm: boolean }
 
 // ---------------------------------------------------------------- bell synthesis
 class Bells {
@@ -151,6 +160,7 @@ const CSS = `
 .ch-key{position:absolute;transform:translate(-50%,0);text-align:center;line-height:1}
 .ch-key b{display:block;min-width:26px;padding:5px 0 4px;border-radius:5px;background:#f3efe7;color:#1e1f1b;font-size:14px;font-weight:700;box-shadow:0 2px 0 #b9ae98,0 3px 10px rgba(0,0,0,.3);transition:transform .06s}
 .ch-key small{display:block;margin-top:5px;font-size:11px;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.ch-key.cue b{box-shadow:0 2px 0 #b9ae98,0 0 0 2px #fbe3a0,0 0 16px rgba(251,227,160,.85)} .ch-key.cue small{color:#fbe3a0}
 .ch-key.on b{transform:translateY(2px);box-shadow:0 0 0 #b9ae98,0 0 14px rgba(255,236,190,.9)}
 .ch-pick{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);background:#f3efe7;color:#1e1f1b;border-radius:6px;padding:16px 22px 16px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.35);width:min(330px,84vw);transition:opacity .3s}
 .ch-pick h3{margin:0;font-family:var(--serif,"Instrument Serif",Georgia,serif);font-weight:400;font-size:30px;line-height:1.05}
@@ -173,7 +183,7 @@ const chimes: Activity = {
   kicker: "MCGRAW TOWER · 161 STEPS UP",
   headline: "Can You Play the Chimes?",
   dek: "Cornell's chimes are played by hand from a stand of wooden levers below the bells. Pull the right lever on the beat and ring out the alma mater over campus.",
-  goal: "Ring at least half the notes on the beat through three tunes (Westminster, the alma mater, Ode to Joy).",
+  goal: "Ring at least half the notes through three tunes (Westminster, Ode to Joy, the alma mater). A short unscored warm-up comes first; good timing and combos make the score.",
   controls: [
     { key: "A S D F G H J K", does: "Pull a lever (low F → high F)" },
     { key: "Tap a lever", does: "Pull it (touch)" },
@@ -370,13 +380,15 @@ const chimes: Activity = {
     sheetM.position.set(0, 1.78, z0 - 0.025); sheetM.rotation.x = -0.12; scene.add(sheetM);
 
     // ---------- HUD
+    // first time at the stand: Enter / Space / the 12 s idle pick choose Easy (afterwards Normal)
+    let firstTime = true; try { firstTime = !localStorage.getItem("gt_chimes_played"); } catch { /* private mode */ }
     const root = document.createElement("div"); root.className = "ch-root"; ctx.hud.appendChild(root);
     root.innerHTML = `<style>${CSS}</style><div class="ch-prog"><i></i></div>
       <div class="ch-tl"><div class="ch-k">McGraw Tower · Playing Cabin</div><div class="ch-t">The Chimes</div><div class="ch-s">21 bells · played by hand</div></div>
       <div class="ch-card"><span>Score</span><b>0</b><span class="ch-cb">&nbsp;</span></div>
       <div class="ch-pop"></div><div class="ch-combo"></div><div class="ch-count"></div><div class="ch-next"><small>Next</small><b></b></div>
       <div class="ch-pick"><h3>Take the stand</h3><p>Notes fall toward the levers. Pull each one as its note reaches the line — the bell above rings.</p>
-        <div class="row"><div class="opt"><b>Easy</b><span>Slower, fewer notes</span></div><div class="opt"><b>Normal</b><span>Every note, full tempo</span></div></div></div>`;
+        <div class="row"><div class="opt"><b>Easy</b><span>${firstTime ? "Recommended first time · " : ""}Slower, fewer notes</span></div><div class="opt"><b>Normal</b><span>Every note, full tempo</span></div></div></div>`;
     const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
     const elTitle = $(".ch-t"), elSub = $(".ch-s"), elScore = $(".ch-card b"), elCb = $(".ch-cb"), elPop = $(".ch-pop"), elCombo = $(".ch-combo"), elCount = $(".ch-count"), elNext = $(".ch-next"), elNextB = $(".ch-next b"), elProg = $(".ch-prog i"), elPick = $(".ch-pick");
     const keyEls = MIDI.map((_, i) => { const d = document.createElement("div"); d.className = "ch-key"; d.innerHTML = ctx.input.touch ? `<small>${NAMES[i]}</small>` : `<b>${KEYL[i]}</b><small>${NAMES[i]}</small>`; root.appendChild(d); return d; });
@@ -386,10 +398,11 @@ const chimes: Activity = {
     // ---------- state
     let phase: "pick" | "count" | "play" | "end" = "pick", phaseT = 0, songT = -3, easy = false, finished = false;
     let notes: Note[] = [], sections: { t: number; tune: number }[] = [], endT = 0, nextIdx = 0, curTune = -1;
-    let combo = 0, maxCombo = 0, sum = 0, strays = 0, perfect = 0, great = 0, good = 0, miss = 0, nPlay = 0, popT = 9, beat = 0.6, lastCount = 99;
-    const W = () => (easy ? { p: 0.09, g: 0.15, o: 0.22 } : { p: 0.06, g: 0.11, o: 0.17 });
-    const LEAD = () => (easy ? 2.5 : 1.95);
-    const screen: number[] = new Array(8).fill(0);
+    let combo = 0, maxCombo = 0, sum = 0, strays = 0, perfect = 0, great = 0, good = 0, miss = 0, nPlay = 0, rung = 0, popT = 9, beat = 0.6, lastCount = 99;
+    const W = () => (easy ? CHIME_WINDOWS.easy : CHIME_WINDOWS.normal);
+    const LEAD = () => (easy ? 2.6 : 2.1);
+    const warmEnd = () => sections[1]?.t ?? 0; // warm-up presses / misses cost nothing
+    const screen: number[] = new Array(8).fill(0), cueIn: number[] = new Array(8).fill(9);
 
     function build() {
       notes = []; sections = []; let t = 0;
@@ -398,15 +411,15 @@ const chimes: Activity = {
         if (ti > 0) t += spb * 3; // breath between tunes
         sections.push({ t, tune: ti });
         for (const [lane, beats] of tune.notes) {
-          if (lane >= 0) notes.push({ t, lane, ghost: easy && beats < 0.5, judged: false, hit: 0, tune: ti });
+          if (lane >= 0) notes.push({ t, lane, ghost: easy && beats < 0.5, judged: false, hit: 0, tune: ti, warm: !!tune.warm });
           t += beats * spb;
         }
       });
-      endT = t + 1.2; nPlay = notes.filter((n) => !n.ghost).length; beat = 60 / TUNES[0].bpm[easy ? 1 : 0];
+      endT = t + 1.2; nPlay = notes.filter((n) => !n.ghost && !n.warm).length; beat = 60 / TUNES[0].bpm[easy ? 1 : 0];
     }
     function choose(e: boolean) {
       if (phase !== "pick") return;
-      easy = e; bells.resume(); build(); phase = "count"; phaseT = 0; songT = -beat * 4 - 0.6; elPick.style.opacity = "0";
+      easy = e; bells.resume(); build(); try { localStorage.setItem("gt_chimes_played", "1"); } catch { /* ignore */ } phase = "count"; phaseT = 0; songT = -beat * 4 - 0.6; elPick.style.opacity = "0";
       bEasy.style.display = bNorm.style.display = "none"; ctx.sfx("tick");
     }
     const pop = (txt: string, col: string) => { elPop.textContent = txt; elPop.style.color = col; popT = 0; };
@@ -418,10 +431,13 @@ const chimes: Activity = {
     function judge(n: Note, dt: number) {
       const w = W(), a = Math.abs(dt); n.judged = true;
       let txt: string, col: string, s: number;
-      if (a <= w.p) { s = 1; perfect++; txt = "Perfect"; col = "#fbe3a0"; }
-      else if (a <= w.g) { s = 0.75; great++; txt = "Great"; col = "#ffffff"; }
-      else { s = 0.4; good++; txt = dt < 0 ? "Early" : "Late"; col = "#e9d8c0"; }
-      n.hit = s; sum += s; combo++; maxCombo = Math.max(maxCombo, combo);
+      if (a <= w.p) { s = CHIME_CREDIT.p; txt = "Perfect"; col = "#fbe3a0"; }
+      else if (a <= w.g) { s = CHIME_CREDIT.g; txt = "Great"; col = "#ffffff"; }
+      else { s = CHIME_CREDIT.o; txt = dt < 0 ? "A bit early" : "A bit late"; col = "#e9d8c0"; }
+      n.hit = s;
+      if (n.warm) { pop(txt, col); burst(laneX(n.lane), HIT_Y, 5, LANE_COL[n.lane]); ring(n.lane, 0.75 + 0.25 * s); return; } // warm-up: feedback only
+      if (s >= 1) perfect++; else if (s >= CHIME_CREDIT.g) great++; else good++;
+      sum += s; rung++; combo++; maxCombo = Math.max(maxCombo, combo);
       pop(txt, col); burst(laneX(n.lane), HIT_Y, s >= 1 ? 10 : 5, LANE_COL[n.lane]);
       ring(n.lane, 0.75 + 0.25 * s);
     }
@@ -432,13 +448,21 @@ const chimes: Activity = {
       const w = W(); let best: Note | null = null, bd = 9;
       for (const n of notes) { if (n.judged || n.ghost || n.lane !== lane) continue; const d = songT - n.t; if (d < -w.o) break; if (Math.abs(d) <= w.o && Math.abs(d) < bd) { bd = Math.abs(d); best = n; } }
       if (best) judge(best, songT - best.t);
-      else { strays++; combo = 0; ring(lane, 0.5); pop("Off the beat", "#f2b8a8"); }
+      else {
+        ring(lane, 0.5);
+        if (songT < warmEnd()) return; // warm-up: free
+        // a press on the wrong lever while a note is due elsewhere says so (the right lever lights up), else "Off the beat"
+        const due = notes.find((n) => !n.judged && !n.ghost && Math.abs(songT - n.t) <= w.o);
+        strays++; combo = 0; pop(due ? `Wrong lever · ${NAMES[due.lane]}` : "Off the beat", "#f2b8a8");
+        if (due) levers[due.lane].flash = 1;
+      }
     }
 
     let lastTap = -1;
     const off = ctx.input.onPress((code) => {
       if (code === "Btn:easy" || code === "Digit1" || code === "Numpad1") { choose(true); return; }
-      if (code === "Btn:normal" || code === "Digit2" || code === "Numpad2" || (phase === "pick" && (code === "Enter" || code === "Space"))) { choose(false); return; }
+      if (phase === "pick" && (code === "Enter" || code === "Space")) { choose(firstTime); return; }
+      if (code === "Btn:normal" || code === "Digit2" || code === "Numpad2") { choose(false); return; }
       bells.resume();
       const k = KEYS.indexOf(code); if (k >= 0) { pull(k); return; }
       if (code === "Tap" && phase !== "pick") {
@@ -451,16 +475,17 @@ const chimes: Activity = {
 
     function finishRun() {
       if (finished) return; finished = true;
-      const acc = clamp((sum - 0.25 * strays) / Math.max(1, nPlay), 0, 1), pct = Math.round(acc * 100);
+      const acc = clamp((sum - CHIME_CREDIT.stray * strays) / Math.max(1, nPlay), 0, 1), pct = Math.round(acc * 100);
       const score = clamp(Math.round((4000 * acc + (1000 * maxCombo) / Math.max(1, nPlay)) * (easy ? 0.8 : 1)), 0, 5000);
       const grade = acc >= 0.95 ? "Chimesmaster" : acc >= 0.85 ? "Encore!" : acc >= 0.7 ? "A fine concert" : acc >= 0.5 ? "Ringing true" : "Off the beam";
-      ctx.finish({ score, passed: acc >= 0.5, display: `${pct}% · ${grade}`, stats: [["Perfect", `${perfect} of ${nPlay}`], ["Best combo", `${maxCombo}`], ["Part", easy ? "Easy" : "Normal"]] });
+      // no instant fail, partial credit: ringing half the notes (any timing) passes; timing and combos make the score
+      ctx.finish({ score, passed: rung >= Math.ceil(nPlay * CHIME_PASS), display: `${pct}% · ${grade}`, stats: [["Bells rung", `${rung} of ${nPlay}`], ["Perfect", `${perfect}`], ["Best combo", `${maxCombo}`], ["Part", easy ? "Easy" : "Normal"]] });
     }
 
     const camT = new THREE.Vector3(), camL = new THREE.Vector3(0, 3.02, STAND_Z); let shake = 0, pickT = 0;
     function update(dtRaw: number) {
       const dt = Math.min(dtRaw, 0.05); phaseT += dt; popT += dt;
-      if (phase === "pick") { pickT += dt; if (pickT > 12) choose(false); }
+      if (phase === "pick") { pickT += dt; if (pickT > 12) choose(firstTime); }
       if (phase === "count" || phase === "play") songT += dt;
       if (phase === "count") {
         const k = Math.ceil(-songT / beat - 0.15);
@@ -482,10 +507,10 @@ const chimes: Activity = {
         for (let i = nextIdx; i < notes.length; i++) {
           const n = notes[i]; if (n.t > songT + 0.05) break;
           if (n.ghost && !n.judged && songT >= n.t) { n.judged = true; ring(n.lane, 0.6); }
-          if (!n.judged && songT - n.t > w.o) { n.judged = true; n.hit = -1; miss++; combo = 0; pop("Miss", "#f2b8a8"); }
+          if (!n.judged && songT - n.t > w.o) { n.judged = true; n.hit = -1; if (n.warm) continue; miss++; combo = 0; pop(`Missed ${NAMES[n.lane]}`, "#f2b8a8"); }
         }
         while (nextIdx < notes.length && notes[nextIdx].judged && notes[nextIdx].t < songT - 1) nextIdx++;
-        if (songT >= endT) { phase = "end"; phaseT = 0; ctx.sfx("cheer"); const acc = (sum - 0.25 * strays) / Math.max(1, nPlay); pop(acc >= 0.85 ? "Bravo!" : acc >= 0.5 ? "Well rung" : "Keep practising", "#fbe3a0"); elNext.style.opacity = "0"; }
+        if (songT >= endT) { phase = "end"; phaseT = 0; ctx.sfx("cheer"); const acc = (sum - CHIME_CREDIT.stray * strays) / Math.max(1, nPlay); pop(acc >= 0.85 ? "Bravo!" : acc >= 0.5 ? "Well rung" : "Keep practising", "#fbe3a0"); elNext.style.opacity = "0"; }
       }
       if (phase === "end" && phaseT > 2.6) finishRun();
 
@@ -507,6 +532,7 @@ const chimes: Activity = {
       for (let i = 0; i < sp.length; i++) { const s = sp[i]; if (s.life <= 0) { tmpM.makeScale(0, 0, 0); sparks.setMatrixAt(i, tmpM); continue; } s.life -= dt * 2.2; s.v.y -= 4 * dt; s.p.addScaledVector(s.v, dt); tmpM.compose(s.p, tmpQ.setFromAxisAngle(tmpV.set(0, 0, 1), s.life * 6), tmpS.setScalar(Math.max(0, s.life))); sparks.setMatrixAt(i, tmpM); si2++; }
       sparks.instanceMatrix.needsUpdate = true;
       // levers, bells, wires, targets
+      cueIn.fill(9); for (let i = nextIdx; i < notes.length; i++) { const n = notes[i], d = n.t - songT; if (d > 0.6) break; if (!n.judged && !n.ghost && d > -0.1) cueIn[n.lane] = Math.min(cueIn[n.lane], Math.max(0, d)); }
       for (let i = 0; i < 8; i++) {
         const l = levers[i]; l.vel += (-l.ang * 160 - l.vel * 16) * dt; l.ang += l.vel * dt; l.ang = Math.max(-0.32, l.ang); l.g.rotation.x = -l.ang;
         l.flash = Math.max(0, l.flash - dt * 4); l.mat.emissiveIntensity = l.flash * 0.6;
@@ -514,7 +540,10 @@ const chimes: Activity = {
         b.clap.rotation.x = clamp(b.flash * 1.4 - 0.25, 0, 1) * 0.5; b.flash = Math.max(0, b.flash - dt * 1.4); b.mat.emissiveIntensity = b.flash * 0.45;
         b.waveT += dt; const wk = b.waveT / 1.3; (b.wave.material as THREE.MeshBasicMaterial).opacity = wk < 1 ? (1 - wk) * 0.5 : 0; b.wave.scale.setScalar(b.r * (1 + wk * 2.4));
         wireMats[i].color.lerp(tmpC.set("#9a9a96"), 1 - Math.exp(-dt * 6));
-        const tg = targets[i]; tg.scale.setScalar(1 + l.flash * 0.35); (tg.material as THREE.MeshBasicMaterial).opacity = 0.55 + l.flash * 0.45;
+        // cue: the target ring (and its key label) swells as this lever's next note closes in (0.6 s), so you know which to pull
+        const cue = cueIn[i] < 0.6 ? 1 - cueIn[i] / 0.6 : 0;
+        const tg = targets[i]; tg.scale.setScalar(1 + l.flash * 0.35 + cue * 0.45); (tg.material as THREE.MeshBasicMaterial).opacity = 0.55 + Math.max(l.flash, cue) * 0.45;
+        keyEls[i].classList.toggle("cue", cue > 0.35);
       }
       // camera: frame the stand (levers to bells) for any aspect
       const fov = 50, aspect = camera.aspect, tv = Math.tan(THREE.MathUtils.degToRad(fov / 2));
@@ -531,14 +560,14 @@ const chimes: Activity = {
       tmpV.set(0, HIT_Y + 1.1, LANE_Z).project(camera); elPop.style.top = `${(-tmpV.y * 0.5 + 0.5) * 100}%`;
       tmpV.set(0, HIT_Y + 0.32, LANE_Z).project(camera); elCombo.style.top = `${(-tmpV.y * 0.5 + 0.5) * 100}%`;
       // HUD
-      const acc = nPlay ? clamp((sum - 0.25 * strays) / nPlay, 0, 1) : 0;
+      const acc = nPlay ? clamp((sum - CHIME_CREDIT.stray * strays) / nPlay, 0, 1) : 0;
       elScore.textContent = String(Math.round((4000 * acc + (1000 * maxCombo) / Math.max(1, nPlay)) * (easy ? 0.8 : 1)));
       elCb.textContent = combo >= 2 ? `Combo ×${combo}` : " ";
       elCombo.textContent = combo >= 5 ? `${combo} in a row` : "";
       const pk = clamp(popT / 0.7, 0, 1); elPop.style.opacity = String(pk < 1 ? 1 - pk * pk : 0); elPop.style.transform = `translate(-50%,-50%) scale(${1 + 0.22 * (1 - Math.min(1, popT * 7))}) translateY(${-pk * 18}px)`;
       void si2; void good; void great; void miss;
       const up: [number, number][] = []; for (let i = nextIdx; i < notes.length && up.length < 6; i++) { const n = notes[i]; if (!n.judged && !n.ghost) up.push([n.lane, n.t]); }
-      qa({ phase, songT, up, screen: screen.slice(), acc });
+      qa({ phase, songT, up, screen: screen.slice(), acc, part: easy ? "easy" : "normal", judge: { perfect, great, good, miss, strays, rung, nPlay } });
     }
 
     // scripted bot (dev harness ?auto=1)

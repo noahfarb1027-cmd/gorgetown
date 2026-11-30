@@ -26,9 +26,9 @@ export interface OnboardHost {
   world: World;
   hud: Hud;
   player: { pos: THREE.Vector3; vel: THREE.Vector3; indoor: boolean };
-  input: { scooter: boolean; joy: THREE.Vector2; keys: Set<string> };
+  input: { scooter: boolean; joy: THREE.Vector2; keys: Set<string>; /** a bike was called / ridden (bike/) */ rideUsed?: boolean };
   runner: { active: boolean; busy: boolean };
-  story: { mode: "story" | "free" | null; active: boolean };
+  story: { mode: "story" | "free" | null; active: boolean; /** Story Mode's orientation is teaching the controls itself */ tutorial?: boolean };
   /** every loaded activity (markers are the ones with an exterior `venue.marker`) */
   activities: () => Activity[];
   inside: () => boolean;
@@ -71,7 +71,7 @@ export function setupOnboarding(h: OnboardHost): Onboarding {
   hint.className = "ob-keys" + (touch ? " is-touch" : ""); hint.hidden = true; hint.setAttribute("role", "note"); hint.setAttribute("aria-label", "Controls");
   const label: Record<Ctl, string> = touch
     ? { move: `<i class="ob-joy"></i><span>Joystick: move</span>`, e: `<kbd>Tap</kbd><span>prompts</span>`, b: `<kbd>🛴</kbd><span>Scooter</span>`, m: `<kbd>Map</kbd><span>top right</span>` }
-    : { move: `<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>Move · drag to look</span>`, e: `<kbd>E</kbd><span>Interact</span>`, b: `<kbd>B</kbd><span>Scooter</span>`, m: `<kbd>M</kbd><span>Map</span>` };
+    : { move: `<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>Move · drag to look</span>`, e: `<kbd>E</kbd><span>Interact</span>`, b: `<kbd>B</kbd><span>Your bike</span>`, m: `<kbd>M</kbd><span>Map</span>` };
   hint.innerHTML = CTLS.map((c) => `<div class="ob-key${used[c] ? " used" : ""}" data-c="${c}">${label[c]}</div>`).join("");
   const ui = document.getElementById("ui") ?? document.body;
   ui.appendChild(hint);
@@ -143,10 +143,10 @@ export function setupOnboarding(h: OnboardHost): Onboarding {
     const d = b ? doorOf(b) ?? { x: b.cx + b.radius, z: b.cz, y: ground(b.cx + b.radius, b.cz) } : null;
     const name = b ? b.facts?.short ?? b.facts?.name ?? "this building" : "";
     return {
-      kicker: "Quick Tour · 3 of 3", title: "Ride the scooter or walk inside",
-      how: touch ? `Tap the scooter button — or walk in through the door of ${name}.` : `Press B for the scooter — or walk in through the door of ${name}.`,
+      kicker: "Quick Tour · 3 of 3", title: touch ? "Ride the scooter or walk inside" : "Call your bike or walk inside",
+      how: touch ? `Tap the scooter button — or walk in through the door of ${name}.` : `Press B to call your bike — or walk in through the door of ${name}.`,
       target: d ? { x: d.x, z: d.z, y: d.y + 2.6, label: `Walk into ${name}` } : null,
-      done: () => h.input.scooter || h.player.indoor,
+      done: () => h.input.scooter || !!h.input.rideUsed || h.player.indoor,
     };
   }
 
@@ -175,9 +175,9 @@ export function setupOnboarding(h: OnboardHost): Onboarding {
     if (hintOn) {
       const k = h.input.keys;
       if (!modal && !h.runner.busy && (h.input.joy.lengthSq() > 0.03 || ["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].some((c) => k.has(c))) && Math.hypot(h.player.vel.x, h.player.vel.z) > 0.8) markUsed("move");
-      if (h.input.scooter) markUsed("b");
+      if (h.input.scooter || h.input.rideUsed) markUsed("b");
       if (document.querySelector('.gt-sheet[data-kind="map"][aria-hidden="false"]')) markUsed("m");
-      hint.hidden = !hintOn || modal || h.runner.busy || h.inside();
+      hint.hidden = !hintOn || modal || h.runner.busy || h.inside() || !!h.story.tutorial;
     }
     // trail
     if (trail === "waiting") {

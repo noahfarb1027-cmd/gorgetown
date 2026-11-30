@@ -1,16 +1,17 @@
 import * as THREE from "three";
 import type { Activity, ActivityContext, ActivityRun } from "../types";
 import { coach, flash, pop, qa } from "../fx";
+import { drawPrelim, NO_ARCH, PRELIM_N as N, SEEN_KEY, type Q } from "./prelim_draw";
 
 /**
  * THE PRELIM — rapid-fire campus questions in a packed Barton Hall exam. 12 questions, 12 s each,
- * streak multiplier, the proctor's clock ticking down. Questions come from /campus/trivia.json, where every
- * answer is traceable to a Cornell facility record or a researched place entry (see scripts/build_trivia.py).
+ * streak multiplier, the proctor's clock ticking down. Questions come from /campus/trivia.json (scripts/build_trivia.py):
+ * hand-written Cornell questions — traditions, the chimes, gorges, dining, athletics, colleges — each with a checked
+ * source (data/trivia_curated.json), plus a few from Cornell's building records (what's inside, where, when built).
+ * No architect / style questions. A run never repeats a question and rotates through the bank across runs.
  * Score ≤ 1000 (server: prelim, minDurationMs 30000, maxScore 1000).
  */
-interface Q { q: string; options: string[]; answer: number; source: string; cat: string }
-const N = 12, PER = 12, MIN_REVEAL = 2.6;
-
+const PER = 12, MIN_REVEAL = 2.6;
 function examHall(): { scene: THREE.Scene; camera: THREE.PerspectiveCamera; clockHand: THREE.Object3D; pencil: THREE.Object3D } {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color("#d9d3c6");
@@ -63,7 +64,7 @@ const prelim: Activity = {
   title: "The Prelim",
   kicker: "BARTON HALL · ROOM: THE WHOLE DRILL HALL",
   headline: "Prelim Moved to Barton. You Have 10 Minutes.",
-  dek: "Twelve questions about the campus you walk every day — every answer comes from Cornell's own building records.",
+  dek: "Twelve questions about Cornell — traditions, the chimes, the gorges, the Dairy Bar, the Big Red — and every answer comes with its source.",
   goal: "Get 8 of 12 right to pass. Faster answers and streaks score more.",
   controls: [{ key: "1–4 / tap an answer", does: "Answer the question" }, { key: "Answer fast", does: "More points (12 s per question)" }],
   venue: { fac: "1001", marker: { x: 236, z: 78, label: "The Prelim" } },
@@ -74,9 +75,10 @@ const prelim: Activity = {
 
   async start(ctx: ActivityContext): Promise<ActivityRun> {
     const bank: Q[] = await fetch("/campus/trivia.json").then((r) => r.json()).then((j) => j.questions).catch(() => []);
-    // seeded draw: varied categories
-    const pool = bank.slice(); const pick: Q[] = [];
-    while (pick.length < N && pool.length) pick.push(pool.splice(Math.floor(ctx.rand() * pool.length), 1)[0]);
+    let seen = new Set<string>();
+    try { seen = new Set(JSON.parse(localStorage.getItem(SEEN_KEY) ?? "[]")); } catch { /* private mode: no rotation */ }
+    const pick = drawPrelim(bank, ctx.rand, seen); // (a pool that was used up has been cleared from `seen`)
+    try { const asked = new Set(pick.map((q) => q.q)); localStorage.setItem(SEEN_KEY, JSON.stringify([...[...seen].filter((q) => !asked.has(q)), ...asked].slice(-300))); } catch { /* ignore */ }
     const S = examHall();
     const hud = ctx.hud;
     hud.innerHTML = `<div class="pr-wrap"><div class="pr-top"><span class="pr-n"></span><span class="pr-streak"></span><span class="pr-score">0</span></div>
@@ -115,7 +117,7 @@ const prelim: Activity = {
       locked = true; lockT = 0;
       const q = pick[i], ok = k === q.answer, btns = hud.querySelectorAll<HTMLButtonElement>(".pr-opts button");
       btns[q.answer]?.classList.add("right"); if (!ok && k >= 0) btns[k]?.classList.add("wrong");
-      $(".pr-src").textContent = `Source: ${q.source}`;
+      $(".pr-src").textContent = `Source: ${/^https?:/.test(q.source) ? new URL(q.source).hostname.replace(/^www\./, "") : q.source}`;
       if (ok) { right++; streak++; best = Math.max(best, streak); const pts = Math.round((50 + 30 * Math.max(0, 1 - t / PER)) * (1 + Math.min(streak - 1, 4) * 0.1)); score += pts; ctx.sfx("good"); flash(hud, "good"); pop(hud, `+${pts}${streak > 1 ? `  streak ×${streak}` : ""}`, "gold", 50, 22); }
       else { streak = 0; ctx.sfx("bad"); flash(hud, "bad"); pop(hud, k < 0 ? "Time!" : "Wrong", "bad", 50, 22); }
       if (i === 0) coach(hud, "");
@@ -143,7 +145,7 @@ const prelim: Activity = {
         if (!locked && t >= PER) { answer(-1); }
         if (locked) { lockT += dt; if (lockT > 1.1 && t > MIN_REVEAL) show(); }
         if (!locked && Math.floor(t) !== Math.floor(t - dt) && PER - t < 4) ctx.sfx("tick");
-        qa({ i, locked, answer: pick[i]?.answer ?? -1, right, n: pick.length });
+        qa({ i, locked, answer: pick[i]?.answer ?? -1, right, n: pick.length, qs: pick.map((q) => q.q), cats: pick.map((q) => q.cat) });
       },
       dispose() { unsub(); hud.innerHTML = ""; },
     };

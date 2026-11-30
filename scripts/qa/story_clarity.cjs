@@ -28,6 +28,13 @@ async function run(b, name, ctxOpts, exitToFree) {
     const docW = document.documentElement.scrollWidth;
     return { ok: r.left >= 0 && r.right <= W + 0.5 && docW <= W + 1 && btns.every((x) => x.width > 0 && x.right <= W + 0.5), w: Math.round(r.width), W, h: Math.round(r.height), H: innerHeight, scroll: c.scrollHeight > c.clientHeight };
   }, sel);
+  // the orientation (scripts/qa/story_tutorial.cjs plays it): skip it here, then answer story text pop-ups as they come
+  const skipTutorial = async () => {
+    const sk = await p.waitForSelector(".sy-tut [data-skiptut]", { timeout: 20000 }).catch(() => null);
+    if (sk) { await sk.click(); await p.waitForSelector(".sy-scrim [data-a=yes]", { timeout: 8000 }).then((e) => e.click()).catch(() => {}); }
+    await p.evaluate(() => { window.__qaPop ||= setInterval(() => document.querySelector(".sy-popwrap [data-a=ok]")?.click(), 400); });
+    return !!sk;
+  };
   await p.goto(base + "/?hour=14&wx=clear&q=low&intro=0&life=0&enc=0", { timeout: 120000 });
   await S(() => localStorage.clear());
   await p.reload({ timeout: 120000 });
@@ -67,7 +74,7 @@ async function run(b, name, ctxOpts, exitToFree) {
     // Phone → Story still offers it, with the same explanation
     await S(() => window.__gt.extras.phone.open("Story")); await p.waitForTimeout(800);
     const tab = await S(() => document.querySelector(".gt-phone .sy-tab")?.innerText ?? "");
-    ok(`[${name}] Phone → Story offers Story Mode later (${tab.split("\n").slice(0, 2).join(" / ")})`, /Start Story Mode/.test(tab) && /Move-in Day to Graduation/.test(tab));
+    ok(`[${name}] Phone → Story offers Story Mode later (${tab.split("\n").slice(0, 2).join(" / ")})`, /Start Story Mode/.test(tab) && /guided campaign/.test(tab) /* free-roam copy has no story persona (commit 4106862) */);
     await S(() => window.__gt.extras.phone.close());
     await S(() => { void window.__gt.extras.story.startNew(); });
     await p.waitForSelector(".sy-intro", { timeout: 15000 }).catch(() => {});
@@ -78,6 +85,7 @@ async function run(b, name, ctxOpts, exitToFree) {
   await p.click(".sy-cine-skip").catch(() => {});
   await p.waitForSelector(".sy-title", { timeout: 15000 }).then((e) => e.click()).catch(() => {});
   await p.waitForTimeout(800);
+  ok(`[${name}] orientation starts with a visible Skip tutorial (skipped here)`, await skipTutorial());
   // answer the dorm picker, then jump to a branch point and read its card
   await p.waitForSelector(".sy-card [data-a=rand]", { timeout: 15000 }).then((e) => e.click()).catch(() => {});
   await p.waitForFunction(() => !document.querySelector(".sy-sweep"), null, { timeout: 90000, polling: 300 }).catch(() => {});

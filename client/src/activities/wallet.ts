@@ -26,6 +26,11 @@ export const PAYOUT: Record<string, PayoutRule> = {
   shelver: { base: 40, perPoint: 0.06, cap: 160, perHour: 8 },
   tour_guide: { base: 60, perPoint: 0.12, cap: 180, perHour: 4 },
   dragon_build: { base: 40, perPoint: 0.1, cap: 140, perHour: 4 }, // 0005_dragon.sql
+  // Waterfall Run (activities/waterfall): score = tenths of a second (lower is better), so a flat payout per finish.
+  // Not in Supabase yet: proposed rows in docs/WATERFALL_RUN.md (until then every run pays preview Bux).
+  waterfall_run_foot: { base: 120, perPoint: 0, cap: 120, perHour: 3 },
+  waterfall_run_bike: { base: 80, perPoint: 0, cap: 80, perHour: 3 },
+  waterfall_run_gorge: { base: 80, perPoint: 0, cap: 80, perHour: 3 },
 };
 const DEFAULT_RULE: PayoutRule = { base: 20, perPoint: 0.05, cap: 60, perHour: 6 };
 export const ruleFor = (key: string) => PAYOUT[key] ?? DEFAULT_RULE;

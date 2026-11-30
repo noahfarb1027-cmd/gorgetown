@@ -50,7 +50,7 @@ async function run(b, college, club, runIdx, P) {
   }, [scope, [college, "stay", club, ...P.picks]]).then((r) => { if (typeof r === "string" && r.startsWith("◆")) marked.add(r.slice(1)); return r; });
   await p.goto(base + "/?hour=14&wx=clear&q=low&intro=0&life=0", { timeout: 120000 });
   await S(() => { localStorage.clear(); localStorage.setItem("gt_look_set", "1"); localStorage.setItem("gt_story_hint", "1"); });
-  await p.goto(base + "/?hour=14&wx=clear&q=low&intro=0&life=0&story=1", { timeout: 120000 });
+  await p.goto(base + "/?hour=14&wx=clear&q=low&intro=0&life=0&story=1&tut=0", { timeout: 120000 }); // tut=0: story_tutorial.cjs covers the orientation
   await p.waitForSelector("input", { timeout: 90000 }); await p.fill("input", "Fast Forward"); await p.keyboard.press("Enter");
   ok("world loads", await p.waitForFunction(() => window.__gt && window.__gt.extras && window.__gt.extras.story, null, { timeout: 240000 }).then(() => true).catch(() => false));
   const chapters = new Set(); let shotT = false, shotG = false, steps = 0, picks = 0;

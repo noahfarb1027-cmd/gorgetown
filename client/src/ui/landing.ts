@@ -1,6 +1,7 @@
 import { GAME, isCornellEmail, lastInitialFromNetId, displayName } from "../../../shared/config";
 import { supabase, authEnabled, myProfile, type Profile } from "../supabase";
-import { track, identify } from "../analytics";
+import { track, identify, tagSession } from "../analytics";
+import { isGuest, setGuest, GUEST_BLURB } from "../guest";
 import { $, el, esc, uiRoot } from "./dom";
 import type { Session } from "./index";
 
@@ -91,13 +92,24 @@ export function runLanding(opts?: { progress?: Progress }): Promise<Session> {
     if (!supabase) return guestFlow(resolve);
     supabase.auth.getSession().then(async ({ data }) => {
       if (data.session) {
+        setGuest(false); // signed in wins over a remembered guest choice
         const p = await myProfile();
         if (p) return enter(resolve, data.session.access_token, p);
         return profileFlow(resolve, data.session.user.email ?? "");
       }
+      // guest mode (guest.ts): remembered across reloads, or ?guest=1 in a shared link
+      if (isGuest() || new URLSearchParams(location.search).get("guest") === "1") return enterGuest(resolve, isGuest());
       emailFlow(resolve);
     });
   });
+}
+
+/** Explore as a guest: solo, local progress only, no game server, no Story Mode (guest.ts). No personal info asked. */
+function enterGuest(resolve: Resolve, resumed: boolean) {
+  setGuest(true);
+  tagSession({ guest: true });
+  track("guest_mode", { resumed });
+  finish(resolve, { guest: true, name: "Guest" });
 }
 
 export function guestFlow(resolve: Resolve) {
@@ -120,7 +132,10 @@ export function emailFlow(resolve: Resolve, err = "") {
     <label>Cornell email<input id="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="netid${DOMAIN}" /></label>
     <button id="send" class="big">Send my code</button>
     <p class="err" role="alert">${esc(err)}</p>
-    <p class="hint">Cornell emails only. We'll send a 6-digit code (no links to click). Your NetID is never shown to anyone.</p>`, 1);
+    <p class="hint">Cornell emails only. We'll send a 6-digit code (no links to click). Your NetID is never shown to anyone.</p>
+    <div class="gt-or" role="separator"><span>Not at Cornell?</span></div>
+    <button id="guest" class="big ghost">Explore as a guest</button>
+    <p class="hint">${esc(GUEST_BLURB)}</p>`, 1);
   const send = async () => {
     const email = $<HTMLInputElement>("#email").value.trim().toLowerCase();
     if (!isCornellEmail(email)) { $(".err").textContent = `That needs to be an ${DOMAIN} address.`; return; }
@@ -133,6 +148,7 @@ export function emailFlow(resolve: Resolve, err = "") {
     codeFlow(resolve, email);
   };
   $("#send").onclick = send;
+  $("#guest").onclick = () => enterGuest(resolve, false);
   $<HTMLInputElement>("#email").onkeydown = (e) => { if (e.key === "Enter") send(); };
 }
 

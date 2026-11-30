@@ -1,6 +1,8 @@
 import { GAME } from "../../../shared/config";
+import { GUEST_MP_MSG } from "../guest";
 import { ICON, $, $$, bearing, cap, compass, compassWord, dist, el, esc, placeName, placeZone, walkMin } from "./dom";
 import { MapView } from "./mapview";
+import { fmtDist, nav, navHooks } from "./nav";
 import type { HudHost, PlaceEntry, Session } from "./index";
 
 export type PanelKind = "map" | "place" | "connections" | "help";
@@ -10,6 +12,8 @@ export interface Ctx {
   open(kind: PanelKind, arg?: string): void;
   close(): void;
   go(id: string): void;
+  /** A short HUD toast (waypoints, travel refusals). */
+  toast?(text: string, ms?: number): void;
 }
 export interface PanelView { label: string; tick?(): void; dispose?(): void; focusSearch?(): void; refocus?(): void }
 
@@ -40,8 +44,16 @@ export function guidePanel(ctx: Ctx, body: HTMLElement, selectId?: string): Pane
     <p class="gt-count"></p>
     <div class="gt-list" role="list"></div>`;
   const input = $<HTMLInputElement>("input", body), chips = $(".gt-chips", body), list = $(".gt-list", body), pick = $(".gt-pick", body);
-  const map = new MapView(ctx.host, { onPick: (id) => choose(id, false) });
+  // waypoints (ui/nav.ts): right-click (mouse) or tap (touch) open ground to drop a pin, then Set waypoint / Travel here
+  let drop: { x: number; z: number } | null = null;
+  const unselectRows = () => $$(".gt-row.is-sel", list).forEach((r) => r.classList.toggle("is-sel", false));
+  const map = new MapView(ctx.host, { onPick: (id) => choose(id, false), onDrop: (x, z) => { drop = { x, z }; sel = null; map.select(null); unselectRows(); map.setMark("drop", drop); paintPick(); pick.scrollIntoView({ block: "nearest", behavior: "smooth" }); } });
   $(".gt-map-slot", body).appendChild(map.el);
+  map.el.appendChild(el("p", "gt-map-hint", ctx.touch ? "Tap the map to drop a waypoint" : "Right-click the map to drop a waypoint"));
+  const nearestPlace = (x: number, z: number) => { let best: PlaceEntry | null = null, bd = Infinity; for (const p of all) { const d = dist(p.x, p.z, x, z); if (d < bd) { bd = d; best = p; } } return best ? { p: best, d: bd } : null; };
+  const syncMarks = () => { const w = nav.get(), o = navHooks.objective(); map.setMark("wp", w); map.setMark("obj", o && !o.indoor ? o : null); };
+  const offNav = nav.on(() => { syncMarks(); paintPick(); });
+  syncMarks();
 
   const filtered = () => {
     const f = TABS.find((t) => t[0] === tab)![2], words = q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -49,11 +61,25 @@ export function guidePanel(ctx: Ctx, body: HTMLElement, selectId?: string): Pane
       .sort((a, b) => placeName(a).localeCompare(placeName(b)));
   };
   const paintPick = () => {
+    const me = ctx.host.player(), wp = nav.get(), canTravel = !nav.travelBlock(drop ?? undefined);
+    if (drop) {
+      const n = nearestPlace(drop.x, drop.z), d = dist(me.x, me.z, drop.x, drop.z);
+      const near = n && n.d < 120 ? `Near ${placeName(n.p)}` : n ? `${fmtDist(n.d)} from ${placeName(n.p)}` : "Open ground";
+      pick.innerHTML = `<p class="gt-pick-k">Dropped pin</p><div class="gt-pick-row"><div class="gt-pick-t"><h3>${esc(near)}</h3><p>${esc([n && n.d < 120 ? placeZone(n.p) : "", `${fmtDist(d)} ${compassWord(bearing(me.x, me.z, drop.x, drop.z))}`, `${walkMin(d)} min walk`].filter(Boolean).join(" · "))}</p></div></div>
+        <div class="gt-pick-acts"><button type="button" class="gt-ink" data-wp>Set waypoint</button>${canTravel ? `<button type="button" class="gt-line" data-travel>Travel here</button>` : ""}<button type="button" class="gt-line" data-cleardrop>Clear</button></div>`;
+      return;
+    }
     const p = all.find((x) => x.id === sel);
-    if (!p) { pick.innerHTML = `<p class="gt-note">Select a pin on the map, or a place from the list.</p>`; return; }
-    const me = ctx.host.player(), d = away(ctx.host, p);
+    if (!p) {
+      pick.innerHTML = wp ? `<p class="gt-pick-k">Waypoint</p><div class="gt-pick-row"><div class="gt-pick-t"><h3>${esc(wp.label)}</h3><p>${esc(`${fmtDist(dist(me.x, me.z, wp.x, wp.z))} ${compassWord(bearing(me.x, me.z, wp.x, wp.z))} · follow the gold light`)}</p></div>
+          <button type="button" class="gt-line" data-clearwp>Clear waypoint</button></div>`
+        : `<p class="gt-note">Select a pin on the map, or a place from the list. ${ctx.touch ? "Tap" : "Right-click"} open ground to drop a waypoint.</p>`;
+      return;
+    }
+    const d = away(ctx.host, p), isWp = !!wp && dist(wp.x, wp.z, p.x, p.z) < 1;
     pick.innerHTML = `<div class="gt-pick-row"><div class="gt-pick-t"><h3>${esc(placeName(p))}</h3><p>${esc([placeZone(p), `${walkMin(d)} min walk ${compassWord(bearing(me.x, me.z, p.x, p.z))}`].filter(Boolean).join(" · "))}</p></div>
       <button type="button" class="gt-ink" data-go="${esc(p.id)}">Go there</button></div>
+      <div class="gt-pick-acts">${isWp ? `<button type="button" class="gt-line" data-clearwp>Clear waypoint</button>` : `<button type="button" class="gt-line" data-wp="${esc(p.id)}">Set waypoint</button>`}</div>
       ${p.facts?.blurb ? `<p class="gt-pick-blurb">${esc(p.facts.blurb)}</p>` : ""}`;
   };
   const paint = (refit: boolean) => {
@@ -73,6 +99,7 @@ export function guidePanel(ctx: Ctx, body: HTMLElement, selectId?: string): Pane
   };
   const choose = (id: string | null, fromList: boolean) => {
     sel = id;
+    if (id && drop) { drop = null; map.setMark("drop", null); }
     const p = all.find((x) => x.id === id);
     map.select(id);
     if (p && fromList) map.centerOn(p.x, p.z, 0.9);
@@ -82,9 +109,26 @@ export function guidePanel(ctx: Ctx, body: HTMLElement, selectId?: string): Pane
   };
 
   body.onclick = (e) => {
-    const t = (e.target as HTMLElement).closest<HTMLElement>("[data-tab],[data-zone],[data-id],[data-go],[data-more]");
+    const t = (e.target as HTMLElement).closest<HTMLElement>("[data-tab],[data-zone],[data-id],[data-go],[data-more],[data-wp],[data-travel],[data-cleardrop],[data-clearwp]");
     if (!t || t.closest(".gt-map")) return;
     if (t.dataset.more !== undefined) { moreZones = !moreZones; return paint(false); }
+    if (t.dataset.wp !== undefined) {
+      const p = t.dataset.wp ? all.find((x) => x.id === t.dataset.wp) : null, at = p ?? drop;
+      if (!at) return;
+      const n = p ? null : nearestPlace(at.x, at.z);
+      nav.set({ x: at.x, z: at.z, label: p ? placeName(p) : n && n.d < 60 ? placeName(n.p) : "Waypoint" });
+      drop = null; map.setMark("drop", null);
+      ctx.close(); ctx.toast?.("Waypoint set. Follow the gold light.");
+      return;
+    }
+    if (t.dataset.travel !== undefined && drop) {
+      const why = nav.travel(drop.x, drop.z);
+      if (why) { ctx.toast?.(why); paintPick(); return; }
+      drop = null; ctx.close();
+      return;
+    }
+    if (t.dataset.cleardrop !== undefined) { drop = null; map.setMark("drop", null); return paintPick(); }
+    if (t.dataset.clearwp !== undefined) { nav.clear(); return; }
     if (t.dataset.go) return ctx.go(t.dataset.go);
     if (t.dataset.tab) { tab = t.dataset.tab; paint(true); }
     else if (t.dataset.zone !== undefined) { zone = t.dataset.zone; paint(true); }
@@ -107,7 +151,7 @@ export function guidePanel(ctx: Ctx, body: HTMLElement, selectId?: string): Pane
   paintPick();
   if (selectId && all.some((p) => p.id === selectId)) choose(selectId, true);
   else { const me = ctx.host.player(); map.centerOn(me.x, me.z, 0.55); }
-  return { label: "Campus guide", tick: () => map.tick(), dispose: () => map.dispose(), focusSearch: () => { input.focus(); input.select(); } };
+  return { label: "Campus guide", tick: () => { map.tick(); syncMarks(); }, dispose: () => { offNav(); map.dispose(); }, focusSearch: () => { input.focus(); input.select(); } };
 }
 
 // ───────────────────────── This place ─────────────────────────
@@ -185,15 +229,15 @@ export function connectionsPanel(ctx: Ctx, body: HTMLElement): PanelView {
 export function helpPanel(ctx: Ctx, body: HTMLElement): PanelView {
   const k = (...keys: string[]) => keys.map((x) => `<kbd>${x}</kbd>`).join("");
   const rows: [string, string][] = ctx.touch
-    ? [["Left thumb", "Joystick — push to the edge to run"], ["Drag the view", "Look around"], ["Round button", "Jump"], ["Prompt", "Tap to enter or interact"]]
-    : [[k("W", "A", "S", "D"), "Walk"], [k("Shift"), "Run"], [k("Space"), "Jump"], ["Drag", "Look around"], ["Scroll", "Camera distance"], [k("E"), "Enter or interact"], [k("M"), "Campus map"], [k("/"), "Search the map"], [k("P"), "Photograph"], [k("Esc"), "Close a panel"]];
+    ? [["Left thumb", "Joystick — push to the edge to run"], ["Drag the view", "Look around"], ["Round button", "Jump"], ["Prompt", "Tap to enter or interact"], ["Tap the map", "Drop a waypoint"]]
+    : [[k("W", "A", "S", "D"), "Walk"], [k("Shift"), "Run"], [k("Space"), "Jump"], ["Drag", "Look around"], ["Scroll", "Camera distance"], [k("F"), "Cycle camera views"], [k("V"), "First person"], [k("Q"), "Swap shoulder"], [k("E"), "Enter or interact"], [k("M"), "Campus map"], [k("/"), "Search the map"], [k("N"), "Show or hide the minimap"], ["Right-click map", "Drop a waypoint"], [k("P"), "Photograph"], [k("Esc"), "Close a panel"]];
   body.innerHTML = `
     <p class="gt-crumbs-ink">How to get around</p>
     <h2 class="gt-h">Controls</h2>
     <dl class="gt-facts gt-keys">${rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl>
-    <p class="gt-lead">Everyone you meet is another player who is on campus right now. Say hello with the speech button; it sends preset phrases only.</p>
+    <p class="gt-lead">${ctx.session.guest ? `You're exploring as a guest: solo, with your progress saved on this device. ${GUEST_MP_MSG}` : "Everyone you meet is another player who is on campus right now. Say hello with the speech button; it sends preset phrases only."}</p>
     <h3 class="gt-sub">About</h3>
-    <p class="gt-small">${ctx.session.guestName ? `Guest preview — walking as ${esc(ctx.session.name)}.` : `Signed in as ${esc(ctx.session.name)}.`} ${esc(GAME.currency)} are earned in play and have no cash value.</p>
+    <p class="gt-small">${ctx.session.guest ? "Guest mode — sign in any time from Phone → Settings." : ctx.session.guestName ? `Guest preview — walking as ${esc(ctx.session.name)}.` : `Signed in as ${esc(ctx.session.name)}.`} ${esc(GAME.currency)} are earned in play and have no cash value.</p>
     <p class="gt-small">${esc(GAME.disclaimer)} <a href="/privacy.html" target="_blank" rel="noopener">Privacy</a></p>
     <p class="gt-small gt-dim">Campus built from Cornell Facilities GIS, New York State LiDAR and orthoimagery, and © OpenStreetMap contributors.</p>`;
   return { label: "Field notes" };

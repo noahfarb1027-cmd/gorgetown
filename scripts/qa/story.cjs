@@ -31,17 +31,25 @@ let shots = 0;
   };
   const finishDialogue = async (choose) => {
     await p.waitForSelector(".sy-dlg", { timeout: 10000 });
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 12; i++) {
       if (!(await p.$(".sy-dlg"))) return true;
-      const opt = choose && (await p.$(`.sy-dlg [data-o="${choose}"]`));
-      if (opt) { await opt.click(); await p.waitForTimeout(400); continue; }
-      const nx = await p.$(".sy-dlg .sy-more button"); if (nx) await nx.click();
+      // DOM clicks (no element handle to go stale while the card redraws between lines on a slow GPU)
+      if (choose && (await p.evaluate((c) => { const o = document.querySelector(`.sy-dlg [data-o="${c}"]`); o?.click(); return !!o; }, choose))) { await p.waitForTimeout(400); continue; }
+      await p.evaluate(() => document.querySelector(".sy-dlg .sy-more button")?.click());
       await p.waitForTimeout(350);
     }
     return !(await p.$(".sy-dlg"));
   };
   const docs = async (name) => { if (process.env.GT_QA_DOCS) await p.screenshot({ path: `${__dirname}/../../docs/screens/${name}.png` }); };
   const tpTo = async (t) => { await S((q) => window.__gt.tp(q.x, q.z), t); await p.waitForTimeout(1200); };
+  // the orientation (scripts/qa/story_tutorial.cjs plays it): skip it here, then answer story text pop-ups as they come
+  const skipTutorial = async () => {
+    const sk = await p.waitForSelector(".sy-tut [data-skiptut]", { timeout: 20000 }).catch(() => null);
+    if (sk) { await sk.click(); await p.waitForSelector(".sy-scrim [data-a=yes]", { timeout: 8000 }).then((e) => e.click()).catch(() => {}); }
+    await p.evaluate(() => { window.__qaPop ||= setInterval(() => document.querySelector(".sy-popwrap [data-a=ok]")?.click(), 400); });
+    return !!sk;
+  };
+
 
   // fresh profile
   await p.goto(base + "/?hour=14&wx=clear&q=low&intro=0&life=0&enc=0", { timeout: 120000 });
@@ -82,6 +90,7 @@ let shots = 0;
   ok(`chapter title card (${title ? (await title.innerText()).split("\n").slice(0, 2).join(" / ") : "—"})`, title && /Welcome to the Hill/.test(await title.innerText()));
   await shot("title_card");
   if (title) await title.click({ timeout: 3000 }).catch(() => {}); // auto-dismisses after 9 s
+  ok("orientation starts with a visible Skip tutorial (skipped here)", await skipTutorial());
 
   // 3. dorm picker: type a hall (fuzzy) → Enter
   const inp = await p.waitForSelector(".sy-card input", { timeout: 15000 }).catch(() => null);

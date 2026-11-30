@@ -112,7 +112,7 @@ export class DormRoom extends Room {
     dormHub.rooms.set(this.owner, this);
     this.setPrivate(true);
     this.patchRate = 50;
-    const bound = (p: PlayerT, m: MoveMsg) => { p.x = Math.max(-8, Math.min(8, m.x)); p.y = Math.max(-1, Math.min(4, m.y)); p.z = Math.max(-9, Math.min(2, m.z)); p.ry = m.ry; p.a = (m.a | 0) & 7; };
+    const bound = (p: PlayerT, m: MoveMsg) => { p.x = Math.max(-8, Math.min(8, m.x)); p.y = Math.max(-1, Math.min(4, m.y)); p.z = Math.max(-9, Math.min(2, m.z)); p.ry = m.ry; p.a = (m.a | 0) & 7; p.s = (m.s! | 0) & 0xff; p.vy = Math.max(-127, Math.min(127, m.v! | 0)); };
     this.onMessage("move", (c, m: MoveMsg) => { const p = this.state.players.get(c.sessionId) as PlayerT | undefined; if (p && m && [m.x, m.y, m.z, m.ry].every(finite)) bound(p, m); });
     this.onMessage("layout", (c, raw: unknown) => {
       if (this.roles.get(c.sessionId) !== "owner") return this.tell(c, { k: "denied", what: "layout" });

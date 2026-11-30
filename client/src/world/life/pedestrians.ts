@@ -372,9 +372,11 @@ export class Pedestrians {
     let dy = ty - p.yaw; dy -= Math.round(dy / (2 * Math.PI)) * 2 * Math.PI;
     p.yaw += dy * Math.min(1, dt * 7);
     // legs
-    const ampT = moving ? (p.jog ? 0.9 : 0.55) : 0;
+    // Avatar v3 legs (hip → sole 0.91 m): swing ±amp at 2π·cadence/2 so the planted foot moves with the ground
+    // (≈ 1.9 steps/s walking at 1.35 m/s, 2.7 jogging at 2.9 m/s)
+    const ampT = moving ? (p.jog ? 0.42 : 0.28) : 0;
     p.amp += (ampT - p.amp) * Math.min(1, dt * 6);
-    if (moving) p.phase += dt * p.speed * slow * (p.jog ? 3.1 : 4.6);
+    if (moving) p.phase += dt * p.speed * slow * (p.jog ? 2.9 : 4.4);
   }
 
   /** Position on the current edge, keeping to the right of the path (plus any side-step). */

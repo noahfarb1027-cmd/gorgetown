@@ -13,7 +13,7 @@ export const NET = {
   roomName: "campus",
   patchRateMs: 50, // 20 Hz
   maxClientsPerZone: 150,
-  maxSpeed: 26, // m/s: client top speed is the 20 m/s scooter (jog 7, boost 14.5; client/src/player.ts SPEED) + margin
+  maxSpeed: 26, // m/s: client top speed is the 20 m/s scooter (walk 1.7, run 5.2, sprint 7.8; client/src/player.ts SPEED) + margin
 } as const;
 
 /** Wire format of a movement update (client -> server). */
@@ -23,6 +23,13 @@ export interface MoveMsg {
   z: number;
   ry: number;
   a: number; // anim state: 0 idle, 1 walk, 2 run, 3 jump, 4 scooter, 5 sit (seat), 6 sit (ground), 7 sit (step) — server keeps a & 7
+  /** Avatar v3 state (client/src/avatar.ts NET_STATE: low nibble 1 ground, 2 air, 3 scooter, 4–6 sit kinds; 0x10 sprint).
+   *  Bikes (client/src/bike/index.ts BIKE_NET): low nibble 7 riding, 8 mounting, 9 getting off; flags 0x10 standing,
+   *  0x20 / 0x80 bike colour, 0x40 bell; `v` then carries the lean (degrees × 4) and `a` = 4 (older clients: scooter).
+   *  Optional: older clients don't send it (0 = use `a`), and older clients ignore it. */
+  s?: number;
+  /** Vertical speed × 4 (m/s, int8) while in the air (v3), so remote jumps and falls pose the same. */
+  v?: number;
 }
 
 export interface Look {
@@ -48,6 +55,10 @@ export interface Look {
   top?: number;
   bottom?: number;
   shoes?: string;
+  /** Avatar v3 (client/src/avatar_rig.ts): build 0 narrow, 1 broad (absent: picked from the hair style); h = height
+   *  offset in cm (−4..+4, absent = 0). */
+  build?: number;
+  h?: number;
 }
 
 export const DEFAULT_LOOK: Look = {

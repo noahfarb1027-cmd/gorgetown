@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { Client, type Room } from "@colyseus/sdk";
 import { NET, DEFAULT_LOOK, type Look } from "../../shared/config";
-import { Avatar } from "./avatar";
+import { Avatar, migrateLook } from "./avatar";
+import { isGuest } from "./guest";
 import type { Player } from "./player";
 import type { SnowMsg } from "../../shared/snowball";
 import type { TriviaMsg, TriviaDebugMsg } from "../../shared/trivia";
@@ -33,7 +34,9 @@ export class Net {
   joinOpts: { token?: string; guestName?: string } | null = null;
   /** While inside a building: broadcast this (the doorway) instead of interior-local coordinates, and ignore server corrections. */
   holdAt: THREE.Vector3 | null = null;
-  private last = { x: NaN, z: NaN, ry: NaN, a: -1, y: NaN };
+  private last = { x: NaN, z: NaN, ry: NaN, a: -1, y: NaN, s: -1, v: 0 };
+  /** QA stand-ins for remote players (debugRemote): fed fake server states, drawn by the same remote code. */
+  private fakes = new Map<string, Record<string, unknown>>();
   private snowCbs = new Set<(m: SnowMsg) => void>();
   private triviaCbs = new Set<(m: TriviaMsg) => void>();
   private marketCbs = new Set<(m: MarketMsg) => void>();
@@ -42,6 +45,7 @@ export class Net {
   constructor(private scene: THREE.Scene, private me: Player) {}
 
   async connect(opts: { token?: string; guestName?: string; look: Look }) {
+    if (isGuest()) throw new Error("Guest mode never joins the game server"); // guest.ts
     const url = serverUrl();
     if (!url) throw new Error("No game server configured");
     const client = new Client(url);
@@ -111,50 +115,80 @@ export class Net {
 
   private drop(id: string) {
     const r = this.remotes.get(id);
-    if (r) this.scene.remove(r.avatar.root);
+    if (r) { this.scene.remove(r.avatar.root); r.avatar.dispose(); }
     this.remotes.delete(id);
+  }
+
+  /** Feet of remote avatars: the outdoor floor (remotes live in the campus scene; nothing to probe while we're inside). */
+  private remoteGround = (x: number, z: number, y: number) => (this.me.indoor ? NaN : this.me.space.floorAt(x, z, y));
+
+  private ensure(id: string, s: any): Remote {
+    let r = this.remotes.get(id);
+    if (!r) {
+      let look: Look = DEFAULT_LOOK;
+      try { look = migrateLook(JSON.parse(s.look || "{}")); } catch { /* default */ }
+      const avatar = new Avatar(look, s.name, s.guest);
+      avatar.root.position.set(s.x, s.y, s.z);
+      avatar.root.rotation.y = s.ry ?? 0;
+      avatar.ground = this.remoteGround;
+      this.scene.add(avatar.root);
+      r = { avatar, target: new THREE.Vector3(s.x, s.y, s.z), ry: s.ry, name: s.name, lookStr: s.look };
+      this.remotes.set(id, r);
+    }
+    return r;
+  }
+  /** One server state → the remote's targets and animation: legacy `a` (0–7) plus, from v3 clients, `s` (Avatar
+   *  NET_STATE) and `vy` (vertical speed × 4) so jumps and falls pose the same as on the sender's screen. */
+  private applyState(r: Remote, s: any) {
+    if (s.look !== r.lookStr) {
+      r.lookStr = s.look;
+      try { r.avatar.setLook(migrateLook(JSON.parse(s.look))); } catch { /* ignore */ }
+    }
+    r.target.set(s.x, s.y, s.z);
+    r.ry = s.ry;
+    r.avatar.anim = (s.a | 0) & 7;
+    const st = (s.s | 0) & 0xff;
+    r.avatar.netState = st;
+    r.avatar.vy = st && typeof s.vy === "number" ? s.vy / 4 : null;
+    r.avatar.emote = s.emote ?? "";
+  }
+
+  /** QA: a fake remote player driven by feed({ x, y, z, ry, a, s, v }) through the normal remote path. */
+  debugRemote() {
+    const id = "qa-" + Math.random().toString(36).slice(2, 8), P = this.me.pos;
+    const st: Record<string, unknown> = { name: "QA remote", guest: true, look: "{}", x: P.x, y: P.y, z: P.z, ry: 0, a: 0, s: 0, vy: 0, emote: "" };
+    this.fakes.set(id, st);
+    const r = this.ensure(id, st);
+    return { avatar: r.avatar, feed: (m: { x: number; y: number; z: number; ry: number; a: number; s?: number; v?: number }) => Object.assign(st, { ...m, vy: m.v ?? 0 }), drop: () => { this.fakes.delete(id); this.drop(id); } };
   }
 
   tick(dt: number) {
     const room = this.room;
-    if (!room) return;
+    if (!room && !this.fakes.size) return;
     // Outbound: 20 Hz, only when something changed.
     this.acc += dt;
-    if (this.acc >= NET.patchRateMs / 1000) {
+    if (room && this.acc >= NET.patchRateMs / 1000) {
       this.acc = 0;
-      const p = this.holdAt ?? this.me.pos, a = this.holdAt ? 0 : this.me.avatar.anim, ry = this.me.ry;
+      // (riding a bike, client/src/bike/: Avatar.netOverride gives s / a / v — a = 4 shows older clients a scooter, v = lean)
+      const p = this.holdAt ?? this.me.pos, av = this.me.avatar, ov = this.holdAt ? null : av.netOverride, a = this.holdAt ? 0 : ov ? ov.a : av.anim, ry = this.me.ry;
+      const st = this.holdAt ? 1 : av.netCode, v = st === 2 ? Math.max(-127, Math.min(127, Math.round(this.me.vel.y * 4))) : ov ? ov.v : 0;
       const L = this.last;
-      if (Math.abs(p.x - L.x) > 0.02 || Math.abs(p.z - L.z) > 0.02 || Math.abs(p.y - L.y) > 0.02 || Math.abs(ry - L.ry) > 0.02 || a !== L.a) {
-        room.send("move", { x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), ry: +ry.toFixed(3), a });
-        Object.assign(L, { x: p.x, y: p.y, z: p.z, ry, a });
+      if (Math.abs(p.x - L.x) > 0.02 || Math.abs(p.z - L.z) > 0.02 || Math.abs(p.y - L.y) > 0.02 || Math.abs(ry - L.ry) > 0.02 || a !== L.a || st !== L.s || Math.abs(v - L.v) > 2) {
+        room.send("move", { x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), ry: +ry.toFixed(3), a, s: st, v });
+        Object.assign(L, { x: p.x, y: p.y, z: p.z, ry, a, s: st, v });
       }
     }
     // Inbound: diff state map against remotes, then interpolate.
-    const players = (room.state as { players?: Map<string, any> }).players;
-    if (!players) return;
+    const players = room ? (room.state as { players?: Map<string, any> }).players : undefined;
+    if (!players && !this.fakes.size) return;
     const seen = new Set<string>();
-    players.forEach((s: any, id: string) => {
-      if (id === room.sessionId) return;
+    const visit = (s: any, id: string) => {
+      if (room && id === room.sessionId) return;
       seen.add(id);
-      let r = this.remotes.get(id);
-      if (!r) {
-        let look: Look = DEFAULT_LOOK;
-        try { look = { ...DEFAULT_LOOK, ...JSON.parse(s.look || "{}") }; } catch { /* default */ }
-        const avatar = new Avatar(look, s.name, s.guest);
-        avatar.root.position.set(s.x, s.y, s.z);
-        this.scene.add(avatar.root);
-        r = { avatar, target: new THREE.Vector3(s.x, s.y, s.z), ry: s.ry, name: s.name, lookStr: s.look };
-        this.remotes.set(id, r);
-      }
-      if (s.look !== r.lookStr) {
-        r.lookStr = s.look;
-        try { r.avatar.setLook({ ...DEFAULT_LOOK, ...JSON.parse(s.look) }); } catch { /* ignore */ }
-      }
-      r.target.set(s.x, s.y, s.z);
-      r.ry = s.ry;
-      r.avatar.anim = s.a;
-      r.avatar.emote = s.emote;
-    });
+      this.applyState(this.ensure(id, s), s);
+    };
+    players?.forEach(visit);
+    this.fakes.forEach(visit);
     for (const id of [...this.remotes.keys()]) if (!seen.has(id)) this.drop(id);
     const k = Math.min(1, dt * 12);
     for (const r of this.remotes.values()) {
@@ -166,6 +200,7 @@ export class Net {
       root.rotation.y += d * k;
       r.avatar.tick(dt, 0);
     }
+    if (!room) return;
     const n = this.remotes.size + 1;
     if (n !== this.online) { this.online = n; this.onCount?.(n); }
   }
