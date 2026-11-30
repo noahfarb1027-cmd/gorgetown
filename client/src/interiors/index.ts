@@ -15,7 +15,8 @@ import { buildDorm, setDormCanvas } from "./rooms/dorm";
 import { buildHallFloor } from "./rooms/hallfloor";
 import { hall as dormHall } from "../dorm/halls";
 import { loadSpecs, specFor, type Spec, type SpecRoom } from "./rooms/specdata";
-import { buildSpec, specTitle, specRoomList } from "./rooms/specroom";
+import { buildSpec, specTitle, specRoomList, isDirect } from "./rooms/specroom";
+import { realFor } from "./rooms/real";
 import { dormState } from "../dorm/state";
 import { loadPhotoTextures } from "./kit/tex";
 import { setTessK, ASYNC_BAKE } from "./kit/room";
@@ -121,9 +122,11 @@ export function createInteriors(opts: { renderer: THREE.WebGLRenderer; quality: 
       for (let pass = 0; pass < 2; pass++) {
       setMood(mood); setTessK(pass ? 1.7 : 1); ASYNC_BAKE.on = true;
       try {
-      if (b && sp && room && /^s\d+$/.test(room)) h = buildSpec(c, f, sp, room, { prefix: "s", skip: covered(f, b, sp), back: { to: b.first, label: `Back to ${b.title}` } });
+      const rl = sp ? real(c, f, sp, b, room) : null;
+      if (rl) h = rl;
+      else if (b && sp && room && /^s\d+$/.test(room)) h = buildSpec(c, f, sp, room, { prefix: "s", skip: covered(f, b, sp), back: { to: b.first, label: `Back to ${b.title}` } });
       else if (b) { const [rid, variant] = (room ?? b.first).split(":"); c.variant = variant; h = (b.rooms[rid] ?? b.rooms[b.first])(c);
-        if (sp && (!room || room === b.first)) specMarkers(h, specRoomList(sp).map((r, i) => ({ id: `s${i}`, name: r.name, i })).filter((r) => !covered(f, b, sp).has(r.i)).slice(0, 4)); }
+        if (sp && (!room || room === b.first)) specMarkers(h, specRoomList(sp).map((r, i) => ({ id: `s${i}`, name: r.name, i })).filter((r) => !covered(f, b, sp).has(r.i)).sort((p, q) => +!!realFor(f, p.name) * -1 + +!!realFor(f, q.name)).slice(0, 4)); }
       else if (sp && (!room || room === "lobby" || room === "entry" || /^r\d+$/.test(room))) h = buildSpec(c, f, sp, room === "lobby" ? undefined : room, { links: (LINKS[`${f}:entry`] ?? []).map((l) => ({ id: linkId(l, f), name: l.door })) });
       else h = buildGeneric(c, room);
       } finally { setMood(null); setTessK(1); ASYNC_BAKE.on = false; }
@@ -145,6 +148,20 @@ export function createInteriors(opts: { renderer: THREE.WebGLRenderer; quality: 
       return h;
     }
   }
+}
+
+/**
+ * A spec room rebuilt from its real-life fact sheet (rooms/real.ts, docs/INTERIORS.md), or null: room ids keep the spec
+ * programme's ("s<i>" in a bespoke building, else "r<i>", a direct-entry building's first room when no id is given).
+ */
+function real(c: Ctx, f: string, sp: Spec, b: Bespoke | undefined, room: string | undefined): InteriorHandle | null {
+  const list = specRoomList(sp), direct = !b && isDirect(sp);
+  const id = room ?? (direct ? "r0" : ""), m = /^([rs])(\d+)$/.exec(id);
+  if (!m || (m[1] === "s") !== !!b) return null;
+  const r = list[+m[2]], rl = r && realFor(f, r.name);
+  if (!rl) return null;
+  const back = b ? { to: b.first, label: `Back to ${b.title}` } : direct && m[2] === "0" ? null : { to: direct ? "r0" : "entry", label: `Back to the ${(direct ? list[0].name : specTitle(sp)).toLowerCase()}` };
+  return rl.build(c, { id, back });
 }
 
 /**

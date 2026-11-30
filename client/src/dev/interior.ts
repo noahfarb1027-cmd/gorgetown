@@ -10,6 +10,7 @@ import * as THREE from "three";
 import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast } from "three-mesh-bvh";
 import { createInteriors, covered, type InteriorHandle } from "../interiors";
 import { BESPOKE } from "../interiors/rooms/bespoke";
+import { REAL_QA } from "../interiors/rooms/real";
 import { loadSpecs } from "../interiors/rooms/specdata";
 import { isDirect } from "../interiors/rooms/specroom";
 import { vocabMisses, vocabHits } from "../interiors/rooms/vocab";
@@ -137,6 +138,8 @@ async function walkTest(spec: string, find: (fac: string | null, nm?: string) =>
   if (spec === "1" || spec === "all") {
     for (const [fac, b] of Object.entries(BESPOKE)) for (const room of Object.keys(b.rooms)) add(fac, room);
     for (const f of DEFAULT_FACS) if (!BESPOKE[f] && (!places || places[f])) add(f);
+    // spaces rebuilt from their real-life fact sheets (docs/INTERIORS.md)
+    for (const q of REAL_QA) { const [f, r] = q.split(":"); add(f, r); }
     for (const t of ["corridor", "hall", "atrium", "ell", "stairhall", "open", "enfilade"]) add("2016", t);
     for (const k of ["residence", "dining", "gym", "chapel", "house", "utility", "library", "lab"]) jobs.push({ label: "kind:" + k, rec: find(null, "zzz-none"), room: k });
     for (const t of Object.keys(DORM_FAC)) jobs.push({ label: "dorm:" + t, rec: find(DORM_FAC[t]), room: `dorm:${t}:demo` });
