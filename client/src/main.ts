@@ -12,7 +12,7 @@ import { Input, Player, SPEED, headingTo, type WalkSpace } from "./player";
 import { Fade, RoomBackdrop, RoomCamera } from "./doorway";
 import { Net } from "./net";
 import { runLanding, createHud, type Hud, type HudHost, type PlaceEntry, type Session } from "./ui/index";
-import { initAnalytics, track } from "./analytics";
+import { initAnalytics, logInfo, track } from "./analytics";
 import { DEFAULT_LOOK, GAME, type Look } from "../../shared/config";
 import { createRunner } from "./activities/runner";
 import { createMarkers, type Markers } from "./activities/markers";
@@ -172,6 +172,7 @@ async function boot() {
   reveal();
   attract = false;
   title.stop();
+  logInfo("game_session_ready", { authenticated: !!session.profile, guest: !!session.guestName });
 
   // ── player ──
   let savedLook: Partial<Look> = {}; try { savedLook = JSON.parse(localStorage.getItem("gt_look") ?? "{}"); } catch { /* ignore */ }

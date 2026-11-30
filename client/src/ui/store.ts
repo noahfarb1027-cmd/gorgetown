@@ -11,6 +11,7 @@ import { DECOR, DECOR_CATS, type Decor, type DecorCat } from "../../../shared/de
 import { hallRoom } from "../dorm/rooms";
 import type { DecorInventory } from "../dorm/decor_inv";
 import type { Hall } from "../dorm/halls";
+import { track } from "../analytics";
 
 export interface StoreHost {
   inv: Inventory;
@@ -123,7 +124,7 @@ export function createStore(host: StoreHost) {
       busy = d.id; render(el);
       const r = await D.inv.buy(d);
       busy = "";
-      if (r.ok) { host.onBalance(r.balance); host.toast(`Bought ${d.name}. ${D.home() ? "Place it from Decorate in your room." : "Pick a home dorm to place it."}`, 4000); }
+      if (r.ok) { track("decor_purchased", { item_id: d.id, category: d.cat, price: d.price, preview: host.preview() }); host.onBalance(r.balance); host.toast(`Bought ${d.name}. ${D.home() ? "Place it from Decorate in your room." : "Pick a home dorm to place it."}`, 4000); }
       else host.toast(r.reason);
       if (el.isConnected) render(el);
     }));
@@ -168,6 +169,7 @@ export function createStore(host: StoreHost) {
       const r = await host.inv.buy(c);
       busy = "";
       if (r.ok) {
+        track("cosmetic_purchased", { item_id: c.id, slot: c.slot, price: c.price, preview: host.preview() });
         host.onBalance(r.balance);
         host.toast(`Bought ${c.name}${r.serial ? ` · No. ${r.serial} of ${c.supply}` : ""}. Wearing it now.`, 4000);
         if (!isWorn(host.look(), c)) host.equip(toggleWorn(host.look(), c));

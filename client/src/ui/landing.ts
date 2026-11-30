@@ -94,7 +94,7 @@ export function runLanding(opts?: { progress?: Progress }): Promise<Session> {
       if (data.session) {
         setGuest(false); // signed in wins over a remembered guest choice
         const p = await myProfile();
-        if (p) return enter(resolve, data.session.access_token, p);
+        if (p) return enter(resolve, data.session.access_token, p, data.session.user.email);
         return profileFlow(resolve, data.session.user.email ?? "");
       }
       // guest mode (guest.ts): remembered across reloads, or ?guest=1 in a shared link
@@ -167,7 +167,7 @@ export function codeFlow(resolve: Resolve, email: string, err = "") {
     if (error || !data.session) return codeFlow(resolve, email, error?.message ?? "That code didn't work.");
     track("verified");
     const p = await myProfile();
-    if (p) return enter(resolve, data.session.access_token, p);
+    if (p) return enter(resolve, data.session.access_token, p, data.session.user.email);
     profileFlow(resolve, email);
   };
   $("#verify").onclick = verify;
@@ -204,12 +204,17 @@ export function profileFlow(resolve: Resolve, email: string, err = "") {
     const { data } = await supabase!.auth.getSession();
     const p = await myProfile();
     track("profile_created", { class_year: year });
-    enter(resolve, data.session!.access_token, p!);
+    enter(resolve, data.session!.access_token, p!, data.session!.user.email);
   };
 }
 
-function enter(resolve: Resolve, token: string, profile: Profile) {
-  identify(profile.id, { class_year: profile.class_year, role: profile.role });
+function enter(resolve: Resolve, token: string, profile: Profile, email?: string) {
+  identify(profile.id, {
+    $name: profile.display_name,
+    ...(email ? { email } : {}),
+    class_year: profile.class_year,
+    role: profile.role,
+  });
   supabase?.rpc("claim_daily");
   finish(resolve, { token, profile, name: profile.display_name });
 }
