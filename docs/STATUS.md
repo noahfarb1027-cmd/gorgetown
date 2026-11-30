@@ -1,6 +1,6 @@
 # Gorge Town: Status
 
-**Live:** https://gorgetown.vercel.app is the current build (promoted 2026-11-30 from main f6cb88e).
+**Live:** https://gorgetowncornellsim.vercel.app (also https://gorgetown.vercel.app), current build promoted 2026-11-30 from main f6cb88e.
 **Latest preview:** https://gorgetown-oiw7gapfb-farb.vercel.app (core-loop bot green; + dorm rooms, distinct interiors, store/market, Dragon Day; snowball + trivia need the multiplayer server, which isn't deployed yet)
 **Updated:** 2026-11-27 (overnight build in progress)
 
