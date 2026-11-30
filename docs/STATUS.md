@@ -1,6 +1,6 @@
 # Gorge Town: Status
 
-**Live:** https://gorgetowncornellsim.vercel.app (also https://gorgetown.vercel.app), current build promoted 2026-11-30 from main a0dc193.
+**Live:** https://gorgetowncornellsim.vercel.app (also https://gorgetown.vercel.app), current build promoted 2026-11-30 from main ff084cf.
 **Latest preview:** https://gorgetown-kac08d9t5-farb.vercel.app (core-loop bot green; + dorm rooms, distinct interiors, store/market, Dragon Day; snowball + trivia need the multiplayer server, which isn't deployed yet)
 **Updated:** 2026-11-27 (overnight build in progress)
 
@@ -29,7 +29,7 @@
 
 ## QA / budgets
 - Payload: 8.1 MB critical path gzip (~3.2 s on 20 Mbit) — `node scripts/qa/budget.mjs`.
-- Core loop bot: `node scripts/qa/core_loop.cjs` (guest → ID → plaque → activity → cancel) — 6/6 green.
+- Core loop bot: `node scripts/qa/core_loop.cjs` (open world → ID → plaque → activity → cancel) — 6/6 green.
 - Visual sheet vs Cornell photos: `node scripts/qa/sheet.cjs` (needs a quiet machine).
 
 ## Blocked on Noah (see NOAH_TODO.md)
