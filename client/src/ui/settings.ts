@@ -8,8 +8,9 @@
  * aside on its own when something else takes the screen (an activity, a cutscene, a story dialog). The map, help and
  * search keys close it and do their thing, so a stray Esc never traps the keyboard.
  *
- * Tabs: Controls (rebinding, input/keymap.ts) · Camera (camera/rigs.ts) · Display & sound · Play (Story / Free roam or
- * guest sign-in, Gorge mode) · Character (look, your bike's colour).
+ * Tabs: Controls (rebinding, input/keymap.ts) · Camera (camera/rigs.ts) · Display & sound · Play (which mode you're in,
+ * the switch back through the title card, Restart Story Mode; Gorge mode) · Character (look, your bike's colour). In
+ * Story Mode the look is fixed to the account: Character only points at the Store (mode.ts, story/account.ts).
  */
 import "./settings.css";
 import { GAME } from "../../../shared/config";
@@ -27,7 +28,7 @@ export interface SettingsHost {
   othersOpen(): boolean;
   /** The phone's settings callbacks (graphics, sound, volume, edit look). */
   display: PhoneHost["settings"];
-  /** Story / Free roam switch, or the guest sign-in row. */
+  /** The mode row (story/phone_tab.ts renderPlaySetting): switch modes, Restart Story Mode. */
   mode(el: HTMLElement, close: () => void): void;
   camera(el: HTMLElement): void;
   gorge(el: HTMLElement): void;
@@ -109,8 +110,11 @@ export function setupSettings(h: SettingsHost) {
       return;
     }
     if (tab === "Character") {
-      sec.innerHTML = `<div class="ph-stat"><span>Your student</span><button class="ph-go" data-avatar>Edit look</button></div>`;
-      sec.querySelector<HTMLButtonElement>("[data-avatar]")!.onclick = () => { close(); h.display.editAvatar(); };
+      const edit = h.display.editAvatar;
+      sec.innerHTML = edit ? `<div class="ph-stat"><span>Your character<small class="ph-s"> · open world, saved on this device</small></span><button class="ph-go" data-avatar>Edit look</button></div>`
+        : `<div class="ph-stat"><span>Your student<small class="ph-s"> · made once for Story Mode</small></span></div>
+           <p class="ph-s">Your student is set for this account. Items you buy in Phone → Store can be worn or taken off there. To make a new student, use Play → Restart Story Mode.</p>`;
+      sec.querySelector<HTMLButtonElement>("[data-avatar]")?.addEventListener("click", () => { close(); edit?.(); });
       h.bike(sec);
     }
   }

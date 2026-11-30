@@ -32,7 +32,10 @@ import { caption, firstTime, focusVolume, soundHint } from "./audio/notice";
 import { ithacaClock } from "./world/life/data";
 import { DEFAULT_LOOK, type Look } from "../../shared/config";
 import { track } from "./analytics";
-import { isGuest, signInFromGuest, GUEST_BLURB, GUEST_MP_MSG, GUEST_SENDER } from "./guest";
+import { faces } from "./ui/prompt_gate"; // DECLUTTER
+import { isOpenWorld, isStory, CROSS_MODE_MSG } from "./mode";
+import { lockLook, wearCosmetics, accountLook, queuePush, startAutosave } from "./story/account";
+import * as StoryState from "./story/state";
 import { dormState } from "./dorm/state";
 import { DormLink } from "./dorm/link";
 import { inviteCard } from "./dorm/ui";
@@ -41,8 +44,7 @@ import { CampusLife, lifeEnabled } from "./world/life";
 // STORY (docs/STORY.md §11): Story Mode engine, Phone tab, Settings switch, mode chooser
 import { Story } from "./story/engine";
 import { objOf } from "./story/state";
-import { renderStoryTab, renderModeSetting } from "./story/phone_tab";
-import { modeChooser } from "./story/ui";
+import { renderStoryTab, renderPlaySetting } from "./story/phone_tab";
 import { hallRoom } from "./dorm/rooms";
 import { DECOR_BY_ID } from "../../shared/decor";
 
@@ -65,6 +67,10 @@ export interface ExtrasHost {
   enterRoom(fac: string | null, room?: string): Promise<void>;
   /** The current interior's scene (indoor footstep surfaces), null outdoors. */
   interiorScene?(): THREE.Object3D | null;
+  /** Story Mode: this account already made its student (story/account.ts characterMade). */
+  storyMade?: boolean;
+  /** Story Mode: the creator's hoodie colour on the account (0015 profiles.story_hoodie), if known. */
+  storyHoodie?: string | null;
 }
 
 const CONCERTS: [number, number][] = [[7, 45], [13, 10], [18, 0]]; // daily chimes concert start times (Ithaca local)
@@ -72,13 +78,16 @@ const BELL_QUIET_S = 20; // seconds of running audio before the tower may ring (
 
 export function setupExtras(h: ExtrasHost) {
   const progress = new Progress();
-  // GUEST (guest.ts): no Story Mode, no characters that talk or text, no Market / Friends; mission tips come from the Campus Guide
-  const guest = isGuest();
-  const sender = (from: string) => (guest ? GUEST_SENDER : from);
-  const guestSetting = (el: HTMLElement) => {
-    el.innerHTML = `<div class="ph-stat"><span>Guest mode</span><button class="ph-go" data-signin="1">Sign in with Cornell email</button></div><p class="ph-s">${GUEST_BLURB}</p>`;
-    el.querySelector<HTMLButtonElement>("[data-signin]")!.onclick = () => { track("guest_sign_in_click"); signInFromGuest(); };
-  };
+  // MODES (mode.ts): the open world has no Story tab or story cast; Story Mode has no creator after the first one
+  const openWorld = isOpenWorld();
+  /** This character's first visit on this device (no look saved yet). */
+  const firstVisit = (() => { try { return !localStorage.getItem("gt_look_set"); } catch { return false; } })();
+  const sender = (from: string) => from;
+  /** The creator's hoodie colour (taking off a store hoodie goes back to it): per character, like everything else. */
+  const baseHoodie = () => { try { return localStorage.getItem("gt_base_hoodie") ?? h.storyHoodie ?? DEFAULT_LOOK.hoodie; } catch { return DEFAULT_LOOK.hoodie; } };
+  const rememberHoodie = (l: Look) => { try { localStorage.setItem("gt_base_hoodie", l.hoodie); } catch { /* ignore */ } };
+  /** Story Mode: a look change that came from the Store (or an item you no longer own) goes to the account. */
+  const wear = (l: Look) => { h.setLook(l); if (isStory() && h.online()) void wearCosmetics(l).then((e) => { if (e) h.hud.toast(e, 5000); }); };
   // STORY: a story prompt (talk to an NPC, only within ~3 m of one) wins over world prompts (plaques, events) and
   // survives their per-frame "null" resets
   const rawPrompt = h.setPromptOverride.bind(h);
@@ -90,14 +99,16 @@ export function setupExtras(h: ExtrasHost) {
   try { if (localStorage.getItem("gt_muted") === "1") audio.setMuted(true); } catch { /* ignore */ }
   // light UI sounds: button presses in the HUD / phone, and toasts
   document.getElementById("ui")?.addEventListener("pointerdown", (e) => { if ((e.target as HTMLElement)?.closest?.("button, [role=button], input[type=range]")) audio.ui("click"); }, true);
-  { const raw = h.hud.toast.bind(h.hud); h.hud.toast = (t, ms) => { audio.ui("toast"); raw(t, ms); }; }
+  h.hud.onToast = () => audio.ui("toast"); // DECLUTTER: only when a toast actually shows (the HUD drops / queues some)
   // first time audio starts (first gesture): a small "Sound on · Settings" chip → Phone → Settings, at the volume slider
-  audio.onStart = () => { if (!audio.muted) soundHint(() => { phone.open("Settings"); focusVolume(); }); };
+  // DECLUTTER: no "Sound on · Settings" chip — volume lives in Settings (and Phone → Settings)
+  void soundHint; void focusVolume;
   const rand = Math.random;
   const pay = (bux: number, reason: string) => {
     if (bux <= 0) return;
     // online: server RPCs own the balance (collect / claim_mission_step); offline: shared preview store
     if (!h.online()) h.hud.setBux(creditPreview(bux, reason));
+    h.hud.gain?.(bux); // DECLUTTER: a quiet "+N" by the Bux chip
     const r = progress.report({ bux });
     if (r.rankUp) rankUp(r.rankUp);
     storyRef?.onPay(reason); // STORY: event objectives (free food, lost visitor, snowball, trivia)
@@ -112,14 +123,14 @@ export function setupExtras(h: ExtrasHost) {
     world: h.world, scene: h.scene, player: () => h.player.pos,
     toast: (t, ms) => h.hud.toast(t, ms), prompt: (t, a) => h.setPromptOverride(t, a), pay, rand, travel: (x, z) => h.teleport(x, z),
     busOnDemand: () => !!storyRef?.active && !storyRef.s.gradAt, // STORY: "Wait for the next bus" at real stops
-    characters: () => !guest, // GUEST: no lost visitor who waves you down and talks
+    characters: () => true,
     inside: () => (h.isInside() ? h.insideFac() ?? "" : null), // indoors the lost visitor waits at the door
   });
 
   // ── snowball fight (SPECS §11) ──
   const snowball = new SnowballFight({
     scene: h.scene, world: h.world, player: h.player, net: h.net,
-    toast: (t, ms) => h.hud.toast(t, ms), prompt: (t, a) => h.setPromptOverride(t, a), pay,
+    toast: (t, ms) => h.hud.toast(t, ms, "low"), prompt: (t, a) => h.setPromptOverride(t, a), pay, // DECLUTTER: hit / KO chatter never queues
   });
 
   // ── Cornell Trivia Night (SPECS §13) — an indoor event in Willard Straight ──
@@ -143,7 +154,7 @@ export function setupExtras(h: ExtrasHost) {
     for (const k of ["hatItem", "scarf", "pack", "charm", "glasses"] as const) if (L[k] && !owns(L[k]!)) { L[k] = undefined; changed = true; }
     const hoodieItem = COSMETICS.find((c) => c.slot === "hoodie" && c.color === L.hoodie);
     if (hoodieItem && !owns(hoodieItem.id)) { L.hoodie = DEFAULT_LOOK.hoodie; changed = true; }
-    if (changed) h.setLook(L);
+    if (changed) wear(L);
   };
   // offline the local inventory is ready now; online, wait for Supabase before judging what's owned
   if (!h.online()) enforceOwned(); else void inv.refresh();
@@ -160,7 +171,7 @@ export function setupExtras(h: ExtrasHost) {
       if (!h.online()) h.hud.setBux(creditPreview(d.step.reward, "mission"));
       if (!quiet) h.hud.toast(`✓ ${d.step.text} · +${d.step.reward} Bux`, 4500);
       const nx = progress.current().find((c) => c.m.id === d.m.id);
-      if (nx && !storyRef?.active) inbox.later({ kind: "mission", from: sender(nx.step.from), text: nx.step.sms, ...goalXZ(nx.step.goal) }, (m) => h.hud.toast(`📱 ${m.from}: ${m.text}`, 9000));
+      if (nx && !storyRef?.active) inbox.later({ kind: "mission", from: sender(nx.step.from), text: nx.step.sms, ...goalXZ(nx.step.goal) }, (m) => h.hud.toast(`📱 ${m.from}: ${m.text}`, 9000, "low"));
     }
     if (r.rankUp && !quiet) rankUp(r.rankUp);
   };
@@ -174,11 +185,11 @@ export function setupExtras(h: ExtrasHost) {
   };
   if (homeDorm()) dormDone(progress.report({ dorm: true })); // chose a dorm before this mission step existed
   dormLink.onInvite = (inv) => { h.hud.toast(`📱 ${inv.from.replace(/ \(guest\)$/, "")} invited you to their room.`, 4000); inbox.push({ kind: "friend", from: inv.from.replace(/ \(guest\)$/, ""), text: `Invited you to their room${dormHall(inv.hall)?.name ? ` in ${dormHall(inv.hall)!.name}` : ""}. Accept from the invite card while it is open.` }); inviteCard(inv, dormHall(inv.hall)?.name ?? "", () => void dormState.acceptInvite(inv)); };
-  dormLink.onError = (r) => h.hud.toast(({ offline: "They just went offline.", rate: "Slow down — too many invites this minute.", full: "Your room is full (6 visitors max).", self: "That's you.", no_ticket: "Couldn't open your room. Try again.", bad: "Invite failed." } as Record<string, string>)[r] ?? "Invite failed.");
+  dormLink.onError = (r) => h.hud.toast(({ mode: "Room invites are for Story Mode players, both signed in.", offline: "They just went offline.", rate: "Slow down — too many invites this minute.", full: "Your room is full (6 visitors max).", self: "That's you.", no_ticket: "Couldn't open your room. Try again.", bad: "Invite failed." } as Record<string, string>)[r] ?? "Invite failed.");
   if (h.online()) void dormState.inv.refresh();
   const store = createStore({
-    inv, look: () => h.look, equip: (l) => h.setLook(l), toast: (t, ms) => h.hud.toast(t, ms),
-    onBalance: (n) => h.hud.setBux(n), preview: () => !h.online(),
+    inv, look: () => h.look, equip: (l) => wear(l), toast: (t, ms) => h.hud.toast(t, ms),
+    onBalance: (n) => h.hud.setBux(n), preview: () => !h.online(), baseHoodie,
     decor: {
       inv: dormState.inv, placed: () => dormState.placed(), halls: HALLS, home: () => dormState.home(),
       setHome: (fac) => { const was = dormState.home(); const hl = dormState.moveIn(fac); if (hl && was && was.fac !== hl.fac) h.hud.toast(`Moved to ${hl.name}. Your decor is back in storage until you place it again.`, 5000); },
@@ -209,7 +220,7 @@ export function setupExtras(h: ExtrasHost) {
       }
       void dormState.inv.refresh();
     },
-    name: () => { const me = (h.net.room?.state as { players?: Map<string, { name?: string }> } | undefined)?.players?.get(h.net.sessionId); return (me?.name ?? h.net.joinOpts?.guestName ?? "You").replace(/ \(guest\)$/, ""); },
+    name: () => { const me = (h.net.room?.state as { players?: Map<string, { name?: string }> } | undefined)?.players?.get(h.net.sessionId); return (me?.name ?? h.net.joinOpts?.name ?? "You").replace(/ \(guest\)$/, ""); },
     changed: () => { try { phone.refresh(); } catch { /* phone not built yet */ } },
     openPhone: () => phone.open("Story"),
     setWeather: (w) => h.world.env.setWeatherOverride(w),
@@ -267,19 +278,18 @@ export function setupExtras(h: ExtrasHost) {
     activities: () => h.activities().map((a) => ({ key: a.key, title: a.title, kicker: a.kicker, best: h.bestOf(a.key), units: a.units, x: a.venue.marker?.x ?? venueXZ(a)?.x, z: a.venue.marker?.z ?? venueXZ(a)?.z, where: a.kicker.split("·")[0].trim(), unavailable: a.unavailable?.(h.world.look, gameNow()) ?? null })),
     missions: () => progress.current().map(({ m, step, index }) => ({ title: m.title, step: step.text, from: sender(step.from), sms: step.sms, index, total: m.steps.length, ...goalXZ(step.goal) })),
     collection: () => ({ ...(C?.counts() ?? { ids: 0, idsTotal: 0, plaques: 0, plaquesTotal: 0 }), badges: badges() }),
-    friendsEmpty: guest ? `You're exploring as a guest, so there's nobody else here. ${GUEST_MP_MSG}` : undefined,
-    friends: () => [...h.net.remotes.entries()].map(([id, r]) => ({ id, name: r.name, x: r.avatar.root.position.x, z: r.avatar.root.position.z })),
-    invite: (id, name) => { phone.close(); void dormState.inviteFriend(id, name); },
+    friends: () => [...h.net.remotes.entries()].map(([id, r]) => ({ id, name: r.name, x: r.avatar.root.position.x, z: r.avatar.root.position.z, other: r.anon !== openWorld })),
+    // room invites: Story players to Story players only (the server refuses anonymous ones too — dorm.ts)
+    invite: openWorld ? undefined : (id, name) => { if (h.net.remotes.get(id)?.anon) { h.hud.toast(CROSS_MODE_MSG, 4000); return; } phone.close(); void dormState.inviteFriend(id, name); },
     wallet: () => ({ balance: h.online() ? 0 : previewBalance(), preview: !h.online(), ledger: previewLedger() }),
     rank: () => progress.rank,
     player: () => ({ x: h.player.pos.x, z: h.player.pos.z }),
     showOnMap: (x, z) => h.hud.openMap({ x, z }), // Inbox "Show on map"
-    goTo: (x, z, label) => { if (travelLocked()) { h.hud.toast(TRAVEL_LOCKED_MSG, 5000); return; } h.travelTo(x, z); h.hud.toast(`Travelled to ${label}`); },
+    goTo: (x, z, label) => { if (travelLocked()) { h.hud.toast(TRAVEL_LOCKED_MSG, 5000, "critical"); return; } h.travelTo(x, z); void label; }, // DECLUTTER: no "Travelled to …" toast
     tabs: [
-      ...(guest ? [] : [{ name: "Story", render: (el: HTMLElement) => renderStoryTab(el, story, () => phone.close()) }]), // STORY (never for guests)
+      ...(openWorld ? [] : [{ name: "Story", render: (el: HTMLElement) => renderStoryTab(el, story, () => phone.close()) }]), // STORY (Story Mode only)
       { name: "Store", render: (el) => store.render(el) },
-      guest ? { name: "Market", render: (el: HTMLElement) => { el.innerHTML = `<p class="ph-empty">The Market is where players trade items with each other. ${GUEST_MP_MSG}</p>`; } }
-        : { name: "Market", render: (el: HTMLElement) => market.render(el), leave: () => market.leave() },
+      { name: "Market", render: (el: HTMLElement) => market.render(el), leave: () => market.leave() },
     ],
     settings: phoneSettings,
     sound: (k) => audio.ui(k),
@@ -290,8 +300,9 @@ export function setupExtras(h: ExtrasHost) {
       setVolume: (v) => audio.setVolume(v),
       setQuality: (q) => { const u = new URL(location.href); u.searchParams.set("q", q); location.href = u.toString(); },
       setMuted: (m) => { audio.setMuted(m); try { localStorage.setItem("gt_muted", m ? "1" : "0"); } catch { /* ignore */ } },
-      editAvatar: () => openCreator(h.look, "You", { owns }).then((l) => l && h.setLook(l)),
-      extra: (el) => { if (guest) guestSetting(el); else renderModeSetting(el, story, () => phone.close()); h.settingsExtra?.(el); }, // STORY · GUEST: sign in instead · VIEWS / GORGE
+      // open world: the creator any time. Story Mode: the student is fixed (Store items only; Restart Story Mode for a new one)
+      editAvatar: openWorld ? () => openCreator(h.look, "You", { owns }).then((l) => { if (l) { rememberHoodie(l); h.setLook(l); } }) : undefined,
+      extra: (el) => { renderPlaySetting(el, story, () => phone.close()); h.settingsExtra?.(el); }, // MODES · VIEWS / GORGE
       openAll: () => openAllSettings?.(), // SETTINGS: the full sheet with key rebinding (ui/settings.ts)
     }; }
   function venueXZ(a: Activity) {
@@ -306,24 +317,43 @@ export function setupExtras(h: ExtrasHost) {
     return {};
   }
 
-  // first-session onboarding: the creator once, then the first mission text
+  // first-session onboarding: the creator once, then the first mission text (open world) or move-in day (Story Mode)
   let firstMsgShown = false;
-  try {
-    if (!localStorage.getItem("gt_look_set")) {
-      openCreator(h.look, "You", { owns }).then(async (l) => {
-        try { localStorage.setItem("gt_look_set", "1"); } catch { /* ignore */ } if (l) h.setLook(l);
-        // STORY: new-game choice right after the creator
-        if (story.mode === null && !guest) { const m = await modeChooser(); if (m === "story") void story.startNew(); else story.setMode("free"); }
+  const storyOff = (() => { try { return new URLSearchParams(location.search).get("story") === "0"; } catch { return false; } })(); // QA
+  if (isStory()) {
+    if (h.online()) StoryState.setOnSaved(() => queuePush()); // every story save (quest step, choice, text) goes to the account
+    startAutosave(() => (h.isInside() || h.player.frozen ? null : { x: h.player.pos.x, z: h.player.pos.z })); // + every 30 s, page hide (with where you are) // the save follows the account
+    if (h.storyMade ?? !!localStorage.getItem("gt_look_set")) {
+      try { localStorage.setItem("gt_look_set", "1"); } catch { /* ignore */ }
+      // a student made before the account lock existed (this device only): lock it now, so it is the account's for good
+      if (h.online() && !accountLook()) void lockLook(h.look);
+      if (!storyOff && story.mode !== "story") story.setMode("story"); // Story Mode is the story (the intro plays if it hasn't)
+    } else {
+      // the student, once per account: no "Later" — this is who you'll be for all four years
+      openCreator(h.look, "You", { owns, once: true }).then(async (l) => {
+        const look = l ?? h.look;
+        rememberHoodie(look); h.setLook(look);
+        const err = await lockLook(look);
+        if (err) h.hud.toast(err, 6000);
+        try { localStorage.setItem("gt_look_set", "1"); } catch { /* ignore */ }
+        track("story_character_made");
+        if (!storyOff) void story.startNew();
       });
-    } else if (story.mode === null && !guest && !localStorage.getItem("gt_story_hint")) { // returning players: no modal, just a hint
-      localStorage.setItem("gt_story_hint", "1"); setTimeout(() => h.hud.toast("New: Story Mode, an optional guided campaign. Phone → Story.", 7000), 12000);
     }
-  } catch { /* ignore */ }
+  } else if (firstVisit) {
+    // OPEN WORLD, first visit: no creator stop (straight in) — a random student; Phone → Settings → Edit look any time
+    const r = <T,>(xs: readonly T[]) => xs[Math.floor(Math.random() * xs.length)];
+    const l: Look = { ...h.look, hoodie: r(["#b31b1b", "#1f2a44", "#2f5d3a", "#d9d2c3", "#3a3a3a", "#6b4fa0", "#c9772b", "#2f7fb3"]), pants: r(["#2b2f3a", "#4a3c2c", "#6d6a63", "#1d2733"]),
+      skin: r(["#f1c9a5", "#e0ac69", "#c68c5e", "#a56b43", "#7a4b2a", "#4f301b"]), hair: Math.floor(Math.random() * 8), hairColor: r(["#1c1714", "#3b2a20", "#6a4630", "#9a6a3c", "#c9a46a", "#a4442a"]),
+      hat: r([0, 0, 1, 2]), top: r([0, 0, 1, 2, 3]), build: r([0, 1]) };
+    rememberHoodie(l); h.setLook(l);
+    try { localStorage.setItem("gt_look_set", "1"); } catch { /* ignore */ }
+  }
 
   // ── tower concerts ──
   let lastConcert = "";
   const tower = h.world.buildings.byFac.get("2010T")?.[0];
-  const concert = () => import("./activities/games/chimes").then((m) => { audio.playNotes(laneTune(m.ALMA_MATER, m.CHIME_MIDI, m.ALMA_BPM)); h.hud.toast("🔔 The chimes are playing from McGraw Tower.", 4000); }).catch(() => {});
+  const concert = () => import("./activities/games/chimes").then((m) => { audio.playNotes(laneTune(m.ALMA_MATER, m.CHIME_MIDI, m.ALMA_BPM)); }).catch(() => {});
   let lastHour = "";
   // ── audio sensing (called by the engine at 10 Hz, not per frame) ──
   let floor: FloorMap | null = null;
@@ -362,12 +392,12 @@ export function setupExtras(h: ExtrasHost) {
   let lampT = 0, lampDist = 99, concertT = 0;
   let t = 0, nearT = 0, missionT = 0, lastFac: string | null = null;
   return {
-    phone, progress, audio, inventory: inv, events, life, chimeHour, surfaceHere,
-    /** SETTINGS (ui/settings.ts): the phone's settings callbacks, the Story / Free roam (or guest sign-in) row, and the
+    phone, progress, audio, inventory: inv, events, life, chimeHour, surfaceHere, firstVisit,
+    /** SETTINGS (ui/settings.ts): the phone's settings callbacks, the mode row (switch, Restart Story Mode), and the
      *  hook the phone's "Open" button calls. */
     settingsKit: {
       settings: phoneSettings,
-      mode: (el: HTMLElement, close: () => void) => { if (guest) guestSetting(el); else renderModeSetting(el, story, close); },
+      mode: (el: HTMLElement, close: () => void) => renderPlaySetting(el, story, close),
       setOpenAll: (f: () => void) => { openAllSettings = f; },
     },
     /** Activity finished (from the runner). */
@@ -400,7 +430,7 @@ export function setupExtras(h: ExtrasHost) {
       t += dt; const P = h.player.pos;
       story.update(dt); // STORY: before the indoor early return (enter / room / decorate objectives)
       if (!firstMsgShown && t > 6 && story.active) firstMsgShown = true; // STORY: the story has its own texts
-      if (!firstMsgShown && t > 6) { firstMsgShown = true; const cur = progress.current()[0]; if (cur) inbox.later({ kind: "mission", from: sender(cur.step.from), text: cur.step.sms, ...goalXZ(cur.step.goal) }, (m) => h.hud.toast(`📱 ${m.from}: ${m.text}`, 9000)); }
+      if (!firstMsgShown && t > 6) { firstMsgShown = true; const cur = progress.current()[0]; if (cur) inbox.later({ kind: "mission", from: sender(cur.step.from), text: cur.step.sms, ...goalXZ(cur.step.goal) }, (m) => h.hud.toast(`📱 ${m.from}: ${m.text}`, 9000, "low")); }
       // audio (the engine samples sense() at 10 Hz)
       if (audio.ctx && (lampT -= dt) <= 0) { lampT = 0.4; lampDist = 99; const lp = h.world.props?.lampPos; if (lp && h.world.look.night > 0.6) for (let i = 0; i < lp.length; i += 3) { const d = Math.hypot(lp[i] - P.x, lp[i + 2] - P.z); if (d < lampDist) lampDist = d; } }
       audio.update(dt, Math.hypot(h.player.vel.x, h.player.vel.z), h.player.grounded, sense);
@@ -445,8 +475,9 @@ export function setupExtras(h: ExtrasHost) {
       lastFac = null;
       // collectibles
       const ev = C?.update(dt, P.x, P.z);
-      if (ev?.kind === "id") { pay(ev.reward, "collect_id"); h.hud.toast(`Found a lost student ID · ${ev.found} of ${ev.total} · +${ev.reward} Bux`); if (ev.setBonus) { pay(ev.setBonus, "lost_and_found"); h.hud.toast(`Badge: Lost & Found · +${ev.setBonus} Bux`, 5000); } progress.report({ collected: (C?.counts().ids ?? 0) + (C?.counts().plaques ?? 0) }); track("collect", { kind: "id" }); story.onCollect(); }
-      let pl = C?.plaqueNear(P.x, P.z);
+      if (ev?.kind === "id") { pay(ev.reward, "collect_id"); /* DECLUTTER: no toast — the Bux chip ticks "+N"; the set bonus below is the event */ if (ev.setBonus) { pay(ev.setBonus, "lost_and_found"); h.hud.toast(`Badge: Lost & Found · +${ev.setBonus} Bux`, 5000); } progress.report({ collected: (C?.counts().ids ?? 0) + (C?.counts().plaques ?? 0) }); track("collect", { kind: "id" }); story.onCollect(); }
+      let pl = C?.plaqueNear(P.x, P.z, 2.4); // DECLUTTER: was 5 m — only when you're at it and facing it
+      if (pl && !faces(P, h.player.ry, pl.x, pl.z, 1.0)) pl = null;
       // standing at a door, E opens the door: a plaque beside an entrance only wins when you're right at it (< 1.5 m)
       // (STORY: "walk to the door and press E" must not read the plaque instead)
       const dn = pl ? h.world.buildings.doorNear(P.x, P.z, 2.8) ?? h.world.buildings.nearest(P.x, P.z, 1.6) : null; // a door, or a doorless footprint edge
@@ -454,7 +485,7 @@ export function setupExtras(h: ExtrasHost) {
       if (pl && story.active && story.doorFocus(P.x, P.z)) pl = null; // STORY: the objective is that door
       if (pl && !plaqueOpen) h.setPromptOverride(`Read the plaque: ${pl.title}`, () => {
         plaqueOpen = true;
-        h.hud.toast(`${pl.title}${pl.built ? " · " + pl.built : ""}: ${pl.text}`, 12000);
+        h.hud.toast(`${pl.title}${pl.built ? " · " + pl.built : ""}: ${pl.text}`, 12000, "critical"); // you asked to read it
         const e = C!.read(pl); if (e) { pay(e.reward, "plaque"); if (e.setBonus) { pay(e.setBonus, "campus_historian"); h.hud.toast(`Badge: Campus Historian · +${e.setBonus} Bux`, 5000); } progress.report({ collected: C!.counts().ids + C!.counts().plaques }); story.onCollect(); }
         setTimeout(() => (plaqueOpen = false), 1500);
       });

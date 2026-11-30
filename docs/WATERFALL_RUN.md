@@ -44,8 +44,8 @@ has one known chain of legs to work from.
 - A checkpoint counts within 9 m horizontally and within 4 m of its floor height. Being down in the gorge under a
   bridge does not count.
 - **Mode tag**, which only ever goes up: on foot, then *on wheels* (bike or kick scooter), then *Gorge mode* (moves on
-  and allowed). Personal bests are kept per mode in `localStorage gt_wfr_v1`. Guests never have Gorge mode (main.ts
-  `gorgeWhy`).
+  and allowed). Personal bests are kept per mode in `localStorage gt_wfr_v1`. Gorge mode is an open-world thing (no account
+  needed) and never in Story Mode (main.ts `gorgeWhy`).
 - **Void**: fast travel or any teleport (main.ts `arrive()` calls `waterfallTeleported()`, and a per-frame jump check
   catches anything else), going indoors, starting another activity, or standing in gorge water for 1 s. The water
   check uses the creek and lake polygons, at water level, and not on a deck. This enforces the content rule that the
@@ -56,7 +56,7 @@ has one known chain of legs to work from.
   Ceiling speeds: foot 8.6 m/s (sprint 7.8 + 10 %), wheels 22 m/s (scooter 20 + 10 %), Gorge mode 26 m/s
   (`NET.maxSpeed`; the server already rejects faster moves).
 - **Story Mode**: `featureLocked("activities", "waterfall_run")` applies, as for every minigame. Waterfall Run is
-  locked during the orientation and open after it, and always open in free roam and for guests.
+  locked during the orientation and open after it, and always open in the open world.
 - **Payout**: a flat amount per finished, plausible run: 120 Bux on foot, 80 on wheels, 80 in Gorge mode. The limit
   is 3 paid runs per hour per mode. The score is the time in tenths of a second, and lower is better.
 
@@ -94,7 +94,7 @@ Notes for whoever lands it:
   `NET.maxSpeed`). Until then the foot and wheels boards trust the client's mode tag.
 - **Changing mode mid-run.** The session is opened on Go with the mode at that moment. If the tag goes up during the
   run (for example, the bike is called), a signed-in run cannot post to the other board. The client then records the
-  personal best only, with no payout, and the results card says so. Guests and offline play judge the final mode
+  personal best only, with no payout, and the results card says so. Open-world and offline play judge the final mode
   locally.
-- The `gorge` board should only take players whose Gorge mode was legal. It is never on for guests, Story Mode or
+- The `gorge` board should only take players whose Gorge mode was legal. It is never on in Story Mode or
   challenges. Per REFERENCE_SSIM (f), leaderboards record fun moves as their own board, and this one does.

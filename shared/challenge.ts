@@ -73,8 +73,10 @@ export const CH_PINS: { name: string; x: number; z: number }[] = [
 
 export type BusyReason = "" | "scene" | "activity" | "inside";
 
+/** "mode": the two players are in different modes (open world vs Story) — mode.ts. ("guest" is what servers before the
+ *  two modes sent; clients still read it.) */
 export type RefuseReason =
-  | "offline" | "self" | "far" | "guest" | "busy" | "ingame" | "pending" | "cooldown" | "snoozed" | "blocked" | "bad" | "you_busy";
+  | "offline" | "self" | "far" | "mode" | "guest" | "busy" | "ingame" | "pending" | "cooldown" | "snoozed" | "blocked" | "bad" | "you_busy";
 
 export interface ChAsk { to: string; game: ChGame; wheels?: boolean }
 export interface ChReply { id: number; yes: boolean; snooze?: boolean; block?: boolean }
@@ -82,7 +84,8 @@ export interface ChStatus { busy: BusyReason }
 
 export interface ChPlayer { id: string; name: string }
 export interface ChRow { id: string; name: string; place: number; score: number; label: string }
-export type PayStatus = "paid" | "capped" | "guest" | "none" | "short" | "off" | "pending";
+/** "free": an open-world game (anonymous players are never paid). "guest" = the same, from servers before the two modes. */
+export type PayStatus = "paid" | "capped" | "free" | "guest" | "none" | "short" | "off" | "pending";
 
 export type ChMsg =
   | { k: "sent"; id: number; to: string; toName: string; game: ChGame; expires: number }

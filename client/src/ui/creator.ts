@@ -24,6 +24,8 @@ const ITEM_ROWS: [Exclude<Slot, "hoodie" | "hat">, string, keyof Look][] = [["sc
 export interface CreatorOpts {
   /** Cosmetic shop ownership (SPECS §15). Unowned items show locked with their price. */
   owns?(id: string): boolean;
+  /** Story Mode's first (and only) creator for an account (mode.ts): no "Later", and it says the student is for good. */
+  once?: boolean;
 }
 
 export function openCreator(initial: Look = DEFAULT_LOOK, name = "You", opts: CreatorOpts = {}): Promise<Look | null> {
@@ -42,7 +44,7 @@ export function openCreator(initial: Look = DEFAULT_LOOK, name = "You", opts: Cr
     root.className = "gt-creator";
     root.innerHTML = `
       <div class="gt-creator-card" role="dialog" aria-label="Make your student">
-        <div class="gt-creator-head"><span class="kicker">YOUR CHARACTER · STEP 1</span><h2>Make your student</h2></div>
+        <div class="gt-creator-head"><span class="kicker">${opts.once ? "STORY MODE · YOUR STUDENT FOR ALL FOUR YEARS" : "YOUR CHARACTER · STEP 1"}</span><h2>Make your student</h2>${opts.once ? `<p class="cr-once">You make your student once. After this only items from the Store can change — a new student means Settings → Play → Restart Story Mode.</p>` : ""}</div>
         <div class="gt-creator-body">
           <canvas class="gt-creator-stage" width="520" height="620"></canvas>
           <div class="gt-creator-opts">
@@ -63,7 +65,7 @@ export function openCreator(initial: Look = DEFAULT_LOOK, name = "You", opts: Cr
             <label>Hockey jersey number</label><input class="num" type="number" min="0" max="99" placeholder="none" value="${look.jersey || ""}" />
           </div>
         </div>
-        <div class="gt-creator-foot"><button class="ghost" data-a="skip">Later</button><button class="ink" data-a="done">Walk onto campus</button></div>
+        <div class="gt-creator-foot">${opts.once ? "" : `<button class="ghost" data-a="skip">Later</button>`}<button class="ink" data-a="done">${opts.once ? "This is my student" : "Walk onto campus"}</button></div>
       </div>`;
     document.getElementById("ui")!.appendChild(root);
 
@@ -138,6 +140,6 @@ export function openCreator(initial: Look = DEFAULT_LOOK, name = "You", opts: Cr
     (window as unknown as { __gtCreator?: unknown }).__gtCreator = { avatar: () => av, hold: (on: boolean) => { held = on; last = performance.now(); }, step: (dt: number) => frame(dt) };
     const close = (v: Look | null) => { alive = false; av.dispose(); r.dispose(); root.remove(); delete (window as unknown as { __gtCreator?: unknown }).__gtCreator; resolve(v); };
     root.querySelector('[data-a="done"]')!.addEventListener("click", () => close(look));
-    root.querySelector('[data-a="skip"]')!.addEventListener("click", () => close(null));
+    root.querySelector('[data-a="skip"]')?.addEventListener("click", () => close(null));
   });
 }

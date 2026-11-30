@@ -2,7 +2,6 @@ import * as THREE from "three";
 import { Client, type Room } from "@colyseus/sdk";
 import { NET, DEFAULT_LOOK, type Look } from "../../shared/config";
 import { Avatar, migrateLook } from "./avatar";
-import { isGuest } from "./guest";
 import type { Player } from "./player";
 import type { SnowMsg } from "../../shared/snowball";
 import type { TriviaMsg, TriviaDebugMsg } from "../../shared/trivia";
@@ -14,6 +13,8 @@ interface Remote {
   ry: number;
   name: string;
   lookStr: string;
+  /** An open-world player (anonymous on the server: no account). Story players are signed in. */
+  anon: boolean;
 }
 
 export function serverUrl() {
@@ -30,8 +31,8 @@ export class Net {
   onCount?: (n: number) => void;
   onSay?: (name: string, text: string) => void;
   private acc = 0;
-  /** Credentials we joined with (reused to join private dorm rooms, SPECS §10). */
-  joinOpts: { token?: string; guestName?: string } | null = null;
+  /** Credentials we joined with (reused to join private dorm rooms, SPECS §10). Open world: a name, never a token. */
+  joinOpts: { token?: string; name?: string } | null = null;
   /** While inside a building: broadcast this (the doorway) instead of interior-local coordinates, and ignore server corrections. */
   holdAt: THREE.Vector3 | null = null;
   private last = { x: NaN, z: NaN, ry: NaN, a: -1, y: NaN, s: -1, v: 0 };
@@ -44,14 +45,14 @@ export class Net {
 
   constructor(private scene: THREE.Scene, private me: Player) {}
 
-  async connect(opts: { token?: string; guestName?: string; look: Look }) {
-    if (isGuest()) throw new Error("Guest mode never joins the game server"); // guest.ts
+  async connect(opts: { token?: string; name?: string; look: Look }) {
     const url = serverUrl();
     if (!url) throw new Error("No game server configured");
     const client = new Client(url);
-    this.joinOpts = { token: opts.token, guestName: opts.guestName };
+    this.joinOpts = { token: opts.token, name: opts.name };
+    // (`guestName` too: servers from before the two modes read the anonymous name from there)
     this.room = await client.joinOrCreate(NET.roomName, {
-      token: opts.token, guestName: opts.guestName, look: opts.look, x: this.me.pos.x, z: this.me.pos.z,
+      token: opts.token, name: opts.name, guestName: opts.name, look: opts.look, x: this.me.pos.x, z: this.me.pos.z,
     });
     if (this.pendingTp) { this.room.send("tp", this.pendingTp); this.pendingTp = null; }
     this.room.onMessage("correct", (p: { x: number; y: number; z: number }) => { if (!this.holdAt) this.me.pos.set(p.x, p.y, p.z); });
@@ -70,7 +71,7 @@ export class Net {
   /** Run cb whenever we (re)join the server — immediately if already connected. Returns an unsubscribe function. */
   onRoom(cb: () => void) { this.roomCbs.add(cb); if (this.room) cb(); return () => { this.roomCbs.delete(cb); }; }
 
-  /** Eco-Market (SPECS §14). hello: join the market (guests also claim their local preview balance + inventory). */
+  /** Eco-Market (SPECS §14). hello: join the market (open-world players also claim their local preview balance + inventory). */
   marketHello(claims: MktHelloMsg) { this.room?.send("mkt_hello", claims); }
   /** Follow one item's book (depth, trades, candles) — or null for just the summary list. */
   marketSub(item: string | null) { this.room?.send("mkt_sub", { item }); }
@@ -132,7 +133,7 @@ export class Net {
       avatar.root.rotation.y = s.ry ?? 0;
       avatar.ground = this.remoteGround;
       this.scene.add(avatar.root);
-      r = { avatar, target: new THREE.Vector3(s.x, s.y, s.z), ry: s.ry, name: s.name, lookStr: s.look };
+      r = { avatar, target: new THREE.Vector3(s.x, s.y, s.z), ry: s.ry, name: String(s.name ?? "").replace(/ \(guest\)$/, ""), lookStr: s.look, anon: !!s.guest };
       this.remotes.set(id, r);
     }
     return r;
@@ -156,7 +157,7 @@ export class Net {
   /** QA: a fake remote player driven by feed({ x, y, z, ry, a, s, v }) through the normal remote path. */
   debugRemote() {
     const id = "qa-" + Math.random().toString(36).slice(2, 8), P = this.me.pos;
-    const st: Record<string, unknown> = { name: "QA remote", guest: true, look: "{}", x: P.x, y: P.y, z: P.z, ry: 0, a: 0, s: 0, vy: 0, emote: "" };
+    const st: Record<string, unknown> = { name: "QA remote", guest: true /* = anonymous (open world) on the wire */, look: "{}", x: P.x, y: P.y, z: P.z, ry: 0, a: 0, s: 0, vy: 0, emote: "" };
     this.fakes.set(id, st);
     const r = this.ensure(id, st);
     return { avatar: r.avatar, feed: (m: { x: number; y: number; z: number; ry: number; a: number; s?: number; v?: number }) => Object.assign(st, { ...m, vy: m.v ?? 0 }), drop: () => { this.fakes.delete(id); this.drop(id); } };

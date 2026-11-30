@@ -1,6 +1,5 @@
 import { GAME } from "../../../shared/config";
 import { keymap, type ActionId } from "../input/keymap";
-import { GUEST_MP_MSG } from "../guest";
 import { ICON, $, $$, bearing, cap, compass, compassWord, dist, el, esc, placeName, placeZone, walkMin } from "./dom";
 import { MapView } from "./mapview";
 import { fmtDist, nav, navHooks } from "./nav";
@@ -234,7 +233,7 @@ export function helpPanel(ctx: Ctx, body: HTMLElement): PanelView {
     ? [["Left thumb", "Joystick — push to the edge to run"], ["Drag the view", "Look around"], ["Round button", "Jump"], ["Prompt", "Tap to enter or interact"], ["Tap the map", "Drop a waypoint"]]
     // the live keymap (input/keymap.ts): rebinding in Settings shows here at once
     : [[K("forward", "left", "back", "right"), "Walk"], [K("run"), "Run · double-tap to sprint"], [K("jump"), "Jump"], ["Drag", "Look around"], ["Scroll", "Camera distance"],
-      [K("view"), "Cycle camera views"], [K("firstPerson"), "First person"], [K("shoulder"), "Swap shoulder"], [K("interact"), "Enter or interact"], [K("sit"), "Sit down"],
+      [K("view"), "Cycle camera views"], [K("firstPerson"), "First person"], [K("shoulder"), "Swap shoulder"], [K("interact"), "Enter or interact"], [K("sit"), "Sit down anywhere (bench, steps, grass)"],
       [K("bike"), "Call your bike"], [K("scooter"), "Kick scooter"], [K("map"), "Campus map"], [K("search"), "Search the map"], [K("minimap"), "Show or hide the minimap"],
       ["Right-click map", "Drop a waypoint"], [K("phone"), "Phone"], [K("photo"), "Photograph"], [K("challenge"), "Challenge a player"], [k("Esc"), "Close a panel · Settings and keys"]];
   body.innerHTML = `
@@ -242,11 +241,13 @@ export function helpPanel(ctx: Ctx, body: HTMLElement): PanelView {
     <h2 class="gt-h">Controls</h2>
     <dl class="gt-facts gt-keys">${rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl>
     ${ctx.touch ? "" : `<p class="gt-small"><button type="button" class="gt-linkbtn" data-keys>Change keys and settings</button> · or press <kbd class="gt-k-inline">Esc</kbd> in play.</p>`}
-    <p class="gt-lead">${ctx.session.guest ? `You're exploring as a guest: solo, with your progress saved on this device. ${GUEST_MP_MSG}` : "Everyone you meet is another player who is on campus right now. Say hello with the speech button; it sends preset phrases only."}</p>
+    <p class="gt-lead">Everyone you meet is another player who is on campus right now, in the open world or in Story Mode. Say hello with the speech button; it sends preset phrases only.</p>
+    ${ctx.session.mode === "open_world" ? `<p class="gt-small"><button type="button" class="gt-linkbtn" data-welcome>Show the intro tips again</button></p>` : ""}
     <h3 class="gt-sub">About</h3>
-    <p class="gt-small">${ctx.session.guest ? "Guest mode — sign in any time from Phone → Settings." : ctx.session.guestName ? `Guest preview — walking as ${esc(ctx.session.name)}.` : `Signed in as ${esc(ctx.session.name)}.`} ${esc(GAME.currency)} are earned in play and have no cash value.</p>
+    <p class="gt-small">${ctx.session.mode === "open_world" ? `Open world — walking as ${esc(ctx.session.name)}; your progress stays on this device. Story Mode is one switch away in Settings → Play.` : ctx.session.profile ? `Story Mode — signed in as ${esc(ctx.session.name)}.` : "Story Mode (saved on this device)."} ${esc(GAME.currency)} are earned in play and have no cash value.</p>
     <p class="gt-small">${esc(GAME.disclaimer)} <a href="/privacy.html" target="_blank" rel="noopener">Privacy</a></p>
     <p class="gt-small gt-dim">Campus built from Cornell Facilities GIS, New York State LiDAR and orthoimagery, and © OpenStreetMap contributors.</p>`;
   body.querySelector<HTMLButtonElement>("[data-keys]")?.addEventListener("click", () => dispatchEvent(new CustomEvent("gt:settings")));
+  body.querySelector<HTMLButtonElement>("[data-welcome]")?.addEventListener("click", () => { ctx.close(); dispatchEvent(new CustomEvent("gt:welcome")); });
   return { label: "Field notes" };
 }

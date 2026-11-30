@@ -359,8 +359,8 @@ routing), `server/src/CampusRoom.ts` (register the hub, pass players and the lea
    - **Rock-Paper-Scissors-Bear (quick):** best of 3 using emotes. A no-movement option for phones and crowded spots.
    - Later: **Chimes Duel** (two players play the chimes mini-game head to head).
 3. **Invite flow.** `ch_ask {to, game, opts}`, then the server checks distance, busy state and rate limits (one pending
-   invite per sender, 5 s cool-down per target, auto-decline if the target is in an activity or story scene, guests can
-   only challenge guests). Then `ch_invite` goes to the target with a card: game, rules line, 15 s ring timer,
+   invite per sender, 5 s cool-down per target, auto-decline if the target is in an activity or story scene, open-world players
+   only challenge open-world players, Story players only Story players — server reason "mode"). Then `ch_invite` goes to the target with a card: game, rules line, 15 s ring timer,
    **Accept (T)**, **Decline (Esc)**, and a "Don't ask me for 10 min" link. `ch_yes` or `ch_no` follow, and the sender gets
    toasts. An open game shows "Join game" to nearby players (up to 8). The host can lock it.
 4. **Lobby and start.** No separate lobby screen: a 3-2-1 countdown on the spot, with the play area drawn as a soft ring on
@@ -371,7 +371,7 @@ routing), `server/src/CampusRoom.ts` (register the hub, pass players and the lea
    limits already in `auth.ts` (award only between distinct, signed-in players, at most 10 paid challenges a day).
    "Rematch" (both must press it within 10 s) and "Done".
 7. **Safety.** Block a player, which also hides their invites. Reports go to the existing market and auth moderation path.
-   Guests cannot join paid games.
+   Open-world (anonymous) players never get paid: their games are for fun ("free").
 
 **Acceptance tests**
 - `scripts/qa/challenge.mjs` (two headless clients against a local server): A challenges B, B accepts, tag starts, A tags

@@ -94,7 +94,6 @@ export interface NavSetup {
   online(): { name: string; x: number; z: number }[];
   buildings(): { ring: [number, number][]; named: boolean }[];
   lake(): [number, number][][];
-  guest: boolean;
   riding(): boolean;
   /** Indoors (an interior is the active scene). */
   inside(): boolean;
@@ -112,7 +111,7 @@ export function setupNav(o: NavSetup) {
   const camBearing = () => { o.camera.getWorldDirection(dir); return Math.atan2(dir.x, -dir.z); };
   const host: MinimapHost = {
     player: () => ({ x: o.player.pos.x, z: o.player.pos.z, ry: o.player.ry }),
-    camBearing, online: o.online, buildings: o.buildings, lake: o.lake, riding: o.riding, guest: o.guest,
+    camBearing, online: o.online, buildings: o.buildings, lake: o.lake, riding: o.riding,
     openMap: () => o.hud.openMap(),
   };
   const mm = new Minimap(host);

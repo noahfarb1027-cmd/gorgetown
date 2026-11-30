@@ -22,7 +22,7 @@ export interface EventHost {
   travel?(x: number, z: number, label: string): void;
   /** Story Mode: offer "Wait for the next bus" at any real stop (a bus then arrives within ~20 s). */
   busOnDemand?(): boolean;
-  /** false (guest mode): no events with a character who talks to you (the lost visitor). */
+  /** false: no events with a character who talks to you (the lost visitor). */
   characters?(): boolean;
   /** The facility code of the interior the player is in, null outdoors (player() is then in that room's own frame). */
   inside?(): string | null;
@@ -49,7 +49,7 @@ export class EventDirector {
   private offered = false; private called = false;
   /** Story Mode bus stops: standing within 14 m of one offers a bus; it pulls in 6–18 s after you ask. */
   private busOffer() {
-    const at = this.h.busOnDemand?.() && !this.called ? nearStop(this.h, 14) : null;
+    const at = this.h.busOnDemand?.() && !this.called ? nearStop(this.h, 5) : null; // DECLUTTER: at the stop (was 14 m)
     if (at) { // re-asserted every frame: the plaque prompt clears the shared prompt slot when no plaque is near
       this.offered = true;
       this.h.prompt(`Wait for the next bus at ${at.name}`, () => {
@@ -102,7 +102,7 @@ function food(h: EventHost): GameEvent | null {
   return {
     id: "food",
     update(dt) {
-      t -= dt; marker.rotation.y += dt; (marker.children[0] as THREE.Mesh).scale.setScalar(1 + 0.15 * Math.sin(t * 4));
+      t -= dt; marker.rotation.y += dt * 0.4; // DECLUTTER: a slow turn, no pulsing
       const p = h.player(), d = Math.hypot(p.x - b.cx, p.z - b.cz) - b.radius;
       if (d < 8) { h.pay(40, "free_food"); h.toast(`You got free ${what}. +40 Bux`); return false; }
       if (t <= 0) { h.toast(`The free ${what} is gone. Next time.`); return false; }

@@ -581,7 +581,8 @@ export class Buildings {
       // reach: what the player could touch before the worker delivers. Standing still (just arrived by bus / travel /
       // teleport) that is nothing — the worker builds the buildings around the arrival point instead of one long
       // main-thread task; the moment the player moves, everything within reach of their speed is finished here.
-      const sp = Math.max(inst, Math.hypot(this.vel.x, this.vel.z)), reach = sp < 0.25 ? 0 : Math.min(TOUCH, 8 + sp * 2.5);
+      // a title frame (no player) needs nothing finished here: every building comes from the worker in budget
+      const sp = Math.max(inst, Math.hypot(this.vel.x, this.vel.z)), reach = this.titleFrame ? -Infinity : sp < 0.25 ? 0 : Math.min(TOUCH, 8 + sp * 2.5);
       while (this.queue.length && dist(this.queue[0]) < reach) { const b = this.queue.shift()!; if (b.near) continue; const r = nw.take(b); if (!r) nw.cancel(b); this.makeNear(b, r); }
       for (let i = 0; i < this.queue.length && performance.now() - t0 < NEAR_MS;) {
         const b = this.queue[i];
@@ -596,9 +597,9 @@ export class Buildings {
         let best: Building | null = null, bd = Infinity;
         for (const b of this.queue) if (!nw.has(b)) { const d = Math.hypot(b.cx - lx, b.cz - lz) - b.radius; if (d < bd) { bd = d; best = b; } }
         if (!best) break;
-        const g = best.rec.grade?.length ? Math.min(...best.rec.grade) : best.rec.base;
-        nw.request(best, best.rec, this.roofOf(best.rec), best.style!, best.entrances, best.solid ? { base: Math.min(g, best.rec.base) - 1, top: best.rec.top } : undefined);
+        this.requestNear(nw, best);
       }
+      this.prefetchStep(nw);
     } else while (this.queue.length && (performance.now() - t0 < 10 || dist(this.queue[0]) < TOUCH)) {
       const b = this.queue.shift()!;
       if (b.near) continue;
@@ -608,7 +609,7 @@ export class Buildings {
     // the mesh-derived solid map (~30 ms for a big hall): built in ≤ SOLID_MS slices per frame, nearest first, once
     // within reach (collide() finishes one at once if the player arrives before it is done)
     const ts = performance.now();
-    while (performance.now() - ts < SOLID_MS) {
+    while (!this.titleFrame && performance.now() - ts < SOLID_MS) {
       let best: Building | null = null, bd = SOLID_AT;
       for (const b of this.nearList) if (b.near && b.near.solid === undefined) { const d = Math.hypot(b.cx - px, b.cz - pz) - b.radius; if (d < bd) { bd = d; best = b; } }
       if (!best) break;
@@ -640,6 +641,58 @@ export class Buildings {
       this.nearCount++;
     } catch (e) { console.warn("buildNear failed", b.rec.id, b.rec.name, e); b.style = null; if (b.near) { try { this.arch?.dispose(b.near); } catch { /* ignore */ } b.near = null; } }
   }
+  private requestNear(nw: NearWorker, b: Building) {
+    const g = b.rec.grade?.length ? Math.min(...b.rec.grade) : b.rec.base;
+    nw.request(b, b.rec, this.roofOf(b.rec), b.style!, b.entrances, b.solid ? { base: Math.min(g, b.rec.base) - 1, top: b.rec.top } : undefined);
+  }
+
+  /**
+   * TITLE FLYOVER (title/flyover.ts via main.ts's attract loop). Set only around that loop's world.update: no player
+   * exists, so nothing is finished on this thread for reach (a building the focus stands in was a 50–100 ms task at
+   * every cut) and no solid maps are sliced (collision only; the game builds them around the player as usual).
+   */
+  titleFrame = false;
+  /**
+   * TITLE FLYOVER: the next shot's look point. While the worker has nothing queued for the current view, it
+   * generates the near buildings around there ahead of the cut; the results are held (not assembled, not shown), so
+   * the cut only assembles them, with their texture pairs already painted. Call every frame while it applies; it
+   * lapses a second after the last call and anything still unused is dropped.
+   */
+  prefetchAt(x: number, z: number) { this.pre.x = x; this.pre.z = z; this.preT = performance.now(); }
+  private pre = { x: 0, z: 0 }; private preT = -Infinity;
+  private preList: Building[] = []; private preTex = new WeakSet<Building>();
+  private prefetchStep(nw: NearWorker) {
+    const live = performance.now() - this.preT < 1000;
+    // drop what is used (near / queued: the normal path has it) or no longer wanted (lapsed, or far from the point)
+    if (this.preList.length) this.preList = this.preList.filter((b) => {
+      if (b.near || this.queue.includes(b)) return false;
+      if (live && Math.hypot(b.cx - this.pre.x, b.cz - this.pre.z) - b.radius < this.nearOut) return true;
+      nw.cancel(b); return false;
+    });
+    if (!live) return;
+    // finished ones: their texture pairs too (requestTex is once per key)
+    for (const b of this.preList) {
+      if (this.preTex.has(b)) continue;
+      const r = nw.peek(b); if (!r) continue;
+      this.preTex.add(b);
+      if (this.arch?.texNeeded) for (const k of this.arch.texNeeded(r.data.buckets.map((q) => q.name))) nw.requestTex(k, this.texN);
+    }
+    if (nw.inFlight >= 2) return;
+    for (const b of this.queue) if (!nw.has(b)) return; // the current view first
+    // the candidates around the point, nearest first (surveyed once per point)
+    const P = this.pre;
+    if (!this.preCand || Math.hypot(P.x - this.preCandAt.x, P.z - this.preCandAt.z) > 10) {
+      this.preCandAt.x = P.x; this.preCandAt.z = P.z;
+      const d = (b: Building) => Math.hypot(b.cx - P.x, b.cz - P.z) - b.radius;
+      this.preCand = this.list.filter((b) => b.style && b.rec.kind !== "bridge" && d(b) < this.nearIn).sort((a, c) => d(a) - d(c));
+    }
+    const best = this.preCand.find((b) => !b.near && !nw.has(b));
+    if (!best) return;
+    this.requestNear(nw, best);
+    this.preList.push(best);
+  }
+  private preCand: Building[] | null = null; private preCandAt = { x: 0, z: 0 };
+
   /** QA: build near buildings on this thread, at once (walkqa.ensureNear loops update() synchronously). */
   syncNear = false;
   /** Near builds by where they were made (debug: __gt.world.buildings.nearStats). */

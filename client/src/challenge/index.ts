@@ -4,7 +4,9 @@
  * everything that matters — invites, cooldowns, tags, arrivals, rounds, winners, forfeits and Bux; this module only
  * targets, asks, answers, renders and reports whether we're busy (a Story Mode cutscene, an activity, indoors).
  *
- * Guests never connect to the game server (guest.ts), so for them this stays dormant: no targets, no invites.
+ * Both modes play (mode.ts), but only within their own mode: open world vs open world for fun (the server never pays
+ * anonymous players), Story vs Story for Bux. A player from the other mode is never a target; the server refuses
+ * cross-mode invites too ("mode").
  */
 import * as THREE from "three";
 import type { Net } from "../net";
@@ -12,6 +14,7 @@ import type { Player } from "../player";
 import { keymap } from "../input/keymap";
 import { CH, CH_GAMES, type BusyReason, type ChGame, type ChMsg, type ChRow, type PayStatus, type RpsMove } from "../../../shared/challenge";
 import { GAME } from "../../../shared/config";
+import { CROSS_MODE_MSG } from "../mode";
 import { ChallengeUI, RPS_LABEL, fmt } from "./ui";
 
 export interface ChallengeHost {
@@ -19,7 +22,8 @@ export interface ChallengeHost {
   floorAt(x: number, z: number): number;
   toast(text: string, ms?: number): void;
   setBux(n: number): void;
-  guest: boolean;
+  /** We're an open-world (anonymous) player: only other open-world players are challengeable. */
+  anon: boolean;
   /** Why we can't take a challenge right now ("" = free): Story Mode cutscene, an activity, inside a building. */
   busy(): BusyReason;
 }
@@ -37,7 +41,8 @@ const REFUSE: Record<string, (n: string, w?: number) => string> = {
   offline: (n) => `${n} just went offline.`,
   self: () => "That's you.",
   far: (n) => `Get closer to ${n} (within ${CH.range} m) to challenge them.`,
-  guest: (n) => `${n} is exploring as a guest — challenges are for signed-in players.`,
+  guest: (n) => `${n} is in the other mode. ${CROSS_MODE_MSG}`,
+  mode: (n) => `${n} is in the other mode. ${CROSS_MODE_MSG}`,
   busy: (n) => `${n} is busy right now. Try again in a moment.`,
   ingame: (n) => `${n} is already in a challenge.`,
   pending: () => "You already have a challenge waiting for an answer.",
@@ -65,7 +70,7 @@ export function setupChallenges(h: ChallengeHost) {
   let resT = 0, escDown = 0, sentBusy: BusyReason | null = null, busyT = 0;
   const log: ChMsg[] = [];
   const me = () => h.net.sessionId;
-  const nameOf = (id: string) => h.net.remotes.get(id)?.name.replace(/ \(guest\)$/, "") ?? live?.s.players.find((p) => p.id === id)?.name ?? "them";
+  const nameOf = (id: string) => h.net.remotes.get(id)?.name ?? live?.s.players.find((p) => p.id === id)?.name ?? "them";
   const sNow = () => Date.now() + (live?.off ?? 0);
 
   // ── blocks (localStorage, by opaque key; sent to the server on every join) ──
@@ -186,7 +191,8 @@ export function setupChallenges(h: ChallengeHost) {
       capped: "Daily challenge payouts reached — no Bux this time. Play on for fun!",
       short: "No Bux: payouts are for games played to the end.",
       none: "No Bux for this one — good game.",
-      guest: "Sign in to earn Bux from challenges.",
+      guest: "Played for fun — open-world challenges don't pay Bux.",
+      free: "Played for fun — open-world challenges don't pay Bux.",
     } as Record<PayStatus, string>)[st];
   }
 
@@ -247,6 +253,7 @@ export function setupChallenges(h: ChallengeHost) {
       const p = screenAt(r.avatar.root.position, 1.9, rect); if (!p || p.edge) continue;
       const dd = Math.hypot(p.x - e.clientX, p.y - e.clientY); if (dd < bd) { bd = dd; best = id; }
     }
+    if (best && h.net.remotes.get(best)?.anon !== h.anon) { h.toast(`${h.net.remotes.get(best)!.name} is in the other mode. ${CROSS_MODE_MSG}`, 3500); return; }
     if (best) tapSel = { id: best, until: performance.now() + 10_000 };
   });
 
@@ -276,6 +283,7 @@ export function setupChallenges(h: ChallengeHost) {
     const cos = Math.cos((CH.coneDeg * Math.PI) / 180);
     let best: { id: string; name: string } | null = null, bs = Infinity;
     for (const [id, r] of h.net.remotes) {
+      if (r.anon !== h.anon) continue; // the other mode: seen, never challenged
       const q = r.avatar.root.position, dx = q.x - P.x, dz = q.z - P.z, d = Math.hypot(dx, dz);
       if (d > CH.range || d < 0.3 || Math.abs(q.y - P.y) > 4) continue;
       const c = (dx * fwd.x + dz * fwd.z) / d; if (c < cos) continue;
@@ -285,7 +293,7 @@ export function setupChallenges(h: ChallengeHost) {
   }
 
   function update(_dt: number) {
-    if (h.guest || !h.net.room) { ui.showPill(null); return; }
+    if (!h.net.room) { ui.showPill(null); return; }
     // tell the server when we can't take a challenge (twice a second, on change)
     const nowMs = performance.now(); // wall clock, not dt: a slow frame rate must not delay the status
     if (nowMs >= busyT) { busyT = nowMs + 500; const b = h.busy(); if (b !== sentBusy) { sentBusy = b; h.net.send("ch_status", { busy: b }); } }
@@ -293,7 +301,7 @@ export function setupChallenges(h: ChallengeHost) {
     if (live) { frameLive(); ui.showPill(null); return; }
     const free = !h.busy() && !incoming && !picker && ui.res.hidden;
     const t = free ? pickTarget() : null;
-    target = t && !/ \(guest\)$/.test(t.name) ? { id: t.id, name: t.name } : null;
+    target = t ? { id: t.id, name: t.name } : null;
     if (picker && !h.net.remotes.has(picker.id)) closePicker();
     ui.showPill(outgoing ? null : target ? target.name : null);
   }

@@ -1,10 +1,14 @@
 /**
  * Phone → Story tab (docs/STORY.md §9): chapter hero, current objective, side quests (track one), requirements,
- * transcripts, the text inbox (threads with initials avatars), and the Story / Free roam switch.
+ * transcripts, the text inbox (threads with initials avatars), switching modes and Restart Story Mode.
+ * Also the Settings → Play row for both modes (renderPlaySetting) and the Restart confirmation (confirmRestart).
  */
+import { isOpenWorld, isStory, switchMode, wipeStoryLocal, openWorldName, setOpenWorldName } from "../mode";
+import { restartStory } from "./account";
+import { track } from "../analytics";
 import type { Story } from "./engine";
 import { cast } from "./cast";
-import { avatar, esc, transcriptCard, transcriptHtml } from "./ui";
+import { avatar, esc, overlayGuard, transcriptCard, transcriptHtml } from "./ui";
 import { CHAPTERS } from "./quests";
 import * as S from "./state";
 import { YEAR_NAME } from "./types";
@@ -19,9 +23,8 @@ export function renderStoryTab(el: HTMLElement, story: Story, close: () => void)
   const draw = () => {
     const v = story.view(), s = v.s;
     if (s.mode !== "story") {
-      el.innerHTML = `<div class="sy-hero"><div class="sy-k">STORY MODE</div><h3>A guided campaign</h3><p>Story Mode is an optional guided campaign: quests on the real campus, a cast of characters, and choices that change your path. 3–6 hours, saved on this device${s.ch || Object.keys(s.done).length ? " — your story is where you left it" : ""}.</p></div>
-        <div class="sy-row" style="display:flex;gap:8px;margin-top:12px">${Object.keys(s.done).length ? `<button class="sy-btn go" data-a="resume">Resume story</button><button class="sy-btn" data-a="new">Start over</button>` : `<button class="sy-btn go" data-a="new">Start Story Mode</button>`}</div>
-        <p class="ph-s" style="margin-top:10px">You're in free roam. Everything else in the game works the same either way.</p>`;
+      el.innerHTML = `<div class="sy-hero"><div class="sy-k">STORY MODE</div><h3>Four Years on the Hill</h3><p>Quests on the real campus, a cast of characters, and choices that change your path. 3–6 hours, saved as you go${s.ch || Object.keys(s.done).length ? " — your story is where you left it" : ""}.</p></div>
+        <div class="sy-row" style="display:flex;gap:8px;margin-top:12px">${s.intro ? `<button class="sy-btn go" data-a="resume">Resume story</button>` : `<button class="sy-btn go" data-a="new">Start move-in day</button>`}</div>`;
       return wire();
     }
     const tabs = `<nav class="ph-tabs" style="margin-top:12px">${(["story", "inbox", "record"] as const).map((t) => `<button class="${t === sub ? "on" : ""}" data-sub="${t}">${t === "story" ? "Quests" : t === "inbox" ? `Texts (${s.inbox.length})` : "Record"}</button>`).join("")}</nav>`;
@@ -47,7 +50,7 @@ export function renderStoryTab(el: HTMLElement, story: Story, close: () => void)
       body += `<div class="sy-sec">YEARBOOK (${yb.length})</div>` + (yb.length ? `<div class="sy-yb-mini">${yearbookHtml(yb, { name: "", classYear: S.classYear(s) }).replace(/<div class="sy-k">.*?<\/h2>/s, "")}</div>` : `<p class="ph-s">Big days leave a photo here: move-in, Convocation, Dragon Day, Homecoming, Slope Day — and whatever campus throws at you.</p>`);
       const dec = decisions(s);
       body += `<div class="sy-sec">YOUR CHOICES (${dec.length})</div>` + (dec.length ? `<div style="margin-top:-8px">${decisionsHtml(dec).replace(/<div class="sy-k".*?<\/div>/, "")}</div><p class="ph-s" style="margin-top:6px">◆ marks a choice the story remembers: it changes later quests.</p>` : `<p class="ph-s">Your big choices — college, Riley, your club, your summers — collect here as you make them.</p>`);
-      body += `<div class="sy-sec">STORY</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="sy-btn" data-a="free">Switch to free roam</button><button class="sy-btn" data-a="new">Start over</button></div>`;
+      body += `<div class="sy-sec">STORY</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="sy-btn" data-a="switch">Switch to open world</button><button class="sy-btn" data-a="restart">Restart Story Mode…</button></div>`;
     }
     el.innerHTML = hero + tabs + body;
     wire();
@@ -57,22 +60,61 @@ export function renderStoryTab(el: HTMLElement, story: Story, close: () => void)
     el.querySelectorAll<HTMLButtonElement>("[data-track]").forEach((b) => (b.onclick = () => { story.trackQuest(b.dataset.track || null); draw(); }));
     el.querySelectorAll<HTMLButtonElement>("[data-tr]").forEach((b) => (b.onclick = () => { const s = story.s; const t = s.transcripts.find((x) => x.ch === +b.dataset.tr!); if (t) { close(); void transcriptCard(t, CHAPTERS[t.ch], { gpa: S.cumulativeGpa(s), credits: S.credits(s).earned }, "Close"); } }));
     el.querySelector<HTMLButtonElement>("[data-a=resume]")?.addEventListener("click", () => { story.setMode("story"); close(); });
-    el.querySelector<HTMLButtonElement>("[data-a=new]")?.addEventListener("click", () => {
-      if (Object.keys(story.s.done).length && !confirm("Start a new story from move-in day? Your current story progress on this device is erased (Bux and decor you earned stay).")) return;
-      close(); void story.startNew();
-    });
-    el.querySelector<HTMLButtonElement>("[data-a=free]")?.addEventListener("click", () => { story.setMode("free"); draw(); });
+    el.querySelector<HTMLButtonElement>("[data-a=new]")?.addEventListener("click", () => { close(); void story.startNew(); });
+    el.querySelector<HTMLButtonElement>("[data-a=switch]")?.addEventListener("click", () => switchMode("open_world"));
+    el.querySelector<HTMLButtonElement>("[data-a=restart]")?.addEventListener("click", () => { close(); void confirmRestart(); });
   };
   draw();
 }
 
-/** Settings row: Story / Free roam switch. */
-export function renderModeSetting(el: HTMLElement, story: Story, close: () => void) {
-  const on = story.mode === "story";
-  el.innerHTML = `<div class="ph-stat"><span>Game mode</span><span class="ph-seg"><button data-sm="story" class="${on ? "on" : ""}">Story</button><button data-sm="free" class="${!on ? "on" : ""}">Free roam</button></span></div>`;
-  el.querySelectorAll<HTMLButtonElement>("[data-sm]").forEach((b) => (b.onclick = () => {
-    const m = b.dataset.sm as "story" | "free"; if (m === story.mode) return;
-    if (m === "story" && !story.s.intro) { close(); void story.startNew(); return; }
-    story.setMode(m); renderModeSetting(el, story, close);
-  }));
+/**
+ * Settings → Play (both modes): which mode you're in and the way to the other one (back through the title card),
+ * plus, in Story Mode, "Restart Story Mode" — the only way to make a new student (confirmRestart).
+ */
+export function renderPlaySetting(el: HTMLElement, story: Story, close: () => void) {
+  if (isOpenWorld()) {
+    el.innerHTML = `<div class="ph-stat"><span>Open world<small class="ph-s"> · no account, saved on this device</small></span><button class="ph-go" data-sw>Play Story Mode</button></div>
+      <p class="ph-s">Story Mode is a separate game: its own student, Bux and progress, saved to a Cornell sign-in. You'll still see everyone live in both.</p>
+      <div class="ph-stat"><span>Your name on the map</span><span class="ph-name"><input data-owname maxlength="22" autocomplete="off" spellcheck="false" value="${esc(openWorldName())}" aria-label="Your name on the map"><button class="ph-go" data-owsave>Save</button></span></div>`;
+    const inp = el.querySelector<HTMLInputElement>("[data-owname]")!;
+    el.querySelector<HTMLButtonElement>("[data-owsave]")!.onclick = () => { if (setOpenWorldName(inp.value)) location.reload(); }; // rejoin with the new name (same tab: straight back in)
+  } else {
+    const s = story.s, started = s.intro || Object.keys(s.done).length > 0;
+    el.innerHTML = `<div class="ph-stat"><span>Story Mode<small class="ph-s"> · ${started ? `${esc(S.chapter(s).title)}` : "move-in day"}</small></span><button class="ph-go" data-sw>Switch to open world</button></div>
+      <div class="ph-stat"><span>Restart Story Mode<small class="ph-s"> · a new student, from move-in day</small></span><button class="ph-go ph-danger" data-restart>Restart…</button></div>`;
+    el.querySelector<HTMLButtonElement>("[data-restart]")!.onclick = () => { close(); void confirmRestart(); };
+  }
+  el.querySelector<HTMLButtonElement>("[data-sw]")!.onclick = () => { const ow = isOpenWorld(); track("mode_switch", { from: ow ? "open_world" : "story" }); switchMode(ow ? "story" : "open_world"); };
+}
+
+/**
+ * Restart Story Mode, after a clear confirmation: the story save (here and on the account) and the student's look are
+ * wiped; Bux, items you bought and dorm decor stay with the account. Reloads into Story Mode, where the creator shows.
+ */
+export function confirmRestart(): Promise<boolean> {
+  if (!isStory()) return Promise.resolve(false);
+  return new Promise((res) => {
+    const el = document.createElement("div"); el.className = "sy-scrim";
+    el.innerHTML = `<div class="sy-card sy-restart" role="alertdialog" aria-modal="true" aria-labelledby="sy-rs-h" aria-describedby="sy-rs-p"><div class="sy-k">STORY MODE · RESTART</div><h2 class="sy-h" id="sy-rs-h">Start Story Mode over?</h2>
+      <p class="sy-p" id="sy-rs-p">This <b>erases your story</b> — every chapter, choice, grade, text and yearbook photo — and <b>your student</b>, so you can make a new one and start again from move-in day. It can't be undone.</p>
+      <p class="sy-p">Your Bux, the items you bought and your dorm decor stay with your account. Quest rewards you already got aren't paid twice. The open world is not affected.</p>
+      <label class="sy-confirm"><input type="checkbox" data-ok> I understand my story and student will be erased</label>
+      <p class="sy-p sy-err" role="alert"></p>
+      <div class="sy-row"><button class="sy-btn" data-a="no">Keep my story</button><button class="sy-btn sy-danger" data-a="yes" disabled>Erase and restart</button></div></div>`;
+    const done = (v: boolean) => { close(); res(v); };
+    const close = overlayGuard(el, (e) => { if (e.code === "Escape") done(false); });
+    const yes = el.querySelector<HTMLButtonElement>("[data-a=yes]")!, ok = el.querySelector<HTMLInputElement>("[data-ok]")!;
+    ok.onchange = () => { yes.disabled = !ok.checked; };
+    el.querySelector<HTMLButtonElement>("[data-a=no]")!.onclick = () => done(false);
+    el.querySelector<HTMLButtonElement>("[data-a=no]")!.focus();
+    yes.onclick = async () => {
+      yes.disabled = true; yes.textContent = "Erasing…";
+      const err = await restartStory();
+      if (err) { el.querySelector<HTMLElement>(".sy-err")!.textContent = err; yes.textContent = "Erase and restart"; yes.disabled = false; return; }
+      track("story_restart");
+      wipeStoryLocal();
+      res(true);
+      location.reload(); // same tab: straight back into Story Mode (mode.ts), where the creator shows
+    };
+  });
 }

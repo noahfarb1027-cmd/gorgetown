@@ -3,8 +3,31 @@
 A 4-year single-player arc layered over the open world: **Freshman → Sophomore → Junior → Senior → Commencement**, in
 eight semesters plus a commencement chapter, ~3–6 hours. Everything happens on the real campus with the existing
 activities, plus a handful of lightweight objectives (go, enter, talk, find, decorate, attend, choose, wait).
-Free roam stays exactly as it is today; Story is a mode you pick after the avatar creator and can toggle in
-Phone → Settings (or Phone → Story).
+Story Mode is one of the two ways into the game (docs/SPECS.md §0): "Are you at Cornell?" → Yes → "Story Mode or Open
+World?" → Story Mode → Cornell email → code. Signed in on a browser, it's "Continue Story" (one tap) from then on.
+There is no in-game Story / Free roam toggle any more: the open world is the free roam, and switching goes back
+through the landing card (Settings → Play).
+
+## 0. Your student and your save (`story/account.ts`, `supabase/migrations/0015_story_account.sql`)
+- First Story entry on an account: the creator, once ("Make your student", no *Later*); the look is locked to the
+  account (`set_story_look`). It never shows again for that account, on any device. After that only owned store items
+  change (`wear_cosmetics`, from Phone → Store "Wear"); Settings → Character only points there.
+- **Progress never resets on its own** (the story is ~3 h, played once over many sessions). The account holds one save
+  bundle in `story_saves` (`save_story(p_save, p_at)`, newest wins): `{ v: 2, at, story: <gt_story_v1>, keys: {missions,
+  collectibles, home dorm + layout, inbox, …}, pos: <last outdoor x/z> }`. It is pulled before the engine loads on
+  every Story sign-in (any browser) and pushed on every story save (quest step, choice, text; ~2 s throttle), every
+  30 s and on page hide (a keepalive request). You spawn where you last were outdoors. The device's localStorage copy
+  is a cache, and the migration source for saves from before. Rewards are still claimed one by one through
+  `claim_story_quest` (§8) — the save is never trusted for Bux; wallet and owned decor are server-side already.
+  Yearbook photos stay on the device.
+- Settings → Play → **Restart Story Mode**: a confirmation (tick "I understand…", then *Erase and restart*) →
+  `restart_story()` (look + save cleared; `story_progress` / `story_claims` kept, so quest rewards never pay twice) →
+  this device's Story keys are wiped → reload → the creator again → move-in day. Bux, items and decor stay.
+- Until 0015 is applied the lock falls back to `profiles.look` (the creator still shows only while it is empty) and the
+  save stays on the device.
+- Per-character localStorage keys are read and written as `gt@<user id>:<key>` in Story Mode (`mode.ts scopeStory`),
+  so the open-world character on the same device is untouched. The first Story entry on a device adopts progress from
+  before the two modes once (a signed-in player's, never an old guest's).
 
 Code: `client/src/story/**`. Save: localStorage `gt_story_v1` (+ `gt_story_yearbook_v1` for photos). Server: `supabase/migrations/0009_story.sql` + `0010_story_v2.sql` + `0012_story_branches.sql` (§5b).
 QA: `scripts/qa/story.cjs` (chapter 1 through the real UI, incl. the mode chooser and intro card, the move-in sweep, unpack coach, an encounter, a branch card and the yearbook), `scripts/qa/story_clarity.cjs` (chooser + intro at desktop and phone size, §3), `scripts/qa/story_ff.cjs` (fast-forward through all 4 years + Commencement on divergent branch paths), `scripts/qa/story_guide.cjs` (objective guidance + two branch routes end to end), `scripts/qa/story_balance.mjs` (points table + balance checks, §2), `scripts/qa/db/story.sql` (server claims, run by `db_test.sh`).
@@ -75,7 +98,7 @@ Bux + 20 per side quest completed (once; derived server-side online).
 
 ## 3. Onboarding (Chapter 1 opener)
 
-1. After the avatar creator: **"How do you want to play?"** (`modeChooser` in `story/ui.ts`; play-test feedback: say
+1. *(Retired with the two modes — the landing card is the chooser now.)* After the avatar creator: **"How do you want to play?"** (`modeChooser` in `story/ui.ts`; play-test feedback: say
    up front what you're getting into). Two cards, each with a line of tags:
    - *Story Mode — four years, one diploma*: a guided campaign from **Move-in Day to Graduation**, about **3–6 hours**
      (`STORY_HOURS`); quests on the real campus, a roommate and friends, and **choices that change your path**. Saves
@@ -90,8 +113,8 @@ Bux + 20 per side quest completed (once; derived server-side online).
    avatar, the personality rolled for this story, "how you treat Riley changes the story, all the way to graduation"),
    *Your choices shape your path* (cards marked "◆ This will be remembered" change later quests, people and places),
    *How it plays* (tracker, Travel, texts) and *Take a break, or leave* (nothing is on a timer, it saves as you go;
-   Phone → Settings → Game mode → Free roam; Phone → Story → Resume). Buttons: **Start move-in day** · **Not now —
-   free roam** (switches to free roam; Story stays in Phone → Story).
+   Settings → Play → Switch to open world; *Continue Story* on the landing card brings you back). Buttons: **Start
+   move-in day** · **Not now — back to the title** (the landing card).
 3. Then a **letterboxed cinematic** — the player is placed on North Campus between Robert Purcell and the Low
    Rises, the camera's real world runs behind the bars, and typewriter captions roll: "AUGUST. ITHACA, NEW YORK." —
    "Move-in day on North Campus." — "Orange carts, a line for the elevator, and a roommate you haven't met yet."
@@ -321,7 +344,8 @@ takes a yearbook photo on completion; `walk: true` plays the last-walk montage o
   since the previous claim, decorate goals check `dorm_rooms.layout` item count, collect goals check `collected`;
   then pays the fixed reward through `_credit` and grants gift decor into `owned_decor`.
   `graduate_story()` requires the final required ord and pays the graduation gift once.
-- Offline: everything local; Bux via the preview wallet.
+- The whole save is also kept on the account (§0, `0015_story_account.sql`).
+- Builds without Supabase (dev, `vite --mode qa`): Story Mode is offered without sign-in, saved on the device only.
 
 ## 9. UI
 

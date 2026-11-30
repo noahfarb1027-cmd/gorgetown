@@ -28,6 +28,16 @@ export class Collectibles {
     try { for (const k of JSON.parse(localStorage.getItem(KEY) ?? "[]")) this.found.add(k); } catch { /* fresh */ }
   }
 
+  /** Re-read the found list (the campus loads before the landing card picks a mode, and progress is per mode — mode.ts). */
+  reload() {
+    this.found.clear();
+    try { for (const k of JSON.parse(localStorage.getItem(KEY) ?? "[]")) this.found.add(k); } catch { /* fresh */ }
+    if (!this.data || !this.idMesh) return;
+    this.idIndex = this.data.ids.filter((i) => !this.found.has(i.id));
+    this.idMesh.count = this.idIndex.length;
+    this.layoutIds();
+  }
+
   async load(base = "/campus") {
     const f = await campusJSON<File>(`${base}/collectibles.json`); if (!f) return; this.data = f;
     const d = this.data!;
@@ -41,7 +51,7 @@ export class Collectibles {
     const geo = new THREE.BoxGeometry(0.54, 0.34, 0.02);
     const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.4, emissive: "#ffffff", emissiveMap: tex, emissiveIntensity: 0.25 });
     this.idIndex = d.ids.filter((i) => !this.found.has(i.id));
-    this.idMesh = new THREE.InstancedMesh(geo, mat, Math.max(1, this.idIndex.length));
+    this.idMesh = new THREE.InstancedMesh(geo, mat, Math.max(1, d.ids.length)); // room for every ID (reload() may show more)
     this.idMesh.count = this.idIndex.length; this.idMesh.castShadow = true; this.idMesh.frustumCulled = false;
     this.group.add(this.idMesh);
     // plaques: bronze plate on a short dark post, angled for reading
@@ -62,10 +72,10 @@ export class Collectibles {
     if (!this.idMesh) return;
     // every frame: no allocation, ground height looked up once per ID
     this.idIndex.forEach((it, i) => {
-      this.Q.setFromAxisAngle(UP, this.t * 1.6 + i);
+      this.Q.setFromAxisAngle(UP, this.t * 0.6 + i); // DECLUTTER: a slow turn (was 1.6 rad/s with a bob)
       let gy = this.groundY.get(it);
       if (gy === undefined) { gy = this.terrain.heightAt(it.x, it.z); this.groundY.set(it, gy); }
-      this.P.set(it.x, gy + 0.75 + Math.sin(this.t * 2 + i) * 0.08, it.z);
+      this.P.set(it.x, gy + 0.75, it.z);
       this.M.compose(this.P, this.Q, this.S); this.idMesh!.setMatrixAt(i, this.M);
     });
     this.idMesh.instanceMatrix.needsUpdate = true;

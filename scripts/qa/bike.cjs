@@ -53,7 +53,11 @@ const OUT = opt("out", path.join(__dirname, "..", "..", "docs", "screens"));
     await p.goto(base + "/?hour=15&wx=clear&q=low&intro=0&life=0&story=0", { timeout: 120000 });
     await S(() => { localStorage.clear(); localStorage.setItem("gt_look_set", "1"); });
     await p.reload({ timeout: 120000 });
-    await p.waitForSelector("input", { timeout: 90000 }); await p.fill("input", "Bike Bot"); await p.keyboard.press("Enter");
+    // the landing (current builds): "Are you at Cornell?" → No = the open world; older builds: one-tap "Open World" / a name field
+    await p.waitForFunction(() => document.querySelector("button#no, button#open, input") || window.__gt, null, { timeout: 90000 });
+    if (await p.locator("button#no").count()) await p.click("button#no");
+    else if (await p.locator("button#open").count()) await p.click("button#open");
+    else if (await p.locator("input").count()) { await p.fill("input", "Bike Bot"); await p.keyboard.press("Enter"); }
     ok("world loads", await p.waitForFunction(() => window.__gt && window.__gt.bikes && window.__gt.extras, null, { timeout: 240000 }).then(() => true).catch(() => false));
     await wait(4000);
     await p.mouse.click(480, 300);

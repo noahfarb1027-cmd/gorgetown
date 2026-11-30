@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Core-loop bot: guest entry → world loads → collect a lost ID (Bux credited) → plaque prompt → activity intro opens → cancel.
+// Core-loop bot: open-world entry (one tap) → world loads → collect a lost ID (Bux credited) → plaque prompt → activity intro opens → cancel.
 // Usage: node scripts/qa/core_loop.cjs [baseUrl=http://localhost:4173]
 const { chromium } = require("playwright");
 const base = process.argv[2] || "http://localhost:4173";
@@ -11,10 +11,10 @@ const out = "/tmp/claude-0/qa"; require("fs").mkdirSync(out, { recursive: true }
   const results = {}; const ok = (k, v) => { results[k] = v; console.log((v ? "✓ " : "✗ ") + k); };
   await p.goto(base + "/?hour=14&wx=clear&q=low&intro=0", { timeout: 120000 });
   await p.evaluate(() => { localStorage.setItem("gt_look_set", "1"); });
-  // production build: the Cornell sign-in card → "Explore as a guest"; a build without Supabase (vite --mode qa): the name card
-  await p.waitForSelector("button#guest, #gname", { timeout: 120000 }); console.log("landing ok");
-  if (await p.locator("button#guest").count()) { await p.click("button#guest"); console.log("submitted (guest)"); }
-  else { await p.fill("#gname", "Bot"); await p.keyboard.press("Enter"); console.log("submitted (name, no Supabase)"); }
+  // the landing card (any build): "Play open world" — one tap, no sign-in
+  // the landing card: "Are you at Cornell?" → No = the open world, one tap (a reload / a returning player goes straight in)
+  await p.waitForFunction(() => document.querySelector("button#no, button#open") || window.__gt, null, { timeout: 120000 }); console.log("landing ok");
+  if (await p.locator("button#no").count()) await p.click("button#no"); else if (await p.locator("button#open").count()) await p.click("button#open");
   ok("world loads", await p.waitForFunction(() => window.__gt && window.__gt.extras, null, { timeout: 200000 }).then(() => true).catch(() => false));
   await p.waitForTimeout(3000);
   if (await p.locator(".gt-creator-card").waitFor({ timeout: 20000 }).then(() => true).catch(() => false)) await p.locator('.gt-creator-card [data-a="done"]').click();

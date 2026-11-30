@@ -84,7 +84,7 @@ async function main() {
     emote: (e) => hud.toast(`You ${e}`), say: (t) => hud.toast(`You: ${t}`),
     online: () => others,
   };
-  const hud = createHud({ name: "Noah F", guestName: qs.get("guest") ? "Noah" : undefined }, host, { touch: mobile || undefined });
+  const hud = createHud({ name: "Noah F", mode: qs.get("open") ? "open_world" : "story" }, host, { touch: mobile || undefined });
   const arrive = (p: PlaceEntry) => { hud.setPlace(["Central Campus", p.zone], p.facts?.name ?? p.name); hud.setFocus(p); hud.setPrompt(p.enterable ? `Enter ${p.facts?.short ?? p.facts?.name ?? p.name}` : null, () => hud.toast("Going inside…")); };
   arrive(qs.get("long") ? places.find((p) => p.id === "long")! : start);
   hud.setOnline(23); hud.setBux(1250); hud.setWeather("34°F · Light snow"); hud.setClock("4:12 PM");

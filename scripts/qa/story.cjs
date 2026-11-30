@@ -5,10 +5,10 @@
 // → the Swim Test as an activity objective (dev hook = the runner's onActivity path) → Phone → Story tab.
 // v2: the move-in camera sweep (hall → doorway → room, < 8 s, skippable) and the guided unpack coach, a campus
 // encounter (the Johnson Museum's fifth floor), the yearbook photos (Convocation) in Phone → Story → Record.
-// v3 (docs/STORY.md §3, §5b): the mode chooser explains Story vs Free roam, the story intro card (premise, Riley, choices
+// v3 (docs/STORY.md §3, §5b): the creator once (no "Later"; the landing card chooses the mode), the story intro card (premise, Riley, choices
 // that are remembered, how to leave / switch modes) before chapter 1, and the "This will be remembered" marker.
 // GT_QA_DOCS=1 also writes docs/screens/story-sweep*.png, story-unpack-coach.png, story-yearbook-phone.png and
-// story2-chooser.png, story2-intro.png, story2-remember.png, story2-encounter-museum.png.
+// story2-intro.png, story2-remember.png, story2-encounter-museum.png.
 // Usage: node scripts/qa/story.cjs [baseUrl=http://localhost:4173]   (a frozen build; never the HMR dev server)
 const { chromium } = require("playwright");
 const base = process.argv[2] || "http://localhost:4173";
@@ -55,27 +55,22 @@ let shots = 0;
   await p.goto(base + "/?hour=14&wx=clear&q=low&intro=0&life=0&enc=0", { timeout: 120000 });
   await S(() => { localStorage.clear(); });
   await p.reload({ timeout: 120000 });
-  await p.waitForSelector("input", { timeout: 90000 }); await p.fill("input", "Story Bot"); await p.keyboard.press("Enter");
+  // the landing card: Story Mode (a QA build has no Supabase, so Story Mode runs without sign-in, saved on the device)
+  await p.waitForSelector("button#yes", { timeout: 90000 }); await p.click("button#yes"); await p.click("button#story"); // "Are you at Cornell?" Yes → Story Mode
   ok("world loads", await p.waitForFunction(() => window.__gt && window.__gt.extras && window.__gt.extras.story, null, { timeout: 240000 }).then(() => true).catch(() => false));
 
-  // 1. creator → mode chooser → Story
+  // 1. the creator, once (Story Mode: no "Later"; the landing card was the mode chooser)
   const creator = await p.waitForSelector(".gt-creator [data-a=done]", { timeout: 60000 }).catch(() => null);
-  ok("avatar creator opens on a fresh profile", creator);
+  ok("avatar creator opens on a fresh profile, once (no 'Later')", creator && !(await p.locator('.gt-creator [data-a="skip"]').count()));
+  await shot("creator_once");
   if (creator) await creator.click();
-  const chooser = await p.waitForSelector(".sy-opt[data-m=story]", { timeout: 15000 }).catch(() => null);
-  ok("mode chooser after the creator (Story / Free roam)", chooser);
-  const chooserText = await S(() => document.querySelector(".sy-mode")?.innerText ?? "");
-  ok(`chooser explains Story Mode (campaign, Move-in to Graduation, hours, choices, saves)`, /Move-in Day to Graduation/.test(chooserText) && /hours/.test(chooserText) && /choices that change your path/i.test(chooserText) && /Saves your progress/i.test(chooserText) && /free roam is still there/i.test(chooserText));
-  ok(`chooser explains Free roam (open campus, minigames, Bux, multiplayer, no objectives)`, /open campus/i.test(chooserText) && /minigame/i.test(chooserText) && /Bux/.test(chooserText) && /Multiplayer/i.test(chooserText) && /No objectives/i.test(chooserText));
-  await shot("mode_chooser"); await docs("story2-chooser");
-  if (chooser) await chooser.click();
 
   // 1b. the story intro card: premise, Riley, choices that matter, how to leave / switch modes
   const intro = await p.waitForSelector(".sy-intro", { timeout: 15000 }).catch(() => null);
   const introText = intro ? await intro.innerText() : "";
   ok("story intro card before chapter 1", intro);
   ok(`intro sets the premise (first-year, Riley, choices remembered)`, /first-year/.test(introText) && /Riley — your roommate/.test(introText) && /This will be remembered/.test(introText));
-  ok(`intro explains how to take a break, leave and switch modes`, /Settings → Game mode → Free roam/.test(introText) && /Resume/.test(introText) && /Not now — free roam/.test(introText));
+  ok(`intro explains how to take a break, leave and switch modes`, /Settings → Play → Switch to open world/.test(introText) && /Continue Story/.test(introText) && /Not now — back to the title/.test(introText));
   await shot("story_intro"); await docs("story2-intro");
   if (intro) await p.click(".sy-intro [data-a=go]");
 
@@ -197,11 +192,7 @@ let shots = 0;
   if (cinp) await cinp.press("Enter"); // "eng" is still typed
   ok("college chosen: Engineering", await waitCur(() => window.__gt.extras.story.dev.state().choices.college === "eng"));
 
-  // 7. ID card: enter Day Hall
-  ok("ID quest", await waitCur(() => window.__gt.extras.story.dev.current()?.id === "y1f_id"));
-  await S(() => window.__gt.enter("2026"));
-  ok("entering Day Hall completes it", await waitCur(() => !!window.__gt.extras.story.dev.state().done.y1f_id, 60000));
-  await S(() => window.__gt.exit()); await p.waitForTimeout(1500);
+  // (the Day Hall ID pickup was removed: a walk with nothing to do there)
 
   // 8. activity objective: the Swim Test (fail once, then pass → grade A-; requirement met)
   ok("Swim Test quest (Jordan)", await waitCur(() => window.__gt.extras.story.dev.current()?.id === "y1f_swim"));

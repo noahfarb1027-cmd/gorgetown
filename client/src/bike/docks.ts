@@ -3,7 +3,7 @@
  * amenity=bicycle_parking): one dock beside the real rack nearest each of a set of everyday destinations (libraries,
  * dining, quads, North and West Campus). Each dock is a row of five slots with a lock post each and a kiosk with a
  * small board ("BIG RED BIKES · 3 bikes · 2 free"); docked bikes are drawn with one InstancedMesh of the baked share
- * bike, the dock furniture with another. Dock contents are local (every player, guests too, sees their own fleet).
+ * bike, the dock furniture with another. Dock contents are local (every player, in either mode, sees their own fleet).
  *
  * Dock space: x along the row, bikes face −z, their front wheels at the lock posts (z = −0.53). You take a bike from
  * behind the row (it rolls out backwards) and the kiosk's map panel faces that side.

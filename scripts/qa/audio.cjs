@@ -29,9 +29,8 @@ async function boot(b, query, opts = {}) {
   if (opts.noAudio) await p.addInitScript(() => { delete window.AudioContext; delete window.webkitAudioContext; delete window.OfflineAudioContext; });
   await p.goto(base + "/" + query, { timeout: 120000 });
   await p.evaluate(() => { localStorage.setItem("gt_look_set", "1"); localStorage.setItem("gt_story_hint", "1"); localStorage.setItem("gt_story_mode", "free"); });
-  await p.waitForSelector("#gname", { timeout: 60000 });
-  await p.fill("#gname", "AudioBot"); // fill: no key events, so no user activation
-  await p.evaluate(() => document.querySelector("#go").click()); // synthetic click: not a gesture either
+  await p.waitForSelector("#no", { timeout: 60000 });
+  await p.evaluate(() => document.querySelector("#no").click()); // "Are you at Cornell?" No, by a synthetic click: not a user gesture
   const loaded = await p.waitForFunction(() => window.__gt && window.__gt.extras, null, { timeout: 200000 }).then(() => true).catch(() => false);
   await p.waitForTimeout(2500);
   // a mode chooser / creator may be open for a fresh profile: close it without a trusted gesture

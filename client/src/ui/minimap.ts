@@ -20,7 +20,6 @@ export interface MinimapHost {
   buildings(): { ring: [number, number][]; named: boolean }[];
   lake(): [number, number][][];
   riding(): boolean;
-  guest: boolean;
   openMap(): void;
 }
 
@@ -286,8 +285,8 @@ export class Minimap {
       marks.activities++;
       g.beginPath(); g.arc(p.x, p.y, 3.6 * d, 0, Math.PI * 2); g.fillStyle = "#e0563f"; g.fill(); g.lineWidth = 1.4 * d; g.strokeStyle = "#fffdf9"; g.stroke();
     }
-    // other players (never for guests: solo)
-    if (!this.host.guest) for (const o of this.host.online()) {
+    // other players (everyone live, open world and Story alike)
+    for (const o of this.host.online()) {
       const p = at(o.x, o.z); if (!inside(p)) continue;
       marks.players++;
       g.beginPath(); g.arc(p.x, p.y, 3 * d, 0, Math.PI * 2); g.fillStyle = "#fffdf9"; g.fill(); g.lineWidth = 1.3 * d; g.strokeStyle = "#1e1f1b"; g.stroke();

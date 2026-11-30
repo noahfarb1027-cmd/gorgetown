@@ -42,7 +42,7 @@ export function createMarket(host: MarketHost) {
   let cidN = 0;
 
   const hello = () => {
-    // guests claim their local preview state (cosmetic-only trust; the server sanitises it)
+    // open-world players claim their local preview state (cosmetic-only trust; the server sanitises it)
     host.net.marketHello(host.preview() ? { bux: host.inv.balance(), inv: host.inv.counts() } : {});
     host.net.marketSub(item);
   };
@@ -128,7 +128,7 @@ export function createMarket(host: MarketHost) {
     if (!el?.isConnected) return;
     const head = sec("head");
     if (head) head.innerHTML = `<div class="st-bal"><span>Available</span><b>${host.inv.available().toLocaleString()}</b> <i>${GAME.currencyShort}${host.inv.locked.bux ? ` · ${host.inv.locked.bux} in bids` : ""}</i></div>
-      ${realm === "guest" ? `<p class="ph-s">Guest market: you trade with other guests, and trades only change this device's preview items.</p>` : ""}`;
+      ${realm === "guest" ? `<p class="ph-s">Open-world market: you trade with other open-world players, and trades only change this device's items.</p>` : ""}`;
     const list = sec("list");
     if (list) {
       const byId = new Map(rows.map((r) => [r.item, r]));

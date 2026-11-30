@@ -9,7 +9,7 @@
  *   - ledge mantle onto a 0.45–1.6 m ledge found near Uris Library / the Arts Quad
  *   - building collisions stay sane: a tower hop and a glide pushed into a building never end up inside its footprint
  *   - horizontal speed stays under the server's 26 m/s cap during every move
- *   - forced off in Story Mode (G toasts why) and for guests
+ *   - forced off in Story Mode (G toasts why); on in the open world (no account needed)
  * Screenshots: docs/screens/gorge-*.png.  Usage: node scripts/qa/gorge_mode.cjs [base=http://localhost:4531]
  */
 const { chromium } = require("playwright");
@@ -53,10 +53,9 @@ const ONLY = process.env.ONLY || "";
   await p.goto(base + "/?hour=14&wx=clear&q=low&intro=0&life=0&enc=0&story=0", { timeout: 120000 });
   await S(() => { localStorage.clear(); localStorage.setItem("gt_look_set", "1"); });
   await p.reload({ timeout: 120000 });
-  await p.waitForSelector("input", { timeout: 90000 }); await p.fill("input", "Gorge Bot"); await p.keyboard.press("Enter");
+  await p.waitForSelector("button#no", { timeout: 90000 }); await p.click("button#no"); // "Are you at Cornell?" No → the open world
   ok("world loads", await p.waitForFunction(() => window.__gt && window.__gt.gorge && window.__gt.hasInteriors(), null, { timeout: 240000 }).then(() => true).catch(() => false));
   await wait(2500);
-  await p.click(".sy-opt[data-m=free]", { timeout: 2500 }).catch(() => {});
 
   // Libe Slope: from McGraw Tower, the direction (west-ish) with the biggest steady drop over 220 m
   const libe = await S(() => {
@@ -215,20 +214,23 @@ const ONLY = process.env.ONLY || "";
     await sim(1.5);
   }
 
-  // ── 9. forced off in Story Mode ──
-  await S(() => { const st = window.__gt.extras.story; st.setMode("story"); st.s.intro = true; st.s.tut = "done"; });
-  await wait(1000);
+  // ── 9. the open world (no account): the gate allows it ──
+  const gate = await S(() => ({ mode: window.__gt.mode, ...window.__gt.gorgeGate() }));
+  ok("open world: Gorge mode allowed without an account", gate.mode === "open_world" && gate.allowed === true, JSON.stringify(gate));
+
+  // ── 10. forced off in Story Mode (this tab resumes Story Mode after a reload; a QA build needs no sign-in) ──
+  await S(() => sessionStorage.setItem("gt_mode_tab", "story"));
+  await p.reload({ timeout: 120000 });
+  await p.waitForFunction(() => window.__gt && window.__gt.gorge && window.__gt.mode === "story", null, { timeout: 240000 }).catch(() => {});
+  await p.locator('.gt-creator [data-a="done"]').click({ timeout: 30000 }).catch(() => {}); // a Story student, once
+  await wait(1500);
+  await S(() => { window.__gt.gorge.settings.on = true; });
   const sm = await stats();
   await p.keyboard.press("Space"); await wait(250); await p.keyboard.press("KeyG"); await wait(500);
   const why = await S(() => document.body.innerText.includes("Gorge mode is off in Story Mode"));
-  ok("Story Mode forces it off (G says why)", sm.on && !sm.active && why);
-  await S(() => window.__gt.extras.story.setMode("free"));
+  ok("Story Mode forces it off (G says why)", sm.on && !sm.active && why && !(await S(() => window.__gt.gorgeGate().allowed)));
 
   ok("no page errors", errors.length === 0, errors.slice(0, 2).join(" | "));
-
-  // ── 10. guests: the gate (the QA build has no Supabase, so its landing never enters guest mode end to end) ──
-  const gate = await S(() => window.__gt.gorgeGate({ guest: true }));
-  ok("guests: forced off (the gate refuses a guest session)", gate.allowed === false && /signed-in/.test(gate.why), JSON.stringify(gate));
 
   const failed = Object.entries(results).filter(([, v]) => !v).map(([k]) => k);
   console.log(failed.length ? `FAILED: ${failed.join("; ")}` : "ALL PASS");

@@ -1,6 +1,6 @@
 /**
  * Cosmetics inventory (docs/SPECS.md §15) + the client side of Eco-Market settlement (§14).
- * Offline / guest: units live in localStorage "gt_inv_v1" and are paid for from the preview wallet (bux.ts
+ * Offline / open world: units live in localStorage "gt_inv_v1" and are paid for from the preview wallet (bux.ts
  * debitPreview, which refuses to overdraw). Signed in: Supabase is the source of truth — the buy_item() RPC
  * (supabase/migrations/0006_cosmetics.sql) debits atomically and checks numbered supply; the game server settles
  * market fills with market_settle(), and its "account" messages keep this cache current.
@@ -111,7 +111,7 @@ export class Inventory {
     this.emit();
   }
 
-  /** Guest fill from the server: apply it to local preview state (cosmetic-only; see server/src/market.ts). */
+  /** Open-world fill from the server (wire name "guest"): apply it to local preview state (cosmetic-only; see server/src/market.ts). */
   applyGuestFill(f: { item: string; side: "buy" | "sell"; qty: number; bux: number }) {
     if (this.online() || !COSMETIC_BY_ID.has(f.item)) return;
     const s = readLocal();

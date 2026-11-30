@@ -18,7 +18,7 @@ export function previewLedger(): { d: number; r: string; at: number }[] {
 }
 export function previewBalance(): number { try { return JSON.parse(localStorage.getItem(LS) ?? "null")?.bux ?? 0; } catch { return 0; } }
 /**
- * Spend preview Bux (cosmetics shop, Eco-Market buys while offline / as a guest). Refuses to overdraw: returns the
+ * Spend preview Bux (cosmetics shop, Eco-Market buys while offline / in the open world). Refuses to overdraw: returns the
  * new balance, or null (nothing changed) when the balance is short. Ledger entries are negative.
  */
 export function debitPreview(amount: number, reason: string): number | null {

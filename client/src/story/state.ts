@@ -54,6 +54,8 @@ export interface Save {
   tut: "orient" | "home" | "done";
   /** orientation was skipped (Skip tutorial) */
   tutSkipped?: boolean;
+  /** when this save was last written (ms): the newest of this device's and the account's copy wins (account.ts) */
+  savedAt?: number;
 }
 
 const blankPts = (): Record<Track, number> => ({ acad: 0, social: 0, ath: 0, explore: 0, dorm: 0 });
@@ -78,7 +80,10 @@ export function load(): Save {
   } catch { /* corrupt → fresh */ }
   return blank();
 }
-export function save(s: Save) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* private mode */ } }
+let onSaved: (() => void) | null = null;
+/** Story Mode signed in: push each save to the account (account.ts queuePush, throttled). */
+export function setOnSaved(f: (() => void) | null) { onSaved = f; }
+export function save(s: Save) { s.savedAt = Math.max(Date.now(), (s.savedAt ?? 0) + 1); try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* private mode */ } onSaved?.(); }
 export function reset(): Save { const b = blank(); save(b); return b; }
 
 // ── choices ──

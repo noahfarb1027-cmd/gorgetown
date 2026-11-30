@@ -21,8 +21,8 @@ import { setupExtras } from "./extras";
 import { shouldPlayIntro, flyIn } from "./intro";
 import { setupOnboarding } from "./ui/onboarding";
 import { setupNav } from "./ui/waypoint";
+import { createPromptGate, faces } from "./ui/prompt_gate"; // DECLUTTER
 import { featureLocked } from "./story/lock";
-import { GUEST_MP_MSG } from "./guest";
 import { setupChallenges } from "./challenge";
 import { CameraRigs } from "./camera/rigs";
 import { GorgeMoves } from "./moves/gorge";
@@ -30,6 +30,9 @@ import { Bikes } from "./bike/index";
 import { WaterfallRun, waterfallTeleported } from "./activities/waterfall/run"; // WATERFALL RUN: open-world speedrun
 import { setupSettings } from "./ui/settings";
 import { TitleFlyover } from "./title/flyover";
+import { characterMade, lastPos } from "./story/account";
+import { setupWelcome } from "./ui/welcome";
+import { enteredText, lastStats } from "./ui/live";
 import type { Activity } from "./activities/types";
 
 interface InteriorHandle {
@@ -120,7 +123,11 @@ async function boot() {
   const focus = new THREE.Vector3(tx, ty, tz);
   // TITLE FLYOVER (title/flyover.ts): once the live view is revealed, cut from this orbit to captioned landmark shots
   const title = new TitleFlyover({ heightAt: (x, z) => world.terrain.heightAt(x, z), tower: new THREE.Vector3(tx, ty, tz),
-    facts: (fac) => { const f = B.byFac.get(fac)?.[0]?.facts; return f ? { name: f.name, built: f.built, architect: f.architect } : null; } });
+    facts: (fac) => { const f = B.byFac.get(fac)?.[0]?.facts; return f ? { name: f.name, built: f.built, architect: f.architect } : null; },
+    // the next shot's buildings are generated during this one; a cut holds on black until its area is in (a clip
+    // render steps an exact clock, so it never waits)
+    prefetch: (x, z) => world.buildings.prefetchAt(x, z),
+    ready: () => clipHeld || (world.buildings.pendingNear === 0 && world.ground.settled) });
   (window as any).__gtTitle = title; // QA during the landing (scripts/qa/title.cjs)
   const attractPose = () => {
     const t = shotMode ? 0 : orbitT, a = 3.6 + 0.045 * (t < 4 ? (t * t) / 8 : t - 2);
@@ -131,7 +138,8 @@ async function boot() {
   const attractTick = (dt: number) => {
     if (revealed && !title.still) orbitT += dt; // reduced motion: one still shot
     if (!title.frame(dt, revealed, camera, focus)) attractPose();
-    world.update(dt, focus, camera);
+    world.buildings.titleFrame = true; // no player: nothing built on this thread for reach, no collision maps
+    try { world.update(dt, focus, camera); } finally { world.buildings.titleFrame = false; }
     pipe.setNight(world.look.night);
     pipe.render(scene, camera, dt);
     frameDone();
@@ -142,13 +150,23 @@ async function boot() {
   let clipHeld = false;
   if ((import.meta.env.DEV || import.meta.env.MODE === "qa") && new URLSearchParams(location.search).has("clip"))
     (window as any).__gtClip = { world, camera, step: (dt: number) => { clipHeld = true; if (gpuFence && gl2) { gl2.deleteSync(gpuFence); gpuFence = null; } attractTick(dt); } };
+  // Pacing, once the live view is shown: a frame every display frame (≤ ~70 fps) while the GPU finishes each within
+  // about a 60 Hz frame, else every other one (~30 fps; always while hidden behind the backdrop photo). A steady
+  // cadence either way, not 30 fps with a dropped frame whenever one runs late (the old fixed 30 ms gate judders the
+  // flyover's moving camera); the camera clock is the frame time, so the speed is the same at either rate.
+  let gap = 30, fast = 0, slow = 0, waiting = false;
   const attractLoop = (now = performance.now()) => {
     if (!attract || clipHeld) return;
     requestAnimationFrame(attractLoop);
-    // ~30 fps is plenty for a slow orbit and leaves the main thread free for typing on the card
-    if (now - lastA < 30 || gpuBusy()) return;
+    const busy = gpuBusy();
+    if (waiting && !busy) { // the last frame's GPU work, seen done this display frame
+      waiting = false;
+      if (now - lastA <= 20) fast++; else slow++;
+      if (fast + slow >= 24) { gap = slow <= 1 ? 15 : slow >= 4 ? 30 : gap; fast = slow = 0; }
+    }
+    if (busy || now - lastA < (revealed ? gap : 30) - 4) return;
     const dt = Math.min(0.05, (now - lastA) / 1000); lastA = now;
-    attractTick(dt);
+    attractTick(dt); waiting = true;
   };
   // Behind the card, before the 3D is shown: compile every material in parallel (KHR_parallel_shader_compile),
   // then draw one frame while the canvas is still transparent so its GPU uploads don't stall a visible frame.
@@ -181,14 +199,16 @@ async function boot() {
   reveal();
   attract = false;
   title.stop();
-  logInfo("game_session_ready", { authenticated: !!session.profile, guest: !!session.guestName });
+  logInfo("game_session_ready", { authenticated: !!session.profile, mode: session.mode });
+  const openWorld = session.mode === "open_world";
+  world.collectibles?.reload(); // the found list is per character (mode.ts): re-read now that the mode is set
 
   // ── player ──
   let savedLook: Partial<Look> = {}; try { savedLook = JSON.parse(localStorage.getItem("gt_look") ?? "{}"); } catch { /* ignore */ }
   const look: Look = { ...DEFAULT_LOOK, ...savedLook, ...((session.profile?.look as Partial<Look>) ?? {}) };
   const setClimate = () => { const w = weatherNow(world); Object.assign(Avatar.climate, { warm: w.tempC >= 18, tempC: w.tempC, raining: w.raining, snowing: w.snowing }); };
   setClimate(); // "auto" bottoms: shorts in warm weather; interior NPCs dress for it too (re-checked every 15 s)
-  const avatar = new Avatar(look, session.name, !!session.guestName);
+  const avatar = new Avatar(look, session.name, openWorld); // open-world name tags are grey, Story players' red
   scene.add(avatar.root);
   const input = new Input(canvas);
   const player = new Player(world, input, camera, avatar);
@@ -203,8 +223,11 @@ async function boot() {
   // ?at=<fac>: on that building's doorstep facing its door; else the Arts Quad facing McGraw Tower (the intro flies
   // from the tower down to behind you, so the view it ends on looks back at it). An objective re-aims it below.
   const atDoor = sb ? landingAt(sb) : null;
-  player.spawn(atDoor?.x ?? arts.x + (Math.random() - 0.5) * 12, atDoor?.z ?? arts.z + (Math.random() - 0.5) * 12);
-  if (atDoor) player.faceToward(atDoor.fx, atDoor.fz, 0.32);
+  // STORY MODE: back where you last were outdoors (story/account.ts, saved with the story on the account)
+  const resumeAt = !atDoor && session.mode === "story" ? lastPos() : null;
+  player.spawn(resumeAt?.x ?? atDoor?.x ?? arts.x + (Math.random() - 0.5) * 12, resumeAt?.z ?? atDoor?.z ?? arts.z + (Math.random() - 0.5) * 12);
+  if (resumeAt) player.face(Math.PI);
+  else if (atDoor) player.faceToward(atDoor.fx, atDoor.fz, 0.32);
   else if (tower && Math.hypot(tx - player.pos.x, tz - player.pos.z) < 600) player.faceToward(tx, tz, 0.32);
   else player.face(Math.PI);
   const introPlays = shouldPlayIntro() && !!tower;
@@ -274,7 +297,7 @@ async function boot() {
   async function playActivity(a: Activity | null) {
     if (!a || runner.busy) return;
     const locked = featureLocked("activities", a.key); // STORY: the orientation opens one minigame at a time (story/lock.ts)
-    if (locked) { hud.toast(locked, 4500); return; }
+    if (locked) { hud.toast(locked, 4500, "critical"); return; }
     if (a.key === "waterfall_run") { hud.setPrompt(null); hud.closePanels(); wfrRef?.open(a); return; } // WATERFALL RUN: played in the open world, not a stage
     hud.setPrompt(null); hud.closePanels();
     player.vel.set(0, 0, 0);
@@ -294,6 +317,9 @@ async function boot() {
   let promptOverride: { text: string; act?: () => void } | null = null;
   const extras = setupExtras({
     world, scene, player, net, hud, quality,
+    // STORY MODE (story/account.ts): has this account made its student, and with which hoodie
+    storyMade: session.mode === "story" && session.profile ? characterMade(session.profile, !!localStorage.getItem("gt_look_set")) : undefined,
+    storyHoodie: (session.profile as { story_hoodie?: string } | undefined)?.story_hoodie ?? null,
     activities: () => allActs,
     bestOf: (key) => { try { const v = JSON.parse(localStorage.getItem("gt.preview.v1") ?? "null"); const runs = v?.runs?.[key] as { s: number }[] | undefined; return runs?.length ? Math.max(...runs.map((q) => q.s)) : null; } catch { return null; } },
     online: () => !!session.token,
@@ -314,7 +340,11 @@ async function boot() {
     look, setLook: (l) => { Object.assign(look, l); avatar.setLook(look); net.send("look", look); try { localStorage.setItem("gt_look", JSON.stringify(look)); } catch { /* ignore */ } },
   });
   // first-session "First Week" trail + controls hint (free roam, first-time players only) — client/src/ui/onboarding.ts
-  const onboard = setupOnboarding({ camera, world, hud, player, input, runner, story: extras.story, activities: () => allActs, inside: () => !!inside });
+  const onboard = setupOnboarding({ camera, world, hud, player, input, runner, story: extras.story, activities: () => allActs, inside: () => !!inside, firstTime: extras.firstVisit });
+  // OPEN WORLD, first visit: a short self-advancing intro (what Gorge Town is, what to try) — ui/welcome.ts
+  // + once on entering, the live count as one calm line (ui/live.ts: real numbers only, hidden when there's nothing to say)
+  const welcome = setupWelcome({ tips: openWorld, pos: () => player.pos, busy: () => runner.busy || !!inside || player.frozen || !!document.querySelector(".gt-creator, .sy-scrim"),
+    live: () => enteredText(Math.max(net.room ? ((net.room.state as { players?: Map<string, unknown> }).players?.size ?? 0) : 0, lastStats()?.online ?? 0)) });
   objectiveSrc = () => { const t = onboard.state(); return t.trail === "active" && t.target ? t.target : extras.objective(); };
   // first frame: aim at the objective if there is one nearby (no intro shot to keep continuity with)
   if (!introPlays && !inside) { const o = objective(); if (o && !o.indoor && Math.hypot(o.x - player.pos.x, o.z - player.pos.z) < 250) player.faceToward(o.x, o.z); }
@@ -325,7 +355,7 @@ async function boot() {
   });
   // CHALLENGES (client/src/challenge, docs/REFERENCE_SSIM.md §e): T to challenge a nearby player; the server runs the games
   const challenge = setupChallenges({
-    net, player, camera, scene, canvas, guest: !!session.guest, floorAt: (x, z) => world.floorAt(x, z, 999),
+    net, player, camera, scene, canvas, anon: openWorld, floorAt: (x, z) => world.floorAt(x, z, 999),
     toast: (t, ms) => hud.toast(t, ms), setBux: (n) => hud.setBux(n),
     busy: () => (player.frozen || document.body.classList.contains("sy-cine-on") ? "scene" : runner.busy ? "activity" : inside ? "inside" : ""),
   });
@@ -334,28 +364,27 @@ async function boot() {
   const cutscene = () => player.frozen || runner.active || document.body.classList.contains("sy-cine-on");
   const rigs = new CameraRigs({
     player, input, camera, indoor: () => !!inside, cutscene, keysBlocked: () => runner.busy,
-    toast: (t, ms) => hud.toast(t, ms),
+    toast: (t, ms) => hud.toast(t, ms, "low"), // DECLUTTER: "View: …" feedback never queues
   });
   rigsRef = rigs;
-  // GORGE MODE (moves/gorge.ts, §f): off by default; open play only — never guests, Story Mode, challenges or indoors
+  // GORGE MODE (moves/gorge.ts, §f): off by default; open play only — never in Story Mode, challenges or indoors.
+  // Open world has it (no account needed).
   const inChallenge = () => !!(challenge.debug.state() as { live?: unknown }).live;
-  const gorgeWhy = (o: { guest?: boolean } = {}) => (o.guest ?? !!session.guest) ? "Gorge mode is for signed-in players (guests play the regular moves)."
-    : extras.story.active ? "Gorge mode is off in Story Mode." : inChallenge() ? "Gorge mode is off during a challenge." : "";
-  const gorgeNote = () => (session.guest ? "Not available for guests — sign in with your Cornell email to use it." : extras.story.active ? "Off while you play Story Mode — switch to Free roam to use it." : "");
+  const gorgeWhy = () => !openWorld ? "Gorge mode is off in Story Mode." : inChallenge() ? "Gorge mode is off during a challenge." : "";
+  const gorgeNote = () => (!openWorld ? "Off in Story Mode — it's part of the open world (Settings → Play → Switch to open world)." : "");
   const gorge = new GorgeMoves({
     allowed: () => !gorgeWhy() && !inside && !transit && !runner.busy && !player.frozen && !player.auto && !player.sit && !cutscene(),
     whyNot: () => gorgeWhy() || (inside ? "Gorge moves work outdoors." : ""),
-    toast: (t, ms) => hud.toast(t, ms),
+    toast: (t, ms) => hud.toast(t, ms, "low"),
     floorAt: (x, z, y) => world.floorAt(x, z, y), collide: (q, r) => world.collideAt(q, r),
   });
   player.moves = gorge;
   gorgeRef = gorge;
   net.onCount = (n) => hud.setOnline(n);
   net.onSay = (name, text) => hud.toast(`${name}: ${text}`);
-  // GUEST (guest.ts): never connects to the game server — solo campus, no other players
-  if (session.guest) setTimeout(() => hud.toast(`Guest mode: explore campus and play the minigames solo. ${GUEST_MP_MSG}`, 7000), 2500);
-  else net.connect({ token: session.token, guestName: session.guestName, look })
-    .then(() => { track("world_joined"); hud.toast("You're on campus. Everyone you see is a real player."); })
+  // Both modes join the game server: Story with its account token, open world anonymously (never a token — mode.ts)
+  net.connect({ token: openWorld ? undefined : session.token, name: session.anonName, look })
+    .then(() => { track("world_joined"); }) // DECLUTTER: no welcome toast (the online count says it)
     .catch(() => hud.toast("Multiplayer is offline right now — exploring solo."));
 
   // ── doors: walk in, walk out (E still works). A short fade covers the cut; position, facing and speed carry over. ──
@@ -476,7 +505,7 @@ async function boot() {
       exitArmed = false;
       hud.setPlace(h.crumbs, h.title);
       track("interior_enter", { place: h.title, via: door ? "door" : "prompt" });
-    } catch (e) { console.error("enter failed", e); player.auto = null; player.frozen = false; hud.toast("That door's locked for now."); }
+    } catch (e) { console.error("enter failed", e); player.auto = null; player.frozen = false; hud.toast("That door's locked for now.", 3500, "critical"); }
     await unveil();
     await fade.to(0, 240);
     transit = false;
@@ -580,11 +609,11 @@ async function boot() {
   // minimap + waypoints (ui/minimap.ts, ui/waypoint.ts): HUD corner map, map-sheet waypoints, the gold light column
   // Big Red Bikes (client/src/bike/): your own bike (B), bike-share docks on real racks, riding physics and the rider
   const bikes = bikesRef = new Bikes({
-    scene, world, player, input, net, toast: (t, ms) => hud.toast(t, ms), inside: () => !!inside, busy: () => runner.busy || transit,
+    scene, world, player, input, net, toast: (t, ms, l) => hud.toast(t, ms, l), inside: () => !!inside, busy: () => runner.busy || transit,
     locked: () => { const l = featureLocked("travel"); return l ? l.replace(/^Travel\b/, "Bikes") : null; }, // STORY: the orientation opens bikes with travel
   });
   setupNav({
-    scene, camera, hud, player, guest: !!session.guest, online: host.online, objective,
+    scene, camera, hud, player, online: host.online, objective,
     floorAt: (x, z) => world.floorAt(x, z, 999),
     buildings: () => B.list.filter((b) => b.rec.kind !== "underground" && b.rec.ring?.length > 2).map((b) => ({ ring: b.rec.ring, named: !!b.facts })),
     lake: () => world.backdrop.lake?.rings ?? [],
@@ -619,8 +648,10 @@ async function boot() {
   };
   // ── main loop ──
   let last = performance.now(), slowT = 0, envT = 15;
+  let clipDt = -1; // CLIP (dev / QA, dev/clipdrive.ts): ≥ 0 while a clip render steps the loop by an exact dt
   const loop = () => {
-    const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000);
+    if (clipHeld && clipDt < 0) return; // a clip render owns the clock
+    const now = performance.now(), dt = clipDt >= 0 ? clipDt : Math.min(0.05, (now - last) / 1000);
     last = now;
     rigsRef?.frame(dt); // camera rig blend → Player's CameraRig
     if (!runner.busy) { player.tick(dt); doorway(); }
@@ -631,6 +662,7 @@ async function boot() {
     if (inside && !runner.active) { inside.h.update(dt, world.look); inside.back.update(world.look.night); }
     if (!inside) markers?.update(dt, player.pos, world.look.night);
     if (!runner.busy) extras.update(dt);
+    welcome.update(dt);
     challenge.update(dt);
     sit.update(dt);
     for (const d of dummies) d.tick(dt, 0);
@@ -639,7 +671,7 @@ async function boot() {
     if ((slowT += dt) > 0.25 && !runner.busy) { slowT = 0; updateContext(); }
     if (runner.active) runner.frame(dt);
     else if (veiled) { if (slots.length) for (const f of slots.splice(0)) f(); } // under the veil warm-up draws need no frame
-    else if (!gpuBusy()) { pipe.render(activeScene, camera, dt); frameDone(); }
+    else if (clipDt >= 0 || !gpuBusy()) { pipe.render(activeScene, camera, dt); frameDone(); }
     requestAnimationFrame(loop);
   };
 
@@ -680,23 +712,28 @@ async function boot() {
     if (ri) ri(go, { timeout: 2000 }); else setTimeout(go, 200);
   }
 
+  // DECLUTTER (ui/prompt_gate.ts): the one "E …" prompt, shown after a short dwell with hysteresis. Candidates, in
+  // priority order: (1) on a bike — dock it / get off (only once slowed down); (2) a parked bike within reach;
+  // (3) a minigame marker you stand in; (4) a share dock (unless you're at a door); (5) a Story NPC who has something
+  // for you, then world prompts (plaques, events, the bus); (6) a building door you are at and facing.
+  const prompts = createPromptGate(hud, () => player.speed);
   function updateContext() {
     if (!inside) prewarmNear(); else warmFor = null; // the warmed room was used: warm again after walking out
     const x = player.pos.x, z = player.pos.z;
     if (inside) {
       const h = inside.h;
       const ex = h.exits.find((e) => player.pos.distanceTo(e.pos) < e.radius);
-      if (ex) return hud.setPrompt(ex.label, () => (ex.to === "outside" ? walkOut(undefined, ex.out) : goRoom(ex.to)));
+      if (ex) return prompts.offer(ex.label, () => (ex.to === "outside" ? walkOut(undefined, ex.out) : goRoom(ex.to)));
       const hs = h.hotspots.find((s) => player.pos.distanceTo(s.pos) < s.radius);
       if (hs) {
         const key = activityForHotspot(hs.id);
         if (key) {
           if (!actTitles.has(key)) loadActivity(key).then((a) => { if (a) actTitles.set(key, a.title); });
-          return hud.setPrompt(`Play: ${actTitles.get(key) ?? hs.label}`, () => { loadActivity(key).then(playActivity); });
+          return prompts.offer(`Play: ${actTitles.get(key) ?? hs.label}`, () => { loadActivity(key).then(playActivity); });
         }
-        return hud.setPrompt(hs.label, () => hud.toast("Coming soon — this activity opens next update."));
+        return prompts.offer(hs.label, () => hud.toast("Coming soon — this activity opens next update."));
       }
-      return hud.setPrompt(null);
+      return prompts.offer(null);
     }
     const b = B.nearest(x, z, 40);
     const zone = zoneAt(x, z);
@@ -706,25 +743,30 @@ async function boot() {
     if (key !== lastPlace) { lastPlace = key; hud.setPlace(crumbs, title); hud.setFocus(b ? placeById.get(b.rec.id) ?? null : null); }
     // doors: real door from the architecture system, else the footprint edge of a named building
     const bp = bikes.prompt(); // riding: Get off / Dock wins over markers and doors; parked bikes and docks after markers
-    if (bp?.hi) return hud.setPrompt(bp.text, bp.act);
-    const mk = markers?.nearest(player.pos, 3.4);
-    if (mk) return hud.setPrompt(`Play: ${mk.activity.venue.marker?.label || mk.activity.title}`, () => playActivity(mk.activity));
-    const door = B.doorNear(x, z, 2.8);
-    const near = door?.b ?? (B.nearest(x, z, 1.6));
+    if (bp?.hi) return prompts.offer(bp.text || null, bp.act); // (riding fast: "" — nothing else either)
+    let mk = markers?.nearest(player.pos, 3.4);
+    if (mk && mk.dist > 2.6 && !faces(player.pos, player.ry, mk.activity.venue.marker!.x, mk.activity.venue.marker!.z)) mk = null; // at the ring's edge: only facing in
+    if (mk) return prompts.offer(`Play: ${mk.activity.venue.marker?.label || mk.activity.title}`, () => playActivity(mk.activity));
+    let door = B.doorNear(x, z, 2.8);
+    if (door && !faces(player.pos, player.ry, door.x, door.z)) door = null; // walking past / away from a door: no prompt
+    const edge = door ? null : B.nearest(x, z, 1.6);
+    const near = door?.b ?? (edge && !B.doorsOf(edge).length ? edge : null); // footprint edge only for a building without doors
     // a share dock's prompt (hi = false) yields to a door you're standing at: docks sit by entrances (RPCC), and its
     // 3.6 m radius would otherwise hide "Enter …" (step back from the door to take a bike)
-    if (bp && !(near && interiors && near.rec.kind !== "bridge")) return hud.setPrompt(bp.text, bp.act);
+    if (bp && !(near && interiors && near.rec.kind !== "bridge")) return prompts.offer(bp.text, bp.act);
     // world prompts (plaques, events) are proximity-tight (≤ 2 m), so they win over a nearby door
-    if (promptOverride) hud.setPrompt(promptOverride.text, promptOverride.act);
-    else if (near && interiors && near.rec.kind !== "bridge") hud.setPrompt(`Enter ${near.facts?.short ?? near.facts?.name ?? prettify(near.rec.name)}`, () => enterBuilding(near));
-    else hud.setPrompt(null);
+    if (promptOverride) prompts.offer(promptOverride.text, promptOverride.act);
+    else if (near && interiors && near.rec.kind !== "bridge") prompts.offer(`Enter ${near.facts?.short ?? near.facts?.name ?? prettify(near.rec.name)}`, () => enterBuilding(near));
+    else prompts.offer(null);
   }
   loop();
-  (window as any).__gt = { world, player, net, hud, hasInteriors: () => !!interiors, tp: (x: number, z: number) => { player.pos.set(x, world.floorAt(x, z, 999), z); player.vel.set(0, 0, 0); net.teleport(player.pos.x, player.pos.y, player.pos.z); }, enter: (fac: string) => { const b = B.byFac.get(fac)?.[0]; if (b) return enterBuilding(b); }, room: async (fac: string, room: string) => { if (inside) exitInterior(); const b = B.byFac.get(fac)?.[0]; if (b) await enterBuilding(b, room); }, goRoom: (to: string) => goRoom(to), camera, roomCam: () => inside?.cam ?? null, objective, host, markerNear: (r: number) => markers?.nearest(player.pos, r)?.activity.key ?? null, markerSpots: () => allActs.filter((a) => a.venue.marker).map((a) => ({ key: a.key, x: a.venue.marker!.x, z: a.venue.marker!.z })), travelTo: (x: number, z: number) => { const l = approach(x, z); arrive(l.x, l.z, { x, z }); }, warmed: () => warmFor?.b.rec.id ?? null, enterDoor: (fac: string) => { const b = B.byFac.get(fac)?.[0], ds = b ? B.doorsOf(b) : [], d = ds.find((q) => q.main) ?? ds[0]; if (b) return enterBuilding(b, undefined, d ?? null); }, exit: () => walkOut(), doors: () => ({ transit, doorArmed, exitArmed }), runner, sit, dummy, dummies, Avatar, seats: () => inside?.h.seats ?? [], hotspots: () => inside?.h.hotspots ?? [], exits: () => inside?.h.exits ?? [], inside: () => (inside ? { fac: inside.b.rec.fac, id: inside.h.id, title: inside.h.title, spawnRy: inside.h.spawn.ry } : null), play: (key: string) => loadActivity(key).then(playActivity), extras, onboard, rigs, gorge, gorgeGate: (o: { guest?: boolean }) => ({ allowed: !gorgeWhy(o), why: gorgeWhy(o) }) };
+  (window as any).__gt = { world, player, net, hud, hasInteriors: () => !!interiors, tp: (x: number, z: number) => { player.pos.set(x, world.floorAt(x, z, 999), z); player.vel.set(0, 0, 0); net.teleport(player.pos.x, player.pos.y, player.pos.z); }, enter: (fac: string) => { const b = B.byFac.get(fac)?.[0]; if (b) return enterBuilding(b); }, room: async (fac: string, room: string) => { if (inside) exitInterior(); const b = B.byFac.get(fac)?.[0]; if (b) await enterBuilding(b, room); }, goRoom: (to: string) => goRoom(to), camera, roomCam: () => inside?.cam ?? null, objective, host, markerNear: (r: number) => markers?.nearest(player.pos, r)?.activity.key ?? null, markerSpots: () => allActs.filter((a) => a.venue.marker).map((a) => ({ key: a.key, x: a.venue.marker!.x, z: a.venue.marker!.z })), travelTo: (x: number, z: number) => { const l = approach(x, z); arrive(l.x, l.z, { x, z }); }, warmed: () => warmFor?.b.rec.id ?? null, enterDoor: (fac: string) => { const b = B.byFac.get(fac)?.[0], ds = b ? B.doorsOf(b) : [], d = ds.find((q) => q.main) ?? ds[0]; if (b) return enterBuilding(b, undefined, d ?? null); }, exit: () => walkOut(), doors: () => ({ transit, doorArmed, exitArmed }), runner, sit, dummy, dummies, Avatar, seats: () => inside?.h.seats ?? [], hotspots: () => inside?.h.hotspots ?? [], exits: () => inside?.h.exits ?? [], inside: () => (inside ? { fac: inside.b.rec.fac, id: inside.h.id, title: inside.h.title, spawnRy: inside.h.spawn.ry } : null), play: (key: string) => loadActivity(key).then(playActivity), extras, onboard, rigs, gorge, gorgeGate: () => ({ allowed: !gorgeWhy(), why: gorgeWhy() }), mode: session.mode };
   (window as any).__gt.bikes = bikes;
   (window as any).__gt.wfr = wfrRef; // WATERFALL RUN (QA: scripts/qa/waterfall_run.cjs)
   (window as any).__gt.settings = settings; // SETTINGS (QA: scripts/qa/settings.cjs)
   (window as any).__gt.title = title; // TITLE FLYOVER (QA: scripts/qa/title.cjs)
+  if ((import.meta.env.DEV || import.meta.env.MODE === "qa") && new URLSearchParams(location.search).has("clip")) // CLIP: gameplay renders (dev/clipdrive.ts)
+    void import("./dev/clipdrive").then((m) => m.installClipDrive({ pipe, camera, scene, step: (dt) => { clipHeld = true; if (gpuFence && gl2) { gl2.deleteSync(gpuFence); gpuFence = null; } clipDt = dt; try { loop(); } finally { clipDt = -1; } } }));
 }
 
 function kindOf(b: Building): string {

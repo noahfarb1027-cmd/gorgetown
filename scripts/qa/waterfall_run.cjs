@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Waterfall Run QA (client/src/activities/waterfall/, docs/WATERFALL_RUN.md), as a guest in the real game:
+ * Waterfall Run QA (client/src/activities/waterfall/, docs/WATERFALL_RUN.md), in the open world of the real game:
  *   marker      the start marker exists at the College Ave Bridge and E there opens the intro card
  *   run         Start → 3-2-1-Go → timer HUD ticking, mode tag "On foot", next checkpoint as the nav waypoint
  *   tagging     calling the kick scooter mid-run upgrades the tag to "On wheels"
@@ -10,7 +10,7 @@
  *   complete    on the scooter, the DEV autopilot (QA build only) carries the avatar along the course at 16 m/s
  *               (under the wheels ceiling of 22): 7 splits, increasing; results card with the splits table; personal
  *               best saved per mode (gt_wfr_v1); payout through the preview wallet (gt.preview.v1, +80 for wheels)
- *   rules       plausibility floor rejects a too-fast run; guests never get Gorge mode
+ *   rules       plausibility floor rejects a too-fast run; the open world has Gorge mode (no account needed)
  * Screenshots: docs/screens/waterfall-{intro,hud,run,results}.png
  *
  * Build + serve first (a frozen QA build, any free port):
@@ -46,16 +46,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   await p.goto(base + "/?hour=15&wx=clear&q=low&intro=0", { timeout: 120000 });
   await W(() => { localStorage.setItem("gt_look_set", "1"); localStorage.removeItem("gt_wfr_v1"); });
-  await p.waitForSelector("button#guest, #gname", { timeout: 120000 });
-  // a build with the Supabase env shows the Cornell card → "Explore as a guest" (real guest mode); a QA build without it
-  // shows the name card: we set the guest flag (guest.ts gt_guest_v1) so the guest gates still apply where they read it
-  const asGuest = (await p.locator("button#guest").count()) > 0;
-  if (asGuest) await p.click("button#guest");
-  else {
-    await W(() => localStorage.setItem("gt_guest_v1", "1")); await p.reload({ timeout: 120000 }); // flag read at boot
-    await p.waitForSelector("#gname", { timeout: 120000 }); await p.fill("#gname", "WaterBot"); await p.keyboard.press("Enter");
-  }
-  console.log(asGuest ? "entered as a guest (button#guest)" : "entered by name + guest flag (build without Supabase env)");
+  // the landing card (any build): "Are you at Cornell?" → No = the open world
+  await p.waitForSelector("button#no", { timeout: 120000 }); await p.click("button#no");
+  console.log("entered the open world");
   ok("world loads", await p.waitForFunction(() => window.__gt && window.__gt.extras && window.__gt.wfr, null, { timeout: 200000 }).then(() => true).catch(() => false));
   await sleep(3000);
   if (await p.locator(".gt-creator-card").waitFor({ timeout: 8000 }).then(() => true).catch(() => false)) await p.locator('.gt-creator-card [data-a="done"]').click();
@@ -123,10 +116,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const r = window.__gt.wfr.rules;
     const fast = r.implausible("bike", [1000, 2000, 3000, 4000, 5000, 6000, 7000]);
     const okRun = r.implausible("foot", [120000, 400000, 450000, 520000, 650000, 670000, 800000]);
-    return { fast, okRun, minFoot: r.minRunMs("foot"), minBike: r.minRunMs("bike"), gorgeGuest: window.__gt.gorgeGate({ guest: true }).allowed };
+    return { fast, okRun, minFoot: r.minRunMs("foot"), minBike: r.minRunMs("bike"), gorgeOpen: window.__gt.mode === "open_world" && window.__gt.gorgeGate().allowed };
   });
   ok("plausibility floor rejects a 7 s run, accepts a 13 min one", !!rules.fast && rules.okRun === null, `foot ≥ ${Math.round(rules.minFoot / 1000)} s, wheels ≥ ${Math.round(rules.minBike / 1000)} s`);
-  ok("guests never get Gorge mode", rules.gorgeGuest === false);
+  ok("the open world has Gorge mode (no sign-in needed)", rules.gorgeOpen === true);
 
   // ── a complete run on wheels (DEV autopilot at 16 m/s) ──
   await toStart();

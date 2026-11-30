@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Challenges end to end (docs/REFERENCE_SSIM.md §e) against a LOCAL game server: one headless browser (player A,
- * signed in as QA account 3) and one Node SDK client (player B, QA account 4), plus a guest SDK client.
+ * signed in as QA account 3, Story Mode) and one Node SDK client (player B, QA account 4), plus anonymous (open-world)
+ * SDK clients. The open-world side (two anonymous players, played for fun) is in scripts/qa/modes.cjs.
  *
  *   Server (fresh process each run — payout caps are counted in memory):
  *     cd server && SUPABASE_URL=https://njnwdjligpigmzkamfgz.supabase.co ALLOW_GUESTS=1 CHALLENGE_FAST=1 PORT=2567 npx tsx src/index.ts
@@ -10,7 +11,7 @@
  *     npx vite preview --outDir /var/tmp/chal-dist --port 4580 --strictPort --host 127.0.0.1
  *   node scripts/qa/challenge.cjs [base=http://127.0.0.1:4580] [ws=ws://localhost:2567]
  *
- * Covers: guests refused · B→A invite card on A's screen, "Not now" · busy (cutscene) auto-refusal · A→B by keys
+ * Covers: Story ↔ open world refused ("mode"), open world ↔ open world invitable · B→A invite card on A's screen, "Not now" · busy (cutscene) auto-refusal · A→B by keys
  * (T, 1), decline → cooldown refusal · Tag played to the end (tag event, it-time results, same board on both sides) ·
  * Race to the Pin to the end · map travel mid-race = forfeit · rock-paper-scissors by keys, payout cap (3 per pair a
  * day) · block · disconnect mid-game. Without SUPABASE_SERVICE_ROLE_KEY the server decides and counts payouts but has
@@ -44,7 +45,9 @@ const kill = setTimeout(() => { console.log("✗ TIMEOUT"); process.exit(2); }, 
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (e) => { errors.push(e.message); console.log("[pageerror]", e.message.slice(0, 200)); });
-  await page.goto(base + "/?q=low&intro=0&hour=14&wx=clear&life=0", { timeout: 120000 });
+  // the landing card → "Continue Story" (signed in); ?story=0 keeps the story itself paused for this test
+  await page.goto(base + "/?q=low&intro=0&hour=14&wx=clear&life=0&story=0", { timeout: 120000 });
+  await page.waitForSelector("button#story", { timeout: 120000 }); await page.click("button#story");
   ok("A reached the world and joined the local server", await page.waitForFunction(() => window.__gt?.net?.room && window.__gtChallenge, null, { timeout: 300000, polling: 1000 }).then(() => true).catch(() => false));
   await sleep(3000);
   const aSid = await page.evaluate(() => window.__gt.net.sessionId);
@@ -68,22 +71,25 @@ const kill = setTimeout(() => { console.log("✗ TIMEOUT"); process.exit(2); }, 
   const aLog = () => page.evaluate(() => window.__gtChallenge.log());
   const aLast = async (k) => (await aLog()).filter((m) => m.k === k).pop() ?? null;
 
-  // ── guests are refused both ways (GUEST_WS: a server with ALLOW_GUESTS=1; a guest's B-side partner is a second SDK
-  //    client there). Real guest mode never connects at all (client/src/guest.ts), so it can't be invited anywhere. ──
+  // ── modes (client/src/mode.ts): an open-world (anonymous) player and a Story player can't challenge each other, both
+  //    ways; two open-world players can (GUEST_WS: a server with ALLOW_GUESTS=1) ──
   {
     const GWS = process.env.GUEST_WS || WS;
     const sc = session(5);
     let g = null; try { g = await new Client(GWS).joinOrCreate("campus", { guestName: "Gus", x: 5, z: 5 }); } catch { /* rejected at auth */ }
-    if (!g) ok("guest can't join this server at all (no ALLOW_GUESTS) — so never invitable", true);
+    if (!g) ok("anonymous players can't join this server at all (no ALLOW_GUESTS) — so never invitable", true);
     else {
       const p = await new Client(GWS).joinOrCreate("campus", { token: sc.access_token, x: 6, z: 5 });
       const gLog = [], pLog = []; g.onMessage("ch", (m) => gLog.push(m)); p.onMessage("ch", (m) => pLog.push(m));
       await sleep(400);
       g.send("ch_ask", { to: p.sessionId, game: "tag" }); p.send("ch_ask", { to: g.sessionId, game: "tag" });
       await sleep(900);
-      ok("guest → player refused (guest)", gLog.some((m) => m.k === "refused" && m.reason === "guest"));
-      ok("player → guest refused (guest)", pLog.some((m) => m.k === "refused" && m.reason === "guest"));
-      g.leave(); p.leave();
+      ok("open world → Story refused (mode)", gLog.some((m) => m.k === "refused" && m.reason === "mode"));
+      ok("Story → open world refused (mode)", pLog.some((m) => m.k === "refused" && m.reason === "mode"));
+      const g2 = await new Client(GWS).joinOrCreate("campus", { name: "Gwen", x: 6, z: 6 }); const g2Log = []; g2.onMessage("ch", (m) => g2Log.push(m));
+      await sleep(5500); g.send("ch_ask", { to: g2.sessionId, game: "rps" }); await sleep(900);
+      ok("open world → open world: the invite goes through", g2Log.some((m) => m.k === "invite" && m.from === g.sessionId && m.fromName === "Gus"));
+      g.leave(); p.leave(); g2.leave();
     }
   }
 

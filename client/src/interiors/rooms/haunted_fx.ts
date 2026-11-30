@@ -21,7 +21,7 @@
  * the camera shakes and softens the slam and sting. Reduced motion (the camera setting, or the system preference)
  * drops every camera shake. Captions name every scare sound.
  *
- * Objective (free roam and guests; Story Mode's activity lock is honoured, story/lock.ts): light the three candles —
+ * Objective (open world; Story Mode's activity lock is honoured, story/lock.ts): light the three candles —
  * on the landing, in the parlour, in the cellar — then get out through the front door. HUD: candles lit n/3. The scares
  * build up with it (LEVEL): the hallway ones from the start, the parlour's after the first candle, the cellar blackout
  * after the second; light dips come faster and the heartbeat sits higher with every candle. Getting out: the drone

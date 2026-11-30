@@ -14,7 +14,7 @@
  *   Tower hop     hold R on the ground to charge (up to 0.9 s), release to jump 2–9 m high.
  *
  * Off by default (Phone → Settings → Gorge mode, a master switch and one per move; saved as gt_gorge). It only works in
- * open play: never for guests, in Story Mode, during a challenge, indoors, in an activity or a cutscene (main.ts
+ * open play: never in Story Mode, during a challenge, indoors, in an activity or a cutscene (main.ts
  * `allowed`). Speeds stay under the server's horizontal cap (NET.maxSpeed 26 m/s: the glider 11, the slide 18), and
  * every move goes through Player's own collision, floors and substeps (player.ts MoveExt hooks).
  */
@@ -43,7 +43,7 @@ export const GORGE = {
 } as const;
 
 export interface GorgeHost {
-  /** Open play right now (not guest, Story Mode, a challenge, indoors, an activity or a cutscene). */
+  /** Open play right now (not Story Mode, a challenge, indoors, an activity or a cutscene). */
   allowed(): boolean;
   /** Why not, for a toast when a key is pressed ("" = allowed). */
   whyNot(): string;
@@ -290,7 +290,7 @@ export class GorgeMoves implements MoveExt {
     this.meter.hidden = false; (this.meter.firstChild as HTMLElement).style.transform = `scaleX(${v.toFixed(3)})`;
   }
 
-  /** Phone → Settings: the Gorge mode section. `note`: why it can't be used here (guests, Story Mode), "" = it can. */
+  /** Phone → Settings: the Gorge mode section. `note`: why it can't be used here (Story Mode), "" = it can. */
   renderSettings(el: HTMLElement, note: () => string) {
     const box = document.createElement("div"); box.className = "gt-gorge";
     const paint = () => {

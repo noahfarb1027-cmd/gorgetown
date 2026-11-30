@@ -23,3 +23,5 @@ echo "== story (0009 + 0010; expected errors: out of order ×3, already claimed 
 psql -h /var/tmp -p $PORT -U postgres -d gt_test -tA -f scripts/qa/db/story.sql 2>&1 | grep -v "^$\|CONTEXT\|^LINE\|^ *\^\|PL/pgSQL"
 echo "== challenges (0013; expected: permission denied ×1, every check true, balances 115/120/125/115/140/155)"
 psql -h /var/tmp -p $PORT -U postgres -d gt_test -tA -f scripts/qa/db/challenge.sql 2>&1 | grep -v "^$\|CONTEXT\|^LINE\|^ *\^\|PL/pgSQL"
+echo "== story account (0015; expected errors: already made, only store items, own items ×2, permission denied ×2, too large, no profile)"
+psql -h /var/tmp -p $PORT -U postgres -d gt_test -tA -f scripts/qa/db/story_account.sql 2>&1 | grep -v "^$\|CONTEXT\|^LINE\|^ *\^\|PL/pgSQL"

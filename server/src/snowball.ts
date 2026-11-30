@@ -129,7 +129,7 @@ export class SnowballSim {
     if (id?.userId) {
       awardSnowball(id.userId).then((bal) => { if (bal !== null) c.send("snow", { k: "pay", bux: SNOW.payBux, guest: false } satisfies SnowMsg); }).catch(() => {});
     } else {
-      // Guests have no server economy: the client credits its local preview wallet.
+      // Open-world (anonymous) players have no server economy: the client credits its local preview wallet.
       c.send("snow", { k: "pay", bux: SNOW.payBux, guest: true } satisfies SnowMsg);
     }
   }

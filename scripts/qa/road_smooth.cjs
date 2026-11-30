@@ -32,8 +32,9 @@ async function measure(base) {
     const S = (f, a) => p.evaluate(f, a);
     await p.goto(base + "/?hour=14&wx=clear&q=low&intro=0&story=0", { timeout: 120000 });
     await S(() => localStorage.setItem("gt_look_set", "1"));
-    await p.waitForSelector("button#guest, #gname", { timeout: 120000 });
-    if (await p.locator("button#guest").count()) await p.click("button#guest"); else { await p.fill("#gname", "RoadBot"); await p.keyboard.press("Enter"); }
+    // the landing card: "Are you at Cornell?" → No = the open world, one tap (a reload / a returning player goes straight in)
+    await p.waitForFunction(() => document.querySelector("button#no, button#open") || window.__gt, null, { timeout: 120000 });
+    if (await p.locator("button#no").count()) await p.click("button#no"); else if (await p.locator("button#open").count()) await p.click("button#open");
     await p.waitForFunction(() => window.__gt && window.__gt.extras && window.__gt.world && window.__gt.world.bridges, null, { timeout: 240000 });
     await p.waitForTimeout(4000);
     if (await p.locator(".gt-creator-card").waitFor({ timeout: 6000 }).then(() => true).catch(() => false)) await p.locator('.gt-creator-card [data-a="done"]').click();

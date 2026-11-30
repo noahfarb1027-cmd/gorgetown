@@ -1,7 +1,8 @@
 /**
  * Phone → Store (docs/SPECS.md §15): the cosmetics catalogue (shared/cosmetics.ts), bought with Bux.
  * "Decor" section (§10): dorm decor (shared/decor.ts) — several copies allowed — plus the home-dorm picker.
- * Offline / guest: preview Bux + localStorage inventory; signed in: buy_item() RPC (0006_cosmetics.sql).
+ * Open world: preview Bux + localStorage inventory on this device; Story Mode (signed in): buy_item() RPC
+ * (0006_cosmetics.sql). In Story Mode "Wear" is the only way the student's look changes (wear_cosmetics(), 0015).
  * Follow-up: an in-world counter inside the Cornell Store building that opens this same view.
  */
 import { GAME, type Look } from "../../../shared/config";
@@ -21,6 +22,8 @@ export interface StoreHost {
   /** New spendable balance after a purchase (HUD). */
   onBalance(n: number): void;
   preview(): boolean;
+  /** The hoodie colour picked in the creator: taking off a store hoodie goes back to it. */
+  baseHoodie?(): string;
   /** Dorm decor + home dorm (SPECS §10). */
   decor?: {
     inv: DecorInventory; placed(): Record<string, number>;
@@ -53,10 +56,10 @@ export function itemIcon(c: Cosmetic, size = 44): string {
 }
 
 /** Look with `c` worn (or taken off when already worn). */
-export function toggleWorn(look: Look, c: Cosmetic): Look {
+export function toggleWorn(look: Look, c: Cosmetic, baseHoodie = "#b31b1b"): Look {
   const L = { ...look };
   const on = isWorn(look, c);
-  if (c.slot === "hoodie") L.hoodie = on ? "#b31b1b" : c.color;
+  if (c.slot === "hoodie") L.hoodie = on ? baseHoodie : c.color;
   if (c.slot === "hat") L.hatItem = on ? undefined : c.id;
   if (c.slot === "scarf") L.scarf = on ? undefined : c.id;
   if (c.slot === "pack") L.pack = on ? undefined : c.id;
@@ -150,7 +153,7 @@ export function createStore(host: StoreHost) {
     const lockedNote = host.inv.locked.bux ? ` · ${host.inv.locked.bux} held by market bids` : "";
     el.innerHTML = `
       <div class="st-bal"><span>Available</span><b>${host.inv.available().toLocaleString()}</b> <i>${GAME.currencyShort}${lockedNote}</i></div>
-      ${host.preview() ? `<p class="ph-s">Preview ${GAME.currencyShort} and items stay on this device. Sign in with your Cornell email to keep them.</p>` : ""}
+      ${host.preview() ? `<p class="ph-s">Open-world ${GAME.currencyShort} and items stay on this device, separate from Story Mode.</p>` : ""}
       ${host.decor ? `<div class="st-chips"><button data-sec="wear" class="on">Clothes</button><button data-sec="decor">Decor</button></div>` : ""}
       <div class="st-chips"><button data-f="all" class="${filter === "all" ? "on" : ""}">All</button>${SLOTS.map((s) => `<button data-f="${s.slot}" class="${filter === s.slot ? "on" : ""}">${s.label}</button>`).join("")}</div>
       ${items.map(row).join("")}
@@ -159,7 +162,7 @@ export function createStore(host: StoreHost) {
     el.querySelectorAll<HTMLButtonElement>("[data-sec]").forEach((b) => (b.onclick = () => { section = b.dataset.sec as "wear" | "decor"; render(el); }));
     el.querySelectorAll<HTMLButtonElement>("[data-wear]").forEach((b) => (b.onclick = () => {
       const c = COSMETICS.find((x) => x.id === b.dataset.wear)!;
-      host.equip(toggleWorn(host.look(), c)); render(el);
+      host.equip(toggleWorn(host.look(), c, host.baseHoodie?.())); render(el);
     }));
     el.querySelectorAll<HTMLButtonElement>("[data-buy]").forEach((b) => (b.onclick = async () => {
       const c = COSMETICS.find((x) => x.id === b.dataset.buy)!;
@@ -172,7 +175,7 @@ export function createStore(host: StoreHost) {
         track("cosmetic_purchased", { item_id: c.id, slot: c.slot, price: c.price, preview: host.preview() });
         host.onBalance(r.balance);
         host.toast(`Bought ${c.name}${r.serial ? ` · No. ${r.serial} of ${c.supply}` : ""}. Wearing it now.`, 4000);
-        if (!isWorn(host.look(), c)) host.equip(toggleWorn(host.look(), c));
+        if (!isWorn(host.look(), c)) host.equip(toggleWorn(host.look(), c, host.baseHoodie?.()));
       } else host.toast(r.reason);
       if (el.isConnected) render(el);
     }));

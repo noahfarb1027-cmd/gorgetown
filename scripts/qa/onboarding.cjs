@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// First-session onboarding bot (client/src/ui/onboarding.ts): fresh storage → guest entry → creator → Free roam →
+// First-session onboarding bot (client/src/ui/onboarding.ts): fresh storage → "Play open world" (one tap) → creator →
 // "Quick Tour" trail appears with pin + card + controls hint → follow it with real keys (W toward the pin, E at the
 // minigame marker, Enter to start, Esc out; walk to the landmark; M for the map; B for the scooter) → trail done and
 // every control chip gone → reload: no trail → fresh Story Mode player: no trail → phone viewport (390×844, touch):
@@ -21,23 +21,23 @@ async function newPage(b, opts) {
   p.on("console", (m) => { if (m.type() === "error") console.log("[console.error]", m.text().slice(0, 160)); });
   return { ctx, p };
 }
-/** Landing → guest name → world. fresh: clear storage first (a brand-new player). */
-async function enter(p, { fresh, url = Q }) {
+/** Landing → open world (or Story Mode) → world. fresh: clear storage first (a brand-new player). A reload in the same
+ *  tab goes straight back into the mode it was in (client/src/mode.ts). */
+async function enter(p, { fresh, url = Q, mode = "free" }) {
   await p.goto(base + url, { timeout: 180000 });
   if (fresh) { await p.evaluate(() => { localStorage.clear(); sessionStorage.clear(); }); await p.reload({ timeout: 180000 }); }
-  await p.waitForSelector(".landing input", { timeout: 180000 });
-  await p.fill(".landing input", "Onboard Bot"); await p.keyboard.press("Enter");
+  await p.waitForFunction(() => document.querySelector("button#no, button#open") || window.__gt, null, { timeout: 180000 });
+  if (await p.locator("button#no").count()) { if (mode === "story") { await p.click("button#yes"); await p.click("button#story"); } else await p.click("button#no"); } // "Are you at Cornell?" (Yes → Story Mode)
   await p.waitForFunction(() => window.__gt && window.__gt.extras && window.__gt.onboard, null, { timeout: 400000 });
   log("in world");
 }
+/** The creator: Story Mode makes one (once); the open world goes straight in (a random look, no creator). */
 async function creatorAndMode(p, mode) {
+  if (mode !== "story") { log("open world: no creator"); return; }
   await p.waitForSelector(".gt-creator [data-a=done]", { timeout: 120000 });
   await p.waitForTimeout(1500);
   await p.click(".gt-creator [data-a=done]");
-  await p.waitForSelector(`.sy-scrim [data-m=${mode}]`, { timeout: 60000 });
-  await p.waitForTimeout(600);
-  await p.click(`.sy-scrim [data-m=${mode}]`);
-  log("mode", mode);
+  log("creator done", mode);
 }
 const st = (p) => p.evaluate(() => window.__gt.onboard.state());
 const pos = (p) => p.evaluate(() => ({ x: window.__gt.player.pos.x, z: window.__gt.player.pos.z }));
@@ -65,12 +65,12 @@ async function walkTo(p, until, { tpOffset = 5, maxMs = 150000 } = {}) {
 
 (async () => {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
-  // ───────── 1. brand-new desktop player, free roam ─────────
+  // ───────── 1. brand-new desktop player, open world ─────────
   {
     const { ctx, p } = await newPage(b, { viewport: { width: 1280, height: 800 } });
     await enter(p, { fresh: true });
     await creatorAndMode(p, "free");
-    ok("trail starts after choosing Free roam", await p.waitForFunction(() => window.__gt.onboard.state().trail === "active", null, { timeout: 60000 }).then(() => true).catch(() => false));
+    ok("trail starts in the open world (no creator: straight in)", await p.waitForFunction(() => window.__gt.onboard.state().trail === "active", null, { timeout: 60000 }).then(() => true).catch(() => false));
     await p.waitForTimeout(2500);
     let s = await st(p);
     ok(`step 1 goal "${s.goal}" with a pin (${s.target?.label})`, s.step === 0 && s.target);
@@ -141,13 +141,13 @@ async function walkTo(p, until, { tpOffset = 5, maxMs = 150000 } = {}) {
     const r = await st(p);
     ok("reload: trail does not come back", r.trail === "done" && (await p.evaluate(() => document.querySelector(".ob-trail").hidden)));
     ok("reload: controls hint does not come back", r.hint === null && (await p.evaluate(() => !document.querySelector(".ob-keys") || document.querySelector(".ob-keys").hidden)));
-    ok("reload: no creator / chooser", await p.evaluate(() => !document.querySelector(".gt-creator, .sy-scrim")));
+    ok("reload: no creator / story card", await p.evaluate(() => !document.querySelector(".gt-creator, .sy-scrim")));
     await ctx.close();
   }
   // ───────── 2. brand-new player who picks Story Mode ─────────
   {
     const { ctx, p } = await newPage(b, { viewport: { width: 1280, height: 800 } });
-    await enter(p, { fresh: true });
+    await enter(p, { fresh: true, mode: "story" });
     await creatorAndMode(p, "story");
     let seen = false;
     for (let i = 0; i < 25; i++) { await p.waitForTimeout(1000); const s = await st(p); if (s.trail === "active" || !(await p.evaluate(() => document.querySelector(".ob-trail").hidden))) seen = true; }

@@ -1,31 +1,32 @@
 #!/usr/bin/env node
 /**
- * Guest-mode QA against a PRODUCTION build (real sign-in card, real Supabase config, real game-server URL):
- *   sign-in card → "Explore as a guest" → world → walk (real keys) → enter a building by its door → fast travel
- *   (Connections "Go", Phone → Activities "Go") → play two single-player minigames to their results card (The Prelim,
- *   Library Shelver; real key presses / clicks) → Trivia Night in Willard Straight and a snowball fight on the Arts
- *   Quad say "Sign in with a Cornell email to play with others" → no Story Mode anywhere → reload: straight back in as a
- *   guest with the same local progress.
- * Throughout: no websocket opened (no game server), no Supabase REST/RPC/auth requests, no page errors.
+ * Open-world QA (client/src/mode.ts) against a PRODUCTION build (real landing card, real Supabase config) pointed at a
+ * game server (a local one: see scripts/qa/modes.cjs for the server + build commands):
+ *   landing → "Play open world" (one tap, no email) → world, joined anonymously → walk (real keys) → enter a building by
+ *   its door → fast travel (Connections "Go", Phone → Activities "Go") → play two single-player minigames to their
+ *   results card (The Prelim, Library Shelver; real key presses / clicks) → the snowball fight and Trivia Night never
+ *   ask to sign in → no story content anywhere → reload: straight back into the open world with the same local progress
+ *   → Settings → "Switch to Story Mode" → the landing card → Story Mode asks for the Cornell email.
+ * Throughout: no Supabase REST/RPC/auth requests (the open world never talks to Supabase), no page errors.
  *
- * Usage: node scripts/qa/guest.cjs [base=http://localhost:4550] [--shots=docs/screens]
- *   Build: cd client && npx vite build --outDir /var/tmp/guest-dist   (NOT --mode qa)
- *   Serve: npx vite preview --outDir /var/tmp/guest-dist --port 4550 --strictPort --bypass-lock
+ * Usage: node scripts/qa/open_world.cjs [base=http://127.0.0.1:4590] [--shots=docs/screens]
+ *   Build: cd client && VITE_GAME_SERVER_URL=ws://localhost:2567 npx vite build --outDir /var/tmp/modes-dist   (NOT --mode qa)
+ *   Serve: npx vite preview --outDir /var/tmp/modes-dist --port 4590 --strictPort --host 127.0.0.1
  */
 const { chromium } = require("playwright");
 const fs = require("fs"), path = require("path");
 const args = process.argv.slice(2);
-const base = (args.find((a) => !a.startsWith("--")) || "http://localhost:4550").replace(/\/$/, "");
+const base = (args.find((a) => !a.startsWith("--")) || "http://127.0.0.1:4590").replace(/\/$/, "");
 const SHOTS = (args.find((a) => a.startsWith("--shots=")) || "--shots=docs/screens").slice(8);
 fs.mkdirSync(SHOTS, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const T0 = Date.now();
 const results = []; const ok = (k, v, extra = "") => { results.push([k, !!v]); console.log(`${v ? "✓" : "✗"} ${k}${extra ? "  " + extra : ""}  [${Math.round((Date.now() - T0) / 1000)} s]`); };
-const shot = (page, name) => page.screenshot({ path: path.join(SHOTS, `guest-${name}.png`) }).catch((e) => console.log("shot failed", name, e.message));
+const shot = (page, name) => page.screenshot({ path: path.join(SHOTS, `open-world-${name}.png`) }).catch((e) => console.log("shot failed", name, e.message));
 
 // hosts that are part of the deploy but not of this local preview / sandbox (not guest traffic): weather, fonts,
-// the /api/menu Vercel function. Reported, never counted as guest failures.
-const ENV_NOISE = /open-meteo\.com|fonts\.(googleapis|gstatic)\.com|\/api\/menu|favicon/;
+// the /api/menu Vercel function, the /ingest analytics proxy. Reported, never counted as open-world failures.
+const ENV_NOISE = /open-meteo\.com|fonts\.(googleapis|gstatic)\.com|\/api\/menu|favicon|\/ingest/;
 
 (async () => {
   const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--autoplay-policy=no-user-gesture-required"] });
@@ -52,25 +53,25 @@ const ENV_NOISE = /open-meteo\.com|fonts\.(googleapis|gstatic)\.com|\/api\/menu|
   const toasts = () => gt(() => window.__toasts.join("\n"));
   const promptText = () => gt(() => document.querySelector(".gt-prompt:not([hidden]) span")?.textContent ?? "");
 
-  // ── 1. sign-in card → Explore as a guest ──
+  // ── 1. landing: "Are you at Cornell?" → No ──
   await page.goto(`${base}/?q=low&hour=14&intro=0`, { timeout: 120000 });
-  const guestBtn = page.locator("button#guest");
-  ok("sign-in card shows Cornell email + 'Explore as a guest'", await guestBtn.waitFor({ timeout: 120000 }).then(() => true).catch(() => false) && await page.locator("#email").isVisible());
-  const blurb = await page.evaluate(() => document.querySelector("#guest + .hint")?.textContent ?? "");
-  ok(`one-line guest explanation ("${blurb.slice(0, 60)}…")`, /campus/i.test(blurb) && /other players/i.test(blurb) && /Story Mode/.test(blurb));
+  const noBtn = page.locator("button#no");
+  ok("landing: one question, Yes / No, no email field", await noBtn.waitFor({ timeout: 120000 }).then(() => true).catch(() => false) && !(await page.locator("#email").count()) && /Are you at Cornell\?/.test(await page.locator(".gt-q").innerText()));
   await shot(page, "card");
-  await guestBtn.click();
+  await noBtn.click();
   const t0 = Date.now();
   ok("reached the world", await page.waitForFunction(() => window.__gt && window.__gt.extras, null, { timeout: 300000 }).then(() => true).catch(() => false), `(${Math.round((Date.now() - t0) / 1000)} s)`);
-  // first run: the avatar creator (local look), then NO Story Mode chooser
+  // first run: no creator stop (a random look), the intro tips, NO story cards
   if (await page.locator(".gt-creator-card").waitFor({ timeout: 20000 }).then(() => true).catch(() => false)) {
     await shot(page, "creator");
     await page.locator('.gt-creator-card [data-a="done"]').click();
   }
   await sleep(2500);
   ok("no Story Mode chooser / story cards", !(await page.locator(".sy-mode, .sy-intro, .sy-scrim").count()));
-  ok("guest HUD: Guest chip, no emote / chat button", await gt(() => /Guest/.test(document.querySelector(".gt-on")?.textContent ?? "") && getComputedStyle(document.querySelector(".gt-say")).display === "none"));
+  ok("HUD: online count + emote / chat button (multiplayer)", await gt(() => !/Guest/.test(document.querySelector(".gt-on")?.textContent ?? "") && getComputedStyle(document.querySelector(".gt-say")).display !== "none"));
   ok("story inactive", await gt(() => window.__gt.extras.story.active === false));
+  ok("joined the game server anonymously (no token)", await page.waitForFunction(() => !!window.__gt.net.room, null, { timeout: 30000 }).then(() => true).catch(() => false) && !(await gt(() => window.__gt.net.joinOpts?.token)));
+  ok("Gorge mode available", (await gt(() => window.__gt.gorgeGate())).allowed === true);
   await shot(page, "world");
 
   // ── 2. walk (real keys) ──
@@ -117,49 +118,47 @@ const ENV_NOISE = /open-meteo\.com|fonts\.(googleapis|gstatic)\.com|\/api\/menu|
   const tabs = await gt(() => [...document.querySelectorAll(".ph-tabs [data-tab]")].map((b) => b.dataset.tab));
   ok(`phone has no Story tab (${tabs.join(", ")})`, !tabs.includes("Story") && tabs.includes("Activities"));
   await page.locator('.ph-tabs [data-tab="Friends"]').click(); await sleep(400);
-  ok("Friends tab: sign-in message", /Sign in with a Cornell email to play with others/.test(await page.locator(".ph-body").innerText()));
-  await page.locator('.ph-tabs [data-tab="Market"]').click(); await sleep(400);
-  ok("Market tab: sign-in message", /Sign in with a Cornell email to play with others/.test(await page.locator(".ph-body").innerText()));
+  ok("Friends tab: no sign-in wall", !/Sign in/.test(await page.locator(".ph-body").innerText()));
+  await page.locator('.ph-tabs [data-tab="Market"]').click(); await sleep(600);
+  ok("Market tab: the open-world market (no sign-in wall)", !/Sign in/.test(await page.locator(".ph-body").innerText()));
   await shot(page, "phone-market");
   await page.locator('.ph-tabs [data-tab="Settings"]').click(); await sleep(400);
-  ok("Settings: Sign in with Cornell email (upgrade)", await page.locator("[data-signin]").isVisible());
-  ok("Settings: no Story / Free roam switch", !(await page.locator("[data-sm]").count()));
+  ok("Settings: Open world · Play Story Mode", await page.locator("[data-sw]").isVisible() && /Play Story Mode/.test(await page.locator("[data-sw]").innerText()));
+  ok("Settings: no Story / Free roam switch, 'Edit look' for the open-world character", !(await page.locator("[data-sm]").count()) && await page.locator("[data-avatar]").isVisible());
   await shot(page, "phone-settings");
   await page.locator('.ph-tabs [data-tab="Store"]').click(); await sleep(600);
   await shot(page, "phone-store");
 
-  // ── 6. reload (snowing): straight back in as a guest; a snowball fight on the Arts Quad says "sign in" ──
+  // ── 6. reload (snowing): straight back into the open world; a snowball fight on the Arts Quad never asks to sign in ──
   const local0 = await gt(() => JSON.parse(localStorage.getItem("gt.preview.v1") ?? "null"));
   const look0 = await gt(() => localStorage.getItem("gt_look"));
   await page.goto(`${base}/?q=low&hour=14&intro=0&wx=snow`, { timeout: 120000 });
   const back = await page.waitForFunction(() => window.__gt && window.__gt.extras, null, { timeout: 300000 }).then(() => true).catch(() => false);
-  ok("reload: back in the world as a guest without the sign-in card", back && !(await page.locator("#email").count()) && /Guest/.test(await gt(() => document.querySelector(".gt-on")?.textContent ?? "")));
+  ok("reload: back in the open world without the landing card", back && !(await page.locator("#email, #open").count()) && (await gt(() => window.__gt.mode)) === "open_world");
   ok("reload: same local look + Bux, no creator / chooser again", (await gt(() => localStorage.getItem("gt_look"))) === look0 && JSON.stringify(await gt(() => JSON.parse(localStorage.getItem("gt.preview.v1") ?? "null"))) === JSON.stringify(local0) && !(await page.locator(".gt-creator-card, .sy-mode").count()));
   await gt(() => window.__gt.tp(-40, -260)); // Arts Quad
   await page.waitForFunction(() => /Snowball/.test(window.__toasts.join("\n")), null, { timeout: 30000 }).catch(() => {});
   await shot(page, "snowball");
-  ok("snowball fight (Arts Quad, snowing): sign-in message", /Snowball fight.*Sign in with a Cornell email to play with others/.test(await toasts()));
-  // ── 7. multiplayer events say "sign in": Trivia Night (Willard Straight) ──
+  ok("snowball fight (Arts Quad, snowing): no sign-in message", !/Sign in|guest/i.test(await toasts()));
+  // ── 7. live events never ask to sign in: Trivia Night (Willard Straight) ──
   await gt(() => window.__gt.enterDoor("2020"));
   await page.waitForFunction(() => window.__gt.inside()?.fac === "2020", null, { timeout: 60000 }).catch(() => {});
-  await page.waitForFunction(() => /Trivia Night/.test(window.__toasts.join("\n")), null, { timeout: 30000 }).catch(() => {});
+  await sleep(6000);
   await shot(page, "trivia");
-  ok("Trivia Night (Willard Straight): sign-in message", /Trivia Night.*Sign in with a Cornell email to play with others/.test(await toasts()));
+  ok("Willard Straight (Trivia Night): no sign-in message", !/Sign in|guest/i.test(await toasts()));
   await gt(() => window.__gt.exit()); await sleep(2000);
 
   // ── 8. no story content anywhere ──
   await page.keyboard.press("Tab"); await sleep(500);
   await page.locator('.ph-tabs [data-tab="Inbox"]').click(); await sleep(500);
   const inboxTxt = await page.locator(".ph-body").innerText();
-  const senders = await gt(() => [...document.querySelectorAll(".ph-body .ph-from > span:first-child")].map((e) => e.textContent));
-  ok(`inbox: only campus senders (${[...new Set(senders)].join(", ") || "empty"})`, senders.every((s) => /^(Campus Guide|Campus alert|Dragon Day)$/.test(s)));
-  ok("no story cast in the UI", !/Riley|your RA|roommate|Move-in Day|freshman|Story Mode/i.test(inboxTxt + (await gt(() => document.querySelector("#ui")?.innerText ?? ""))));
+  ok("no story cast in the UI", !/Riley|your RA|roommate|Move-in Day|freshman/i.test(inboxTxt + (await gt(() => document.querySelector("#ui")?.innerText ?? ""))));
   await shot(page, "phone-inbox");
   await page.keyboard.press("Escape"); await sleep(400);
 
   // ── 9. reload again (clear weather, fresh memory for the software renderer) → two single-player minigames ──
   await page.goto(`${base}/?q=low&hour=14&intro=0`, { timeout: 120000 });
-  ok("reload: back in as a guest again", await page.waitForFunction(() => window.__gt && window.__gt.extras, null, { timeout: 300000 }).then(() => true).catch(() => false) && !(await page.locator("#email").count()));
+  ok("reload: back in the open world again", await page.waitForFunction(() => window.__gt && window.__gt.extras, null, { timeout: 300000 }).then(() => true).catch(() => false) && !(await page.locator("#email").count()));
   await sleep(2000);
   // ── 10. two single-player minigames: Phone → Activities → Go (fast travel) → E at the marker → play → results ──
   const BOTS = {
@@ -213,18 +212,19 @@ const ENV_NOISE = /open-meteo\.com|fonts\.(googleapis|gstatic)\.com|\/api\/menu|
   await page.keyboard.press("Tab"); await sleep(800);
   ok("reload: Phone → Activities shows your bests", /Your best/.test(await page.locator(".ph-body").innerText().catch(() => "")));
   await shot(page, "phone-activities");
-  // ── 12. upgrade: Phone → Settings → Sign in with Cornell email → the real sign-in card ──
+  // ── 12. Story Mode is a separate game: Settings → Play Story Mode → the Cornell email card ──
   await page.locator('.ph-tabs [data-tab="Settings"]').click(); await sleep(500);
-  await page.locator("[data-signin]").click();
-  ok("upgrade: Settings → Sign in shows the Cornell email card", await page.locator("#email").waitFor({ timeout: 120000 }).then(() => true).catch(() => false) && !(await gt(() => localStorage.getItem("gt_guest_v1"))));
+  await page.locator("[data-sw]").click();
+  ok("Play Story Mode → the Cornell email card", await page.locator("#email").waitFor({ timeout: 30000 }).then(() => true).catch(() => false));
+  await shot(page, "to-story");
 
   // ── network + errors ──
-  ok(`no websocket opened${sockets.length ? ": " + sockets.join(", ") : ""}`, sockets.length === 0);
+  ok(`websocket to the game server only${sockets.length ? ": " + [...new Set(sockets)].join(", ") : ""}`, sockets.every((u) => /^wss?:\/\/(localhost|127\.0\.0\.1|gorgetown-game-server)/.test(u)));
   ok(`no Supabase requests${supa.length ? ": " + [...new Set(supa)].join(", ") : ""}`, supa.length === 0);
-  const guestFails = failed.filter((f) => !ENV_NOISE.test(f));
-  ok(`no failing requests${guestFails.length ? ": " + guestFails.slice(0, 4).join(", ") : ""}`, guestFails.length === 0);
+  const realFails = failed.filter((f) => !ENV_NOISE.test(f));
+  ok(`no failing requests${realFails.length ? ": " + realFails.slice(0, 4).join(", ") : ""}`, realFails.length === 0);
   const envFails = [...new Set(failed.filter((f) => ENV_NOISE.test(f)).map((f) => f.replace(/\?.*?(?= \()/, "")))];
-  if (envFails.length) console.log("  (environment only, not guest traffic:", envFails.join(" · ") + ")");
+  if (envFails.length) console.log("  (environment only, not open-world traffic:", envFails.join(" · ") + ")");
   const consoleReal = consoleErrs.filter((t) => !/Failed to load resource/.test(t));
   ok(`no console errors${consoleReal.length ? ": " + consoleReal.slice(0, 3).join(" | ") : ""}`, consoleReal.length === 0);
   ok(`no page errors${errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""}`, errors.length === 0);
