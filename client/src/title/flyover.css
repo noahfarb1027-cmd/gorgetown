@@ -1,0 +1,13 @@
+/* Title flyover (title/flyover.ts): the in-game place title (styles.css .gt-crumbs / .gt-title), bottom left of the
+   landing, plus the black veil the shots cut through (between the canvas and #ui). */
+.gt-fly { position: absolute; left: max(28px, calc(var(--sal, 0px) + 20px)); bottom: max(26px, calc(var(--sab, 0px) + 18px)); z-index: 1; max-width: min(460px, calc(100vw - 56px));
+  color: #fff; pointer-events: none !important; transition: opacity .7s ease, transform .7s var(--ease); }
+.gt-fly.is-out { opacity: 0; transform: translateY(6px); }
+.gt-fly.is-covered { display: none; }
+.gt-fly-k { margin: 0; font: 600 11px/14px var(--sans); letter-spacing: .17em; text-transform: uppercase; text-shadow: 0 1px 2px rgba(0, 0, 0, .55), 0 0 14px rgba(0, 0, 0, .35); }
+.gt-fly-k i { font-style: normal; margin: 0 .5em; opacity: .8; }
+.gt-fly-t { margin: 5px 0 0; font: 400 44px/1.02 var(--serif); letter-spacing: -.015em; text-shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 2px 22px rgba(0, 0, 0, .4); text-wrap: balance; }
+.gt-fly-s { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, .55); font: 500 13px/1.4 var(--sans); max-width: 40ch; text-shadow: 0 1px 2px rgba(0, 0, 0, .6), 0 0 12px rgba(0, 0, 0, .35); }
+.gt-fly-veil { position: fixed; inset: 0; background: #07090d; opacity: 0; pointer-events: none; }
+@media (max-width: 760px) { .gt-fly-t { font-size: 31px; } .gt-fly-k { font-size: 10px; letter-spacing: .15em; } .gt-fly { bottom: max(16px, var(--sab, 0px)); left: 16px; } }
+@media (prefers-reduced-motion: reduce) { .gt-fly { transition: opacity .3s ease; transform: none !important; } }

@@ -5,6 +5,7 @@ import { GUEST_MP_MSG } from "../guest";
 import { ICON, $, $$, el, esc, uiRoot } from "./dom";
 import { connectionsPanel, guidePanel, helpPanel, placePanel, type Ctx, type PanelKind, type PanelView } from "./panels";
 import { photoSheet } from "./photo";
+import { keymap } from "../input/keymap";
 import type { Hud, HudHost, PlaceEntry, Session } from "./index";
 
 const PHRASES = ["Hi!", "Go Big Red!", "Race you!", "Nice!", "GG", "Follow me", "Thanks!", "LOL"];
@@ -59,6 +60,12 @@ export function createHud(session: Session, host: HudHost, opts: HudOptions = {}
   }
 
   const sheet = $(".gt-sheet", root), body = $(".gt-sheet-body", root), prompt = $<HTMLButtonElement>(".gt-prompt", root), pop = $(".gt-pop", root), toasts = $(".gt-toasts", root);
+  const paintKeys = () => { // key caps follow the keymap (rebound in Settings)
+    $("kbd", prompt).textContent = keymap.short("interact");
+    $('[data-a="map"]', root).setAttribute("aria-keyshortcuts", keymap.short("map"));
+    $('[data-a="photo"]', root).setAttribute("aria-keyshortcuts", keymap.short("photo"));
+  };
+  paintKeys(); const offKeys = keymap.onChange(paintKeys);
   let focus: PlaceEntry | null = null, title = "", crumbsKey = "", open: PanelKind | null = null, view: PanelView | null = null, act: (() => void) | null = null;
   let shooting = false, ownClock = true, swapT = 0, lastFocus: HTMLElement | null = null;
 
@@ -141,12 +148,12 @@ export function createHud(session: Session, host: HudHost, opts: HudOptions = {}
     const tag = (e.target as HTMLElement)?.tagName, typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
     if (e.key === "Escape") { if (!pop.hidden) setPop(false); else if (open) closePanel(); else return; e.preventDefault(); return; }
     if (typing) return;
-    const k = e.key.toLowerCase();
-    if (k === "m") openPanel("map");
-    else if (k === "e" && act !== null && !prompt.hidden) act();
-    else if (k === "p") photograph();
-    else if (k === "/") { if (open !== "map") openPanel("map"); view?.focusSearch?.(); }
-    else if (k === "?") openPanel("help");
+    // rebindable (input/keymap.ts); defaults M map, E interact, P photo, / search, ? help
+    if (keymap.matches("map", e)) openPanel("map");
+    else if (keymap.matches("interact", e) && act !== null && !prompt.hidden) act();
+    else if (keymap.matches("photo", e)) photograph();
+    else if (keymap.matches("search", e)) { if (open !== "map") openPanel("map"); view?.focusSearch?.(); }
+    else if (keymap.matches("help", e)) openPanel("help");
     else return;
     e.preventDefault();
   };
@@ -209,7 +216,7 @@ export function createHud(session: Session, host: HudHost, opts: HudOptions = {}
       if (best) openPanel("map", best.id); else if (open !== "map") openPanel("map");
     },
     closePanels() { closePanel(); setPop(false); },
-    dispose() { removeEventListener("keydown", onKey); timers.forEach(clearInterval); view?.dispose?.(); root.remove(); document.body.classList.remove("gt-shooting"); },
+    dispose() { offKeys(); removeEventListener("keydown", onKey); timers.forEach(clearInterval); view?.dispose?.(); root.remove(); document.body.classList.remove("gt-shooting"); },
   };
   if (session.profile) hud.setBux(session.profile.bux);
   hud.setPlace([], GAME.displayName);

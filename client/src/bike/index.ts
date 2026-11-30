@@ -30,6 +30,7 @@ import { poseRider, newRiderState, fitSaddle, heightK, riderDbg, type RiderState
 import { Docks, bikeFits, type Dock, type DockWorld } from "./docks";
 import * as sfx from "./sfx";
 import "./bike.css";
+import { keymap } from "../input/keymap";
 
 /** Wire codes (MoveMsg.s low nibble) and flags. */
 export const BIKE_NET = { ride: 7, mount: 8, dismount: 9, STAND: 0x10, SHARE: 0x20, BELL: 0x40, ALT: 0x80 } as const;
@@ -101,7 +102,7 @@ export class Bikes {
     addEventListener("keydown", (e) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.code === "KeyH" && this.riding) this.ringBell();
+      if (keymap.matches("bell", e) && this.riding) this.ringBell(); // keymap.ts (default H)
     });
     this.mountUi();
     this.placeOwnAtStart();
@@ -179,7 +180,7 @@ export class Bikes {
     if (this.rolls.some((r) => r.bike === this.own)) return;
     H.input.rideUsed = true;
     const o = this.own;
-    if (o && Math.hypot(o.x - P.x, o.z - P.z) < 3) { H.toast("Your bike's right here — press E to ride.", 2600); return; }
+    if (o && Math.hypot(o.x - P.x, o.z - P.z) < 3) { H.toast(`Your bike's right here — press ${keymap.short("interact")} to ride.`, 2600); return; }
     const spot = this.spotNear(P.x, P.z, H.player.ry);
     if (!spot) { H.toast("No room for your bike here — try a more open spot.", 3200); return; }
     this.stats.calls++;
@@ -651,8 +652,12 @@ export class Bikes {
     const touch = matchMedia("(pointer: coarse)").matches;
     const b = document.createElement("button");
     b.className = "gt-bike-btn" + (touch ? "" : " desk"); b.type = "button";
-    b.setAttribute("aria-label", "Call your bike (B)"); b.title = "Call your bike (B) — E to ride, H bell, Space hop";
-    b.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="16" r="3.6"/><circle cx="18.5" cy="16" r="3.6"/><path d="M5.5 16 9.5 8.5h6.5M12 16l-2.5-7.5M12 16l4-7.5 2.5 7.5M8.2 6.5h3"/></svg>${touch ? "" : "<kbd>B</kbd>"}`;
+    const paintBtn = () => { // key caps follow the keymap (rebindable in Settings)
+      b.setAttribute("aria-label", `Call your bike (${keymap.short("bike")})`);
+      b.title = `Call your bike (${keymap.short("bike")}) — ${keymap.short("interact")} to ride, ${keymap.short("bell")} bell, ${keymap.short("jump")} hop`;
+      b.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="16" r="3.6"/><circle cx="18.5" cy="16" r="3.6"/><path d="M5.5 16 9.5 8.5h6.5M12 16l-2.5-7.5M12 16l4-7.5 2.5 7.5M8.2 6.5h3"/></svg>${touch ? "" : keymap.kbd("bike")}`;
+    };
+    paintBtn(); keymap.onChange(paintBtn);
     b.addEventListener("pointerdown", (e) => { e.stopPropagation(); e.preventDefault(); if (this.riding) this.getOff(); else this.call(); });
     document.body.appendChild(b); this.btn = b;
     if (touch) {
@@ -685,7 +690,7 @@ export class Bikes {
     const box = document.createElement("div"); box.className = "gt-bike-set";
     const paint = () => {
       box.innerHTML = `<div class="ph-stat"><span>Your bike</span><span class="ph-seg">${PAINTS.filter((p) => !p.share).map((p, i) => `<button data-bp="${i}" class="${i === this.paint ? "on" : ""}" aria-label="${p.label}"><i style="background:${p.paint}"></i>${p.label}</button>`).join("")}</span></div>
-        <p class="ph-s">B calls your bike, E rides it. Big Red Bike docks around campus lend you one too.</p>`;
+        <p class="ph-s">${keymap.short("bike")} calls your bike, ${keymap.short("interact")} rides it. Big Red Bike docks around campus lend you one too.</p>`;
       box.querySelectorAll<HTMLButtonElement>("[data-bp]").forEach((b) => (b.onclick = () => { this.setPaint(+b.dataset.bp!); paint(); }));
     };
     paint(); el.appendChild(box);

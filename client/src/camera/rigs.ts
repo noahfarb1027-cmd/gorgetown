@@ -15,6 +15,7 @@
 import * as THREE from "three";
 import { DEFAULT_RIG, Player, type CameraRig, type Input } from "../player";
 import "./view.css";
+import { keymap } from "../input/keymap";
 
 export type RigId = "follow" | "shoulder" | "wide" | "telephoto" | "overhead" | "first";
 export interface RigSpec {
@@ -219,26 +220,28 @@ export class CameraRigs {
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return; // F also throws snowballs (events/snowball.ts)
     const tag = (e.target as HTMLElement)?.tagName;
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-    if (e.code !== "KeyF" && e.code !== "KeyV" && e.code !== "KeyQ") return;
+    // keymap.ts (rebindable; defaults F, V, Q)
+    const a = keymap.matches("view", e) ? 0 : keymap.matches("firstPerson", e) ? 1 : keymap.matches("shoulder", e) ? 2 : -1;
+    if (a < 0) return;
     if (this.h.keysBlocked() || this.h.cutscene()) return;
-    if (e.code === "KeyF") this.cycle(); else if (e.code === "KeyV") this.toggleFirst(); else this.swapSide();
+    if (a === 0) this.cycle(); else if (a === 1) this.toggleFirst(); else this.swapSide();
   };
 
   // ── touch / desktop button: tap cycles, long press toggles first person ──
   private mountButton() {
     const b = document.createElement("button");
-    b.type = "button"; b.className = "gt-cam-btn"; b.setAttribute("aria-label", "Camera view (F; hold for first person)");
+    b.type = "button"; b.className = "gt-cam-btn"; b.setAttribute("aria-label", `Camera view (${keymap.short("view")}; hold for first person)`);
     let timer = 0, long = false;
     b.addEventListener("pointerdown", (e) => { e.stopPropagation(); e.preventDefault(); long = false; timer = window.setTimeout(() => { long = true; this.toggleFirst(); }, 520); });
     const up = (e: PointerEvent) => { e.stopPropagation(); clearTimeout(timer); if (!long && e.type === "pointerup" && !this.h.cutscene()) this.cycle(); };
     b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up);
-    document.body.appendChild(b); this.btn = b; this.paintButton();
+    document.body.appendChild(b); this.btn = b; this.paintButton(); keymap.onChange(() => this.paintButton());
   }
   private paintButton() {
     if (!this.btn) return;
     const touch = matchMedia("(pointer: coarse)").matches;
-    this.btn.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg><span>${this.spec.label}</span>${touch ? "" : "<kbd>F</kbd>"}`;
-    this.btn.title = `${this.spec.label} view — F cycles, V first person, Q swaps shoulder`;
+    this.btn.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg><span>${this.spec.label}</span>${touch ? "" : keymap.kbd("view")}`;
+    this.btn.title = `${this.spec.label} view — ${keymap.short("view")} cycles, ${keymap.short("firstPerson")} first person, ${keymap.short("shoulder")} swaps shoulder`;
   }
   /** Hide the button while the HUD is hidden (activities, photo mode). */
   setButtonShown(v: boolean) { if (this.btn) this.btn.hidden = !v; }
@@ -249,7 +252,7 @@ export class CameraRigs {
     const paint = () => {
       box.innerHTML = `
         <div class="ph-stat"><span>Camera view</span><select class="gt-cam-sel" aria-label="Camera view">${RIGS.map((r) => `<option value="${r.id}"${r.id === this.rig ? " selected" : ""}>${r.label}</option>`).join("")}</select></div>
-        <p class="ph-s">${this.spec.blurb} Keys: F cycles views, V first person, Q swaps shoulder.</p>
+        <p class="ph-s">${this.spec.blurb} Keys: ${keymap.short("view")} cycles views, ${keymap.short("firstPerson")} first person, ${keymap.short("shoulder")} swaps shoulder.</p>
         <div class="ph-stat"><span>Camera motion</span><input type="range" class="gt-cam-motion" min="0" max="150" step="5" value="${Math.round(this.motion * 100)}" aria-label="Camera motion"${this.reduced ? " disabled" : ""}></div>
         <div class="ph-stat"><span>Reduced motion</span><span class="ph-seg">${(["auto", "on", "off"] as ReduceMode[]).map((m) => `<button data-rm="${m}" class="${this.reduce === m ? "on" : ""}">${m === "auto" ? `Auto${this.sysReduce ? " (on)" : ""}` : m === "on" ? "On" : "Off"}</button>`).join("")}</span></div>`;
       box.querySelector<HTMLSelectElement>(".gt-cam-sel")!.onchange = (e) => { if (!this.set((e.target as HTMLSelectElement).value as RigId, "pick")) paint(); };

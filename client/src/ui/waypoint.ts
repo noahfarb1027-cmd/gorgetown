@@ -4,6 +4,7 @@
  * the screen edge as an arrow when the spot is off-screen or behind you, and arrival (clears within 8 m).
  * `setupNav` wires the minimap, the waypoint and the shared nav hooks into the game with one call from main.ts.
  */
+import { keymap } from "../input/keymap";
 import * as THREE from "three";
 import { featureLocked } from "../story/lock";
 import { Minimap, onBuilding, type MinimapHost } from "./minimap";
@@ -144,7 +145,7 @@ export function setupNav(o: NavSetup) {
     if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
     const tag = (e.target as HTMLElement)?.tagName;
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-    if (e.code === "KeyN" && shown) { mm.toggle(); e.preventDefault(); }
+    if (keymap.matches("minimap", e) && shown) { mm.toggle(); e.preventDefault(); } // keymap.ts (default N)
   };
   addEventListener("keydown", onKey);
 

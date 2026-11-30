@@ -1,4 +1,5 @@
 import { GAME } from "../../../shared/config";
+import { keymap, type ActionId } from "../input/keymap";
 import { GUEST_MP_MSG } from "../guest";
 import { ICON, $, $$, bearing, cap, compass, compassWord, dist, el, esc, placeName, placeZone, walkMin } from "./dom";
 import { MapView } from "./mapview";
@@ -178,7 +179,7 @@ export function placePanel(ctx: Ctx, body: HTMLElement): PanelView {
       <h2 class="gt-h">${esc(placeName(p))}</h2>
       ${f?.blurb ? `<p class="gt-lead">${esc(f.blurb)}</p>` : `<p class="gt-lead gt-dim">Notes for this building are still being written.</p>`}
       <dl class="gt-facts">${facts.filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
-      ${enterable ? `<p class="gt-enter"><b>Open to walk through.</b> Find an entrance and ${ctx.touch ? "tap the prompt" : `press <kbd>E</kbd>`} to go inside.</p>` : ""}
+      ${enterable ? `<p class="gt-enter"><b>Open to walk through.</b> Find an entrance and ${ctx.touch ? "tap the prompt" : `press ${keymap.kbd("interact")}`} to go inside.</p>` : ""}
       <div class="gt-acts">${far ? `<button type="button" class="gt-ink" data-go="${esc(p.id)}">Go there</button>` : ""}<button type="button" class="${far ? "gt-line" : "gt-ink"}" data-a="showmap">Show on map</button><button type="button" class="gt-line" data-a="conn">Connections ${ICON.out}</button></div>`;
     map = new MapView(ctx.host, { interactive: false });
     $(".gt-hero", body).appendChild(map.el);
@@ -228,17 +229,24 @@ export function connectionsPanel(ctx: Ctx, body: HTMLElement): PanelView {
 // ───────────────────────── Help ─────────────────────────
 export function helpPanel(ctx: Ctx, body: HTMLElement): PanelView {
   const k = (...keys: string[]) => keys.map((x) => `<kbd>${x}</kbd>`).join("");
+  const K = (...ids: ActionId[]) => ids.map((id) => keymap.kbd(id)).join("");
   const rows: [string, string][] = ctx.touch
     ? [["Left thumb", "Joystick — push to the edge to run"], ["Drag the view", "Look around"], ["Round button", "Jump"], ["Prompt", "Tap to enter or interact"], ["Tap the map", "Drop a waypoint"]]
-    : [[k("W", "A", "S", "D"), "Walk"], [k("Shift"), "Run"], [k("Space"), "Jump"], ["Drag", "Look around"], ["Scroll", "Camera distance"], [k("F"), "Cycle camera views"], [k("V"), "First person"], [k("Q"), "Swap shoulder"], [k("E"), "Enter or interact"], [k("M"), "Campus map"], [k("/"), "Search the map"], [k("N"), "Show or hide the minimap"], ["Right-click map", "Drop a waypoint"], [k("P"), "Photograph"], [k("Esc"), "Close a panel"]];
+    // the live keymap (input/keymap.ts): rebinding in Settings shows here at once
+    : [[K("forward", "left", "back", "right"), "Walk"], [K("run"), "Run · double-tap to sprint"], [K("jump"), "Jump"], ["Drag", "Look around"], ["Scroll", "Camera distance"],
+      [K("view"), "Cycle camera views"], [K("firstPerson"), "First person"], [K("shoulder"), "Swap shoulder"], [K("interact"), "Enter or interact"], [K("sit"), "Sit down"],
+      [K("bike"), "Call your bike"], [K("scooter"), "Kick scooter"], [K("map"), "Campus map"], [K("search"), "Search the map"], [K("minimap"), "Show or hide the minimap"],
+      ["Right-click map", "Drop a waypoint"], [K("phone"), "Phone"], [K("photo"), "Photograph"], [K("challenge"), "Challenge a player"], [k("Esc"), "Close a panel · Settings and keys"]];
   body.innerHTML = `
     <p class="gt-crumbs-ink">How to get around</p>
     <h2 class="gt-h">Controls</h2>
     <dl class="gt-facts gt-keys">${rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl>
+    ${ctx.touch ? "" : `<p class="gt-small"><button type="button" class="gt-linkbtn" data-keys>Change keys and settings</button> · or press <kbd class="gt-k-inline">Esc</kbd> in play.</p>`}
     <p class="gt-lead">${ctx.session.guest ? `You're exploring as a guest: solo, with your progress saved on this device. ${GUEST_MP_MSG}` : "Everyone you meet is another player who is on campus right now. Say hello with the speech button; it sends preset phrases only."}</p>
     <h3 class="gt-sub">About</h3>
     <p class="gt-small">${ctx.session.guest ? "Guest mode — sign in any time from Phone → Settings." : ctx.session.guestName ? `Guest preview — walking as ${esc(ctx.session.name)}.` : `Signed in as ${esc(ctx.session.name)}.`} ${esc(GAME.currency)} are earned in play and have no cash value.</p>
     <p class="gt-small">${esc(GAME.disclaimer)} <a href="/privacy.html" target="_blank" rel="noopener">Privacy</a></p>
     <p class="gt-small gt-dim">Campus built from Cornell Facilities GIS, New York State LiDAR and orthoimagery, and © OpenStreetMap contributors.</p>`;
+  body.querySelector<HTMLButtonElement>("[data-keys]")?.addEventListener("click", () => dispatchEvent(new CustomEvent("gt:settings")));
   return { label: "Field notes" };
 }

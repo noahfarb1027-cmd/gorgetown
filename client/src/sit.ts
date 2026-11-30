@@ -6,9 +6,10 @@
  */
 import type { Player, SeatSpot } from "./player";
 import type { World } from "./world/world";
+import { keymap } from "./input/keymap";
 
+/** Default sit key; the live binding is keymap "sit" (input/keymap.ts, rebindable in Settings). */
 export const SIT_KEY = "KeyC";
-const KEY_LABEL = "C";
 
 interface Seat3 { x: number; y: number; z: number; ry: number; kind: string; taken?: boolean }
 export interface SitHost {
@@ -29,8 +30,9 @@ const DIRS = Array.from({ length: 12 }, (_, i) => (i / 12) * Math.PI * 2);
 export function setupSit(h: SitHost) {
   const chip = document.createElement("button");
   chip.type = "button"; chip.className = "gt-sit"; chip.hidden = true;
-  chip.innerHTML = `<kbd>${KEY_LABEL}</kbd><span></span>`;
-  chip.setAttribute("aria-keyshortcuts", KEY_LABEL);
+  chip.innerHTML = `<kbd>${keymap.short("sit")}</kbd><span></span>`;
+  chip.setAttribute("aria-keyshortcuts", keymap.short("sit"));
+  keymap.onChange(() => { chip.querySelector("kbd")!.textContent = keymap.short("sit"); chip.setAttribute("aria-keyshortcuts", keymap.short("sit")); });
   (document.getElementById("ui") ?? document.body).appendChild(chip);
   for (const ev of ["pointerdown", "touchstart"]) chip.addEventListener(ev, (e) => e.stopPropagation(), { passive: true });
   if (matchMedia("(pointer: coarse)").matches) chip.classList.add("is-touch");
@@ -46,7 +48,7 @@ export function setupSit(h: SitHost) {
   };
   chip.addEventListener("click", toggle);
   addEventListener("keydown", (e) => {
-    if (e.code !== SIT_KEY || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (!keymap.matches("sit", e) || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
     const tag = (e.target as HTMLElement)?.tagName;
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
     toggle();

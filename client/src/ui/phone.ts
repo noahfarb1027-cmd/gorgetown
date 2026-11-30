@@ -6,6 +6,7 @@
 import { GAME } from "../../../shared/config";
 import { inbox, ago } from "./inbox";
 import { featureLocked, lockedPoke, type Feature } from "../story/lock";
+import { keymap } from "../input/keymap";
 
 export interface PhoneHost {
   activities(): { key: string; title: string; kicker: string; best: number | null; units: string; x?: number; z?: number; where: string; unavailable?: string | null }[];
@@ -28,7 +29,9 @@ export interface PhoneHost {
     /** Master volume 0..1 (world audio). */
     volume?: number; setVolume?(v: number): void;
     /** STORY (docs/STORY.md §11): extra rows rendered at the top of Settings (the Story / Free roam switch). */
-    extra?(el: HTMLElement): void };
+    extra?(el: HTMLElement): void;
+    /** Open the full settings sheet (ui/settings.ts: every setting plus key rebinding). */
+    openAll?(): void };
   /** Light UI sounds (phone open / close). */
   sound?(kind: "open" | "close"): void;
 }
@@ -51,7 +54,8 @@ export function createPhone(host: PhoneHost) {
   const shown = () => TABS.filter((t) => { const f = tabLock(t); return !f || !featureLocked(f); });
 
   const btn = document.createElement("button");
-  btn.className = "gt-phone-btn"; btn.title = "Phone (Tab)"; btn.setAttribute("aria-label", "Open phone");
+  btn.className = "gt-phone-btn"; btn.title = `Phone (${keymap.short("phone")})`; btn.setAttribute("aria-label", "Open phone");
+  keymap.onChange(() => { btn.title = `Phone (${keymap.short("phone")})`; });
   btn.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>`;
   // sit in the HUD's top-right button row (before "Campus map") so it never overlaps it; fall back to absolute
   const mapBtn = document.querySelector<HTMLElement>('#ui [data-a="map"]');
@@ -69,7 +73,7 @@ export function createPhone(host: PhoneHost) {
   btn.onclick = () => { if (el.hidden && featureLocked("phone")) { lockedPoke("phone"); return; } el.hidden ? open() : close(); };
   addEventListener("keydown", (e) => {
     if ((e.target as HTMLElement)?.tagName === "INPUT") return;
-    if (e.code === "Tab") { e.preventDefault(); if (el.hidden && featureLocked("phone")) { lockedPoke("phone"); return; } el.hidden ? open() : close(); }
+    if (keymap.matches("phone", e)) { e.preventDefault(); if (el.hidden && featureLocked("phone")) { lockedPoke("phone"); return; } el.hidden ? open() : close(); }
     if (e.code === "Escape" && !el.hidden) close();
   });
 
@@ -103,7 +107,7 @@ export function createPhone(host: PhoneHost) {
       ${w.preview ? `<p class="ph-s">Preview ${GAME.currency}: sign in with your Cornell email to keep them.</p>` : ""}
       <p class="ph-s">${GAME.currency} are in-game only. They can't be exchanged for money, food, or anything outside ${GAME.displayName}.</p>
       ${w.ledger.slice(0, 20).map((l) => `<div class="ph-led"><span>${esc(l.r.replace(/[_:]/g, " "))}</span><b>${l.d < 0 ? "−" + -l.d : "+" + l.d}</b></div>`).join("")}`; }
-    const s = host.settings; return `${s.extra ? `<div class="ph-set-extra"></div>` : ""}
+    const s = host.settings; return `${s.openAll ? `<div class="ph-stat ph-allset"><span>Controls, keys and every setting<small class="ph-s"> · Esc</small></span><button class="ph-go" data-allset="1">Open</button></div>` : ""}${s.extra ? `<div class="ph-set-extra"></div>` : ""}
       <div class="ph-stat"><span>Graphics</span><span class="ph-seg"><button data-q="high" class="${s.quality === "high" ? "on" : ""}">High</button><button data-q="low" class="${s.quality === "low" ? "on" : ""}">Battery saver</button></span></div>
       <div class="ph-stat"><span>Sound</span><span class="ph-seg"><button data-m="0" class="${!s.muted ? "on" : ""}">On</button><button data-m="1" class="${s.muted ? "on" : ""}">Off</button></span></div>
       ${s.setVolume ? `<div class="ph-stat"><span>Volume</span><input type="range" class="ph-vol" data-vol="1" min="0" max="100" step="1" value="${Math.round((s.volume ?? 0.8) * 100)}" aria-label="Volume"${s.muted ? " disabled" : ""}></div>` : ""}
@@ -133,6 +137,7 @@ export function createPhone(host: PhoneHost) {
     el.querySelectorAll<HTMLButtonElement>("[data-m]").forEach((b) => (b.onclick = () => { host.settings.setMuted(b.dataset.m === "1"); render(); }));
     el.querySelector<HTMLInputElement>("[data-vol]")?.addEventListener("input", (e) => host.settings.setVolume?.(Number((e.target as HTMLInputElement).value) / 100));
     el.querySelector<HTMLButtonElement>("[data-avatar]")?.addEventListener("click", () => { close(); host.settings.editAvatar(); });
+    el.querySelector<HTMLButtonElement>("[data-allset]")?.addEventListener("click", () => { close(); host.settings.openAll?.(); });
   }
   function open(t?: Tab) {
     if (t && t !== tab) custom(tab)?.leave?.(); if (t) tab = t;

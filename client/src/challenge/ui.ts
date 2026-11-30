@@ -4,6 +4,7 @@
  * edge-of-screen markers, the rock-paper-scissors pad and the results board. Pure DOM; index.ts drives it.
  */
 import { CH_GAMES, type ChGame, type ChRow, type RpsMove } from "../../../shared/challenge";
+import { keymap } from "../input/keymap";
 
 const CSS = `
 .gt-ch-pill { position: fixed; left: 50%; bottom: calc(132px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 35;
@@ -93,7 +94,7 @@ export class ChallengeUI {
 
   showPill(name: string | null) {
     if (!name) { this.pill.hidden = true; return; }
-    const html = `<kbd>T</kbd>Challenge <b>${esc(name)}</b>`;
+    const html = `${keymap.kbd("challenge")}Challenge <b>${esc(name)}</b>`;
     if (this.pill.innerHTML !== html) this.pill.innerHTML = html;
     this.pill.hidden = false;
   }
@@ -118,7 +119,7 @@ export class ChallengeUI {
     this.inv.innerHTML = `<p class="k">Challenge</p><h3>${esc(o.from)} challenges you to ${esc(g.verb)}</h3>
       <p class="r">${esc(g.rules)}${o.game === "race" ? (o.wheels ? " · scooters allowed" : " · on foot") : ""}</p>
       <div class="gt-ch-bar"><i></i></div>
-      <div class="gt-ch-row"><button type="button" class="go" data-y><kbd>T</kbd>Accept</button><button type="button" data-n>Not now</button></div>
+      <div class="gt-ch-row"><button type="button" class="go" data-y>${keymap.kbd("challenge")}Accept</button><button type="button" data-n>Not now</button></div>
       <div class="links"><a data-s>Don't ask me for 10 min</a><a data-b>Block ${esc(o.from)}</a></div>`;
     this.inv.querySelector<HTMLElement>("[data-y]")!.onclick = act.yes;
     this.inv.querySelector<HTMLElement>("[data-n]")!.onclick = act.no;

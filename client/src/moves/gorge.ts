@@ -18,6 +18,7 @@
  * `allowed`). Speeds stay under the server's horizontal cap (NET.maxSpeed 26 m/s: the glider 11, the slide 18), and
  * every move goes through Player's own collision, floors and substeps (player.ts MoveExt hooks).
  */
+import { keymap } from "../input/keymap";
 import * as THREE from "three";
 import type { MoveExt, Player } from "../player";
 
@@ -29,6 +30,10 @@ export const MOVES: readonly { id: MoveId; label: string; key: string; hint: str
   { id: "slide", label: "Slope slide", key: "X", hint: "Hold while running downhill to surf the grass." },
   { id: "hop", label: "Tower hop", key: "hold R", hint: "Charge on the ground, release to jump up to 9 m." },
 ];
+/** The key cap a move uses now (keymap.ts; MOVES[].key holds the defaults). */
+export function moveKey(id: MoveId): string {
+  return id === "glider" ? keymap.short("glide") : id === "double" ? `${keymap.short("jump")} ×2` : id === "slide" ? keymap.short("slide") : id === "hop" ? `hold ${keymap.short("hop")}` : "auto";
+}
 export interface GorgeSettings { on: boolean; moves: Record<MoveId, boolean> }
 const KEY = "gt_gorge";
 export const GORGE = {
@@ -97,16 +102,18 @@ export class GorgeMoves implements MoveExt {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const tag = (e.target as HTMLElement)?.tagName;
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-    if (e.code !== "KeyG" && e.code !== "KeyX" && e.code !== "KeyR") return;
-    this.keys.add(e.code);
+    this.keys.add(e.code); // every code: keymap.held() also checks Shift+ bindings
+    // keymap.ts (rebindable; defaults G glide, X slide, R hop)
+    const glide = keymap.matches("glide", e), hop = keymap.matches("hop", e);
+    if (!glide && !hop && !keymap.matches("slide", e)) return;
     if (e.repeat || !this.settings.on) return; // off: these keys do nothing at all
-    if (!this.h.allowed()) { const w = e.code === "KeyG" ? this.h.whyNot() : ""; if (w) this.h.toast(w, 2600); return; }
-    if (e.code === "KeyG") this.wantGlide = true;
-    if (e.code === "KeyR" && this.settings.moves.hop) this.wantCharge = true;
+    if (!this.h.allowed()) { const w = glide ? this.h.whyNot() : ""; if (w) this.h.toast(w, 2600); return; }
+    if (glide) this.wantGlide = true;
+    if (hop && this.settings.moves.hop) this.wantCharge = true;
   };
   private onUp(e: KeyboardEvent) {
     this.keys.delete(e.code);
-    if (e.code === "KeyR" && this.charge !== null) this.release = true;
+    if (keymap.usesCode("hop", e.code) && this.charge !== null) this.release = true;
   }
   private wantGlide = false; private wantCharge = false; private release = false;
 
@@ -206,7 +213,7 @@ export class GorgeMoves implements MoveExt {
     if (this.charge !== null) {
       if (!p.grounded) { this.charge = null; this.showMeter(null); return false; }
       this.charge += dt; this.showMeter(Math.min(1, this.charge / GORGE.HOP_FULL_S));
-      if (this.release || !this.keys.has("KeyR")) {
+      if (this.release || !keymap.held("hop", this.keys)) {
         this.release = false;
         const f = Math.min(1, this.charge / GORGE.HOP_FULL_S), hgt = GORGE.HOP_MIN + (GORGE.HOP_MAX - GORGE.HOP_MIN) * f;
         this.hopV = Math.sqrt(2 * GORGE.GRAV * hgt); this.charge = null; this.showMeter(null); this.stats.hops++;
@@ -215,7 +222,7 @@ export class GorgeMoves implements MoveExt {
       return true;
     }
     // slope slide
-    if (this.settings.moves.slide && this.keys.has("KeyX") && p.grounded && !p.input.scooter) {
+    if (this.settings.moves.slide && keymap.held("slide", this.keys) && p.grounded && !p.input.scooter) {
       const y = p.pos.y, e = 0.6;
       const gx = (this.h.floorAt(p.pos.x + e, p.pos.z, y + 1) - this.h.floorAt(p.pos.x - e, p.pos.z, y + 1)) / (2 * e);
       const gz = (this.h.floorAt(p.pos.x, p.pos.z + e, y + 1) - this.h.floorAt(p.pos.x, p.pos.z - e, y + 1)) / (2 * e);
@@ -291,7 +298,7 @@ export class GorgeMoves implements MoveExt {
       box.innerHTML = `
         <div class="ph-stat"><span>Gorge mode <small class="ph-s">(traversal toys, open play only)</small></span><span class="ph-seg"><button data-g="1" class="${S.on ? "on" : ""}"${n && !S.on ? " disabled" : ""}>On</button><button data-g="0" class="${!S.on ? "on" : ""}">Off</button></span></div>
         ${n ? `<p class="ph-s">${n}</p>` : ""}
-        ${S.on ? MOVES.map((m) => `<div class="ph-stat sub"><span>${m.label}<kbd>${m.key}</kbd></span><span class="ph-seg"><button data-mv="${m.id}" data-v="1" class="${S.moves[m.id] ? "on" : ""}">On</button><button data-mv="${m.id}" data-v="0" class="${!S.moves[m.id] ? "on" : ""}">Off</button></span></div>`).join("") : ""}
+        ${S.on ? MOVES.map((m) => `<div class="ph-stat sub"><span>${m.label}<kbd>${moveKey(m.id)}</kbd></span><span class="ph-seg"><button data-mv="${m.id}" data-v="1" class="${S.moves[m.id] ? "on" : ""}">On</button><button data-mv="${m.id}" data-v="0" class="${!S.moves[m.id] ? "on" : ""}">Off</button></span></div>`).join("") : ""}
         ${S.on ? `<p class="ph-s">${MOVES.map((m) => `${m.label}: ${m.hint}`).join(" ")} Off in Story Mode, challenges and indoors; leaderboards record it.</p>` : ""}`;
       box.querySelectorAll<HTMLButtonElement>("[data-g]").forEach((b) => (b.onclick = () => { this.setOn(b.dataset.g === "1"); paint(); }));
       box.querySelectorAll<HTMLButtonElement>("[data-mv]").forEach((b) => (b.onclick = () => { this.setMove(b.dataset.mv as MoveId, b.dataset.v === "1"); paint(); }));

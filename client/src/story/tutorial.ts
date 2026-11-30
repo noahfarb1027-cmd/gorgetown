@@ -4,6 +4,7 @@
  * a sprint, a jump, the phone on the right tab, the map open), the feature gates (lock.ts) and the soft boundary.
  * The engine drives it: it owns the save (`tut`, prog[TUT_ID]) and calls met() / lock() / tick().
  */
+import { keymap, type ActionId } from "../input/keymap";
 import "./story.css";
 import type { Obj, TutId } from "./types";
 import { TUT_ACT, TUT_AREA, TUT_GROUPS, TUT_QUEST, tutGroup, tutIndex } from "./quests/tutorial";
@@ -21,6 +22,8 @@ export interface TutHost {
 
 const touchDevice = () => { try { return matchMedia("(pointer: coarse)").matches; } catch { return false; } };
 const k = (s: string) => `<kbd>${esc(s)}</kbd>`;
+/** Current key cap of an action (keymap.ts: rebindable in Settings). */
+const K = (id: ActionId) => keymap.short(id);
 const NEED = { move: 5, look: 1.3, run: 1.4 } as const; // metres walked (≈3 s at the v3 1.7 m/s walk), radians turned, seconds running
 export const TUT_LOCK_MSG: Record<Feature, string> = {
   phone: "Your Phone unlocks in a minute — Maya's about to text you.",
@@ -143,28 +146,28 @@ export class Tutorial {
     const T = this.touch;
     if (o.k === "tut") switch (o.id) {
       case "move": return T ? { title: "Walk: use the joystick", keys: `<span class="sy-tut-glyph">◉</span><span>Left thumb on the joystick (bottom left) — push the way you want to go.</span>`, hl: ".joy" }
-        : { title: "Walk around", keys: `${k("W")}${k("A")}${k("S")}${k("D")}<span>or the arrow keys</span>`, sub: "Walk a few steps on the lawn." };
+        : { title: "Walk around", keys: `${k(K("forward"))}${k(K("left"))}${k(K("back"))}${k(K("right"))}<span>${keymap.binds("forward")[1] === "ArrowUp" ? "or the arrow keys" : ""}</span>`, sub: "Walk a few steps on the lawn." };
       case "look": return T ? { title: "Look around", keys: `<span class="sy-tut-glyph">☝</span><span>Drag a finger across the open screen (away from the joystick) to turn the camera.</span>` }
         : { title: "Look around", keys: `<span class="sy-tut-glyph">🖱</span><span>Hold the mouse button and drag to turn the camera · scroll to zoom</span>` };
       case "run": return T ? { title: "Hustle: run", keys: `${k("»")}<span>Hold the » button while you push the joystick.</span>`, sub: "Campus is big. The scooter button 🛴 is faster still.", hl: ".boost-btn" }
-        : { title: "Hustle: run", keys: `${k("Shift")}<span>+</span>${k("W")}<span>hold both</span>`, sub: "Campus is big. B calls your bike, faster still (Shift+B: kick scooter)." };
+        : { title: "Hustle: run", keys: `${k(K("run"))}<span>+</span>${k(K("forward"))}<span>hold both</span>`, sub: `Campus is big. ${K("bike")} calls your bike, faster still (${K("scooter")}: kick scooter).` };
       case "jump": return T ? { title: "Jump", keys: `${k("⤒")}<span>Tap the jump button.</span>`, hl: ".jump-btn" }
-        : { title: "Jump", keys: `${k("Space")}<span>hop a curb, a step, a bench</span>` };
+        : { title: "Jump", keys: `${k(K("jump"))}<span>hop a curb, a step, a bench</span>` };
       case "text": return { title: "Maya's texting you", keys: `<span>Read it, then reply.</span>` };
       case "phone": return T ? { title: "Open your Phone", keys: `<span class="sy-tut-glyph">📱</span><span>Tap the phone button (top right). It opens on Story: your quest and what's next.</span>`, hl: ".gt-phone-btn" }
-        : { title: "Open your Phone", keys: `${k("Tab")}<span>or click the phone button (top right). It opens on Story: your quest and what's next.</span>`, hl: ".gt-phone-btn" };
+        : { title: "Open your Phone", keys: `${k(K("phone"))}<span>or click the phone button (top right). It opens on Story: your quest and what's next.</span>`, hl: ".gt-phone-btn" };
       case "inbox": return { title: "Check your Inbox", keys: `<span>${T ? "Tap" : "Click"} the <b>Inbox</b> tab in the Phone: every text you get lands there.</span>`, hl: '.gt-phone [data-tab="Inbox"]' };
       case "map": return T ? { title: "Open the campus map", keys: `<span class="sy-tut-glyph">🗺</span><span>Close the Phone, then tap <b>Campus map</b> (top right).</span>`, hl: '#ui [data-a="map"]' }
-        : { title: "Open the campus map", keys: `${k("M")}<span>or the Campus map button (top right). Close the Phone first (${k("Tab")}).</span>`, hl: '#ui [data-a="map"]' };
-      case "travel": return { title: "Fast travel", keys: `<span>${T ? "Tap" : "Click"} <b>Travel</b> in the quest tracker (top left): it takes you straight to your objective.</span>`, sub: mapOpen() ? `Close the map first (${T ? "✕" : "M or ✕"}).` : "Story Mode has no map teleports — Travel always goes to what you're doing now.", hl: '.sy-tracker [data-b="travel"]' };
+        : { title: "Open the campus map", keys: `${k(K("map"))}<span>or the Campus map button (top right). Close the Phone first (${k(K("phone"))}).</span>`, hl: '#ui [data-a="map"]' };
+      case "travel": return { title: "Fast travel", keys: `<span>${T ? "Tap" : "Click"} <b>Travel</b> in the quest tracker (top left): it takes you straight to your objective.</span>`, sub: mapOpen() ? `Close the map first (${T ? "✕" : `${K("map")} or ✕`}).` : "Story Mode has no map teleports — Travel always goes to what you're doing now.", hl: '.sy-tracker [data-b="travel"]' };
     }
     if (o.k === "go") return { title: "Follow the pin", keys: `<span class="sy-tut-glyph sy-tut-pin">▼</span><span>Walk to the red pin and the light column. The arrow in the tracker (top left) points the way.</span>` };
     if (o.k === "talk") return T ? { title: "Talk to Maya", keys: `<span>Walk up to her and tap <b>Talk to Maya</b>.</span>`, hl: ".gt-prompt:not([hidden])" }
-      : { title: "Talk to Maya", keys: `${k("E")}<span>walk up to her and press E (or click the prompt)</span>`, hl: ".gt-prompt:not([hidden])" };
+      : { title: "Talk to Maya", keys: `${k(K("interact"))}<span>walk up to her and press ${esc(K("interact"))} (or click the prompt)</span>`, hl: ".gt-prompt:not([hidden])" };
     if (o.k === "enter") return T ? { title: "Go through a door", keys: `<span>Walk into the door under the pin — or tap <b>Enter</b> when it appears.</span>` }
-      : { title: "Go through a door", keys: `<span>Walk into the doors under the pin — or press</span>${k("E")}<span>at “Enter RPCC”</span>` };
+      : { title: "Go through a door", keys: `<span>Walk into the doors under the pin — or press</span>${k(K("interact"))}<span>at “Enter RPCC”</span>` };
     if (o.k === "play") return T ? { title: "Your first shift", keys: `<span>Walk into the glowing ring and tap <b>Play</b>. The game shows its own controls.</span>`, sub: "Any score counts." }
-      : { title: "Your first shift", keys: `${k("E")}<span>at the glowing “Dairy Bar Scoop” ring. The game shows its own controls.</span>`, sub: "Any score counts." };
+      : { title: "Your first shift", keys: `${k(K("interact"))}<span>at the glowing “Dairy Bar Scoop” ring. The game shows its own controls.</span>`, sub: "Any score counts." };
     return { title: o.t, keys: "" };
   }
 }

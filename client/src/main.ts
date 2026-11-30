@@ -28,6 +28,8 @@ import { CameraRigs } from "./camera/rigs";
 import { GorgeMoves } from "./moves/gorge";
 import { Bikes } from "./bike/index";
 import { WaterfallRun, waterfallTeleported } from "./activities/waterfall/run"; // WATERFALL RUN: open-world speedrun
+import { setupSettings } from "./ui/settings";
+import { TitleFlyover } from "./title/flyover";
 import type { Activity } from "./activities/types";
 
 interface InteriorHandle {
@@ -116,6 +118,10 @@ async function boot() {
   let attract = true, orbitT = 0, lastA = 0, revealed = false;
   const shotMode = new URLSearchParams(location.search).has("shot"); // QA: hold the backdrop pose (scripts/qa/landing_backdrop.cjs)
   const focus = new THREE.Vector3(tx, ty, tz);
+  // TITLE FLYOVER (title/flyover.ts): once the live view is revealed, cut from this orbit to captioned landmark shots
+  const title = new TitleFlyover({ heightAt: (x, z) => world.terrain.heightAt(x, z), tower: new THREE.Vector3(tx, ty, tz),
+    facts: (fac) => { const f = B.byFac.get(fac)?.[0]?.facts; return f ? { name: f.name, built: f.built, architect: f.architect } : null; } });
+  (window as any).__gtTitle = title; // QA during the landing (scripts/qa/title.cjs)
   const attractPose = () => {
     const t = shotMode ? 0 : orbitT, a = 3.6 + 0.045 * (t < 4 ? (t * t) / 8 : t - 2);
     camera.position.set(tx + Math.cos(a) * 190, ty + 70, tz + Math.sin(a) * 190);
@@ -128,8 +134,8 @@ async function boot() {
     // ~30 fps is plenty for a slow orbit and leaves the main thread free for typing on the card
     if (now - lastA < 30 || gpuBusy()) return;
     const dt = Math.min(0.05, (now - lastA) / 1000); lastA = now;
-    if (revealed) orbitT += dt;
-    attractPose();
+    if (revealed && !title.still) orbitT += dt; // reduced motion: one still shot
+    if (!title.frame(dt, revealed, camera, focus)) attractPose();
     world.update(dt, focus, camera);
     pipe.setNight(world.look.night);
     pipe.render(scene, camera, dt);
@@ -165,6 +171,7 @@ async function boot() {
   const session: Session = await sessionP;
   reveal();
   attract = false;
+  title.stop();
 
   // ── player ──
   let savedLook: Partial<Look> = {}; try { savedLook = JSON.parse(localStorage.getItem("gt_look") ?? "{}"); } catch { /* ignore */ }
@@ -288,7 +295,7 @@ async function boot() {
     settingsExtra: (el) => {
       rigsRef?.renderSettings(el);
       bikesRef?.renderSettings(el); // Big Red Bikes: your bike's colour
-      gorgeRef?.renderSettings(el, () => (session.guest ? "Not available for guests — sign in with your Cornell email to use it." : extras.story.active ? "Off while you play Story Mode — switch to Free roam to use it." : ""));
+      gorgeRef?.renderSettings(el, gorgeNote);
     },
     travelTo: (x, z) => { const l = approach(x, z); arrive(l.x, l.z, { x, z }); },
     setPromptOverride: (text, act) => { promptOverride = text ? { text, act } : null; },
@@ -324,6 +331,7 @@ async function boot() {
   const inChallenge = () => !!(challenge.debug.state() as { live?: unknown }).live;
   const gorgeWhy = (o: { guest?: boolean } = {}) => (o.guest ?? !!session.guest) ? "Gorge mode is for signed-in players (guests play the regular moves)."
     : extras.story.active ? "Gorge mode is off in Story Mode." : inChallenge() ? "Gorge mode is off during a challenge." : "";
+  const gorgeNote = () => (session.guest ? "Not available for guests — sign in with your Cornell email to use it." : extras.story.active ? "Off while you play Story Mode — switch to Free roam to use it." : "");
   const gorge = new GorgeMoves({
     allowed: () => !gorgeWhy() && !inside && !transit && !runner.busy && !player.frozen && !player.auto && !player.sit && !cutscene(),
     whyNot: () => gorgeWhy() || (inside ? "Gorge moves work outdoors." : ""),
@@ -582,6 +590,17 @@ async function boot() {
     travelTo: (x, z) => { const l = approach(x, z); arrive(l.x, l.z, { x, z }); }, sfx: (k) => runner.sfx.play(k),
     onDone: (a, r, payout) => extras.onActivity(a, r, payout),
   });
+  // SETTINGS (ui/settings.ts): every setting in one sheet plus key rebinding (input/keymap.ts). Esc when nothing else is
+  // open, Phone → Settings → Open, or the help sheet. Pauses local input; the world keeps running.
+  const settings = setupSettings({
+    busy: () => runner.busy || transit || cutscene(),
+    closeOthers: () => { hud.closePanels(); extras.phone.close(); },
+    othersOpen: () => extras.phone.isOpen,
+    display: extras.settingsKit.settings, mode: (el, close) => extras.settingsKit.mode(el, close),
+    camera: (el) => rigs.renderSettings(el), gorge: (el) => gorge.renderSettings(el, gorgeNote), bike: (el) => bikes.renderSettings(el),
+    sound: (k) => extras.audio.ui(k),
+  });
+  extras.settingsKit.setOpenAll(() => settings.open());
   // dev / QA: extra avatars posed in the world (__gt.dummy(look, x, z, ry, anim)) for screenshots and crowd checks
   const dummies: Avatar[] = [];
   const dummy = (l: Partial<Look>, x: number, z: number, ry = 0, anim = 0, name?: string) => {
@@ -694,6 +713,8 @@ async function boot() {
   (window as any).__gt = { world, player, net, hud, hasInteriors: () => !!interiors, tp: (x: number, z: number) => { player.pos.set(x, world.floorAt(x, z, 999), z); player.vel.set(0, 0, 0); net.teleport(player.pos.x, player.pos.y, player.pos.z); }, enter: (fac: string) => { const b = B.byFac.get(fac)?.[0]; if (b) return enterBuilding(b); }, room: async (fac: string, room: string) => { if (inside) exitInterior(); const b = B.byFac.get(fac)?.[0]; if (b) await enterBuilding(b, room); }, goRoom: (to: string) => goRoom(to), camera, roomCam: () => inside?.cam ?? null, objective, host, markerNear: (r: number) => markers?.nearest(player.pos, r)?.activity.key ?? null, markerSpots: () => allActs.filter((a) => a.venue.marker).map((a) => ({ key: a.key, x: a.venue.marker!.x, z: a.venue.marker!.z })), travelTo: (x: number, z: number) => { const l = approach(x, z); arrive(l.x, l.z, { x, z }); }, warmed: () => warmFor?.b.rec.id ?? null, enterDoor: (fac: string) => { const b = B.byFac.get(fac)?.[0], ds = b ? B.doorsOf(b) : [], d = ds.find((q) => q.main) ?? ds[0]; if (b) return enterBuilding(b, undefined, d ?? null); }, exit: () => walkOut(), doors: () => ({ transit, doorArmed, exitArmed }), runner, sit, dummy, dummies, Avatar, seats: () => inside?.h.seats ?? [], hotspots: () => inside?.h.hotspots ?? [], exits: () => inside?.h.exits ?? [], inside: () => (inside ? { fac: inside.b.rec.fac, id: inside.h.id, title: inside.h.title, spawnRy: inside.h.spawn.ry } : null), play: (key: string) => loadActivity(key).then(playActivity), extras, onboard, rigs, gorge, gorgeGate: (o: { guest?: boolean }) => ({ allowed: !gorgeWhy(o), why: gorgeWhy(o) }) };
   (window as any).__gt.bikes = bikes;
   (window as any).__gt.wfr = wfrRef; // WATERFALL RUN (QA: scripts/qa/waterfall_run.cjs)
+  (window as any).__gt.settings = settings; // SETTINGS (QA: scripts/qa/settings.cjs)
+  (window as any).__gt.title = title; // TITLE FLYOVER (QA: scripts/qa/title.cjs)
 }
 
 function kindOf(b: Building): string {

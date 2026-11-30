@@ -12,6 +12,7 @@
  *
  * Self-contained: runs its own rAF tick and reads game state through the host; main.ts only calls setupOnboarding().
  */
+import { keymap } from "../input/keymap";
 import * as THREE from "three";
 import "./onboarding.css";
 import { ScreenPin } from "../story/hud";
@@ -71,7 +72,7 @@ export function setupOnboarding(h: OnboardHost): Onboarding {
   hint.className = "ob-keys" + (touch ? " is-touch" : ""); hint.hidden = true; hint.setAttribute("role", "note"); hint.setAttribute("aria-label", "Controls");
   const label: Record<Ctl, string> = touch
     ? { move: `<i class="ob-joy"></i><span>Joystick: move</span>`, e: `<kbd>Tap</kbd><span>prompts</span>`, b: `<kbd>🛴</kbd><span>Scooter</span>`, m: `<kbd>Map</kbd><span>top right</span>` }
-    : { move: `<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>Move · drag to look</span>`, e: `<kbd>E</kbd><span>Interact</span>`, b: `<kbd>B</kbd><span>Your bike</span>`, m: `<kbd>M</kbd><span>Map</span>` };
+    : { move: `${keymap.kbd("forward")}${keymap.kbd("left")}${keymap.kbd("back")}${keymap.kbd("right")}<span>Move · drag to look</span>`, e: `${keymap.kbd("interact")}<span>Interact</span>`, b: `${keymap.kbd("bike")}<span>Your bike</span>`, m: `${keymap.kbd("map")}<span>Map</span>` }; // keymap.ts (rebindable)
   hint.innerHTML = CTLS.map((c) => `<div class="ob-key${used[c] ? " used" : ""}" data-c="${c}">${label[c]}</div>`).join("");
   const ui = document.getElementById("ui") ?? document.body;
   ui.appendChild(hint);
@@ -83,7 +84,7 @@ export function setupOnboarding(h: OnboardHost): Onboarding {
   };
   const promptUp = () => { const p = document.querySelector<HTMLElement>(".gt-prompt"); return !!p && !p.hidden; };
   addEventListener("keydown", (e) => {
-    if (e.code === "KeyE" && promptUp()) markUsed("e");
+    if (keymap.matches("interact", e) && promptUp()) markUsed("e");
   }, true);
   document.addEventListener("click", (e) => { if ((e.target as HTMLElement)?.closest?.(".gt-prompt")) markUsed("e"); }, true);
 
@@ -174,7 +175,7 @@ export function setupOnboarding(h: OnboardHost): Onboarding {
     // controls hint
     if (hintOn) {
       const k = h.input.keys;
-      if (!modal && !h.runner.busy && (h.input.joy.lengthSq() > 0.03 || ["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].some((c) => k.has(c))) && Math.hypot(h.player.vel.x, h.player.vel.z) > 0.8) markUsed("move");
+      if (!modal && !h.runner.busy && (h.input.joy.lengthSq() > 0.03 || (["forward", "back", "left", "right"] as const).some((a) => keymap.held(a, k))) && Math.hypot(h.player.vel.x, h.player.vel.z) > 0.8) markUsed("move");
       if (h.input.scooter || h.input.rideUsed) markUsed("b");
       if (document.querySelector('.gt-sheet[data-kind="map"][aria-hidden="false"]')) markUsed("m");
       hint.hidden = !hintOn || modal || h.runner.busy || h.inside() || !!h.story.tutorial;

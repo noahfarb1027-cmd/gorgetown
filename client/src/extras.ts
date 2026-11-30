@@ -17,7 +17,7 @@ import { TriviaNight } from "./events/trivia";
 import { DragonParade } from "./events/dragon";
 import { Progress, MISSIONS } from "./progress/progress";
 import { creditPreview, previewBalance, previewLedger } from "./progress/bux";
-import { createPhone } from "./ui/phone";
+import { createPhone, type PhoneHost } from "./ui/phone";
 import { inbox } from "./ui/inbox";
 import { openCreator } from "./ui/creator";
 import { createStore } from "./ui/store";
@@ -261,6 +261,8 @@ export function setupExtras(h: ExtrasHost) {
 
   // ── phone ──
   const badges = () => { const c = C?.counts(); const b: string[] = []; if (c && c.ids >= 25) b.push("Lost & Found"); if (c && c.plaquesTotal && c.plaques >= c.plaquesTotal) b.push("Campus Historian"); return b; };
+  let openAllSettings: (() => void) | null = null;
+  const phoneSettings = makePhoneSettings();
   const phone = createPhone({
     activities: () => h.activities().map((a) => ({ key: a.key, title: a.title, kicker: a.kicker, best: h.bestOf(a.key), units: a.units, x: a.venue.marker?.x ?? venueXZ(a)?.x, z: a.venue.marker?.z ?? venueXZ(a)?.z, where: a.kicker.split("·")[0].trim(), unavailable: a.unavailable?.(h.world.look, gameNow()) ?? null })),
     missions: () => progress.current().map(({ m, step, index }) => ({ title: m.title, step: step.text, from: sender(step.from), sms: step.sms, index, total: m.steps.length, ...goalXZ(step.goal) })),
@@ -279,16 +281,19 @@ export function setupExtras(h: ExtrasHost) {
       guest ? { name: "Market", render: (el: HTMLElement) => { el.innerHTML = `<p class="ph-empty">The Market is where players trade items with each other. ${GUEST_MP_MSG}</p>`; } }
         : { name: "Market", render: (el: HTMLElement) => market.render(el), leave: () => market.leave() },
     ],
-    settings: {
+    settings: phoneSettings,
+    sound: (k) => audio.ui(k),
+  });
+  /** Phone → Settings and the full settings sheet (ui/settings.ts) share these callbacks. */
+  function makePhoneSettings(): PhoneHost["settings"] { return {
       quality: h.quality, get muted() { return audio.muted; }, get volume() { return audio.volume; },
       setVolume: (v) => audio.setVolume(v),
       setQuality: (q) => { const u = new URL(location.href); u.searchParams.set("q", q); location.href = u.toString(); },
       setMuted: (m) => { audio.setMuted(m); try { localStorage.setItem("gt_muted", m ? "1" : "0"); } catch { /* ignore */ } },
       editAvatar: () => openCreator(h.look, "You", { owns }).then((l) => l && h.setLook(l)),
       extra: (el) => { if (guest) guestSetting(el); else renderModeSetting(el, story, () => phone.close()); h.settingsExtra?.(el); }, // STORY · GUEST: sign in instead · VIEWS / GORGE
-    },
-    sound: (k) => audio.ui(k),
-  });
+      openAll: () => openAllSettings?.(), // SETTINGS: the full sheet with key rebinding (ui/settings.ts)
+    }; }
   function venueXZ(a: Activity) {
     const fac = a.venue.fac; if (!fac) return null;
     const b = h.world.buildings.byFac.get(fac)?.[0]; return b ? { x: b.cx + b.radius + 4, z: b.cz } : null;
@@ -358,6 +363,13 @@ export function setupExtras(h: ExtrasHost) {
   let t = 0, nearT = 0, missionT = 0, lastFac: string | null = null;
   return {
     phone, progress, audio, inventory: inv, events, life, chimeHour, surfaceHere,
+    /** SETTINGS (ui/settings.ts): the phone's settings callbacks, the Story / Free roam (or guest sign-in) row, and the
+     *  hook the phone's "Open" button calls. */
+    settingsKit: {
+      settings: phoneSettings,
+      mode: (el: HTMLElement, close: () => void) => { if (guest) guestSetting(el); else renderModeSetting(el, story, close); },
+      setOpenAll: (f: () => void) => { openAllSettings = f; },
+    },
     /** Activity finished (from the runner). */
     story, // STORY (dev hooks: __gt.extras.story.dev)
     /**

@@ -4,6 +4,7 @@ import type { Space } from "./world/types";
 /** What the player walks in: the outdoor world or an interior. */
 export interface WalkSpace extends Space { clipCamera?(head: THREE.Vector3, cam: THREE.Vector3): void }
 import { Avatar } from "./avatar";
+import { keymap } from "./input/keymap";
 
 /**
  * Speeds (m/s), Avatar v3 (docs/REFERENCE_SSIM.md "Avatar v3" §8): a human walk by default (W), a run with Shift held
@@ -117,12 +118,14 @@ export class Input {
     addEventListener("keydown", (e) => {
       if ((e.target as HTMLElement)?.tagName === "INPUT" || (e.target as HTMLElement)?.tagName === "TEXTAREA") return;
       this.keys.add(e.code);
-      if ((e.code === "ShiftLeft" || e.code === "ShiftRight") && !e.repeat) this.runDown();
-      if (e.code === "Space") this.jumpPressed = true;
+      // keys come from the keymap (input/keymap.ts: rebindable in Settings); defaults Shift run, Space jump, B bike
+      if (keymap.matches("run", e) && !e.repeat) this.runDown();
+      if (keymap.matches("jump", e)) this.jumpPressed = true;
       // B calls your bike (client/src/bike/); Shift+B (or B with no bikes) toggles the kick scooter
-      if (e.code === "KeyB" && !e.repeat && !this.onRideKey?.(e.shiftKey)) this.setScooter(!this.scooter);
+      if (keymap.matches("scooter", e) && !e.repeat) { if (!this.onRideKey?.(true)) this.setScooter(!this.scooter); }
+      else if (keymap.matches("bike", e) && !e.repeat && !this.onRideKey?.(false)) this.setScooter(!this.scooter);
     });
-    addEventListener("keyup", (e) => { this.keys.delete(e.code); if (e.code === "ShiftLeft" || e.code === "ShiftRight") this.runUp(); });
+    addEventListener("keyup", (e) => { this.keys.delete(e.code); if (keymap.usesCode("run", e.code)) this.runUp(); });
     addEventListener("blur", () => { this.keys.clear(); this.touchBoost = false; });
     el.addEventListener("pointerdown", (e) => {
       if (this.drag) return;
@@ -148,8 +151,12 @@ export class Input {
     const touch = matchMedia("(pointer: coarse)").matches;
     const sc = document.createElement("button");
     sc.className = "scoot-btn off" + (touch ? "" : " desk"); // shown once play starts (main.ts: setScooterAllowed)
-    sc.setAttribute("aria-label", "Scooter (Shift+B)"); sc.title = "Kick scooter (Shift+B)";
-    sc.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="2.5"/><circle cx="18.5" cy="17.5" r="2.5"/><path d="M8 17.5h7.5L17 5h3"/></svg>${touch ? "" : "<kbd>⇧B</kbd>"}`;
+    const paint = () => {
+      const kl = keymap.short("scooter");
+      sc.setAttribute("aria-label", `Scooter (${kl})`); sc.title = `Kick scooter (${kl})`;
+      sc.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="2.5"/><circle cx="18.5" cy="17.5" r="2.5"/><path d="M8 17.5h7.5L17 5h3"/></svg>${touch ? "" : keymap.kbd("scooter")}`;
+    };
+    paint(); keymap.onChange(paint);
     sc.addEventListener("pointerdown", (e) => { e.stopPropagation(); e.preventDefault(); this.setScooter(!this.scooter); });
     document.body.appendChild(sc);
     this.scootBtn = sc;
@@ -236,11 +243,12 @@ export class Input {
 
   move(): { x: number; y: number; boost: boolean } {
     let x = 0, y = 0;
-    if (this.keys.has("KeyW") || this.keys.has("ArrowUp")) y += 1;
-    if (this.keys.has("KeyS") || this.keys.has("ArrowDown")) y -= 1;
-    if (this.keys.has("KeyA") || this.keys.has("ArrowLeft")) x -= 1;
-    if (this.keys.has("KeyD") || this.keys.has("ArrowRight")) x += 1;
-    const boost = this.touchBoost || this.keys.has("ShiftLeft") || this.keys.has("ShiftRight");
+    const k = this.keys;
+    if (keymap.held("forward", k)) y += 1;
+    if (keymap.held("back", k)) y -= 1;
+    if (keymap.held("left", k)) x -= 1;
+    if (keymap.held("right", k)) x += 1;
+    const boost = this.touchBoost || keymap.held("run", k);
     if (x || y) {
       const l = Math.hypot(x, y);
       return { x: x / l, y: y / l, boost };

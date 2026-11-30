@@ -1,0 +1,56 @@
+/* Settings sheet (ui/settings.ts): the paper of the landing card and phone, centred over a dimmed, still-running world. */
+.gt-set { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: max(16px, var(--sat, 0px)) 16px max(16px, var(--sab, 0px)); color: var(--ink); font-family: var(--sans); }
+.gt-set[hidden] { display: none; }
+.gt-set-scrim { position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 45%, rgba(14, 16, 14, .28), rgba(14, 16, 14, .62)); animation: gt-set-fade .2s ease both; }
+@keyframes gt-set-fade { from { opacity: 0; } }
+.gt-set-card { position: relative; width: min(720px, 100%); max-height: min(780px, calc(100vh - 32px), calc(100dvh - 32px)); display: flex; flex-direction: column; background: var(--paper); border-radius: 4px; border-top: 3px solid var(--red);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .5) inset, 0 30px 80px rgba(0, 0, 0, .45), 0 2px 6px rgba(0, 0, 0, .2); outline: none; animation: gt-rise .32s var(--ease) both; }
+.gt-set-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 18px 24px 12px; border-bottom: 1px solid var(--ink); }
+.gt-set-k { margin: 0; font: 600 10.5px var(--sans); letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+.gt-set-head h2 { margin: 4px 0 0; font: 400 40px/1 var(--serif); letter-spacing: -.015em; }
+.gt-set-x { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--ink); background: transparent; color: var(--ink); cursor: pointer; }
+.gt-set-tabs { display: flex; gap: 4px; overflow-x: auto; padding: 0 20px; border-bottom: 1px solid var(--rule); scrollbar-width: none; }
+.gt-set-tabs button { flex: none; padding: 12px 10px 10px; border: 0; background: none; font: 500 14px var(--sans); color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; }
+.gt-set-tabs button.on { color: var(--ink); border-bottom-color: var(--red); }
+.gt-set-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 10px 24px 18px; scrollbar-width: thin; scrollbar-color: #c9c2b2 transparent; }
+.gt-set-sec > * + * { margin-top: 2px; }
+.gt-set-lead { margin: 6px 0 4px; font: 400 18px/1.3 var(--serif); color: var(--ink-2); }
+.gt-set-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 24px calc(14px + var(--sab, 0px)); border-top: 1px solid var(--rule); }
+.gt-set-live { font: 400 12.5px/1.35 var(--sans); color: var(--muted); }
+.gt-set-resume { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 3px; background: var(--ink); color: var(--paper); font: 600 13px var(--sans); cursor: pointer; }
+.gt-set-resume kbd { font: 600 11px var(--sans); padding: 1px 5px; border-radius: 3px; background: rgba(243, 239, 231, .18); }
+
+/* Controls */
+.gt-kb-g h3 { margin: 18px 0 2px; padding-bottom: 6px; border-bottom: 1px solid var(--ink); font: 600 10.5px var(--sans); letter-spacing: .18em; text-transform: uppercase; }
+.gt-kb-g h3 small { font-weight: 500; letter-spacing: .06em; text-transform: none; color: var(--muted); margin-left: 6px; }
+.gt-kb-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 7px 0; border-bottom: 1px solid var(--paper-2); }
+.gt-kb-l span { font: 500 14px var(--sans); }
+.gt-kb-l small { display: block; font: 400 12px/1.3 var(--sans); color: var(--muted); }
+.gt-kb-l small.warn { color: var(--red); }
+.gt-kb-keys { display: flex; align-items: center; gap: 6px; }
+.gt-kb { min-width: 64px; height: 32px; padding: 0 10px; border-radius: 3px; background: var(--field); border: 1px solid #c2bbab; border-bottom-width: 2px; color: var(--ink); font: 600 13px var(--sans); cursor: pointer; white-space: nowrap; }
+.gt-kb:hover { border-color: var(--ink); }
+.gt-kb.is-empty { color: var(--muted); font-weight: 500; border-style: dashed; border-bottom-width: 1px; }
+.gt-kb.is-cap { background: var(--ink); color: var(--paper); border-color: var(--ink); animation: gt-kb-pulse 1.1s ease-in-out infinite; }
+.gt-kb.is-pend { border-color: var(--red); color: var(--red); }
+@keyframes gt-kb-pulse { 50% { opacity: .72; } }
+.gt-kb-reset { width: 30px; height: 30px; border: 0; border-radius: 50%; background: transparent; color: var(--ink); font-size: 16px; cursor: pointer; }
+.gt-kb-reset:disabled { opacity: .22; cursor: default; }
+.gt-kb-conf { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; padding: 9px 12px; background: #f7e7e3; border-left: 3px solid var(--red); font: 400 13px/1.35 var(--sans); }
+.gt-kb-acts { display: inline-flex; gap: 6px; }
+.gt-kb-acts button { min-height: 32px; padding: 0 10px; border: 1px solid var(--ink); border-radius: 3px; background: transparent; color: var(--ink); font: 600 12.5px var(--sans); cursor: pointer; }
+.gt-kb-acts button[data-swap] { background: var(--ink); color: var(--paper); }
+.gt-kb-note { margin: 10px 0 0; padding: 8px 12px; background: var(--paper-2); border-radius: 3px; font: 500 13px/1.35 var(--sans); }
+.gt-kb-foot { margin-top: 16px; } .gt-kb-foot .ph-go:disabled { opacity: .4; cursor: default; }
+/* help sheet: the link into this sheet */
+.gt-linkbtn { padding: 0; border: 0; background: none; color: var(--ink); font: 600 13px var(--sans); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.gt-k-inline { font: 600 11px var(--sans); padding: 1px 5px; border-radius: 3px; background: var(--field); border: 1px solid #c2bbab; }
+
+@media (max-width: 560px) {
+  .gt-set { padding: 0; align-items: flex-end; }
+  .gt-set-card { width: 100%; max-height: 88vh; max-height: 88dvh; border-radius: 12px 12px 0 0; }
+  .gt-set-head { padding: 14px 16px 10px; } .gt-set-head h2 { font-size: 32px; }
+  .gt-set-body { padding: 8px 16px 16px; } .gt-set-foot { padding-left: 16px; padding-right: 16px; } .gt-set-live { display: none; }
+  .gt-kb { min-width: 52px; padding: 0 8px; }
+}
+.gt-set-head, .gt-set-tabs, .gt-set-foot { flex: none; }

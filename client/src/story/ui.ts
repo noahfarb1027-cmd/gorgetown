@@ -2,6 +2,7 @@
  * Story Mode cards (docs/STORY.md §9): mode chooser, move-in cinematic captions, chapter title card, dialogue,
  * choices, dorm picker (type / pick / random), semester transcript. Plain DOM in #ui, keyboard + touch.
  */
+import { keymap } from "../input/keymap";
 import "./story.css";
 import type { ChoiceDef, Chapter } from "./types";
 import { TRACKS, YEAR_NAME } from "./types";
@@ -15,6 +16,9 @@ export const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({
 export const avatar = (c: CastMember, sm = false) => `<span class="sy-av${sm ? " sm" : ""}" style="--c:${c.color}" aria-hidden="true">${esc(c.initials)}</span>`;
 const uiRoot = () => document.getElementById("ui") ?? document.body;
 
+/** World actions an overlay swallows (their defaults Tab, E, M, P, Space were the old fixed list). */
+const GUARDED = ["phone", "interact", "map", "photo", "jump", "search", "help"] as const;
+
 /** How many story overlays are up (the engine pauses world checks while > 0). */
 export let overlays = 0;
 
@@ -26,7 +30,8 @@ function mount(el: HTMLElement, onKey?: (e: KeyboardEvent) => void) {
   const key = (e: KeyboardEvent) => {
     const tag = (e.target as HTMLElement)?.tagName;
     if (tag === "INPUT" && e.code !== "Enter" && e.code !== "Escape" && e.code !== "ArrowDown" && e.code !== "ArrowUp") return;
-    if (["Tab", "KeyE", "Enter", "Space", "Escape", "KeyM", "KeyP"].includes(e.code) || /^Digit/.test(e.code)) { e.stopPropagation(); if (tag !== "INPUT" || e.code === "Enter") e.preventDefault(); }
+    // the overlay's own keys plus whatever the phone / interact / map / photo / jump actions are bound to (keymap.ts)
+    if (["Enter", "Escape"].includes(e.code) || /^Digit/.test(e.code) || keymap.isBound(e.code, GUARDED)) { e.stopPropagation(); if (tag !== "INPUT" || e.code === "Enter") e.preventDefault(); }
     onKey?.(e);
   };
   addEventListener("keydown", key, true);

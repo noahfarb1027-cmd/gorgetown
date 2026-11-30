@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { World } from "../world/world";
 import type { Player } from "../player";
+import { keymap } from "../input/keymap";
 import type { Net } from "../net";
 import { SNOW, SNOW_ZONES, snowZoneAt, type SnowMsg, type SnowZone } from "../../../shared/snowball";
 import { isGuest, GUEST_MP_MSG } from "../guest";
@@ -103,12 +104,12 @@ export class SnowballFight {
     document.body.appendChild(this.btn);
 
     addEventListener("keydown", (e) => {
-      if (e.code !== "KeyF" || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (!keymap.matches("throw", e) || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return; // keymap.ts (default F)
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (this.startCharge()) e.preventDefault();
     });
-    addEventListener("keyup", (e) => { if (e.code === "KeyF") this.release(); });
+    addEventListener("keyup", (e) => { if (keymap.usesCode("throw", e.code)) this.release(); });
     addEventListener("blur", () => { this.charge = null; });
 
     this.unsub = h.net.onSnow((m) => this.onMsg(m));
@@ -190,7 +191,7 @@ export class SnowballFight {
         break;
       case "in":
         this.outUntil.delete(m.target);
-        if (m.target === me) this.h.toast("You're back in. Hold F to throw.", 2500);
+        if (m.target === me) this.h.toast(`You're back in. Hold ${keymap.short("throw")} to throw.`, 2500);
         this.render();
         break;
       case "board": if (m.zone === this.zone || !this.zone) { this.board = m.rows; this.render(); } break;
@@ -222,7 +223,7 @@ export class SnowballFight {
     // doesn't hide plaque prompts on the quad; extras.ts clears overrides each frame once we stop setting it.
     if (this.active && this.hintT > 0 && !this.isOut(this.h.net.sessionId)) {
       this.hintT -= dt;
-      this.h.prompt(this.touch ? "Snowball fight · hold Throw" : "Hold F to throw a snowball", () => { this.charge = 0.35; this.release(); });
+      this.h.prompt(this.touch ? "Snowball fight · hold Throw" : `Hold ${keymap.short("throw")} to throw a snowball`, () => { this.charge = 0.35; this.release(); });
       this.promptShown = true;
     } else if (this.promptShown) { this.h.prompt(null); this.promptShown = false; }
 

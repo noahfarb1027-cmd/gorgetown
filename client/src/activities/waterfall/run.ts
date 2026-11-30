@@ -21,6 +21,7 @@ import * as THREE from "three";
 import "../activity.css";
 import "./waterfall.css";
 import { GAME } from "../../../../shared/config";
+import { keymap } from "../../input/keymap";
 import { nav, type Waypoint } from "../../ui/nav";
 import { track } from "../../analytics";
 import { featureLocked } from "../../story/lock";
@@ -108,11 +109,11 @@ export class WaterfallRun {
   constructor(private h: WaterfallHost) {
     this.group.name = "waterfall-run"; this.group.visible = false; h.scene.add(this.group);
     addEventListener("keydown", (e) => {
-      if (e.code !== "KeyL" || this.state !== "run") return;
+      if (!keymap.matches("giveUp", e) || this.state !== "run") return; // keymap.ts (default L)
       const tag = (e.target as HTMLElement)?.tagName; if (tag === "INPUT" || tag === "TEXTAREA") return;
       this.holdKey = true;
     });
-    addEventListener("keyup", (e) => { if (e.code === "KeyL") this.holdKey = false; });
+    addEventListener("keyup", (e) => { if (keymap.usesCode("giveUp", e.code)) this.holdKey = false; });
     addEventListener("blur", () => { this.holdKey = false; this.holdBtn = false; });
   }
 
@@ -150,8 +151,8 @@ export class WaterfallRun {
       <p class="ga-dek">${esc(a.dek)}</p>
       <ol class="wfr-course">${CHECKPOINTS.map((c) => `<li>${esc(c.name)}</li>`).join("")}</ol>
       <table class="ga-controls">
-        <tr><th>${"<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>"}</th><td>Run (hold Shift), or ride: <b>B</b> calls your bike</td></tr>
-        <tr><th><kbd>L</kbd> hold</th><td>Give up the run</td></tr>
+        <tr><th>${keymap.kbd("forward") + keymap.kbd("left") + keymap.kbd("back") + keymap.kbd("right")}</th><td>Run (hold ${esc(keymap.short("run"))}), or ride: <b>${esc(keymap.short("bike"))}</b> calls your bike</td></tr>
+        <tr><th>${keymap.kbd("giveUp")} hold</th><td>Give up the run</td></tr>
       </table>
       <div class="wfr-bests">${MODES.map((m) => { const b = bests.best[m]; return `<div class="${m === now ? "is-now" : ""}"><p class="ga-lbl">${esc(MODE_LABEL[m])}</p><b>${b ? esc(fmtTime(b.ms)) : "—"}</b></div>`; }).join("")}</div>
       <p class="ga-note">Starting <b>${esc(MODE_LABEL[now].toLowerCase())}</b>. Bests are kept per mode; hop on wheels mid-run and the run counts as wheels. Fast travel or going indoors voids it. Pays <b>${pays} ${esc(GAME.currencyShort)}</b> when you finish.</p>
@@ -403,7 +404,7 @@ export class WaterfallRun {
       <b class="wfr-clock" data-clock>0:00.0</b>
       <p class="wfr-next"><small data-of></small><span data-name></span><em data-dist></em></p>
       <ol class="wfr-hs" data-splits></ol>
-      <button type="button" class="wfr-quit" data-quit><i data-fill></i><span>Hold to give up</span><kbd>L</kbd></button>`;
+      <button type="button" class="wfr-quit" data-quit><i data-fill></i><span>Hold to give up</span>${keymap.kbd("giveUp")}</button>`;
     const q = el.querySelector<HTMLButtonElement>("[data-quit]")!;
     const down = (e: PointerEvent) => { e.preventDefault(); this.holdBtn = true; try { q.setPointerCapture(e.pointerId); } catch { /* ignore */ } };
     const up = () => { this.holdBtn = false; };

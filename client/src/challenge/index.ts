@@ -9,6 +9,7 @@
 import * as THREE from "three";
 import type { Net } from "../net";
 import type { Player } from "../player";
+import { keymap } from "../input/keymap";
 import { CH, CH_GAMES, type BusyReason, type ChGame, type ChMsg, type ChRow, type PayStatus, type RpsMove } from "../../../shared/challenge";
 import { GAME } from "../../../shared/config";
 import { ChallengeUI, RPS_LABEL, fmt } from "./ui";
@@ -208,7 +209,7 @@ export function setupChallenges(h: ChallengeHost) {
   addEventListener("keydown", (e) => {
     if (typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
     const eat = () => { e.preventDefault(); e.stopImmediatePropagation(); };
-    if (e.code === "KeyT" && !e.repeat) {
+    if (keymap.matches("challenge", e) && !e.repeat) { // keymap.ts (default T)
       if (incoming) { eat(); reply(true); return; }
       if (live) return;
       if (picker) { eat(); closePicker(); return; }
