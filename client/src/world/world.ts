@@ -223,7 +223,7 @@ export class World implements Space {
     this.venues?.collide(pos, radius); // venues/
     if (!COLLIDE.props) for (const o of LANDMARK_SOLIDS) { const dx = pos.x - o.x, dz = pos.z - o.z, d = Math.hypot(dx, dz), R = o.r + radius; if (d < R && d > 1e-4) { pos.x = o.x + dx / d * R; pos.z = o.z + dz / d * R; } }
     if (COLLIDE.bridges && this.bridges) for (const D of this.bridges.decks) {
-      if (Math.hypot(pos.x - D.x, pos.z - D.z) > D.hx + D.hz + 1) continue;
+      if (Math.hypot(pos.x - D.x, pos.z - D.z) > D.r) continue; // span + approaches
       for (const r of D.rails) if (pos.y < r.y1 - 0.2 && pos.y + 1.7 > r.y0) pushOutBox(pos, radius, r);
     }
     const m = this.terrain.meta, pad = 12;
