@@ -5,6 +5,7 @@
  * Kept in localStorage (newest ~100), with an unread count for the phone button and the tab.
  */
 import { gameNow } from "../world/sky";
+import { storyActive } from "../story/lock";
 
 export type InboxKind = "mission" | "story" | "event" | "friend";
 export interface InboxMsg {
@@ -22,6 +23,10 @@ export interface InboxMsg {
 }
 
 const KEY = "gt_inbox", MAX = 100;
+/** Senders of the old free-roam mission texts, which were written as Story Mode's cast (your RA, pre-med Jordan…).
+ *  Saved inboxes still hold them; those missions now text as neutral campus senders, so the old copies stay hidden. */
+const LEGACY_PERSONA = /^(Maya \(your RA\)|Jordan \(pre-med|Sam \(Engineering|Priya \(Hotelie\)|Dev \(hockey superfan\))/;
+const legacy = (m: InboxMsg) => m.kind === "mission" && LEGACY_PERSONA.test(m.from);
 const fmt = new Intl.DateTimeFormat("en-US", { weekday: "short", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
 
 function load(): InboxMsg[] {
@@ -50,9 +55,12 @@ class Inbox {
     this.save();
   }
   /** Newest first. */
-  list(): readonly InboxMsg[] { return this.msgs.slice().reverse(); }
-  get unread() { let n = 0; for (const m of this.msgs) if (!m.read) n++; return n; }
-  markAllRead() { if (!this.unread) return; for (const m of this.msgs) m.read = true; this.save(); }
+  list(): readonly InboxMsg[] { return this.visible().reverse(); }
+  get unread() { let n = 0; for (const m of this.visible()) if (!m.read) n++; return n; }
+  markAllRead() { if (!this.unread) return; for (const m of this.visible()) m.read = true; this.save(); }
+  /** What this mode may show: free roam leaves out Story Mode's texts (story/lock.ts storyActive; they come back
+   *  when the story resumes), and neither mode shows the legacy persona mission texts. */
+  private visible(): InboxMsg[] { const story = storyActive(); return this.msgs.filter((m) => !legacy(m) && (story || m.kind !== "story")); }
   clear() { this.msgs = []; this.save(); }
   /** Called after every change; returns an unsubscribe. */
   onChange(f: () => void) { this.subs.add(f); return () => this.subs.delete(f); }

@@ -40,7 +40,7 @@ export function openCreator(initial: Look = DEFAULT_LOOK, name = "You", opts: Cr
     root.className = "gt-creator";
     root.innerHTML = `
       <div class="gt-creator-card" role="dialog" aria-label="Make your student">
-        <div class="gt-creator-head"><span class="kicker">ORIENTATION · STEP 1</span><h2>Make your student</h2></div>
+        <div class="gt-creator-head"><span class="kicker">YOUR CHARACTER · STEP 1</span><h2>Make your student</h2></div>
         <div class="gt-creator-body">
           <canvas class="gt-creator-stage" width="520" height="620"></canvas>
           <div class="gt-creator-opts">

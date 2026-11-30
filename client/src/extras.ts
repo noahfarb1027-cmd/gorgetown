@@ -88,7 +88,7 @@ export function setupExtras(h: ExtrasHost) {
     if (r.rankUp) rankUp(r.rankUp);
     storyRef?.onPay(reason); // STORY: event objectives (free food, lost visitor, snowball, trivia)
   };
-  const rankUp = (rank: string) => { h.hud.toast(`Promoted: you're now a ${rank}.`, 5000); track("rank_up", { rank }); };
+  const rankUp = (rank: string) => { h.hud.toast(`Rank up: ${rank}.`, 5000); track("rank_up", { rank }); };
 
   // ── collectibles ──
   const C = h.world.collectibles;
@@ -271,7 +271,7 @@ export function setupExtras(h: ExtrasHost) {
         if (story.mode === null) { const m = await modeChooser(); if (m === "story") void story.startNew(); else story.setMode("free"); }
       });
     } else if (story.mode === null && !localStorage.getItem("gt_story_hint")) { // returning players: no modal, just a hint
-      localStorage.setItem("gt_story_hint", "1"); setTimeout(() => h.hud.toast("New: Story Mode — four years, one diploma. Phone → Story.", 7000), 12000);
+      localStorage.setItem("gt_story_hint", "1"); setTimeout(() => h.hud.toast("New: Story Mode, an optional guided campaign. Phone → Story.", 7000), 12000);
     }
   } catch { /* ignore */ }
 
@@ -305,7 +305,7 @@ export function setupExtras(h: ExtrasHost) {
     const hall = inside && fac ? busy.find((b) => b.fac === fac && (b.kind === "dining" || b.kind === "union")) : undefined;
     const tx = tower ? tower.cx - P.x : 0, tz = tower ? tower.cz - P.z : 0;
     scene.x = P.x; scene.z = P.z; scene.heading = -yaw; scene.surface = surfaceHere(); scene.look = h.world.look;
-    scene.windMs = h.world.env.weather?.windMs ?? 2; scene.raining = !!h.world.env.weather?.raining; scene.indoors = inside;
+    scene.windMs = h.world.env.weather?.windMs ?? 0; scene.raining = !!h.world.env.weather?.raining; scene.indoors = inside; // no weather yet: calm (the wind bed is gated on real wind)
     scene.indoorCrowd = hall ? busyness(hall, clock) * (DINING_FACS.has(fac!) ? 1 : 0.6) : 0;
     scene.nearPlayers = near; scene.lampDist = lampDist; scene.clock = clock;
     scene.tower.dist = tower ? Math.hypot(tx, tz) : 400; scene.tower.dir = Math.atan2(tx, -tz);

@@ -249,8 +249,10 @@ const BOTS = {
     }
   },
   async tour_guide(a, lose) {
+    let shown = false;
     while (await a.playing()) {
       const s = await a.act(); if (!s) { await sleep(100); continue; }
+      if (!shown && s.route) { shown = true; console.log(`   · route ${s.route.join(" → ")} (${s.walk} m, limit ${s.limit} s)`); } // a new route every run
       if (s.asking) {
         await sleep(600);
         const k = lose ? (s.answer + 1) % 4 : s.answer;

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // First-session onboarding bot (client/src/ui/onboarding.ts): fresh storage → guest entry → creator → Free roam →
-// "First Week" trail appears with pin + card + controls hint → follow it with real keys (W toward the pin, E at the
+// "Quick Tour" trail appears with pin + card + controls hint → follow it with real keys (W toward the pin, E at the
 // minigame marker, Enter to start, Esc out; walk to the landmark; M for the map; B for the scooter) → trail done and
 // every control chip gone → reload: no trail → fresh Story Mode player: no trail → phone viewport (390×844, touch):
 // trail + touch hint. No page errors anywhere. Screenshots: docs/screens/onboard-*.png.
@@ -84,7 +84,7 @@ async function walkTo(p, until, { tpOffset = 5, maxMs = 150000 } = {}) {
       skip: !!document.querySelector(".ob-trail [data-a=skip]"),
     }));
     log("card:", ui.card.replace(/\s+/g, " "), "| pin:", ui.pin.replace(/\s+/g, " "), "| keys:", ui.keys.join(" · "));
-    ok("trail card visible with distance + Skip", /First Week/i.test(ui.card) && / m\b|here/.test(ui.card) && ui.skip);
+    ok("trail card visible with distance + Skip", /Quick Tour/i.test(ui.card) && / m\b|here/.test(ui.card) && ui.skip);
     ok("on-screen pin visible with distance", /\d+ m|km/.test(ui.pin));
     const ar = await p.evaluate(() => { const a = document.querySelector(".ob-trail .sy-arrow"), pin = document.querySelector(".ob-pin"), m = /rotate\((-?[\d.e-]+)rad\)/.exec(a?.style.transform ?? ""); const r = pin.getBoundingClientRect(); return { rad: m ? +m[1] : null, px: r.left + r.width / 2 - innerWidth / 2, edge: pin.classList.contains("edge") }; });
     log("arrow", ar);
@@ -152,7 +152,7 @@ async function walkTo(p, until, { tpOffset = 5, maxMs = 150000 } = {}) {
     let seen = false;
     for (let i = 0; i < 25; i++) { await p.waitForTimeout(1000); const s = await st(p); if (s.trail === "active" || !(await p.evaluate(() => document.querySelector(".ob-trail").hidden))) seen = true; }
     const s = await st(p);
-    ok(`story mode: no First Week trail (trail=${s.trail})`, !seen && s.trail !== "active");
+    ok(`story mode: no Quick Tour trail (trail=${s.trail})`, !seen && s.trail !== "active");
     await p.screenshot({ path: path.join(shots, "onboard-story-none.png") });
     await ctx.close();
   }

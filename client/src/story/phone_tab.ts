@@ -19,7 +19,7 @@ export function renderStoryTab(el: HTMLElement, story: Story, close: () => void)
   const draw = () => {
     const v = story.view(), s = v.s;
     if (s.mode !== "story") {
-      el.innerHTML = `<div class="sy-hero"><div class="sy-k">STORY MODE</div><h3>Four Years on the Hill</h3><p>A guided four-year campaign, Move-in Day to Graduation: quests on the real campus, a roommate and friends, and choices that change your path. 3–6 hours, saved on this device${s.ch || Object.keys(s.done).length ? " — your story is where you left it" : ""}.</p></div>
+      el.innerHTML = `<div class="sy-hero"><div class="sy-k">STORY MODE</div><h3>A guided campaign</h3><p>Story Mode is an optional guided campaign: quests on the real campus, a cast of characters, and choices that change your path. 3–6 hours, saved on this device${s.ch || Object.keys(s.done).length ? " — your story is where you left it" : ""}.</p></div>
         <div class="sy-row" style="display:flex;gap:8px;margin-top:12px">${Object.keys(s.done).length ? `<button class="sy-btn go" data-a="resume">Resume story</button><button class="sy-btn" data-a="new">Start over</button>` : `<button class="sy-btn go" data-a="new">Start Story Mode</button>`}</div>
         <p class="ph-s" style="margin-top:10px">You're in free roam. Everything else in the game works the same either way.</p>`;
       return wire();

@@ -1,9 +1,11 @@
 /**
  * World audio (docs/SPECS.md §8), all synthesized (audio/synth.ts: no audio files):
  *  - footsteps by surface (grass, turf, gravel, asphalt, concrete, pavers, snow; wood, tile, carpet, stone indoors)
- *  - ambient beds that follow place and time: wind (live wind speed), rain, birds by day (not in winter), crickets on
- *    summer nights, the gorge waterfalls (audio/places.ts FALLS), crowd murmur at Ho Plaza / the Straight / dining
- *    halls when they're busy (class changes, meal times), lamp hum near lamps at night
+ *  - ambient beds that follow place and time (bedMix): wind only when it is actually windy (live wind speed above
+ *    WIND_CALM; a low rumble with slow gusts), rain only while raining, birds by day (not in winter), crickets on
+ *    summer nights, the gorge waterfalls only near them (audio/places.ts FALLS), voices at Ho Plaza / the Straight /
+ *    dining halls when they're busy (class changes, meal times), lamp hum near lamps at night. A calm, dry day away
+ *    from those places has no bed at all: birds, footsteps and the tower only (no constant noise floor)
  *  - McGraw Tower: the hour struck on the real Ithaca hour after a short change (audio/chimes.ts), and the chimes
  *    concerts, louder and brighter near the tower, muffled indoors
  *  - light UI blips (clicks, phone open/close, toasts)
@@ -45,12 +47,44 @@ interface BedNode { src: AudioBufferSourceNode | null; filter: BiquadFilterNode;
 interface Voice { gain: GainNode; pan: StereoPannerNode; busyUntil: number }
 
 const TICK = 0.1;
+/** Time constants (s) for each bed's gain. */
+const TC: Record<Bed, number> = { wind: 2, rain: 1.5, falls: 0.8, crowd: 1.2, crickets: 2.5 };
+
+/** Wind is only heard when it is actually windy: silent below WIND_CALM m/s (10 m wind speed), full by WIND_FULL. */
+export const WIND_CALM = 5, WIND_FULL = 14;
+/**
+ * Target gain, low-pass frequency and pan of every bed for a scene (pure: AmbientAudio.tick and the QA renders
+ * use the same numbers). On a calm, dry day away from the falls and busy places every bed is at 0: what is left is
+ * birds, footsteps and the tower.
+ */
+export function bedMix(s: AudioScene, now = 0): Record<Bed, { gain: number; freq: number; pan: number }> {
+  const L = s.look, out = !s.indoors;
+  const rel = (dir: number) => Math.max(-0.85, Math.min(0.85, Math.sin(dir - s.heading)));
+  const night = Math.max(0, (L.night - 0.6) / 0.4);
+  // wind: a threshold on the real wind speed, then a low rumble that grows with it; a slow gust swell on top
+  const w = Math.max(0, Math.min(1, (s.windMs - WIND_CALM) / (WIND_FULL - WIND_CALM)));
+  const gust = 0.8 + 0.2 * Math.sin(now * 0.045) * Math.sin(now * 0.017 + 1);
+  const wind = { gain: (out ? 0.24 : 0.02) * w * Math.sqrt(w) * gust, freq: out ? 170 + 230 * w : 140, pan: 0 };
+  // rain: only while it rains
+  const rain = { gain: s.raining ? (out ? 0.14 : 0.03) : 0, freq: out ? 8000 : 900, pan: 0 };
+  // waterfalls: only near one (fallsAt has a hard reach); a faint distant level is dropped rather than left as hiss
+  const f = fallsAt(s.x, s.z), fLev = f.level < 0.03 ? 0 : f.level;
+  const falls = { gain: fLev * (out ? 0.55 : 0.06), freq: out ? 700 + 9000 / (1 + f.dist / 70) : 500, pan: out ? rel(f.dir) * Math.min(1, f.dist / 40) : 0 };
+  // crowd voices: busy places outdoors, a busy hall indoors, other players nearby (nothing at a quiet place)
+  const c = out ? crowdAt(s.x, s.z, s.clock) : { level: s.indoorCrowd, dir: s.heading };
+  const cLev = c.level < 0.12 ? 0 : c.level, players = Math.min(6, s.nearPlayers);
+  const crowd = { gain: Math.min(MIX.crowdMax, cLev * (out ? MIX.crowdOut : MIX.crowdIn) + players * MIX.crowdPlayer), freq: out ? 3000 : 3400, pan: out ? rel(c.dir) * 0.5 : 0 };
+  // crickets: summer nights (fewer in early fall), not in rain
+  const crickets = { gain: out && !s.raining ? night * (L.season === 2 ? 0.16 : L.season === 3 ? 0.06 : 0) * (L.snow > 0.2 ? 0 : 1) : 0, freq: 16000, pan: 0 };
+  return { wind, rain, falls, crowd, crickets };
+}
 
 /**
  * Mix (bus gains before the master volume), balanced with OfflineAudioContext renders of every layer at typical
  * levels (K-weighted loudness, pre-master): the tower bells (hour, concerts) on top (≈ −22 LUFS at 150 m), birds
- * ≈ −30, crowd at a busy Ho Plaza ≈ −32, footsteps ≈ −35 (just over a breezy wind bed, −36), UI blips ≈ −42 momentary.
- * (The waterfalls are loud only beside them.) Before: footsteps and crowd (≈ −27) were as loud as the bells (−24.5).
+ * ≈ −30, voices at Ho Plaza at a class change ≈ −37, footsteps ≈ −35, UI blips ≈ −42 momentary. Wind (bedMix): silent
+ * below 5 m/s, ≈ −40 at 10 m/s, ≈ −33 in a 15 m/s gale. A calm clear day has no bed at all (was a constant ≈ −39 LUFS
+ * wind/whistle noise floor everywhere outdoors). The waterfalls are loud only beside them (≈ −20 at Triphammer).
  */
 export const MIX = {
   bed: 1, step: 0.42, bird: 0.75, ui: 0.32, bell: 1.35,
@@ -216,29 +250,14 @@ export class AmbientAudio {
   private tick(s: AudioScene) {
     const ctx = this.ctx!, L = s.look, now = ctx.currentTime;
     const rel = (dir: number) => Math.max(-0.85, Math.min(0.85, Math.sin(dir - s.heading)));
-    const day = 1 - Math.min(1, L.night / 0.6), night = Math.max(0, (L.night - 0.6) / 0.4);
+    const day = 1 - Math.min(1, L.night / 0.6);
     const out = !s.indoors;
-    // wind
-    const wind = this.beds.get("wind")!;
-    const wl = out ? 0.05 + Math.min(0.2, s.windMs * 0.02) : 0.012;
-    this.set(wind.gain.gain, wl, 1.2);
-    this.set(wind.filter.frequency, out ? 380 + s.windMs * 70 + 120 * Math.sin(now * 0.11) : 260, 1.5);
-    // rain
-    const rain = this.beds.get("rain")!, rl = s.raining ? (out ? 0.16 : 0.035) : 0;
-    this.set(rain.gain.gain, rl, 1.5); this.set(rain.filter.frequency, out ? 14000 : 900, 0.5);
-    // waterfalls
-    const f = fallsAt(s.x, s.z), falls = this.beds.get("falls")!, fl = f.level * (out ? 0.55 : 0.06);
-    this.set(falls.gain.gain, fl, 0.8);
-    this.set(falls.filter.frequency, out ? 700 + 9000 / (1 + f.dist / 70) : 500, 0.8);
-    this.set(falls.pan.pan, out ? rel(f.dir) * Math.min(1, f.dist / 40) : 0, 0.3);
-    // crowd murmur: busy places outdoors, a busy hall indoors, other players nearby
-    const c = out ? crowdAt(s.x, s.z, s.clock) : { level: s.indoorCrowd, dir: s.heading };
-    const crowd = this.beds.get("crowd")!, cl = Math.min(MIX.crowdMax, c.level * (out ? MIX.crowdOut : MIX.crowdIn) + Math.min(6, s.nearPlayers) * MIX.crowdPlayer);
-    this.set(crowd.gain.gain, cl, 1.2); this.set(crowd.filter.frequency, out ? 2600 : 3200, 1);
-    this.set(crowd.pan.pan, out ? rel(c.dir) * 0.5 : 0, 0.5);
-    // crickets: summer nights (fewer in early fall), not in rain
-    const cr = this.beds.get("crickets")!, crl = out && !s.raining ? night * (L.season === 2 ? 0.16 : L.season === 3 ? 0.06 : 0) * (L.snow > 0.2 ? 0 : 1) : 0;
-    this.set(cr.gain.gain, crl, 2.5);
+    const m = bedMix(s, now);
+    for (const b of BEDS) {
+      const n = this.beds.get(b)!, v = m[b];
+      this.set(n.gain.gain, v.gain, TC[b]); this.set(n.filter.frequency, v.freq, b === "rain" ? 0.5 : 1.2); this.set(n.pan.pan, v.pan, 0.4);
+    }
+    const wl = m.wind.gain, rl = m.rain.gain, fl = m.falls.gain, cl = m.crowd.gain, crl = m.crickets.gain;
     // lamp hum
     const hum = out && L.night > 0.6 ? Math.max(0, 1 - s.lampDist / 6) : 0;
     this.set(this.humGain.gain, hum * 0.006, 0.6);

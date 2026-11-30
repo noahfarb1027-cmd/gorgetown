@@ -29,8 +29,8 @@ export function fallsAt(x: number, z: number): { level: number; dir: number; dis
   let level = 0, best = 0, dir = 0, dist = 1e9;
   for (const f of FALLS) {
     const d = Math.hypot(f.x - x, f.z - z), reach = 30 + f.drop * 4; // Triphammer ~75 m, Ithaca Falls ~180 m
-    if (d > reach * 4) continue;
-    const l = (f.drop / 12) / (1 + (d / reach) ** 3);
+    if (d > reach * 2.5) continue; // only near the falls: nothing past ~2.5 reaches (no faint roar across campus)
+    const l = (f.drop / 12) / (1 + (d / reach) ** 3) * Math.min(1, (reach * 2.5 - d) / reach); // tapers to 0 at the edge
     level += l;
     if (l > best) { best = l; dir = Math.atan2(f.x - x, -(f.z - z)); dist = d; }
   }

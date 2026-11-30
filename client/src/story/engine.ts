@@ -8,6 +8,7 @@ import type { Activity, ActivityResult } from "../activities/types";
 import type { Building } from "../world/buildings";
 import { gameNow, nudgeSky, setClockOverride, type Weather } from "../world/sky";
 import { StoryClock, chapterYear, ithacaInstant, ithacaParts, objHour, questDay, type Ymd } from "./clock";
+import { setStoryActiveSource } from "./lock";
 import { forecastText, storyWeather } from "./climate";
 import { HALLS, firstYearOk, hallKind, upperYearOk, type Hall } from "../dorm/halls";
 import { roomNumber } from "../dorm/rooms";
@@ -134,6 +135,7 @@ export class Story {
     this.tracker.onOpen = () => h.openPhone();
     try { const q = new URLSearchParams(location.search).get("story"); if (q === "0") this.s.mode = "free"; if (q === "1" && this.s.mode !== "story") this.s.mode = "story"; } catch { /* ignore */ }
     if (h.online()) void this.resync();
+    setStoryActiveSource(() => this.active); // the free-roam gate for story-persona text (lock.ts storyActive)
   }
 
   get mode() { return this.s.mode; }
@@ -243,6 +245,7 @@ export class Story {
     if (cur && !this.s.sent[cur.id]) { this.s.sent[cur.id] = 1; this.text(cur.from, cur.sms, true); this.onObjStart(cur); this.save(); }
   }
   private text(from: string, text: string, toast: boolean) {
+    if (!this.active) return; // free roam never hears from the story cast (an async step finishing after a mode switch)
     this.s.inbox.push({ from, text, at: Date.now(), ch: this.s.ch });
     if (this.s.inbox.length > 300) this.s.inbox.splice(0, this.s.inbox.length - 300);
     if (toast) this.h.toast(`📱 ${cast(from).name}: ${text}`, 9000);
@@ -423,7 +426,7 @@ export class Story {
   }
   onCollect() { if (!this.active || !this.s.intro) return; this.s.pts.explore += 5; this.save(); }
   /** Dragon parade seen (host checks proximity to a running parade). */
-  onEvent(id: Extract<Obj, { k: "event" }>["id"]) { for (const q of S.available(this.s)) for (const l of this.leaves(S.objOf(q, this.s))) if (l.k === "event" && l.id === id) { this.advance(q); break; } }
+  onEvent(id: Extract<Obj, { k: "event" }>["id"]) { if (!this.active || !this.s.intro) return; for (const q of S.available(this.s)) for (const l of this.leaves(S.objOf(q, this.s))) if (l.k === "event" && l.id === id) { this.advance(q); break; } }
 
   // ───────────────────────── completion ─────────────────────────
   private async completeQuest(q: Quest) {

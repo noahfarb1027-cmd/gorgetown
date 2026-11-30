@@ -2,7 +2,7 @@
  * First-session onboarding for free roam (docs/BACKLOG.md P0 "core loop polish"): a brand-new player should try three
  * things in their first five minutes.
  *
- *  1. "First Week" toast trail: three gentle goals, one at a time — try a minigame nearby → visit a landmark → ride the
+ *  1. "Quick Tour" toast trail: three gentle goals, one at a time — try a minigame nearby → visit a landmark → ride the
  *     scooter or walk into a building. Each goal has an on-screen pin with distance (the story HUD's ScreenPin: label
  *     over the spot, arrow clamped to the screen edge when it is off-screen) and a small card with a bearing arrow and
  *     a Skip button. Shown once per device (localStorage `gt_onboard`), only to first-time players (no saved look at
@@ -120,7 +120,7 @@ export function setupOnboarding(h: OnboardHost): Onboarding {
       const a = nearestBy(acts, (q) => q.venue.marker ?? null);
       const m = a?.venue.marker;
       return {
-        kicker: "First Week · 1 of 3", title: "Try a minigame nearby",
+        kicker: "Quick Tour · 1 of 3", title: "Try a minigame nearby",
         how: touch ? "Follow the pin to a glowing ring, then tap the prompt." : "Follow the pin to a glowing ring, then press E.",
         target: m ? { x: m.x, z: m.z, y: ground(m.x, m.z) + 3.2, label: m.label || a!.title } : null,
         done: () => h.runner.active,
@@ -130,10 +130,10 @@ export function setupOnboarding(h: OnboardHost): Onboarding {
       const p = P();
       const cands = LANDMARKS.map(([f, n]) => ({ b: bFac(f), n })).filter((c) => c.b && Math.hypot(c.b.cx - p.x, c.b.cz - p.z) > c.b.radius + 18) as { b: Building; n: string }[];
       const c = nearestBy(cands, (q) => ({ x: q.b.cx, z: q.b.cz }));
-      if (!c) return { kicker: "First Week · 2 of 3", title: "Visit a landmark", how: "", target: null, done: () => true };
+      if (!c) return { kicker: "Quick Tour · 2 of 3", title: "Visit a landmark", how: "", target: null, done: () => true };
       const b = c.b, top = Math.min(b.rec.h ?? 20, 60);
       return {
-        kicker: "First Week · 2 of 3", title: `Visit ${c.n}`, how: "Head for the pin — real buildings, real history.",
+        kicker: "Quick Tour · 2 of 3", title: `Visit ${c.n}`, how: "Head for the pin — real buildings, real history.",
         target: { x: b.cx, z: b.cz, y: ground(b.cx, b.cz) + top + 4, label: c.n },
         done: () => !h.inside() && Math.hypot(b.cx - P().x, b.cz - P().z) < b.radius + 16,
       };
@@ -143,7 +143,7 @@ export function setupOnboarding(h: OnboardHost): Onboarding {
     const d = b ? doorOf(b) ?? { x: b.cx + b.radius, z: b.cz, y: ground(b.cx + b.radius, b.cz) } : null;
     const name = b ? b.facts?.short ?? b.facts?.name ?? "this building" : "";
     return {
-      kicker: "First Week · 3 of 3", title: "Ride the scooter or walk inside",
+      kicker: "Quick Tour · 3 of 3", title: "Ride the scooter or walk inside",
       how: touch ? `Tap the scooter button — or walk in through the door of ${name}.` : `Press B for the scooter — or walk in through the door of ${name}.`,
       target: d ? { x: d.x, z: d.z, y: d.y + 2.6, label: `Walk into ${name}` } : null,
       done: () => h.input.scooter || h.player.indoor,
@@ -197,7 +197,7 @@ export function setupOnboarding(h: OnboardHost): Onboarding {
       goal = null; cardKey = "";
       if (++step > 2) {
         trail = "done"; save(); card.hidden = true; pin.update(null, null);
-        setTimeout(() => h.hud.toast("First Week complete. The map (M) and your Phone have missions, events and 16 games.", 7000), 1200);
+        setTimeout(() => h.hud.toast("Quick tour complete. The map (M) and your Phone have missions, events and 16 games.", 7000), 1200);
         return;
       }
       save();

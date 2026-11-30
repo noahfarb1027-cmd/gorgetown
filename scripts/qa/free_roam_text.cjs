@@ -1,0 +1,106 @@
+// Free roam must show no Story-persona text (toasts, inbox, HUD, phone) — signed in, production build, ~3 min + reload;
+// Story Mode must still show its content. Usage: node scripts/qa/free_roam_text.cjs <base> <outDir> [minutes=3]
+const { chromium } = require("playwright");
+const { signIn } = require("./lib/signin.cjs");
+const [base, out, mins = "3"] = process.argv.slice(2);
+const PERSONA = /fresh(man|men)|first[- ]year|\bRA\b|\bRiley\b|move[- ]in day|moving in|semester|chapter \d|roommate|orientation|prefrosh|sophomore|\bjunior\b|\bMaya\b|\bJordan\b|\bPriya\b|hotelie|commencement|four years/i;
+const results = []; const ok = (k, v, x = "") => { results.push(v); console.log((v ? "✓ " : "✗ ") + k + (x ? "  " + x : "")); };
+const ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
+async function page(b, init) {
+  const ctx = await b.newContext({ viewport: { width: 1200, height: 760 } });
+  await signIn(ctx);
+  await ctx.addInitScript(() => { // every toast that is ever shown
+    window.__toasts = [];
+    new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && n.closest?.(".gt-toasts")) window.__toasts.push(n.textContent); }).observe(document, { subtree: true, childList: true });
+  });
+  if (init) await ctx.addInitScript(init);
+  const p = await ctx.newPage(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));
+  return { ctx, p, errors };
+}
+const inWorld = (p) => p.waitForFunction(() => window.__gt && window.__gt.extras && window.__gt.player, null, { timeout: 600000 }).then(() => true).catch(() => false);
+async function creatorAndMode(p, mode) {
+  const c = await p.waitForSelector(".gt-creator [data-a=done]", { timeout: 90000 }).catch(() => null);
+  if (!c) return false;
+  await p.waitForTimeout(1200); await p.evaluate(() => document.querySelector(".gt-creator [data-a=done]").click());
+  const m = await p.waitForSelector(`.sy-scrim [data-m=${mode}]`, { timeout: 60000 }).catch(() => null);
+  if (!m) return false; await p.waitForTimeout(500); await p.evaluate((m) => document.querySelector(`.sy-scrim [data-m=${m}]`).click(), mode); return true;
+}
+async function harvest(p, label) {
+  const phone = {};
+  await p.keyboard.press("Escape").catch(() => {});
+  for (const tab of ["Missions", "Inbox", "Collection", "Story", "Settings", "Activities"]) {
+    await p.evaluate((t) => window.__gt.extras.phone.open(t), tab); await p.waitForTimeout(400);
+    phone[tab] = await p.evaluate(() => document.querySelector(".gt-phone .ph-body")?.innerText ?? "");
+    if (tab === "Inbox") await p.screenshot({ path: `${out}/${label}-inbox.png` });
+  }
+  await p.evaluate(() => window.__gt.extras.phone.close());
+  const hud = await p.evaluate(() => { const u = document.getElementById("ui"); const ph = u.querySelector(".gt-phone"); const was = ph?.hidden; return u.innerText; });
+  const toasts = await p.evaluate(() => window.__toasts.slice());
+  await p.screenshot({ path: `${out}/${label}-hud.png` });
+  return { phone, hud, toasts };
+}
+function check(label, h) {
+  const bad = [];
+  for (const t of h.toasts) if (PERSONA.test(t)) bad.push("toast: " + t);
+  for (const [k, v] of Object.entries(h.phone)) for (const line of v.split("\n")) if (PERSONA.test(line)) bad.push(`phone ${k}: ${line}`);
+  for (const line of h.hud.split("\n")) if (PERSONA.test(line)) bad.push("hud: " + line);
+  ok(`${label}: no story-persona text (${h.toasts.length} toasts, ${h.phone.Inbox.split("\n").filter(Boolean).length} inbox lines)`, bad.length === 0, bad.slice(0, 8).join(" || "));
+  console.log(`  ${label} toasts:`, JSON.stringify(h.toasts.slice(0, 12)));
+  console.log(`  ${label} inbox:`, JSON.stringify(h.phone.Inbox.slice(0, 600)));
+  console.log(`  ${label} missions:`, JSON.stringify(h.phone.Missions.slice(0, 400)));
+}
+(async () => {
+  require("fs").mkdirSync(out, { recursive: true });
+  const b = await chromium.launch({ args: ARGS });
+  if (process.env.ONLY !== "story") // ── free roam, fresh device, with a polluted inbox from an older build (legacy RA text + old story texts) ──
+  {
+    const { p, errors } = await page(b, () => {
+      if (sessionStorage.getItem("seeded")) return; sessionStorage.setItem("seeded", "1");
+      localStorage.setItem("gt_inbox", JSON.stringify([
+        { id: 1, kind: "mission", from: "Maya (your RA)", text: "Welcome to campus!! First things first — find your dorm.", at: Date.now() - 86400000, clock: "" },
+        { id: 2, kind: "story", from: "Riley", text: "hey roommate!! move-in is chaos", at: Date.now() - 86000000, clock: "" },
+      ]));
+    });
+    await p.goto(base + "/?q=low&event=food", { timeout: 180000, waitUntil: "domcontentloaded" });
+    ok("free roam: reached the world (signed in)", await inWorld(p));
+    ok("free roam: creator → mode chooser → Free roam", await creatorAndMode(p, "free"));
+    const t0 = Date.now();
+    await p.keyboard.down("KeyW"); // wander a little: positional missions / events fire
+    while (Date.now() - t0 < +mins * 60000) { await p.waitForTimeout(15000); await p.evaluate(() => { const g = window.__gt; g.player.input.yaw += 0.6; }).catch(() => {}); }
+    await p.keyboard.up("KeyW");
+    const mode = await p.evaluate(() => window.__gt.extras.story.mode);
+    ok(`free roam: story mode is "${mode}"`, mode === "free");
+    check("free roam (3 min)", await harvest(p, "free"));
+    await p.reload({ timeout: 180000, waitUntil: "domcontentloaded" });
+    ok("free roam: reload re-enters", await inWorld(p));
+    await p.waitForTimeout(+mins * 20000);
+    check("free roam after reload", await harvest(p, "free-reload"));
+    ok(`free roam: no page errors (${errors.length})`, errors.length === 0, errors.slice(0, 3).join(" | "));
+  }
+  // ── story mode still shows its content ──
+  {
+    const { p, errors } = await page(b);
+    await p.goto(base + "/?q=low", { timeout: 180000, waitUntil: "domcontentloaded" });
+    ok("story: reached the world", await inWorld(p));
+    ok("story: creator → mode chooser → Story", await creatorAndMode(p, "story"));
+    await p.waitForTimeout(6000);
+    const intro = await p.evaluate(() => document.body.innerText);
+    ok("story: the intro shows the story cast / premise", /Riley|first-year|roommate|Move-in/i.test(intro), intro.replace(/\s+/g, " ").slice(0, 160));
+    await p.screenshot({ path: `${out}/story-intro.png` });
+    // skip the intro + cinematic as a player would (buttons), then check the Story tab and the inbox
+    for (let i = 0; i < 12; i++) { const clicked = await p.evaluate(() => { const b = [...document.querySelectorAll(".sy-scrim button, .sy-cine button, .sy-scrim [data-a]")].find((x) => !/free roam/i.test(x.textContent)); if (b) { b.click(); return true; } return false; }); if (!clicked) break; await p.waitForTimeout(1500); }
+    await p.waitForTimeout(15000);
+    await p.evaluate(() => window.__gt.extras.phone.open("Story")); await p.waitForTimeout(600);
+    const tab = await p.evaluate(() => document.querySelector(".gt-phone .ph-body")?.innerText ?? "");
+    await p.evaluate(() => window.__gt.extras.phone.open("Inbox")); await p.waitForTimeout(600);
+    const inboxTxt = await p.evaluate(() => document.querySelector(".gt-phone .ph-body")?.innerText ?? "");
+    await p.screenshot({ path: `${out}/story-inbox.png` });
+    const toasts = await p.evaluate(() => window.__toasts.slice());
+    ok("story: Story tab shows the chapter / quests", PERSONA.test(tab) || /QUESTS|NOW|Move-In|Freshman/i.test(tab), tab.replace(/\s+/g, " ").slice(0, 160));
+    ok("story: story texts reach toasts / Inbox", toasts.some((t) => /📱/.test(t)) || /Maya|Riley|Mom|Dad/.test(inboxTxt), JSON.stringify(toasts.slice(0, 4)));
+    ok(`story: no page errors (${errors.length})`, errors.length === 0, errors.slice(0, 3).join(" | "));
+  }
+  await b.close();
+  console.log(results.every(Boolean) ? "ALL PASS" : "FAILED");
+  process.exit(results.every(Boolean) ? 0 : 1);
+})();

@@ -2,7 +2,8 @@
  * Player progression (docs/SPECS.md §4 Missions, §5 Rank). Local-first (localStorage); mirrors to the server
  * profile once Supabase is live. Pure logic + small events; the HUD/Phone render it.
  */
-export const RANKS = ["Prefrosh", "Freshman", "Sophomore", "Junior", "Senior", "Alum", "Legend"] as const;
+// free-roam ranks are neutral on purpose: class years (Freshman…Senior, Alum) belong to Story Mode (story/lock.ts)
+export const RANKS = ["Visitor", "Explorer", "Regular", "Local", "Insider", "Icon", "Legend"] as const;
 export type Rank = (typeof RANKS)[number];
 
 export interface Stats {
@@ -36,17 +37,18 @@ export type Goal =
 export interface Step { text: string; from: string; sms: string; goal: Goal; reward: number; where?: { x: number; z: number } }
 export interface Mission { id: string; title: string; steps: Step[]; available?: (d: Date) => boolean }
 
-/** First Week — the tutorial chain. Characters are invented archetypes, never real people. */
+/** Open-campus goals for free roam. Senders are neutral campus voices (never Story Mode's cast, never "you, a
+ *  first-year"); ids, step order, goals and rewards match supabase/migrations 0002/0007/0008 (claim_mission_step). */
 import { isDragonWeek, dragonForce } from "../events/dragon_calendar";
 export const MISSIONS: Mission[] = [
   {
-    id: "first_week", title: "First Week",
+    id: "first_week", title: "Open Campus",
     steps: [
-      { from: "Maya (your RA)", sms: "Welcome to campus!! First things first — find your dorm. North Campus (Balch, Donlon, Dickson, Morrison…) is past the Thurston Ave bridge 🌉, West Campus (the Gothics + the Houses) is down the slope. Walk into a residence hall and move in.", text: "Find your dorm (choose North or West)", goal: { kind: "dorm" }, reward: 30, where: { x: 450, z: -900 } },
-      { from: "Maya (your RA)", sms: "Ok you'll need your student ID. The card office is in Day Hall, by Ho Plaza.", text: "Go into Day Hall", goal: { kind: "enter", fac: ["2026"] }, reward: 30 },
-      { from: "Jordan (pre-med, 3 alarms set)", sms: "did u do the swim test yet?? you literally can't graduate without it. Helen Newman, go", text: "Pass the Swim Test", goal: { kind: "activity", key: "swim_test", pass: true }, reward: 80 },
-      { from: "Sam (Engineering, hasn't slept)", sms: "prelim moved to Barton. 10 min. RUN", text: "Get to Barton Hall", goal: { kind: "enter", fac: ["1001"] }, reward: 50 },
-      { from: "Priya (Hotelie)", sms: "You survived week one 🎉 Go up McGraw Tower — the chimesmasters let first-years ring a tune.", text: "Play the Chimes", goal: { kind: "activity", key: "chimes" }, reward: 100 },
+      { from: "Campus Guide", sms: "Pick a home base. North Campus (Balch, Donlon, Dickson…) is past the Thurston Ave bridge 🌉; West Campus (the Gothics and the Houses) is down the slope. Walk into a residence hall and claim a room to decorate.", text: "Choose a home dorm (North or West)", goal: { kind: "dorm" }, reward: 30, where: { x: 450, z: -900 } },
+      { from: "Campus Guide", sms: "Day Hall, by Ho Plaza, is Cornell's administration building. Step inside.", text: "Go into Day Hall", goal: { kind: "enter", fac: ["2026"] }, reward: 30 },
+      { from: "Campus Guide", sms: "Try the Swim Test at Helen Newman Hall: jump in at the deep end, tread water, then swim to the wall and back.", text: "Pass the Swim Test", goal: { kind: "activity", key: "swim_test", pass: true }, reward: 80 },
+      { from: "Campus Guide", sms: "Barton Hall is the huge old drill hall on central campus. Find the way in.", text: "Get to Barton Hall", goal: { kind: "enter", fac: ["1001"] }, reward: 50 },
+      { from: "Campus Guide", sms: "Climb McGraw Tower and play a tune on the Cornell Chimes 🔔", text: "Play the Chimes", goal: { kind: "activity", key: "chimes" }, reward: 100 },
     ],
   },
   {
@@ -62,22 +64,22 @@ export const MISSIONS: Mission[] = [
   {
     id: "game_day", title: "Big Red Game Day",
     steps: [
-      { from: "Dev (hockey superfan)", sms: "GAME DAY. Get to Lynah early, the student section fills up fast 🏒", text: "Go into Lynah Rink", goal: { kind: "enter", fac: ["2613"] }, reward: 30 },
-      { from: "Dev (hockey superfan)", sms: "Warm-up's on. Take some shots, show me you can score.", text: "Score 3+ in the Lynah Shootout", goal: { kind: "activity", key: "lynah_shootout", pass: true }, reward: 80 },
-      { from: "Dev (hockey superfan)", sms: "Harvard's in town 🐟 You know what to do (rubber fish only).", text: "Play Fish Toss", goal: { kind: "activity", key: "fish_toss" }, reward: 60 },
-      { from: "Coach's group chat", sms: "Football's at Schoellkopf next. Check the wind and hit 6 of 10.", text: "Make 6 of 10 field goals at Schoellkopf", goal: { kind: "activity", key: "field_goal", pass: true }, reward: 80 },
-      { from: "Dev (hockey superfan)", sms: "We won!! Cornell Dairy Bar to celebrate, my treat (not really)", text: "Scoop at the Dairy Bar", goal: { kind: "activity", key: "dairy_scoop" }, reward: 60 },
+      { from: "Big Red Athletics", sms: "Game day! Get to Lynah Rink early, the stands fill up fast 🏒", text: "Go into Lynah Rink", goal: { kind: "enter", fac: ["2613"] }, reward: 30 },
+      { from: "Big Red Athletics", sms: "Warm-ups are on. Take some shots: can you score 3?", text: "Score 3+ in the Lynah Shootout", goal: { kind: "activity", key: "lynah_shootout", pass: true }, reward: 80 },
+      { from: "Big Red Athletics", sms: "Harvard's in town 🐟 Join the fish toss (rubber fish only).", text: "Play Fish Toss", goal: { kind: "activity", key: "fish_toss" }, reward: 60 },
+      { from: "Big Red Athletics", sms: "Football's at Schoellkopf next. Check the wind and hit 6 of 10.", text: "Make 6 of 10 field goals at Schoellkopf", goal: { kind: "activity", key: "field_goal", pass: true }, reward: 80 },
+      { from: "Big Red Athletics", sms: "Big Red wins! Celebrate with a scoop at the Cornell Dairy Bar.", text: "Scoop at the Dairy Bar", goal: { kind: "activity", key: "dairy_scoop" }, reward: 60 },
     ],
   },
   {
     // Cornell's finals fall in early–mid December and mid May; gate loosely so the chain is there all exam season
     id: "finals_week", title: "Finals Week", available: (d) => { const m = d.getMonth(), day = d.getDate(); return (m === 11 && day >= 3 && day <= 21) || (m === 4 && day >= 5 && day <= 22); },
     steps: [
-      { from: "Jordan (pre-med, 3 alarms set)", sms: "finals szn 😩 Olin is the move, I saved you a carrel (I did not)", text: "Go into Olin Library", goal: { kind: "enter", fac: ["2047"] }, reward: 30 },
-      { from: "Library student job", sms: "We're short-staffed at the desk. Can you reshelve a cart? Call numbers, in order.", text: "Pass a Library Shelver shift", goal: { kind: "activity", key: "shelver", pass: true }, reward: 70 },
-      { from: "Sam (Engineering, hasn't slept)", sms: "practice exam in Barton, it's the real format. go go go", text: "Pass The Prelim", goal: { kind: "activity", key: "prelim", pass: true }, reward: 90 },
-      { from: "Priya (Hotelie)", sms: "Study break. Morrison stir-fry station, now. You need real food.", text: "Work a Stir-Fry shift", goal: { kind: "activity", key: "stir_fry" }, reward: 60 },
-      { from: "Maya (your RA)", sms: "Last exam done?! Go look at the stars from Fuertes, you earned it ✨", text: "Stargaze at Fuertes", goal: { kind: "activity", key: "stargazing" }, reward: 80 },
+      { from: "Cornell Library", sms: "Exam season 📚 Olin Library is open late. Find a carrel.", text: "Go into Olin Library", goal: { kind: "enter", fac: ["2047"] }, reward: 30 },
+      { from: "Cornell Library", sms: "We're short-staffed at the desk. Can you reshelve a cart? Call numbers, in order.", text: "Pass a Library Shelver shift", goal: { kind: "activity", key: "shelver", pass: true }, reward: 70 },
+      { from: "Campus Guide", sms: "A practice exam is running in Barton Hall. Test yourself.", text: "Pass The Prelim", goal: { kind: "activity", key: "prelim", pass: true }, reward: 90 },
+      { from: "Campus Dining", sms: "Study break: the Morrison stir-fry station needs a hand on the wok.", text: "Work a Stir-Fry shift", goal: { kind: "activity", key: "stir_fry" }, reward: 60 },
+      { from: "Fuertes Observatory", sms: "Clear skies tonight ✨ Come stargaze from Fuertes Observatory on North Campus.", text: "Stargaze at Fuertes", goal: { kind: "activity", key: "stargazing" }, reward: 80 },
     ],
   },
   {

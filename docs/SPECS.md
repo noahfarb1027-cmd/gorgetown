@@ -30,7 +30,7 @@ Status markers: ☐ not started · ◐ in progress · ☑ built.
 **Exit:** First Week completable end-to-end by the bot; rewards paid once.
 
 ## 5. Rank ☑ built (progress/progress.ts rankOf; 0002 ranks view)
-Prefrosh → Freshman → Sophomore → Junior → Senior → Alum → Legend, from lifetime Bux + distinct activities played. Shown under the name tag as a small chip. Rank-ups get a full-screen "promotion" card (newspaper style) and unlock cosmetics.
+Visitor → Explorer → Regular → Local → Insider → Icon → Legend (neutral on purpose: class years belong to Story Mode, story/lock.ts `storyActive`), from lifetime Bux + distinct activities played. Shown under the name tag as a small chip. Rank-ups get a full-screen "promotion" card (newspaper style) and unlock cosmetics.
 
 ## 6. Avatar creator ☑ built (ui/creator.ts) — wiring pending
 On first entry (and from the Phone): hoodie colour (8 swatches incl. carnelian), pants, skin tone (6), hat (none/beanie/cap), puffer on/off, backpack colour, jersey number (0–99). Live 3D preview on a turntable. Saved to profile.look (online) / localStorage (guest). Cosmetic shop items (bought with Bux) extend the swatches.

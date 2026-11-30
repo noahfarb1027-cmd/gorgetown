@@ -749,7 +749,7 @@ const stirFry: Activity = {
   title: "Morrison Stir-Fry",
   kicker: "TONI MORRISON HALL · NORTH CAMPUS DINING",
   headline: "Can You Survive the Dinner Rush at the Wok?",
-  dek: "The line at Morrison's stir-fry station is out the door. Read the tickets, work the wok, and get every bowl out before the next wave of hungry first-years.",
+  dek: "The line at Morrison's stir-fry station is out the door. Read the tickets, work the wok, and get every bowl out before the next wave of hungry students.",
   goal: "Serve at least 4 bowls: add each ticket's ingredients and sauce, toss twice in the green, then serve.",
   controls: [
     { key: "Tap bins / 1–8", does: "Add an ingredient" },

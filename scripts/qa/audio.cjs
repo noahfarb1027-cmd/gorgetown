@@ -6,7 +6,8 @@
 //      falls off with distance from McGraw Tower
 //   2. no WebAudio at all (constructors removed): the game still runs with no errors
 //   3. offline renders (needs a Vite dev server of client/ for /src/audio/synth.ts): every bed, footstep set, the
-//      birds, the hourly chime and the UI blips into WAVs; each must be non-silent and unclipped
+//      birds, the hourly chime and the UI blips into WAVs; each must be non-silent and unclipped. The beds are gated
+//      (ambient.ts bedMix): on a calm clear day every bed's gain is 0; wind needs real wind, rain needs rain
 // Usage: [ONLY=game|snow|time|noworker|noaudio|render] node scripts/qa/audio.cjs [gameUrl=http://localhost:4401] [devUrl=http://localhost:4402] [outDir=/tmp/claude-0/qa/audio]
 const { chromium } = require("playwright");
 const fs = require("fs"), path = require("path");
@@ -74,6 +75,19 @@ const tp = async (p, x, z, wait = 3500) => { await p.evaluate(([x, z]) => window
     console.log("  levels @Ho Plaza", JSON.stringify(plaza)); console.log("  levels @Triphammer", JSON.stringify(gorge));
     ok("waterfall bed loud at Triphammer, quiet at Ho Plaza", gorge.falls > 0.2 && plaza.falls < 0.05);
     ok("birds by day outdoors (birdRate > 0)", plaza.birdRate > 0);
+    // the beds are gated: a calm, dry day away from the falls and busy places has no bed at all (no noise floor);
+    // wind only when it is actually windy, rain only while raining
+    const wx = (o) => p.evaluate((o) => window.__gt.world.env.setWeatherOverride({ tempC: 20, code: 0, windMs: 1.5, windDir: 0, cloud: 0, snowDepth: 0, snowing: false, raining: false, label: "Clear", ...o }), o);
+    await wx({}); await tp(p, -35, -260, 1500); const calm = (await st(p)).levels;
+    ok(`calm clear day on the Arts Quad: no wind / rain / falls bed (${JSON.stringify({ wind: calm.wind, rain: calm.rain, falls: calm.falls })})`, calm.wind === 0 && calm.rain === 0 && calm.falls === 0);
+    await wx({ windMs: 12, label: "Windy" }); await p.waitForTimeout(800); const windy = (await st(p)).levels;
+    ok(`12 m/s wind: wind bed on (${windy.wind.toFixed(3)})`, windy.wind > 0.05);
+    // (building the rain particles can stall a software-GL frame or two: poll for the next audio tick)
+    await wx({ code: 61, raining: true, label: "Rain" });
+    await p.waitForFunction(() => window.__gt.extras.audio.state().levels.rain > 0, null, { timeout: 15000, polling: 250 }).catch(() => {});
+    const wet = (await st(p)).levels;
+    ok(`rain: rain bed on (${wet.rain.toFixed(3)}), calm wind still silent (${wet.wind})`, wet.rain > 0.05 && wet.wind === 0);
+    await p.evaluate(() => window.__gt.world.env.setWeatherOverride(null));
     // tower: bell level falls off with distance
     const tower = await p.evaluate(() => { const t = window.__gt.world.buildings.byFac.get("2010T")?.[0]; return t ? [t.cx, t.cz] : null; });
     await tp(p, tower[0] + 25, tower[1] + 25, 1500); const nearBell = (await st(p)).levels.bell;
@@ -217,6 +231,10 @@ const tp = async (p, x, z, wait = 3500) => { await p.evaluate(([x, z]) => window
       for (const surf of S.SURFACES) out["steps_" + surf] = await render(3, (ctx, dst) => { const v = S.makeSteps(ctx, surf); for (let i = 0; i < 6; i++) { const s = ctx.createBufferSource(); s.buffer = v[i % 4]; s.connect(dst); s.start(0.1 + i * 0.48); } });
       out.birds = await render(6, (ctx, dst) => { const v = S.makeBirds(ctx); let t = 0.1; for (const b of v) { const s = ctx.createBufferSource(); s.buffer = b; const g = ctx.createGain(); g.gain.value = 0.6; s.connect(g).connect(dst); s.start(t); t += b.duration + 0.15; } });
       out.chimes_hour = await render(22, (ctx, dst) => { for (const [t, m, v] of C.hourTune(2)) S.bellStrike(ctx, dst, m, 0.1 + t, v); });
+      // the calm-day bed mix (audio/ambient.ts bedMix): every bed at 0 on a calm clear afternoon on the Arts Quad
+      const A = await import("/src/audio/ambient.ts");
+      const calmScene = { x: -35, z: -260, heading: 0, surface: "grass", look: { night: 0, season: 2, snow: 0 }, windMs: 2, raining: false, indoors: false, indoorCrowd: 0, nearPlayers: 0, lampDist: 99, clock: { h: 14.5, dow: 2 }, tower: { dist: 300, dir: 0 } };
+      out.__calm = Object.values(A.bedMix(calmScene, 30)).map((v) => v.gain);
       out.ui = await render(3, (ctx, dst) => { ["click", "open", "close", "toast"].forEach((k, i) => S.uiBlip(ctx, dst, k, 0.1 + i * 0.6)); });
       return out;
     });
@@ -228,6 +246,8 @@ const tp = async (p, x, z, wait = 3500) => { await p.evaluate(([x, z]) => window
       for (let i = 0; i < n; i++) for (let c = 0; c < 2; c++) buf.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(chs[c][i] * 32767))), 44 + i * 4 + c * 2);
       fs.writeFileSync(file, buf);
     };
+    const calmGains = renders.__calm; delete renders.__calm;
+    ok(`calm-day bed mix is silent (gains ${JSON.stringify(calmGains)})`, calmGains.every((g) => g === 0));
     for (const [name, chs] of Object.entries(renders)) {
       let peak = 0, sum = 0, clip = 0, n = 0;
       for (const c of chs) for (const v of c) { const a = Math.abs(v); if (a > peak) peak = a; if (a >= 0.999) clip++; sum += v * v; n++; }

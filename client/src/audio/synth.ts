@@ -1,7 +1,8 @@
 /**
  * Procedural sound bank for the world audio (no audio files: every sound is generated here at start-up).
  *
- *  - loop beds (seamless, stereo): wind, rain, waterfall roar, crowd babble, cricket chorus
+ *  - loop beds (seamless, stereo): wind (low rumble + slow gusts), rain, waterfall roar, crowd voices (formant
+ *    babble, no noise wash), cricket chorus
  *  - one-shot sample sets: footsteps per surface (4 variants each), bird phrases (6 songs)
  *  - bells (additive inharmonic partials) and light UI blips, scheduled as oscillators on demand
  *
@@ -74,19 +75,19 @@ function wobble(n: number, sr: number, rateHz: number, depth: number, r: R) {
 export function makeBed(ctx: BaseAudioContext, kind: Bed, seed = 7): AudioBuffer { return toAudio(ctx, bedRaw(kind, seed)); }
 export function bedRaw(kind: Bed, seed = 7): Raw {
   const r = rng(seed + kind.length * 101);
-  const SR = { wind: 16000, rain: 32000, falls: 32000, crowd: 16000, crickets: 22050 }[kind];
-  const sec = { wind: 7, rain: 4, falls: 5, crowd: 8, crickets: 4 }[kind];
+  const SR = { wind: 8000, rain: 32000, falls: 32000, crowd: 16000, crickets: 22050 }[kind];
+  const sec = { wind: 16, rain: 4, falls: 5, crowd: 10, crickets: 4 }[kind];
   const n = Math.floor(SR * sec), fade = Math.floor(SR * 0.6);
   const ch = (gen: (len: number) => Float32Array) => loopify(gen(n + fade), n);
   let L: Float32Array, Rt: Float32Array;
   if (kind === "wind") {
+    // low rumble, no hiss: brown-dominated noise through a hard 4-pole low-pass (~240 Hz), with slow gusts
+    // (~0.06 Hz, i.e. a gust every 10–20 s, the loop is 16 s) that sink close to silence between them
     const gen = (len: number) => {
       const p = pink(len, r), b = brown(len, r);
-      for (let i = 0; i < len; i++) p[i] = p[i] * 0.6 + b[i] * 0.8;
-      biquad(p, "lp", 700, 0.6, SR); biquad(p, "hp", 60, 0.7, SR);
-      const g = wobble(len, SR, 0.35, 0.55, r); for (let i = 0; i < len; i++) p[i] *= Math.max(0.15, g[i]);
-      // a whistle-y resonance that comes and goes with the gusts
-      const w = white(len, r); biquad(w, "bp", 900 + r() * 500, 9, SR); for (let i = 0; i < len; i++) p[i] += w[i] * 0.5 * Math.max(0, g[i] - 1);
+      for (let i = 0; i < len; i++) p[i] = p[i] * 0.15 + b[i];
+      biquad(p, "lp", 240, 0.6, SR); biquad(p, "lp", 240, 0.6, SR); biquad(p, "hp", 35, 0.7, SR);
+      const g = wobble(len, SR, 0.06, 0.85, r); for (let i = 0; i < len; i++) { const k = Math.max(0.06, g[i]); p[i] *= k * k; }
       return p;
     };
     L = ch(gen); Rt = ch(gen);
@@ -117,30 +118,37 @@ export function bedRaw(kind: Bed, seed = 7): Raw {
     };
     L = ch(gen); Rt = ch(gen);
   } else if (kind === "crowd") {
-    // babble: a dozen voices, each a buzzy glottal source through vowel formants with syllabic envelopes
-    const VOW: [number, number][] = [[730, 1090], [530, 1840], [270, 2290], [570, 840], [300, 870], [660, 1720], [490, 1350], [440, 1020]];
+    // voices, not noise: eight talkers (three near, five further off), each a glottal pulse train with a spectral tilt
+    // through three vowel formants (F1–F3, speech-like bandwidths), syllables at ~4–6 Hz with a falling pitch contour
+    // per utterance, and real pauses. No noise wash: between words it is quiet, so it reads as people talking.
+    const VOW: [number, number, number][] = [[730, 1090, 2440], [530, 1840, 2480], [270, 2290, 3010], [570, 840, 2410], [300, 870, 2240], [660, 1720, 2410], [490, 1350, 1690], [440, 1020, 2240]];
     const len = n + fade; L = new Float32Array(len); Rt = new Float32Array(len);
-    for (let v = 0; v < 12; v++) {
-      const f0 = (r() < 0.5 ? 105 : 200) * (0.85 + r() * 0.3), pan = r(), src = new Float32Array(len);
-      let ph = 0, i = Math.floor(r() * SR * 0.8);
+    for (let v = 0; v < 8; v++) {
+      const near = v < 3, f0 = (r() < 0.5 ? 115 : 210) * (0.88 + r() * 0.24), pan = r(), amp0 = near ? 1 : 0.3 + r() * 0.25, src = new Float32Array(len);
+      let ph = 0, tilt = 0, i = Math.floor(r() * SR * 1.5);
       while (i < len) { // one utterance: 3–9 syllables, then a pause
-        const syl = 3 + Math.floor(r() * 7);
+        const syl = 3 + Math.floor(r() * 7), u0 = i;
+        let uLen = 0; const durs: number[] = []; for (let s = 0; s < syl; s++) { const d = Math.floor(SR * (0.15 + r() * 0.11)); durs.push(d); uLen += d; }
         for (let s = 0; s < syl && i < len; s++) {
-          const d = Math.floor(SR * (0.12 + r() * 0.16)), [F1, F2] = VOW[Math.floor(r() * VOW.length)];
-          const seg = new Float32Array(d), drift = (r() - 0.5) * 0.25;
-          for (let k = 0; k < d; k++) { const f = f0 * (1 + drift * k / d); ph += f / SR; ph -= Math.floor(ph); seg[k] = (ph * 2 - 1) * 0.6 + (r() * 2 - 1) * 0.15; }
-          const a = seg.slice(), b = seg; biquad(a, "bp", F1, 5, SR); biquad(b, "bp", F2, 7, SR);
-          const amp = 0.5 + r() * 0.5;
-          for (let k = 0; k < d && i + k < len; k++) { const q = Math.sin(Math.PI * k / d), e = q * Math.sqrt(q); src[i + k] += (a[k] + b[k] * 0.6) * e * amp; }
-          i += d + Math.floor(SR * r() * 0.05);
+          const d = durs[s], [F1, F2, F3] = VOW[Math.floor(r() * VOW.length)], stress = r() < 0.3 ? 1.08 : 1;
+          const seg = new Float32Array(d);
+          for (let k = 0; k < d; k++) {
+            const u = (i + k - u0) / uLen, f = f0 * stress * (1.1 - 0.2 * u); // declination over the utterance
+            ph += f / SR; if (ph >= 1) ph -= 1;
+            const g = ph < 0.55 ? 0.5 - 0.5 * Math.cos(Math.PI * ph / 0.55) : Math.cos(0.5 * Math.PI * (ph - 0.55) / 0.45); // Rosenberg-style pulse
+            tilt += 0.35 * (g - tilt); seg[k] = tilt - 0.5 + (r() * 2 - 1) * 0.01;
+          }
+          const a = seg.slice(), b = seg.slice(), c = seg; biquad(a, "bp", F1, F1 / 90, SR); biquad(b, "bp", F2, F2 / 110, SR); biquad(c, "bp", F3, F3 / 170, SR);
+          const amp = amp0 * (0.6 + r() * 0.4);
+          for (let k = 0; k < d && i + k < len; k++) { const q = Math.sin(Math.PI * k / d), e = q * Math.sqrt(q); src[i + k] += (a[k] + b[k] * 0.55 + c[k] * 0.3) * e * amp; }
+          i += d + (r() < 0.25 ? Math.floor(SR * (0.03 + r() * 0.06)) : 0);
         }
-        i += Math.floor(SR * (0.3 + r() * 1.4));
+        i += Math.floor(SR * (0.5 + r() * 1.8));
       }
+      if (!near) biquad(src, "lp", 1800, 0.7, SR); // further away: duller
       for (let k = 0; k < len; k++) { L[k] += src[k] * (1 - pan * 0.7); Rt[k] += src[k] * (0.3 + pan * 0.7); }
     }
-    biquad(L, "lp", 3000, 0.7, SR); biquad(Rt, "lp", 3000, 0.7, SR);
-    // room/plaza wash: a little diffuse noise in the speech band
-    const wash = pink(len, r); biquad(wash, "bp", 600, 0.6, SR); for (let k = 0; k < len; k++) { L[k] += wash[k] * 0.08; Rt[k] += wash[k] * 0.08; }
+    for (const x of [L, Rt]) { biquad(x, "hp", 110, 0.7, SR); biquad(x, "lp", 3400, 0.7, SR); }
     L = loopify(L, n); Rt = loopify(Rt, n);
   } else {
     // cricket chorus: each cricket chirps on a period that divides the loop (seamless), 3–4 pulses per chirp
