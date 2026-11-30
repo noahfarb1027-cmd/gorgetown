@@ -2,6 +2,7 @@ import type { Net } from "../net";
 import { TRIVIA, TRIVIA_VENUE, type TriviaMsg, type TriviaRow, type TriviaYou } from "../../../shared/trivia";
 import { inbox } from "../ui/inbox";
 import { isGuest, GUEST_MP_MSG } from "../guest";
+import { track } from "../analytics";
 
 /**
  * Cornell Trivia Night (docs/SPECS.md §13). Nightly at 9 pm (Ithaca time) in Willard Straight Hall. While you're inside
@@ -206,6 +207,7 @@ export class TriviaNight {
     if (this.view !== "question" || !this.q || this.locked || this.pick !== null || !(c >= 0 && c < 4)) return;
     if (performance.now() > this.qDeadline) return;
     this.pick = c; // optimistic; the server's ack confirms
+    track("trivia_answer_submitted", { question_number: this.q.i + 1, category: this.q.cat ?? "uncategorized" });
     this.h.net.triviaAnswer(this.q.i, c);
     this.renderOpts(); this.renderFoot();
   }

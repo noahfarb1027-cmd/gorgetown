@@ -9,6 +9,7 @@ import { MARKET, marketFee, type MarketMsg, type MktOrder, type MktSummaryRow, t
 import type { Net } from "../net";
 import type { Inventory } from "../progress/inventory";
 import { itemIcon } from "./store";
+import { track } from "../analytics";
 
 export interface MarketHost {
   net: Net;
@@ -52,7 +53,7 @@ export function createMarket(host: MarketHost) {
     else if (m.k === "summary") rows = m.rows;
     else if (m.k === "book") { if (m.item === item) book = m; }
     else if (m.k === "orders") orders = m.orders;
-    else if (m.k === "ack") host.toast(`Order placed: ${m.order.side} ${m.order.qty} × ${name(m.order.item)} @ ${m.order.price}`);
+    else if (m.k === "ack") { track("market_order_placed", { side: m.order.side, item_id: m.order.item, price: m.order.price, quantity: m.order.qty, preview: host.preview() }); host.toast(`Order placed: ${m.order.side} ${m.order.qty} × ${name(m.order.item)} @ ${m.order.price}`); }
     else if (m.k === "cancelled") { if (m.reason !== "leave") host.toast(m.reason === "settle" ? "An order was pulled: it could no longer be covered." : "Order cancelled."); }
     else if (m.k === "reject") host.toast(REASONS[m.reason] ?? "Order refused.");
     else if (m.k === "fill") {
