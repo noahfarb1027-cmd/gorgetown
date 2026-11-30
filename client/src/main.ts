@@ -128,18 +128,27 @@ async function boot() {
     camera.lookAt(tx, ty + 28, tz);
     focus.set(tx + Math.cos(a) * 80, ty, tz + Math.sin(a) * 80);
   };
-  const attractLoop = (now = performance.now()) => {
-    if (!attract) return;
-    requestAnimationFrame(attractLoop);
-    // ~30 fps is plenty for a slow orbit and leaves the main thread free for typing on the card
-    if (now - lastA < 30 || gpuBusy()) return;
-    const dt = Math.min(0.05, (now - lastA) / 1000); lastA = now;
+  const attractTick = (dt: number) => {
     if (revealed && !title.still) orbitT += dt; // reduced motion: one still shot
     if (!title.frame(dt, revealed, camera, focus)) attractPose();
     world.update(dt, focus, camera);
     pipe.setNight(world.look.night);
     pipe.render(scene, camera, dt);
     frameDone();
+  };
+  // CLIP (dev / QA builds only, ?clip=1): from the first __gtClip.step(dt) the attract loop stops and each step advances
+  // every title clock (orbit, flyover, clouds, water) by exactly dt and draws one frame, for offline video renders on
+  // software GL (scripts/qa/clip.cjs)
+  let clipHeld = false;
+  if ((import.meta.env.DEV || import.meta.env.MODE === "qa") && new URLSearchParams(location.search).has("clip"))
+    (window as any).__gtClip = { world, camera, step: (dt: number) => { clipHeld = true; if (gpuFence && gl2) { gl2.deleteSync(gpuFence); gpuFence = null; } attractTick(dt); } };
+  const attractLoop = (now = performance.now()) => {
+    if (!attract || clipHeld) return;
+    requestAnimationFrame(attractLoop);
+    // ~30 fps is plenty for a slow orbit and leaves the main thread free for typing on the card
+    if (now - lastA < 30 || gpuBusy()) return;
+    const dt = Math.min(0.05, (now - lastA) / 1000); lastA = now;
+    attractTick(dt);
   };
   // Behind the card, before the 3D is shown: compile every material in parallel (KHR_parallel_shader_compile),
   // then draw one frame while the canvas is still transparent so its GPU uploads don't stall a visible frame.

@@ -9,3 +9,4 @@ data/cache
 .vercel
 client/dist-qa
 !client/.env.production
+docs/clips/
