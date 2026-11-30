@@ -40,7 +40,7 @@ import { CampusLife, lifeEnabled } from "./world/life";
 import { Story } from "./story/engine";
 import { renderStoryTab, renderModeSetting } from "./story/phone_tab";
 import { modeChooser } from "./story/ui";
-import { TEMPLATES } from "../../shared/dorm";
+import { hallRoom } from "./dorm/rooms";
 import { DECOR_BY_ID } from "../../shared/decor";
 
 export interface ExtrasHost {
@@ -210,7 +210,7 @@ export function setupExtras(h: ExtrasHost) {
     },
     devPlace: async (n) => { // QA bots (scripts/qa/story.cjs): place owned decor through dormState.saveLayout, then re-enter to show it
       const hl = dormState.home(); if (!hl) return;
-      const L = dormState.layout(hl.t), T = TEMPLATES[hl.t], counts = dormState.inv.counts(), used = dormState.placed();
+      const L = dormState.layout(hl.t), T = hallRoom(hl.fac, hl.t), counts = dormState.inv.counts(), used = dormState.placed();
       const spots = [(d: string) => ({ d, x: 0.6, y: 0, z: -1.4, r: 0 }), (d: string) => ({ d, x: -0.6, y: 0, z: -1.2, r: 0 }), (d: string) => ({ d, x: 0, y: 1.6, z: -T.d, r: 0, s: "n" as const })];
       const floor = Object.keys(counts).filter((id) => (counts[id] ?? 0) > (used[id] ?? 0) && DECOR_BY_ID.get(id)?.kind !== "wall");
       const wall = Object.keys(counts).filter((id) => (counts[id] ?? 0) > (used[id] ?? 0) && DECOR_BY_ID.get(id)?.kind === "wall");

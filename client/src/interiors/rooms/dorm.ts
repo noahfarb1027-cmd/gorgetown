@@ -1,11 +1,14 @@
 /**
  * Personal dorm room (docs/SPECS.md §10). Room ids handled here (see interiors/index.ts):
  *   "dorm"            your room in this building (your home dorm)        "dorm:movein"  make this building home, then enter
- *   "dorm:visit"      a friend's room (dormState.visit, read-only)       "dorm:<template>[:demo]"  dev / walk test
- * Four templates (shared/dorm.ts TEMPLATES) at real scale: Gothic single (Balch/Risley/West Gothics, 11.5 m², 3.1 m),
- * mid-century double (Donlon/Dickson/Low Rises, 18.4 m², 2.6 m), North Campus contemporary double (Morrison/Ganędagǫ:,
- * 18.2 m², 2.75 m, lofted beds), West Campus house single (11.9 m², 2.7 m). Shell + built-ins (bed, desk, wardrobe)
- * are baked like every interior; each window gets a painted view (sky + distant campus, day/night).
+ *   "dorm:visit"      a friend's room (dormState.visit, read-only)       "dorm:<template>[:demo]" | "dorm:@<room id>[:demo]"  dev / walk test
+ * Each hall has its real room type (client/src/dorm/rooms.ts ROOMS, docs/DORMS.md): its own box (shared/dorm.ts
+ * ROOM_DIMS — the Donlon 12' × 18' double, a Low Rise cluster double, a Risley double, a tall Cascadilla single …),
+ * finishes, windows and heater, and Cornell's furniture (XL twin, desk, bureau, armoire or built-in closet) arranged
+ * the way that hall's rooms are (rooms/dormfurn.ts). The four templates (gothic / midcentury / modern / westhouse) stay
+ * the save key: a layout saved in one room of a template is fitted into another (DecorLayer.fit: clamped, nudged off
+ * the built-ins, or put back in storage) and re-saved. Shell + built-ins are baked like every interior; each window
+ * gets a painted view (sky + distant campus, day/night). The door leads out to the hall's floor (rooms/hallfloor.ts).
  * Decor (shared/decor.ts) is a live layer on top: placement mode snaps a ghost to a 0.25 m floor/wall grid (R rotates,
  * click/tap places, pick up / move / store), and every placed piece adds colliders to the room's RoomSpace — with the
  * same "seal narrow gaps" rule as furnish.ts so walkers can never wedge between furniture (walk test stays clean).
@@ -16,12 +19,12 @@ import type { InteriorHandle } from "../index";
 import type { Ctx } from "../ctx";
 import { Room } from "../kit/room";
 import type { RoomSpace } from "../kit/space";
-import { bookcase } from "../kit/parts";
-import { bed, wardrobe, desk } from "../kit/furniture";
 import { Plan, type Cell } from "./plan";
 import { frameFor } from "./furnish";
-import { makeProfile, themeOf, type Era } from "./profile";
+import { makeProfile, themeOf } from "./profile";
 import { TEMPLATES, TEMPLATE_IDS, DORM, sanitizeLayout, emptyLayout, type TemplateId, type DormLayout, type PlacedDecor, type DormTemplate } from "../../../../shared/dorm";
+import { hallRoom, roomById, roomNumber, type RoomSpec } from "../../dorm/rooms";
+import { Placer, furnishRoom } from "./dormfurn";
 import { DECOR, DECOR_BY_ID, DECOR_CATS, type Decor } from "../../../../shared/decor";
 import { dormState } from "../../dorm/state";
 import { hall as hallOf } from "../../dorm/halls";
@@ -34,13 +37,6 @@ export function setDormCanvas(c: HTMLCanvasElement) { canvasEl = c; }
 
 type Side = "n" | "e" | "w";
 interface AB { x0: number; x1: number; z0: number; z1: number; y0: number; y1: number }
-const ERA: Record<TemplateId, Era> = { gothic: "gothic", midcentury: "midcentury", modern: "contemporary", westhouse: "contemporary" };
-const SHELL: Record<TemplateId, { ext: string; floor: { mat: string; color: string }; wall: { mat: string; color: string }; ceil: { mat: string; color: string }; win: { w: number; h: number; sill: number }; lamp: string }> = {
-  gothic: { ext: "n", floor: { mat: "planks", color: "#8a6440" }, wall: { mat: "concrete", color: "#ece4d2" }, ceil: { mat: "flat", color: "#efe9db" }, win: { w: 1.0, h: 1.8, sill: 0.8 }, lamp: "shade" },
-  midcentury: { ext: "n", floor: { mat: "tile", color: "#c4bfb2" }, wall: { mat: "cmu", color: "#e8e3d4" }, ceil: { mat: "acoustic", color: "#ecebe4" }, win: { w: 2.0, h: 1.3, sill: 0.85 }, lamp: "bar" },
-  modern: { ext: "n", floor: { mat: "planks", color: "#c9a271" }, wall: { mat: "flat", color: "#f2f1ed" }, ceil: { mat: "flat", color: "#f6f5f1" }, win: { w: 1.6, h: 1.75, sill: 0.5 }, lamp: "disc" },
-  westhouse: { ext: "e", floor: { mat: "carpet", color: "#8d8a80" }, wall: { mat: "flat", color: "#ece6da" }, ceil: { mat: "flat", color: "#f2efe8" }, win: { w: 1.3, h: 1.4, sill: 0.9 }, lamp: "disc" },
-};
 const COVERS = ["#3d5a78", "#8a3b34", "#4a6a4a", "#7a6a8a", "#c9a23a"];
 
 /** Demo layouts for the dev page / walk test ("dorm:<template>:demo"). */
@@ -96,30 +92,36 @@ function viewCanvas(seed: number, night: boolean, campus: string) {
 // ───────────────────────── build ─────────────────────────
 export function buildDorm(c: Ctx, room: string, back: string): InteriorHandle {
   const parts = room.split(":"), fac = c.rec.fac ?? "";
-  let mode: "own" | "visit" | "dev" = "own", t: TemplateId;
-  if (parts[1] === "visit" && dormState.visit) { mode = "visit"; t = dormState.visit.layout.t; }
-  else if (parts[1] && (TEMPLATE_IDS as string[]).includes(parts[1])) { mode = "dev"; t = parts[1] as TemplateId; }
-  else { if (parts[1] === "movein" && hallOf(fac)) dormState.moveIn(fac); t = hallOf(fac)?.t ?? dormState.home()?.t ?? "gothic"; }
-  const T = TEMPLATES[t], S = SHELL[t], H = hallOf(fac);
+  let mode: "own" | "visit" | "dev" = "own", t: TemplateId, S: RoomSpec;
+  if (parts[1] === "visit" && dormState.visit) { mode = "visit"; t = dormState.visit.layout.t; S = hallRoom(fac, t); }
+  // dev / walk test: "dorm:<template>[:demo]" (that template's room in this hall) or "dorm:@<room id>[:demo]"
+  else if (parts[1]?.startsWith("@") && roomById(parts[1].slice(1))) { mode = "dev"; S = roomById(parts[1].slice(1))!; t = S.t; }
+  else if (parts[1] && (TEMPLATE_IDS as string[]).includes(parts[1])) { mode = "dev"; t = parts[1] as TemplateId; S = hallRoom(fac, t); }
+  else { if (parts[1] === "movein" && hallOf(fac)) dormState.moveIn(fac); t = hallOf(fac)?.t ?? dormState.home()?.t ?? "gothic"; S = hallRoom(fac, t); }
+  // the room's own box (shared/dorm.ts ROOM_DIMS) under the template's id: layouts are saved per template
+  const T: DormTemplate = { ...TEMPLATES[t], w: S.w, d: S.d, h: S.h, door: S.door, beds: S.beds, name: S.name, blurb: S.blurb }, H = hallOf(fac);
   const hallName = H?.name ?? c.name, campus = H?.campus ?? (/west/i.test(c.zone) ? "West" : "North");
   const seed = [...fac].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7) >>> 0;
-  const num = `${2 + (seed % 3)}${String(10 + (seed % 37)).padStart(2, "0")}`;
+  const num = roomNumber(fac);
   const owner = mode === "visit" ? dormState.visit!.ownerName.replace(/ \(guest\)$/, "") : null;
 
-  // shell
-  const P = makeProfile(c, "residence"); P.era = ERA[t]; P.theme = themeOf(c, ERA[t], P.r);
-  P.storeyH = T.h + 0.35; P.theme.storeyH = P.storeyH; P.win = { ...S.win, spacing: 20 };
-  const R = new Room({ people: false, id: `${fac || "dev"}:dorm:${t}`, title: owner ? `${owner}'s room` : mode === "dev" ? T.name : "Your room", crumbs: [`${campus.toUpperCase()} CAMPUS`, hallName.toUpperCase()], quality: c.quality, bg: "#14110d", ambDay: [0.4, 0.39, 0.37], ambNight: [0.07, 0.065, 0.075], tess: 0.6, aoDist: 1.2 });
+  // shell: the hall's finishes, window(s) on its outside wall, ceiling height
+  const P = makeProfile(c, "residence"); P.era = S.era; P.theme = themeOf(c, S.era, P.r); P.theme.radiators = false; P.theme.leaded = !!S.win.leaded;
+  const wallLen = S.win.side === "n" ? T.w : T.d;
+  P.storeyH = T.h + 0.35; P.theme.storeyH = P.storeyH; P.win = { w: S.win.w, h: S.win.h, sill: S.win.sill, spacing: S.win.n > 1 ? ((wallLen - 0.8) / S.win.n) * 0.98 : 20 };
+  const R = new Room({ people: false, id: `${fac || "dev"}:dorm:${S.id}`, title: owner ? `${owner}'s room` : mode === "dev" ? T.name : "Your room", crumbs: [`${campus.toUpperCase()} CAMPUS`, hallName.toUpperCase()], quality: c.quality, bg: "#14110d", ambDay: [0.4, 0.39, 0.37], ambNight: [0.07, 0.065, 0.075], tess: 0.6, aoDist: 1.2 });
   const pl = new Plan(R, P), W2 = T.w / 2;
-  const D = pl.cell({ x0: -W2, z0: -T.d, x1: W2, z1: 0 }, "room", "dorm", T.h, { name: "Student Room", ext: S.ext, floor: S.floor, wall: S.wall, ceil: S.ceil, ceilFeature: "plain", dado: null });
+  const D = pl.cell({ x0: -W2, z0: -T.d, x1: W2, z1: 0 }, "room", "dorm", T.h, { name: "Student Room", ext: S.win.side, floor: S.floor, wall: S.wall, ceil: S.ceil, ceilFeature: "plain", dado: null });
+  if (S.win.sash) (D as Cell & { sash?: boolean }).sash = true;
   pl.closed(D, "s", T.door, num);
   pl.render();
   if (mode === "visit") R.exit([T.door, 0, -0.7], `Leave ${owner}'s room`, "outside", 1.0);
-  else R.exit([T.door, 0, -0.7], mode === "dev" ? "Back" : "Back to the lobby", back, 1.0);
-  const extra = builtins(R, P.theme.wood, D, T, t, seed);
+  else R.exit([T.door, 0, -0.7], mode === "dev" ? "Back" : H ? "Out to the corridor" : "Back to the lobby", mode === "dev" || !H ? back : "floor", 1.0);
+  const extra = builtins(R, D, T, S, seed);
   pl.lights(D, S.lamp, 1.5, 4);
-  R.fact(T.name, `${T.blurb} About ${Math.round(T.w * T.d)} m², ${T.h.toFixed(1)} m ceiling.`);
-  if (H) R.fact(hallName, `${H.campus} Campus residence. ${mode === "visit" ? "Visiting by invitation." : "Your room — decorate it with things from the Phone Store."}`);
+  const tops = R.surfaces.map((q) => ({ x0: q.x0, z0: q.z0, x1: q.x1, z1: q.z1, y: q.y })); // desk / bureau tops: what surface decor can stand on
+  R.fact(S.name, `${S.blurb} ${T.w.toFixed(1)} × ${T.d.toFixed(1)} m (about ${Math.round(T.w * T.d * 10.764)} sq ft), ${T.h.toFixed(1)} m ceiling. Source: ${S.src}.`);
+  if (H) R.fact(hallName, `${H.campus} Campus residence, room ${num}. ${mode === "visit" ? "Visiting by invitation." : "Your room — decorate it with things from the Phone Store."}`);
   const h = R.finish({ pos: [T.door, 0, -1.25], ry: 0 });
   h.title = R.o.title;
   const scene = h.scene, space = h.space as unknown as RoomSpace;
@@ -153,15 +155,18 @@ export function buildDorm(c: Ctx, room: string, back: string): InteriorHandle {
   const winAB: (AB & { s: Side })[] = D.wins.filter((w) => w.side !== "s").map((w) => wallAB(w.side as Side, w.u, w.sill + w.h / 2, w.w + 0.1, w.h + 0.1, 0.05, T));
   const layer = new DecorLayer(scene, space, T, baseObstacles(space, T).concat(extra), winAB, D.clear.map((b) => ({ ...b, y0: 0, y1: 3 })));
   const initial = mode === "visit" ? dormState.visit!.layout : mode === "dev" ? (parts[2] === "demo" ? { v: 1 as const, t, items: DEMO[t] } : emptyLayout(t)) : dormState.layout(t);
-  layer.set(initial);
-  if (mode === "dev" && parts[2] === "demo") for (const it of layer.items) if (!layer.valid(it.def, it.it, it)) console.warn("dorm demo: invalid placement", t, it.it);
+  // a layout saved in another room of this template (another hall, or this hall before its room was measured):
+  // clamp each piece into this room, nudge it off the built-ins, or put it back in storage — and keep the result
+  const fitted = layer.fit(initial, tops);
+  if (mode === "own" && fitted.changed) dormState.saveLayout(fitted.layout);
+  if (mode === "dev" && parts[2] === "demo") for (const it of layer.items) if (!layer.valid(it.def, it.it, it, true)) console.warn("dorm demo: invalid placement", t, it.it);
   const editor = mode === "visit" ? null : new Editor(layer, scene, roomMeshes, mode === "own" ? (L) => dormState.saveLayout(L) : mode === "dev" && parts[2] !== "demo" ? () => {} : null);
   const ui = roomUi({ mode, owner, editor, layer, T });
 
   // multiplayer
   const link = dormState.link;
   if (mode === "visit" && link) {
-    link.onLayout = (L) => { const S2 = sanitizeLayout(L); if (S2 && S2.t === t) layer.set(S2); };
+    link.onLayout = (L) => { const S2 = sanitizeLayout(L); if (S2 && S2.t === t) layer.fit(S2, tops); };
     link.onClosed = () => { dormState.hooks?.toast(`${owner} closed their room.`); dormState.visit = null; setTimeout(() => dormState.hooks?.leaveInterior(), 50); };
   }
   if (link && mode !== "dev") { link.bindScene(scene); link.onPeople = (n) => ui.people(n); }
@@ -190,36 +195,30 @@ export function buildDorm(c: Ctx, room: string, back: string): InteriorHandle {
   return h;
 }
 
-/** Built-in furniture per template (room-local, door on the z = 0 wall). Returns extra wall obstacles (shelves). */
-function builtins(R: Room, wood: string | number, D: Cell, T: DormTemplate, t: TemplateId, seed: number): AB[] {
-  const F = frameFor(R, D), W2 = T.w / 2, cover = COVERS[seed % 5], cover2 = COVERS[(seed + 2) % 5], extra: AB[] = [];
-  const at = (x: number, z: number, ry: number, fn: () => void) => F.run(() => R.b.at(x, 0, z, ry, fn));
-  const chairC = "#55606a";
-  if (t === "gothic") {
-    at(-W2 + 0.5, -T.d + 1.03, 0, () => bed(R, wood, cover, false));
-    at(W2 - 0.3, -2.6, -Math.PI / 2, () => desk(R, 1.1, 0.6, wood, { chair: "#6b3027" }));
-    at(W2, -2.6, -Math.PI / 2, () => bookcase(R, 0.9, 0.5, 0.24, wood, { collide: false, y: 1.35 }));
-    extra.push({ x0: W2 - 0.26, x1: W2, z0: -3.06, z1: -2.14, y0: 1.35, y1: 1.85 });
-    at(W2, -1.4, -Math.PI / 2, () => wardrobe(R, 0.95, wood, 2.0, 0.6));
-  } else if (t === "midcentury") {
-    for (const s of [-1, 1]) at(s * (W2 - 0.5), -T.d + 1.03, 0, () => bed(R, wood, s < 0 ? cover : cover2, false));
-    for (const s of [-1, 1]) at(s * 0.48, -T.d + 0.3, 0, () => desk(R, 0.92, 0.6, wood, { chair: chairC }));
-    at(-W2, -1.1, Math.PI / 2, () => wardrobe(R, 0.95, wood, 2.0, 0.6));
-    at(W2, -1.6, -Math.PI / 2, () => wardrobe(R, 0.95, wood, 2.0, 0.6));
-  } else if (t === "modern") {
-    at(-(W2 - 0.5), -T.d + 1.03, 0, () => bed(R, wood, cover, true));
-    at(W2 - 0.5, -T.d + 1.03, Math.PI, () => bed(R, wood, cover2, true));
-    at(-W2, -1.2, Math.PI / 2, () => wardrobe(R, 0.95, wood, 2.1, 0.6));
-    at(W2, -1.5, -Math.PI / 2, () => wardrobe(R, 0.95, wood, 2.1, 0.6));
-  } else {
-    at(-W2 + 0.5, -T.d + 1.03, 0, () => bed(R, wood, cover, false));
-    at(0.8, -T.d + 0.3, 0, () => desk(R, 1.1, 0.6, wood, { chair: chairC }));
-    at(0.8, -T.d, 0, () => bookcase(R, 0.9, 0.5, 0.24, wood, { collide: false, y: 1.4 }));
-    extra.push({ x0: 0.34, x1: 1.26, z0: -T.d, z1: -T.d + 0.27, y0: 1.4, y1: 1.9 });
-    at(-W2, -1.0, Math.PI / 2, () => wardrobe(R, 0.95, wood, 2.0, 0.6));
-  }
+/** Cornell's furniture for this room type, arranged as in that hall (dormfurn.ts). Returns wall-mounted obstacles (mirrors, shelves). */
+function builtins(R: Room, D: Cell, T: DormTemplate, S: RoomSpec, seed: number): AB[] {
+  const F = frameFor(R, D), cover = COVERS[seed % 5], cover2 = COVERS[(seed + 2) % 5], extra: AB[] = [];
+  const pc = new Placer(R, T.w, T.d, T.door, D.wins.map((w) => ({ side: w.side, u: w.u, w: w.w, sill: w.sill })));
+  if (S.ensuite) ensuite(R, pc, T, S);
+  const { wallAB } = furnishRoom(pc, S, [cover, cover2]);
+  for (const q of wallAB) { const ab = wallAB0(q.wall as Side, q.u, (q.y0 + q.y1) / 2, q.L, q.y1 - q.y0, 0.3, T); extra.push(ab); }
   F.seal();
   return extra;
+}
+/** Ecology House: the private bathroom is a box in the corner beside the entry, with its own door. */
+function ensuite(R: Room, pc: Placer, T: DormTemplate, S: RoomSpec) {
+  const W2 = T.w / 2, bw = 1.55, bd = 1.95, left = T.door > 0, x0 = left ? -W2 : W2 - bw, x1 = x0 + bw, z0 = -bd, b = R.b, f = R.flat;
+  b.color(S.wall.color); b.box(R.mat(S.wall.mat), x0, 0, z0, x1, T.h, z0 + 0.1, "xXzZ"); b.box(R.mat(S.wall.mat), left ? x1 - 0.1 : x0, 0, z0, left ? x1 : x0 + 0.1, T.h, 0, "xXzZ");
+  // the bathroom door, closed, on the side facing the room
+  const dx = left ? x1 + 0.005 : x0 - 0.005, dz = (z0 + 0) / 2 - 0.1;
+  b.color("#d9d4c8"); b.box(f, Math.min(dx, dx + (left ? 0.03 : -0.03)), 0, dz - 0.42, Math.max(dx, dx + (left ? 0.03 : -0.03)), 2.05, dz + 0.42); b.color("#8a8f94"); b.cbox(f, dx + (left ? 0.04 : -0.04), 1.0, dz + 0.3, 0.03, 0.03, 0.12);
+  R.space.box(x0, z0, x1, 0, -0.5, T.h);
+  pc.placed.push({ x0, x1, z0, z1: 0, y1: T.h, what: "bath", wall: "s" });
+  pc.keep.push({ x0: left ? x1 : x0 - 0.8, x1: left ? x1 + 0.8 : x0, z0: dz - 0.5, z1: dz + 0.5 });
+}
+function wallAB0(s: Side | "s", along: number, y: number, w: number, h: number, d: number, T: DormTemplate): AB {
+  if (s === "s") return { x0: along - w / 2, x1: along + w / 2, z0: -d, z1: 0, y0: y - h / 2, y1: y + h / 2 };
+  return wallAB(s, along, y, w, h, d, T);
 }
 
 /** AABBs of the baked room's furniture colliders (solids whose centre is inside the room). */
@@ -330,13 +329,60 @@ export class DecorLayer {
       this.group.add(mesh);
     }
   }
+  /**
+   * Put a saved layout into this room: each piece where it was if it still fits, else clamped inside the walls and
+   * nudged along the 0.25 m grid (wall pieces along their wall) until it fits, a surface piece onto a desk / bureau
+   * top or the floor — or, if nothing fits, back into storage. changed = the layout differs from what was saved.
+   */
+  fit(L: DormLayout, tops: { x0: number; z0: number; x1: number; z1: number; y: number }[]): { layout: DormLayout; changed: boolean } {
+    for (const i of this.items) disposeDecor(i.obj);
+    this.items = []; this.hidden = null;
+    const T = this.T, W2 = T.w / 2, g = DORM.grid, cl = THREE.MathUtils.clamp, r3 = (v: number) => Math.round(v * 1000) / 1000;
+    let changed = false;
+    const onTop = (def: Decor, it: PlacedDecor) => {
+      if (def.kind !== "floor" || it.y < 0.05) return true; // wall pieces hang, rugs lie on the floor
+      const f = this.foot(def, it), inR = (q: { x0: number; z0: number; x1: number; z1: number }) => f.x0 >= q.x0 - 0.02 && f.x1 <= q.x1 + 0.02 && f.z0 >= q.z0 - 0.02 && f.z1 <= q.z1 + 0.02;
+      return tops.some((q) => Math.abs(q.y - it.y) < 0.025 && inR(q)) || this.items.some((o) => o.def.kind === "floor" && Math.abs(o.it.y + o.def.h - it.y) < 0.025 && inR(this.foot(o.def, o.it)));
+    };
+    for (const it0 of L.items) {
+      const def = DECOR_BY_ID.get(it0.d); if (!def) { changed = true; continue; }
+      const cands: PlacedDecor[] = [{ ...it0 }];
+      if (def.kind === "wall") {
+        const s = it0.s ?? "n", len = s === "n" ? T.w : T.d, a0 = s === "n" ? -W2 : -T.d, along0 = s === "n" ? it0.x : it0.z;
+        const y0 = cl(it0.y, def.h / 2 + 0.2, T.h - def.h / 2 - 0.06);
+        for (let k = 0; k <= 16; k++) for (const sg of k ? [1, -1] : [1]) for (const dy of [0, -0.25, 0.25, -0.5]) {
+          const u = cl(along0 + sg * k * g, a0 + def.w / 2, a0 + len - def.w / 2), y = cl(y0 + dy, def.h / 2 + 0.2, T.h - def.h / 2 - 0.06);
+          cands.push(s === "n" ? { ...it0, x: r3(u), z: -T.d, y: r3(y) } : { ...it0, z: r3(u), x: s === "e" ? W2 : -W2, y: r3(y) });
+        }
+      } else {
+        const ys = it0.y > 0.05 ? [...tops.map((q) => q.y), 0] : [0];
+        for (const r of [it0.r, (it0.r + 1) % 4]) {
+          const q = r % 2 === 1, hx = (q ? def.d : def.w) / 2, hz = (q ? def.w : def.d) / 2;
+          const x0 = cl(it0.x, -W2 + hx, W2 - hx), z0 = cl(it0.z, -T.d + hz, -hz);
+          for (const y of ys) {
+            if (y > 0.05) for (const tp of tops) if (Math.abs(tp.y - y) < 0.001) cands.push({ ...it0, r, y: r3(y), x: r3(cl(Math.round(((tp.x0 + tp.x1) / 2) / g) * g, tp.x0 + hx, tp.x1 - hx)), z: r3(cl(Math.round(((tp.z0 + tp.z1) / 2) / g) * g, tp.z0 + hz, tp.z1 - hz)) });
+            for (let k = 0; k <= 5; k++) for (let dx = -k; dx <= k; dx++) for (let dz = -k; dz <= k; dz++) {
+              if (Math.max(Math.abs(dx), Math.abs(dz)) !== k) continue;
+              cands.push({ ...it0, r, y: r3(y), x: r3(cl(x0 + dx * g, -W2 + hx, W2 - hx)), z: r3(cl(z0 + dz * g, -T.d + hz, -hz)) });
+            }
+          }
+        }
+      }
+      const ok = cands.find((c) => this.valid(def, c, undefined, true) && onTop(def, c));
+      if (!ok) { changed = true; continue; }
+      if (ok.x !== it0.x || ok.y !== it0.y || ok.z !== it0.z || ok.r !== it0.r || ok.s !== it0.s) changed = true;
+      this.items.push(this.make(def, ok));
+    }
+    this.colliders(); this.rebuild();
+    return { layout: this.layout(), changed };
+  }
   foot(def: Decor, it: PlacedDecor): AB {
     if (def.kind === "wall") { const s = it.s ?? "n"; return wallAB(s, s === "n" ? it.x : it.z, it.y, def.w, def.h, Math.max(0.02, def.d), this.T); }
     const q = it.r % 2 === 1, hx = (q ? def.d : def.w) / 2, hz = (q ? def.w : def.d) / 2;
     return { x0: it.x - hx, x1: it.x + hx, z0: it.z - hz, z1: it.z + hz, y0: it.y, y1: it.y + Math.max(def.h, 0.01) };
   }
   /** Can `def` go at `it` (ignoring item `skip`, e.g. the one being moved)? */
-  valid(def: Decor, it: PlacedDecor, skip?: Item): boolean {
+  valid(def: Decor, it: PlacedDecor, skip?: Item, ignorePlayer = false): boolean {
     const f = this.foot(def, it), W2 = this.T.w / 2, e = 0.002;
     if (f.x0 < -W2 - e || f.x1 > W2 + e || f.z0 < -this.T.d - e || f.z1 > e || f.y1 > this.T.h - 0.04) return false;
     const others = this.items.filter((i) => i !== skip);
@@ -352,7 +398,7 @@ export class DecorLayer {
     if (this.base.some((b) => hit3(b, f, 0.012))) return false;
     if (others.some((o) => o.def.kind === "floor" && hit3(this.foot(o.def, o.it), f, 0.012))) return false;
     // never drop furniture onto someone standing there
-    const me = dormState.hooks?.player().pos;
+    const me = ignorePlayer ? null : dormState.hooks?.player().pos;
     if (me && it.y < 0.05 && def.h > 0.14) { const cx = Math.max(f.x0, Math.min(f.x1, me.x)), cz = Math.max(f.z0, Math.min(f.z1, me.z)); if (Math.hypot(me.x - cx, me.z - cz) < 0.36) return false; }
     return true;
   }

@@ -8,7 +8,7 @@ import { GAME, type Look } from "../../../shared/config";
 import { COSMETICS, SLOTS, isNumbered, listed, type Cosmetic, type Slot } from "../../../shared/cosmetics";
 import type { Inventory } from "../progress/inventory";
 import { DECOR, DECOR_CATS, type Decor, type DecorCat } from "../../../shared/decor";
-import { TEMPLATES } from "../../../shared/dorm";
+import { hallRoom } from "../dorm/rooms";
 import type { DecorInventory } from "../dorm/decor_inv";
 import type { Hall } from "../dorm/halls";
 
@@ -93,9 +93,9 @@ export function createStore(host: StoreHost) {
     const D = host.decor!, home = D.home(), placed = D.placed(), counts = D.inv.counts();
     const items = DECOR.filter((d) => (dcat === "all" || d.cat === dcat) && (!d.retired || (counts[d.id] ?? 0) > 0));
     const opts = (c: "North" | "West" | "Collegetown") => D.halls.filter((h) => h.campus === c).map((h) => `<option value="${h.fac}" ${home?.fac === h.fac ? "selected" : ""}>${esc(h.name)}</option>`).join("");
-    const homeCard = `<div class="ph-row st-row"><div class="ph-main"><div class="ph-k">HOME DORM${home ? ` · ${esc(TEMPLATES[home.t].name.toUpperCase())}` : ""}</div>
+    const homeCard = `<div class="ph-row st-row"><div class="ph-main"><div class="ph-k">HOME DORM${home ? ` · ${esc(hallRoom(home.fac, home.t).name.toUpperCase())}` : ""}</div>
       <div class="st-t">${home ? esc(home.name) : "Not chosen yet"}</div>
-      <div class="ph-s">${home ? `${home.campus} Campus · ${TEMPLATES[home.t].w} × ${TEMPLATES[home.t].d} m. Walk in and take the “Your room” door, or go straight there.` : "Choose North or West Campus — or walk into any residence hall and move in."}</div>
+      <div class="ph-s">${home ? `${home.campus} Campus · ${hallRoom(home.fac, home.t).w} × ${hallRoom(home.fac, home.t).d} m. Walk in and take the “Your room” door, or go straight there.` : "Choose North or West Campus — or walk into any residence hall and move in."}</div>
       <div class="st-chips" style="margin-top:8px"><select data-hall aria-label="Home dorm"><option value="">${home ? "Move to…" : "Choose a dorm…"}</option><optgroup label="North Campus">${opts("North")}</optgroup><optgroup label="West Campus">${opts("West")}</optgroup><optgroup label="Collegetown">${opts("Collegetown")}</optgroup></select></div></div>
       ${home ? `<button class="ph-go" data-home="1">Go to my room</button>` : ""}</div>`;
     const row = (d: Decor) => {

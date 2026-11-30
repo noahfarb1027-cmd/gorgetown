@@ -17,6 +17,7 @@ import type { BuildingRecord, BuildingStyle, PlaceFacts, WorldLook } from "../wo
 import { gameNow } from "../world/sky";
 import { Pipeline } from "../post";
 import { Avatar } from "../avatar";
+import { HALL, ROOMS, FLOORS } from "../dorm/rooms";
 
 const p = new URLSearchParams(location.search);
 const num = (k: string, d: number) => (p.has(k) ? Number(p.get(k)) : d);
@@ -139,6 +140,11 @@ async function walkTest(spec: string, find: (fac: string | null, nm?: string) =>
     for (const t of ["corridor", "hall", "atrium", "ell", "stairhall", "open", "enfilade"]) add("2016", t);
     for (const k of ["residence", "dining", "gym", "chapel", "house", "utility", "library", "lab"]) jobs.push({ label: "kind:" + k, rec: find(null, "zzz-none"), room: k });
     for (const t of Object.keys(DORM_FAC)) jobs.push({ label: "dorm:" + t, rec: find(DORM_FAC[t]), room: `dorm:${t}:demo` });
+    // every hall's real room type (furnished with the demo decor, fitted) and every kind of residential floor (docs/DORMS.md)
+    const byRoom = new Map<string, string>(), byFloor = new Map<string, string>();
+    for (const [f, [r, fl]] of Object.entries(HALL)) { if (!byRoom.has(r)) byRoom.set(r, f); if (!byFloor.has(fl)) byFloor.set(fl, f); }
+    for (const id of Object.keys(ROOMS)) if (!(id in DORM_FAC)) jobs.push({ label: `dorm:@${id}`, rec: find(byRoom.get(id) ?? "3009"), room: `dorm:@${id}:demo` });
+    for (const [fl, f] of byFloor) { add(f, "floor"); if (FLOORS[fl].sig === "skylounge" || FLOORS[fl].sig === "pspace" || FLOORS[fl].sig === "theatre") add(f, "floor:sig"); }
   } else if (/^spec/.test(spec)) {
     const specs = await loadSpecs(), facs = Object.keys(specs).sort(), [a, b] = (spec.split(":")[1] ?? `0-${facs.length}`).split("-").map(Number);
     for (const f of facs.slice(a, b)) {

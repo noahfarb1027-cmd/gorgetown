@@ -10,6 +10,7 @@ import { gameNow, nudgeSky, setClockOverride, type Weather } from "../world/sky"
 import { StoryClock, chapterYear, ithacaInstant, ithacaParts, objHour, questDay, type Ymd } from "./clock";
 import { forecastText, storyWeather } from "./climate";
 import { HALLS, firstYearOk, hallKind, upperYearOk, type Hall } from "../dorm/halls";
+import { roomNumber } from "../dorm/rooms";
 import { CHAPTERS, ORD, QUEST_BY_ID } from "./quests";
 import type { ChoiceDef, Obj, Place, Quest, Track } from "./types";
 import { COLLEGES, CLUBS, TRACKS, YEAR_NAME } from "./types";
@@ -497,7 +498,7 @@ export class Story {
     const P0 = V(b.cx + ax * (R + 60), gy + 42, b.cz + az * (R + 60)), L0 = V(b.cx, gy + 9, b.cz);
     const P1 = V(b.cx + bx * (R + 24), gy + 15, b.cz + bz * (R + 24)), L1 = V((b.cx + e.x) / 2, gy + 6, (b.cz + e.z) / 2);
     const P2 = V(e.x + nx * 6.5, ey + 2.1, e.z + nz * 6.5), L2 = V(e.x, ey + 1.7, e.z);
-    const room = 100 * (2 + ([...hl.fac].reduce((a, c) => a + c.charCodeAt(0), 0) % 4)) + 10 + (this.s.startedAt % 37);
+    const room = roomNumber(hl.fac); // the number on your door and in the corridor (dorm/rooms.ts)
     let entered = false, load = 0;
     const t0 = performance.now();
     const enter = async () => { if (entered) return; entered = true; const l0 = performance.now(); await this.h.enterRoom(hl.fac, "dorm"); load = performance.now() - l0; this.h.freeze?.(true); };

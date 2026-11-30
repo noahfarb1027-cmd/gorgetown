@@ -33,6 +33,40 @@ export const TEMPLATES: Record<TemplateId, DormTemplate> = {
 };
 export const TEMPLATE_IDS = Object.keys(TEMPLATES) as TemplateId[];
 
+/**
+ * Real room types per hall (docs/DORMS.md; furnishing in client/src/dorm/rooms.ts). Each belongs to one of the four
+ * templates above — the template stays the save key (layout.t, public.dorm_rooms.template) — but its box is the
+ * hall's own: width (x), depth (z), ceiling, door centre on the z = 0 wall. The four template ids are rooms too.
+ */
+export interface DormRoomDims { t: TemplateId; w: number; d: number; h: number; door: number; beds: 1 | 2 }
+export const ROOM_DIMS: Record<string, DormRoomDims> = {
+  gothic: { t: "gothic", w: 3.2, d: 3.6, h: 3.1, door: 0.9, beds: 1 },
+  midcentury: { t: "midcentury", w: 4.0, d: 4.6, h: 2.6, door: 1.2, beds: 2 },
+  modern: { t: "modern", w: 3.8, d: 4.8, h: 2.75, door: 1.1, beds: 2 },
+  westhouse: { t: "westhouse", w: 3.3, d: 3.6, h: 2.7, door: 0.95, beds: 1 },
+  gothic_double: { t: "gothic", w: 3.8, d: 4.9, h: 3.0, door: 1.2, beds: 2 },
+  balch_double: { t: "gothic", w: 3.5, d: 4.9, h: 2.9, door: 1.05, beds: 2 },
+  risley_double: { t: "gothic", w: 3.9, d: 5.0, h: 3.2, door: 1.25, beds: 2 },
+  cascadilla_single: { t: "gothic", w: 3.0, d: 4.2, h: 3.5, door: 0.85, beds: 1 },
+  dickson_double: { t: "midcentury", w: 3.5, d: 4.9, h: 2.75, door: 1.1, beds: 2 },
+  donlon_double: { t: "midcentury", w: 3.65, d: 5.45, h: 2.5, door: 1.15, beds: 2 },
+  lowrise_double: { t: "midcentury", w: 3.4, d: 4.1, h: 2.45, door: 1.0, beds: 2 },
+  highrise_double: { t: "midcentury", w: 3.5, d: 4.3, h: 2.45, door: 1.05, beds: 2 },
+  ckb_double: { t: "modern", w: 3.5, d: 4.7, h: 2.6, door: 1.05, beds: 2 },
+  mews_double: { t: "modern", w: 3.4, d: 4.6, h: 2.6, door: -1.0, beds: 2 },
+  ncre_double: { t: "modern", w: 3.6, d: 4.9, h: 2.75, door: 1.15, beds: 2 },
+  townhouse_double: { t: "modern", w: 3.5, d: 4.0, h: 2.4, door: 1.05, beds: 2 },
+  akwekon_double: { t: "modern", w: 3.4, d: 4.3, h: 2.5, door: -1.0, beds: 2 },
+  llc_double: { t: "westhouse", w: 3.4, d: 4.3, h: 2.6, door: 1.0, beds: 2 },
+  eco_double: { t: "westhouse", w: 3.7, d: 5.0, h: 2.5, door: -1.15, beds: 2 },
+  sheldon_single: { t: "westhouse", w: 2.9, d: 4.0, h: 2.9, door: 0.8, beds: 1 },
+};
+/** The largest box any room of a template has: what a saved layout of that template may use (sanitizeLayout). */
+export const TEMPLATE_ENVELOPE = Object.fromEntries(TEMPLATE_IDS.map((t) => {
+  const rs = Object.values(ROOM_DIMS).filter((r) => r.t === t);
+  return [t, { w: Math.max(...rs.map((r) => r.w)), d: Math.max(...rs.map((r) => r.d)), h: Math.max(...rs.map((r) => r.h)) }];
+})) as Record<TemplateId, { w: number; d: number; h: number }>;
+
 /** One placed decor item. Floor/rug: (x, z) centre, y = surface height, r = quarter turns. Wall: s = wall side, (x|z) along it, y = centre height. */
 export interface PlacedDecor { d: string; x: number; y: number; z: number; r: number; s?: "n" | "e" | "w" }
 export interface DormLayout { v: 1; t: TemplateId; items: PlacedDecor[] }
@@ -42,13 +76,16 @@ const r2 = (v: number) => Math.round(v * 1000) / 1000;
 
 /**
  * Validate a layout from the network or storage: known template, ≤ maxItems known decor ids, coordinates inside the
- * template box, ≤ maxLayoutBytes. Returns a clean copy, or null. Does not check overlaps (the owner's client does).
+ * template's envelope (TEMPLATE_ENVELOPE), ≤ maxLayoutBytes. Returns a clean copy, or null. Does not check overlaps (the owner's client does).
  */
 export function sanitizeLayout(raw: unknown): DormLayout | null {
   if (!raw || typeof raw !== "object") return null;
   const L = raw as { v?: unknown; t?: unknown; items?: unknown };
   if (L.v !== 1 || typeof L.t !== "string" || !(L.t in TEMPLATES) || !Array.isArray(L.items) || L.items.length > DORM.maxItems) return null;
-  const T = TEMPLATES[L.t as TemplateId], items: PlacedDecor[] = [];
+  // coordinates are checked against the template's envelope (every hall's room of it fits inside; the four original
+  // template boxes are part of it, so every layout saved before rooms became per-hall still validates). The client
+  // clamps / stores items that do not fit the actual room (client/src/interiors/rooms/dorm.ts fitLayout).
+  const T = TEMPLATE_ENVELOPE[L.t as TemplateId], items: PlacedDecor[] = [];
   for (const it of L.items as unknown[]) {
     if (!it || typeof it !== "object") return null;
     const p = it as Record<string, unknown>;

@@ -31,7 +31,7 @@ export const HALLS: Hall[] = [
   { fac: "3223", name: "Hu Shih Hall", campus: "North", t: "modern" },
   { fac: "3224", name: "Ruth Bader Ginsburg Hall", campus: "North", t: "modern" },
   { fac: "3225", name: "Barbara McClintock Hall", campus: "North", t: "modern" },
-  { fac: "3201", name: "George Jameson Hall", campus: "North", t: "modern" },
+  { fac: "3201", name: "George Jameson Hall", campus: "North", t: "midcentury" },
   { fac: "3203", name: "Mews Hall (home of Loving House)", campus: "North", t: "modern", yr: "both" },
   // North Campus — sophomore halls (places.json: "Sophomore residence hall")
   { fac: "3221", name: "Toni Morrison Hall", campus: "North", t: "modern", kind: "sophomore", yr: "upper" },
@@ -79,6 +79,12 @@ export const HALLS: Hall[] = [
   { fac: "4724", name: "A fraternity/sorority house on South Avenue", campus: "West", t: "westhouse", kind: "chapter", yr: "upper", area: "University Hill" },
   { fac: "4737", name: "A fraternity/sorority house on University Avenue", campus: "West", t: "westhouse", kind: "chapter", yr: "upper", area: "University Hill" },
 ];
+/**
+ * Halls whose template changed after layouts were saved with the old one (fac → old template). Their saved layout is
+ * carried over to the new template (dorm/state.ts layout) and fitted into the room (interiors/rooms/dorm.ts fit).
+ * Jameson (1971) was the contemporary template; it is the same High Rise double as High Rise 5 (docs/DORMS.md).
+ */
+export const RETEMPLATED: Readonly<Record<string, TemplateId>> = { "3201": "modern" };
 /** First-years: North Campus first-year halls and program houses. */
 export const firstYearOk = (h: Hall) => (h.yr ?? (h.campus === "North" ? "first" : "upper")) !== "upper";
 /** Sophomores and up: everything except first-year-only halls. */

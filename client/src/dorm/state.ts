@@ -7,7 +7,7 @@
 import type * as THREE from "three";
 import { supabase } from "../supabase";
 import { DecorInventory } from "./decor_inv";
-import { homeDorm, setHomeDorm, type Hall } from "./halls";
+import { homeDorm, setHomeDorm, RETEMPLATED, type Hall } from "./halls";
 import type { DormLink, Invite, Welcome } from "./link";
 import { sanitizeLayout, emptyLayout, layoutCounts, type DormLayout, type TemplateId } from "../../../shared/dorm";
 import type { Look } from "../../../shared/config";
@@ -45,7 +45,13 @@ class DormState {
 
   /** Saved layout for template t (another template's layout is not carried over: items go back to storage). */
   layout(t: TemplateId): DormLayout {
-    try { const L = sanitizeLayout(JSON.parse(localStorage.getItem(LS) ?? "null")); if (L && L.t === t) return L; } catch { /* empty */ }
+    try {
+      const raw = JSON.parse(localStorage.getItem(LS) ?? "null"), L = sanitizeLayout(raw);
+      if (L && L.t === t) return L;
+      // the home hall moved to another template since this was saved: carry the pieces over (fitted on entry)
+      const old = RETEMPLATED[this.home()?.fac ?? ""];
+      if (L && old && L.t === old) { const M = sanitizeLayout({ ...raw, t }); if (M) return M; }
+    } catch { /* empty */ }
     return emptyLayout(t);
   }
   saveLayout(L: DormLayout) {

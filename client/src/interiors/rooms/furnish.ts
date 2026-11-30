@@ -258,7 +258,8 @@ export const FURNISH: Record<string, (x: Fx) => void> = {
     F.put(0, cz, 1.2, 0.6, 0, () => lowTable(R, 1.2, 0.6, t.wood), 0.3);
     for (const s of [-1, 1]) F.put(s * 1.85, cz + 0.2, 0.95, 0.85, s * -Math.PI / 2, () => sofa(R, 0.95, t.seat), 0.05);
     F.put(0, cz + 1.4, 2.3, 0.85, Math.PI, () => sofa(R, 2.0, t.seat), 0.05);
-    if (r() < 0.6 && F.wallFree("left", -F.d * 0.25, 0.9)) F.wall("left", -F.d * 0.25, () => piano(R));
+    // noPiano: a residence-hall lounge whose hall has no documented piano (rooms/hallfloor.ts, docs/DORMS.md)
+    if (!(x.c as { noPiano?: boolean }).noPiano && r() < 0.6 && F.wallFree("left", -F.d * 0.25, 0.9)) F.wall("left", -F.d * 0.25, () => piano(R));
     else if (F.wallFree("left", -F.d * 0.3, 1.2)) F.wall("left", -F.d * 0.3, () => bookcase(R, 2.2, 2.0, 0.32, t.wood));
     F.put(F.w / 2 - 1.4, -1.8, 1.8, 1.8, 0, () => { table(R, 1.0, 1.0, 0.75, t.wood); for (const a of [0, Math.PI]) R.b.at(Math.sin(a) * 0.7, 0, Math.cos(a) * 0.7, a + Math.PI, () => chair(R, t.wood, t.seat)); }, 0.2);
     plants(x, 2); pictures(x, 2, undefined, 0.7);

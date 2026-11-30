@@ -12,6 +12,7 @@ import type { Ctx } from "./ctx";
 import { buildGeneric, pickKind, genericTitle } from "./rooms/generic";
 import { BESPOKE } from "./rooms/bespoke";
 import { buildDorm, setDormCanvas } from "./rooms/dorm";
+import { buildHallFloor } from "./rooms/hallfloor";
 import { hall as dormHall } from "../dorm/halls";
 import { loadSpecs, specFor, type Spec, type SpecRoom } from "./rooms/specdata";
 import { buildSpec, specTitle, specRoomList } from "./rooms/specroom";
@@ -104,6 +105,14 @@ export function createInteriors(opts: { renderer: THREE.WebGLRenderer; quality: 
         await h.ready; // light bake in the worker
         return h;
       }
+      // a residence hall's residential floor (rooms/hallfloor.ts): "floor", "floor:sig"
+      if (room && /^floor(:|$)/.test(room) && dormHall(f)) {
+        ASYNC_BAKE.on = true; setMood(moodOf(c, null, undefined, room));
+        let h: InteriorHandle; try { h = buildHallFloor(c, room, b ? b.first : "lobby"); } finally { ASYNC_BAKE.on = false; setMood(null); }
+        await h.ready;
+        orientSun(h, rec);
+        return h;
+      }
       // real-life interior specs: lazy-loaded on the first entry (cached afterwards)
       const sp = f ? specFor(f) ?? (await loadSpecs())[f] ?? null : null;
       let h!: InteriorHandle;
@@ -127,6 +136,8 @@ export function createInteriors(opts: { renderer: THREE.WebGLRenderer; quality: 
         const home = dormState.home();
         if (home?.fac === hl.fac) roomDoor(h, "Go to your room", "dorm");
         else if (!home) roomDoor(h, `Move in: make ${hl.name} your home dorm`, "dorm:movein");
+        // the residential floors: corridor, bathroom, lounge, kitchen (on the other side of the spawn point)
+        roomDoor(h, home?.fac === hl.fac ? "Up to your floor" : "Up to a residential floor", "floor", -1);
       }
       await h.ready; // the rest of the room (clutter, light bake in the worker, meshes, people) in later tasks
       linkUp(h, f, b, sp, room, from);
@@ -240,14 +251,14 @@ function specMarkers(h: InteriorHandle, list: { id: string; name: string }[]) {
 }
 
 /** A glowing "Your room" marker + exit next to the spawn point of a residence hall's entrance room. */
-function roomDoor(h: InteriorHandle, label: string, to: string) {
-  const ry = h.spawn.ry, p = h.spawn.pos.clone().add(new THREE.Vector3(Math.cos(ry) * 0.9, 0, -Math.sin(ry) * 0.9));
-  h.exits.push({ pos: p, radius: 1.25, label, to });
+function roomDoor(h: InteriorHandle, label: string, to: string, side = 1) {
+  const ry = h.spawn.ry, k = side > 0 ? 0.9 : -1.2, p = h.spawn.pos.clone().add(new THREE.Vector3(Math.cos(ry) * k, 0, -Math.sin(ry) * k));
+  h.exits.push({ pos: p, radius: side > 0 ? 1.25 : 0.6, label, to });
   const c = document.createElement("canvas"); c.width = 256; c.height = 96; const g = c.getContext("2d")!;
   g.fillStyle = "rgba(30,31,27,.88)"; g.beginPath(); g.roundRect(4, 4, 248, 88, 14); g.fill();
   g.fillStyle = "#f3efe7"; g.font = "500 34px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
   // the arrow is drawn, not typed: a "↑" glyph sends the first sign through a 100–180 ms font-fallback lookup
-  const txt = to === "dorm" ? "Your room" : "Move in", w = g.measureText(txt).width, ax = 114 + w / 2 + 18;
+  const txt = to === "dorm" ? "Your room" : to === "floor" ? "Floors" : "Move in", w = g.measureText(txt).width, ax = 114 + w / 2 + 18;
   g.fillText(txt, 114, 50);
   g.beginPath(); g.moveTo(ax, 32); g.lineTo(ax + 11, 46); g.lineTo(ax + 4, 46); g.lineTo(ax + 4, 64); g.lineTo(ax - 4, 64); g.lineTo(ax - 4, 46); g.lineTo(ax - 11, 46); g.closePath(); g.fill();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
