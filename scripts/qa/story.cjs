@@ -197,11 +197,7 @@ let shots = 0;
   if (cinp) await cinp.press("Enter"); // "eng" is still typed
   ok("college chosen: Engineering", await waitCur(() => window.__gt.extras.story.dev.state().choices.college === "eng"));
 
-  // 7. ID card: enter Day Hall
-  ok("ID quest", await waitCur(() => window.__gt.extras.story.dev.current()?.id === "y1f_id"));
-  await S(() => window.__gt.enter("2026"));
-  ok("entering Day Hall completes it", await waitCur(() => !!window.__gt.extras.story.dev.state().done.y1f_id, 60000));
-  await S(() => window.__gt.exit()); await p.waitForTimeout(1500);
+  // (the Day Hall ID pickup was removed: a walk with nothing to do there)
 
   // 8. activity objective: the Swim Test (fail once, then pass → grade A-; requirement met)
   ok("Swim Test quest (Jordan)", await waitCur(() => window.__gt.extras.story.dev.current()?.id === "y1f_swim"));
