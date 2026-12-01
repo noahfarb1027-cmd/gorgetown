@@ -97,6 +97,18 @@ async function records(): Promise<BuildingRecord[]> {
     return [pos.x, pos.y, pos.z].map((v) => Math.round(v * 100) / 100);
   };
   (window as any).__handle = () => h;
+  // QA (scripts/qa/interior_light.cjs): swap to any building's room in this page, and the mean luma of a frame
+  (window as any).__goto = async (fac: string, room?: string) => { const r = find(fac), d = data(r), old = h; h = await interiors.enter(r, d.style, d.facts, room); old.dispose(); place(false); return { id: h.id, title: h.title }; };
+  (window as any).__look = (o: Partial<WorldLook>) => Object.assign(look, o);
+  (window as any).__lum = () => {
+    camera.position.set(pos.x, pos.y + 1.62, pos.z); camera.rotation.set(pitch, yaw, 0, "YXZ");
+    for (let i = 0; i < 40; i++) h.update(0.05, look); // settle the smoothed night blend
+    if (pipe) pipe.render(h.scene, camera, 0.016); else renderer.render(h.scene, camera);
+    const gl = renderer.getContext(), w = gl.drawingBufferWidth, hh = gl.drawingBufferHeight, px = new Uint8Array(w * hh * 4);
+    gl.readPixels(0, 0, w, hh, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    let s = 0, n = 0; for (let i = 0; i < px.length; i += 16) { s += 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]; n++; }
+    return s / n;
+  };
   let last = performance.now(), frames = 0, fly = p.has("y");
   const loop = () => {
     const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now; look.time += dt;

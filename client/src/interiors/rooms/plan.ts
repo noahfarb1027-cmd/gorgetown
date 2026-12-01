@@ -285,8 +285,11 @@ export class Plan {
       else {
         // never hang a fixture into head height over a gallery / landing below it
         const fy = Math.max(...[[0, 0], [0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9]].map(([ox, oz]) => R.space.floorAt(x + ox, z + oz, y - 0.2))), dr = kd === "disc" || kd === "bar" ? drop : Math.min(drop, y - fy - 2.6);
-        if (dr < 0.3 && kd !== "disc" && kd !== "bar") pendant(R, x, y, z, 0, "disc", k, c.h > 6 ? 14 : 9, "#ffdcae", t.metal);
-        else pendant(R, x, y, z, kd === "bar" ? Math.min(dr, Math.max(0.05, y - fy - 2.5)) : dr, kd, k * (c.h > 6 ? 1.6 : 1), c.h > 6 ? 14 : 9, kd === "bar" ? "#fff4e6" : "#ffdcae", t.metal);
+        // reach: a fixture in a tall space must light the floor under it (a 14 m range from a 13 m atrium roof left
+        // Klarman's floor almost unlit at night: scripts/qa/interior_light.cjs)
+        const reach = (d: number) => (c.h > 6 ? Math.max(14, y - d - fy + 8) : 9);
+        if (dr < 0.3 && kd !== "disc" && kd !== "bar") pendant(R, x, y, z, 0, "disc", k, reach(0), "#ffdcae", t.metal);
+        else { const d1 = kd === "bar" ? Math.min(dr, Math.max(0.05, y - fy - 2.5)) : dr; pendant(R, x, y, z, d1, kd, k * (c.h > 6 ? 1.6 : 1), reach(d1), kd === "bar" ? "#fff4e6" : "#ffdcae", t.metal); }
       }
     }
   }

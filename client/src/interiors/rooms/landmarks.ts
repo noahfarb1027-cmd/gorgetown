@@ -324,6 +324,21 @@ export function klarmanAtrium(c: Ctx): InteriorHandle {
   for (const z of [-8, -16, -24]) F.put(2.6, z, 2.4, 0.9, Math.PI / 2, () => sofa(R, 2.2, "#39566b"), 0.5);
   for (const z of [-1.6, -24]) F.put(-8.8, z, 0.9, 0.9, 0, () => plant(R, 2.0, z | 0), 0.3);
   F.seal(); pl.lights(A, "disc", 2.0, 6);
+  // after dark the atrium is lit from low down, not only from its 13 m roof (whose fixtures barely reach the floor):
+  // downlights in the gallery soffits and uplights washing Goldwin Smith's old stone wall (scripts/qa/interior_light.cjs)
+  b.occ = false;
+  for (const ys of [sh, sh * 2]) for (let z = -26; z <= -3; z += 3.4) {
+    if (ys > sh && z > fz1 - 0.6) continue; // the upper gallery is cut open over its flight
+    const x = ys > sh ? (gx + lane) / 2 : gx + 1.3;
+    b.color("#f2efe8"); b.glow([1.4, 1.3, 1.15], [1.6, 1.45, 1.2]); b.box(R.flat, x - 0.14, ys - 0.12, z - 0.14, x + 0.14, ys - 0.1, z + 0.14, "y"); b.glow(null);
+    R.lamp([x, ys - 0.25, z], "#ffe6c4", 2.6, 10, { day: 0.2, night: 1, size: 0.4, down: 0.9 });
+  }
+  for (let z = -26; z <= -2; z += 4) {
+    if (Math.abs(z - bz) < br + 0.5) continue;
+    b.color("#2b2e31"); b.box(R.flat, -10.5, 0, z - 0.12, -10.2, 0.12, z + 0.12, "xXyzZ");
+    R.lamp([-10.25, 0.3, z], "#ffd9a8", 3.6, 15, { day: 0.15, night: 1, size: 0.3, dir: [0, 1, 0], cone: 0.15 });
+  }
+  b.occ = true;
   R.fact("Klarman Hall", "Opened in 2016 for Arts & Sciences humanities offices, with the glass-roofed Groos Family Atrium and the Rhodes-Rawlings Auditorium.");
   return fin(s, [3, 0, -2.4]);
 }
