@@ -37,4 +37,4 @@ Resend + gorgetown.io domain (better deliverability than Gmail SMTP for a big la
 · a few reference photos. Done: GitHub, Fly, Supabase, PostHog.
 
 ## Growth
-Verified accounts: 33 / 500 (2026-12-01).
+Verified accounts: 21 real / 500 (2026-12-01; plus 12 gorgetown-qa test accounts).
