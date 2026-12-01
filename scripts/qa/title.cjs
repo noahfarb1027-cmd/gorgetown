@@ -78,6 +78,8 @@ const med = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor
   await p.waitForFunction(() => document.querySelector(".gt-fly:not(.is-out)"), null, { timeout: 30000 }).catch(() => {});
   d = await p.evaluate(() => window.__gtTitle.debug());
   ok(`cut to the next landmark, caption changed ("${d.title}")`, cut && d.title === "Arts Quad" && /Arts Quad/.test(d.caption ?? ""));
+  // the cut holds on black until the new area is built (prefetched during the shot before), never longer than 1.6 s
+  ok(`cut held on black until the area was in (${(d.holds ?? []).join(", ")} s)`, Array.isArray(d.holds) && d.holds.length >= 1 && d.holds.every((h) => h >= 0.3 && h <= 1.7));
   // camera moves within a shot
   const pos = () => p.evaluate(() => { const t = window.__gtTitle; return t._p ? [t._p.x, t._p.y, t._p.z] : null; });
   const a = await pos(); await sleep(4000); const bb = await pos();

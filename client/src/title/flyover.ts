@@ -8,6 +8,10 @@
  * usable. Only once the live view is revealed does the flyover cut to the other shots, through the world that is already
  * streaming around the camera (no extra downloads; world.update streams around each shot's focus).
  *
+ * No hitches at the cuts: while a shot plays, the next shot's buildings are generated in the near-build worker
+ * (host.prefetch → buildings.prefetchAt), and a cut holds on black until the new area is assembled and the ground is
+ * in (host.ready, at most HOLD_MAX), so the assembly, GPU uploads and any new shader happen under the veil.
+ *
  * Fallbacks, decided once at start:
  * - reduced motion (system setting, or the game's own Reduced motion = On, gt_cam): one still shot of McGraw Tower,
  *   captioned; no orbit, no cuts.
@@ -32,6 +36,10 @@ export interface FlyHost {
   facts(fac: string): FlyFacts | null;
   /** McGraw Tower's base (the attract orbit's centre). */
   tower: THREE.Vector3;
+  /** Stream the area around (x, z) ahead of a cut there (called every frame of the shot before it). */
+  prefetch?(x: number, z: number): void;
+  /** The world around the current focus is in (a cut holds on black until then, at most HOLD_MAX). */
+  ready?(): boolean;
 }
 
 interface Shot {
@@ -46,6 +54,8 @@ interface Shot {
 
 const UP = new THREE.Vector3(0, 1, 0);
 const FADE_OUT = 0.7, HOLD = 0.35, FADE_IN = 0.9, SHOT0 = 11;
+/** Longest a cut stays on black waiting for the new area to stream in (s); fading into a half-built view is the hitch. */
+const HOLD_MAX = 1.6;
 const ease = (u: number) => u * u * (3 - 2 * u);
 
 export class TitleFlyover {
@@ -66,6 +76,8 @@ export class TitleFlyover {
   private _p = new THREE.Vector3(); private _l = new THREE.Vector3(); private _d = new THREE.Vector3();
   /** QA: shots shown so far (scripts/qa/title.cjs). */
   readonly seen: string[] = [];
+  /** QA: how long each cut held on black (s), HOLD … HOLD_MAX. */
+  readonly holds: number[] = [];
 
   constructor(private h: FlyHost) {
     const q = new URLSearchParams(location.search);
@@ -138,8 +150,11 @@ export class TitleFlyover {
     const s = this.shots[this.i];
     if (this.phase === "show" && this.t >= s.dur) { this.phase = "out"; this.t = 0; }
     else if (this.phase === "out" && this.t >= FADE_OUT) { this.phase = "hold"; this.t = 0; this.i = this.i + 1 < this.shots.length ? this.i + 1 : 1; } // the orbit opens; the loop is the landmarks
-    else if (this.phase === "hold" && this.t >= HOLD) { this.phase = "in"; this.t = 0; }
+    else if (this.phase === "hold" && this.t >= HOLD && (this.t >= HOLD_MAX || (this.h.ready?.() ?? true))) { this.holds.push(+this.t.toFixed(2)); this.phase = "in"; this.t = 0; }
     else if (this.phase === "in" && this.t >= FADE_IN) { this.phase = "show"; this.t = 0; }
+    // through the fade-out too, so the prefetch never lapses before the cut's streaming takes it over (a slow device's
+    // fade-out can outlast the prefetch's 1 s wall-clock lease)
+    if (this.phase === "show" || this.phase === "out") this.prefetchNext();
     const v = this.phase === "out" ? this.t / FADE_OUT : this.phase === "hold" ? 1 : this.phase === "in" ? 1 - this.t / FADE_IN : 0;
     this.veilTo(v);
     const cur = this.shots[this.i];
@@ -176,7 +191,17 @@ export class TitleFlyover {
   /** QA: the number of shots. */
   get count() { return this.shots.length; }
   /** QA: what is on screen. */
-  debug() { return { mode: this.mode, shot: this.i, phase: this.phase, title: this.shots[this.i]?.title, seen: [...this.seen], stopped: this.stopped, lowFps: this.lowFps, frameMs: this.slow.n ? Math.round(this.slow.sum / this.slow.n) : 0, caption: this.cap?.textContent ?? null }; }
+  debug() { return { mode: this.mode, shot: this.i, phase: this.phase, title: this.shots[this.i]?.title, seen: [...this.seen], stopped: this.stopped, lowFps: this.lowFps, frameMs: this.slow.n ? Math.round(this.slow.sum / this.slow.n) : 0, holds: [...this.holds], caption: this.cap?.textContent ?? null }; }
+
+  /** While a shot is on screen, have the next one's area streamed in (its look point is where the world streams). */
+  private prefetchNext() {
+    const n = this.i + 1 < this.shots.length ? this.i + 1 : 1, s = this.shots[n];
+    if (!s?.pose || !this.h.prefetch) return;
+    if (this.preShot !== s) { this.preShot = s; s.pose(0, this._p2, this._l2); }
+    this.h.prefetch(this._l2.x, this._l2.z);
+  }
+  private preShot: Shot | null = null;
+  private _p2 = new THREE.Vector3(); private _l2 = new THREE.Vector3();
 
   private watchFps() {
     if (this.forced || this.lowFps || this.i !== 0 || this.seen.length > 1) return;

@@ -91,6 +91,8 @@ class SurfaceTiles {
   private slot = new Map<string, number>(); // tile key -> layer
   private loading = new Set<string>();
   private busy = false;
+  /** A tile around the last update() point is not resident yet. */
+  missing = false;
   private readonly N = 16;
 
   constructor(private base: string, quality: "high" | "low") {
@@ -155,6 +157,7 @@ class SurfaceTiles {
     }
     want.sort((a, b) => a.d - b.d);
     const wanted = new Set(want.map((w) => w.k));
+    this.missing = want.some((w) => !this.slot.has(w.k));
     if (this.busy) return;
     const next = want.find((w) => !this.slot.has(w.k) && !this.loading.has(w.k));
     if (!next) return;
@@ -278,6 +281,8 @@ export class Ground {
     if (this.job) { const t0 = performance.now(); while (performance.now() - t0 < 4) if (this.job.next().done) { this.job = null; break; } }
   }
   private job: Generator<void, void, void> | null = null;
+  /** The mesh and surface tiles around the last update() point are in (title flyover: hold a cut until then). */
+  get settled() { return !this.job && !this.tiles.missing; }
   private scratch: { pos: Float32Array; nor: Float32Array; idx: Uint32Array } | null = null;
 
   private *rebuild(px: number, pz: number, sliced: boolean): Generator<void, void, void> {

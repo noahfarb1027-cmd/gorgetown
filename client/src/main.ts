@@ -120,7 +120,11 @@ async function boot() {
   const focus = new THREE.Vector3(tx, ty, tz);
   // TITLE FLYOVER (title/flyover.ts): once the live view is revealed, cut from this orbit to captioned landmark shots
   const title = new TitleFlyover({ heightAt: (x, z) => world.terrain.heightAt(x, z), tower: new THREE.Vector3(tx, ty, tz),
-    facts: (fac) => { const f = B.byFac.get(fac)?.[0]?.facts; return f ? { name: f.name, built: f.built, architect: f.architect } : null; } });
+    facts: (fac) => { const f = B.byFac.get(fac)?.[0]?.facts; return f ? { name: f.name, built: f.built, architect: f.architect } : null; },
+    // FLYOVER LAG: the next shot's buildings are generated during this one; a cut holds on black until its area is in
+    // (a clip render steps an exact clock, so it never waits)
+    prefetch: (x, z) => B.prefetchAt(x, z),
+    ready: () => clipHeld || (B.pendingNear === 0 && world.ground.settled) });
   (window as any).__gtTitle = title; // QA during the landing (scripts/qa/title.cjs)
   const attractPose = () => {
     const t = shotMode ? 0 : orbitT, a = 3.6 + 0.045 * (t < 4 ? (t * t) / 8 : t - 2);
@@ -131,7 +135,10 @@ async function boot() {
   const attractTick = (dt: number) => {
     if (revealed && !title.still) orbitT += dt; // reduced motion: one still shot
     if (!title.frame(dt, revealed, camera, focus)) attractPose();
-    world.update(dt, focus, camera);
+    // FLYOVER LAG: no player, so nothing is built on this thread for reach and no collision maps (a clip render keeps
+    // the old synchronous path: it steps an exact clock, so frame time does not matter and reach builds stay put)
+    B.titleFrame = !clipHeld;
+    try { world.update(dt, focus, camera); } finally { B.titleFrame = false; }
     pipe.setNight(world.look.night);
     pipe.render(scene, camera, dt);
     frameDone();
@@ -142,13 +149,23 @@ async function boot() {
   let clipHeld = false;
   if ((import.meta.env.DEV || import.meta.env.MODE === "qa") && new URLSearchParams(location.search).has("clip"))
     (window as any).__gtClip = { world, camera, step: (dt: number) => { clipHeld = true; if (gpuFence && gl2) { gl2.deleteSync(gpuFence); gpuFence = null; } attractTick(dt); } };
+  // FLYOVER LAG, pacing once the live view is shown: a frame every display frame (≤ ~70 fps) while the GPU finishes
+  // each within about a 60 Hz frame, else every other one (~30 fps; always while hidden behind the backdrop photo). A
+  // steady cadence either way, not 30 fps with a dropped frame whenever one runs late (the old fixed 30 ms gate judders
+  // the flyover's moving camera); the camera clock is the frame time, so the speed is the same at either rate.
+  let gap = 30, fast = 0, slow = 0, waiting = false;
   const attractLoop = (now = performance.now()) => {
     if (!attract || clipHeld) return;
     requestAnimationFrame(attractLoop);
-    // ~30 fps is plenty for a slow orbit and leaves the main thread free for typing on the card
-    if (now - lastA < 30 || gpuBusy()) return;
+    const busy = gpuBusy();
+    if (waiting && !busy) { // the last frame's GPU work, seen done this display frame
+      waiting = false;
+      if (now - lastA <= 20) fast++; else slow++;
+      if (fast + slow >= 24) { gap = slow <= 1 ? 15 : slow >= 4 ? 30 : gap; fast = slow = 0; }
+    }
+    if (busy || now - lastA < (revealed ? gap : 30) - 4) return;
     const dt = Math.min(0.05, (now - lastA) / 1000); lastA = now;
-    attractTick(dt);
+    attractTick(dt); waiting = true;
   };
   // Behind the card, before the 3D is shown: compile every material in parallel (KHR_parallel_shader_compile),
   // then draw one frame while the canvas is still transparent so its GPU uploads don't stall a visible frame.
