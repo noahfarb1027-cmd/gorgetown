@@ -505,6 +505,7 @@ const dairy: Activity = {
         if (t <= 0) finish();
       },
       dispose() { unsub(); removeEventListener("resize", measure); hud.innerHTML = ""; hud.classList.remove("ds-hud"); hud.style.removeProperty("--ds-tkb"); hud.style.removeProperty("--ds-trh"); ballGeo.dispose(); disposables.forEach((d) => d.dispose()); },
+      entry: { settle: () => { snapCam = true; run.update(0); } }, // framed for this screen from the first frame
     };
     return run;
   },

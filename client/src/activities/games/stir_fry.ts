@@ -721,6 +721,9 @@ function start(ctx: ActivityContext): ActivityRun {
 
   return {
     scene, camera, update,
+    // fit the station to the screen before the first frame (update() does it every frame); the opening looks down
+    // over Morrison's dining hall from the high front corner first
+    entry: { settle: frame, establish: { pos: { x: 3.6, y: 4.7, z: 2.2 }, look: { x: -0.5, y: 0.6, z: -4 }, fov: 72 } },
     dispose() {
       off(); botView = null; root.remove(); unstyle();
       for (const c of custs) c.dispose(scene);

@@ -581,6 +581,8 @@ const chimes: Activity = {
 
     const run: ActivityRun & { autoplay: typeof autoplay } = {
       scene, camera, update, autoplay,
+      // the camera (and the lever key labels) are placed by update(); the opening frames the whole tower section first
+      entry: { settle: () => update(0), establish: { pos: { x: 0, y: 6.6, z: STAND_Z + 15.5 }, look: { x: 0, y: 4.1, z: STAND_Z }, fov: 50 } },
       dispose() {
         off(); root.remove(); bells.close();
         scene.traverse((o) => { const m = o as THREE.Mesh; if (m.geometry) m.geometry.dispose(); });

@@ -432,6 +432,7 @@ const swimTest: Activity = {
     const armPh = { L: 1, R: 1 }; // 0..1 stroke cycle progress (1 = resting overhead)
     let whistleT = -1, thumbsT = -1, cheerT = -1, failReason = "";
     const camPos = new THREE.Vector3(-8.6, 2.6, PZ0 + 4.4), camLook = new THREE.Vector3(LANE_X, 0.6, PZ0), tmpP = new THREE.Vector3(), tmpL = new THREE.Vector3();
+    let snapCam = false; // entry.settle: jump straight to the framing update() eases toward
     camera.position.copy(camPos); camera.lookAt(camLook);
     const headZ = () => z + dir * 0.86;
     const whistle2 = () => { ctx.sfx("whistle"); whistleT = 0; };
@@ -618,7 +619,7 @@ const swimTest: Activity = {
       else if (phase === "done" || phase === "fail") { if (portrait) { tmpP.set(-5.2, 1.6, PZ0 + 8.5); tmpL.set(LANE_X + 2.2, 0.2, PZ0 + 0.5); } else { tmpP.set(-8.2, 3.4, PZ0 + 10); tmpL.set(2.2, 0.4, PZ0 + 1.5); } }
       else { const d = phase === "turn" ? turnFrom : dir; tmpP.set(-8.8, 3.6, z - d * 4.2); tmpL.set(x + 2.0, -0.4, z + d * 3.4); }
       if (portrait) { tmpP.x -= 1.5; tmpP.y += 1.6; }
-      const k = 1 - Math.exp(-dt * (phase === "swim" ? 3.2 : 1.8));
+      const k = snapCam ? 1 : 1 - Math.exp(-dt * (phase === "swim" ? 3.2 : 1.8)); snapCam = false;
       camPos.lerp(tmpP, k); camLook.lerp(tmpL, k); camera.position.copy(camPos); camera.lookAt(camLook); camera.updateProjectionMatrix();
       spray.uScale.value = ctx.renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
 
@@ -655,6 +656,8 @@ const swimTest: Activity = {
 
     const run: ActivityRun & { autoplay: typeof autoplay } = {
       scene, camera, update, autoplay,
+      // the opening: the whole natatorium from the far corner, then down to lane 2's block
+      entry: { settle: () => { snapCam = true; update(0); }, establish: { pos: { x: 10.5, y: 6.0, z: -1.5 }, look: { x: -2, y: 0, z: -20 }, fov: 60 } },
       dispose() {
         off(); root.remove();
         scene.traverse((o) => { const m = o as THREE.Mesh; if (m.geometry) m.geometry.dispose(); });

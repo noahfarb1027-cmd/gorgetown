@@ -235,6 +235,8 @@ const fieldGoal: Activity = {
 
     return {
       scene, camera,
+      // opening (transition.ts): flying in over the south end of Schoellkopf toward the posts, down to the kick
+      entry: { establish: { pos: { x: 34, y: 36, z: camPos.z + 78 }, look: { x: 0, y: 4, z: GZ + 25 }, fov: 56 } },
       update(dt) {
         if (done) return;
         const now = performance.now();

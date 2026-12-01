@@ -74,7 +74,9 @@ export async function warmGpu(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
     const vis = all.map((o) => o.visible), rootVis = root?.visible ?? true;
     const saved = batch.map((o) => {
       const g = (o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined, im = o as THREE.InstancedMesh;
-      return { o, cull: o.frustumCulled, start: g?.drawRange.start ?? 0, count: g?.drawRange.count ?? Infinity, inst: im.isInstancedMesh ? im.count : -1 };
+      // instanced: drawn with one instance, and the renderer's depth sort computes the bounds from that one instance and
+      // caches them; put the bounds back as they were, or frustum culling later drops the whole mesh (shelver's books)
+      return { o, cull: o.frustumCulled, start: g?.drawRange.start ?? 0, count: g?.drawRange.count ?? Infinity, inst: im.isInstancedMesh ? im.count : -1, bs: im.isInstancedMesh ? im.boundingSphere : null, bb: im.isInstancedMesh ? im.boundingBox : null };
     });
     try {
       for (const o of all) o.visible = false;
@@ -95,7 +97,7 @@ export async function warmGpu(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
       for (const s of saved) {
         const g = (s.o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined;
         s.o.frustumCulled = s.cull; if (g) g.setDrawRange(s.start, s.count);
-        if (s.inst >= 0) (s.o as THREE.InstancedMesh).count = s.inst;
+        if (s.inst >= 0) { const im = s.o as THREE.InstancedMesh; im.count = s.inst; im.boundingSphere = s.bs; im.boundingBox = s.bb; }
       }
       all.forEach((o, i) => { o.visible = vis[i]; });
       if (root) root.visible = rootVis;

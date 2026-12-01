@@ -13,6 +13,7 @@ import type { Activity, ActivityContext, ActivityInput, ActivityResult, Activity
 import { createSfx, type Sfx } from "./sfx";
 import { createWallet, type Outcome, type Standing, type Wallet, type WalletSession } from "./wallet";
 import { drawShareCard, isTimeLike, shareSheet, type ShareInput } from "./share";
+import { AGAIN_MS, EntryMove, FADE_MS, MOVE_MS, fadeEl, notePlayFrame, planEntry, precompile, probe, reducedMotion, type EntryPlan } from "./transition";
 
 type Data = ActivityContext["data"];
 export interface RunnerOptions {
@@ -52,7 +53,33 @@ export interface Runner {
   cancel(): void;
 }
 
-type State = "idle" | "intro" | "loading" | "count" | "play" | "paused" | "results";
+type State = "idle" | "intro" | "loading" | "enter" | "count" | "play" | "paused" | "results";
+
+/** A stage built ahead of Play (while a card is up): see prepare(). */
+interface Prep {
+  a: Activity;
+  /** The run's own HUD layer (set once building starts). */
+  hud: HTMLElement | null;
+  /** Built, camera settled on the gameplay pose, entry planned. */
+  ready: Promise<{ run: ActivityRun; plan: EntryPlan }>;
+  /** Programs compiled (Play waits for this, then for nothing else). */
+  compiled: Promise<void>;
+  done: boolean;
+  reseed(seed: number): void;
+  /** Stop warming buffers (Play pressed: the stage is drawn for real now). */
+  stopWarm(): void;
+  /** Abandon: dispose whatever was built (now or once start() resolves). */
+  cancel(): void;
+}
+const RESEED = new WeakMap<ActivityContext, (seed: number) => void>();
+/**
+ * Screen-space AO per stage (post.ts reads `scene.userData.ao`). Stages are rooms, rinks and halls by default (a small
+ * contact shadow; the campus-scale AO drew a big dark halo round the player there); big open stages keep a moderate
+ * outdoor profile; the night sky has none. A game may set `scene.userData.ao` itself. The live campus is left alone.
+ */
+const STAGE_AO: Record<string, "interior" | "outdoor" | "off"> = {
+  field_goal: "outdoor", slope_sled: "outdoor", slope_sprint: "outdoor", tcat_catch: "outdoor", tour_guide: "outdoor", run_400: "outdoor", stargazing: "off",
+};
 
 export function mulberry32(seed: number) {
   let a = seed >>> 0;
@@ -92,11 +119,12 @@ export function createRunner(opts: RunnerOptions): Runner {
   root.className = "ga" + (touch ? " is-touch" : "");
   root.innerHTML = `<div class="ga-stage"></div><div class="ga-hud"></div><div class="ga-btns"></div><div class="ga-stick"><i></i></div>
     <div class="ga-bar"><button type="button" class="ga-x" aria-label="Pause">${"<svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round'><path d='M9 6v12M15 6v12'/></svg>"}</button></div>
-    <div class="ga-count"></div><div class="ga-layer"></div>`;
+    <div class="ga-count"></div><div class="ga-veil"></div><div class="ga-layer"></div>`;
   const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
-  const stageEl = $(".ga-stage"), hudEl = $(".ga-hud"), btnsEl = $(".ga-btns"), stickEl = $(".ga-stick"), countEl = $(".ga-count"), layer = $(".ga-layer");
+  const stageEl = $(".ga-stage"), hudEl = $(".ga-hud"), btnsEl = $(".ga-btns"), stickEl = $(".ga-stick"), countEl = $(".ga-count"), layer = $(".ga-layer"), veil = $(".ga-veil");
   $(".ga-x").addEventListener("click", () => pause());
-  root.addEventListener("pointerdown", () => sfx.unlock(), true);
+  root.addEventListener("pointerdown", () => { sfx.unlock(); if (state === "enter") entry?.skip(); }, true); // a tap skips the opening move
+  let prep: Prep | null = null, entry: EntryMove | null = null, liveHud: HTMLElement | null = null, exiting = false;
 
   function setState(s: State) { state = s; root.dataset.state = s; }
 
@@ -150,6 +178,8 @@ export function createRunner(opts: RunnerOptions): Runner {
     e.stopPropagation(); // the world HUD (M, P, E…) must not react while an activity is up
     sfx.unlock();
     const c = e.code;
+    if (exiting) { e.preventDefault(); return; }
+    if (state === "enter") { e.preventDefault(); if (c === "Escape") pause(); else entry?.skip(); return; } // any key skips the opening move
     if (state === "intro") { if (c === "Escape") { e.preventDefault(); leave(null); } else if (c === "Enter" || c === "Space") { e.preventDefault(); if (!e.repeat) play(); } return; }
     if (state === "results") {
       if (c === "Escape") { e.preventDefault(); if (layer.querySelector(".ga-share")) showResults(); else leave(lastResult); }
@@ -167,13 +197,13 @@ export function createRunner(opts: RunnerOptions): Runner {
   function onKeyUp(e: KeyboardEvent) { if (!root.isConnected) return; e.stopPropagation(); input.keys.delete(e.code); recomputeStick(); }
   function clearInput() { input.keys.clear(); downPointers.clear(); input.pointer.down = false; tstick = null; stickEl.classList.remove("is-on"); recomputeStick(); btnsEl.querySelectorAll(".is-down").forEach((b) => b.classList.remove("is-down")); }
   const onBlur = () => clearInput();
-  const onVis = () => { if (document.hidden && (state === "play" || state === "count")) pause(); };
+  const onVis = () => { if (document.hidden && (state === "play" || state === "count" || state === "enter")) pause(); };
   let pushed = false, ignorePop = false;
   const onPop = () => {
     if (ignorePop) { ignorePop = false; return; }
     if (!pushed) return;
     pushed = false;
-    if (state === "play" || state === "count" || state === "paused" || state === "loading") cancel();
+    if (state === "play" || state === "count" || state === "paused" || state === "loading" || state === "enter") cancel();
     else leave(state === "results" ? lastResult : null);
   };
 
@@ -199,8 +229,8 @@ export function createRunner(opts: RunnerOptions): Runner {
     // started, and its dispose() (which usually empties its hud) must not wipe the new run's HUD
     btnsEl.innerHTML = ""; presses.clear();
     const runHud = document.createElement("div"); runHud.className = "ga-run"; hudEl.appendChild(runHud); curHud = runHud;
-    let done = false;
-    return {
+    let done = false, rnd = mulberry32(seed);
+    const ctx: ActivityContext = {
       renderer: opts.renderer, hud: runHud, input,
       button(id, label, keyHint) {
         const b = document.createElement("button");
@@ -214,7 +244,7 @@ export function createRunner(opts: RunnerOptions): Runner {
         btnsEl.appendChild(b);
         return b;
       },
-      rand: mulberry32(seed), seed,
+      rand: () => rnd(), seed,
       look: val(opts.look), quality: opts.quality,
       data: { ...(opts.data ? val(opts.data) : {}) },
       world: opts.worldStage,
@@ -225,7 +255,69 @@ export function createRunner(opts: RunnerOptions): Runner {
         queueMicrotask(() => onFinish(a, r));
       },
     };
+    // built ahead of Play with a provisional seed; the session's seed takes over before the first gameplay frame
+    RESEED.set(ctx, (s) => { rnd = mulberry32(s); ctx.seed = s; });
+    return ctx;
   }
+
+  // ── prepare: build the stage while a card is up ──
+  const nextPaint = () => new Promise<void>((res) => requestAnimationFrame(() => setTimeout(res, 0)));
+  const yieldTask = () => new Promise<void>((res) => setTimeout(res, 0));
+  /** Match the camera to the screen (frame() does the same every frame). */
+  const fitCam = (cam: THREE.PerspectiveCamera) => { const asp = innerWidth / innerHeight; if (Math.abs(cam.aspect - asp) > 1e-3) { cam.aspect = asp; cam.updateProjectionMatrix(); } };
+  /**
+   * Build `a`'s stage now (after the card has painted): start() with a provisional seed, camera settled on the exact
+   * gameplay pose, the establishing shot planned, programs compiled, then buffers warmed a few meshes per frame.
+   * Nothing is shown: the run's HUD and buttons stay hidden until the countdown, the stage is drawn only after Play.
+   */
+  function prepare(a: Activity, delayMs = 0): Prep {
+    let built: ActivityRun | null = null, cancelled = false, warm: ReturnType<typeof precompile> | null = null, ctx: ActivityContext | null = null;
+    let compiledRes!: () => void; const compiled = new Promise<void>((r) => (compiledRes = r));
+    const p: Prep = {
+      a, hud: null, compiled, done: false,
+      ready: null as unknown as Prep["ready"],
+      reseed(seed) { if (ctx) RESEED.get(ctx)?.(seed); },
+      stopWarm() { warm?.stop(); },
+      cancel() {
+        if (cancelled) return; cancelled = true; warm?.stop();
+        if (built) { try { built.dispose(); } catch (e) { console.error(e); } built = null; }
+        if (p.hud && p.hud !== liveHud) p.hud.remove();
+      },
+    };
+    const t0 = performance.now();
+    p.ready = (async () => {
+      await nextPaint(); if (delayMs) await new Promise((r) => setTimeout(r, delayMs));
+      if (cancelled) throw new Error("cancelled");
+      probe().prepStart = performance.now();
+      ctx = makeCtx(a, (Math.random() * 2147483647) | 0); p.hud = curHud;
+      const world = opts.worldStage?.scene, before = world ? new Set(world.children) : null;
+      const tb = performance.now();
+      const r = await a.start(ctx);
+      if (cancelled) { try { r.dispose(); } catch (e) { console.error(e); } throw new Error("cancelled"); }
+      built = r;
+      const pr = probe(); pr.buildMs = Math.round(performance.now() - tb);
+      await yieldTask();
+      if (cancelled) throw new Error("cancelled");
+      if (r.scene !== world && r.scene.userData.ao === undefined) r.scene.userData.ao = STAGE_AO[a.key] ?? "interior";
+      fitCam(r.camera);
+      const ts = performance.now();
+      try { r.entry?.settle?.(); } catch (e) { console.error(`${a.key} entry.settle`, e); }
+      const tp = performance.now(); pr.settleMs = Math.round(tp - ts);
+      const plan = planEntry(r.scene, r.camera, r.entry);
+      pr.planMs = Math.round(performance.now() - tp);
+      // world-stage games (the live campus): compile only what the game added to it
+      const added = world && r.scene === world ? world.children.filter((o) => !before!.has(o)) : undefined;
+      const tc = performance.now();
+      warm = precompile(opts.renderer, r.scene, r.camera, added);
+      pr.compileSyncMs = Math.round(performance.now() - tc);
+      warm.compiled.then(() => compiledRes());
+      p.done = true; pr.preparedAt = performance.now(); pr.prepMs = Math.round(performance.now() - t0);
+      return { run: r, plan };
+    })();
+    p.ready.catch(() => compiledRes());
+    return p;
+  }
+  function dropPrep() { if (prep) { prep.cancel(); prep = null; } }
 
   // ── flow ──
   async function runActivity(a: Activity) {
@@ -234,7 +326,10 @@ export function createRunner(opts: RunnerOptions): Runner {
     mount();
     return await new Promise<ActivityResult | null>((res) => {
       resolveRun = res;
-      if (opts.auto?.skipIntro) { showIntro(a); play(); } else showIntro(a);
+      showIntro(a);
+      // start building the stage now, while the card is read (Play then reveals it with no build / compile stall)
+      if (!a.unavailable?.(val(opts.look), gameNow())) prep = prepare(a);
+      if (opts.auto?.skipIntro) play();
     });
   }
 
@@ -275,36 +370,67 @@ export function createRunner(opts: RunnerOptions): Runner {
   }
 
   async function play() {
-    const a = act; if (!a || (state !== "intro" && state !== "results")) return;
+    const a = act; if (!a || exiting || (state !== "intro" && state !== "results")) return;
     if (a.unavailable?.(val(opts.look), gameNow())) return;
+    const again = state === "results";
     setState("loading");
+    // the card answers at once; "Getting ready…" only if the stage isn't built yet
     const btn = layer.querySelector<HTMLButtonElement>('[data-a="play"], [data-a="again"]');
-    if (btn) { btn.disabled = true; btn.textContent = "Loading…"; }
+    const p = prep && prep.a === a ? prep : (dropPrep(), prepare(a));
+    prep = null;
+    if (btn) btn.disabled = true;
+    const slow = window.setTimeout(() => { if (btn?.isConnected) { btn.textContent = "Getting ready…"; btn.classList.add("is-wait"); } }, p.done ? 150 : 0);
     timers.forEach(clearTimeout); timers = [];
     finished = false; outcomeP = null; lastOutcome = null;
-    const old = run, oldHud = curHud; // keep drawing the last stage behind the card until the new one is ready
+    const old = run, oldHud = liveHud; // keep drawing the last stage behind the card until the new one is ready
+    let plan: EntryPlan;
     try {
-      sess = await wallet.start(a);
-      if ((state as State) !== "loading") return;
-      const ctx = makeCtx(a, sess.seed);
-      const next = await a.start(ctx);
+      const [s, b] = await Promise.all([wallet.start(a), p.ready]);
+      sess = s;
+      if ((state as State) !== "loading") { p.cancel(); return; }
+      p.reseed(s.seed);
+      await p.compiled;
+      p.stopWarm();
+      if ((state as State) !== "loading") { p.cancel(); return; }
       if (old) { try { old.dispose(); } catch (e) { console.error(e); } }
-      if (oldHud && oldHud !== curHud) oldHud.remove();
-      run = next;
-      if ((state as State) !== "loading") { disposeRun(); return; }
+      if (oldHud && oldHud !== p.hud) oldHud.remove();
+      run = b.run; liveHud = p.hud; plan = b.plan;
     } catch (e) {
+      p.cancel();
       if (old && run === old) { try { old.dispose(); } catch { /* ignore */ } run = null; }
-      hudEl.innerHTML = ""; curHud = null; btnsEl.innerHTML = "";
+      hudEl.innerHTML = ""; curHud = null; liveHud = null; btnsEl.innerHTML = "";
+      clearTimeout(slow);
       console.error(`activity ${a.key} failed to start`, e);
       logError("activity_initialization_failed", { activity_key: a.key });
       setState("intro"); showIntro(a);
       const note = layer.querySelector("[data-note]"); if (note) { note.className = "ga-note is-warn"; note.textContent = "That didn't load. Try again in a moment."; }
       return;
     }
+    clearTimeout(slow);
     track("activity_start", { key: a.key });
     logInfo("activity_run_started", { activity_key: a.key });
     layer.innerHTML = "";
-    countdown();
+    enter(plan, again);
+  }
+
+  /**
+   * The opening: from the wide establishing shot of the real stage, ease into the exact gameplay pose (transition.ts),
+   * then the countdown. "Play again" (already at the venue) and reduced motion get a short crossfade instead.
+   */
+  function enter(plan: EntryPlan, again: boolean) {
+    if (!run) return;
+    setState("enter");
+    clearInput();
+    const reduced = reducedMotion(), mode = again || reduced || !plan.from ? "fade" : "move";
+    fitCam(run.camera);
+    entry = new EntryMove(run.camera, plan, mode, mode === "move" ? MOVE_MS : again ? AGAIN_MS : FADE_MS);
+    probe().stage = { scene: run.scene, camera: run.camera }; // QA (scripts/qa/stage_shadow.cjs): the stage being drawn
+    // the veil hides the cut from the campus (or the results) to the stage's first frame, then lifts
+    fadeEl(veil, 1, 0, mode === "move" ? 320 : entry.ms);
+  }
+  function entryDone() {
+    entry?.finish();
+    if (state === "enter") countdown();
   }
 
   function countdown() {
@@ -325,6 +451,7 @@ export function createRunner(opts: RunnerOptions): Runner {
 
   let pausedFrom: State | null = null;
   function pause() {
+    if (state === "enter") { entry?.finish(); setState("count"); } // pausing mid-move lands on the gameplay pose
     if (state !== "play" && state !== "count") return;
     pausedFrom = state; setState("paused");
     timers.forEach(clearTimeout); timers = []; countEl.innerHTML = "";
@@ -367,6 +494,8 @@ export function createRunner(opts: RunnerOptions): Runner {
     sfx.play(result.passed ? "fanfare" : "bad");
     setState("results"); resultsShownAt = performance.now(); // an in-game Enter (e.g. Dairy Bar "Serve") at the buzzer must not trigger "Play again"
     timers.push(window.setTimeout(() => { if (state === "results" && lastResult === result) showResults(); }, 650));
+    // build the next run while the results are read, so "Play again" starts at once
+    timers.push(window.setTimeout(() => { if (state === "results" && act === a && !prep && !a.unavailable?.(val(opts.look), gameNow())) prep = prepare(a); }, 2400));
   }
 
   function showResults() {
@@ -459,18 +588,34 @@ export function createRunner(opts: RunnerOptions): Runner {
   function disposeRun() {
     timers.forEach(clearTimeout); timers = [];
     (window as unknown as { __act?: unknown }).__act = null;
-    if (run) { try { run.dispose(); } catch (e) { console.error(e); } run = null; }
-    hudEl.innerHTML = ""; btnsEl.innerHTML = ""; presses.clear(); countEl.innerHTML = "";
+    dropPrep(); entry = null; probe().stage = null; // (QA probe must not keep the stage alive)
+    if (run) {
+      // an own stage is freed after the fade back (no hitch on the way out); one built into the live campus goes now
+      const r = run, own = !opts.worldStage || r.scene !== opts.worldStage.scene;
+      const free = () => { try { r.dispose(); } catch (e) { console.error(e); } };
+      if (own) setTimeout(free, 700); else free();
+      run = null;
+    }
+    hudEl.innerHTML = ""; btnsEl.innerHTML = ""; presses.clear(); countEl.innerHTML = ""; liveHud = null;
   }
+  /** Back to campus: a quick dip to dark over the stage, swap, then the campus fades in (no camera move, no lag). */
   function leave(r: ActivityResult | null) {
-    if (state === "idle") return;
-    disposeRun();
-    layer.innerHTML = "";
-    setState("idle");
-    act = null; sess = null;
-    unmount();
-    const res = resolveRun; resolveRun = null;
-    res?.(r);
+    if (state === "idle" || exiting) return;
+    const staged = !!run && state !== "intro" && state !== "loading";
+    const done = () => {
+      exiting = false;
+      disposeRun();
+      layer.innerHTML = "";
+      setState("idle");
+      act = null; sess = null;
+      unmount();
+      const res = resolveRun; resolveRun = null;
+      res?.(r);
+    };
+    if (!staged) { done(); return; }
+    exiting = true; clearInput();
+    const v = document.createElement("div"); v.className = "ga-exit-veil"; document.body.appendChild(v);
+    fadeEl(v, 0, 1, 150).then(() => { done(); return fadeEl(v, 1, 0, 340); }).then(() => v.remove());
   }
   function cancel() {
     if (state === "idle") return;
@@ -482,12 +627,14 @@ export function createRunner(opts: RunnerOptions): Runner {
   function frame(dt: number) {
     if (!run) return;
     dt = Math.min(0.05, Math.max(0, dt));
-    if (state === "play") { try { run.update(dt); } catch (e) { console.error(`${act?.key} update`, e); } }
+    if (state === "play") { try { run.update(dt); } catch (e) { console.error(`${act?.key} update`, e); } if (run) notePlayFrame(run.camera); }
+    if (!run) return; // update() may have finished + disposed
     const cam = run.camera;
     if (innerWidth !== lastW || innerHeight !== lastH || Math.abs(cam.aspect - innerWidth / innerHeight) > 1e-3) {
       lastW = innerWidth; lastH = innerHeight; cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix();
     }
-    if (!run) return; // update() may have finished + disposed
+    if (state === "enter" && entry && entry.tick()) entryDone();
+    if (!run) return;
     if (opts.render) opts.render(run.scene, cam, dt);
     else { opts.renderer.setRenderTarget(null); opts.renderer.render(run.scene, cam); }
   }

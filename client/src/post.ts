@@ -44,6 +44,13 @@ export function makeRenderer(canvas: HTMLCanvasElement, quality: Quality) {
  */
 export const AO_OUTDOOR = { aoRadius: 2.2, distanceFalloff: 1.0, intensity: 2.4, denoiseRadius: 10 };
 export const AO_INDOOR = { aoRadius: 0.4, distanceFalloff: 0.3, intensity: 1.4, denoiseRadius: 6 };
+/**
+ * Minigame stages (activities/runner.ts) declare `scene.userData.ao`: "interior" (rooms, rinks, halls: the contact
+ * profile above), "outdoor" (a big open stage: occlusion at prop scale, no metre-wide halo round the player) or "off".
+ * The live campus and interior rooms keep their own profiles. (scripts/qa/stage_shadow.cjs)
+ */
+export const AO_STAGE_OUTDOOR = { aoRadius: 0.9, distanceFalloff: 0.5, intensity: 1.5, denoiseRadius: 8 };
+export type AoProfile = "interior" | "outdoor" | "off";
 
 /** Frame pipeline: ambient occlusion → bloom (lit windows, lamps, sun) → tone map → SMAA. "low" renders directly. */
 export class Pipeline {
@@ -98,8 +105,11 @@ export class Pipeline {
     if (this.render1) { this.render1.mainScene = scene; this.render1.mainCamera = camera; }
     if (this.ao) {
       this.ao.scene = scene; this.ao.camera = camera;
-      // interiors (interiors/kit/room.ts scenes, which carry userData.exposure); the world and minigame stages keep the outdoor AO
-      const prof = scene !== this.outdoor && "exposure" in scene.userData ? AO_INDOOR : AO_OUTDOOR;
+      // interiors (interiors/kit/room.ts scenes, which carry userData.exposure) and minigame stages (userData.ao) get
+      // their own profile; the world keeps the outdoor AO
+      const want = scene === this.outdoor ? null : (scene.userData.ao as AoProfile | undefined);
+      const prof = want === "interior" ? AO_INDOOR : want === "outdoor" ? AO_STAGE_OUTDOOR : scene !== this.outdoor && "exposure" in scene.userData ? AO_INDOOR : AO_OUTDOOR;
+      this.ao.enabled = want !== "off";
       const c = this.ao.configuration as Record<string, number>;
       for (const [k, v] of Object.entries(prof)) if (c[k] !== v) c[k] = v;
     }

@@ -137,3 +137,10 @@
 /* one HUD layer per run (runner.ts makeCtx): transparent to the pointer itself, its children are not */
 .ga-hud > .ga-run { position: absolute; inset: 0; pointer-events: none !important; }
 .ga-run > * { pointer-events: auto; }
+/* minigame entry (transition.ts): the veil masks the campus → stage cut / the crossfade; the exit dips to dark and back */
+.ga-veil { position: absolute; inset: 0; z-index: 2; background: #0d0e10; opacity: 0; pointer-events: none; }
+.ga-exit-veil { position: fixed; inset: 0; z-index: 60; background: #0d0e10; opacity: 0; pointer-events: none; }
+/* the stage is still being built: a quiet pulse on the Play button, no spinner */
+.ga-actions .ga-primary.is-wait { animation: ga-wait 1.1s ease-in-out infinite alternate; }
+@keyframes ga-wait { from { opacity: 1; } to { opacity: .62; } }
+@media (prefers-reduced-motion: reduce) { .ga-actions .ga-primary.is-wait { animation: none; } }

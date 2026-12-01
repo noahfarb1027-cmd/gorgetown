@@ -133,7 +133,7 @@ const stargazing: Activity = {
     if (!targets.length) { $(".sg-c").textContent = "Clouds"; coach(hud, "Clouds over Ithaca. Try again later."); setTimeout(finish, 31000); }
     else { show(); coach(hud, ctx.input.touch ? "Tap the <b>pulsing star</b>. Drag to look around." : "Click the <b>pulsing star</b>. Drag or use the arrows to look around."); }
     const hudLab = $(".sg-lab");
-    return {
+    const run: ActivityRun = {
       scene, camera,
       update(dt) {
         if (done) return;
@@ -171,6 +171,15 @@ const stargazing: Activity = {
       },
       dispose() { unsub(); hud.innerHTML = ""; starGeo.dispose(); },
     };
+    // opening: low on the horizon, wide, tilting up onto the first constellation (where play starts, already framed)
+    run.entry = {
+      settle() {
+        if (targets[ci]) { yaw = tYaw; pitch = tPitch; }
+        run.update(0);
+        this.establish = { pos: { x: 0, y: 0, z: 0 }, look: { x: Math.sin(yaw) * 40, y: 3, z: -Math.cos(yaw) * 40 }, fov: Math.min(90, camera.fov + 16) };
+      },
+    };
+    return run;
   },
 };
 export default stargazing;

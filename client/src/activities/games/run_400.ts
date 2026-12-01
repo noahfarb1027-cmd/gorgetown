@@ -113,9 +113,9 @@ const run400: Activity = {
     });
     coach(hud, ctx.input.touch ? "Tap the <b>left</b> and <b>right</b> side of the screen in turn, each time the light reaches that side." : "Press <kbd>←</kbd> and <kbd>→</kbd> in turn, each time the light reaches that side.");
     const pos = new THREE.Vector3(), ahead = new THREE.Vector3();
-    let kickHint = false;
+    let kickHint = false, snapCam = false;
 
-    return {
+    const run: ActivityRun = {
       scene, camera,
       update(dt) {
         if (done) return;
@@ -133,8 +133,8 @@ const run400: Activity = {
         trackPoint(s, 1, pos); me.root.position.copy(pos); trackPoint(s + 1, 1, ahead); me.root.lookAt(ahead); me.root.rotateY(Math.PI);
         me.anim = speed > 5 ? 2 : speed > 0.5 ? 1 : 0; me.tick(dt, speed);
         // chase camera
-        const back = trackPoint(Math.max(0, s - 6), 0.2, new THREE.Vector3());
-        camera.position.lerp(back.setY(2.6), Math.min(1, dt * 4)); camera.lookAt(ahead.x, 1.2, ahead.z);
+        const back = trackPoint(s >= 6 ? s - 6 : s - 6 + LAP, 0.2, new THREE.Vector3()); // 6 m behind (wraps at the start line)
+        camera.position.lerp(back.setY(2.6), snapCam ? 1 : Math.min(1, dt * 4)); camera.lookAt(ahead.x, 1.2, ahead.z); snapCam = false;
         $(".r4-t").textContent = t.toFixed(1);
         // pacing light: one side per ideal step
         const cyc = (t % (2 * beat)) / (2 * beat), side = cyc < 0.5 ? cyc * 2 : 2 - cyc * 2; // 0 = left … 1 = right
@@ -153,7 +153,11 @@ const run400: Activity = {
         }
       },
       dispose() { unsub(); hud.innerHTML = ""; },
+      // runners on the start line and the chase camera behind you before the first frame (update() eases it there)
+      // the opening: Barton's floor from high over the infield, down to the start line
+      entry: { settle: () => { snapCam = true; run.update(0); }, establish: { pos: { x: -8, y: 15, z: 12 }, look: { x: -STRAIGHT / 2, y: 0.8, z: R }, fov: 58 } },
     };
+    return run;
   },
 };
 export default run400;

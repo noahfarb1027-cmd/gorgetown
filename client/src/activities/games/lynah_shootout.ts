@@ -307,12 +307,15 @@ type Phase = "ready" | "skate" | "deke" | "flight" | "result" | "done";
 interface BotHook { phase: () => Phase; z: () => number; power: () => number; charging: () => boolean; aim: (x: number, y: number) => void; charge: () => void; release: () => void; deke: () => void; shot: () => number }
 let bot: BotHook | null = null;
 
+let envCache: { r: THREE.WebGLRenderer; rt: THREE.WebGLRenderTarget } | null = null;
 function start(ctx: ActivityContext): ActivityRun {
   const rand = ctx.rand, low = ctx.quality === "low";
   const scene = new THREE.Scene(); scene.background = new THREE.Color("#1a1b1d");
   const camera = new THREE.PerspectiveCamera(55, 1, 0.05, 200);
   // environment for ice/glass sheen
-  const pmrem = new THREE.PMREMGenerator(ctx.renderer), envRT = pmrem.fromScene(new RoomEnvironment(), 0.04); scene.environment = envRT.texture; scene.environmentIntensity = 0.32; pmrem.dispose();
+  // the room environment map is the same every run: made once (a multi-second GPU job on software GL) and kept
+  if (!envCache || envCache.r !== ctx.renderer) { const pmrem = new THREE.PMREMGenerator(ctx.renderer); envCache = { r: ctx.renderer, rt: pmrem.fromScene(new RoomEnvironment(), 0.04) }; pmrem.dispose(); }
+  const envRT = envCache.rt; scene.environment = envRT.texture; scene.environmentIntensity = 0.32;
   scene.add(new THREE.HemisphereLight("#eef2ff", "#4a4640", 0.75));
   const key = new THREE.DirectionalLight("#fff6ea", 1.1); key.position.set(-6, 14, 10); scene.add(key);
   const arena = buildArena(low); scene.add(arena.grp);
@@ -678,9 +681,11 @@ function start(ctx: ActivityContext): ActivityRun {
 
   return {
     scene, camera, update,
+    // the first gameplay shot (the student section) is cut to by updateCamera; the opening starts high over the rink
+    entry: { settle: () => updateCamera(0), establish: { pos: { x: 0, y: 10, z: 50 }, look: { x: 0, y: 1, z: 6 }, fov: 60 } },
     dispose() {
       off(); bot = null; clearTimeout(bannerT); root.remove(); unstyle(); glow.material.dispose();
-      arena.dispose(); fans.dispose(); goal.dispose(); gk.dispose(); envRT.dispose();
+      arena.dispose(); fans.dispose(); goal.dispose(); gk.dispose(); // envRT: cached for the next run
       lens.geometry.dispose(); lensMat.dispose(); lensCap.geometry.dispose(); (lensCap.material as THREE.Material).dispose();
       skater.root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh || (o as THREE.Sprite).isSprite) { m.geometry?.dispose(); (m.material as THREE.Material)?.dispose(); } });
       helmMat.dispose(); visorMat.dispose(); stickMat.dispose(); tapeMat.dispose(); puck.geometry.dispose(); puckMat.dispose();

@@ -110,13 +110,14 @@ const fishToss: Activity = {
       if (c === "Tap") { if (pickIce(ctx.input.pointer.x, ctx.input.pointer.y)) throwFish(); }
       else if (c === "Space" || c === "Btn:throw" || c === "Enter") throwFish();
     });
+    // frame the rink: pull back on tall screens so the far circles stay in view
+    const placeCam = () => { const d = camera.aspect < 0.8 ? 1.25 : 1; camera.position.set(0, 6.5 * d + 0.5, 30 + 4 * d); camera.lookAt(0, 0, -3); };
     return {
       scene, camera,
+      entry: { settle: placeCam },
       update(dt) {
         t += dt;
-        // frame the rink: pull back on tall screens so the far circles stay in view
-        const d = camera.aspect < 0.8 ? 1.25 : 1;
-        camera.position.set(0, 6.5 * d + 0.5, 30 + 4 * d); camera.lookAt(0, 0, -3);
+        placeCam();
         const sp = 14 * dt;
         if (ctx.input.keys.has("ArrowLeft") || ctx.input.keys.has("KeyA")) aim.x -= sp;
         if (ctx.input.keys.has("ArrowRight") || ctx.input.keys.has("KeyD")) aim.x += sp;

@@ -58,6 +58,10 @@ export interface ActivityContext {
     terrainHeight(x: number, z: number): number;
     /** Ground/bridge height including walkable decks. */
     floorAt(x: number, z: number, y: number): number;
+    /** Push a body circle (feet at pos.y) out of everything solid in the world (buildings, trunks, props, bridge rails). */
+    collide?(pos: THREE.Vector3, radius: number): void;
+    /** The gorge rule (world.ts edgeGuard): undo the part of a move from (px, pz, py) to pos that steps onto a gorge wall or into water. */
+    edgeGuard?(px: number, pz: number, py: number, pos: THREE.Vector3): number;
   };
   /** Play a short synthesized sound (WebAudio). Kinds: "tick" | "good" | "bad" | "whistle" | "splash" | "chime:<midi>" | "cheer" | "crowd". */
   sfx(kind: string): void;
@@ -71,6 +75,8 @@ export interface ActivityRun {
   camera: THREE.PerspectiveCamera;
   update(dt: number): void;
   dispose(): void;
+  /** Optional opening hooks: exact gameplay camera pose (settle) and a wide establishing shot (transition.ts). */
+  entry?: import("./transition").StageEntry;
 }
 
 export interface Activity {
