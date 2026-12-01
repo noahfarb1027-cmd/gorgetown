@@ -21,7 +21,7 @@ Deploys automatically from GitHub (`.github/workflows/fly-server.yml`); you only
    This makes it send a **6-digit code** instead of a link, which matters because Cornell's mail filter pre-clicks links.
 4. I'll apply `supabase/migrations/0001`–`0008` in order (economy, world, snowball, trivia, Dragon Day, cosmetics + market, dorm rooms, missions).
 
-## 3. Email sending: Resend (~15 min, free for 3k emails/month)
+## 3. Email sending: Resend (~15 min, free for 3k emails/month) — interim: Gmail SMTP (gorgetownhelp@gmail.com) is live, 100 codes/hour; do this before a big launch push
 1. Buy **gorgetown.io** (Namecheap/Porkbun, ~$30–40/year for .io). You need it anyway.
 2. In Resend → Domains, add `mail.gorgetown.io` and copy the SPF/DKIM records into your DNS. Add a DMARC TXT record: `_dmarc.gorgetown.io` → `v=DMARC1; p=none; rua=mailto:you@yourmail`.
 3. In Supabase → Authentication → SMTP settings, enter host `smtp.resend.com`, port 465, user `resend`, the password from your Resend API key, and sender `codes@mail.gorgetown.io`.
@@ -33,7 +33,7 @@ In Vercel → project `gorgetown` → Domains, add `gorgetown.io` and set the DN
 ## 5. Vercel account security
 Vercel flagged that your account has no 2FA. Enable it at https://vercel.com/account/settings/authentication
 
-## 6. PostHog (~3 min, free)
+## 6. PostHog — DONE (project 779350, key in client/.env.production, proxied via /ingest)
 Create a project at posthog.com (US cloud). Its public project key (`phc_…`) is fine to paste in chat because it ships to browsers anyway.
 
 ## 7. Google Map Tiles API (for the intro fly-in; not urgent)

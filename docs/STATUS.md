@@ -1,8 +1,8 @@
 # Gorge Town: Status
 
-**Live:** https://gorgetowncornellsim.vercel.app (also https://gorgetown.vercel.app), current build promoted 2026-11-30 from main 0739355.
-**Latest preview:** https://gorgetown-kac08d9t5-farb.vercel.app (core-loop bot green; + dorm rooms, distinct interiors, store/market, Dragon Day; snowball + trivia need the multiplayer server, which isn't deployed yet)
-**Updated:** 2026-11-27 (overnight build in progress)
+**Live:** https://gorgetowncornellsim.vercel.app (also gorgetown.vercel.app, gorgetown-farb.vercel.app), promoted 2026-12-01 from main 207c617: opening flow (Cornell? → Story / Open World), live player count, Story cloud save, Story rewrite, payouts fixed (0015–0018 applied).
+**Multiplayer:** live on Fly (gorgetown-game-server.fly.dev, `/stats` for the live count). **Sign-in:** live (Supabase 6-digit email codes, sent from gorgetownhelp@gmail.com via Gmail SMTP, 100/hour cap). **Analytics:** PostHog live (dashboard https://us.posthog.com/project/779350/dashboard/2435012).
+**Updated:** 2026-12-01
 
 ## In the game (v2)
 - Real campus: LiDAR roofs on 4,600 buildings, researched facades for 393, real ground/paths/water, 54k real trees,
@@ -33,8 +33,8 @@
 - Visual sheet vs Cornell photos: `node scripts/qa/sheet.cjs` (needs a quiet machine).
 
 ## Blocked on Noah (see NOAH_TODO.md)
-GitHub repo (code only exists in this container!) · Fly.io (multiplayer) · Supabase + Resend + domain (Cornell sign-in, real Bux)
-· Google Map Tiles key (photoreal fly-in) · PostHog key · a few reference photos.
+Resend + gorgetown.io domain (better deliverability than Gmail SMTP for a big launch night) · Google Map Tiles key (photoreal fly-in)
+· a few reference photos. Done: GitHub, Fly, Supabase, PostHog.
 
 ## Growth
-Verified accounts: 0 / 500 (sign-in not live).
+Verified accounts: 33 / 500 (2026-12-01).
