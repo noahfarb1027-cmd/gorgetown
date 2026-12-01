@@ -13,6 +13,7 @@
  * Self-contained: runs its own rAF tick and reads game state through the host; main.ts only calls setupOnboarding().
  */
 import { keymap } from "../input/keymap";
+import { isOpenWorld } from "../mode";
 import * as THREE from "three";
 import "./onboarding.css";
 import { ScreenPin } from "../story/hud";
@@ -30,6 +31,8 @@ export interface OnboardHost {
   input: { scooter: boolean; joy: THREE.Vector2; keys: Set<string>; /** a bike was called / ridden (bike/) */ rideUsed?: boolean };
   runner: { active: boolean; busy: boolean };
   story: { mode: "story" | "free" | null; active: boolean; /** Story Mode's orientation is teaching the controls itself */ tutorial?: boolean };
+  /** First visit on this device for this character (the open world makes no creator stop; extras.ts firstVisit). */
+  firstTime?: boolean;
   /** every loaded activity (markers are the ones with an exterior `venue.marker`) */
   activities: () => Activity[];
   inside: () => boolean;
@@ -56,7 +59,7 @@ export function setupOnboarding(h: OnboardHost): Onboarding {
   const B = h.world.buildings;
   const touch = matchMedia("(pointer: coarse)").matches;
   // first-time = no saved look at boot (the creator has not run yet). A trail already started resumes after a reload.
-  const firstTime = !get("gt_look_set");
+  const firstTime = h.firstTime ?? !get("gt_look_set");
   let saved: { s: number } | "done" | "skipped" | null = null;
   try { const raw = get(K_TRAIL); saved = raw === "done" || raw === "skipped" ? raw : raw ? JSON.parse(raw) : null; } catch { saved = null; }
   let trail: "off" | "waiting" | "active" | "done" | "skipped" = saved === "done" || saved === "skipped" ? saved : saved || firstTime ? "waiting" : "off";
@@ -182,8 +185,8 @@ export function setupOnboarding(h: OnboardHost): Onboarding {
     }
     // trail
     if (trail === "waiting") {
-      // after the mode choice, in free roam only, with nothing modal up
-      if (h.story.mode === "free" && !h.story.active && !modal && !h.runner.busy && !h.inside() && h.activities().length) readyT += dt; else readyT = 0;
+      // in the open world only (mode.ts), with nothing modal up
+      if (isOpenWorld() && !h.story.active && !modal && !h.runner.busy && !h.inside() && h.activities().length) readyT += dt; else readyT = 0;
       if (readyT > 1.5) {
         trail = "active"; save();
         if (step === 0) h.hud.toast("Welcome to campus! Three quick things to try — follow the red pin.", 6000);

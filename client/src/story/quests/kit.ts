@@ -44,6 +44,8 @@ export const choose = (choice: ChoiceDef, t: string): Obj => ({ k: "choice", cho
 export const any = (of: Obj[], t: string): Obj => ({ k: "any", of, t });
 export const move = (campus: "West" | "Collegetown" | "Any", t: string): Obj => ({ k: "move", campus, t });
 export const fac = (f: string, r?: number): Place => (r ? { fac: f, r } : { fac: f });
+/** Mark a step with no minigame / choice / reward as a deliberate story reveal (`why`: what the player gets from it). */
+export const reveal = (o: Obj, why: string): Obj => ({ ...o, reveal: why });
 
 export function q(id: string, title: string, from: string, sms: string, objs: Obj[], pts: number, track: Track, bux: number, extra: Partial<Quest> = {}): Quest {
   return { id, title, from, sms, objs, ...extra, reward: { ...(extra.reward ?? {}), pts, track, bux } };

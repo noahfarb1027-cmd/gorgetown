@@ -45,7 +45,7 @@ export function inviteCard(inv: Invite, hallName: string, onAccept: () => void) 
   const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
   const left = () => Math.max(0, Math.round((inv.exp - Date.now()) / 1000));
   const fmt = (n: number) => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}`;
-  el.innerHTML = `<div class="dm-k">INVITATION · <span data-t>${fmt(left())}</span></div><div class="dm-t">${esc(inv.from.replace(/ \(guest\)$/, ""))}</div>
+  el.innerHTML = `<div class="dm-k">INVITATION · <span data-t>${fmt(left())}</span></div><div class="dm-t">${esc(inv.from)}</div>
       <p>invited you to their room${hallName ? ` in ${esc(hallName)}` : ""}.</p><div class="dm-row"><button class="dm-go" data-a="y">Join</button><button data-a="n">Not now</button></div>`;
   const tEl = el.querySelector<HTMLElement>("[data-t]")!;
   const t = setInterval(() => { const n = left(); tEl.textContent = fmt(n); if (n <= 0) close(); }, 1000);

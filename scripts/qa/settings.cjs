@@ -22,8 +22,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const enter = async () => {
     await p.goto(base + "/?hour=14&wx=clear&q=low&intro=0", { timeout: 120000 });
     await p.evaluate(() => { localStorage.setItem("gt_look_set", "1"); localStorage.setItem("gt_story_hint", "1"); });
-    await p.waitForSelector("button#guest, #gname", { timeout: 120000 });
-    if (await p.locator("button#guest").count()) await p.click("button#guest"); else { await p.fill("#gname", "Bot"); await p.keyboard.press("Enter"); }
+    // the landing card: "Are you at Cornell?" → No = the open world, one tap (a reload / a returning player goes straight in)
+    await p.waitForFunction(() => document.querySelector("button#no, button#open") || window.__gt, null, { timeout: 120000 });
+    if (await p.locator("button#no").count()) await p.click("button#no"); else if (await p.locator("button#open").count()) await p.click("button#open");
     await p.waitForFunction(() => window.__gt && window.__gt.extras && window.__gt.settings, null, { timeout: 240000 });
     await sleep(3000);
     if (await p.locator(".gt-creator-card").isVisible().catch(() => false)) await p.locator('.gt-creator-card [data-a="done"]').click();
@@ -114,7 +115,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const walk = await holdSpeed(["KeyW"]);
   const shiftRun = await holdSpeed(["Shift", "KeyW"]);
   const zRun = await holdSpeed(["KeyZ", "KeyW"]);
-  ok(`Shift+W only walks now (${shiftRun.toFixed(1)} m/s; walk ${walk.toFixed(1)})`, shiftRun < 2.6);
+  ok(`Shift+W only walks now (${shiftRun.toFixed(1)} m/s; walk ${walk.toFixed(1)})`, shiftRun < 3.3); // walking is 2.8 m/s since d957578, running ≥ 4
   ok(`Z+W runs (${zRun.toFixed(1)} m/s)`, zRun > 3.4);
 
   // ── the help sheet shows the current keys ──
@@ -147,6 +148,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   ok("Camera tab: the view picker", await p.locator(".gt-set .gt-cam-sel").count() === 1);
   await p.click('.gt-set-tabs [data-tab="Play"]'); await sleep(300);
   ok("Play tab: Gorge mode switch", await p.locator(".gt-set .gt-gorge [data-g]").count() === 2);
+  ok("Play tab (open world): 'Play Story Mode', no Story / Free roam switch", /Play Story Mode/.test(await p.locator(".gt-set [data-sw]").innerText().catch(() => "")) && !(await p.locator(".gt-set [data-sm]").count()));
+  await p.click('.gt-set-tabs [data-tab="Character"]'); await sleep(300);
+  ok("Character tab (open world): Edit look", await p.locator(".gt-set [data-avatar]").isVisible());
   await p.click(".gt-set-resume"); await sleep(500);
   ok("Resume closes it, sections leave no duplicate controls behind", !(await isOpen()) && (await p.locator(".gt-set .gt-cam-sel").count()) === 0);
 

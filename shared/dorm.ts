@@ -10,7 +10,7 @@ export const DORM = {
   /** JSON size cap of a layout (bytes) — mirrored by the check constraint in supabase/migrations/0007_dorm.sql. */
   maxLayoutBytes: 8192,
   grid: 0.25,
-  /** Colyseus room type. Room id = "dorm_" + owner id (signed in) or "dorm_g_" + campus session id (guests). */
+  /** Colyseus room type. Room id = "dorm_" + owner id (Story, signed in) or "dorm_g_" + campus session id (open world, anonymous). */
   roomName: "dorm",
   invitesPerMinute: 12,
 } as const;
@@ -116,7 +116,7 @@ export type DormCampusMsg =
   /** Somebody invited you. token is single-use and only ever sent to you. */
   | { k: "invite"; from: string; roomId: string; token: string; exp: number; hall: string }
   | { k: "invited"; to: string; name: string; exp: number }
-  | { k: "error"; reason: "no_ticket" | "offline" | "self" | "rate" | "full" | "bad" };
+  | { k: "error"; reason: "no_ticket" | "offline" | "mode" | "self" | "rate" | "full" | "bad" };
 /** Client → server (campus room). */
 export interface DormInviteMsg { to: string; /** debug servers only (QA): shorter expiry */ ttlMs?: number }
 
@@ -127,4 +127,5 @@ export type DormRoomMsg =
   | { k: "denied"; what: "layout" | "bad" }
   | { k: "closed" };
 /** Join options for the dorm room. Owner: ticket + layout + hall. Visitor: invite token + their campus session id. */
-export interface DormJoinOpts { token?: string; guestName?: string; look?: unknown; ticket?: string; layout?: unknown; hall?: string; invite?: string; sid?: string }
+/** `name`: the open-world display name (anonymous). `guestName` is the same, as servers before the two modes read it. */
+export interface DormJoinOpts { token?: string; name?: string; guestName?: string; look?: unknown; ticket?: string; layout?: unknown; hall?: string; invite?: string; sid?: string }

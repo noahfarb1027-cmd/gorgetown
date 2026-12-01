@@ -4,6 +4,11 @@ primary_region = "ewr"
 [build]
   dockerfile = "Dockerfile"
 
+[env]
+  # Open world (client/src/mode.ts): anyone can join anonymously, no sign-in. Anonymous identities never earn real Bux,
+  # never send or receive dorm invites and never write to Supabase (server/src/auth.ts). Story Mode still needs a token.
+  ALLOW_GUESTS = "1"
+
 [http_service]
   internal_port = 8080
   force_https = true

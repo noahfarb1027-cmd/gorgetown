@@ -34,6 +34,7 @@ let maxShots = +(process.env.GT_QA_SHOTS ?? 3), shots = 0;
 const allResults = {};
 async function run(b, college, club, runIdx, P) {
   const p = await b.newPage({ viewport: { width: 1100, height: 700 } });
+  p.setDefaultTimeout(120000); // a loaded shared box: clicks can wait a long time for the renderer
   const errors = []; p.on("pageerror", (e) => { errors.push(e.message); console.log("[pageerror]", e.message.slice(0, 200)); });
   const results = {}; const ok = (k, v) => { results[k] = !!v; allResults[`${college}/${P.name}: ${k}`] = !!v; console.log((v ? "✓ " : "✗ ") + `[${college} · ${P.name}] ` + k); };
   const shot = async (name) => { if (shots >= maxShots) return; shots++; await p.screenshot({ path: `${out}/ff_${college}_${name}.png` }); };
@@ -51,7 +52,12 @@ async function run(b, college, club, runIdx, P) {
   await p.goto(base + "/?hour=14&wx=clear&q=low&intro=0&life=0", { timeout: 120000 });
   await S(() => { localStorage.clear(); localStorage.setItem("gt_look_set", "1"); localStorage.setItem("gt_story_hint", "1"); });
   await p.goto(base + "/?hour=14&wx=clear&q=low&intro=0&life=0&story=1&tut=0", { timeout: 120000 }); // tut=0: story_tutorial.cjs covers the orientation
-  await p.waitForSelector("input", { timeout: 90000 }); await p.fill("input", "Fast Forward"); await p.keyboard.press("Enter");
+  // the landing card picks the mode (a QA build has no Supabase: Story Mode runs signed out); then the creator and the intro
+  const landing = await p.waitForSelector("button#yes, input", { timeout: 90000 });
+  if (await landing.evaluate((e) => e.tagName === "BUTTON")) { await S(() => document.querySelector("button#yes").click()); await p.waitForSelector("button#story", { timeout: 15000 }); await S(() => document.querySelector("button#story").click()); }
+  else { await p.fill("input", "Fast Forward"); await p.keyboard.press("Enter"); }
+  await p.waitForSelector(".gt-creator [data-a=done]", { timeout: 120000 }).then(() => S(() => document.querySelector(".gt-creator [data-a=done]").click())).catch(() => {});
+  await p.waitForSelector(".sy-intro [data-a=go]", { timeout: 30000 }).then(() => S(() => document.querySelector(".sy-intro [data-a=go]").click())).catch(() => {});
   ok("world loads", await p.waitForFunction(() => window.__gt && window.__gt.extras && window.__gt.extras.story, null, { timeout: 240000 }).then(() => true).catch(() => false));
   const chapters = new Set(); let shotT = false, shotG = false, steps = 0, picks = 0;
   // seasons follow the story clock (story/clock.ts + climate.ts): snapshot + check three dates on the way through
@@ -121,7 +127,10 @@ async function run(b, college, club, runIdx, P) {
   ok(`path quests played: ${P.want.filter((id) => s.done[id]).join(", ")}`, P.want.every((id) => !!s.done[id]));
   ok(`other paths' quests not played (${P.not.filter((id) => s.done[id]).join(", ") || "none"})`, P.not.every((id) => !s.done[id]));
   ok(`"remember when…" texts: ${P.texts.filter((id) => s.sent[id]).join(", ")}`, P.texts.every((id) => !!s.sent[id]));
-  ok(`branch side quests offered: ${P.sides.filter((id) => s.sent[id]).join(", ")}`, P.sides.every((id) => !!s.sent[id]));
+  // side invites drip one every ~75 s, so a fast-forwarded senior spring can graduate before they all arrive: a branch
+  // side quest counts if it was texted or is on this path's senior-spring side list (dev.route)
+  const routeSides = await S((o) => window.__gt.extras.story.dev.route(o)[7].sides, { college, club, mate: s.choices.mate, riley: P.riley, focus: P.focus, summer: P.summer, advice: P.advice });
+  ok(`branch side quests on this path: ${P.sides.map((id) => `${id}${s.sent[id] ? " (texted)" : routeSides.includes(id) ? " (listed)" : " (MISSING)"}`).join(", ")}`, P.sides.every((id) => !!s.sent[id] || routeSides.includes(id)));
   ok(`branch cards marked "This will be remembered": ${[...marked].join(", ")}`, P.picks.every((x) => marked.has(x)));
   ok(`Commencement: "${(seen.call ?? "").split("\n").slice(-1)[0]}"`, P.stands.test(seen.call ?? ""));
   ok(`yearbook recap of key decisions (${(seen.dec ?? []).length}: ${(seen.dec ?? []).join(" | ").slice(0, 160)}…)`, (seen.dec ?? []).length >= 6);

@@ -9,7 +9,7 @@ import type { Building } from "../world/buildings";
 import { gameNow, nudgeSky, setClockOverride, type Weather } from "../world/sky";
 import { StoryClock, chapterYear, ithacaInstant, ithacaParts, objHour, questDay, type Ymd } from "./clock";
 import { setLockSource, setStoryActiveSource, type Feature } from "./lock";
-import { isGuest } from "../guest";
+import { isStory, switchMode } from "../mode";
 import { TUT_ACT, TUT_AREA, TUT_DOOR, TUT_ID, TUT_QUEST, TUT_SMS, TUT_SPOT, tutGroup, tutIndex } from "./quests/tutorial";
 import { TUT_LOCK_MSG, Tutorial, type TutMotion } from "./tutorial";
 import { TextQueue, type QueuedText } from "./texts";
@@ -169,7 +169,7 @@ export class Story {
   }
 
   get mode() { return this.s.mode; }
-  get active() { return this.s.mode === "story" && !isGuest(); } // GUEST (guest.ts): guests are always free roam
+  get active() { return this.s.mode === "story" && isStory(); } // open world (mode.ts) never runs the story
   /** The guided opening is running (features gated): Story Mode, past the intro cards, campus not open yet. */
   get tutorial() { return this.active && this.s.intro && this.s.tut !== "done" && !this.s.gradAt; }
 
@@ -294,7 +294,7 @@ export class Story {
     if (m === "free") { this.tracker.hide(); this.world.setBeacon(null); this.world.setNpcs([]); this.h.setPrompt(null); this.tut.show(null); this.texts.clear(); }
   }
   /** Fresh story from move-in day. */
-  async startNew() { if (isGuest()) return; this.s = S.reset(); YB.resetYearbook(); this.s.mode = "story"; this.rollMate(); this.save(); await this.intro(); }
+  async startNew() { if (!isStory()) return; this.s = S.reset(); YB.resetYearbook(); this.s.mode = "story"; this.rollMate(); this.save(); await this.intro(); }
   /** Riley's personality for this story (seeded by the save): night owl, neat freak, plant parent or music head. */
   private rollMate() { if (!this.s.choices.mate) this.s.choices.mate = MATES[Math.floor(this.s.startedAt / 997) % MATES.length].id; }
   async intro() {
@@ -304,7 +304,7 @@ export class Story {
       if (this.s.tut === "orient") this.h.face?.(TUT_SPOT.x, TUT_SPOT.z); // orientation: look toward the move-in carts
       // the premise first: you're a first-year, this is Riley, your choices shape the four years — and how to leave
       const mate = MATES.find((m) => m.id === this.s.choices.mate) ?? MATES[0];
-      if ((await UI.storyIntro({ riley: cast("riley"), mate })) === "free") { this.setMode("free"); this.h.toast("Free roam. Story Mode is in Phone → Story whenever you want it.", 6000); return; }
+      if ((await UI.storyIntro({ riley: cast("riley"), mate })) === "free") { switchMode("any"); return; } // "Not now": back to the title card ("Story Mode or Open World?")
       await UI.cinematic("MOVE-IN DAY · NORTH CAMPUS", [
         "August. Ithaca, New York.",
         "Move-in day on North Campus.",
@@ -571,7 +571,7 @@ export class Story {
       // moving day is a chapter transition: cut to the new hall's door
       const b = this.h.building(h.fac); const sp = b ? this.spotFor(b) : null;
       if (sp && !this.h.inside()) {
-        await UI.infoCard("MOVING DAY", h.name, `Boxes, a borrowed hand truck and one more trip than you planned. ${esc(UI.hallLabel(h))}. Your decor is in storage until you place it again.`, "Move in");
+        await UI.infoCard("MOVING DAY", h.name, `Boxes, a borrowed hand truck and one more trip than you planned. ${esc(UI.hallLabel(h))}. Your whole setup came with you: it's already up in the new room (anything that doesn't fit waits in storage).`, "Move in");
         this.h.teleport(sp.x, sp.z);
       }
     }

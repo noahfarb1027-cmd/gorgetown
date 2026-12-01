@@ -22,7 +22,7 @@ export interface EventHost {
   travel?(x: number, z: number, label: string): void;
   /** Story Mode: offer "Wait for the next bus" at any real stop (a bus then arrives within ~20 s). */
   busOnDemand?(): boolean;
-  /** false (guest mode): no events with a character who talks to you (the lost visitor). */
+  /** false: no events with a character who talks to you (the lost visitor). */
   characters?(): boolean;
   /** The facility code of the interior the player is in, null outdoors (player() is then in that room's own frame). */
   inside?(): string | null;

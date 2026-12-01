@@ -1,0 +1,71 @@
+-- ROLLBACK of 0017_story_minigame_variety.sql (only with the story client rolled back to the pre-0017 quests).
+-- Not a migration: supabase/migrations never runs this. Puts the 59 changed goals back and un-retires the lost-ID side
+-- quests. No claim, ledger or Bux row is touched.
+begin;
+update public.story_quests set retired = false where id in ('y1s_s_ids', 'y3f_s_ids', 'y4f_s_ids', 'y4s_s_ids');
+-- goals back to the 0009/0010/0012 seed
+update public.story_quests as q set goal_kind = v.kind, goal_key = v.key, min_score = v.min
+from (values
+  ('y1f_s_gorge', 'none', null, null::int),
+  ('y1s_course.eng', 'activity', 'prelim', null::int),
+  ('y1s_course.arts', 'activity', 'prelim', null::int),
+  ('y1s_course.aap', 'collect', '2', null::int),
+  ('y1s_course.humec', 'decorate', '3', null::int),
+  ('y1s_course.ilr', 'activity', 'prelim', null::int),
+  ('y1s_course.brooks', 'activity', 'prelim', null::int),
+  ('y1s_fws2', 'collect', '2', null::int),
+  ('y1s_finals', 'activity', 'prelim', null::int),
+  ('y2f_move', 'decorate', '3', null::int),
+  ('y2f_club.outing', 'none', null, null::int),
+  ('y2f_club.sun', 'collect', '2', null::int),
+  ('y2f_club.slope', 'collect', '2', null::int),
+  ('y2f_club.coe', 'none', null, null::int),
+  ('y2f_course.eng', 'activity', 'prelim', null::int),
+  ('y2f_course.arts', 'collect', '2', null::int),
+  ('y2f_course.aap', 'collect', '2', null::int),
+  ('y2f_course.bowers', 'collect', '3', null::int),
+  ('y2f_course.humec', 'activity', 'prelim', null::int),
+  ('y2f_course.ilr', 'activity', 'prelim', null::int),
+  ('y2f_course.brooks', 'activity', 'prelim', null::int),
+  ('y2f_course.cals', 'activity', 'prelim', null::int),
+  ('y2f_s_plaques', 'collect', '4', null::int),
+  ('y2s_course.eng', 'activity', 'prelim', null::int),
+  ('y2s_course.arts', 'activity', 'prelim', null::int),
+  ('y2s_course.aap', 'activity', 'tour_guide', null::int),
+  ('y2s_course.bowers', 'activity', 'prelim', null::int),
+  ('y2s_course.ilr', 'activity', 'prelim', null::int),
+  ('y2s_course.brooks', 'activity', 'prelim', null::int),
+  ('y2s_finals', 'activity', 'prelim', null::int),
+  ('y3f_move', 'decorate', '4', null::int),
+  ('y3f_club.debate', 'activity', 'prelim', null::int),
+  ('y3f_club.rotc', 'none', null, null::int),
+  ('y3f_club.projteam', 'activity', 'prelim', null::int),
+  ('y3f_club.service', 'collect', '3', null::int),
+  ('y3f_club.research', 'activity', 'prelim', null::int),
+  ('y3f_course.hotel', 'activity', 'stir_fry', null::int),
+  ('y3f_course.aap', 'collect', '2', null::int),
+  ('y3f_course.humec', 'collect', '2', null::int),
+  ('y3f_course.ilr', 'none', null, null::int),
+  ('y3s_research.eng', 'activity', 'prelim', null::int),
+  ('y3s_research.arts', 'collect', '3', null::int),
+  ('y3s_research.bowers', 'activity', 'prelim', null::int),
+  ('y3s_research.ilr', 'collect', '3', null::int),
+  ('y3s_prelim', 'activity', 'prelim', null::int),
+  ('y3s_s_gorge', 'none', null, null::int),
+  ('y4f_room', 'decorate', '5', null::int),
+  ('y4f_cap.eng', 'activity', 'prelim', null::int),
+  ('y4f_cap.arts', 'activity', 'prelim', null::int),
+  ('y4f_cap.hotel', 'activity', 'stir_fry', null::int),
+  ('y4f_cap.ilr', 'activity', 'prelim', null::int),
+  ('y4f_cap.cals', 'activity', 'shelver', null::int),
+  ('y4f_club.chimes', 'activity', 'chimes', null::int),
+  ('y4f_club.sun', 'collect', '3', null::int),
+  ('y4f_club.slope', 'none', null, null::int),
+  ('y4s_cap.cals', 'activity', 'dairy_scoop', null::int),
+  ('y4s_cap.cals.intern', 'activity', 'dairy_scoop', null::int),
+  ('y4s_cap.cals.research', 'activity', 'dairy_scoop', null::int),
+  ('y4s_s_gorge', 'none', null, null::int)
+) as v(id, kind, key, min)
+where q.id = v.id;
+
+commit;

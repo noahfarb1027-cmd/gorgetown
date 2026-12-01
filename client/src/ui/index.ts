@@ -1,10 +1,13 @@
 import "../styles.css";
 import type { Profile } from "../supabase";
 import type { PlaceFacts } from "../world/types";
+import type { Mode } from "../mode";
 
-export interface Session { token?: string; guestName?: string; profile?: Profile; name: string;
-  /** Guest mode (guest.ts): solo, local progress only, no game server, no Story Mode. */
-  guest?: boolean }
+/**
+ * Who entered, and how (mode.ts). Open world: no token or profile, `anonName` is the name sent to the game server.
+ * Story: signed in (token + profile), or — in a build without Supabase only — a local test student.
+ */
+export interface Session { mode: Mode; token?: string; profile?: Profile; name: string; anonName?: string }
 
 /** One enterable/visitable place. */
 export interface PlaceEntry {

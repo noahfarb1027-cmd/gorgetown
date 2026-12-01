@@ -38,9 +38,9 @@ const DEV_MAX = 0.04, JUMP_MAX = 0.015, REST_MAX = 0.004;
     await p.goto(base + "/?hour=14&wx=clear&q=low&intro=0&life=0&story=0", { timeout: 180000 });
     await S(() => { localStorage.clear(); sessionStorage.clear(); }); // first entry: the creator opens
     await p.reload({ timeout: 180000 });
-    await p.waitForSelector("button#guest, #gname", { timeout: 180000 });
-    if (await p.locator("button#guest").count()) await p.click("button#guest");
-    else { await p.fill("#gname", "Pack Bot"); await p.keyboard.press("Enter"); }
+    // the landing card: "Are you at Cornell?" → No = the open world, one tap (a reload / a returning player goes straight in)
+    await p.waitForFunction(() => document.querySelector("button#no, button#open") || window.__gt, null, { timeout: 180000 });
+    if (await p.locator("button#no").count()) await p.click("button#no"); else if (await p.locator("button#open").count()) await p.click("button#open");
     ok("world loads", await p.waitForFunction(() => window.__gt && window.__gt.extras, null, { timeout: 400000 }).then(() => true).catch(() => false));
     ok("creator opens on first entry", await p.waitForFunction(() => !!window.__gtCreator, null, { timeout: 60000 }).then(() => true).catch(() => false));
 

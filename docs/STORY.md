@@ -3,8 +3,32 @@
 A 4-year single-player arc layered over the open world: **Freshman → Sophomore → Junior → Senior → Commencement**, in
 eight semesters plus a commencement chapter, ~3–6 hours. Everything happens on the real campus with the existing
 activities, plus a handful of lightweight objectives (go, enter, talk, find, decorate, attend, choose, wait).
-Free roam stays exactly as it is today; Story is a mode you pick after the avatar creator and can toggle in
-Phone → Settings (or Phone → Story).
+Story Mode is one of the two ways into the game (docs/SPECS.md §0): "Are you at Cornell?" → Yes → "Story Mode or Open
+World?" → Story Mode → Cornell email → code. Signed in on a browser, it's "Continue Story" (one tap) from then on.
+There is no in-game Story / Free roam toggle any more: the open world is the free roam, and switching goes back
+through the landing card (Settings → Play).
+
+## 0. Your student and your save (`story/account.ts`, `supabase/migrations/0015_story_account.sql`)
+- First Story entry on an account: the creator, once ("Make your student", no *Later*); the look is locked to the
+  account (`set_story_look`). It never shows again for that account, on any device. After that only owned store items
+  change (`wear_cosmetics`, from Phone → Store "Wear"); Settings → Character only points there.
+- **Progress never resets on its own** (the story is ~3 h, played once over many sessions). The account holds one save
+  bundle in `story_saves` (`save_story(p_save, p_at)`, newest wins): `{ v: 2, at, story: <gt_story_v1>, keys: {missions,
+  collectibles, home dorm + layout, inbox, …}, pos: <last outdoor x/z> }`. It is pulled before the engine loads on
+  every Story sign-in (any browser) and pushed on every story save (quest step, choice, text; ~2 s throttle), every
+  30 s and on page hide (a keepalive request). You spawn where you last were outdoors. The device's localStorage copy
+  is a cache, and the migration source for saves from before. Rewards are still claimed one by one through
+  `claim_story_quest` (§8) — the save is never trusted for Bux; wallet and owned decor are server-side already.
+  The yearbook travels too (captions always; photos while the bundle stays small, else they stay on the device).
+- Settings → Play → **Restart Story Mode**: a confirmation (tick "I understand…", then *Erase and restart*) →
+  `restart_story()` (look + save cleared; `story_progress` / `story_claims` kept, so quest rewards never pay twice) →
+  this device's Story keys are wiped → reload → the creator again → move-in day. Bux, items and decor stay.
+- Until 0015 is applied the lock falls back to `profiles.look` (the creator still shows only while it is empty) and the
+  save stays on the device. 0015 is additive: it does not revoke the 0001 `profiles.look` column grant, so the lock is
+  enforced by the RPCs and the client, not yet by Postgres permissions.
+- Per-character localStorage keys are read and written as `gt@<user id>:<key>` in Story Mode (`mode.ts scopeStory`),
+  so the open-world character on the same device is untouched. The first Story entry on a device adopts progress from
+  before the two modes once (a signed-in player's, never an old guest's).
 
 Code: `client/src/story/**`. Save: localStorage `gt_story_v1` (+ `gt_story_yearbook_v1` for photos). Server: `supabase/migrations/0009_story.sql` + `0010_story_v2.sql` + `0012_story_branches.sql` (§5b).
 QA: `scripts/qa/story.cjs` (chapter 1 through the real UI, incl. the mode chooser and intro card, the move-in sweep, unpack coach, an encounter, a branch card and the yearbook), `scripts/qa/story_clarity.cjs` (chooser + intro at desktop and phone size, §3), `scripts/qa/story_ff.cjs` (fast-forward through all 4 years + Commencement on divergent branch paths), `scripts/qa/story_guide.cjs` (objective guidance + two branch routes end to end), `scripts/qa/story_balance.mjs` (points table + balance checks, §2), `scripts/qa/db/story.sql` (server claims, run by `db_test.sh`).
@@ -73,9 +97,41 @@ make it with reasonable play, if required quests alone suffice, if it's reachabl
 (college, club or branch) pays unevenly, or if any branch is missing a required slot. Commencement pays a gift of 500
 Bux + 20 per side quest completed (once; derived server-side online).
 
+## 2b. Every step earns its place (minigame variety, no filler)
+
+The owner's rule: no grinding the same thing and no "walk here, sit and think". `node scripts/qa/story_balance.mjs`
+walks every path (college × club × branch) and fails the build on any of these:
+
+- **Prelims: exactly 4 per path**, about one a year: the first prelim in Barton (freshman fall; AAP's first desk crit
+  instead, so AAP gets its arch-history prelim sophomore spring), the Physics II prelim (sophomore fall, after Jordan's
+  study group or Nia's open house), the junior-fall prelim in your major, and a senior capstone exam (y4f_cap or
+  y4s_cap). Every other study beat is a different minigame that fits the place: the shelver at Mann, a tour from the
+  Arts Quad, the Dairy Bar for ag / nutrition / wages fieldwork, the TCAT to an 8:40, the slope sprint to an 8 AM
+  final, stargazing at Fuertes, the finals-week chimes, the Barton 400.
+- **Lost IDs / plaques: at most 2 hunts per path** (today one: the freshman writing seminar, 3 sources). The lost-ID
+  grind side quests are gone.
+- **No minigame twice in a row** in the required sequence, with every `any` on its preferred option and on its
+  fallback (no dragon week, no snow).
+- **No filler step.** Each step is a minigame (`play`), a live event, decorating / a hunt, a real choice (`choose`, or a
+  `talk` that ends in one, worth points and remembered), a housing pick, or a short story **reveal** flagged in the data
+  with `reveal(step, "why")` (kit.ts), capped at 4 a year. Walks, "enter X", greetings and clock waits were folded into
+  the step that matters (the talk / play pin leads you to the place) or turned into choices; time-of-day comes from the
+  story clock (`clock.ts` HOUR / PLAY_HOUR by quest id) instead of "wait until 7 PM" steps.
+- **Decorating is a beat once** (freshman unpack). Moving halls carries your layout over: `dorm/state.ts carryLayout`
+  rescales it to the new room type and the room fits it on entry (anything that can't fit goes to storage, never lost);
+  later moving days give new decor instead.
+
+Server: `supabase/migrations/0016_story_order.sql` brings the server's required order back in line with the client's
+after the Day Hall ID quest (`y1f_id`) was removed: it is retired (`story_quests.retired`, refused by
+`claim_story_quest`), every later ord moves down one, and so does every mid-story player's progress.
+`0017_story_minigame_variety.sql` moves the changed beats' server goals to the new minigames (ids, ords and Bux
+unchanged) and retires the lost-ID side quests. `scripts/qa/story_order.ts` dumps the client order to
+`scripts/qa/db/story_client_order.sql`; `scripts/qa/db/story.sql` checks the server against it. Rollback:
+`supabase/rollback/0017_story_minigame_variety_down.sql`, then `0016_story_order_down.sql`.
+
 ## 3. Onboarding (Chapter 1 opener)
 
-1. After the avatar creator: **"How do you want to play?"** (`modeChooser` in `story/ui.ts`; play-test feedback: say
+1. *(Retired with the two modes — the landing card is the chooser now.)* After the avatar creator: **"How do you want to play?"** (`modeChooser` in `story/ui.ts`; play-test feedback: say
    up front what you're getting into). Two cards, each with a line of tags:
    - *Story Mode — four years, one diploma*: a guided campaign from **Move-in Day to Graduation**, about **3–6 hours**
      (`STORY_HOURS`); quests on the real campus, a roommate and friends, and **choices that change your path**. Saves
@@ -90,8 +146,8 @@ Bux + 20 per side quest completed (once; derived server-side online).
    avatar, the personality rolled for this story, "how you treat Riley changes the story, all the way to graduation"),
    *Your choices shape your path* (cards marked "◆ This will be remembered" change later quests, people and places),
    *How it plays* (tracker, Travel, texts) and *Take a break, or leave* (nothing is on a timer, it saves as you go;
-   Phone → Settings → Game mode → Free roam; Phone → Story → Resume). Buttons: **Start move-in day** · **Not now —
-   free roam** (switches to free roam; Story stays in Phone → Story).
+   Settings → Play → Switch to open world; *Continue Story* on the landing card brings you back). Buttons: **Start
+   move-in day** · **Not now — back to the title** (the landing card).
 3. Then a **letterboxed cinematic** — the player is placed on North Campus between Robert Purcell and the Low
    Rises, the camera's real world runs behind the bars, and typewriter captions roll: "AUGUST. ITHACA, NEW YORK." —
    "Move-in day on North Campus." — "Orange carts, a line for the elevator, and a roommate you haven't met yet."
@@ -241,44 +297,44 @@ slot; new side rows `y4s_s_walk.letter`, `y4s_s_theo.*`, `enc_museum`; and `y4f_
 
 ## 6. Semester outline (required quests → side quests)
 
-**Y1 Fall — Welcome to the Hill.** Move-in → Unpack (decorate 2) → Floor meeting (Maya, Riley at your hall) →
+**Y1 Fall — Welcome to the Hill.** Move-in → Unpack (decorate 2) → Floor meeting (Maya's icebreaker pick, Riley's window-bed pick) →
 New Student Convocation at Schoellkopf (choose college) → ID card at Day Hall → **Swim Test** → First prelim in
-Barton → First-Year Writing Seminar (Goldwin Smith + find 3 IDs/plaques for sources) → The Chimes for first-years.
-*Sides:* the room pact with Riley (§14), Dairy Bar run (Priya), first gorge walk (suspension bridge — stay on the trail, no swimming), Arts Quad
-statues tour, free food (random event, Jordan).
+Barton → First-Year Writing Seminar (find 3 IDs/plaques for sources: the one hunt) → The Chimes for first-years.
+*Sides:* the room pact with Riley (§14), Dairy Bar run (Priya), first gorge outing (the Waterfall Run — trails and bridges, no swimming), the Arts Quad
+statues (Riley's pick), free food (random event, Jordan).
 
 **Y1 Spring — Winter on the Hill.** Snow on the slope (sled, or climb Libe Slope if there's no snow) → Track PE at
-Barton (**PE 1**) → College course II → Second writing seminar (Uris Library) → Harvard weekend at Lynah (fish toss)
+Barton (**PE 1**) → College course II → Second writing seminar (Uris Library, then a campus tour) → Harvard weekend at Lynah (fish toss)
 → Roommate talk (choice) → Dragon Day (build in Rand if it's the week, else watch the route on the Arts Quad and
-talk to the build crew) → Finals at Olin (+ **what sophomore year is about**, §5b) → Housing lottery (West Campus). *Sides:* stargazing at Fuertes after dark,
-Trivia Night at Willard Straight, find 5 lost IDs.
+talk to the build crew) → Finals at Olin (sprint up Libe Slope to the 8 AM final, + **what sophomore year is about**, §5b) → Housing lottery (West Campus). *Sides:* stargazing at Fuertes after dark,
+Trivia Night at Willard Straight.
 
-**Y2 Fall — Down the Slope.** Moving day: most go to West; any upper-year home works (decorate 3) → ClubFest in Barton (choose club) → Club quest →
+**Y2 Fall — Down the Slope.** Moving day: most go to West; any upper-year home works (your room setup moves with you; new decor arrives) → ClubFest in Barton (choose club) → Club quest →
 Homecoming field goals at Schoellkopf → College course III (prelim) → Physics prelim (via Jordan's study group or Nia's
 open house, §5b) → Riley's housemate meeting (or *Riley Went Quiet*). *Sides:* catch the
-TCAT, Dairy Bar, Snowball fight (live event), plaque hunt.
+TCAT, Dairy Bar, Snowball fight (live event), Campus Historian (Sage Chapel reveal).
 
 **Y2 Spring — Lake Effect.** Declare or transfer (Alvarez at Day Hall) → Skating PE at Lynah (**PE 2**) → Mann
 Library shelving job → College course IV → Undergrad TA in Uris Hall *or* the open mic at the Temple of Zeus (older
-saves: Botanic Gardens study break) → Finals at Uris Library.
+saves: Botanic Gardens study break) → Finals at Uris Library (the finals-week chimes).
 *Sides:* Beebe Lake gorge walk, Trivia Night, stargazing.
 
-**Y3 Fall — Collegetown.** Junior-year housing: Collegetown, the Townhouses, a co-op, or keep your room (decorate 4) → Catch the bus (TCAT) → Become a tour guide (tour_guide)
-→ Club leadership → College course V → Harvard weekend II (shootout). *Sides:* Dairy Bar, Chimes requests, find IDs.
+**Y3 Fall — Collegetown.** Junior-year housing: Collegetown, the Townhouses, a co-op, or keep your room (setup carries over) → Catch the bus (TCAT) → Become a tour guide (tour_guide)
+→ Club leadership → College course V (the junior prelim) → Harvard weekend II (shootout). *Sides:* Dairy Bar, lost visitor.
 
 **Y3 Spring — Thaw.** Career fair in Barton (talk to a recruiter, then **your summer**: internship or research, §5b) →
 College research (lab/kitchen/dairy) → Dragon Day III → First warm day on the Arts Quad (with Riley, or Jordan) → Night
-at Fuertes (time-of-day gate) → Prelim season.
-*Sides:* gorge walk loop, snowball fight, slope sprint.
+at Fuertes (night on the story clock) → Prelim season (run it off on Barton's track).
+*Sides:* the spring-melt Waterfall Run, snowball fight, slope sprint.
 
-**Y4 Fall — Last First Day.** Senior room (decorate 5) → Capstone kickoff → Mentor Theo on North (callback to
+**Y4 Fall — Last First Day.** Senior room (keep it or move; one more care package) → Capstone kickoff → Mentor Theo on North (callback to
 move-in) → Homecoming one more time → Club send-off → One more climb up McGraw Tower. *Sides:* Botanic Gardens, Dairy
 Bar, tour guide encore.
 
 **Y4 Spring — The Last Prelim.** Capstone (graded; + the internship or research step, §5b) → Last Dragon Day → Senior
 Dairy Bar → **Slope Day** on Libe Slope (music, water and sunscreen; no alcohol in this game; with Riley, or Dev) →
 Cleared for graduation (requirements check).
-*Sides:* one more gorge, the last lost IDs, senior sled, **The Last Walk** (§14) or **The Unsent Letter**, Theo's follow-up.
+*Sides:* one more Waterfall Run, senior sled, **The Last Walk** (§14) or **The Unsent Letter**, Theo's follow-up.
 
 **Commencement.** Walk to Schoellkopf, talk to Prof. Alvarez, and the ceremony plays: name called, diploma, **cap
 toss** (mortarboards and confetti), then the **credits roll** while the camera's real campus drifts past
@@ -321,7 +377,8 @@ takes a yearbook photo on completion; `walk: true` plays the last-walk montage o
   since the previous claim, decorate goals check `dorm_rooms.layout` item count, collect goals check `collected`;
   then pays the fixed reward through `_credit` and grants gift decor into `owned_decor`.
   `graduate_story()` requires the final required ord and pays the graduation gift once.
-- Offline: everything local; Bux via the preview wallet.
+- The whole save is also kept on the account (§0, `0015_story_account.sql`).
+- Builds without Supabase (dev, `vite --mode qa`): Story Mode is offered without sign-in, saved on the device only.
 
 ## 9. UI
 

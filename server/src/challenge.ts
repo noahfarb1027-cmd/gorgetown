@@ -8,11 +8,14 @@ import { NET } from "../../shared/config.js";
 import type { Identity } from "./auth.js";
 
 /**
- * Challenges hub (docs/REFERENCE_SSIM.md §e): invites between two nearby signed-in players and three short games —
+ * Challenges hub (docs/REFERENCE_SSIM.md §e): invites between two nearby players IN THE SAME MODE and three short games —
  * Tag, Race to the Pin, Rock Paper Scissors — simulated here at 10 Hz from the room's own (speed-checked) player
  * positions. Clients only ask, answer, pick (rps) or quit; this hub alone decides tags, arrivals, rounds, winners,
  * forfeits and payouts. Payouts: CH.pay amounts, in-memory daily caps (CH_CAPS) and then the service-role-only
  * `challenge_award` RPC (supabase/migrations/0013_challenges.sql), which re-checks the caps against the ledger.
+ * Modes (client/src/mode.ts): Story players are signed in, open-world players anonymous. Open world vs open world plays
+ * for fun and is never paid ("free"); a Story player and an open-world player can't challenge each other ("mode").
+ * Payment needs BOTH players to hold a verified account (a userId from the JWT) — the client is never asked.
  */
 interface Pos { name: string; guest: boolean; x: number; y: number; z: number; a: number }
 interface Invite { id: number; from: string; to: string; game: ChGame; wheels: boolean; expires: number; timer: { clear(): void } }
@@ -76,7 +79,10 @@ export class ChallengeHub {
   /** Identity key for cooldowns / snooze (survives a reconnect for signed-in players). */
   private who(id: string) { return this.ident(id)?.userId || `s:${id}`; }
   private send(id: string, m: ChMsg) { this.client(id)?.send("ch", m); }
-  private isGuest(id: string) { const i = this.ident(id), p = this.players().get(id); return !i?.userId || !!i.guest || !!p?.guest; }
+  /** Anonymous = open world (no verified account). Server truth only: the identity from onAuth. */
+  private isAnon(id: string) { return !this.ident(id)?.userId; }
+  /** The key a player can be blocked by: their account, or (anonymous) this connection. */
+  private blockKey(id: string) { return challengeKey(this.ident(id)?.userId || `s:${id}`); }
   private pendingFor(id: string) { for (const v of this.invites.values()) if (v.to === id || v.from === id) return v; return null; }
 
   // ───────────────────────── invites ─────────────────────────
@@ -91,7 +97,7 @@ export class ChallengeHub {
     if (!p) return refuse("bad");
     if (!t || !this.client(to)) return refuse("offline");
     if (to === from) return refuse("self");
-    if (this.isGuest(from) || this.isGuest(to)) return refuse("guest"); // guests never play challenges (guest.ts)
+    if (this.isAnon(from) !== this.isAnon(to)) return refuse("mode"); // open world and Story Mode never play each other
     const fu = this.ident(from)?.userId, tu = this.ident(to)?.userId;
     if (fu && fu === tu) return refuse("self"); // the same account in two tabs
     if (this.inGame.has(from) || (this.busy.get(from) ?? "")) return refuse("you_busy");
@@ -100,7 +106,7 @@ export class ChallengeHub {
     if (tb) return refuse("busy", { busy: tb });
     if (Math.hypot(t.x - p.x, t.z - p.z) > CH.askRange || Math.abs(t.y - p.y) > 6) return refuse("far");
     if ((this.snoozed.get(this.who(to)) ?? 0) > now) return refuse("snoozed");
-    if (fu && this.blocks.get(to)?.has(challengeKey(fu))) return refuse("blocked");
+    if (this.blocks.get(to)?.has(this.blockKey(from))) return refuse("blocked");
     const cd = (this.cooldown.get(`${this.who(from)}>${this.who(to)}`) ?? 0) - now;
     if (cd > 0) return refuse("cooldown", { waitMs: cd });
     if (this.pendingFor(from)) return refuse("pending");
@@ -112,7 +118,7 @@ export class ChallengeHub {
     this.invites.set(id, inv);
     this.lastAskAt.set(to, now);
     this.send(from, { k: "sent", id, to, toName: clean(t.name), game: m.game, expires: inv.expires });
-    this.send(to, { k: "invite", id, from, fromName: clean(p.name), fromKey: fu ? challengeKey(fu) : "", game: m.game, wheels, expires: inv.expires });
+    this.send(to, { k: "invite", id, from, fromName: clean(p.name), fromKey: this.blockKey(from), game: m.game, wheels, expires: inv.expires });
   }
 
   private close(inv: Invite) { inv.timer.clear(); this.invites.delete(inv.id); }
@@ -138,7 +144,7 @@ export class ChallengeHub {
     this.close(inv);
     const name = clean(this.players().get(inv.to)?.name ?? "");
     if (m.snooze) this.snoozed.set(this.who(inv.to), Date.now() + CH.snoozeMs);
-    if (m.block) { const fu = this.ident(inv.from)?.userId; if (fu) { let s = this.blocks.get(inv.to); if (!s) this.blocks.set(inv.to, (s = new Set())); s.add(challengeKey(fu)); } }
+    if (m.block) { let s = this.blocks.get(inv.to); if (!s) this.blocks.set(inv.to, (s = new Set())); s.add(this.blockKey(inv.from)); }
     if (!m.yes) {
       this.coolDown(inv);
       this.send(inv.from, { k: "declined", id: inv.id, by: inv.to, name, why: "no" });
@@ -339,13 +345,14 @@ export class ChallengeHub {
     console.log(`[challenge] ${g.game} #${g.gid} ${reason} winner=${winner ? names[winner] : "—"}`);
   }
 
-  /** Who gets paid: finished games only, distinct signed-in players, CH.pay amounts, daily caps (in memory, then the RPC). */
+  /** Who gets paid: finished games only, two distinct signed-in players, CH.pay amounts, daily caps (in memory, then the RPC). */
   private payDecision(g: Game, id: string, won: boolean, reason: string, played: number): { bux: number; status: PayStatus } {
     const bux = CH.pay[g.game][won ? 0 : 1];
     if (!["time", "finish", "rounds"].includes(reason)) return { bux: 0, status: "short" };
     if (g.game === "race" && played < TUNE.minPaidMs) return { bux: 0, status: "short" };
     const uid = g.uids[id], opp = g.uids[g.ids[0] === id ? g.ids[1] : g.ids[0]];
-    if (!uid || !opp || uid === opp) return { bux: 0, status: "guest" };
+    if (!uid || !opp) return { bux: 0, status: "free" }; // open world: never paid (both must be signed in)
+    if (uid === opp) return { bux: 0, status: "none" };
     if (bux <= 0) return { bux: 0, status: "none" };
     const day = nyDay(), ku = `${day}|${uid}`, kp = `${day}|${uid}|${opp}`;
     if ((this.paid.get(ku) ?? 0) >= CH_CAPS.perUserDay || (this.paid.get(kp) ?? 0) >= CH_CAPS.perPairDay) return { bux, status: "capped" };
@@ -370,7 +377,7 @@ export class ChallengeHub {
 
 /** Payout via the service-role-only `challenge_award` RPC (0013_challenges.sql). New balance, or null when refused. */
 async function awardChallenge(userId: string, opponent: string, game: ChGame, won: boolean): Promise<number | null> {
-  if (!SUPABASE_URL || !SERVICE_KEY) return null;
+  if (!SUPABASE_URL || !SERVICE_KEY || !userId || !opponent) return null;
   const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/challenge_award`, {
     method: "POST",
     headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, "content-type": "application/json" },
@@ -390,5 +397,5 @@ function pickPin(x: number, z: number) {
 }
 const dist = (p: { x: number; z: number }, q: { x: number; z: number }) => Math.hypot(p.x - q.x, p.z - q.z);
 const r1 = (n: number) => Math.round(n * 10) / 10;
-const clean = (s: string) => s.replace(/ \(guest\)$/, "");
+const clean = (s: string) => s.replace(/ \(guest\)$/, ""); // names from before the two modes carried the suffix
 function clock(ms: number) { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }

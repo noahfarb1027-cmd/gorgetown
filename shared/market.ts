@@ -19,7 +19,7 @@ export const MARKET = {
 export const marketFee = (price: number, qty: number) => Math.max(1, Math.round(price * qty * MARKET.feePct));
 
 export type Side = "buy" | "sell";
-/** "live" = signed-in players (Supabase economy), "guest" = guests (local preview state). The two never match. */
+/** "live" = Story players (signed in, Supabase economy), "guest" = open-world players (anonymous, local preview state; wire name kept). The two never match. */
 export type Realm = "live" | "guest";
 
 export interface MktOrder { id: number; item: string; side: Side; price: number; qty: number; left: number; at: number }
@@ -42,7 +42,7 @@ export type MarketMsg =
   | { k: "reject"; cid?: string; reason: RejectReason; detail?: string };
 
 /** Client → server. */
-export interface MktHelloMsg { bux?: number; inv?: Record<string, number> } // guests only: claims from local state
+export interface MktHelloMsg { bux?: number; inv?: Record<string, number> } // open world only: claims from local state
 export interface MktSubMsg { item?: string | null }
 export interface MktPlaceMsg { cid?: string; item: string; side: Side; price: number; qty: number }
 export interface MktCancelMsg { cid?: string; id: number }

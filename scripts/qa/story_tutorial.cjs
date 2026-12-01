@@ -7,7 +7,7 @@
 //   Dairy Bar → the first minigame → choose a hall (from the text) → unpack → "Campus is open".
 // Also: the soft boundary walks a wanderer back, texts in the first 2 minutes are few and spaced, the text pop-up
 // blocks movement until acknowledged, a finished player isn't re-locked after reload (nor on "Start over"), and
-// "Skip tutorial" unlocks everything at once. Free roam gets none of it.
+// "Skip tutorial" unlocks everything at once. The open world gets none of it.
 // Screenshots: docs/screens/tut-*.png (GT_QA_DOCS=0 to skip). Usage: node scripts/qa/story_tutorial.cjs [base=http://127.0.0.1:4540]
 //   GT_QA_VIEW=desktop,phone,skip,free (default: all)
 const { chromium } = require("playwright");
@@ -31,11 +31,12 @@ async function boot(b, opts, name) {
   });
   return { ctx, p, errors };
 }
-async function enterWorld(p, fresh) {
+/** Landing card → Story Mode (a QA build has no Supabase: Story runs without sign-in) or the open world. */
+async function enterWorld(p, fresh, mode = "story") {
   await p.goto(base + Q, { timeout: 180000 });
   if (fresh) { await p.evaluate(() => { localStorage.clear(); sessionStorage.clear(); }); await p.reload({ timeout: 180000 }); }
-  await p.waitForSelector(".landing input, input", { timeout: 180000 });
-  await p.fill("input", "Tutorial Bot"); await p.keyboard.press("Enter");
+  await p.waitForFunction(() => document.querySelector("button#no, button#open") || window.__gt, null, { timeout: 180000 });
+  if (await p.locator("button#no").count()) { if (mode === "story") { await p.click("button#yes"); await p.click("button#story"); } else await p.click("button#no"); } // "Are you at Cornell?" (Yes → Story Mode)
   await p.waitForFunction(() => window.__gt && window.__gt.extras && window.__gt.extras.story, null, { timeout: 400000 });
 }
 const T = (p) => p.evaluate(() => window.__gt.extras.story.dev.tut());
@@ -43,10 +44,9 @@ const tap = async (p, sel, touch) => { const e = await p.waitForSelector(sel, { 
 const waitStep = (p, o, ms = 60000) => p.waitForFunction((n) => window.__gt.extras.story.dev.tut().o >= n || window.__gt.extras.story.dev.tut().stage !== "orient", o, { timeout: ms, polling: 250 }).then(() => true).catch(() => false);
 const shot = async (p, name) => { if (docs) await p.screenshot({ path: path.join(docsDir, `tut-${name}.png`) }); };
 
-/** Into Story Mode on a fresh profile: creator → Story → intro → cinematic → title card. Returns the story start time. */
+/** Into Story Mode on a fresh profile: creator (once) → intro → cinematic → title card. Returns the story start time. */
 async function startStory(p, touch) {
   const cr = await p.waitForSelector(".gt-creator [data-a=done]", { timeout: 120000 }); await p.waitForTimeout(800); await cr.click();
-  await p.waitForSelector(".sy-opt[data-m=story]", { timeout: 60000 }); await p.click(".sy-opt[data-m=story]");
   await p.waitForSelector(".sy-intro [data-a=go]", { timeout: 20000 }); await p.evaluate(() => document.querySelector(".sy-intro [data-a=go]").scrollIntoView()); await p.click(".sy-intro [data-a=go]");
   const t0 = await p.evaluate(() => performance.now());
   await p.waitForSelector(".sy-cine-skip", { timeout: 20000 }).then((e) => e.click()).catch(() => {});
@@ -254,7 +254,7 @@ async function play(b, name, opts, touch) {
   void first;
   // reload: never re-locked
   await p.reload({ timeout: 180000 });
-  await p.waitForSelector("input", { timeout: 180000 }); await p.fill("input", "Tutorial Bot"); await p.keyboard.press("Enter");
+  // (same tab: straight back into Story Mode, no landing card — client/src/mode.ts)
   await p.waitForFunction(() => window.__gt && window.__gt.extras && window.__gt.extras.story, null, { timeout: 400000 });
   await p.waitForTimeout(4000);
   s = await T(p);
@@ -289,7 +289,7 @@ async function skip(b) {
   await p.keyboard.press("KeyM"); await p.waitForTimeout(600);
   ok(`[skip] the map opens (M)`, await p.evaluate(() => !!document.querySelector('.gt-sheet[data-kind="map"][aria-hidden="false"]')));
   await p.reload({ timeout: 180000 });
-  await p.waitForSelector("input", { timeout: 180000 }); await p.fill("input", "Tutorial Bot"); await p.keyboard.press("Enter");
+  // (same tab: straight back into Story Mode, no landing card — client/src/mode.ts)
   await p.waitForFunction(() => window.__gt && window.__gt.extras && window.__gt.extras.story, null, { timeout: 400000 });
   await p.waitForTimeout(3000);
   const r = await T(p);
@@ -300,13 +300,11 @@ async function skip(b) {
 
 async function free(b) {
   const { ctx, p, errors } = await boot(b, { viewport: { width: 1280, height: 800 } }, "free");
-  await enterWorld(p, true);
-  const cr = await p.waitForSelector(".gt-creator [data-a=done]", { timeout: 120000 }); await p.waitForTimeout(800); await cr.click();
-  await p.waitForSelector(".sy-opt[data-m=free]", { timeout: 60000 }); await p.click(".sy-opt[data-m=free]");
+  await enterWorld(p, true, "open"); // the open world (no creator: straight in)
   await p.waitForTimeout(5000);
   const s = await T(p);
   const ui = await p.evaluate(() => ({ card: !!document.querySelector(".sy-tut:not([hidden])"), pop: !!document.querySelector(".sy-popwrap"), dim: document.body.classList.contains("sy-lock-phone") }));
-  ok(`[free] free roam: no orientation, nothing locked, no story pop-ups (${JSON.stringify(s.locks)})`, !s.on && Object.values(s.locks).every((v) => !v) && !ui.card && !ui.pop && !ui.dim);
+  ok(`[free] open world: no orientation, nothing locked, no story pop-ups (${JSON.stringify(s.locks)})`, !s.on && Object.values(s.locks).every((v) => !v) && !ui.card && !ui.pop && !ui.dim);
   await p.keyboard.press("Tab"); await p.waitForTimeout(500);
   const tabs = await p.evaluate(() => [...document.querySelectorAll(".gt-phone [data-tab]")].map((b) => b.dataset.tab));
   ok(`[free] the Phone opens with every tab (${tabs.length})`, tabs.length >= 9);

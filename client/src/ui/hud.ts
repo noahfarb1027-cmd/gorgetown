@@ -1,7 +1,6 @@
 import { featureLocked, lockedPoke, travelLocked, TRAVEL_LOCKED_MSG } from "../story/lock";
 import { GAME } from "../../../shared/config";
 import { track } from "../analytics";
-import { GUEST_MP_MSG } from "../guest";
 import { ICON, $, $$, el, esc, uiRoot } from "./dom";
 import { connectionsPanel, guidePanel, helpPanel, placePanel, type Ctx, type PanelKind, type PanelView } from "./panels";
 import { photoSheet } from "./photo";
@@ -46,7 +45,7 @@ export function createHud(session: Session, host: HudHost, opts: HudOptions = {}
         <button type="button" class="gt-btn" data-a="connections">Connections ${ICON.out}</button>
       </div>
     </div>
-    <p class="gt-foot">${esc(GAME.disclaimer)}${session.guest ? " · Guest mode" : session.guestName ? " · Guest preview" : ""}</p>
+    <p class="gt-foot">${esc(GAME.disclaimer)}${session.mode === "open_world" ? " · Open world" : " · Story Mode"}</p>
     <div class="gt-scrim"></div>
     <aside class="gt-sheet" role="dialog" aria-hidden="true" tabindex="-1">
       <header class="gt-sheet-head"><span class="gt-kicker">${esc(GAME.displayName)}<i></i><span data-label></span></span><button type="button" class="gt-x" data-a="close" aria-label="Close">${ICON.close}</button></header>
@@ -54,10 +53,6 @@ export function createHud(session: Session, host: HudHost, opts: HudOptions = {}
     </aside>
     <div class="gt-flash"></div>`);
   uiRoot().appendChild(root);
-  if (session.guest) { // GUEST (guest.ts): solo — no emote / phrase button, and a "Guest" chip instead of the online count
-    $<HTMLElement>(".gt-say", root).style.display = "none";
-    const chip = $<HTMLElement>(".gt-on", root); chip.innerHTML = `<i></i>Guest<b data-on hidden></b>`; chip.title = GUEST_MP_MSG;
-  }
 
   const sheet = $(".gt-sheet", root), body = $(".gt-sheet-body", root), prompt = $<HTMLButtonElement>(".gt-prompt", root), pop = $(".gt-pop", root), toasts = $(".gt-toasts", root);
   const paintKeys = () => { // key caps follow the keymap (rebound in Settings)

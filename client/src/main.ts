@@ -22,7 +22,6 @@ import { shouldPlayIntro, flyIn } from "./intro";
 import { setupOnboarding } from "./ui/onboarding";
 import { setupNav } from "./ui/waypoint";
 import { featureLocked } from "./story/lock";
-import { GUEST_MP_MSG } from "./guest";
 import { setupChallenges } from "./challenge";
 import { CameraRigs } from "./camera/rigs";
 import { GorgeMoves } from "./moves/gorge";
@@ -30,6 +29,10 @@ import { Bikes } from "./bike/index";
 import { WaterfallRun, waterfallTeleported } from "./activities/waterfall/run"; // WATERFALL RUN: open-world speedrun
 import { setupSettings } from "./ui/settings";
 import { TitleFlyover } from "./title/flyover";
+import { characterMade, lastPos } from "./story/account";
+import { setupWelcome } from "./ui/welcome";
+import { enteredText, lastStats } from "./ui/live";
+import { inbox } from "./ui/inbox";
 import type { Activity } from "./activities/types";
 
 interface InteriorHandle {
@@ -198,14 +201,17 @@ async function boot() {
   reveal();
   attract = false;
   title.stop();
-  logInfo("game_session_ready", { authenticated: !!session.profile, guest: !!session.guestName });
+  logInfo("game_session_ready", { authenticated: !!session.profile, mode: session.mode });
+  const openWorld = session.mode === "open_world";
+  world.collectibles?.reload(); // the found list is per character (mode.ts): re-read now that the mode is set
+  inbox.reload(); // so are the texts (ui/inbox.ts loads at import, before the landing)
 
   // ── player ──
   let savedLook: Partial<Look> = {}; try { savedLook = JSON.parse(localStorage.getItem("gt_look") ?? "{}"); } catch { /* ignore */ }
   const look: Look = { ...DEFAULT_LOOK, ...savedLook, ...((session.profile?.look as Partial<Look>) ?? {}) };
   const setClimate = () => { const w = weatherNow(world); Object.assign(Avatar.climate, { warm: w.tempC >= 18, tempC: w.tempC, raining: w.raining, snowing: w.snowing }); };
   setClimate(); // "auto" bottoms: shorts in warm weather; interior NPCs dress for it too (re-checked every 15 s)
-  const avatar = new Avatar(look, session.name, !!session.guestName);
+  const avatar = new Avatar(look, session.name, openWorld); // open-world name tags are grey, Story players' red
   scene.add(avatar.root);
   const input = new Input(canvas);
   const player = new Player(world, input, camera, avatar);
@@ -220,8 +226,11 @@ async function boot() {
   // ?at=<fac>: on that building's doorstep facing its door; else the Arts Quad facing McGraw Tower (the intro flies
   // from the tower down to behind you, so the view it ends on looks back at it). An objective re-aims it below.
   const atDoor = sb ? landingAt(sb) : null;
-  player.spawn(atDoor?.x ?? arts.x + (Math.random() - 0.5) * 12, atDoor?.z ?? arts.z + (Math.random() - 0.5) * 12);
-  if (atDoor) player.faceToward(atDoor.fx, atDoor.fz, 0.32);
+  // STORY MODE: back where you last were outdoors (story/account.ts, saved with the story on the account)
+  const resumeAt = !atDoor && session.mode === "story" ? lastPos() : null;
+  player.spawn(resumeAt?.x ?? atDoor?.x ?? arts.x + (Math.random() - 0.5) * 12, resumeAt?.z ?? atDoor?.z ?? arts.z + (Math.random() - 0.5) * 12);
+  if (resumeAt) player.face(Math.PI);
+  else if (atDoor) player.faceToward(atDoor.fx, atDoor.fz, 0.32);
   else if (tower && Math.hypot(tx - player.pos.x, tz - player.pos.z) < 600) player.faceToward(tx, tz, 0.32);
   else player.face(Math.PI);
   const introPlays = shouldPlayIntro() && !!tower;
@@ -331,7 +340,11 @@ async function boot() {
     look, setLook: (l) => { Object.assign(look, l); avatar.setLook(look); net.send("look", look); try { localStorage.setItem("gt_look", JSON.stringify(look)); } catch { /* ignore */ } },
   });
   // first-session "First Week" trail + controls hint (free roam, first-time players only) — client/src/ui/onboarding.ts
-  const onboard = setupOnboarding({ camera, world, hud, player, input, runner, story: extras.story, activities: () => allActs, inside: () => !!inside });
+  const onboard = setupOnboarding({ camera, world, hud, player, input, runner, story: extras.story, activities: () => allActs, inside: () => !!inside, firstTime: extras.firstVisit });
+  // OPEN WORLD, first visit: a short self-advancing intro (what Gorge Town is, what to try) — ui/welcome.ts
+  // + once on entering, the live count as one calm line (ui/live.ts: real numbers only, hidden when there's nothing to say)
+  const welcome = setupWelcome({ tips: openWorld, pos: () => player.pos, busy: () => runner.busy || !!inside || player.frozen || !!document.querySelector(".gt-creator, .sy-scrim"),
+    live: () => enteredText(Math.max(net.room ? ((net.room.state as { players?: Map<string, unknown> }).players?.size ?? 0) : 0, lastStats()?.online ?? 0)) });
   objectiveSrc = () => { const t = onboard.state(); return t.trail === "active" && t.target ? t.target : extras.objective(); };
   // first frame: aim at the objective if there is one nearby (no intro shot to keep continuity with)
   if (!introPlays && !inside) { const o = objective(); if (o && !o.indoor && Math.hypot(o.x - player.pos.x, o.z - player.pos.z) < 250) player.faceToward(o.x, o.z); }
@@ -342,7 +355,7 @@ async function boot() {
   });
   // CHALLENGES (client/src/challenge, docs/REFERENCE_SSIM.md §e): T to challenge a nearby player; the server runs the games
   const challenge = setupChallenges({
-    net, player, camera, scene, canvas, guest: !!session.guest, floorAt: (x, z) => world.floorAt(x, z, 999),
+    net, player, camera, scene, canvas, anon: openWorld, floorAt: (x, z) => world.floorAt(x, z, 999),
     toast: (t, ms) => hud.toast(t, ms), setBux: (n) => hud.setBux(n),
     busy: () => (player.frozen || document.body.classList.contains("sy-cine-on") ? "scene" : runner.busy ? "activity" : inside ? "inside" : ""),
   });
@@ -354,11 +367,11 @@ async function boot() {
     toast: (t, ms) => hud.toast(t, ms),
   });
   rigsRef = rigs;
-  // GORGE MODE (moves/gorge.ts, §f): off by default; open play only — never guests, Story Mode, challenges or indoors
+  // GORGE MODE (moves/gorge.ts, §f): off by default; open play only — never in Story Mode, challenges or indoors.
+  // The open world has it (no account needed).
   const inChallenge = () => !!(challenge.debug.state() as { live?: unknown }).live;
-  const gorgeWhy = (o: { guest?: boolean } = {}) => (o.guest ?? !!session.guest) ? "Gorge mode is for signed-in players (guests play the regular moves)."
-    : extras.story.active ? "Gorge mode is off in Story Mode." : inChallenge() ? "Gorge mode is off during a challenge." : "";
-  const gorgeNote = () => (session.guest ? "Not available for guests — sign in with your Cornell email to use it." : extras.story.active ? "Off while you play Story Mode — switch to Free roam to use it." : "");
+  const gorgeWhy = () => extras.story.active ? "Gorge mode is off in Story Mode." : inChallenge() ? "Gorge mode is off during a challenge." : "";
+  const gorgeNote = () => (extras.story.active ? "Off in Story Mode — it's part of the open world (Settings → Play → Switch to open world)." : "");
   const gorge = new GorgeMoves({
     allowed: () => !gorgeWhy() && !inside && !transit && !runner.busy && !player.frozen && !player.auto && !player.sit && !cutscene(),
     whyNot: () => gorgeWhy() || (inside ? "Gorge moves work outdoors." : ""),
@@ -369,9 +382,8 @@ async function boot() {
   gorgeRef = gorge;
   net.onCount = (n) => hud.setOnline(n);
   net.onSay = (name, text) => hud.toast(`${name}: ${text}`);
-  // GUEST (guest.ts): never connects to the game server — solo campus, no other players
-  if (session.guest) setTimeout(() => hud.toast(`Guest mode: explore campus and play the minigames solo. ${GUEST_MP_MSG}`, 7000), 2500);
-  else net.connect({ token: session.token, guestName: session.guestName, look })
+  // Both modes join the game server: Story with its account token, open world anonymously (never a token — mode.ts)
+  net.connect({ token: openWorld ? undefined : session.token, name: session.anonName, look })
     .then(() => { track("world_joined"); hud.toast("You're on campus. Everyone you see is a real player."); })
     .catch(() => hud.toast("Multiplayer is offline right now — exploring solo."));
 
@@ -601,7 +613,7 @@ async function boot() {
     locked: () => { const l = featureLocked("travel"); return l ? l.replace(/^Travel\b/, "Bikes") : null; }, // STORY: the orientation opens bikes with travel
   });
   setupNav({
-    scene, camera, hud, player, guest: !!session.guest, online: host.online, objective,
+    scene, camera, hud, player, online: host.online, objective,
     floorAt: (x, z) => world.floorAt(x, z, 999),
     buildings: () => B.list.filter((b) => b.rec.kind !== "underground" && b.rec.ring?.length > 2).map((b) => ({ ring: b.rec.ring, named: !!b.facts })),
     lake: () => world.backdrop.lake?.rings ?? [],
@@ -648,6 +660,7 @@ async function boot() {
     if (inside && !runner.active) { inside.h.update(dt, world.look); inside.back.update(world.look.night); }
     if (!inside) markers?.update(dt, player.pos, world.look.night);
     if (!runner.busy) extras.update(dt);
+    welcome.update(dt);
     challenge.update(dt);
     sit.update(dt);
     for (const d of dummies) d.tick(dt, 0);
@@ -737,7 +750,7 @@ async function boot() {
     else hud.setPrompt(null);
   }
   loop();
-  (window as any).__gt = { world, player, net, hud, hasInteriors: () => !!interiors, tp: (x: number, z: number) => { player.pos.set(x, world.floorAt(x, z, 999), z); player.vel.set(0, 0, 0); net.teleport(player.pos.x, player.pos.y, player.pos.z); }, enter: (fac: string) => { const b = B.byFac.get(fac)?.[0]; if (b) return enterBuilding(b); }, room: async (fac: string, room: string) => { if (inside) exitInterior(); const b = B.byFac.get(fac)?.[0]; if (b) await enterBuilding(b, room); }, goRoom: (to: string) => goRoom(to), camera, roomCam: () => inside?.cam ?? null, objective, host, markerNear: (r: number) => markers?.nearest(player.pos, r)?.activity.key ?? null, markerSpots: () => allActs.filter((a) => a.venue.marker).map((a) => ({ key: a.key, x: a.venue.marker!.x, z: a.venue.marker!.z })), travelTo: (x: number, z: number) => { const l = approach(x, z); arrive(l.x, l.z, { x, z }); }, warmed: () => warmFor?.b.rec.id ?? null, enterDoor: (fac: string) => { const b = B.byFac.get(fac)?.[0], ds = b ? B.doorsOf(b) : [], d = ds.find((q) => q.main) ?? ds[0]; if (b) return enterBuilding(b, undefined, d ?? null); }, exit: () => walkOut(), doors: () => ({ transit, doorArmed, exitArmed }), runner, sit, dummy, dummies, Avatar, seats: () => inside?.h.seats ?? [], hotspots: () => inside?.h.hotspots ?? [], exits: () => inside?.h.exits ?? [], inside: () => (inside ? { fac: inside.b.rec.fac, id: inside.h.id, title: inside.h.title, spawnRy: inside.h.spawn.ry } : null), play: (key: string) => loadActivity(key).then(playActivity), extras, onboard, rigs, gorge, gorgeGate: (o: { guest?: boolean }) => ({ allowed: !gorgeWhy(o), why: gorgeWhy(o) }) };
+  (window as any).__gt = { world, player, net, hud, hasInteriors: () => !!interiors, tp: (x: number, z: number) => { player.pos.set(x, world.floorAt(x, z, 999), z); player.vel.set(0, 0, 0); net.teleport(player.pos.x, player.pos.y, player.pos.z); }, enter: (fac: string) => { const b = B.byFac.get(fac)?.[0]; if (b) return enterBuilding(b); }, room: async (fac: string, room: string) => { if (inside) exitInterior(); const b = B.byFac.get(fac)?.[0]; if (b) await enterBuilding(b, room); }, goRoom: (to: string) => goRoom(to), camera, roomCam: () => inside?.cam ?? null, objective, host, markerNear: (r: number) => markers?.nearest(player.pos, r)?.activity.key ?? null, markerSpots: () => allActs.filter((a) => a.venue.marker).map((a) => ({ key: a.key, x: a.venue.marker!.x, z: a.venue.marker!.z })), travelTo: (x: number, z: number) => { const l = approach(x, z); arrive(l.x, l.z, { x, z }); }, warmed: () => warmFor?.b.rec.id ?? null, enterDoor: (fac: string) => { const b = B.byFac.get(fac)?.[0], ds = b ? B.doorsOf(b) : [], d = ds.find((q) => q.main) ?? ds[0]; if (b) return enterBuilding(b, undefined, d ?? null); }, exit: () => walkOut(), doors: () => ({ transit, doorArmed, exitArmed }), runner, sit, dummy, dummies, Avatar, seats: () => inside?.h.seats ?? [], hotspots: () => inside?.h.hotspots ?? [], exits: () => inside?.h.exits ?? [], inside: () => (inside ? { fac: inside.b.rec.fac, id: inside.h.id, title: inside.h.title, spawnRy: inside.h.spawn.ry } : null), play: (key: string) => loadActivity(key).then(playActivity), extras, onboard, rigs, gorge, gorgeGate: () => ({ allowed: !gorgeWhy(), why: gorgeWhy() }), mode: session.mode };
   (window as any).__gt.bikes = bikes;
   (window as any).__gt.wfr = wfrRef; // WATERFALL RUN (QA: scripts/qa/waterfall_run.cjs)
   (window as any).__gt.settings = settings; // SETTINGS (QA: scripts/qa/settings.cjs)

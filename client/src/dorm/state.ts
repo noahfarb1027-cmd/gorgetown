@@ -9,7 +9,7 @@ import { supabase } from "../supabase";
 import { DecorInventory } from "./decor_inv";
 import { homeDorm, setHomeDorm, RETEMPLATED, type Hall } from "./halls";
 import type { DormLink, Invite, Welcome } from "./link";
-import { sanitizeLayout, emptyLayout, layoutCounts, type DormLayout, type TemplateId } from "../../../shared/dorm";
+import { sanitizeLayout, emptyLayout, layoutCounts, TEMPLATE_ENVELOPE, type DormLayout, type TemplateId } from "../../../shared/dorm";
 import type { Look } from "../../../shared/config";
 
 export interface DormHooks {
@@ -30,6 +30,18 @@ export interface DormHooks {
 
 const LS = "gt_dorm_layout_v1";
 
+/** A layout moved to another room type: positions scaled to the new template's box, then validated piece by piece. */
+export function carryLayout(L: DormLayout, t: TemplateId): DormLayout {
+  const A = TEMPLATE_ENVELOPE[L.t], B = TEMPLATE_ENVELOPE[t], out: DormLayout = { v: 1, t, items: [] };
+  const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+  for (const it of L.items) {
+    const p = { ...it, x: clamp((it.x * B.w) / A.w, -B.w / 2, B.w / 2), z: clamp((it.z * B.d) / A.d, -B.d, 0), y: clamp(it.y, 0, B.h) };
+    const one = sanitizeLayout({ v: 1, t, items: [...out.items, p] });
+    if (one) out.items = one.items; // a piece that can't be placed stays in storage (owned decor is never lost)
+  }
+  return out;
+}
+
 class DormState {
   hooks: DormHooks | null = null;
   link: DormLink | null = null;
@@ -43,7 +55,12 @@ class DormState {
   home() { return homeDorm(); }
   moveIn(fac: string) { const h = setHomeDorm(fac); if (h) this.hooks?.movedIn(h); return h; }
 
-  /** Saved layout for template t (another template's layout is not carried over: items go back to storage). */
+  /**
+   * Saved layout for template t. A layout saved in another template (you moved halls: North double → West house
+   * single → Collegetown) comes with you: every piece is rescaled to the new room type's box here and fitted on entry
+   * (interiors/rooms/dorm.ts DecorLayer.fit: clamped inside the walls, or back to storage if nothing fits). Nobody
+   * redecorates from scratch when they move.
+   */
   layout(t: TemplateId): DormLayout {
     try {
       const raw = JSON.parse(localStorage.getItem(LS) ?? "null"), L = sanitizeLayout(raw);
@@ -51,6 +68,7 @@ class DormState {
       // the home hall moved to another template since this was saved: carry the pieces over (fitted on entry)
       const old = RETEMPLATED[this.home()?.fac ?? ""];
       if (L && old && L.t === old) { const M = sanitizeLayout({ ...raw, t }); if (M) return M; }
+      if (L) return carryLayout(L, t);
     } catch { /* empty */ }
     return emptyLayout(t);
   }

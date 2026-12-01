@@ -241,3 +241,12 @@ body.sy-lock-phone .gt-phone-btn::after, body.sy-lock-map #ui [data-a="map"]::af
 .sy-pop .sy-btn:not(.go) { background: transparent; color: var(--ink, #1d1e1a); border: 1px solid rgba(29,30,26,.35); }
 .sy-pop .sy-btn { min-height: 42px; padding: 0 16px; font-size: 14px; border-radius: 21px; }
 .sy-pop .sy-btn.go { background: var(--ink, #1e1f1b); color: #fff; border-color: var(--ink, #1e1f1b); }
+
+/* Restart Story Mode (phone_tab.ts confirmRestart): a deliberate, two-step confirmation */
+.sy-restart { max-width: 460px; }
+.sy-restart .sy-p b { font-weight: 600; }
+.sy-confirm { display: flex; align-items: center; gap: 10px; margin: 14px 0 0; font-size: 14px; font-weight: 500; cursor: pointer; }
+.sy-confirm input { width: 18px; height: 18px; accent-color: #b31b1b; }
+.sy-err { color: #b31b1b; min-height: 1.2em; margin-top: 8px; }
+.sy-card .sy-btn.sy-danger { background: #b31b1b; border-color: #b31b1b; color: #fff; }
+.sy-card .sy-btn.sy-danger:disabled { opacity: .45; cursor: default; }

@@ -42,6 +42,8 @@ function load(): InboxMsg[] {
 class Inbox {
   private msgs: InboxMsg[] = load();
   private subs = new Set<() => void>();
+  /** MODES: re-read once the landing has picked a mode (texts are per character, mode.ts scopeStory). */
+  reload() { this.msgs = load(); }
 
   /** Add a message (`from` is the sender's display name). Duplicates arriving within 2 s are dropped. */
   push(m: { kind: InboxKind; from: string; text: string; x?: number; z?: number; /** file it as already read (an old save catching up) */ read?: boolean }) {

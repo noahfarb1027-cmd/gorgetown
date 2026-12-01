@@ -3,7 +3,49 @@
 Each spec: what it is · data · behaviour · UI · server/economy · exit criteria (how we know it's done).
 Status markers: ☐ not started · ◐ in progress · ☑ built.
 
----
+## 0. Two modes: open world and Story Mode ☑ (client/src/mode.ts, ui/landing.ts, ui/welcome.ts, story/account.ts, supabase/migrations/0015_story_account.sql; QA: scripts/qa/modes.cjs)
+**Entry.** First visit, not signed in: one question, **"Are you at Cornell?"** (Yes / No, nothing else).
+- **No** → straight into the open world, no further clicks (no creator stop: a random look, changeable in Phone →
+  Settings). A short non-blocking intro (ui/welcome.ts) steps through what Gorge Town is and what to try (minimap,
+  markers/minigames, bike, F views; touch wording on phones) and fades by itself; the controls chips and the Quick Tour
+  trail (ui/onboarding.ts) mark themselves done as each control is used. First visit only (`gt_ow_intro`); Help →
+  "Show the intro tips again".
+- **Yes** → **"Story Mode or Open World?"** Open World = same as No. Story Mode → Cornell email (remembered on this
+  browser) → 6-digit code (focused, paste-friendly, submits itself at 6 digits, resend after 60 s) → in.
+- Returning open-world player: no question, straight in (Settings → Play → "Play Story Mode"). Signed in to Story on
+  this browser (the Supabase session persists): **Continue Story** on top (no email, no code), Open World under it.
+  A new browser sends a fresh code; the story resumes from the account. A reload in the same tab resumes the mode.
+- No reusable / static code: Supabase codes are single-use; the persistent session is what makes returning one tap.
+
+**The modes share nothing but the live map:**
+- **Open world**: no account. Everything playable (walking, bikes, every minigame, Waterfall Run, Haunted House, dorm
+  look-around, Gorge mode). Character, Bux (preview), bests and progress live on this device. Joins the game server
+  **anonymously** (never a token — `detachSupabase()` even when the browser holds a Story sign-in), with a generated
+  name (letters, space, `. ' -`, 22 chars; change it in Settings → Play). Sees and is seen by everyone. Challenges with
+  other open-world players play for fun and never pay; market trades stay in the open-world realm.
+- **Story Mode**: signed in. The creator runs once per account; the look is then locked to the account
+  (`set_story_look`; afterwards only owned store items via `wear_cosmetics`, ui/store.ts "Wear"). The story never
+  resets on its own: one save bundle per account (`story_saves`: the story, missions, collectibles, dorm, inbox, the last
+  outdoor position) is pulled on every Story sign-in and pushed on every story save (quest step, choice; ~2 s
+  throttle), every 30 s and on page hide (keepalive). localStorage is only a cache. Settings → Play → **Restart Story
+  Mode** (a confirmation with a checkbox) is the only reset: story + look wiped (`restart_story`), the creator again;
+  Bux, items and decor stay, quest rewards never pay twice. Real Bux, server-checked as before.
+- Separation on one device: Story reads/writes its per-character localStorage keys as `gt@<user id>:<key>`; device
+  settings (sound, camera, keys, minimap) are shared.
+- Server: `ALLOW_GUESTS=1` (server/fly.toml) lets anonymous players in; an anonymous identity has no userId, so it
+  never earns real Bux, never sends or receives dorm invites and never writes to Supabase. Cross-mode challenges are
+  refused ("mode"); open-world games are "free". Anonymous seats per IP are capped (`ANON_PER_IP`, default 40);
+  emote / say / look messages are rate-limited per connection.
+- **Live count** (server/src/stats.ts, client/src/ui/live.ts): `GET /stats` on the game server → `{ online, today,
+  updatedAt }` (online = campus-room clients; today = distinct players since NY midnight — accounts by id, open-world
+  players by connection id — in memory, so it starts over when the server restarts). Cached 10 s, 30 requests/min per
+  IP, CORS for the game's origins only. The landing card shows "● 23 playing now · 140 today" (plain HTTP, refreshed
+  every 20 s); with 0–1 online it leads with "38 played today"; when the request fails, or there's nothing honest to
+  say, the line is hidden. Just after entering: "You're one of 24 people on campus right now" once, folded into the
+  first-visit intro (else one calm line that fades). In play, the HUD's "N online" chip is the live room count.
+- Analytics: super-property `mode: "open_world" | "story"`; funnel `landing` → `cornell_yes` | `cornell_no` →
+  `open_world_enter` | `story_start` → `code_sent` → `verified` → `profile_created`. identify(): profile id, class
+  year, role only.
 
 ## 1. Collectibles ☑ built (world/collectibles.ts, scripts/build_collectibles.py, 0002 SQL) — HUD wiring pending
 **What:** 100 lost student IDs scattered across campus; 40 historical plaques at real buildings that teach one true fact each; (later) 50 squirrels with acorns.
@@ -33,7 +75,7 @@ Status markers: ☐ not started · ◐ in progress · ☑ built.
 Visitor → Explorer → Regular → Local → Insider → Icon → Legend (neutral on purpose: class years belong to Story Mode, story/lock.ts `storyActive`), from lifetime Bux + distinct activities played. Shown under the name tag as a small chip. Rank-ups get a full-screen "promotion" card (newspaper style) and unlock cosmetics.
 
 ## 6. Avatar creator ☑ built (ui/creator.ts) — wiring pending
-On first entry (and from the Phone): hoodie colour (8 swatches incl. carnelian), pants, skin tone (6), hat (none/beanie/cap), puffer on/off, backpack colour, jersey number (0–99). Live 3D preview on a turntable. Saved to profile.look (online) / localStorage (guest). Cosmetic shop items (bought with Bux) extend the swatches.
+On first entry (and from the Phone): hoodie colour (8 swatches incl. carnelian), pants, skin tone (6), hat (none/beanie/cap), puffer on/off, backpack colour, jersey number (0–99). Live 3D preview on a turntable. Story Mode: made once per account and saved to profile.look (§0); open world: localStorage, editable any time. Cosmetic shop items (bought with Bux) extend the swatches.
 
 ## 7. Intro fly-in ◐ fallback built (intro.ts); Google-tiles part parked (needs Map Tiles API key)
 **Fallback (buildable now):** a 10-second camera move over our own world — from high above Cayuga Lake (backdrop), down the valley, up Libe Slope, settling behind the player at the Arts Quad, with the title card fading. Skippable; only on first visit.
@@ -41,6 +83,14 @@ On first entry (and from the Phone): hoodie colour (8 swatches incl. carnelian),
 
 ## 8. Audio ☑ built (audio/ambient.ts: footsteps by surface, wind/rain, birds, crickets, bell synth, crowd murmur by nearby players, lamp hum at night; daily chimes concerts in extras.ts)
 Footsteps by surface (sample ground SDF class under the player: grass/concrete/asphalt/snow), ambient bed per zone (birds by day, crickets on summer nights, wind), crowd murmur scaled by nearby players, **the Chimes on the real hour** from McGraw Tower (spatial, audible campus-wide, louder near the tower), lamp hum near lamps at night. All synthesized or CC0.
+
+**Minigame payouts** (client/src/activities/wallet.ts; server: supabase/migrations/0018_activity_diminishing.sql; QA:
+scripts/qa/wallet.cjs, scripts/qa/db/activity_pay.sql): every counted run pays and is saved (open world: this device's
+wallet; Story: the account's ledger). Diminishing returns, no hard zero: per game, the first `max_payouts_per_hour` paid
+runs in an hour pay in full, then each pays half the one before, down to 10% of full (≥ 5 Bux). The results card shows
+the exact "+N", the new balance and, when reduced, one line saying why. (0018 also fixes the 0001 finish_activity()
+body, whose bare `payout` column was ambiguous with its OUT parameter: on Postgres every signed-in finish raised an
+error, so the card said the Bux weren't counted.)
 
 ## 9. More activities ◐ built: prelim, run_400, field_goal, shelver, dairy_scoop, stargazing, fish_toss, tour_guide (+ launch 7 by agents)
 Next wave, in order: Run the 400 (Barton — hotspot exists), The Prelim (Barton trivia, real Cornell history questions with sources), Dairy Bar Scoop, Fish Toss (Lynah), Schoellkopf Field Goal (live wind), Fuertes Stargazing (real sky for now), Library Shelver (Uris/Mann call numbers), Campus Tour Guide (walk backwards, real facts). Each uses the Activity contract + server constants added to a new migration.
@@ -103,15 +153,15 @@ locks price × remaining Bux; every fill re-checks both sides. Seller pays a 2 %
 10 open orders, qty ≤ 10, 10-action burst refilling 2/s, integer prices 1–100 000. History: last 500 trades + hourly OHLC candles
 (7 days) per item, 24 h volume/change. Signed-in players ("live" realm) load balance + inventory from Supabase and every fill is
 settled by the service-role `market_settle()` RPC (atomic item + Bux transfer, re-checks ownership/funds, logs `market_trades`);
-fill messages go out only after it succeeds, otherwise the fill is rolled back and the failing side's order pulled. Guests ("guest"
-realm) only trade with other guests: they claim their local preview balance/inventory and apply fills to localStorage (trust
-caveat: guest trades are cosmetic-only on local state). Phone → Market: item list (last, 24 h change, volume, bid/ask), item page
+fill messages go out only after it succeeds, otherwise the fill is rolled back and the failing side's order pulled. Open-world players ("guest"
+realm on the wire) only trade with each other: they claim their local preview balance/inventory and apply fills to localStorage (trust
+caveat: open-world trades are cosmetic-only on local state). Phone → Market: item list (last, 24 h change, volume, bid/ask), item page
 with an SVG price chart, depth, limit buy/sell form with fee preview, your open orders with cancel.
 Follow-ups: persist open orders + candles (rebuild history from `market_history`), multi-instance servers need a shared book (Redis).
 
 ## 15. Cosmetics shop ☑ (shared/cosmetics.ts, client/src/ui/store.ts (Phone → Store), client/src/progress/inventory.ts, client/src/avatar_items.ts + avatar.ts, ui/creator.ts, progress/bux.ts debitPreview, supabase/migrations/0006_cosmetics.sql items/inventory/buy_item)
 24 original items (no university marks, no brands), 40–600 Bux: 6 hoodie colours, 6 hats (bucket, earmuffs, pom beanie), 4 scarves,
-4 backpacks, 1 goose-plush backpack charm (the golden one is retired, migration 0011), 2 glasses; 4 numbered limited editions (supply 25–120) for the market. Offline/guest:
+4 backpacks, 1 goose-plush backpack charm (the golden one is retired, migration 0011), 2 glasses; 4 numbered limited editions (supply 25–120) for the market. Open world:
 preview Bux (debitPreview refuses overdraft and Bux held by market bids) + localStorage `gt_inv_v1`; signed in: `buy_item()` RPC
 (atomic ledger debit, numbered-supply serials, one shop copy per item while owned). Avatar: all worn items merge into ONE
 vertex-coloured mesh in body space (one extra draw call, shared material); shop packs replace the default pack. Creator shows owned

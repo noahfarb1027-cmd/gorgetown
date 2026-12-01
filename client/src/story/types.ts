@@ -103,7 +103,14 @@ export type Obj = (
   | { k: "ceremony" }
   /** a Story Mode orientation step (tutorial.ts) checked by the engine's tutorial; `via` = where it points (Travel) */
   | { k: "tut"; id: TutId; via?: Obj }
-) & { /** HUD text */ t: string };
+) & {
+  /** HUD text */ t: string;
+  /**
+   * Why a step with no minigame, choice or reward still earns its place: a short story reveal (a real Cornell fact told
+   * well, a funny or surprising payoff). scripts/qa/story_balance.mjs caps these per year and fails on unflagged filler.
+   */
+  reveal?: string;
+};
 
 /** A course on the semester's schedule. `q` ties its grade to a required quest (graded by that quest's play objective). */
 export interface Course { code: string; title: string; cr: number; q?: string; college?: College[] }

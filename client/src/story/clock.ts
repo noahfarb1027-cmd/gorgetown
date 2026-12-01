@@ -39,14 +39,25 @@ const SPAN: Record<"Fall" | "Spring" | "Commencement", [[number, number], [numbe
 /** Hour (Ithaca) a quest or objective happens at, by base id (otherwise by activity, otherwise a class hour). */
 const HOUR: Record<string, number> = {
   y1f_movein: 10, y1f_unpack: 12.5, y1f_floor: 19.5, y1f_convo: 16, y2f_house: 18, y3s_fair: 11, y3s_warm: 14,
-  y4f_mentor: 17, y4f_room: 11, y2f_move: 11, y3f_move: 11, y4s_slope: 13, grad_walk: 10, y2f_clubfest: 13, y4s_clear: 10,
+  y4f_mentor: 17, y4f_room: 11, "y3f_club.acappella": 20.5, "y4s_cap.bowers": 23, "y4s_s_walk.letter": 19.5, y2f_move: 11, y3f_move: 11, y4s_slope: 13, grad_walk: 10, y2f_clubfest: 13, y4s_clear: 10,
 };
 const ACT_HOUR: Record<string, number> = {
   prelim: 19.5, stargazing: 21.5, fish_toss: 19, lynah_shootout: 19.5, field_goal: 13.5, chimes: 12, dairy_scoop: 15, stir_fry: 18,
   tour_guide: 11, run_400: 16, shelver: 14, slope_sprint: 14.5, slope_sled: 14.5, dragon_build: 12.5, swim_test: 10, tcat_catch: 8.5,
 };
+/** A minigame at a different hour in one quest than usual ("<base id>:<activity>"): the slope sprint to an 8 AM final. */
+const PLAY_HOUR: Record<string, number> = {
+  "y1s_finals:slope_sprint": 7.9, "y2f_course:slope_sprint": 7.9, "y4f_cap:slope_sprint": 7.9,
+  "y2f_club.rotc:run_400": 6.5, "y3f_club.hockey:lynah_shootout": 22.5, // dawn PT; the season-ticket camp-out
+};
 const CLASS_HOURS = [9.1, 10.2, 11.3, 13.2, 14.3, 15.4, 16.1];
 const base = (id: string) => id.split(".")[0];
+/** Most specific entry for a quest id: "y4s_cap.bowers.intern" → "y4s_cap.bowers" → "y4s_cap" (+ ":" + `suffix`). */
+function byId<T>(m: Record<string, T>, id: string, suffix = ""): T | undefined {
+  const parts = id.split(".");
+  for (let n = parts.length; n > 0; n--) { const v = m[parts.slice(0, n).join(".") + suffix]; if (v != null) return v; }
+  return undefined;
+}
 const hash = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 
 export interface Ymd { y: number; m: number; d: number } // m: 0-based
@@ -76,8 +87,9 @@ export function objHour(q: Quest | null, o: Obj | null): number {
   for (const l of leaves) if (l.k === "time") return (l.from + 0.75) % 24;
   // a quest with a time gate later on keeps the evening for its earlier steps too (no going back to the morning)
   const gate = q.objs.find((x) => x.k === "time"); if (gate?.k === "time" && gate.from >= 17) return gate.from - 1.5;
+  for (const l of leaves) if (l.k === "play") { const h = byId(PLAY_HOUR, q.id, `:${l.key}`); if (h != null) return h; }
   for (const l of leaves) if (l.k === "play" && ACT_HOUR[l.key] != null) return ACT_HOUR[l.key];
-  if (HOUR[base(q.id)] != null) return HOUR[base(q.id)];
+  { const h = byId(HOUR, q.id); if (h != null) return h; }
   return CLASS_HOURS[hash(q.id) % CLASS_HOURS.length];
 }
 

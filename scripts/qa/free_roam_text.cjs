@@ -1,5 +1,5 @@
-// Free roam must show no Story-persona text (toasts, inbox, HUD, phone) — signed in, production build, ~3 min + reload;
-// Story Mode must still show its content. Usage: node scripts/qa/free_roam_text.cjs <base> <outDir> [minutes=3]
+// The open world must show no Story-persona text (toasts, inbox, HUD, phone) — on a device that also holds a Story
+// sign-in, production build, ~3 min + reload; Story Mode must still show its content (client/src/mode.ts). Usage: node scripts/qa/free_roam_text.cjs <base> <outDir> [minutes=3]
 const { chromium } = require("playwright");
 const { signIn } = require("./lib/signin.cjs");
 const [base, out, mins = "3"] = process.argv.slice(2);
@@ -18,12 +18,16 @@ async function page(b, init) {
   return { ctx, p, errors };
 }
 const inWorld = (p) => p.waitForFunction(() => window.__gt && window.__gt.extras && window.__gt.player, null, { timeout: 600000 }).then(() => true).catch(() => false);
-async function creatorAndMode(p, mode) {
-  const c = await p.waitForSelector(".gt-creator [data-a=done]", { timeout: 90000 }).catch(() => null);
-  if (!c) return false;
-  await p.waitForTimeout(1200); await p.evaluate(() => document.querySelector(".gt-creator [data-a=done]").click());
-  const m = await p.waitForSelector(`.sy-scrim [data-m=${mode}]`, { timeout: 60000 }).catch(() => null);
-  if (!m) return false; await p.waitForTimeout(500); await p.evaluate((m) => document.querySelector(`.sy-scrim [data-m=${m}]`).click(), mode); return true;
+/** The landing card → the mode (open world: "#open"; Story: "#story" = Continue Story). */
+async function landing(p, mode) {
+  const btn = await p.waitForSelector(mode === "story" ? "button#story" : "button#open", { timeout: 180000 }).catch(() => null);
+  if (!btn) return false; await btn.click(); return true;
+}
+/** The creator, when this character has none yet (Story Mode: once per account, so maybe not). */
+async function creator(p, required) {
+  const c = await p.waitForSelector(".gt-creator [data-a=done]", { timeout: required ? 90000 : 25000 }).catch(() => null);
+  if (!c) return !required;
+  await p.waitForTimeout(1200); await p.evaluate(() => document.querySelector(".gt-creator [data-a=done]").click()); return true;
 }
 async function harvest(p, label) {
   const phone = {};
@@ -52,7 +56,7 @@ function check(label, h) {
 (async () => {
   require("fs").mkdirSync(out, { recursive: true });
   const b = await chromium.launch({ args: ARGS });
-  if (process.env.ONLY !== "story") // ── free roam, fresh device, with a polluted inbox from an older build (legacy RA text + old story texts) ──
+  if (process.env.ONLY !== "story") // ── open world, fresh device, with a polluted inbox from an older build (legacy RA text + old story texts) ──
   {
     const { p, errors } = await page(b, () => {
       if (sessionStorage.getItem("seeded")) return; sessionStorage.setItem("seeded", "1");
@@ -62,33 +66,36 @@ function check(label, h) {
       ]));
     });
     await p.goto(base + "/?q=low&event=food", { timeout: 180000, waitUntil: "domcontentloaded" });
-    ok("free roam: reached the world (signed in)", await inWorld(p));
-    ok("free roam: creator → mode chooser → Free roam", await creatorAndMode(p, "free"));
+    ok("open world: landing → Play open world", await landing(p, "open"));
+    ok("open world: reached the world (this device also holds a Story sign-in)", await inWorld(p));
+    ok("open world: no creator in the way (straight in)", await creator(p, false));
     const t0 = Date.now();
     await p.keyboard.down("KeyW"); // wander a little: positional missions / events fire
     while (Date.now() - t0 < +mins * 60000) { await p.waitForTimeout(15000); await p.evaluate(() => { const g = window.__gt; g.player.input.yaw += 0.6; }).catch(() => {}); }
     await p.keyboard.up("KeyW");
-    const mode = await p.evaluate(() => window.__gt.extras.story.mode);
-    ok(`free roam: story mode is "${mode}"`, mode === "free");
-    check("free roam (3 min)", await harvest(p, "free"));
+    const mode = await p.evaluate(() => [window.__gt.mode, window.__gt.extras.story.active]);
+    ok(`open world: mode ${mode[0]}, story inactive`, mode[0] === "open_world" && mode[1] === false);
+    check("open world (3 min)", await harvest(p, "free"));
     await p.reload({ timeout: 180000, waitUntil: "domcontentloaded" });
-    ok("free roam: reload re-enters", await inWorld(p));
+    ok("open world: reload re-enters (same tab, no landing card)", await inWorld(p));
     await p.waitForTimeout(+mins * 20000);
-    check("free roam after reload", await harvest(p, "free-reload"));
-    ok(`free roam: no page errors (${errors.length})`, errors.length === 0, errors.slice(0, 3).join(" | "));
+    check("open world after reload", await harvest(p, "free-reload"));
+    ok(`open world: no page errors (${errors.length})`, errors.length === 0, errors.slice(0, 3).join(" | "));
   }
   // ── story mode still shows its content ──
   {
     const { p, errors } = await page(b);
     await p.goto(base + "/?q=low", { timeout: 180000, waitUntil: "domcontentloaded" });
+    ok("story: landing → Continue Story", await landing(p, "story"));
     ok("story: reached the world", await inWorld(p));
-    ok("story: creator → mode chooser → Story", await creatorAndMode(p, "story"));
+    ok("story: the creator once (if this account has no student yet)", await creator(p, false));
     await p.waitForTimeout(6000);
     const intro = await p.evaluate(() => document.body.innerText);
-    ok("story: the intro shows the story cast / premise", /Riley|first-year|roommate|Move-in/i.test(intro), intro.replace(/\s+/g, " ").slice(0, 160));
+    const st = await p.evaluate(() => { const s = window.__gt.extras.story.s; return { intro: s.intro, tut: s.tut, done: Object.keys(s.done).length, claimed: Object.keys(s.claimed ?? {}).length, at: s.savedAt, keys: Object.keys(localStorage).filter((k) => /story/.test(k)) }; });
+    ok("story: the intro shows the story cast / premise", /Riley|first-year|roommate|Move-in/i.test(intro), JSON.stringify(st) + " " + intro.replace(/\s+/g, " ").slice(0, 120));
     await p.screenshot({ path: `${out}/story-intro.png` });
     // skip the intro + cinematic as a player would (buttons), then check the Story tab and the inbox
-    for (let i = 0; i < 12; i++) { const clicked = await p.evaluate(() => { const b = [...document.querySelectorAll(".sy-scrim button, .sy-cine button, .sy-scrim [data-a]")].find((x) => !/free roam/i.test(x.textContent)); if (b) { b.click(); return true; } return false; }); if (!clicked) break; await p.waitForTimeout(1500); }
+    for (let i = 0; i < 12; i++) { const clicked = await p.evaluate(() => { const b = [...document.querySelectorAll(".sy-scrim button, .sy-cine button, .sy-scrim [data-a]")].find((x) => !/free roam|back to the title/i.test(x.textContent)); if (b) { b.click(); return true; } return false; }); if (!clicked) break; await p.waitForTimeout(1500); }
     await p.waitForTimeout(15000);
     await p.evaluate(() => window.__gt.extras.phone.open("Story")); await p.waitForTimeout(600);
     const tab = await p.evaluate(() => document.querySelector(".gt-phone .ph-body")?.innerText ?? "");

@@ -42,28 +42,13 @@ function mount(el: HTMLElement, onKey?: (e: KeyboardEvent) => void) {
 /** Mount a full overlay that swallows game keys (finale). Returns its close(). */
 export const overlayGuard = (el: HTMLElement, onKey?: (e: KeyboardEvent) => void) => mount(el, onKey);
 
-// ── mode chooser ──
-/** Story length shown on the chooser and the intro card (docs/STORY.md: eight semesters + Commencement). */
+/** Story length shown on the intro card (docs/STORY.md: eight semesters + Commencement). */
 export const STORY_HOURS = "3–6 hours";
-const chips = (xs: string[]) => `<span class="sy-chips">${xs.map((x) => `<i>${esc(x)}</i>`).join("")}</span>`;
-export function modeChooser(): Promise<"story" | "free"> {
-  return new Promise((res) => {
-    const el = document.createElement("div"); el.className = "sy-scrim";
-    el.innerHTML = `<div class="sy-card sy-mode" role="dialog" aria-label="Choose how to play"><div class="sy-k">ORIENTATION · STEP 2</div><h2 class="sy-h">How do you want to play?</h2>
-      <div class="sy-opts">
-        <button class="sy-opt" data-m="story"><kbd>1</kbd><b>Story Mode — four years, one diploma</b><span>A guided campaign from <em>Move-in Day to Graduation</em>, about ${STORY_HOURS}. Quests on the real campus, a roommate and friends, and choices that change your path. Saves your progress; free roam is still there when you want it.</span>${chips(["Guided quests", "Characters", "Choices that matter", "Saves progress"])}</button>
-        <button class="sy-opt" data-m="free"><kbd>2</kbd><b>Free roam</b><span>The open campus with no objectives: every minigame and live event, earn and spend Bux, decorate your dorm, play with friends online.</span>${chips(["Open campus", "Minigames", "Bux", "Multiplayer", "No objectives"])}</button>
-      </div><p class="sy-note">Switch any time: the Phone button (or Tab) → Settings → Game mode. Story progress waits for you on this device.</p></div>`;
-    const done = (m: "story" | "free") => { close(); res(m); };
-    const close = mount(el, (e) => { if (e.code === "Digit1") done("story"); if (e.code === "Digit2" || e.code === "Escape") done("free"); });
-    el.querySelectorAll<HTMLButtonElement>("[data-m]").forEach((b) => (b.onclick = () => done(b.dataset.m as "story" | "free")));
-    el.querySelector<HTMLButtonElement>("[data-m=story]")?.focus();
-  });
-}
 
 /**
  * Story intro card (before chapter 1): the premise — you're a first-year, here's Riley, your choices shape the four
- * years — and how to take a break, leave Story Mode or switch modes. Resolves "story" (start move-in day) or "free".
+ * years — and how to take a break, leave Story Mode or switch modes. Resolves "story" (start move-in day) or "free"
+ * (not now: back to the title card, mode.ts switchMode).
  */
 export function storyIntro(o: { riley: CastMember; mate: { name: string; blurb: string } }): Promise<"story" | "free"> {
   return new Promise((res) => {
@@ -74,11 +59,11 @@ export function storyIntro(o: { riley: CastMember; mate: { name: string; blurb: 
       <div class="sy-intro-rows">
         <div><b>Your choices shape your path</b><span>Your college, your club, your roommate, your summers. When a card says <em class="sy-remember-i">◆ This will be remembered</em>, the pick changes which quests, people and places you get later.</span></div>
         <div><b>How it plays</b><span>The tracker (top left) shows what to do next and where; <em>Travel</em> takes you there. Texts from your friends arrive on your Phone.</span></div>
-        <div><b>Take a break, or leave</b><span>Nothing in Story Mode is on a timer, and it saves as you go. Open the Phone (the phone button, or Tab) any time: <em>Settings → Game mode → Free roam</em> switches to free roam, and <em>Phone → Story → Resume</em> brings you back where you left off.</span></div>
+        <div><b>Take a break, or leave</b><span>Nothing in Story Mode is on a timer, and it saves to your account as you go. <em>Settings → Play → Switch to open world</em> takes you back to the title card; <em>Continue Story</em> there brings you back where you left off.</span></div>
       </div>
-      <div class="sy-row"><button class="sy-btn go" data-a="go">Start move-in day</button><button class="sy-btn" data-a="free">Not now — free roam</button></div></div>`;
+      <div class="sy-row"><button class="sy-btn go" data-a="go">Start move-in day</button><button class="sy-btn" data-a="free">Not now — back to the title</button></div></div>`;
     const done = (m: "story" | "free") => { close(); res(m); };
-    const close = mount(el, (e) => { if (e.code === "Enter") done("story"); if (e.code === "Escape") done("free"); });
+    const close = mount(el, (e) => { if (e.code === "Enter") done("story"); });
     el.querySelector<HTMLButtonElement>("[data-a=go]")!.onclick = () => done("story");
     el.querySelector<HTMLButtonElement>("[data-a=free]")!.onclick = () => done("free");
     el.querySelector<HTMLButtonElement>("[data-a=go]")?.focus();

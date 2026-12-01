@@ -1,9 +1,10 @@
 /** Story Mode has no fast travel: the map/phone "Go there" and friend teleports are disabled while a story run is active
  *  (before graduation). Walking, boosting, the scooter and catching a real campus bus still get you around. */
 import { load } from "./state";
-import { isGuest } from "../guest";
+import { isStory } from "../mode";
 export function travelLocked(): boolean {
-  if (isGuest()) return false; // GUEST: never in Story Mode
+  if (!isStory()) return false; // open world (mode.ts): never in Story Mode
+  if (source && !source()) return false; // Story Mode paused for QA (?story=0)
   try { const s = load(); return s.mode === "story" && !s.gradAt; } catch { return false; }
 }
 export const TRAVEL_LOCKED_MSG = "No fast travel in Story Mode — walk, hold Shift to hustle, press B for your bike, or catch a campus bus.";
@@ -17,7 +18,7 @@ export const TRAVEL_LOCKED_MSG = "No fast travel in Story Mode — walk, hold Sh
 let source: (() => boolean) | null = null;
 export function setStoryActiveSource(f: (() => boolean) | null) { source = f; }
 export function storyActive(): boolean {
-  if (isGuest()) return false; // GUEST (guest.ts): guests are always free roam
+  if (!isStory()) return false; // open world (mode.ts) never shows the story cast
   try { return source ? source() : load().mode === "story"; } catch { return false; }
 }
 

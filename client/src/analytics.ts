@@ -52,7 +52,9 @@ export function logError(message: string, props?: LogProperties) {
   if (on) posthog.logger.error(message, props);
 }
 
-/** Super-properties on every later event of this session (e.g. { guest: true }). Never personal info. */
+/** Super-properties on every later event of this session (e.g. { mode: "open_world" }). Never personal info. */
 export function tagSession(props: Record<string, string | number | boolean>) {
-  if (on) posthog.register(props);
+  if (!on) return;
+  posthog.unregister("guest"); // the super-property before the two modes (mode.ts) — PostHog keeps it otherwise
+  posthog.register(props);
 }

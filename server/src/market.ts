@@ -20,7 +20,7 @@ import { loadEconomy, marketSettle, type Identity } from "./auth.js";
  *  - "live" (signed in): balances + inventory are loaded from Supabase; each fill is settled atomically by the
  *    service-role RPC market_settle() (0006_cosmetics.sql), which re-checks ownership and funds. Fill messages are only
  *    sent after the RPC succeeds; on failure the in-memory effects are rolled back and the failing side's order cancelled.
- *  - "guest": the client CLAIMS its local preview balance/inventory in `mkt_hello` and applies fills to its own
+ *  - "guest" (open-world players: anonymous, client/src/mode.ts): the client CLAIMS its local preview balance/inventory in `mkt_hello` and applies fills to its own
  *    localStorage. TRUST CAVEAT: a guest can claim anything, so guest trades are cosmetic-only on local state — they
  *    never touch the real economy, and guests only ever trade with other guests.
  *
@@ -74,7 +74,7 @@ class Market {
     const key = live ? `u:${id!.userId}` : `g:${c.sessionId}`;
     let a = this.accounts.get(key);
     if (!a) {
-      a = { key, realm: live ? "live" : "guest", userId: id?.userId ?? "", name: id?.name ?? "Guest", bux: 0, inv: new Map(), sessions: new Set(), tokens: MARKET.rateBurst, tokT: Date.now(), loaded: false };
+      a = { key, realm: live ? "live" : "guest", userId: id?.userId ?? "", name: id?.name ?? "Visitor", bux: 0, inv: new Map(), sessions: new Set(), tokens: MARKET.rateBurst, tokT: Date.now(), loaded: false };
       this.accounts.set(key, a);
     }
     a.sessions.add(c);
@@ -85,7 +85,7 @@ class Market {
       const eco = await loadEconomy(a.userId);
       if (eco) { a.bux = eco.bux; a.inv = new Map(Object.entries(eco.inv)); a.loaded = true; }
     } else {
-      // Guest claims (see TRUST CAVEAT above): sanitised, never trusted beyond the guest's own local state.
+      // Open-world claims (see TRUST CAVEAT above): sanitised, never trusted beyond that player's own local state.
       a.bux = isInt(m?.bux) ? Math.min(10_000_000, Math.max(0, m.bux)) : 0;
       a.inv = new Map();
       if (m?.inv && typeof m.inv === "object") for (const [k, v] of Object.entries(m.inv)) if (COSMETIC_BY_ID.has(k) && isInt(v) && v > 0) a.inv.set(k, Math.min(50, v));
@@ -114,7 +114,7 @@ class Market {
     if (!a) return;
     for (const c of a.sessions) if (c.sessionId === sessionId) a.sessions.delete(c);
     if (a.realm === "guest" && a.sessions.size === 0) {
-      // A guest's escrow only exists in their tab: pull their orders when they go.
+      // An open-world player's escrow only exists in their tab: pull their orders when they go.
       for (const o of [...this.orders.values()]) if (o.owner === a.key) this.removeOrder(o);
       this.accounts.delete(a.key);
     }

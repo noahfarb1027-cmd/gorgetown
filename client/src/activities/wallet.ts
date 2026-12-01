@@ -38,6 +38,21 @@ export const PAYOUT: Record<string, PayoutRule> = {
 const DEFAULT_RULE: PayoutRule = { base: 20, perPoint: 0.05, cap: 60, perHour: 6 };
 export const ruleFor = (key: string) => PAYOUT[key] ?? DEFAULT_RULE;
 export const payoutFor = (key: string, score: number) => { const r = ruleFor(key); return Math.min(r.cap, r.base + Math.floor(r.perPoint * score)); };
+/**
+ * Diminishing returns instead of a hard hourly cap (mirror of supabase/migrations/0018_activity_diminishing.sql — keep
+ * in sync). `paidThisHour` = paid runs of this activity in the last hour before this one. The first `perHour` runs pay
+ * in full; after that each run pays half the one before, down to a floor of 10% of the full payout (at least 5 Bux).
+ * A counted run never pays 0, and farming one game earns ~10% of normal play.
+ */
+export function diminish(full: number, paidThisHour: number, perHour: number): number {
+  if (full <= 0) return 0;
+  const over = paidThisHour - perHour + 1;
+  if (over <= 0) return full;
+  const floor = Math.min(full, Math.max(5, Math.round(full * 0.1)));
+  return Math.max(floor, Math.round(full * Math.pow(0.5, over)));
+}
+/** One short line for a reduced payout (results cards). */
+export const REDUCED_MSG = "Reduced: you've played this one a lot this hour — full pay again within the hour.";
 
 export interface WalletSession { id: string | null; seed: number; online: boolean; startedAt: number }
 export interface Outcome {
@@ -51,6 +66,8 @@ export interface Outcome {
   preview: boolean;
   best: number | null;
   newBest: boolean;
+  /** What this run would pay at full rate; payout < full means diminishing returns applied (REDUCED_MSG). */
+  full?: number;
 }
 export interface Leader { name: string; score: number; year?: number | null; me?: boolean }
 export interface Standing { best: number | null; leaders: Leader[]; leadersLabel: string; preview: boolean; payoutCap: number }
@@ -143,8 +160,9 @@ export function createWallet(): Wallet {
         const before = (prev.data as { score: number } | null)?.score ?? null;
         const ok = !row.rejected;
         const newBest = ok && (before === null || better(a, score, before));
+        // a server from before 0018 still answers 0 at its hourly cap
         const rejected = row.rejected ?? (row.payout === 0 ? "hourly_cap" : null);
-        return { payout: row.payout, balance: row.balance, rejected, rankPct: row.rank_pct === null ? null : Number(row.rank_pct), preview: false, best: newBest ? score : before, newBest };
+        return { payout: row.payout, balance: row.balance, rejected, rankPct: row.rank_pct === null ? null : Number(row.rank_pct), preview: false, best: newBest ? score : before, newBest, full: ok ? payoutFor(a.key, score) : 0 };
       } catch (e) {
         console.warn("finish_activity failed", e);
         return { payout: 0, balance: null, rejected: "error", rankPct: null, preview: false, best: null, newBest: false };
@@ -157,13 +175,10 @@ export function createWallet(): Wallet {
     else if (score < 0 || score > a.maxScore) rejected = "score_ceiling";
     const rule = ruleFor(a.key);
     const pays = (st.pays[a.key] ?? []).filter((t) => t > now - 3600_000);
-    let payout = 0;
-    if (!rejected) {
-      payout = payoutFor(a.key, score);
-      if (pays.length >= rule.perHour) { payout = 0; rejected = "hourly_cap"; }
-    }
+    let payout = 0, full = 0;
+    if (!rejected) { full = payoutFor(a.key, score); payout = diminish(full, pays.length, rule.perHour); }
     const before = localBest(a, st);
-    if (!rejected || rejected === "hourly_cap") {
+    if (!rejected) {
       const runs = (st.runs[a.key] ??= []);
       runs.push({ s: score, at: now });
       runs.sort((x, y) => (better(a, x.s, y.s) ? -1 : 1));
@@ -172,9 +187,8 @@ export function createWallet(): Wallet {
     if (payout > 0) { pays.push(now); st.bux += payout; }
     st.pays[a.key] = pays;
     writeLocal(st);
-    const counted = !rejected || rejected === "hourly_cap";
-    const newBest = counted && (before === null || better(a, score, before));
-    return { payout, balance: st.bux, rejected, rankPct: null, preview: true, best: newBest ? score : before, newBest };
+    const newBest = !rejected && (before === null || better(a, score, before));
+    return { payout, balance: st.bux, rejected, rankPct: null, preview: true, best: newBest ? score : before, newBest, full };
   }
 
   function creditPreview(amount: number, reason: string) {

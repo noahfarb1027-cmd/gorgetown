@@ -1,5 +1,5 @@
-// Signed-in smoke test against a PRODUCTION build (real Supabase): the test account skips the email step, lands in the
-// world, the HUD shows its Bux, and a store read works. Usage: node scripts/qa/signed_in.cjs [base=http://localhost:4501]
+// Signed-in smoke test against a PRODUCTION build (real Supabase): the landing card says "Continue Story" for the test
+// account (no email step), Story Mode opens on the avatar creator (first time) or straight in the world, signed in. Usage: node scripts/qa/signed_in.cjs [base=http://localhost:4501]
 const { chromium } = require("playwright");
 const { signIn } = require("./lib/signin.cjs");
 const base = process.argv[2] || "http://localhost:4501";
@@ -13,6 +13,10 @@ const base = process.argv[2] || "http://localhost:4501";
   page.on("requestfailed", (r) => { if (r.url().includes("supabase.co")) fails.push(r.url()); });
   await page.goto(base + "/?q=low", { waitUntil: "domcontentloaded" });
   const ok = (name, v) => { console.log(`${v ? "✓" : "✗"} ${name}`); if (!v) process.exitCode = 1; };
+  // the landing card: a signed-in player sees "Continue Story" under "Play open world"
+  const cont = await page.waitForSelector("button#story", { timeout: 120000 }).then((e) => e.innerText()).catch(() => "");
+  ok(`landing: "${cont}" for the signed-in account`, /Continue Story/.test(cont));
+  await page.click("button#story").catch(() => {});
   // The email card must never appear for a signed-in player.
   const t0 = Date.now(); let sawEmail = false, inGame = false;
   while (Date.now() - t0 < 240000) {
@@ -25,7 +29,8 @@ const base = process.argv[2] || "http://localhost:4501";
   ok(`reached the world (${Math.round((Date.now() - t0) / 1000)} s)`, inGame);
   // A signed-in player with a profile lands on the avatar creator (first run) or straight in the world.
   const creator = await page.locator("text=Make your student").count();
-  const hudName = await page.locator("text=QA B").count();
+  // (the name is on the 3D tag, not in the DOM): Story Mode, joined with the account's token
+  const hudName = await page.evaluate(() => window.__gt?.mode === "story" && !!window.__gt?.net?.joinOpts?.token).catch(() => false) ? 1 : 0;
   ok(`signed-in UI shown (${creator ? "avatar creator" : hudName ? "HUD" : "neither"})`, creator > 0 || hudName > 0);
   ok(`no Supabase request failures${fails.length ? ": " + fails.slice(0, 3).join(", ") : ""}`, fails.length === 0);
   ok(`no page errors${errs.length ? ": " + errs.slice(0, 3).join(" | ") : ""}`, errs.length === 0);

@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 // Story Mode bot (docs/STORY.md): plays the opening of Chapter 1 through the real UI on a fresh profile —
 // creator → "Story" → move-in cinematic → chapter title card → type a dorm → Go to room → decorate 2 (dev hook,
-// real save path) → floor meeting with Maya + Riley (NPC prompt + dialogue) → Convocation choice → ID card in Day Hall
+// real save path) → floor meeting with Maya + Riley (NPC prompt + dialogue, each ending in a pick) → Convocation choice
 // → the Swim Test as an activity objective (dev hook = the runner's onActivity path) → Phone → Story tab.
 // v2: the move-in camera sweep (hall → doorway → room, < 8 s, skippable) and the guided unpack coach, a campus
 // encounter (the Johnson Museum's fifth floor), the yearbook photos (Convocation) in Phone → Story → Record.
-// v3 (docs/STORY.md §3, §5b): the mode chooser explains Story vs Free roam, the story intro card (premise, Riley, choices
+// v3 (docs/STORY.md §3, §5b): the creator once (no "Later"; the landing card chooses the mode), the story intro card (premise, Riley, choices
 // that are remembered, how to leave / switch modes) before chapter 1, and the "This will be remembered" marker.
 // GT_QA_DOCS=1 also writes docs/screens/story-sweep*.png, story-unpack-coach.png, story-yearbook-phone.png and
-// story2-chooser.png, story2-intro.png, story2-remember.png, story2-encounter-museum.png.
+// story2-intro.png, story2-remember.png, story2-encounter-museum.png.
 // Usage: node scripts/qa/story.cjs [baseUrl=http://localhost:4173]   (a frozen build; never the HMR dev server)
 const { chromium } = require("playwright");
 const base = process.argv[2] || "http://localhost:4173";
@@ -17,6 +17,7 @@ let shots = 0;
 (async () => {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
   const p = await b.newPage({ viewport: { width: 1100, height: 700 } });
+  p.setDefaultTimeout(120000); // a loaded shared box: clicks can wait a long time for the renderer
   const errors = []; p.on("pageerror", (e) => { errors.push(e.message); console.log("[pageerror]", e.message.slice(0, 200)); });
   p.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|WebSocket|ERR_CONNECTION|net::/i.test(m.text())) console.log("[console.error]", m.text().slice(0, 200)); });
   const results = {}; const ok = (k, v) => { results[k] = !!v; console.log((v ? "✓ " : "✗ ") + k); };
@@ -30,8 +31,8 @@ let shots = 0;
     if (okp) await p.click(".gt-prompt"); return okp;
   };
   const finishDialogue = async (choose) => {
-    await p.waitForSelector(".sy-dlg", { timeout: 10000 });
-    for (let i = 0; i < 12; i++) {
+    await p.waitForSelector(".sy-dlg", { timeout: 60000 });
+    for (let i = 0; i < 40; i++) { // a loaded box draws each line slowly
       if (!(await p.$(".sy-dlg"))) return true;
       // DOM clicks (no element handle to go stale while the card redraws between lines on a slow GPU)
       if (choose && (await p.evaluate((c) => { const o = document.querySelector(`.sy-dlg [data-o="${c}"]`); o?.click(); return !!o; }, choose))) { await p.waitForTimeout(400); continue; }
@@ -44,7 +45,7 @@ let shots = 0;
   const tpTo = async (t) => { await S((q) => window.__gt.tp(q.x, q.z), t); await p.waitForTimeout(1200); };
   // the orientation (scripts/qa/story_tutorial.cjs plays it): skip it here, then answer story text pop-ups as they come
   const skipTutorial = async () => {
-    const sk = await p.waitForSelector(".sy-tut [data-skiptut]", { timeout: 20000 }).catch(() => null);
+    const sk = await p.waitForSelector(".sy-tut [data-skiptut]", { timeout: 60000 }).catch(() => null);
     if (sk) { await sk.click(); await p.waitForSelector(".sy-scrim [data-a=yes]", { timeout: 8000 }).then((e) => e.click()).catch(() => {}); }
     await p.evaluate(() => { window.__qaPop ||= setInterval(() => document.querySelector(".sy-popwrap [data-a=ok]")?.click(), 400); });
     return !!sk;
@@ -55,45 +56,40 @@ let shots = 0;
   await p.goto(base + "/?hour=14&wx=clear&q=low&intro=0&life=0&enc=0", { timeout: 120000 });
   await S(() => { localStorage.clear(); });
   await p.reload({ timeout: 120000 });
-  await p.waitForSelector("input", { timeout: 90000 }); await p.fill("input", "Story Bot"); await p.keyboard.press("Enter");
+  // the landing card: Story Mode (a QA build has no Supabase, so Story Mode runs without sign-in, saved on the device)
+  await p.waitForSelector("button#yes", { timeout: 90000 }); await p.click("button#yes"); await p.click("button#story"); // "Are you at Cornell?" Yes → Story Mode
   ok("world loads", await p.waitForFunction(() => window.__gt && window.__gt.extras && window.__gt.extras.story, null, { timeout: 240000 }).then(() => true).catch(() => false));
 
-  // 1. creator → mode chooser → Story
+  // 1. the creator, once (Story Mode: no "Later"; the landing card was the mode chooser)
   const creator = await p.waitForSelector(".gt-creator [data-a=done]", { timeout: 60000 }).catch(() => null);
-  ok("avatar creator opens on a fresh profile", creator);
-  if (creator) await creator.click();
-  const chooser = await p.waitForSelector(".sy-opt[data-m=story]", { timeout: 15000 }).catch(() => null);
-  ok("mode chooser after the creator (Story / Free roam)", chooser);
-  const chooserText = await S(() => document.querySelector(".sy-mode")?.innerText ?? "");
-  ok(`chooser explains Story Mode (campaign, Move-in to Graduation, hours, choices, saves)`, /Move-in Day to Graduation/.test(chooserText) && /hours/.test(chooserText) && /choices that change your path/i.test(chooserText) && /Saves your progress/i.test(chooserText) && /free roam is still there/i.test(chooserText));
-  ok(`chooser explains Free roam (open campus, minigames, Bux, multiplayer, no objectives)`, /open campus/i.test(chooserText) && /minigame/i.test(chooserText) && /Bux/.test(chooserText) && /Multiplayer/i.test(chooserText) && /No objectives/i.test(chooserText));
-  await shot("mode_chooser"); await docs("story2-chooser");
-  if (chooser) await chooser.click();
+  ok("avatar creator opens on a fresh profile, once (no 'Later')", creator && !(await p.locator('.gt-creator [data-a="skip"]').count()));
+  await shot("creator_once");
+  if (creator) await S(() => document.querySelector(".gt-creator [data-a=done]")?.click()); // a DOM click: no wait for "navigations" on a loaded box
 
   // 1b. the story intro card: premise, Riley, choices that matter, how to leave / switch modes
-  const intro = await p.waitForSelector(".sy-intro", { timeout: 15000 }).catch(() => null);
+  const intro = await p.waitForSelector(".sy-intro", { timeout: 60000 }).catch(() => null);
   const introText = intro ? await intro.innerText() : "";
   ok("story intro card before chapter 1", intro);
   ok(`intro sets the premise (first-year, Riley, choices remembered)`, /first-year/.test(introText) && /Riley — your roommate/.test(introText) && /This will be remembered/.test(introText));
-  ok(`intro explains how to take a break, leave and switch modes`, /Settings → Game mode → Free roam/.test(introText) && /Resume/.test(introText) && /Not now — free roam/.test(introText));
+  ok(`intro explains how to take a break, leave and switch modes`, /Settings → Play → Switch to open world/.test(introText) && /Continue Story/.test(introText) && /Not now — back to the title/.test(introText));
   await shot("story_intro"); await docs("story2-intro");
-  if (intro) await p.click(".sy-intro [data-a=go]");
+  if (intro) await S(() => document.querySelector(".sy-intro [data-a=go]")?.click());
 
   // 2. move-in cinematic (letterbox captions over the live world) → chapter title card
-  const cine = await p.waitForSelector(".sy-cine", { timeout: 15000 }).catch(() => null);
+  const cine = await p.waitForSelector(".sy-cine", { timeout: 60000 }).catch(() => null);
   ok("move-in cinematic plays", cine);
   await p.waitForTimeout(2500); await shot("cinematic");
   const atNorth = await S(() => { const P = window.__gt.player.pos; return Math.hypot(P.x - 500, P.z + 905) < 30; });
   ok("player placed on North Campus for move-in", atNorth);
   if (cine) await p.click(".sy-cine-skip", { timeout: 3000 }).catch(() => {}); // it may have finished on its own
-  const title = await p.waitForSelector(".sy-title", { timeout: 15000 }).catch(() => null);
+  const title = await p.waitForSelector(".sy-title", { timeout: 60000 }).catch(() => null);
   ok(`chapter title card (${title ? (await title.innerText()).split("\n").slice(0, 2).join(" / ") : "—"})`, title && /Welcome to the Hill/.test(await title.innerText()));
   await shot("title_card");
   if (title) await title.click({ timeout: 3000 }).catch(() => {}); // auto-dismisses after 9 s
   ok("orientation starts with a visible Skip tutorial (skipped here)", await skipTutorial());
 
   // 3. dorm picker: type a hall (fuzzy) → Enter
-  const inp = await p.waitForSelector(".sy-card input", { timeout: 15000 }).catch(() => null);
+  const inp = await p.waitForSelector(".sy-card input", { timeout: 60000 }).catch(() => null);
   ok("dorm picker opens (type / pick / random)", inp);
   if (inp) { await inp.fill("mcfaddin"); await p.waitForTimeout(300); }
   const wrongHint = await S(() => document.querySelector(".sy-card [data-hint]")?.textContent ?? "");
@@ -103,7 +99,7 @@ let shots = 0;
   if (process.env.GT_QA_DOCS) await S(() => window.__gt.extras.story.dev.cinePause(true)); // docs: hold the first pose
   if (inp) await inp.press("Enter");
   // move-in sweep: letterboxed camera over the actual hall → its doorway → into your room
-  const sweep = await p.waitForSelector(".sy-sweep", { timeout: 15000 }).catch(() => null);
+  const sweep = await p.waitForSelector(".sy-sweep", { timeout: 60000 }).catch(() => null);
   const sweepT0 = Date.now();
   ok("move-in camera sweep starts after picking the hall", sweep);
   // docs screenshots: hold the pose while the (slow, SwiftShader) screenshot is taken, then let the shot continue
@@ -126,10 +122,10 @@ let shots = 0;
 
   // 4. Unpack: Go to room (tracker button) → decorate 2
   ok("quest 2 is Unpack → go to your room", await waitCur(() => window.__gt.extras.story.dev.current()?.id === "y1f_unpack"));
-  if (!(await S(() => window.__gt.extras.story.dev.current()?.obj?.k === "decorate"))) await p.waitForSelector('.sy-tracker [data-b="room"]', { timeout: 15000 }).then((e) => e.click()).catch(() => {});
+  if (!(await S(() => window.__gt.extras.story.dev.current()?.obj?.k === "decorate"))) await p.waitForSelector('.sy-tracker [data-b="room"]', { timeout: 60000 }).then((e) => e.click()).catch(() => {});
   ok("in your own dorm room, Unpack asks to place things", await waitCur(() => window.__gt.extras.story.dev.current()?.obj?.k === "decorate", 60000));
   // guided unpack: the coach points at Decorate, then the move-in box, then the floor
-  const coach1 = await p.waitForSelector(".sy-coach", { timeout: 15000 }).then((e) => e.innerText()).catch(() => "");
+  const coach1 = await p.waitForSelector(".sy-coach", { timeout: 60000 }).then((e) => e.innerText()).catch(() => "");
   ok(`unpack coach: step 1 (${coach1.replace(/\s+/g, " ").slice(0, 70)})`, /Step 1/.test(coach1) && (await S(() => !!document.querySelector(".dm-ui [data-a=toggle].sy-hl"))));
   await p.click(".dm-ui [data-a=toggle]").catch(() => {}); await p.waitForTimeout(800);
   const coach2 = await S(() => document.querySelector(".sy-coach")?.innerText ?? "");
@@ -161,14 +157,14 @@ let shots = 0;
   await p.waitForTimeout(2500); await shot("npc_maya");
   ok("Talk to Maya prompt", await clickPrompt("Talk to Maya"));
   await p.waitForTimeout(500); await shot("dialogue");
-  ok("Maya's dialogue plays to the end", await finishDialogue());
+  ok("Maya's dialogue ends in the icebreaker pick", await finishDialogue("talent") && await waitCur(() => window.__gt.extras.story.dev.state().choices.icebreaker, 20000));
   ok("next objective: meet Riley", await waitCur(() => window.__gt.extras.story.dev.current()?.obj?.npc === "riley"));
   await p.waitForTimeout(600);
   npcs = await S(() => window.__gt.extras.story.dev.npcs());
   const riley = npcs.find((n) => n.id === "riley");
   if (riley) await tpTo({ x: riley.x + 1.6, z: riley.z });
   ok("Talk to Riley prompt", await clickPrompt("Talk to Riley"));
-  await finishDialogue();
+  ok("Riley's dialogue ends in the window-bed pick", await finishDialogue("keep") && await waitCur(() => window.__gt.extras.story.dev.state().choices.bed, 20000));
   ok("Floor Meeting complete", await waitCur(() => !!window.__gt.extras.story.dev.state().done.y1f_floor));
 
   // 6. Convocation at Schoellkopf → choose a college in Prof. Alvarez's dialogue
@@ -184,7 +180,7 @@ let shots = 0;
   ok("Talk to Prof. Alvarez prompt", alvOk);
   await finishDialogue();
   // the college card lists every undergraduate college and school; typed nicknames filter it
-  const cinp = await p.waitForSelector(".sy-card input[data-filter]", { timeout: 15000 }).catch(() => null);
+  const cinp = await p.waitForSelector(".sy-card input[data-filter]", { timeout: 60000 }).catch(() => null);
   const nOpts = await S(() => document.querySelectorAll(".sy-scrim .sy-opt").length);
   ok(`college card lists ${nOpts} colleges and schools`, cinp && nOpts === 10);
   const aliasHits = {};
@@ -220,9 +216,8 @@ let shots = 0;
   // 8b. a random campus encounter (forced here): the view from the Johnson Museum's fifth floor, tracked in the HUD
   await S(() => window.__gt.extras.story.dev.encounter("enc_museum")); await p.waitForTimeout(800);
   ok("encounter opens and is tracked", await waitCur(() => window.__gt.extras.story.dev.current()?.id === "enc_museum", 8000));
-  ok("first: go up to the Johnson Museum's fifth floor", /Johnson Museum/.test((await cur())?.obj?.t ?? ""));
-  await S(() => window.__gt.extras.story.dev.skipObjective());
-  ok("next: meet Priya outside the museum", await waitCur(() => window.__gt.extras.story.dev.current()?.obj?.npc === "priya"));
+  // one step, no enter-then-exit: Priya waits out front of the museum (docs/STORY.md §2b)
+  ok("the only step: meet Priya out front of the Johnson Museum", /Johnson Museum/.test((await cur())?.obj?.t ?? "") && (await cur())?.obj?.npc === "priya");
   const gt = await S(() => window.__gt.extras.story.dev.target());
   if (gt) await tpTo({ x: gt.x + 1.8, z: gt.z + 1.2 });
   await p.waitForTimeout(2500);
@@ -277,7 +272,7 @@ let shots = 0;
   ok(`skipping returns you where you stood (${Math.round(Math.hypot(pos1.x - pos0.x, pos1.z - pos0.z))} m)`, Math.hypot(pos1.x - pos0.x, pos1.z - pos0.z) < 3);
   // persisted
   const saved = await S(() => JSON.parse(localStorage.getItem("gt_story_v1") ?? "{}"));
-  ok(`saved to gt_story_v1 (mode ${saved.mode}, ${Object.keys(saved.done ?? {}).length} quests done)`, saved.mode === "story" && Object.keys(saved.done).length >= 6);
+  ok(`saved to gt_story_v1 (mode ${saved.mode}, ${Object.keys(saved.done ?? {}).length} quests done)`, saved.mode === "story" && Object.keys(saved.done).length >= 5); // move-in, unpack, floor, Convocation, Swim Test (the Day Hall ID quest is gone)
 
   ok(`no page errors (${errors.length})`, errors.length === 0);
   if (errors.length) console.log(errors.slice(0, 5).join("\n"));

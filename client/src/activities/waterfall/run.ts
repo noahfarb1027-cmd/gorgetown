@@ -26,7 +26,7 @@ import { nav, type Waypoint } from "../../ui/nav";
 import { track } from "../../analytics";
 import { featureLocked } from "../../story/lock";
 import type { Activity, ActivityResult } from "../types";
-import { ruleFor, type Outcome, type Wallet, type WalletSession } from "../wallet";
+import { ruleFor, REDUCED_MSG, type Outcome, type Wallet, type WalletSession } from "../wallet";
 import {
   CHECKPOINTS, CP_DY, CP_RADIUS, COURSE_M, MODE_LABEL, MODE_RANK, MODES, START, VMAX,
   fmtTime, implausible, inRings, loadBests, minRunMs, recordRun, toScore, type Best, type RunMode,
@@ -356,7 +356,9 @@ export class WaterfallRun {
     if (why) { note.textContent = "No Bux for a run that doesn't count."; note.classList.add("is-warn"); bux.classList.add("is-zero"); return; }
     if (switched) { note.textContent = "You switched modes mid-run: this one counts for your personal best only."; bux.classList.add("is-zero"); return; }
     if (!o) { note.textContent = msgs.error; note.classList.add("is-warn"); bux.classList.add("is-zero"); return; }
-    note.innerHTML = o.rejected ? esc(msgs[o.rejected] ?? "This run didn't count.") : o.preview ? `<b>Preview ${esc(GAME.currencyShort)}</b>${this.h.signedIn() ? " — Waterfall Run boards open soon." : " — sign in with Cornell to keep them."}` : o.balance != null ? `Balance: <b>${Math.round(o.balance).toLocaleString("en-US")} ${esc(GAME.currencyShort)}</b>` : "";
+    // WALLET: the new balance, and one line when diminishing returns cut the payout (wallet.ts)
+    const bal = o.balance != null ? `Balance: <b>${Math.round(o.balance).toLocaleString("en-US")} ${esc(GAME.currencyShort)}</b>${o.preview ? " · saved on this device" : ""}` : "";
+    note.innerHTML = o.rejected ? esc(msgs[o.rejected] ?? "This run didn't count.") + (bal ? `<br>${bal}` : "") : (o.full != null && o.payout < o.full ? `${esc(REDUCED_MSG)}<br>` : "") + bal;
     if (o.rejected) note.classList.add("is-warn");
     if (o.payout <= 0) { bux.classList.add("is-zero"); b.textContent = "+0"; return; }
     b.textContent = `+${o.payout}`; bux.classList.add("is-pop"); this.h.sfx?.("coin");

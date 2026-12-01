@@ -229,7 +229,7 @@ export class TriviaSim {
       if (id?.userId) {
         awardTrivia(id.userId, bux, this.night).then((bal) => { if (bal !== null) c.send("trivia", { k: "pay", bux, guest: false, place: p } satisfies TriviaMsg); }).catch(() => {});
       } else {
-        c.send("trivia", { k: "pay", bux, guest: true, place: p } satisfies TriviaMsg); // guests: client credits its local preview wallet
+        c.send("trivia", { k: "pay", bux, guest: true, place: p } satisfies TriviaMsg); // open world (anonymous): client credits its local preview wallet
       }
     }
   }

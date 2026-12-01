@@ -11,7 +11,7 @@ import type { WorldLook } from "../world/types";
 import { gameNow } from "../world/sky";
 import type { Activity, ActivityContext, ActivityInput, ActivityResult, ActivityRun } from "./types";
 import { createSfx, type Sfx } from "./sfx";
-import { createWallet, type Outcome, type Standing, type Wallet, type WalletSession } from "./wallet";
+import { createWallet, REDUCED_MSG, type Outcome, type Standing, type Wallet, type WalletSession } from "./wallet";
 import { drawShareCard, isTimeLike, shareSheet, type ShareInput } from "./share";
 import { AGAIN_MS, EntryMove, FADE_MS, MOVE_MS, fadeEl, notePlayFrame, planEntry, precompile, probe, reducedMotion, type EntryPlan } from "./transition";
 
@@ -364,7 +364,7 @@ export function createRunner(opts: RunnerOptions): Runner {
       if (ol) ol.outerHTML = st.leaders.length
         ? `<ol>${st.leaders.slice(0, 3).map((l) => `<li class="${l.me ? "is-me" : ""}"><span>${esc(l.name)}${l.year ? ` ’${String(l.year).slice(2)}` : ""}</span><b>${fmt(l.score)}</b></li>`).join("")}</ol>`
         : `<p class="ga-empty">No scores yet today. Be the first.</p>`;
-      if (note && !reason) note.innerHTML = `Pays up to <b>${st.payoutCap} ${esc(GAME.currencyShort)}</b>.` + (st.preview ? ` Preview ${esc(GAME.currencyShort)} — sign in with Cornell to keep them.` : "");
+      if (note && !reason) note.innerHTML = `Pays up to <b>${st.payoutCap} ${esc(GAME.currencyShort)}</b>.` + (st.preview ? ` Open-world ${esc(GAME.currencyShort)}, saved on this device.` : "");
     }).catch(() => {});
     if (!touch) requestAnimationFrame(() => layer.querySelector<HTMLButtonElement>('[data-a="play"]')?.focus({ preventScroll: true }));
   }
@@ -550,7 +550,9 @@ export function createRunner(opts: RunnerOptions): Runner {
         error: "Couldn't reach the scorekeeper. Your Bux weren't counted.",
       };
       if (o.rejected === "implausible_time" && !r.passed) msgs.implausible_time = "Over too quickly to count — no Bux this time. Give it another go!"; // an honest early fail, not a cheat
-      note.innerHTML = o.rejected ? esc(msgs[o.rejected] ?? "This run didn't count.") : o.preview ? `<b>Preview ${esc(GAME.currencyShort)}</b> — sign in with Cornell to keep them.` : o.balance != null ? `Balance: <b>${fmt(o.balance)} ${esc(GAME.currencyShort)}</b>` : "";
+      // WALLET: the exact Bux added (the +N above), the new balance, and one line when diminishing returns cut it (wallet.ts)
+      const bal = o.balance != null ? `Balance: <b>${fmt(o.balance)} ${esc(GAME.currencyShort)}</b>${o.preview ? " · saved on this device" : ""}` : "";
+      note.innerHTML = o.rejected ? esc(msgs[o.rejected] ?? "This run didn't count.") + (bal ? `<br>${bal}` : "") : (o.full != null && o.payout < o.full ? `${esc(REDUCED_MSG)}<br>` : "") + bal;
       if (o.rejected) note.classList.add("is-warn");
       if (o.payout <= 0) { bux.classList.add("is-zero"); b.textContent = "+0"; return; }
       const t1 = performance.now(), d = 900; let shown = 0;

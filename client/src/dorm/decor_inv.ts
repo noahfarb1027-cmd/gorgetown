@@ -1,6 +1,6 @@
 /**
  * Owned decor (docs/SPECS.md §10). You can own several of the same piece (two plants, two beanbags).
- * Offline / guest: counts in localStorage "gt_decor_v1", paid from the preview wallet (bux.ts debitPreview, which
+ * Offline / open world: counts in localStorage "gt_decor_v1", paid from the preview wallet (bux.ts debitPreview, which
  * refuses to overdraw). Signed in: Supabase owned_decor + the buy_decor() RPC (supabase/migrations/0007_dorm.sql)
  * debit atomically through the ledger.
  */

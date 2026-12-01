@@ -12,8 +12,9 @@ export interface PhoneHost {
   activities(): { key: string; title: string; kicker: string; best: number | null; units: string; x?: number; z?: number; where: string; unavailable?: string | null }[];
   missions(): { title: string; step: string; from: string; sms: string; index: number; total: number; x?: number; z?: number }[];
   collection(): { ids: number; idsTotal: number; plaques: number; plaquesTotal: number; badges: string[] };
-  friends(): { id?: string; name: string; x: number; z: number }[];
-  /** Friends tab text when nobody is listed (guest mode explains why). */
+  /** Everyone live. `other`: in the other mode (mode.ts) — seen, but no room invites. */
+  friends(): { id?: string; name: string; x: number; z: number; other?: boolean }[];
+  /** Friends tab text when nobody is listed. */
   friendsEmpty?: string;
   /** Invite an online friend (session id) to your dorm room (SPECS §10). */
   invite?(id: string, name: string): void;
@@ -25,10 +26,12 @@ export interface PhoneHost {
   showOnMap?(x: number, z: number): void;
   /** Extra tabs inserted before Settings (Store, Market). render() fills the tab's container; leave() when switching away. */
   tabs?: { name: string; render(el: HTMLElement): void; leave?(): void }[];
-  settings: { quality: "high" | "low"; muted: boolean; setQuality(q: "high" | "low"): void; setMuted(m: boolean): void; editAvatar(): void;
+  settings: { quality: "high" | "low"; muted: boolean; setQuality(q: "high" | "low"): void; setMuted(m: boolean): void;
+    /** Open the creator (open world). Absent in Story Mode: the student is fixed (store items only, ui/store.ts). */
+    editAvatar?(): void;
     /** Master volume 0..1 (world audio). */
     volume?: number; setVolume?(v: number): void;
-    /** STORY (docs/STORY.md §11): extra rows rendered at the top of Settings (the Story / Free roam switch). */
+    /** Extra rows rendered at the top of Settings (the mode row: switch modes, Restart Story Mode). */
     extra?(el: HTMLElement): void;
     /** Open the full settings sheet (ui/settings.ts: every setting plus key rebinding). */
     openAll?(): void };
@@ -100,18 +103,18 @@ export function createPhone(host: PhoneHost) {
       <div class="ph-stat"><span>Lost student IDs returned</span><b>${c.ids} / ${c.idsTotal}</b></div>
       <div class="ph-stat"><span>Historical plaques read</span><b>${c.plaques} / ${c.plaquesTotal}</b></div>
       <div class="ph-k" style="margin-top:14px">BADGES</div><p class="ph-s">${c.badges.length ? c.badges.map(esc).join(" · ") : "None yet: find 25 IDs or read every plaque."}</p>`; }
-    if (tab === "Friends") return host.friends().map((f) => `<div class="ph-row"><div class="ph-main"><div class="ph-t">${esc(f.name)}</div><div class="ph-s">${dist(f.x, f.z)}</div></div>${host.invite && f.id ? `<button class="ph-go" data-inv="${esc(f.id)}" data-name="${esc(f.name)}" title="Invite to my room">Invite to my room</button>` : ""}<button class="ph-go" data-go="${f.x + 2},${f.z},${esc(f.name)}">Go to</button></div>`).join("")
+    if (tab === "Friends") return host.friends().map((f) => `<div class="ph-row"><div class="ph-main"><div class="ph-t">${esc(f.name)}</div><div class="ph-s">${dist(f.x, f.z)}${f.other ? " · other mode" : ""}</div></div>${host.invite && f.id && !f.other ? `<button class="ph-go" data-inv="${esc(f.id)}" data-name="${esc(f.name)}" title="Invite to my room">Invite to my room</button>` : ""}<button class="ph-go" data-go="${f.x + 2},${f.z},${esc(f.name)}">Go to</button></div>`).join("")
       || `<p class="ph-empty">${esc(host.friendsEmpty ?? "Nobody else is on campus right now. Share your link to bring friends.")}</p>`;
     if (tab === "Wallet") { const w = host.wallet(); return `
       <div class="ph-bal"><b>${w.balance.toLocaleString()}</b> <span>${GAME.currencyShort}</span></div>
-      ${w.preview ? `<p class="ph-s">Preview ${GAME.currency}: sign in with your Cornell email to keep them.</p>` : ""}
+      ${w.preview ? `<p class="ph-s">Open-world ${GAME.currency}: kept on this device, separate from Story Mode.</p>` : ""}
       <p class="ph-s">${GAME.currency} are in-game only. They can't be exchanged for money, food, or anything outside ${GAME.displayName}.</p>
       ${w.ledger.slice(0, 20).map((l) => `<div class="ph-led"><span>${esc(l.r.replace(/[_:]/g, " "))}</span><b>${l.d < 0 ? "−" + -l.d : "+" + l.d}</b></div>`).join("")}`; }
     const s = host.settings; return `${s.openAll ? `<div class="ph-stat ph-allset"><span>Controls, keys and every setting<small class="ph-s"> · Esc</small></span><button class="ph-go" data-allset="1">Open</button></div>` : ""}${s.extra ? `<div class="ph-set-extra"></div>` : ""}
       <div class="ph-stat"><span>Graphics</span><span class="ph-seg"><button data-q="high" class="${s.quality === "high" ? "on" : ""}">High</button><button data-q="low" class="${s.quality === "low" ? "on" : ""}">Battery saver</button></span></div>
       <div class="ph-stat"><span>Sound</span><span class="ph-seg"><button data-m="0" class="${!s.muted ? "on" : ""}">On</button><button data-m="1" class="${s.muted ? "on" : ""}">Off</button></span></div>
       ${s.setVolume ? `<div class="ph-stat"><span>Volume</span><input type="range" class="ph-vol" data-vol="1" min="0" max="100" step="1" value="${Math.round((s.volume ?? 0.8) * 100)}" aria-label="Volume"${s.muted ? " disabled" : ""}></div>` : ""}
-      <div class="ph-stat"><span>Your student</span><button class="ph-go" data-avatar="1">Edit look</button></div>
+      ${s.editAvatar ? `<div class="ph-stat"><span>Your character</span><button class="ph-go" data-avatar="1">Edit look</button></div>` : `<div class="ph-stat"><span>Your student<small class="ph-s"> · set for Story Mode; wear what you buy in the Store</small></span></div>`}
       <p class="ph-s"><a href="/privacy.html" target="_blank">Privacy</a> · ${GAME.disclaimer}</p>`;
   }
 
@@ -136,7 +139,7 @@ export function createPhone(host: PhoneHost) {
     el.querySelectorAll<HTMLButtonElement>("[data-q]").forEach((b) => (b.onclick = () => host.settings.setQuality(b.dataset.q as "high" | "low")));
     el.querySelectorAll<HTMLButtonElement>("[data-m]").forEach((b) => (b.onclick = () => { host.settings.setMuted(b.dataset.m === "1"); render(); }));
     el.querySelector<HTMLInputElement>("[data-vol]")?.addEventListener("input", (e) => host.settings.setVolume?.(Number((e.target as HTMLInputElement).value) / 100));
-    el.querySelector<HTMLButtonElement>("[data-avatar]")?.addEventListener("click", () => { close(); host.settings.editAvatar(); });
+    el.querySelector<HTMLButtonElement>("[data-avatar]")?.addEventListener("click", () => { close(); host.settings.editAvatar?.(); });
     el.querySelector<HTMLButtonElement>("[data-allset]")?.addEventListener("click", () => { close(); host.settings.openAll?.(); });
   }
   function open(t?: Tab) {

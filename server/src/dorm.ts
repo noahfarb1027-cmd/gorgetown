@@ -3,12 +3,15 @@
  *
  * Authorization is entirely by secrets issued over the campus room (whose sessions we know):
  *  - `dorm_open` (campus) → the server mints a ticket for that session's owner key (user id, or g_<campus session> for
- *    guests). Only the ticket holder can create / own `dorm_<owner>`; the room id IS the owner id.
+ *    open-world players, who are anonymous). Only the ticket holder can create / own `dorm_<owner>`; the room id IS the
+ *    owner id. Anyone can open and look around their own room.
  *  - `dorm_invite {to}` (campus) → the owner (who must hold a ticket) invites another live campus session. The server
  *    sends that session — and only it — a single-use token that expires in 2 minutes (DORM.inviteTtlMs).
  *  - A visitor joins `dorm_<owner>` by id with {invite, sid}; onAuth checks token, owner, recipient session, expiry,
- *    that the owner is present, and the visitor cap (DORM.maxVisitors). Signed-in visitors must also be the same
- *    account the invite was addressed to.
+ *    that the owner is present, and the visitor cap (DORM.maxVisitors). Visitors must be the same account the invite
+ *    was addressed to.
+ *  - Invites are Story Mode only (client/src/mode.ts): both the host and the invited player must be signed in. An
+ *    anonymous (open-world) identity can neither send nor receive one, so nothing about it reaches dorm_invites.
  * Inside, the owner alone may send "layout" (validated by shared/dorm.ts sanitizeLayout); visitors get it read-only.
  * When the owner leaves, the room closes and visitors are told ("closed").
  */
@@ -17,7 +20,7 @@ import { Room, type Client } from "colyseus";
 import { schema, t } from "@colyseus/schema";
 import { DORM, dormRoomId, sanitizeLayout, emptyLayout, type DormCampusMsg, type DormInviteMsg, type DormJoinOpts, type DormLayout, type DormRoomMsg } from "../../shared/dorm.js";
 import { DEFAULT_LOOK, type MoveMsg } from "../../shared/config.js";
-import { verify, ALLOW_GUESTS, recordDormInvite, type Identity } from "./auth.js";
+import { verify, ALLOW_GUESTS, anonIdentity, recordDormInvite, type Identity } from "./auth.js";
 import { Player } from "./schema.js";
 
 type PlayerT = InstanceType<typeof Player>;
@@ -69,6 +72,8 @@ class DormHub {
     if (m.to === c.sessionId) return this.send(c, { k: "error", reason: "self" });
     const to = this.seats.get(m.to);
     if (!to) return this.send(c, { k: "error", reason: "offline" });
+    // Story Mode only: signed in on both sides (open-world players are anonymous and never invite or get invited)
+    if (!this.seats.get(c.sessionId)?.id.userId || !to.id.userId) return this.send(c, { k: "error", reason: "mode" });
     const now = Date.now(), hist = (this.sent.get(c.sessionId) ?? []).filter((t0) => now - t0 < 60_000);
     if (hist.length >= DORM.invitesPerMinute) return this.send(c, { k: "error", reason: "rate" });
     hist.push(now); this.sent.set(c.sessionId, hist);
@@ -131,7 +136,7 @@ export class DormRoom extends Room {
   private tell(c: Client, m: DormRoomMsg) { c.send("dorm", m); }
 
   async onAuth(_c: Client, o: DormJoinOpts) {
-    const id: Identity | null = (await verify(o?.token)) ?? (ALLOW_GUESTS ? { userId: "", name: (String(o?.guestName ?? "").replace(/[^A-Za-z .'-]/g, "").slice(0, 22).trim() || "Visitor") + " (guest)", guest: true } : null);
+    const id: Identity | null = (await verify(o?.token)) ?? (ALLOW_GUESTS ? anonIdentity(o?.name ?? o?.guestName) : null);
     if (!id) throw new Error("sign in to visit");
     // owner: ticket for this room
     if (typeof o?.ticket === "string") {
@@ -146,7 +151,7 @@ export class DormRoom extends Room {
     if (!inv || inv.owner !== this.owner) throw new Error("not invited");
     if (inv.exp < Date.now()) { dormHub.invites.delete(inv.token); throw new Error("invite expired"); }
     if (o.sid !== inv.to) throw new Error("not invited");
-    if (inv.toUser && inv.toUser !== id.userId) throw new Error("not invited");
+    if (!inv.toUser || inv.toUser !== id.userId) throw new Error("not invited"); // signed-in visitors only (Story Mode)
     if (!this.ownerSid) throw new Error("host is not in their room");
     if (this.visitorCount() >= DORM.maxVisitors) throw new Error("room is full");
     dormHub.invites.delete(inv.token); // single use

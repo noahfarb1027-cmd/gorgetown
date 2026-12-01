@@ -56,7 +56,7 @@ export class DormLink {
     });
   }
   private sdk() { return (this.client ??= new Client(serverUrl())); }
-  private auth() { return { token: this.net.joinOpts?.token, guestName: this.net.joinOpts?.guestName, look: this.look() }; }
+  private auth() { return { token: this.net.joinOpts?.token, name: this.net.joinOpts?.name, guestName: this.net.joinOpts?.name, look: this.look() }; }
 
   /** Open (create) our own dorm room so friends can be invited. Idempotent. */
   async host(layout: DormLayout, hall: string): Promise<boolean> {

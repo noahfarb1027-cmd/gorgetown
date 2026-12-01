@@ -21,7 +21,7 @@
  * the camera shakes and softens the slam and sting. Reduced motion (the camera setting, or the system preference)
  * drops every camera shake. Captions name every scare sound.
  *
- * Objective (free roam and guests; Story Mode's activity lock is honoured, story/lock.ts): light the three candles —
+ * Objective (open world; Story Mode's activity lock is honoured, story/lock.ts): light the three candles —
  * on the landing, in the parlour, in the cellar — then get out through the front door. HUD: candles lit n/3. The scares
  * build up with it (LEVEL): the hallway ones from the start, the parlour's after the first candle, the cellar blackout
  * after the second; light dips come faster and the heartbeat sits higher with every candle. Getting out: the drone
@@ -398,7 +398,7 @@ export function haunt(R: Room, h: InteriorHandle, A: Anchors, gentle: boolean): 
           const s = await s0; if (!s) return;
           const out = await createWallet().finish(ACT, s, { score: Math.round(ms / 1000) } as never, ms).catch(() => null);
           objective.out = out; setUi();
-          const bs = card.querySelector(".b"); if (bs) bs.textContent = out && out.payout > 0 ? ` · +${out.payout} Bux` : out?.rejected === "hourly_cap" ? " · (no Bux: that's enough haunting for this hour)" : "";
+          const bs = card.querySelector(".b"); if (bs) bs.textContent = out && out.payout > 0 ? ` · +${out.payout} Bux${out.full != null && out.payout < out.full ? " (reduced: lots of haunting this hour)" : ""}${out.balance != null ? ` · balance ${out.balance.toLocaleString("en-US")}` : ""}` : out?.rejected === "hourly_cap" ? " · (no Bux: that's enough haunting for this hour)" : "";
           const gt = (window as unknown as { __gt?: { hud?: { setBux?(n: number): void; toast?(t: string, ms?: number): void } } }).__gt;
           if (out?.balance != null) gt?.hud?.setBux?.(out.balance);
         })();

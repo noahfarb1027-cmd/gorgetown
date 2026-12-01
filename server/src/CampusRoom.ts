@@ -1,14 +1,15 @@
-import { Room, Client } from "colyseus";
+import { Room, Client, type AuthContext } from "colyseus";
 import { schema, t } from "@colyseus/schema";
 import { Player } from "./schema.js";
 import { NET, type MoveMsg, DEFAULT_LOOK } from "../../shared/config.js";
-import { verify, ALLOW_GUESTS, type Identity, recordPositions } from "./auth.js";
+import { verify, ALLOW_GUESTS, ANON_PER_IP, anonIdentity, type Identity, recordPositions } from "./auth.js";
 import { SnowballSim } from "./snowball.js";
 import { TriviaSim } from "./trivia.js";
 import { DragonBoard } from "./dragon.js";
 import { market } from "./market.js";
 import { dormHub } from "./dorm.js";
 import { ChallengeHub } from "./challenge.js";
+import { seen } from "./stats.js";
 
 export { Player };
 
@@ -22,6 +23,13 @@ const PHRASES = new Set([
   "Hi!", "Go Big Red!", "Race you!", "Nice!", "GG", "Follow me", "Brb", "Help?", "LOL", "Thanks!",
 ]);
 
+/** Anonymous (open-world) campus seats per IP, across every room instance in this process. */
+const anonByIp = new Map<string, number>();
+/** Per-connection token bucket for chatty messages (emote / say / look): `burst` at once, refilling `perSec`. */
+class Bucket { private t = new Map<string, { n: number; at: number }>(); constructor(private burst: number, private perSec: number) {}
+  take(id: string) { const now = Date.now(), b = this.t.get(id) ?? { n: this.burst, at: now }; b.n = Math.min(this.burst, b.n + ((now - b.at) / 1000) * this.perSec); b.at = now; this.t.set(id, b); if (b.n < 1) return false; b.n -= 1; return true; }
+  drop(id: string) { this.t.delete(id); } }
+
 export class CampusRoom extends Room {
   maxClients = NET.maxClientsPerZone;
   state = new CampusState();
@@ -30,6 +38,8 @@ export class CampusRoom extends Room {
   private trivia!: TriviaSim;
   private dragon!: DragonBoard;
   private challenge!: ChallengeHub;
+  private chatty = new Bucket(4, 1); // emote / say: 4 at once, then one a second
+  private looks = new Bucket(3, 0.2); // look changes: 3 at once, then one every 5 s
 
   onCreate() {
     this.patchRate = NET.patchRateMs;
@@ -84,39 +94,44 @@ export class CampusRoom extends Room {
 
     this.onMessage("emote", (client, e: string) => {
       const p = this.state.players.get(client.sessionId) as PlayerT | undefined;
-      if (!p || !EMOTES.has(e)) return;
+      if (!p || !EMOTES.has(e) || !this.chatty.take(client.sessionId)) return;
       p.emote = e;
       this.clock.setTimeout(() => { if (p.emote === e) p.emote = ""; }, 3000);
     });
 
     this.onMessage("say", (client, phrase: string) => {
-      if (!PHRASES.has(phrase)) return; // preset phrases only at launch
+      if (!PHRASES.has(phrase) || !this.chatty.take(client.sessionId)) return; // preset phrases only at launch
       this.broadcast("say", { id: client.sessionId, text: phrase });
     });
 
     this.onMessage("look", (client, look: unknown) => {
       const p = this.state.players.get(client.sessionId) as PlayerT | undefined;
-      if (!p) return;
+      if (!p || !this.looks.take(client.sessionId)) return;
       const s = JSON.stringify(look ?? {});
       if (s.length < 400) p.look = s;
     });
   }
 
-  async onAuth(_client: Client, options: { token?: string; guestName?: string }) {
+  /**
+   * Story players join with their Supabase token; open-world players anonymously (`name`, or `guestName` from clients
+   * before the two modes) when ALLOW_GUESTS is on. A token that doesn't verify never falls back to a Story identity.
+   */
+  async onAuth(_client: Client, options: { token?: string; name?: string; guestName?: string }, context?: AuthContext) {
     const id = await verify(options?.token);
     if (id) return id;
-    if (ALLOW_GUESTS) {
-      const n = String(options?.guestName ?? "").replace(/[^A-Za-z .'-]/g, "").slice(0, 22).trim();
-      return { userId: "", name: (n || "Visitor") + " (guest)", guest: true } satisfies Identity;
-    }
-    throw new Error("Sign in with your cornell.edu email to play.");
+    if (!ALLOW_GUESTS) throw new Error("Sign in with your cornell.edu email to play.");
+    const ip = context?.headers?.get?.("fly-client-ip") || context?.ip || "";
+    if (ip && (anonByIp.get(ip) ?? 0) >= ANON_PER_IP) throw new Error("Too many open-world players from this network right now. Try again in a bit.");
+    return anonIdentity(options?.name ?? options?.guestName, ip || undefined);
   }
 
   onJoin(client: Client, options: { x?: number; z?: number; look?: unknown }) {
     const id = client.auth as Identity;
     const p = new Player();
     p.name = id.name;
-    p.guest = id.guest;
+    p.guest = id.guest; // = anonymous (open world): clients colour the name tag and never offer cross-mode challenges / invites
+    if (id.ip) anonByIp.set(id.ip, (anonByIp.get(id.ip) ?? 0) + 1);
+    seen.add(id.userId ? "u:" + id.userId : "s:" + client.sessionId); // /stats "today" (stats.ts): counts only, never sent
     p.look = JSON.stringify(options?.look ?? DEFAULT_LOOK).slice(0, 400);
     p.x = finite(options?.x) ? options.x! : 0;
     p.z = finite(options?.z) ? options.z! : 0;
@@ -127,6 +142,9 @@ export class CampusRoom extends Room {
   }
 
   onLeave(client: Client) {
+    const id = client.auth as Identity | undefined;
+    if (id?.ip) { const n = (anonByIp.get(id.ip) ?? 1) - 1; if (n > 0) anonByIp.set(id.ip, n); else anonByIp.delete(id.ip); }
+    this.chatty.drop(client.sessionId); this.looks.drop(client.sessionId);
     this.state.players.delete(client.sessionId);
     this.lastMove.delete(client.sessionId);
     this.snow.leave(client.sessionId);
