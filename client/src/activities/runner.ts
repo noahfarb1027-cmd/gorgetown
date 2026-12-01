@@ -365,7 +365,7 @@ export function createRunner(opts: RunnerOptions): Runner {
       return o;
     });
     sfx.play(result.passed ? "fanfare" : "bad");
-    setState("results");
+    setState("results"); resultsShownAt = performance.now(); // an in-game Enter (e.g. Dairy Bar "Serve") at the buzzer must not trigger "Play again"
     timers.push(window.setTimeout(() => { if (state === "results" && lastResult === result) showResults(); }, 650));
   }
 
