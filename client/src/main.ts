@@ -280,7 +280,7 @@ async function boot() {
   const runner = createRunner({
     renderer, quality, look: () => world.look,
     data: () => { const w = world.env.weather; const d = w ? { windMs: w.windMs, windDir: w.windDir, tempC: w.tempC, snowing: !!(w as { snowing?: boolean }).snowing } : {}; return todayMenu ? { ...d, menu: todayMenu } : d; },
-    worldStage: { scene, terrainHeight: (x, z) => world.terrain.heightAt(x, z), floorAt: (x, z, y) => world.floorAt(x, z, y) },
+    worldStage: { scene, terrainHeight: (x, z) => world.terrain.heightAt(x, z), floorAt: (x, z, y) => world.floorAt(x, z, y), collide: (p, r) => world.collideAt(p, r) },
     render: (s, c, dt) => pipe.render(s, c, dt),
     name: session.name, referral: session.profile?.referral_code ?? null,
     onOutcome: (_a, _r, o) => { lastOutcome = o; if (o.balance != null && (!o.preview || !session.profile)) hud.setBux(o.balance); },

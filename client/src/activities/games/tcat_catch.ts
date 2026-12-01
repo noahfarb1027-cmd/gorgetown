@@ -8,8 +8,8 @@ import * as THREE from "three";
 import type { Activity, ActivityContext, ActivityInput, ActivityRun } from "../types";
 import { Avatar } from "../../avatar";
 import {
-  makeStage, getRoads, isSnowy, Ped, hudRoot, el, pop, holdable, horn, clamp, damp, wrapAngle, segDist, paint, merge, roundedBox, ribbon, fmtTime,
-  type Stage, type Road,
+  makeStage, getRoads, isSnowy, Ped, hudRoot, el, pop, holdable, horn, clamp, damp, wrapAngle, segDist, paint, merge, roundedBox, ribbon, fmtTime, pushBox,
+  type Stage, type Road, type SolidBox,
 } from "./slope_sprint/common";
 import { qa, toLeftThumb } from "../fx";
 
@@ -17,7 +17,8 @@ const START = { x: -105.2, z: 579.5 }; // "College @ Dryden"
 const STOP = { x: -107.7, z: 202.1 }; // "Campus @ College (eastbound)"
 const T_LEAVE = 85; // ~390 m at a 5.7 m/s jog is ~68 s: room for one wrong turn
 const ROUTE = "10";
-const BOX = { x0: -136, x1: -66, z0: 186, z1: 612 };
+const BOX = { x0: -136, x1: -66, z0: 186, z1: 612 }; // the College Ave street network the game reads (crosswalks, jaywalking)
+const STAGE = { x0: -320, z0: 120, x1: 100, z1: 720 }; // the drawn stand-in stage (its ground ends here)
 // Campus Road eastbound, west → east (roads.json), offset to the right lane.
 const BUS_PATH: [number, number][] = [[-206, 140], [-174, 162], [-148.3, 178.7], [-144.2, 181.6], [-134.7, 187.5], [-126.9, 191.1], [-118.0, 194.6], [-90.2, 202.0], [-82.3, 203.1], [-58.2, 204.4], [26.2, 206.1], [109.9, 205.3]];
 
@@ -129,7 +130,7 @@ const activity: Activity = {
 
   async start(ctx: ActivityContext): Promise<ActivityRun> {
     const winter = isSnowy(ctx.look);
-    const stage: Stage = await makeStage(ctx, { x0: -320, z0: 120, x1: 100, z1: 720 }, { snow: winter, roads: true });
+    const stage: Stage = await makeStage(ctx, STAGE, { snow: winter, roads: true, solid: true });
     const roads: Road[] = await getRoads();
     const { root } = stage;
     const floor = (x: number, z: number, y = 99) => stage.floorAt(x, z, y);
@@ -150,14 +151,6 @@ const activity: Activity = {
       if (r.kind === "footway:crosswalk" || (r.kind === "footway" && r.pts.length <= 4 && Math.abs(r.pts[0][0] - r.pts[r.pts.length - 1][0]) > 20 && r.pts.every(([, z]) => z > 290 && z < 320))) crossPts.push(r.pts);
     }
     const footSegs = segs.filter((s) => s.foot), collegeSegs = segs.filter((s) => s.college);
-    const nearest = (x: number, z: number) => {
-      let best = { over: 1e9, px: x, pz: z, lim: 0 };
-      for (const s of segs) {
-        const r = segDist(x, z, s.ax, s.az, s.bx, s.bz), lim = s.hw + (s.foot ? 2.0 : 0.3);
-        if (r.d - lim < best.over) best = { over: r.d - lim, px: r.px, pz: r.pz, lim };
-      }
-      return best;
-    };
     const onCollege = (x: number, z: number) => collegeSegs.some((s) => segDist(x, z, s.ax, s.az, s.bx, s.bz).d < s.hw - 0.7);
     const onFoot = (x: number, z: number) => footSegs.some((s) => segDist(x, z, s.ax, s.az, s.bx, s.bz).d < s.hw + 0.5);
     const jaywalking = (x: number, z: number) => onCollege(x, z) && !onFoot(x, z);
@@ -181,6 +174,46 @@ const activity: Activity = {
     const avatar = new Avatar({ hoodie: "#b31b1b", pants: "#3c4a63", skin: "#c68642", hat: winter ? 1 : 2, goose: winter, jersey: 0 } as ConstructorParameters<typeof Avatar>[0]);
     root.add(avatar.root);
     const pl = { x: START.x, z: START.z, y: floor(START.x, START.z), yaw: -Math.PI / 2, speed: 0, boost: 0, stun: 0, jay: false, done: false };
+
+    // ── movement: lawns, sidewalks and streets alike (the same speed on all). Only what is drawn blocks: buildings,
+    //    trunks, bridge parapets (stage.collide — the campus's own collision on the world stage), the bus and the cars;
+    //    and the ground itself where it falls or rises away steeper than ~50° (the gorge, retaining walls). ──
+    const RAD = 0.32, SUB = 0.15, LOOK = 0.8, CLIFF = 1.0, LEDGE = 0.45;
+    let busBox: SolidBox | null = null;
+    const probe = new THREE.Vector3();
+    const look = new THREE.Vector3();
+    const cliff = (x0: number, z0: number, x: number, z: number) => {
+      const y = floor(x, z, pl.y);
+      if (Math.abs(y - pl.y) > LEDGE) return true;
+      // the ground just ahead — up to a wall or parapet (what lies beyond one is not "just ahead")
+      const d = Math.hypot(x - x0, z - z0) || 1, ux = (x - x0) / d, uz = (z - z0) / d;
+      let reach = LOOK;
+      for (let k = 0.2; k <= LOOK + 1e-6; k += 0.2) { look.set(x + ux * k, y, z + uz * k); if (stage.collide(look, 0.02)) { reach = k - 0.2; break; } }
+      return reach > 0.3 && Math.abs(floor(x + ux * reach, z + uz * reach, y) - y) > CLIFF * (reach / LOOK);
+    };
+    /** Move the player by (dx,dz), in ≤ SUB steps, sliding along whatever blocks; returns what blocked (or null). */
+    const move = (dx: number, dz: number): string | null => {
+      let kind: string | null = null;
+      const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / SUB)), sx = dx / n, sz = dz / n;
+      for (let i = 0; i < n; i++) {
+        let tx = pl.x + sx, tz = pl.z + sz;
+        if ((sx || sz) && cliff(pl.x, pl.z, tx, tz)) { // slide along the rim
+          kind = "cliff";
+          if (sx && !cliff(pl.x, pl.z, pl.x + sx, pl.z)) tz = pl.z;
+          else if (sz && !cliff(pl.x, pl.z, pl.x, pl.z + sz)) tx = pl.x;
+          else continue;
+        }
+        probe.set(tx, pl.y, tz);
+        const k = stage.collide(probe, RAD); if (k) kind = k;
+        if (busBox && pushBox(probe, RAD, busBox)) kind = "bus";
+        if (stage.own) { probe.x = clamp(probe.x, STAGE.x0 + 2, STAGE.x1 - 2); probe.z = clamp(probe.z, STAGE.z0 + 2, STAGE.z1 - 2); }
+        if ((probe.x !== pl.x || probe.z !== pl.z) && cliff(pl.x, pl.z, probe.x, probe.z)) { kind ??= "cliff"; continue; } // a push never shoves us off an edge
+        pl.x = probe.x; pl.z = probe.z; pl.y = floor(pl.x, pl.z, pl.y);
+      }
+      return kind;
+    };
+    let blocked: { kind: string; x: number; z: number } | null = null;
+    const knobs = { speed: null as number | null, freeze: false, noTraffic: false }; // QA only (scripts/qa/tcat_grass.cjs): never set in play
 
     // ── pedestrians on the sidewalks ──
     const walks = roads.filter((r) => r.kind === "footway:sidewalk" && r.name === "College Avenue" && r.pts.length > 2).map((r) => new Path(r.pts));
@@ -278,7 +311,7 @@ const activity: Activity = {
       scene: stage.scene, camera,
       update(dt) {
         dt = Math.min(dt, 0.05);
-        t += dt;
+        t += knobs.freeze ? 0 : dt;
         const te = t + penalty;
         const inp = ctx.input;
         const bs = busState(te);
@@ -290,25 +323,21 @@ const activity: Activity = {
           pl.yaw += steer * 2.5 * dt;
           if (pl.stun > 0) pl.stun -= dt;
           if (pl.boost > 0) pl.boost -= dt;
-          const target = pl.stun > 0 ? 1.2 : stop ? 0 : pl.boost > 0 ? 8.4 : 5.7;
+          const target = knobs.speed ?? (pl.stun > 0 ? 1.2 : stop ? 0 : pl.boost > 0 ? 8.4 : 5.7);
           pl.speed = damp(pl.speed, target, pl.boost > 0 ? 3 : 5, dt);
-          pl.x += Math.cos(pl.yaw) * pl.speed * dt; pl.z += Math.sin(pl.yaw) * pl.speed * dt;
-          // stay on the real streets / sidewalks
-          const n = nearest(pl.x, pl.z);
-          if (n.over > 0) {
-            const dx = pl.x - n.px, dz = pl.z - n.pz, d = Math.hypot(dx, dz) || 1;
-            pl.x = n.px + (dx / d) * n.lim; pl.z = n.pz + (dz / d) * n.lim;
-          }
-          pl.x = clamp(pl.x, BOX.x0, BOX.x1); pl.z = clamp(pl.z, BOX.z0, BOX.z1);
+          const px = pl.x, pz = pl.z, py = pl.y;
+          const kind = move(Math.cos(pl.yaw) * pl.speed * dt, Math.sin(pl.yaw) * pl.speed * dt);
+          blocked = kind ? { kind, x: pl.x, z: pl.z } : null;
+          // never fall: if anything ever drops us off a deck or a rim, put us back where we stood
+          if (pl.y < py - 1.2) { pl.x = px; pl.z = pz; pl.y = py; }
           // jaywalking
           const jay = jaywalking(pl.x, pl.z);
-          if (jay && !pl.jay) {
+          if (jay && !pl.jay && !knobs.freeze) {
             jayCount++; penalty += 3;
             pop(ui, "Jaywalking!", "+3 s · use the crosswalk", "bad"); horn("car"); ctx.sfx("whistle");
             flash.style.opacity = "1"; setTimeout(() => (flash.style.opacity = "0"), 200);
           }
           pl.jay = jay;
-          pl.y = floor(pl.x, pl.z, pl.y + 1.5);
           // coffee
           for (const c of coffees) if (!c.taken && Math.hypot(pl.x - c.x, pl.z - c.z) < 1.5) {
             c.taken = true; c.m.visible = false; coffeeCount++; pl.boost = 5;
@@ -334,6 +363,7 @@ const activity: Activity = {
 
         // ── pedestrians ──
         for (const q of peds) {
+          if (knobs.noTraffic) { q.p.root.visible = false; q.x = q.z = 1e6; continue; }
           q.s += q.dir * q.v * dt;
           if (q.s < 0 || q.s > q.path.length) { q.dir = -q.dir; q.s = clamp(q.s, 0, q.path.length); }
           const a = q.path.at(q.s, q.off);
@@ -345,13 +375,14 @@ const activity: Activity = {
           const d = Math.hypot(pl.x - a.x, pl.z - a.z);
           if (d < 0.85 && q.cool <= 0 && !pl.done) {
             q.cool = 2.5; q.p.bump = 0.6; pl.stun = 0.5; pl.speed = 0.5; bumps++;
-            pl.x += (pl.x - a.x) / (d || 1) * 0.5; pl.z += (pl.z - a.z) / (d || 1) * 0.5;
+            move((pl.x - a.x) / (d || 1) * 0.5, (pl.z - a.z) / (d || 1) * 0.5);
             pop(ui, ["Sorry!", "Oof!", "Watch it!", "My bad!"][Math.floor(R() * 4)], "Bumped a pedestrian", "bad"); ctx.sfx("bad");
           }
         }
 
         // ── cars (stop for anyone in front; never hit) ──
         for (const c of cars) {
+          if (knobs.noTraffic) { c.m.visible = false; continue; }
           const a = avePath.at(c.s, c.dir > 0 ? -2.3 : 2.3);
           const fx = a.dx * c.dir, fz = a.dz * c.dir;
           const rx = pl.x - a.x, rz = pl.z - a.z, ahead = rx * fx + rz * fz, side = Math.abs(-rx * fz + rz * fx);
@@ -367,15 +398,18 @@ const activity: Activity = {
           c.m.visible = c.s > 0 && c.s < avePath.length;
           // solid
           const cx = pl.x - p.x, cz = pl.z - p.z, along = cx * fx + cz * fz, lat = -cx * fz + cz * fx;
-          if (c.m.visible && Math.abs(along) < 2.5 && Math.abs(lat) < 1.3) { const push = 1.3 - Math.abs(lat); pl.x += -fz * Math.sign(lat || 1) * push; pl.z += fx * Math.sign(lat || 1) * push; }
+          if (c.m.visible && Math.abs(along) < 2.5 && Math.abs(lat) < 1.3) { const push = 1.3 - Math.abs(lat); move(-fz * Math.sign(lat || 1) * push, fx * Math.sign(lat || 1) * push); }
         }
 
         // ── bus ──
         bus.group.visible = bs.s >= 0;
+        if (bs.s < 0) busBox = null;
         if (bs.s >= 0) {
           const a = busPath.at(bs.s, 1.9);
           bus.group.position.set(a.x, floor(a.x, a.z, 0), a.z);
           bus.group.rotation.y = Math.atan2(-a.dx, -a.dz);
+          busBox = { x: a.x, z: a.z, hx: bus.length / 2, hz: 1.3, rot: Math.atan2(a.dz, a.dx), y0: -1e9, y1: 1e9 };
+          if (!pl.done) move(0, 0); // the bus is solid (it nudges you aside as it pulls in)
           bus.doors[0].position.z = -bus.length / 2 + 1.15 - bs.doors * 0.5;
           bus.doors[1].position.z = -bus.length / 2 + 1.71 + bs.doors * 0.5;
           if (bs.doors > 0.1 && !doorsSaid) { doorsSaid = true; horn("air"); if (!pl.done) pop(ui, "Doors open!", `Route ${ROUTE} is boarding`, "gold"); }
@@ -418,7 +452,7 @@ const activity: Activity = {
         camLook.set(pl.x + fx * 7, pl.y + 1.4, pl.z + fz * 7).lerp(new THREE.Vector3(bs.s >= 0 ? bc.x : STOP.x, pl.y + 1.6, bs.s >= 0 ? bc.z : STOP.z), k);
         camera.lookAt(camLook);
         stage.follow(pl.x, pl.y, pl.z);
-        qa({ x: pl.x, z: pl.z, yaw: pl.yaw, done: pl.done, stop: [STOP.x, STOP.z], peds: peds.filter((q) => Math.hypot(q.x - pl.x, q.z - pl.z) < 6).map((q) => [q.x, q.z]) });
+        qa({ x: pl.x, z: pl.z, y: pl.y, yaw: pl.yaw, done: pl.done, blk: blocked?.kind ?? null, stop: [STOP.x, STOP.z], peds: peds.filter((q) => Math.hypot(q.x - pl.x, q.z - pl.z) < 6).map((q) => [q.x, q.z]) });
       },
       dispose() { for (const q of peds) q.p.dispose(); stage.dispose(); },
       __bot(input) {
@@ -432,6 +466,21 @@ const activity: Activity = {
       },
     };
     (run as any).__pl = pl;
+    // QA probe (dev / QA builds): the movement + collision the game plays with, its stage and knobs
+    if (import.meta.env.MODE !== "production") (window as unknown as { __tcatQA?: unknown }).__tcatQA = {
+      stage, pl, move, cliff, RAD, knobs, floor,
+      /** First VISIBLE mesh along a ray (the game's own markers, peds, coffee and the avatar excluded). */
+      raycast(o: [number, number, number], d: [number, number, number], far: number, ignore: string[] = []) {
+        const rc = new THREE.Raycaster(new THREE.Vector3(...o), new THREE.Vector3(...d).normalize(), 0, far);
+        const skip = new Set<THREE.Object3D>([avatar.root, beacon, ring, ...peds.map((q) => q.p.root), ...coffees.map((c) => c.m)]);
+        const h = rc.intersectObject(stage.scene, true).find((h) => {
+          if (!(h.object as THREE.Mesh).isMesh || ignore.includes(h.object.name)) return false;
+          for (let o: THREE.Object3D | null = h.object; o; o = o.parent) if (skip.has(o) || !o.visible) return false;
+          return true;
+        });
+        return h ? { d: h.distance, y: h.point.y, name: h.object.name || h.object.type } : null;
+      },
+    };
     return run;
   },
 };

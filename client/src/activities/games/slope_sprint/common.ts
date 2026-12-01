@@ -56,15 +56,63 @@ export interface Stage {
   floorAt(x: number, z: number, y: number): number;
   /** Keep the (own-stage) shadow frustum on the action. */
   follow(x: number, y: number, z: number): void;
+  /**
+   * Push a body circle (feet at pos.y, ~1.8 m tall) out of everything solid that is DRAWN; returns what it touched, or
+   * null. World stage: the campus's own collide (buildings, trunks, props, bridge rails) when it offers one. Own stage
+   * (opt.solid): the extruded building footprints, the trunks (base radius) and the bridge parapets it draws.
+   */
+  collide(pos: THREE.Vector3, radius: number): string | null;
+  /** Own stage with opt.solid: the bridge parapets (collider boxes, also drawn) and decks (incl. approaches), for QA. */
+  bridges: StageBridge[];
   dispose(): void;
+}
+
+/** An oriented box: centre, half-lengths along (cos rot, sin rot) and across, y0..y1. */
+export interface SolidBox { x: number; z: number; hx: number; hz: number; rot: number; y0: number; y1: number }
+/** A bridge deck of the own stage: axis (u along, v across), u extent incl. approaches, half-width, parapet boxes. */
+export interface StageBridge { cx: number; cz: number; ux: number; uz: number; u0: number; u1: number; hw: number; deck: number; rails: SolidBox[]; yAt(u: number): number }
+
+/** Push circle (x,z,r) out of an oriented box; true if it moved. Mirrors world/buildings.ts pushOutBox. */
+export function pushBox(pos: { x: number; z: number }, radius: number, c: { x: number; z: number; hx: number; hz: number; rot: number }): boolean {
+  const co = Math.cos(c.rot), si = Math.sin(c.rot), rx = pos.x - c.x, rz = pos.z - c.z;
+  const lx = rx * co + rz * si, lz = -rx * si + rz * co;
+  if (Math.abs(lx) > c.hx + radius || Math.abs(lz) > c.hz + radius) return false;
+  const qx = clamp(lx, -c.hx, c.hx), qz = clamp(lz, -c.hz, c.hz), dx = lx - qx, dz = lz - qz, d = Math.hypot(dx, dz);
+  let nx = lx, nz = lz;
+  if (d > 1e-6) { if (d >= radius) return false; nx = qx + (dx / d) * radius; nz = qz + (dz / d) * radius; }
+  else if (c.hx - Math.abs(lx) <= c.hz - Math.abs(lz)) nx = Math.sign(lx || 1) * (c.hx + radius);
+  else nz = Math.sign(lz || 1) * (c.hz + radius);
+  pos.x = c.x + nx * co - nz * si; pos.z = c.z + nx * si + nz * co;
+  return true;
+}
+
+/** Push circle out of a polygon (inside → to the nearest edge; outside but closer than r → out to r). */
+function pushRing(pos: { x: number; z: number }, radius: number, ring: [number, number][]): boolean {
+  let best = Infinity, px = 0, pz = 0;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const r = segDist(pos.x, pos.z, ring[j][0], ring[j][1], ring[i][0], ring[i][1]);
+    if (r.d < best) { best = r.d; px = r.px; pz = r.pz; }
+  }
+  const inside = inRing(ring, pos.x, pos.z);
+  if (!inside && best >= radius) return false;
+  let dx = pos.x - px, dz = pos.z - pz; const d = Math.hypot(dx, dz) || 1e-6;
+  dx /= d; dz /= d;
+  if (inside) { dx = -dx; dz = -dz; }
+  pos.x = px + dx * radius; pos.z = pz + dz * radius;
+  return true;
 }
 
 export function isSnowy(look: WorldLook) { return look.snow > 0.2 || look.season === 0; }
 
-export async function makeStage(ctx: ActivityContext, box: Box, opt: { snow: boolean; roads?: boolean }): Promise<Stage> {
+/**
+ * opt.solid: the game needs collision that matches what is drawn — use the world stage only if it offers collide()
+ * (the real campus does; the dev harness's stand-in hill does not), else build the own stage with solid buildings,
+ * trunks and railed bridge decks (see Stage.collide).
+ */
+export async function makeStage(ctx: ActivityContext, box: Box, opt: { snow: boolean; roads?: boolean; solid?: boolean }): Promise<Stage> {
   const root = new THREE.Group();
   root.name = "activity-root";
-  if (ctx.world) {
+  if (ctx.world && (!opt.solid || ctx.world.collide)) {
     const w = ctx.world;
     w.scene.add(root);
     return {
@@ -72,6 +120,12 @@ export async function makeStage(ctx: ActivityContext, box: Box, opt: { snow: boo
       heightAt: (x, z) => w.terrainHeight(x, z),
       floorAt: (x, z, y) => w.floorAt(x, z, y),
       follow() {},
+      collide(p, r) {
+        if (!w.collide) return null;
+        const x = p.x, z = p.z; w.collide(p, r);
+        return Math.hypot(p.x - x, p.z - z) > 1e-5 ? "world" : null;
+      },
+      bridges: [],
       dispose() { w.scene.remove(root); disposeTree(root); },
     };
   }
@@ -102,17 +156,27 @@ export async function makeStage(ctx: ActivityContext, box: Box, opt: { snow: boo
     return { ring: b.ring, x0, x1, z0, z1, deck: b.deck! };
   });
   const heightAt = (x: number, z: number) => terrain.heightAt(x, z);
+  const bridges = opt.solid ? stageBridges(decks, roads, box, heightAt) : [];
   const floorAt = (x: number, z: number, _y: number) => {
     let h = terrain.heightAt(x, z);
-    for (const d of decks) if (x > d.x0 && x < d.x1 && z > d.z0 && z < d.z1 && inRing(d.ring, x, z)) h = Math.max(h, d.deck);
+    if (opt.solid) {
+      for (const b of bridges) {
+        const rx = x - b.cx, rz = z - b.cz, u = rx * b.ux + rz * b.uz, v = -rx * b.uz + rz * b.ux;
+        if (u >= b.u0 && u <= b.u1 && Math.abs(v) <= b.hw && b.yAt(u) <= _y + 1.3) h = Math.max(h, b.yAt(u)); // reachable from the feet (as world deckAt)
+      }
+    } else for (const d of decks) if (x > d.x0 && x < d.x1 && z > d.z0 && z < d.z1 && inRing(d.ring, x, z)) h = Math.max(h, d.deck);
     return h;
   };
 
   // terrain patch
-  const cs = 4, nx = Math.ceil((box.x1 - box.x0) / cs), nz = Math.ceil((box.z1 - box.z0) / cs);
+  // (opt.solid: on the height field's own grid nodes, so the drawn triangles — split along the same SW–NE diagonal as
+  // Terrain.heightAt — are exactly the ground the game walks on)
+  let cs = 4, gx0 = box.x0, gz0 = box.z0;
+  if (opt.solid) { const m = terrain.meta; cs = m.cellSize; gx0 = m.minX + Math.floor((box.x0 - m.minX) / cs) * cs; gz0 = m.minZ + Math.floor((box.z0 - m.minZ) / cs) * cs; }
+  const nx = Math.ceil((box.x1 - gx0) / cs), nz = Math.ceil((box.z1 - gz0) / cs);
   const tg = new THREE.PlaneGeometry(nx * cs, nz * cs, nx, nz);
   tg.rotateX(-Math.PI / 2);
-  tg.translate(box.x0 + (nx * cs) / 2, 0, box.z0 + (nz * cs) / 2);
+  tg.translate(gx0 + (nx * cs) / 2, 0, gz0 + (nz * cs) / 2);
   const tp = tg.attributes.position as THREE.BufferAttribute;
   const col = new Float32Array(tp.count * 3);
   const cA = new THREE.Color(opt.snow ? "#eef2f6" : "#7f8b52"), cB = new THREE.Color(opt.snow ? "#dfe6ee" : "#9a9563"), c = new THREE.Color();
@@ -126,7 +190,7 @@ export async function makeStage(ctx: ActivityContext, box: Box, opt: { snow: boo
   tg.setAttribute("color", new THREE.BufferAttribute(col, 3));
   tg.computeVertexNormals();
   const ground = new THREE.Mesh(tg, new THREE.MeshLambertMaterial({ vertexColors: true }));
-  ground.receiveShadow = true;
+  ground.receiveShadow = true; ground.name = "stage-ground";
   root.add(ground);
 
   // roads / sidewalks as ribbons
@@ -146,14 +210,26 @@ export async function makeStage(ctx: ActivityContext, box: Box, opt: { snow: boo
     }
   }
 
-  // buildings: extruded real footprints
+  // buildings: extruded real footprints (solid: the same footprints, base - 1 … base + h, as drawn)
+  const solidB: { ring: [number, number][]; x0: number; x1: number; z0: number; z1: number; y0: number; y1: number }[] = [];
   {
     const parts: THREE.BufferGeometry[] = [];
     for (const b of blds) {
       if (b.deck !== undefined || b.kind === "underground" || b.h < 2) continue;
       if (!b.ring.some(([x, z]) => x > box.x0 - 40 && x < box.x1 + 40 && z > box.z0 - 40 && z < box.z1 + 40)) continue;
+      // the walls go down into the ground under the whole footprint (on a slope the downhill side would float)
+      let foot = b.base - 1;
+      if (opt.solid) {
+        let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+        for (const [x, z] of b.ring) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); foot = Math.min(foot, terrain.heightAt(x, z) - 0.5); }
+        for (let i = 0, j = b.ring.length - 1; i < b.ring.length; j = i++) for (const k of [0.25, 0.5, 0.75]) {
+          const x = b.ring[j][0] + (b.ring[i][0] - b.ring[j][0]) * k, z = b.ring[j][1] + (b.ring[i][1] - b.ring[j][1]) * k;
+          foot = Math.min(foot, terrain.heightAt(x, z) - 0.5);
+        }
+        solidB.push({ ring: b.ring, x0, x1, z0, z1, y0: foot, y1: b.base + b.h });
+      }
       const s = new THREE.Shape(b.ring.map(([x, z]) => new THREE.Vector2(x, z)));
-      const g = new THREE.ExtrudeGeometry(s, { depth: b.h + 1, bevelEnabled: false });
+      const g = new THREE.ExtrudeGeometry(s, { depth: b.base + b.h - foot, bevelEnabled: false });
       g.rotateX(Math.PI / 2);
       g.translate(0, b.base + b.h, 0);
       const tone = 0.55 + ((b.ring.length * 7919) % 17) / 60;
@@ -163,7 +239,7 @@ export async function makeStage(ctx: ActivityContext, box: Box, opt: { snow: boo
     }
     if (parts.length) {
       const m = new THREE.Mesh(mergeGeometries(parts)!, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
-      m.castShadow = true; m.receiveShadow = true;
+      m.castShadow = true; m.receiveShadow = true; m.name = "stage-buildings";
       root.add(m);
     }
   }
@@ -183,18 +259,138 @@ export async function makeStage(ctx: ActivityContext, box: Box, opt: { snow: boo
     decs.forEach((t, i) => { m4.compose(p.set(t.x, t.y + t.h * 0.62, t.z), q, s.set(t.r, t.h * 0.42, t.r)); decM.setMatrixAt(i, m4); });
     cons.forEach((t, i) => { m4.compose(p.set(t.x, t.y + t.h * 0.15, t.z), q, s.set(t.r, t.h * 0.9, t.r)); conM.setMatrixAt(i, m4); });
     decM.count = decs.length; conM.count = cons.length;
+    trunks.name = "stage-trunks"; decM.name = conM.name = "stage-crowns";
     for (const m of [trunks, decM, conM]) { m.castShadow = true; root.add(m); }
   }
 
+  // bridges (opt.solid): the deck slab + approaches and stone parapets along both long edges, drawn from the same
+  // boxes the collision uses (world/bridges.ts draws College Ave's stone arch the same way: 1.05 m masonry parapets)
+  if (bridges.length) {
+    const parts: THREE.BufferGeometry[] = [];
+    for (const b of bridges) {
+      const rot = Math.atan2(b.uz, b.ux), n = Math.max(2, Math.ceil((b.u1 - b.u0) / 1));
+      for (let i = 0; i < n; i++) {
+        const ua = b.u0 + ((b.u1 - b.u0) * i) / n, ub = b.u0 + ((b.u1 - b.u0) * (i + 1)) / n, um = (ua + ub) / 2, ya = b.yAt(ua), yb = b.yAt(ub);
+        const len = ub - ua, pitch = Math.atan2(yb - ya, len), ym = (ya + yb) / 2;
+        const slab = new THREE.BoxGeometry(Math.hypot(len, yb - ya) + 0.02, 1.2, b.hw * 2 + 0.9);
+        slab.translate(0, -0.6 + 0.02, 0); slab.rotateZ(pitch); slab.rotateY(-rot);
+        slab.translate(b.cx + b.ux * um, ym, b.cz + b.uz * um);
+        parts.push(paint(slab, "#8f887c"));
+      }
+      for (const r of b.rails) {
+        const g = new THREE.BoxGeometry(r.hx * 2, r.y1 - r.y0, r.hz * 2);
+        g.translate(0, (r.y0 + r.y1) / 2, 0); g.rotateY(-r.rot); g.translate(r.x, 0, r.z);
+        parts.push(paint(g, "#a49c8e"));
+      }
+    }
+    const m = new THREE.Mesh(merge(parts), new THREE.MeshLambertMaterial({ vertexColors: true }));
+    m.castShadow = true; m.receiveShadow = true; m.name = "stage-bridges";
+    root.add(m);
+  }
+
+  // solids: trunks in an 8 m grid (base radius of the drawn trunk), buildings and parapets brute force (few)
+  const TR = 0.28, cell = new Map<number, Tree[]>(), ck = (i: number, j: number) => (i + 4096) * 8192 + (j + 4096);
+  if (opt.solid) for (const t of trees) { const k = ck(Math.floor(t.x / 8), Math.floor(t.z / 8)); let c = cell.get(k); if (!c) cell.set(k, (c = [])); c.push(t); }
+  const rails = bridges.flatMap((b) => b.rails);
+
   const tmp = new THREE.Vector3();
   return {
-    scene, root, own: true, heightAt, floorAt,
+    scene, root, own: true, heightAt, floorAt, bridges,
     follow(x, y, z) {
       sun.target.position.set(x, y, z);
       sun.position.copy(tmp.copy(sunDir).multiplyScalar(80)).add(sun.target.position);
     },
+    collide(p, r) {
+      if (!opt.solid) return null;
+      let hit: string | null = null;
+      const yA = p.y + 0.05, yB = p.y + 1.8;
+      for (const b of solidB) {
+        if (p.x < b.x0 - r || p.x > b.x1 + r || p.z < b.z0 - r || p.z > b.z1 + r || yB < b.y0 || yA > b.y1) continue;
+        if (pushRing(p, r, b.ring)) hit = "building";
+      }
+      // parapets block whatever the height above the deck (nothing can be vaulted over them)
+      for (const q of rails) if (yB > q.y0 && pushBox(p, r, q)) hit = "rail";
+      const i0 = Math.floor((p.x - 1) / 8), i1 = Math.floor((p.x + 1) / 8), j0 = Math.floor((p.z - 1) / 8), j1 = Math.floor((p.z + 1) / 8);
+      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (const t of cell.get(ck(i, j)) ?? []) {
+        const dx = p.x - t.x, dz = p.z - t.z, d = Math.hypot(dx, dz), R = TR + r;
+        if (d >= R || yB < t.y || yA > t.y + t.h * (t.kind === 1 ? 0.3 : 0.6)) continue; // the trunk as drawn
+        const k = d > 1e-5 ? R / d : 1; p.x = t.x + (d > 1e-5 ? dx * k : R); p.z = t.z + (d > 1e-5 ? dz * k : 0);
+        hit = "tree";
+      }
+      return hit;
+    },
     dispose() { disposeTree(root); scene.clear(); },
   };
+}
+
+/** Principal axis of a footprint (mirrors world/bridges.ts axisOf): centre, unit u (long), length, width. */
+function axisOf(ring: [number, number][]) {
+  let cx = 0, cz = 0; for (const [x, z] of ring) { cx += x; cz += z; } cx /= ring.length; cz /= ring.length;
+  let sxx = 0, szz = 0, sxz = 0;
+  for (const [x, z] of ring) { const dx = x - cx, dz = z - cz; sxx += dx * dx; szz += dz * dz; sxz += dx * dz; }
+  const a = 0.5 * Math.atan2(2 * sxz, sxx - szz), ux = Math.cos(a), uz = Math.sin(a), vx = -uz, vz = ux;
+  let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+  for (const [x, z] of ring) { const u = (x - cx) * ux + (z - cz) * uz, v = (x - cx) * vx + (z - cz) * vz; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
+  const mu = (u0 + u1) / 2, mv = (v0 + v1) / 2;
+  return { cx: cx + ux * mu + vx * mv, cz: cz + uz * mu + vz * mv, ux, uz, len: u1 - u0, wid: v1 - v0 };
+}
+
+/**
+ * Railed decks for the own stage, from the bridge footprints (deck height from buildings.json):
+ * - widened to the roads / sidewalks mapped along it (OSM walks often lie just outside the Facilities footprint, so
+ *   the drawn sidewalk would otherwise overhang the gorge);
+ * - an approach at each end where the 4 m terrain grid has rounded the rim off below the deck (ramp ≤ 1:5 to where it
+ *   meets the ground, as world/bridges.ts does), so the route never steps off a ledge;
+ * - 1.05 m stone parapets (world/bridges.ts STONE rail height) along both long edges of the span, and along the
+ *   approaches while they stand ≥ 0.5 m proud of the ground beside them.
+ */
+function stageBridges(decks: { ring: [number, number][]; x0: number; x1: number; z0: number; z1: number; deck: number }[], roads: Road[], box: Box, heightAt: (x: number, z: number) => number): StageBridge[] {
+  const out: StageBridge[] = [], T = 0.225, H = 1.05;
+  for (const d of decks) {
+    if (d.x1 < box.x0 || d.x0 > box.x1 || d.z1 < box.z0 || d.z0 > box.z1) continue;
+    const A = axisOf(d.ring), half = A.len / 2;
+    const uv = (x: number, z: number) => { const rx = x - A.cx, rz = z - A.cz; return [rx * A.ux + rz * A.uz, -rx * A.uz + rz * A.ux]; };
+    const at = (u: number, v: number): [number, number] => [A.cx + A.ux * u - A.uz * v, A.cz + A.uz * u + A.ux * v];
+    let hw = A.wid / 2;
+    for (const r of roads) {
+      if (r.kind === "steps") continue;
+      for (let i = 1; i < r.pts.length; i++) {
+        const [ax, az] = r.pts[i - 1], [bx, bz] = r.pts[i], dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz);
+        if (l < 0.5 || Math.abs((dx * A.ux + dz * A.uz) / l) < 0.85) continue; // not along the bridge
+        for (let k = 0, m = Math.ceil(l); k <= m; k++) {
+          const [u, v] = uv(ax + (dx * k) / m, az + (dz * k) / m);
+          if (Math.abs(u) > half - 1 || Math.abs(v) > A.wid / 2 + 5) continue;
+          hw = Math.max(hw, Math.abs(v) + r.width / 2 + 0.3);
+        }
+      }
+    }
+    // approaches: ground along the centre line past each end
+    const app = [-1, 1].map((e) => {
+      for (let t = 0; t <= 30; t += 0.5) {
+        const [x, z] = at(e * (half + t), 0), g = heightAt(x, z);
+        if (Math.abs(g - d.deck) <= 0.2 * t + 0.15) return { len: t, y: g };
+      }
+      return { len: 0, y: d.deck };
+    });
+    const yAt = (u: number) => {
+      if (u < -half) { const t = -half - u, a = app[0]; return a.len ? d.deck + ((a.y - d.deck) * t) / a.len : d.deck; }
+      if (u > half) { const t = u - half, a = app[1]; return a.len ? d.deck + ((a.y - d.deck) * t) / a.len : d.deck; }
+      return d.deck;
+    };
+    const u0 = -half - app[0].len, u1 = half + app[1].len, rot = Math.atan2(A.uz, A.ux), rails: SolidBox[] = [];
+    for (const sd of [-1, 1]) {
+      const n = Math.max(2, Math.ceil(u1 - u0));
+      for (let i = 0; i < n; i++) {
+        const ua = u0 + ((u1 - u0) * i) / n, ub = u0 + ((u1 - u0) * (i + 1)) / n, um = (ua + ub) / 2, ya = yAt(ua), yb = yAt(ub);
+        const [gx, gz] = at(um, sd * (hw + 1.2));
+        if (Math.abs(um) > half && Math.min(ya, yb) - heightAt(gx, gz) < 0.5) continue; // approach at ground level: open
+        const [x, z] = at(um, sd * (hw + T));
+        rails.push({ x, z, hx: (ub - ua) / 2 + 0.02, hz: T, rot, y0: Math.min(ya, yb) - 1.2, y1: Math.max(ya, yb) + H });
+      }
+    }
+    out.push({ cx: A.cx, cz: A.cz, ux: A.ux, uz: A.uz, u0, u1, hw, deck: d.deck, rails, yAt });
+  }
+  return out;
 }
 
 export function inRing(ring: [number, number][], x: number, z: number) {
