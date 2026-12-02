@@ -125,7 +125,7 @@ const activity: Activity = {
   venue: { marker: { x: -105, z: 580, label: "TCAT Catch" } },
   units: "points",
   higherIsBetter: true,
-  minDurationMs: 15000,
+  minDurationMs: 7500,
   maxScore: 1000,
 
   async start(ctx: ActivityContext): Promise<ActivityRun> {

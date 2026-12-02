@@ -81,7 +81,7 @@ const activity: Activity = {
   venue: { marker: { x: -146, z: -134, label: "Libe Slope Sledding" } },
   units: "points",
   higherIsBetter: true,
-  minDurationMs: 15000,
+  minDurationMs: 7500,
   maxScore: 5000,
   unavailable: sledAvailable,
 

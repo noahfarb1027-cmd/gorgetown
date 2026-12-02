@@ -103,7 +103,7 @@ const dairy: Activity = {
   venue: { fac: "1041A", marker: { x: 1092, z: -24, label: "Dairy Bar Scoop" } },
   units: "points",
   higherIsBetter: true,
-  minDurationMs: 30000,
+  minDurationMs: 15000,
   maxScore: 3000,
 
   start(ctx: ActivityContext): ActivityRun {

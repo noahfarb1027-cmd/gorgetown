@@ -192,7 +192,7 @@ const chimes: Activity = {
   venue: { hotspot: "chimes", fac: "2010T" },
   units: "points",
   higherIsBetter: true,
-  minDurationMs: 40000,
+  minDurationMs: 20000,
   maxScore: 5000,
 
   start(ctx: ActivityContext): ActivityRun {

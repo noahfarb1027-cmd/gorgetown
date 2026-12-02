@@ -763,7 +763,7 @@ const stirFry: Activity = {
   venue: { hotspot: "stirfry", fac: "3221" },
   units: "points",
   higherIsBetter: true,
-  minDurationMs: 45000,
+  minDurationMs: 22500,
   maxScore: 5000,
   start,
 };

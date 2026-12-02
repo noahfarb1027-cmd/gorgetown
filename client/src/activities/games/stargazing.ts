@@ -42,7 +42,7 @@ const stargazing: Activity = {
   venue: { fac: "2018", marker: { x: 792, z: -618, label: "Stargazing" } },
   units: "points",
   higherIsBetter: true,
-  minDurationMs: 30000,
+  minDurationMs: 8000,
   maxScore: 1000,
 
   start(ctx: ActivityContext): ActivityRun {

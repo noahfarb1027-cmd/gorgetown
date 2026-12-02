@@ -56,7 +56,7 @@ const BLACKOUT_GAP = 10;
 /** Candles that must burn before a scare can fire (haunt() header: the scares build up with the hunt). */
 export const LEVEL: Record<string, number> = { figure: 0, whisper: 0, eyes: 0, slam: 1, piano: 1, rock: 1, mirror: 1, blackout: 2 };
 export const GENTLE_KEY = "gt_haunt_gentle";
-const ACT = { key: "haunted_house", title: "The Haunted House", higherIsBetter: false, minDurationMs: 15000, maxScore: 36000, units: "seconds" } as unknown as Activity;
+const ACT = { key: "haunted_house", title: "The Haunted House", higherIsBetter: false, minDurationMs: 7500, maxScore: 36000, units: "seconds" } as unknown as Activity;
 
 // ───────────────────────── light: shader patch ─────────────────────────
 const NL = 6;

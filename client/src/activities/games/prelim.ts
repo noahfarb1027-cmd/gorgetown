@@ -70,7 +70,7 @@ const prelim: Activity = {
   venue: { fac: "1001", marker: { x: 200.8, z: 126.5, label: "The Prelim" } }, // Barton's Garden Ave front, between its main doors (was by a side door on the north wall)
   units: "points",
   higherIsBetter: true,
-  minDurationMs: 30000,
+  minDurationMs: 15000,
   maxScore: 1000,
 
   async start(ctx: ActivityContext): Promise<ActivityRun> {

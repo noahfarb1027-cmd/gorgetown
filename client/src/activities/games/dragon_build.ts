@@ -91,7 +91,7 @@ const dragonBuild: Activity = {
   venue: { fac: "2017", marker: { x: 88.6, z: -447.5, label: "Dragon Build" } }, // Rand Hall main entrance (props.json 2017-4), 4 m out
   units: "points",
   higherIsBetter: true,
-  minDurationMs: 15000,
+  minDurationMs: 7500,
   maxScore: 1000,
   unavailable: (_look, now) => (isDragonWeek(now) ? null : `The dragon is built in the week before Dragon Day. Next Dragon Day: ${nextDragonDayLabel(now)}.`),
 

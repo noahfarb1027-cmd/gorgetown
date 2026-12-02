@@ -34,7 +34,7 @@ const fieldGoal: Activity = {
   venue: { fac: "2603B", marker: { x: 440.3, z: 300.8, label: "Field Goal" } }, // on the turf at the north 25, kicking at the north posts (was up on the lot behind the Crescent)
   units: "kicks",
   higherIsBetter: true,
-  minDurationMs: 15000,
+  minDurationMs: 7500,
   maxScore: 10,
 
   start(ctx: ActivityContext): ActivityRun {

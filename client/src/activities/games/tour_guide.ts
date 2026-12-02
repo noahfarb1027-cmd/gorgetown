@@ -162,7 +162,7 @@ const tourGuide: Activity = {
   venue: { marker: { x: 15, z: -205, label: "Tour Guide" } },
   units: "points",
   higherIsBetter: true,
-  minDurationMs: 60000,
+  minDurationMs: 30000,
   maxScore: 1000,
 
   async start(ctx: ActivityContext): Promise<ActivityRun> {

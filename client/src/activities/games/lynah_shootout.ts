@@ -721,7 +721,7 @@ const lynahShootout: Activity = {
   venue: { hotspot: "shootout", fac: "2613" },
   units: "goals",
   higherIsBetter: true,
-  minDurationMs: 20000,
+  minDurationMs: 10000,
   maxScore: 10,
   start,
 };

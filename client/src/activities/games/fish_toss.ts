@@ -21,7 +21,7 @@ const fishToss: Activity = {
   venue: { hotspot: "fishtoss", fac: "2613", marker: { x: 488, z: 148, label: "Fish Toss" } },
   units: "points",
   higherIsBetter: true,
-  minDurationMs: 25000,
+  minDurationMs: 12500,
   maxScore: 2000,
 
   start(ctx: ActivityContext): ActivityRun {

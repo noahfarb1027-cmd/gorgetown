@@ -33,7 +33,7 @@ const run400: Activity = {
   venue: { hotspot: "run400", fac: "1001" },
   units: "points",
   higherIsBetter: true,
-  minDurationMs: 40000,
+  minDurationMs: 20000,
   maxScore: 1000,
 
   start(ctx: ActivityContext): ActivityRun {

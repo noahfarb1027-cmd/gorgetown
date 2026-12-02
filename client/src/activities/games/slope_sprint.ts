@@ -60,7 +60,7 @@ const activity: Activity = {
   venue: { marker: { x: -286, z: -128, label: "Libe Slope Sprint" } },
   units: "points",
   higherIsBetter: true,
-  minDurationMs: 12000,
+  minDurationMs: 6000,
   maxScore: 1000,
 
   async start(ctx: ActivityContext): Promise<ActivityRun> {

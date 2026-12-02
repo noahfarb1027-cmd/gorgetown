@@ -248,7 +248,7 @@ const swimTest: Activity = {
   venue: { hotspot: "swimtest", fac: "2616" },
   units: "points",
   higherIsBetter: true,
-  minDurationMs: 25000,
+  minDurationMs: 12500,
   maxScore: 1000,
 
   start(ctx: ActivityContext): ActivityRun {

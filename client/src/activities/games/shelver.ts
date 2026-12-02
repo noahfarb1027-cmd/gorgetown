@@ -114,7 +114,7 @@ const shelver: Activity = {
   venue: { fac: "1027", marker: { x: 603, z: -186, label: "Library Shelver" } },
   units: "points",
   higherIsBetter: true,
-  minDurationMs: 30000,
+  minDurationMs: 15000,
   maxScore: 2000,
 
   start(ctx: ActivityContext): ActivityRun {
