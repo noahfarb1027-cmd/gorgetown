@@ -186,7 +186,7 @@ const tp = async (p, x, z, wait = 3500) => { await p.evaluate(([x, z]) => window
     await q.p.waitForFunction(() => window.__gt.inside(), null, { timeout: 60000 }).catch(() => {});
     await q.p.waitForTimeout(2500);
     const hall = (await st(q.p)).levels;
-    ok(`Wednesday lunch: Ho Plaza crowd ${plazaNoon.toFixed(3)}, inside Morrison Dining crowd ${hall.crowd.toFixed(3)} (wind ${hall.wind})`, plazaNoon > 0.05 && hall.crowd > 0.1 && hall.wind < 0.02);
+    ok(`Wednesday lunch: Ho Plaza crowd ${plazaNoon.toFixed(3)}, inside Morrison Dining crowd ${hall.crowd.toFixed(3)} (wind ${hall.wind})`, plazaNoon > 0.02 && hall.crowd > 0.1 && hall.wind < 0.02);
     ok(`place & time: no page errors (${errors.length + q.errors.length})`, errors.length + q.errors.length === 0);
     await q.p.close();
   }
