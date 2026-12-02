@@ -51,7 +51,7 @@ const TICK = 0.1;
 const TC: Record<Bed, number> = { wind: 2, rain: 1.5, falls: 0.8, crowd: 1.2, crickets: 2.5 };
 
 /** Wind is only heard when it is actually windy: silent below WIND_CALM m/s (10 m wind speed), full by WIND_FULL. */
-export const WIND_CALM = 5, WIND_FULL = 14;
+export const WIND_CALM = 7, WIND_FULL = 16; // owner: the wind bed sounded odd — heard only in real gusts, and quietly
 /**
  * Target gain, low-pass frequency and pan of every bed for a scene (pure: AmbientAudio.tick and the QA renders
  * use the same numbers). On a calm, dry day away from the falls and busy places every bed is at 0: what is left is
@@ -64,7 +64,7 @@ export function bedMix(s: AudioScene, now = 0): Record<Bed, { gain: number; freq
   // wind: a threshold on the real wind speed, then a low rumble that grows with it; a slow gust swell on top
   const w = Math.max(0, Math.min(1, (s.windMs - WIND_CALM) / (WIND_FULL - WIND_CALM)));
   const gust = 0.8 + 0.2 * Math.sin(now * 0.045) * Math.sin(now * 0.017 + 1);
-  const wind = { gain: (out ? 0.24 : 0.02) * w * Math.sqrt(w) * gust, freq: out ? 170 + 230 * w : 140, pan: 0 };
+  const wind = { gain: (out ? 0.06 : 0.005) * w * Math.sqrt(w) * gust, freq: out ? 170 + 230 * w : 140, pan: 0 };
   // rain: only while it rains
   const rain = { gain: s.raining ? (out ? 0.14 : 0.03) : 0, freq: out ? 8000 : 900, pan: 0 };
   // waterfalls: only near one (fallsAt has a hard reach); a faint distant level is dropped rather than left as hiss
