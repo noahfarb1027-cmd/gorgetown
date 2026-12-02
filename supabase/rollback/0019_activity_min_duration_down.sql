@@ -1,0 +1,19 @@
+-- restores the pre-0019 floors
+update public.activities set min_duration_ms = 40000 where key = 'chimes';
+update public.activities set min_duration_ms = 30000 where key = 'dairy_scoop';
+update public.activities set min_duration_ms = 15000 where key = 'dragon_build';
+update public.activities set min_duration_ms = 15000 where key = 'field_goal';
+update public.activities set min_duration_ms = 25000 where key = 'fish_toss';
+update public.activities set min_duration_ms = 15000 where key = 'haunted_house';
+update public.activities set min_duration_ms = 20000 where key = 'lynah_shootout';
+update public.activities set min_duration_ms = 30000 where key = 'prelim';
+update public.activities set min_duration_ms = 40000 where key = 'run_400';
+update public.activities set min_duration_ms = 30000 where key = 'shelver';
+update public.activities set min_duration_ms = 15000 where key = 'slope_sled';
+update public.activities set min_duration_ms = 12000 where key = 'slope_sprint';
+update public.activities set min_duration_ms = 30000 where key = 'stargazing';
+update public.activities set min_duration_ms = 45000 where key = 'stir_fry';
+update public.activities set min_duration_ms = 25000 where key = 'swim_test';
+update public.activities set min_duration_ms = 15000 where key = 'tcat_catch';
+update public.activities set min_duration_ms = 60000 where key = 'tour_guide';
+update public.activities set min_duration_ms = 20000 where key = 'tourist_tip';
