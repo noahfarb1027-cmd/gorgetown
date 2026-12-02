@@ -9,7 +9,7 @@ import { DragonBoard } from "./dragon.js";
 import { market } from "./market.js";
 import { dormHub } from "./dorm.js";
 import { ChallengeHub } from "./challenge.js";
-import { seen } from "./stats.js";
+import { seen, seenKey } from "./stats.js";
 
 export { Player };
 
@@ -125,13 +125,13 @@ export class CampusRoom extends Room {
     return anonIdentity(options?.name ?? options?.guestName, ip || undefined);
   }
 
-  onJoin(client: Client, options: { x?: number; z?: number; look?: unknown }) {
+  onJoin(client: Client, options: { x?: number; z?: number; look?: unknown; vid?: unknown }) {
     const id = client.auth as Identity;
     const p = new Player();
     p.name = id.name;
     p.guest = id.guest; // = anonymous (open world): clients colour the name tag and never offer cross-mode challenges / invites
     if (id.ip) anonByIp.set(id.ip, (anonByIp.get(id.ip) ?? 0) + 1);
-    seen.add(id.userId ? "u:" + id.userId : "s:" + client.sessionId); // /stats "today" (stats.ts): counts only, never sent
+    seen.add(seenKey(id.userId, options?.vid, client.sessionId)); // /stats "today" (stats.ts): counts only, never sent
     p.look = JSON.stringify(options?.look ?? DEFAULT_LOOK).slice(0, 400);
     p.x = finite(options?.x) ? options.x! : 0;
     p.z = finite(options?.z) ? options.z! : 0;

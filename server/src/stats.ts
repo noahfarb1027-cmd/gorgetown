@@ -2,12 +2,13 @@
  * Live player count for the landing card (client/src/ui/live.ts): GET /stats → { online, today, updatedAt }.
  *  - online: clients connected to campus rooms right now (open world and Story Mode alike), from the matchmaker.
  *  - today:  distinct players seen since midnight America/New_York — Story players by account id, open-world players
- *            by their (anonymous) connection id, so an open-world player who reconnects counts again. In memory only:
- *            it starts from 0 when the server restarts (Fly redeploys / machine restarts).
+ *            by a random visitor id their browser keeps (hashed here; a second browser still counts again). Kept in
+ *            public.daily_seen (0020) so a server restart / redeploy doesn't reset it; in memory only without Supabase.
  * No personal data leaves: two numbers and a timestamp. Cached ~10 s, rate-limited per IP, CORS for the game's own
  * origins only (production, previews, local dev).
  */
 import { matchMaker } from "colyseus";
+import { createHash } from "node:crypto";
 import { NET } from "../../shared/config.js";
 
 const CACHE_MS = 10_000;
@@ -23,15 +24,48 @@ export const allowedOrigin = (o: string | undefined) => !!o && ORIGINS.some((r) 
 /** The New York calendar day of `t`, e.g. "2026-11-30". */
 export const nyDay = (t = Date.now()) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(t);
 
-/** Distinct players per New York day. */
+/** Count key for a player: account id (Story), else the hashed browser visitor id, else the connection (old clients). */
+export function seenKey(userId: string | undefined, vid: unknown, sessionId: string) {
+  if (userId) return "u:" + userId;
+  if (typeof vid === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(vid)) return "v:" + createHash("sha256").update(vid).digest("hex").slice(0, 16);
+  return "s:" + sessionId;
+}
+
+type Store = { load(day: string): Promise<string[]>; save(day: string, key: string): Promise<void> };
+const SB = process.env.SUPABASE_URL, SK = process.env.SUPABASE_SERVICE_ROLE_KEY;
+/** public.daily_seen through PostgREST with the service role (null without Supabase: memory only). */
+export const supabaseStore: Store | null = SB && SK ? {
+  async load(day) {
+    const r = await fetch(`${SB}/rest/v1/daily_seen?day=eq.${day}&select=key`, { headers: { apikey: SK, Authorization: `Bearer ${SK}`, Range: "0-49999" } });
+    if (!r.ok) throw new Error(`daily_seen load ${r.status}`);
+    return ((await r.json()) as { key: string }[]).map((x) => x.key);
+  },
+  async save(day, key) {
+    const r = await fetch(`${SB}/rest/v1/daily_seen`, { method: "POST", headers: { apikey: SK, Authorization: `Bearer ${SK}`, "Content-Type": "application/json", Prefer: "resolution=ignore-duplicates,return=minimal" }, body: JSON.stringify({ day, key }) });
+    if (!r.ok && r.status !== 409) throw new Error(`daily_seen save ${r.status}`);
+  },
+} : null;
+
+/** Distinct players per New York day (persisted through `store` when there is one). */
 export class Seen {
   private day = nyDay();
   private keys = new Set<string>();
-  add(key: string, t = Date.now()) { this.roll(t); this.keys.add(key); }
+  constructor(private store: Store | null = null) {}
+  add(key: string, t = Date.now()) {
+    this.roll(t); if (this.keys.has(key)) return;
+    this.keys.add(key);
+    this.store?.save(this.day, key).catch((e) => console.warn("stats:", String(e)));
+  }
   count(t = Date.now()) { this.roll(t); return this.keys.size; }
+  /** Start-up: today's players seen before this process (a redeploy keeps the count). */
+  async hydrate(t = Date.now()) {
+    if (!this.store) return; this.roll(t); const d = this.day;
+    try { for (const k of await this.store.load(d)) if (this.day === d) this.keys.add(k); } catch (e) { console.warn("stats:", String(e)); }
+  }
   private roll(t: number) { const d = nyDay(t); if (d !== this.day) { this.day = d; this.keys.clear(); } }
 }
-export const seen = new Seen();
+export const seen = new Seen(supabaseStore);
+void seen.hydrate();
 
 /** Per-IP fixed one-minute windows. */
 export class Limiter {

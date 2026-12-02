@@ -52,7 +52,7 @@ export class Net {
     this.joinOpts = { token: opts.token, name: opts.name };
     // (`guestName` too: servers from before the two modes read the anonymous name from there)
     this.room = await client.joinOrCreate(NET.roomName, {
-      token: opts.token, name: opts.name, guestName: opts.name, look: opts.look, x: this.me.pos.x, z: this.me.pos.z,
+      token: opts.token, name: opts.name, guestName: opts.name, look: opts.look, x: this.me.pos.x, z: this.me.pos.z, vid: visitorId(),
     });
     if (this.pendingTp) { this.room.send("tp", this.pendingTp); this.pendingTp = null; }
     this.room.onMessage("correct", (p: { x: number; y: number; z: number }) => { if (!this.holdAt) this.me.pos.set(p.x, p.y, p.z); });
@@ -205,4 +205,14 @@ export class Net {
     const n = this.remotes.size + 1;
     if (n !== this.online) { this.online = n; this.onCount?.(n); }
   }
+}
+
+/** A random id this browser keeps, so the server's "players today" count (server/src/stats.ts) counts a returning
+ *  open-world visitor once. Random, not derived from anything about the person; the server only stores its hash. */
+function visitorId(): string | undefined {
+  try {
+    let v = localStorage.getItem("gt.vid");
+    if (!v || !/^[A-Za-z0-9_-]{8,64}$/.test(v)) { v = crypto.randomUUID().replace(/-/g, ""); localStorage.setItem("gt.vid", v); }
+    return v;
+  } catch { return undefined; }
 }
