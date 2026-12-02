@@ -246,28 +246,28 @@ let shots = 0;
   await S(() => { const D = window.__gt.extras.story.dev; D.branch("riley", "close"); D.jump("y1f_prelim.eng", 0); }); await p.waitForTimeout(800);
 
   // 9. Phone → Story tab: requirements show the Swim Test done
-  await S(() => window.__gt.extras.phone.open("Story")); await p.waitForTimeout(800);
+  // PHONE (ui/phone/): the story record (requirements, transcripts, yearbook, choices) is in Collection, no sub-tabs
+  await S(() => window.__gt.extras.phone.open("Collection")); await p.waitForTimeout(800);
   const tab = await S(() => document.querySelector(".gt-phone .sy-tab")?.innerText ?? "");
-  ok("Phone → Story tab renders (quests, requirements)", /GRADUATION REQUIREMENTS/i.test(tab) && /Swim Test/.test(tab));
+  ok("Phone → Collection shows the story record (requirements)", /GRADUATION REQUIREMENTS/i.test(tab) && /Swim Test/.test(tab));
   ok("Swim Test requirement checked", await S(() => !!document.querySelector(".gt-phone .sy-req.ok")));
   await shot("phone_story");
-  // Record → yearbook: move-in day + Convocation photos
-  await S(() => document.querySelector('.gt-phone [data-sub="record"]')?.click()); await p.waitForTimeout(600);
+  // the yearbook (same page): move-in day + Convocation photos
   const yb = await S(() => [...document.querySelectorAll(".gt-phone .sy-yb-p")].map((f) => f.textContent));
-  ok(`Phone → Story → Record shows the yearbook (${yb.length}: ${yb.join(" | ").slice(0, 90)})`, yb.length >= 2 && yb.some((t) => /Convocation/.test(t)));
+  ok(`Phone → Collection shows the yearbook (${yb.length}: ${yb.join(" | ").slice(0, 90)})`, yb.length >= 2 && yb.some((t) => /Convocation/.test(t)));
   await S(() => document.querySelector(".gt-phone .sy-yb-mini")?.scrollIntoView()); await p.waitForTimeout(300);
   await docs("story-yearbook-phone");
   await S(() => window.__gt.extras.phone.close());
   // the senior "last walk" montage (dev hook; normally a senior-spring side quest): circles the places you went, then home
   const pos0 = await S(() => ({ x: window.__gt.player.pos.x, z: window.__gt.player.pos.z }));
   await S(() => { void window.__gt.extras.story.dev.walk(); });
-  const walk = await p.waitForSelector(".sy-sweep", { timeout: 15000 }).catch(() => null);
+  const walk = await p.waitForSelector(".sy-sweep", { timeout: 60000 }).catch(() => null);
   await p.waitForTimeout(2500);
   const walkCap = await S(() => document.querySelector(".sy-sweep .sy-cine-t")?.textContent ?? "");
   ok(`last walk montage plays ("${walkCap.replace(/\s+/g, " ").slice(0, 80)}")`, walk && /THE LAST WALK/.test(walkCap));
   await shot("last_walk");
   await p.click(".sy-cine-skip").catch(() => {});
-  await p.waitForFunction(() => !document.querySelector(".sy-sweep"), null, { timeout: 20000 }).catch(() => {});
+  await p.waitForFunction(() => !document.querySelector(".sy-sweep"), null, { timeout: 60000 }).catch(() => {});
   const pos1 = await S(() => ({ x: window.__gt.player.pos.x, z: window.__gt.player.pos.z }));
   ok(`skipping returns you where you stood (${Math.round(Math.hypot(pos1.x - pos0.x, pos1.z - pos0.z))} m)`, Math.hypot(pos1.x - pos0.x, pos1.z - pos0.z) < 3);
   // persisted

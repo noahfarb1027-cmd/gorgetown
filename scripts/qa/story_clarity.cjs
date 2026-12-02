@@ -107,8 +107,7 @@ async function run(b, name, ctxOpts, exitToFree) {
   ok(`[${name}] the pick sets the branch (focus=${br.focus})`, br.focus === "scene");
   // the recap in Phone → Story → Record
   await S(() => { const D = window.__gt.extras.story.dev; const s = window.__gt.extras.story.s; s.choices.college ||= "arts"; s.choices.roomie1 = "avoid"; s.choices.mend = "apologise"; s.choices.club = "band"; s.choices.summer = "research"; });
-  await S(() => window.__gt.extras.phone.open("Story")); await p.waitForTimeout(700);
-  await S(() => document.querySelector('.gt-phone [data-sub="record"]')?.click()); await p.waitForTimeout(700);
+  await S(() => window.__gt.extras.phone.open("Collection")); await p.waitForTimeout(700); // PHONE: the record lives in Collection
   const rec = await S(() => { const d = document.querySelector(".gt-phone .sy-dec"); d?.scrollIntoView({ block: "center" }); return [...(d?.children ?? [])].map((x) => x.innerText.replace(/\s+/g, " ")); });
   ok(`[${name}] Phone → Story → Record recaps your choices (${rec.length}: ${rec.join(" | ").slice(0, 140)}…)`, rec.length >= 5 && rec.some((r) => /Riley/.test(r)) && rec.some((r) => /Summer/i.test(r)));
   await p.waitForTimeout(400); await shot("recap");

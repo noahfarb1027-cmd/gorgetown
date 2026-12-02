@@ -184,7 +184,8 @@ async function play(b, name, opts, touch) {
   if (!touch) await p.keyboard.press("Tab"); else await tap(p, ".gt-phone-btn", true);
   ok(`[${name}] opening the Phone lands on Story (step done)`, await waitStep(p, 9, 10000));
   const tabs = await p.evaluate(() => [...document.querySelectorAll(".gt-phone [data-tab]")].map((b) => b.dataset.tab));
-  ok(`[${name}] during orientation the Phone shows only Story, Inbox, Settings (${tabs.join(", ")})`, tabs.join(",") === "Inbox,Story,Settings" || (tabs.length === 3 && ["Story", "Inbox", "Settings"].every((t) => tabs.includes(t))));
+  // PHONE (ui/phone/): Home carries the story objective (phone.tab reports "Story" there); Activities / Collection wait
+  ok(`[${name}] during orientation the Phone shows only Home, Inbox, Settings (${tabs.join(", ")})`, tabs.join(",") === "Home,Inbox,Settings");
   await p.waitForTimeout(500); await shot(p, `8-phone-${name}`);
   await tap(p, '.gt-phone [data-tab="Inbox"]', touch);
   ok(`[${name}] opening the Inbox tab completes "Check your Inbox"`, await waitStep(p, 10, 10000));
@@ -243,7 +244,7 @@ async function play(b, name, opts, touch) {
   s = await T(p);
   ok(`[${name}] everything unlocked (${JSON.stringify(s.locks)})`, s.stage === "done" && !s.on && Object.values(s.locks).every((v) => !v) && !s.otherAct && !(await p.$(".sy-tut:not([hidden])")));
   const tabs2 = await p.evaluate(() => { window.__gt.extras.phone.open("Story"); const t = [...document.querySelectorAll(".gt-phone [data-tab]")].map((b) => b.dataset.tab); window.__gt.extras.phone.close(); return t; });
-  ok(`[${name}] the whole Phone is back (${tabs2.length} tabs)`, tabs2.includes("Activities") && tabs2.includes("Store") && tabs2.includes("Missions"));
+  ok(`[${name}] the whole Phone is back (${tabs2.length} tabs)`, tabs2.join(",") === "Home,Inbox,Activities,Collection,Settings" && (await p.evaluate(() => { window.__gt.extras.phone.open(); const s = !!document.querySelector('.gt-phone [data-page="Store"]'); window.__gt.extras.phone.close(); return s; })));
   // texts: few in the first 2 minutes, never two on top of each other
   const tx = await p.evaluate(() => window.__gt.extras.story.dev.texts());
   const first = tx.log.filter((l) => l.at - 0 < tx.log[0]?.at + 120000);
@@ -307,7 +308,7 @@ async function free(b) {
   ok(`[free] open world: no orientation, nothing locked, no story pop-ups (${JSON.stringify(s.locks)})`, !s.on && Object.values(s.locks).every((v) => !v) && !ui.card && !ui.pop && !ui.dim);
   await p.keyboard.press("Tab"); await p.waitForTimeout(500);
   const tabs = await p.evaluate(() => [...document.querySelectorAll(".gt-phone [data-tab]")].map((b) => b.dataset.tab));
-  ok(`[free] the Phone opens with every tab (${tabs.length})`, tabs.length >= 9);
+  ok(`[free] the Phone opens with every tab (${tabs.length})`, tabs.join(",") === "Home,Inbox,Activities,Collection,Settings");
   await p.keyboard.press("Tab");
   const tx = await p.evaluate(() => window.__toasts.filter((t) => /📱/.test(t.text)).map((t) => t.text));
   ok(`[free] no story cast texts (${tx.length} texts: ${tx.join(" | ").slice(0, 100)})`, !tx.some((t) => /Maya|Riley|RA\b/.test(t)) && tx.length <= 1);

@@ -2,7 +2,14 @@ import * as THREE from "three";
 import type { Space } from "./world/types";
 
 /** What the player walks in: the outdoor world or an interior. */
-export interface WalkSpace extends Space { clipCamera?(head: THREE.Vector3, cam: THREE.Vector3): void }
+export interface WalkSpace extends Space {
+  clipCamera?(head: THREE.Vector3, cam: THREE.Vector3): void;
+  /** The gorge rule (world/edges.ts, outdoors only): undo the part of a move from (px, pz) at py onto a gorge wall or
+   *  into gorge water; returns non-zero when it held the mover back. */
+  edgeGuard?(px: number, pz: number, py: number, pos: THREE.Vector3): number;
+  /** 0 = good ground at (x, z, y); 1 = a gorge wall; 2 = gorge water (world/edges.ts). */
+  groundAt?(x: number, z: number, y: number): number;
+}
 import { Avatar } from "./avatar";
 import { keymap } from "./input/keymap";
 
@@ -82,6 +89,8 @@ export interface MoveExt {
   fall?(p: Player, dt: number): void;
   /** After the avatar's anim is set: pose overrides (Avatar.funPose). */
   pose?(p: Player): void;
+  /** True while this move may fly out over a gorge (the glider): the rim rule (WalkSpace.edgeGuard) skips it. */
+  free?(p: Player): boolean;
 }
 
 export class Input {
@@ -391,6 +400,29 @@ export class Player {
 
   private get scooting() { return this.input.scooter && !this.indoor; }
 
+  /** > 0 for 0.3 s after the gorge rim held the player back (QA: scripts/qa/edges.cjs). */
+  edgeT = 0;
+  /** Last spot on good ground (world/edges.ts) and how long the feet have been on a gorge wall / in gorge water. */
+  private safe = new THREE.Vector3(NaN, 0, 0);
+  private badT = 0;
+  /** QA: how many times keepOut put the player back on the rim. */
+  rescues = 0;
+  /**
+   * The safety net under the rim rule: landed on a gorge wall well below the last good ground, or in gorge water (a
+   * glide that came down short, a fall off a structure): back up to the last good spot on the rim.
+   */
+  private keepOut(dt: number) {
+    if (!this.grounded || this.indoor) return;
+    const g = this.space.groundAt!(this.pos.x, this.pos.z, this.pos.y);
+    if (g === 0) { this.safe.copy(this.pos); this.badT = 0; return; }
+    const S = this.safe, near = !Number.isNaN(S.x) && Math.hypot(S.x - this.pos.x, S.z - this.pos.z) < 80;
+    if (!near || (g !== 2 && this.pos.y > S.y - 2)) { this.badT = 0; return; }
+    if ((this.badT += dt) < 0.35) return;
+    this.badT = 0; this.rescues++;
+    this.pos.copy(S); this.vel.set(0, 0, 0); this.grounded = true; this.edgeT = 0.3;
+    this.snapCamera();
+  }
+
   sitDown(s: SeatSpot) {
     if (this.vehicle?.riding()) return;
     if (this.frozen || this.auto || !this.grounded) return;
@@ -483,14 +515,26 @@ export class Player {
     // (vertical too: a fast fall or a big hop must not skip a deck / tread top between two floor checks)
     const n = Math.min(24, Math.max(1, Math.ceil(travel / SUBSTEP), Math.ceil((Math.abs(this.vel.y) * dt) / 0.3)));
     const h = dt / n, sx = this.pos.x, sz = this.pos.z;
+    // the gorge rims (world/edges.ts): the same rule on foot, on the scooter and in Gorge mode (the glider aside)
+    const guard = !this.auto && !!this.space.edgeGuard && !this.moves?.free?.(this);
     for (let i = 0; i < n; i++) {
+      const ox = this.pos.x, oz = this.pos.z, oy = this.pos.y;
       this.pos.x += this.vel.x * h; this.pos.z += this.vel.z * h; this.pos.y += this.vel.y * h;
       if (!this.auto) this.space.collide(this.pos, RADIUS);
+      if (guard && this.space.edgeGuard!(ox, oz, oy, this.pos)) {
+        // held at the rim: the blocked part of the velocity goes (a scooter bumps to a stop, it doesn't grind on)
+        if (this.pos.x === ox) this.vel.x = 0;
+        if (this.pos.z === oz) this.vel.z = 0;
+        this.edgeT = 0.3;
+      }
       const floor = this.space.floorAt(this.pos.x, this.pos.z, this.pos.y);
       if (this.pos.y <= floor) { this.pos.y = floor; if (this.vel.y < 0) this.vel.y = 0; this.grounded = true; }
       else if (this.pos.y - floor > 0.25) this.grounded = false;
       if (this.grounded && this.vel.y <= 0 && this.pos.y - floor < 0.25) this.pos.y = floor; // stick to slopes
     }
+
+    this.edgeT = Math.max(0, this.edgeT - dt);
+    if (!this.auto && this.space.groundAt) this.keepOut(dt);
 
     const hs = Math.hypot(this.vel.x, this.vel.z);
     this.speed = hs;

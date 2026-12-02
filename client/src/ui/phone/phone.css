@@ -1,0 +1,84 @@
+/* ── Phone (ui/phone/index.ts): a roomy sheet. Big type, tall rows, few things per screen, a bottom tab bar ── */
+/* desktop: a floating sheet up to 520 px wide and nearly the full height of the window */
+.gt-phone.pn { top: 16px; right: 16px; bottom: 16px; width: clamp(440px, 40vw, 520px); max-width: calc(100vw - 32px); height: auto;
+  border: 0; border-radius: 14px; overflow: hidden; font: 400 16px/1.5 var(--sans); box-shadow: 0 24px 80px rgba(0, 0, 0, .35); }
+/* phones and narrow windows: the whole screen */
+@media (max-width: 760px), (max-height: 520px) {
+  .gt-phone.pn { inset: 0; top: 0; width: 100%; max-width: none; height: 100%; border-radius: 0; padding: var(--sat, 0px) var(--sar, 0px) 0 var(--sal, 0px); }
+}
+.pn .pn-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 24px 8px; }
+.pn-htitle { margin: 0; font: 400 30px/1.1 var(--serif); letter-spacing: -.01em; min-height: 33px; }
+.pn .ph-x { width: 44px; height: 44px; flex: none; font-size: 16px; }
+.pn .pn-body { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 24px 28px; overscroll-behavior: contain; }
+/* bottom tab bar: five equal tabs, icon over label, 64 px tall */
+.pn .pn-tabs { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: 0; padding: 0 8px calc(6px + var(--sab, 0px)); overflow: visible;
+  border-top: 1px solid rgba(30, 31, 27, .14); border-bottom: 0; background: var(--paper); }
+.pn .pn-tabs:has(> :nth-child(3):last-child) { --n: 3; }
+.pn .pn-tabs button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 64px; padding: 8px 2px 6px;
+  border: 0; border-top: 2px solid transparent; margin-top: -1px; background: none; color: var(--muted); font: 600 13px/1.1 var(--sans); min-width: 0; cursor: pointer; }
+.pn .pn-tabs button span:not(.ph-badge) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pn .pn-tabs svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+.pn .pn-tabs button.on { color: var(--ink); border-top-color: var(--ink); }
+.pn .pn-tabs .ph-badge { position: absolute; top: 6px; left: calc(50% + 6px); right: auto; margin: 0; min-width: 18px; height: 18px; line-height: 18px; font-size: 11px; }
+/* type */
+.pn-h { margin: 28px 0 4px; font: 600 12px var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.pn-s { font: 400 15px/1.5 var(--sans); color: #55564d; margin: 6px 0 0; }
+.pn-quiet { margin-top: 10px; }
+.pn-k, .pn .pn-k { font: 600 12px/1.4 var(--sans); letter-spacing: .14em; color: var(--muted); margin: 0; }
+/* Home: the one lead card */
+.pn-lead { position: relative; padding: 20px 20px 18px; border: 1px solid var(--ink); border-radius: 10px; background: #fffdf9; }
+.pn-lead .pn-who { float: right; margin: -2px 0 6px 12px; }
+.pn-title { font-family: var(--serif); font-size: 28px; line-height: 1.15; margin: 6px 0 0; overflow-wrap: anywhere; }
+.pn-lead .pn-s { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; } /* short copy; the rest is a tap away */
+.pn-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.pn-btn { min-height: 48px; padding: 0 22px; border: 1px solid var(--ink); border-radius: 6px; background: var(--ink); color: var(--paper); font: 600 15px var(--sans); cursor: pointer; flex: none; }
+.pn-btn.ghost { background: transparent; color: var(--ink); }
+.pn-btn:hover { filter: brightness(1.15); } .pn-btn.ghost:hover { background: var(--ink); color: var(--paper); filter: none; }
+.pn-new { display: block; width: 100%; text-align: left; min-height: 64px; padding: 12px 0; border: 0; border-bottom: 1px solid var(--paper-2); background: none; color: var(--ink); cursor: pointer; font: 400 16px/1.45 var(--sans); }
+.pn-new b { display: block; font-weight: 600; font-size: 13px; color: var(--muted); }
+.pn-new span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pn-more { margin-top: 10px; padding: 0; border: 0; background: none; color: var(--ink); font: 600 15px var(--sans); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; min-height: 44px; }
+.pn-short { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 28px; }
+.pn-short button { min-height: 56px; border: 1px solid #cfc8b9; border-radius: 10px; background: transparent; color: var(--ink); font: 600 16px var(--sans); cursor: pointer; }
+.pn-short button:hover { border-color: var(--ink); }
+/* one tappable row style for missions, games, links; one plain style for stats and friends */
+.pn-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 76px; padding: 14px 0; border: 0; border-bottom: 1px solid var(--paper-2); background: none; color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
+.pn-row:hover .pn-t { text-decoration: underline; text-underline-offset: 3px; }
+.pn-row.off { opacity: .6; }
+.pn-link-row { min-height: 68px; }
+.pn-chev { flex: none; font: 400 28px/1 var(--sans); color: var(--muted); font-style: normal; }
+.pn-main { display: block; flex: 1; min-width: 0; }
+.pn-t { display: block; font-family: var(--serif); font-size: 22px; line-height: 1.2; margin: 2px 0 0; overflow-wrap: anywhere; }
+.pn-row .pn-s, .pn-item .pn-s { display: block; margin-top: 3px; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pn-tag { display: block; font: 600 11.5px/1.3 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.pn-tag.now { color: var(--red); }
+.pn-tag.done { color: #2f6b3d; }
+.pn-item { display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 14px 0; border-bottom: 1px solid var(--paper-2); }
+.pn-item .pn-btn { min-height: 44px; padding: 0 16px; }
+.pn-state { flex: none; font: 600 13px var(--sans); color: var(--muted); }
+.pn-stat { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; min-height: 60px; padding: 14px 0; border-bottom: 1px solid var(--paper-2); font: 500 16px var(--sans); }
+.pn-stat b { font: 400 24px var(--serif); text-align: right; }
+.pn-stat b.pn-v { font: 500 15px var(--sans); }
+.pn .ph-bar { height: 8px; margin-top: 10px; }
+/* Inbox: sender, time, two lines; tap for the whole text */
+.pn-msg { display: block; width: 100%; min-height: 84px; padding: 14px 0; margin: 0; border: 0; border-bottom: 1px solid var(--paper-2); background: none; color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
+.pn-msg .ph-from { display: flex; justify-content: space-between; gap: 10px; font: 600 13px var(--sans); color: var(--muted); }
+.pn-txt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 4px 0 0; font: 400 16px/1.5 var(--sans); }
+.pn-txt.pn-full { display: block; -webkit-line-clamp: none; font-size: 18px; margin-top: 12px; }
+.pn-msg.new { box-shadow: inset 3px 0 0 var(--red); padding-left: 14px; }
+/* pages */
+.pn-back { padding: 0; border: 0; background: none; color: var(--muted); font: 600 15px var(--sans); cursor: pointer; min-height: 44px; }
+.pn-ptitle { font-family: var(--serif); font-weight: 400; font-size: 30px; line-height: 1.15; margin: 0 0 12px; overflow-wrap: anywhere; }
+.pn-facts { display: grid; gap: 0; margin-top: 12px; }
+.pn-facts > div { display: flex; justify-content: space-between; gap: 16px; min-height: 56px; align-items: center; border-bottom: 1px solid var(--paper-2); }
+.pn-facts span { color: var(--muted); font-size: 15px; } .pn-facts b { font: 500 16px var(--sans); text-align: right; }
+.pn .ph-sms { margin-top: 14px; } .pn .ph-bubble { font-size: 16px; line-height: 1.5; max-width: 100%; }
+.pn-record .sy-req { font-size: 15px; padding: 8px 0; }
+/* Settings rows in the same rhythm */
+.pn .ph-stat { min-height: 60px; font-size: 16px; gap: 12px; }
+.pn .ph-seg button { padding: 10px 14px; font-size: 14.5px; }
+.pn .ph-go { min-height: 44px; font-size: 14.5px; }
+/* store / market pages keep their own layout, a little larger */
+.pn .ph-custom { font-size: 15px; }
+@media (max-width: 420px) { .pn-short { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pn .pn-body { padding: 6px 20px 24px; } .pn .pn-head { padding: 16px 20px 6px; } .pn-title { font-size: 26px; } }
+@media (prefers-reduced-motion: reduce) { .pn * { transition: none !important; } }

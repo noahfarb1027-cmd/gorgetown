@@ -17,7 +17,8 @@ import { TriviaNight } from "./events/trivia";
 import { DragonParade } from "./events/dragon";
 import { Progress, MISSIONS } from "./progress/progress";
 import { creditPreview, previewBalance, previewLedger } from "./progress/bux";
-import { createPhone, type PhoneHost } from "./ui/phone";
+import { type PhoneHost } from "./ui/phone";
+import { createPhone } from "./ui/phone/index"; // PHONE: the streamlined phone (five tabs, no sub-tabs)
 import { inbox } from "./ui/inbox";
 import { openCreator } from "./ui/creator";
 import { createStore } from "./ui/store";
@@ -32,6 +33,7 @@ import { caption, firstTime, focusVolume, soundHint } from "./audio/notice";
 import { ithacaClock } from "./world/life/data";
 import { DEFAULT_LOOK, type Look } from "../../shared/config";
 import { track } from "./analytics";
+import { faces } from "./ui/prompt_gate"; // DECLUTTER
 import { isOpenWorld, isStory, CROSS_MODE_MSG } from "./mode";
 import { lockLook, wearCosmetics, accountLook, queuePush, startAutosave } from "./story/account";
 import * as StoryState from "./story/state";
@@ -98,14 +100,15 @@ export function setupExtras(h: ExtrasHost) {
   try { if (localStorage.getItem("gt_muted") === "1") audio.setMuted(true); } catch { /* ignore */ }
   // light UI sounds: button presses in the HUD / phone, and toasts
   document.getElementById("ui")?.addEventListener("pointerdown", (e) => { if ((e.target as HTMLElement)?.closest?.("button, [role=button], input[type=range]")) audio.ui("click"); }, true);
-  { const raw = h.hud.toast.bind(h.hud); h.hud.toast = (t, ms) => { audio.ui("toast"); raw(t, ms); }; }
-  // first time audio starts (first gesture): a small "Sound on · Settings" chip → Phone → Settings, at the volume slider
-  audio.onStart = () => { if (!audio.muted) soundHint(() => { phone.open("Settings"); focusVolume(); }); };
+  h.hud.onToast = () => audio.ui("toast"); // DECLUTTER: only when a toast actually shows (the HUD drops / queues some)
+  // DECLUTTER: no "Sound on · Settings" chip on the first gesture — volume lives in Settings (and Phone → Settings)
+  void soundHint; void focusVolume;
   const rand = Math.random;
   const pay = (bux: number, reason: string) => {
     if (bux <= 0) return;
     // online: server RPCs own the balance (collect / claim_mission_step); offline: shared preview store
     if (!h.online()) h.hud.setBux(creditPreview(bux, reason));
+    h.hud.gain?.(bux); // DECLUTTER: a quiet "+N" by the Bux chip
     const r = progress.report({ bux });
     if (r.rankUp) rankUp(r.rankUp);
     storyRef?.onPay(reason); // STORY: event objectives (free food, lost visitor, snowball, trivia)
@@ -126,8 +129,8 @@ export function setupExtras(h: ExtrasHost) {
 
   // ── snowball fight (SPECS §11) ──
   const snowball = new SnowballFight({
-    scene: h.scene, world: h.world, player: h.player, net: h.net,
-    toast: (t, ms) => h.hud.toast(t, ms), prompt: (t, a) => h.setPromptOverride(t, a), pay,
+    scene: h.scene, world: h.world, player: h.player, net: h.net, // DECLUTTER: hit / KO chatter never queues
+    toast: (t, ms) => h.hud.toast(t, ms, "low"), prompt: (t, a) => h.setPromptOverride(t, a), pay,
   });
 
   // ── Cornell Trivia Night (SPECS §13) — an indoor event in Willard Straight ──
@@ -168,7 +171,7 @@ export function setupExtras(h: ExtrasHost) {
       if (!h.online()) h.hud.setBux(creditPreview(d.step.reward, "mission"));
       if (!quiet) h.hud.toast(`✓ ${d.step.text} · +${d.step.reward} Bux`, 4500);
       const nx = progress.current().find((c) => c.m.id === d.m.id);
-      if (nx && !storyRef?.active) inbox.later({ kind: "mission", from: sender(nx.step.from), text: nx.step.sms, ...goalXZ(nx.step.goal) }, (m) => h.hud.toast(`📱 ${m.from}: ${m.text}`, 9000));
+      if (nx && !storyRef?.active) inbox.later({ kind: "mission", from: sender(nx.step.from), text: nx.step.sms, ...goalXZ(nx.step.goal) }, (m) => h.hud.toast(`📱 ${m.from}: ${m.text}`, 9000, "low"));
     }
     if (r.rankUp && !quiet) rankUp(r.rankUp);
   };
@@ -282,7 +285,7 @@ export function setupExtras(h: ExtrasHost) {
     rank: () => progress.rank,
     player: () => ({ x: h.player.pos.x, z: h.player.pos.z }),
     showOnMap: (x, z) => h.hud.openMap({ x, z }), // Inbox "Show on map"
-    goTo: (x, z, label) => { if (travelLocked()) { h.hud.toast(TRAVEL_LOCKED_MSG, 5000); return; } h.travelTo(x, z); h.hud.toast(`Travelled to ${label}`); },
+    goTo: (x, z, label) => { if (travelLocked()) { h.hud.toast(TRAVEL_LOCKED_MSG, 5000, "critical"); return; } h.travelTo(x, z); void label; }, // DECLUTTER: no "Travelled to …" toast
     tabs: [
       ...(openWorld ? [] : [{ name: "Story", render: (el: HTMLElement) => renderStoryTab(el, story, () => phone.close()) }]), // STORY (Story Mode only)
       { name: "Store", render: (el) => store.render(el) },
@@ -290,6 +293,8 @@ export function setupExtras(h: ExtrasHost) {
     ],
     settings: phoneSettings,
     sound: (k) => audio.ui(k),
+    story: openWorld ? null : story, // PHONE: Home's lead, Activities' quests and Collection's record (no Story tab)
+    openMap: () => h.hud.openMap(),
   });
   /** Phone → Settings and the full settings sheet (ui/settings.ts) share these callbacks. */
   function makePhoneSettings(): PhoneHost["settings"] { return {
@@ -351,7 +356,7 @@ export function setupExtras(h: ExtrasHost) {
   // ── tower concerts ──
   let lastConcert = "";
   const tower = h.world.buildings.byFac.get("2010T")?.[0];
-  const concert = () => import("./activities/games/chimes").then((m) => { audio.playNotes(laneTune(m.ALMA_MATER, m.CHIME_MIDI, m.ALMA_BPM)); h.hud.toast("🔔 The chimes are playing from McGraw Tower.", 4000); }).catch(() => {});
+  const concert = () => import("./activities/games/chimes").then((m) => { audio.playNotes(laneTune(m.ALMA_MATER, m.CHIME_MIDI, m.ALMA_BPM)); /* DECLUTTER: no toast — you hear it */ }).catch(() => {});
   let lastHour = "";
   // ── audio sensing (called by the engine at 10 Hz, not per frame) ──
   let floor: FloorMap | null = null;
@@ -428,7 +433,7 @@ export function setupExtras(h: ExtrasHost) {
       t += dt; const P = h.player.pos;
       story.update(dt); // STORY: before the indoor early return (enter / room / decorate objectives)
       if (!firstMsgShown && t > 6 && story.active) firstMsgShown = true; // STORY: the story has its own texts
-      if (!firstMsgShown && t > 6) { firstMsgShown = true; const cur = progress.current()[0]; if (cur) inbox.later({ kind: "mission", from: sender(cur.step.from), text: cur.step.sms, ...goalXZ(cur.step.goal) }, (m) => h.hud.toast(`📱 ${m.from}: ${m.text}`, 9000)); }
+      if (!firstMsgShown && t > 6) { firstMsgShown = true; const cur = progress.current()[0]; if (cur) inbox.later({ kind: "mission", from: sender(cur.step.from), text: cur.step.sms, ...goalXZ(cur.step.goal) }, (m) => h.hud.toast(`📱 ${m.from}: ${m.text}`, 9000, "low")); }
       // audio (the engine samples sense() at 10 Hz)
       if (audio.ctx && (lampT -= dt) <= 0) { lampT = 0.4; lampDist = 99; const lp = h.world.props?.lampPos; if (lp && h.world.look.night > 0.6) for (let i = 0; i < lp.length; i += 3) { const d = Math.hypot(lp[i] - P.x, lp[i + 2] - P.z); if (d < lampDist) lampDist = d; } }
       audio.update(dt, Math.hypot(h.player.vel.x, h.player.vel.z), h.player.grounded, sense);
@@ -473,8 +478,9 @@ export function setupExtras(h: ExtrasHost) {
       lastFac = null;
       // collectibles
       const ev = C?.update(dt, P.x, P.z);
-      if (ev?.kind === "id") { pay(ev.reward, "collect_id"); h.hud.toast(`Found a lost student ID · ${ev.found} of ${ev.total} · +${ev.reward} Bux`); if (ev.setBonus) { pay(ev.setBonus, "lost_and_found"); h.hud.toast(`Badge: Lost & Found · +${ev.setBonus} Bux`, 5000); } progress.report({ collected: (C?.counts().ids ?? 0) + (C?.counts().plaques ?? 0) }); track("collect", { kind: "id" }); story.onCollect(); }
-      let pl = C?.plaqueNear(P.x, P.z);
+      if (ev?.kind === "id") { pay(ev.reward, "collect_id"); /* DECLUTTER: no toast — the Bux chip ticks "+N"; the set bonus below is the event */ if (ev.setBonus) { pay(ev.setBonus, "lost_and_found"); h.hud.toast(`Badge: Lost & Found · +${ev.setBonus} Bux`, 5000); } progress.report({ collected: (C?.counts().ids ?? 0) + (C?.counts().plaques ?? 0) }); track("collect", { kind: "id" }); story.onCollect(); }
+      let pl = C?.plaqueNear(P.x, P.z, 2.4); // DECLUTTER: was 5 m — only when you're at it and facing it
+      if (pl && !faces(P, h.player.ry, pl.x, pl.z, 1.0)) pl = null;
       // standing at a door, E opens the door: a plaque beside an entrance only wins when you're right at it (< 1.5 m)
       // (STORY: "walk to the door and press E" must not read the plaque instead)
       const dn = pl ? h.world.buildings.doorNear(P.x, P.z, 2.8) ?? h.world.buildings.nearest(P.x, P.z, 1.6) : null; // a door, or a doorless footprint edge
@@ -482,7 +488,7 @@ export function setupExtras(h: ExtrasHost) {
       if (pl && story.active && story.doorFocus(P.x, P.z)) pl = null; // STORY: the objective is that door
       if (pl && !plaqueOpen) h.setPromptOverride(`Read the plaque: ${pl.title}`, () => {
         plaqueOpen = true;
-        h.hud.toast(`${pl.title}${pl.built ? " · " + pl.built : ""}: ${pl.text}`, 12000);
+        h.hud.toast(`${pl.title}${pl.built ? " · " + pl.built : ""}: ${pl.text}`, 12000, "critical"); // you asked to read it
         const e = C!.read(pl); if (e) { pay(e.reward, "plaque"); if (e.setBonus) { pay(e.setBonus, "campus_historian"); h.hud.toast(`Badge: Campus Historian · +${e.setBonus} Bux`, 5000); } progress.report({ collected: C!.counts().ids + C!.counts().plaques }); story.onCollect(); }
         setTimeout(() => (plaqueOpen = false), 1500);
       });

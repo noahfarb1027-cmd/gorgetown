@@ -13,6 +13,10 @@
  *                 the flat (top 18 m/s); release X or stop to stand up.
  *   Tower hop     hold R on the ground to charge (up to 0.9 s), release to jump 2–9 m high.
  *
+ * The gorges (world/edges.ts): every move but the glider is held back at a gorge rim like everyone else (Player's rim
+ * rule). The glider may fly out over a gorge, but over one it never sinks below the rim it took off from (the gorge's
+ * updraft holds it level) and G will not fold it there: it can only come down on the far rim or back on its own side,
+ * never in the water or on the gorge floor. A mantle never lands you on a gorge wall.
  * Off by default (Phone → Settings → Gorge mode, a master switch and one per move; saved as gt_gorge). It only works in
  * open play: never in Story Mode, during a challenge, indoors, in an activity or a cutscene (main.ts
  * `allowed`). Speeds stay under the server's horizontal cap (NET.maxSpeed 26 m/s: the glider 11, the slide 18), and
@@ -20,7 +24,7 @@
  */
 import { keymap } from "../input/keymap";
 import * as THREE from "three";
-import type { MoveExt, Player } from "../player";
+import type { MoveExt, Player, WalkSpace } from "../player";
 
 export type MoveId = "glider" | "mantle" | "double" | "slide" | "hop";
 export const MOVES: readonly { id: MoveId; label: string; key: string; hint: string }[] = [
@@ -76,6 +80,8 @@ export class GorgeMoves implements MoveExt {
   private keys = new Set<string>();
   private prev = new THREE.Vector3(); private blockedT = 0;
   private wing: THREE.Mesh | null = null;
+  /** Height of the last good ground the player stood on (the rim a glide over a gorge holds to). */
+  private rimY = NaN;
   private meter: HTMLDivElement | null = null;
   private lastActive = false;
   /** QA: counters of what happened (scripts/qa/gorge_mode.cjs). */
@@ -117,7 +123,18 @@ export class GorgeMoves implements MoveExt {
   }
   private wantGlide = false; private wantCharge = false; private release = false;
 
+  /** Out over a gorge now: near gorge water, off the decks and paths, the ground ≥ 2 m below the rim we left. */
+  private overGorge(p: Player): boolean {
+    const S = p.space as WalkSpace & { nearGorge?(x: number, z: number): boolean };
+    if (!S.nearGorge?.(p.pos.x, p.pos.z)) return false;
+    if (S.groundAt && S.groundAt(p.pos.x, p.pos.z, p.pos.y) !== 0) return true;
+    return Number.isFinite(this.rimY) && this.h.floorAt(p.pos.x, p.pos.z, p.pos.y) < this.rimY - 2;
+  }
+
   // ── MoveExt hooks (player.ts tick) ──
+  /** The glider is the one move the gorge rims don't hold back (fall() keeps it up at rim height instead). */
+  free(): boolean { return this.gliding; }
+
   own(p: Player, dt: number): boolean {
     const on = this.active;
     if (!on) { if (this.lastActive || this.gliding || this.sliding || this.charge !== null || this.mantle) this.stop(); this.lastActive = false; this.wantGlide = this.wantCharge = this.release = false; return false; }
@@ -153,6 +170,7 @@ export class GorgeMoves implements MoveExt {
           if (Math.abs(top2 - top) > 0.25) continue;
           _p.set(bx, top + 0.05, bz); this.h.collide(_p, 0.3);
           if (Math.hypot(_p.x - bx, _p.z - bz) > 0.05) continue;
+          if ((p.space as WalkSpace).groundAt?.(bx, bz, top2) ?? 0) continue; // never onto a gorge wall
           this.mantle = { x0: p.pos.x, y0: y, z0: p.pos.z, x1: bx, y1: top2, z1: bz, t: 0 };
           this.gliding = false; this.showWing(false); this.stats.mantles++;
           return true;
@@ -171,6 +189,7 @@ export class GorgeMoves implements MoveExt {
             if (Math.abs(fb - y) > 0.6) continue;
             _p.set(bx, fb + 0.05, bz); this.h.collide(_p, 0.3);
             if (Math.hypot(_p.x - bx, _p.z - bz) > 0.05) continue;
+            if ((p.space as WalkSpace).groundAt?.(bx, bz, fb) ?? 0) continue; // never vault down onto a gorge wall
             this.probe = { reach: far, rise: wall, blockedT: this.blockedT };
             this.mantle = { x0: p.pos.x, y0: y, z0: p.pos.z, x1: bx, y1: fb, z1: bz, t: 0, peak: y + wall + 0.08 };
             this.gliding = false; this.showWing(false); this.stats.mantles++;
@@ -186,10 +205,12 @@ export class GorgeMoves implements MoveExt {
     if (!this.active) return false;
     const floor = this.h.floorAt(p.pos.x, p.pos.z, p.pos.y), clear = p.pos.y - floor;
     if (p.grounded) { this.doubleUsed = false; if (this.gliding) { this.gliding = false; this.showWing(false); } }
+    if (p.grounded && !((p.space as WalkSpace).groundAt?.(p.pos.x, p.pos.z, p.pos.y) ?? 0)) this.rimY = p.pos.y;
     // glider: open / fold
     if (this.wantGlide) {
       this.wantGlide = false;
-      if (this.gliding) { this.gliding = false; this.showWing(false); }
+      if (this.gliding && this.overGorge(p)) this.h.toast("Not over the gorge — glide back to a rim first.", 2200);
+      else if (this.gliding) { this.gliding = false; this.showWing(false); }
       else if (this.settings.moves.glider && !p.grounded && clear >= GORGE.GLIDE_MIN_CLEAR) {
         this.gliding = true; this.showWing(true, p); this.stats.glides++;
         // the wing bites: straight to a flying speed along the way you're heading (never faster than the glide speed)
@@ -261,6 +282,11 @@ export class GorgeMoves implements MoveExt {
     const grade = (fl - this.h.floorAt(ax, az, p.pos.y)) / 10;
     const sink = clear >= GORGE.LIFT_CLEAR ? GORGE.LIFT_SINK : grade > 0.06 ? GORGE.RIDGE_SINK : GORGE.GLIDE_SINK;
     if (p.vel.y < -sink) p.vel.y = -sink;
+    // over a gorge the updraft holds the wing at the rim it left: it never comes down into the gorge or the water
+    if (Number.isFinite(this.rimY) && this.overGorge(p)) {
+      const hold = this.rimY + 0.4;
+      if (p.pos.y < hold + 1) p.vel.y = Math.max(p.vel.y, Math.min(2, (hold - p.pos.y) * 2));
+    }
   }
 
   pose(p: Player) {

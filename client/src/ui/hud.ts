@@ -69,7 +69,7 @@ export function createHud(session: Session, host: HudHost, opts: HudOptions = {}
     focus: () => focus,
     open: (k, arg) => openPanel(k, arg),
     close: () => closePanel(),
-    go: (id) => { if (travelLocked()) { closePanel(); hud.toast(TRAVEL_LOCKED_MSG, 5000); return; } track("place_goto", { id }); closePanel(); host.goTo(id); },
+    go: (id) => { if (travelLocked()) { closePanel(); hud.toast(TRAVEL_LOCKED_MSG, 5000, "critical"); return; } track("place_goto", { id }); closePanel(); host.goTo(id); },
     toast: (t, ms) => hud.toast(t, ms ?? 4500), // waypoints (ui/nav.ts)
   };
 
@@ -114,7 +114,7 @@ export function createHud(session: Session, host: HudHost, opts: HudOptions = {}
     root.classList.add("is-flash");
     setTimeout(() => root.classList.remove("is-flash"), 260);
     root.classList.remove("is-shooting"); document.body.classList.remove("gt-shooting");
-    if (!blob) { shooting = false; return hud.toast("The camera couldn't capture that frame."); }
+    if (!blob) { shooting = false; return hud.toast("The camera couldn't capture that frame.", 3500, "critical"); }
     track("photo_taken");
     await photoSheet(root, blob, focus ? (focus.facts?.name || focus.name) : title);
     shooting = false;
@@ -160,11 +160,60 @@ export function createHud(session: Session, host: HudHost, opts: HudOptions = {}
   tickClock();
   const timers = [window.setInterval(() => { if (open) view?.tick?.(); }, 250), window.setInterval(tickClock, 15000)];
 
+  // ── DECLUTTER: toasts — at most one on screen, ≥ TOAST_GAP ms between two (critical ones excepted), fade only ──
+  const TOAST_GAP = 4000, TOAST_STALE = 12000;
+  let cur: { text: string; el: HTMLElement; t: number } | null = null, nextOk = 0, pumpT = 0;
+  const queue: { text: string; ms: number; at: number }[] = [];
+  const tStats = { shown: 0, dropped: 0 };
+  let onToast: (() => void) | null = null;
+  function showToast(text: string, ms: number) {
+    if (cur) { const o = cur.el; clearTimeout(cur.t); o.classList.remove("is-in"); setTimeout(() => o.remove(), 220); }
+    const n = el("div", "gt-toast"); n.textContent = text;
+    toasts.appendChild(n);
+    requestAnimationFrame(() => n.classList.add("is-in"));
+    const now = performance.now();
+    nextOk = now + TOAST_GAP; tStats.shown++;
+    const c = { text, el: n, t: 0 };
+    c.t = window.setTimeout(() => { n.classList.remove("is-in"); setTimeout(() => n.remove(), 220); if (cur === c) cur = null; nextOk = Math.max(nextOk, performance.now() + 400); pumpToasts(); }, ms);
+    cur = c;
+    onToast?.();
+    syncPlace();
+  }
+  function pumpToasts() {
+    clearTimeout(pumpT);
+    const now = performance.now();
+    while (queue.length && now - queue[0].at > TOAST_STALE) { queue.shift(); tStats.dropped++; } // old news
+    if (!queue.length) return;
+    if (!cur && now >= nextOk) { const q = queue.shift()!; showToast(q.text, q.ms); return; }
+    pumpT = window.setTimeout(pumpToasts, Math.max(120, (cur ? 300 : nextOk - now)));
+  }
+  // small Bux gains: a quiet "+N" beside the chip (hud.gain), batched
+  const gainEl = el("span", "gt-gain"); gainEl.setAttribute("aria-hidden", "true");
+  $(".gt-bux", root).appendChild(gainEl);
+  let gainSum = 0, gainT = 0;
+
+  // ── DECLUTTER: place titles — each place's title card shows once per session, never over a prompt or toast ──
+  const seenPlaces = new Set<string>();
+  let placePending = false, placeT = 0, placeAt = 0;
+  const where = $(".gt-where", root);
+  function syncPlace() {
+    // a prompt or toast came up: the title card steps aside at once
+    if (where.classList.contains("is-show") && (!prompt.hidden || cur)) { where.classList.remove("is-show"); clearTimeout(placeT); }
+  }
+  function revealPlace() {
+    if (!placePending) return;
+    if (performance.now() - placeAt > 10000) { placePending = false; return; } // walked on long ago: skip it
+    if (!prompt.hidden || cur || open) { clearTimeout(placeT); placeT = window.setTimeout(revealPlace, 600); return; }
+    placePending = false;
+    where.classList.add("is-show");
+    clearTimeout(placeT); placeT = window.setTimeout(() => where.classList.remove("is-show"), 3800);
+  }
+
   const hud: Hud = {
     setPlace(crumbs, t) {
       const key = crumbs.join("/");
       if (key === crumbsKey && t === title) return;
-      const first = !title && !crumbsKey, where = $(".gt-where", root);
+      const first = !title && !crumbsKey;
       crumbsKey = key; title = t;
       const apply = () => {
         $(".gt-crumbs", root).innerHTML = crumbs.map(esc).join(`<i>/</i>`);
@@ -172,22 +221,26 @@ export function createHud(session: Session, host: HudHost, opts: HudOptions = {}
         where.classList.remove("is-swap");
       };
       clearTimeout(swapT);
-      if (first) return apply();
-      where.classList.add("is-swap");
-      swapT = window.setTimeout(apply, 170);
+      // DECLUTTER: the text always follows you (photo captions, the place sheet), but the card is only shown the
+      // first time you reach a place this session; revisits update it out of sight
+      const fresh = !!t && t !== GAME.displayName && !seenPlaces.has(t);
+      if (fresh) seenPlaces.add(t);
+      if (first || !where.classList.contains("is-show")) apply();
+      else { where.classList.add("is-swap"); swapT = window.setTimeout(apply, 170); }
+      if (fresh) { placePending = true; placeAt = performance.now(); clearTimeout(placeT); placeT = window.setTimeout(revealPlace, first ? 0 : 200); }
     },
     setFocus(p) { if (p?.id !== focus?.id || p?.facts !== focus?.facts) { focus = p; view?.refocus?.(); } },
     setPrompt(text, onAct) {
       act = text ? (onAct ?? null) : null;
       if (text) $("span", prompt).textContent = text;
       prompt.hidden = !text;
+      if (text) syncPlace();
     },
     setOnline(n) { $("[data-on]", root).textContent = n.toLocaleString("en-US"); },
     setBux(n) {
       const b = $("[data-bux]", root), s = n.toLocaleString("en-US");
       if (b.textContent === s) return;
-      const was = b.textContent; b.textContent = s;
-      if (was !== "0" || n) { const c = $(".gt-bux", root); c.classList.remove("is-pulse"); void c.offsetWidth; c.classList.add("is-pulse"); }
+      b.textContent = s; // DECLUTTER: no flash; small gains show as a quiet "+N" (gain)
     },
     setWeather(t) { wxText = t; if (clockOver === null) $("[data-wx]", root).textContent = t; },
     setClock(t) { ownClock = false; clockText = t; if (clockOver === null) $("[data-clock]", root).textContent = t; },
@@ -197,13 +250,25 @@ export function createHud(session: Session, host: HudHost, opts: HudOptions = {}
       $("[data-wx]", root).textContent = t === null ? wxText : "";
       $("[data-clock]", root).textContent = t ?? (ownClock ? fmtClock.format(new Date()) : clockText);
     },
-    toast(text, ms = 3500) {
-      const n = el("div", "gt-toast"); n.textContent = text;
-      toasts.appendChild(n);
-      while (toasts.children.length > 3) toasts.firstChild!.remove();
-      requestAnimationFrame(() => n.classList.add("is-in"));
-      setTimeout(() => { n.classList.remove("is-in"); setTimeout(() => n.remove(), 320); }, ms);
+    toast(text, ms = 3500, level = "normal") {
+      if (!text) return;
+      const now = performance.now();
+      if (level === "critical") { queue.length = 0; showToast(text, ms); return; }
+      if (cur?.text === text || queue.some((q) => q.text === text)) { tStats.dropped++; return; } // no repeats
+      if (!cur && now >= nextOk) { showToast(text, ms); return; }
+      if (level === "low") { tStats.dropped++; return; } // ambient feedback: never waits its turn
+      queue.push({ text, ms, at: now });
+      while (queue.length > 2) { queue.shift(); tStats.dropped++; }
+      pumpToasts();
     },
+    get onToast() { return onToast; },
+    set onToast(f) { onToast = f; },
+    gain(n) {
+      if (!(n > 0)) return;
+      gainSum += n; gainEl.textContent = `+${gainSum.toLocaleString("en-US")}`; gainEl.classList.add("is-in");
+      clearTimeout(gainT); gainT = window.setTimeout(() => { gainEl.classList.remove("is-in"); gainSum = 0; }, 2600);
+    },
+    toastStats: () => ({ ...tStats, queued: queue.length, visible: toasts.children.length }),
     openMap(at) {
       if (!at) { if (open !== "map") openPanel("map"); return; }
       let best: PlaceEntry | null = null, bd = Infinity;

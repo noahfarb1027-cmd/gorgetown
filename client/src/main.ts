@@ -21,6 +21,7 @@ import { setupExtras } from "./extras";
 import { shouldPlayIntro, flyIn } from "./intro";
 import { setupOnboarding } from "./ui/onboarding";
 import { setupNav } from "./ui/waypoint";
+import { createPromptGate, faces } from "./ui/prompt_gate"; // DECLUTTER
 import { featureLocked } from "./story/lock";
 import { setupChallenges } from "./challenge";
 import { CameraRigs } from "./camera/rigs";
@@ -291,7 +292,7 @@ async function boot() {
   const runner = createRunner({
     renderer, quality, look: () => world.look,
     data: () => { const w = world.env.weather; const d = w ? { windMs: w.windMs, windDir: w.windDir, tempC: w.tempC, snowing: !!(w as { snowing?: boolean }).snowing } : {}; return todayMenu ? { ...d, menu: todayMenu } : d; },
-    worldStage: { scene, terrainHeight: (x, z) => world.terrain.heightAt(x, z), floorAt: (x, z, y) => world.floorAt(x, z, y), collide: (p, r) => world.collideAt(p, r) },
+    worldStage: { scene, terrainHeight: (x, z) => world.terrain.heightAt(x, z), floorAt: (x, z, y) => world.floorAt(x, z, y), collide: (p, r) => world.collideAt(p, r), edgeGuard: (px, pz, py, p) => world.edgeGuard(px, pz, py, p) },
     render: (s, c, dt) => pipe.render(s, c, dt),
     name: session.name, referral: session.profile?.referral_code ?? null,
     onOutcome: (_a, _r, o) => { lastOutcome = o; if (o.balance != null && (!o.preview || !session.profile)) hud.setBux(o.balance); },
@@ -302,9 +303,9 @@ async function boot() {
   async function playActivity(a: Activity | null) {
     if (!a || runner.busy) return;
     const locked = featureLocked("activities", a.key); // STORY: the orientation opens one minigame at a time (story/lock.ts)
-    if (locked) { hud.toast(locked, 4500); return; }
-    if (a.key === "waterfall_run") { hud.setPrompt(null); hud.closePanels(); wfrRef?.open(a); return; } // WATERFALL RUN: played in the open world, not a stage
-    hud.setPrompt(null); hud.closePanels();
+    if (locked) { hud.toast(locked, 4500, "critical"); return; }
+    if (a.key === "waterfall_run") { prompts.clear(); hud.closePanels(); wfrRef?.open(a); return; } // WATERFALL RUN: played in the open world, not a stage
+    prompts.clear(); hud.closePanels();
     player.vel.set(0, 0, 0);
     lastOutcome = null;
     const r = await runner.run(a);
@@ -312,7 +313,7 @@ async function boot() {
     const next = objective();
     if (next && !!next.indoor === !!inside && Math.hypot(next.x - player.pos.x, next.z - player.pos.z) < 250) player.faceToward(next.x, next.z); else player.face(player.ry);
     const o = lastOutcome as { payout: number; preview: boolean } | null;
-    if (r && o && o.payout > 0) hud.toast(`+${o.payout} ${GAME.currency}${o.preview ? " (preview)" : ""} from ${a.title}`);
+    if (r && o && o.payout > 0) hud.gain?.(o.payout); // DECLUTTER: the results card already said it; the Bux chip ticks "+N"
     if (r) extras.onActivity(a, r, o?.payout ?? 0);
   }
 
@@ -320,8 +321,13 @@ async function boot() {
   let allActs: Activity[] = [];
   loadAll().then((a) => (allActs = a)).catch(() => {});
   let promptOverride: { text: string; act?: () => void } | null = null;
+  // DECLUTTER (ui/prompt_gate.ts): the one "E …" prompt, shown after a short dwell with hysteresis (updateContext)
+  const prompts = createPromptGate(hud, () => player.speed);
   const extras = setupExtras({
     world, scene, player, net, hud, quality,
+    // STORY MODE (story/account.ts): has this account made its student, and with which hoodie
+    storyMade: session.mode === "story" && session.profile ? characterMade(session.profile, !!localStorage.getItem("gt_look_set")) : undefined,
+    storyHoodie: (session.profile as { story_hoodie?: string } | undefined)?.story_hoodie ?? null,
     activities: () => allActs,
     bestOf: (key) => { try { const v = JSON.parse(localStorage.getItem("gt.preview.v1") ?? "null"); const runs = v?.runs?.[key] as { s: number }[] | undefined; return runs?.length ? Math.max(...runs.map((q) => q.s)) : null; } catch { return null; } },
     online: () => !!session.token,
@@ -366,7 +372,7 @@ async function boot() {
   const cutscene = () => player.frozen || runner.active || document.body.classList.contains("sy-cine-on");
   const rigs = new CameraRigs({
     player, input, camera, indoor: () => !!inside, cutscene, keysBlocked: () => runner.busy,
-    toast: (t, ms) => hud.toast(t, ms),
+    toast: (t, ms) => hud.toast(t, ms, "low"), // DECLUTTER: "View: …" feedback never queues
   });
   rigsRef = rigs;
   // GORGE MODE (moves/gorge.ts, §f): off by default; open play only — never in Story Mode, challenges or indoors.
@@ -377,7 +383,7 @@ async function boot() {
   const gorge = new GorgeMoves({
     allowed: () => !gorgeWhy() && !inside && !transit && !runner.busy && !player.frozen && !player.auto && !player.sit && !cutscene(),
     whyNot: () => gorgeWhy() || (inside ? "Gorge moves work outdoors." : ""),
-    toast: (t, ms) => hud.toast(t, ms),
+    toast: (t, ms) => hud.toast(t, ms, "low"),
     floorAt: (x, z, y) => world.floorAt(x, z, y), collide: (q, r) => world.collideAt(q, r),
   });
   player.moves = gorge;
@@ -386,7 +392,7 @@ async function boot() {
   net.onSay = (name, text) => hud.toast(`${name}: ${text}`);
   // Both modes join the game server: Story with its account token, open world anonymously (never a token — mode.ts)
   net.connect({ token: openWorld ? undefined : session.token, name: session.anonName, look })
-    .then(() => { track("world_joined"); hud.toast("You're on campus. Everyone you see is a real player."); })
+    .then(() => { track("world_joined"); }) // DECLUTTER: no welcome toast (the online count says it)
     .catch(() => hud.toast("Multiplayer is offline right now — exploring solo."));
 
   // ── doors: walk in, walk out (E still works). A short fade covers the cut; position, facing and speed carry over. ──
@@ -474,7 +480,7 @@ async function boot() {
     transit = true;
     performance.mark("gt:enter-start");
     warmFor = null; // a prewarm still drawing stops here (the room it warms may be the one entered: finished below)
-    hud.setPrompt(null);
+    prompts.clear();
     const name = b.facts?.short ?? b.facts?.name ?? prettify(b.rec.name);
     const carry = door ? Math.max(3, Math.min(player.speed, SPEED.IN_JOG)) : 0;
     const outPos = player.pos.clone(), outRy = player.ry;
@@ -508,7 +514,7 @@ async function boot() {
       exitArmed = false;
       hud.setPlace(h.crumbs, h.title);
       track("interior_enter", { place: h.title, via: door ? "door" : "prompt" });
-    } catch (e) { console.error("enter failed", e); player.auto = null; player.frozen = false; hud.toast("That door's locked for now."); }
+    } catch (e) { console.error("enter failed", e); player.auto = null; player.frozen = false; hud.toast("That door's locked for now.", 3500, "critical"); }
     await unveil();
     await fade.to(0, 240);
     transit = false;
@@ -573,7 +579,7 @@ async function boot() {
   async function walkOut(e?: { pos: THREE.Vector3; out?: { x: number; z: number } }, out = e?.out) {
     if (!inside || transit) return;
     transit = true;
-    hud.setPrompt(null);
+    prompts.clear();
     const carry = Math.max(3, Math.min(player.speed, SPEED.JOG));
     if (e) { const v = new THREE.Vector3(e.pos.x - player.pos.x, 0, e.pos.z - player.pos.z); if (v.lengthSq() > 0.04) player.auto = v.setLength(Math.max(3, Math.min(player.speed, 5))); }
     await fade.to(1, e ? 170 : 220);
@@ -612,7 +618,7 @@ async function boot() {
   // minimap + waypoints (ui/minimap.ts, ui/waypoint.ts): HUD corner map, map-sheet waypoints, the gold light column
   // Big Red Bikes (client/src/bike/): your own bike (B), bike-share docks on real racks, riding physics and the rider
   const bikes = bikesRef = new Bikes({
-    scene, world, player, input, net, toast: (t, ms) => hud.toast(t, ms), inside: () => !!inside, busy: () => runner.busy || transit,
+    scene, world, player, input, net, toast: (t, ms, l) => hud.toast(t, ms, l), inside: () => !!inside, busy: () => runner.busy || transit,
     locked: () => { const l = featureLocked("travel"); return l ? l.replace(/^Travel\b/, "Bikes") : null; }, // STORY: the orientation opens bikes with travel
   });
   setupNav({
@@ -627,7 +633,7 @@ async function boot() {
   // WATERFALL RUN (activities/waterfall/run.ts): timer HUD, checkpoints, splits, per-mode bests, payout via the wallet
   wfrRef = new WaterfallRun({
     scene, player, wallet: runner.wallet, floorAt: (x, z, y) => world.floorAt(x, z, y), terrainAt: (x, z) => world.terrain.heightAt(x, z),
-    toast: (t, ms) => hud.toast(t, ms), setBux: (n) => hud.setBux(n), signedIn: () => !!session.profile,
+    toast: (t, ms, l) => hud.toast(t, ms, l), setBux: (n) => hud.setBux(n), signedIn: () => !!session.profile,
     inside: () => !!inside, busy: () => runner.busy || transit, riding: () => input.scooter || bikes.riding, gorge: () => gorge.active,
     travelTo: (x, z) => { const l = approach(x, z); arrive(l.x, l.z, { x, z }); }, sfx: (k) => runner.sfx.play(k),
     onDone: (a, r, payout) => extras.onActivity(a, r, payout),
@@ -651,8 +657,10 @@ async function boot() {
   };
   // ── main loop ──
   let last = performance.now(), slowT = 0, envT = 15;
+  let clipDt = -1; // CLIP (dev / QA, dev/clipdrive.ts): ≥ 0 while a clip render steps the loop by an exact dt
   const loop = () => {
-    const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000);
+    if (clipHeld && clipDt < 0) return; // a clip render owns the clock
+    const now = performance.now(), dt = clipDt >= 0 ? clipDt : Math.min(0.05, (now - last) / 1000);
     last = now;
     rigsRef?.frame(dt); // camera rig blend → Player's CameraRig
     if (!runner.busy) { player.tick(dt); doorway(); }
@@ -672,7 +680,7 @@ async function boot() {
     if ((slowT += dt) > 0.25 && !runner.busy) { slowT = 0; updateContext(); }
     if (runner.active) runner.frame(dt);
     else if (veiled) { if (slots.length) for (const f of slots.splice(0)) f(); } // under the veil warm-up draws need no frame
-    else if (!gpuBusy()) { pipe.render(activeScene, camera, dt); frameDone(); }
+    else if (clipDt >= 0 || !gpuBusy()) { pipe.render(activeScene, camera, dt); frameDone(); }
     requestAnimationFrame(loop);
   };
 
@@ -713,23 +721,27 @@ async function boot() {
     if (ri) ri(go, { timeout: 2000 }); else setTimeout(go, 200);
   }
 
+  // DECLUTTER: prompt candidates, in priority order (one at a time, gated by ui/prompt_gate.ts): (1) on a bike — dock it /
+  // get off (only once slowed down); (2) a parked bike within reach; (3) a minigame marker you stand in (or face from its
+  // edge); (4) a share dock (unless you're at a door); (5) a Story NPC who has something for you, then world prompts
+  // (plaques, events, the bus); (6) a building door you are at and facing.
   function updateContext() {
     if (!inside) prewarmNear(); else warmFor = null; // the warmed room was used: warm again after walking out
     const x = player.pos.x, z = player.pos.z;
     if (inside) {
       const h = inside.h;
       const ex = h.exits.find((e) => player.pos.distanceTo(e.pos) < e.radius);
-      if (ex) return hud.setPrompt(ex.label, () => (ex.to === "outside" ? walkOut(undefined, ex.out) : goRoom(ex.to)));
+      if (ex) return prompts.offer(ex.label, () => (ex.to === "outside" ? walkOut(undefined, ex.out) : goRoom(ex.to)));
       const hs = h.hotspots.find((s) => player.pos.distanceTo(s.pos) < s.radius);
       if (hs) {
         const key = activityForHotspot(hs.id);
         if (key) {
           if (!actTitles.has(key)) loadActivity(key).then((a) => { if (a) actTitles.set(key, a.title); });
-          return hud.setPrompt(`Play: ${actTitles.get(key) ?? hs.label}`, () => { loadActivity(key).then(playActivity); });
+          return prompts.offer(`Play: ${actTitles.get(key) ?? hs.label}`, () => { loadActivity(key).then(playActivity); });
         }
-        return hud.setPrompt(hs.label, () => hud.toast("Coming soon — this activity opens next update."));
+        return prompts.offer(hs.label, () => hud.toast("Coming soon — this activity opens next update."));
       }
-      return hud.setPrompt(null);
+      return prompts.offer(null);
     }
     const b = B.nearest(x, z, 40);
     const zone = zoneAt(x, z);
@@ -739,26 +751,31 @@ async function boot() {
     if (key !== lastPlace) { lastPlace = key; hud.setPlace(crumbs, title); hud.setFocus(b ? placeById.get(b.rec.id) ?? null : null); }
     // doors: real door from the architecture system, else the footprint edge of a named building
     const bp = bikes.prompt(); // riding: Get off / Dock wins over markers and doors; parked bikes and docks after markers
-    if (bp?.hi) return hud.setPrompt(bp.text, bp.act);
-    const mk = markers?.nearest(player.pos, 3.4);
-    if (mk) return hud.setPrompt(`Play: ${mk.activity.venue.marker?.label || mk.activity.title}`, () => playActivity(mk.activity));
+    if (bp?.hi) return prompts.offer(bp.text || null, bp.act); // (riding fast: "" — nothing else either)
+    let mk = markers?.nearest(player.pos, 3.4);
+    if (mk && mk.dist > 2.6 && !faces(player.pos, player.ry, mk.activity.venue.marker!.x, mk.activity.venue.marker!.z)) mk = null; // at the ring's edge: only facing in
+    if (mk) { const m = mk; return prompts.offer(`Play: ${m.activity.venue.marker?.label || m.activity.title}`, () => playActivity(m.activity)); }
     let door = B.doorNear(x, z, 2.8);
     if (door && doorYields(objective(), allActs.map((q) => q.venue.marker), x, z)) door = null; // DESTINATIONS: the minigame beside it is the objective
-    const near = door?.b ?? (B.nearest(x, z, 1.6));
+    if (door && !faces(player.pos, player.ry, door.x, door.z)) door = null; // walking past / away from a door: no prompt
+    const edge = door ? null : B.nearest(x, z, 1.6);
+    const near = door?.b ?? (edge && !B.doorsOf(edge).length ? edge : null); // footprint edge only for a building without doors
     // a share dock's prompt (hi = false) yields to a door you're standing at: docks sit by entrances (RPCC), and its
     // 3.6 m radius would otherwise hide "Enter …" (step back from the door to take a bike)
-    if (bp && !(near && interiors && near.rec.kind !== "bridge")) return hud.setPrompt(bp.text, bp.act);
+    if (bp && !(near && interiors && near.rec.kind !== "bridge")) return prompts.offer(bp.text, bp.act);
     // world prompts (plaques, events) are proximity-tight (≤ 2 m), so they win over a nearby door
-    if (promptOverride) hud.setPrompt(promptOverride.text, promptOverride.act);
-    else if (near && interiors && near.rec.kind !== "bridge") hud.setPrompt(`Enter ${near.facts?.short ?? near.facts?.name ?? prettify(near.rec.name)}`, () => enterBuilding(near));
-    else hud.setPrompt(null);
+    if (promptOverride) prompts.offer(promptOverride.text, promptOverride.act);
+    else if (near && interiors && near.rec.kind !== "bridge") prompts.offer(`Enter ${near.facts?.short ?? near.facts?.name ?? prettify(near.rec.name)}`, () => enterBuilding(near));
+    else prompts.offer(null);
   }
   loop();
-  (window as any).__gt = { world, player, net, hud, hasInteriors: () => !!interiors, tp: (x: number, z: number) => { player.pos.set(x, world.floorAt(x, z, 999), z); player.vel.set(0, 0, 0); net.teleport(player.pos.x, player.pos.y, player.pos.z); }, enter: (fac: string) => { const b = B.byFac.get(fac)?.[0]; if (b) return enterBuilding(b); }, room: async (fac: string, room: string) => { if (inside) exitInterior(); const b = B.byFac.get(fac)?.[0]; if (b) await enterBuilding(b, room); }, goRoom: (to: string) => goRoom(to), camera, roomCam: () => inside?.cam ?? null, objective, host, markerNear: (r: number) => markers?.nearest(player.pos, r)?.activity.key ?? null, markerSpots: () => allActs.filter((a) => a.venue.marker).map((a) => ({ key: a.key, x: a.venue.marker!.x, z: a.venue.marker!.z })), travelTo: (x: number, z: number) => { const l = approach(x, z); arrive(l.x, l.z, { x, z }); }, warmed: () => warmFor?.b.rec.id ?? null, enterDoor: (fac: string) => { const b = B.byFac.get(fac)?.[0], ds = b ? B.doorsOf(b) : [], d = b ? mainDoorOf(ds, b.entrances) : undefined; if (b) return enterBuilding(b, undefined, d ?? null); }, exit: () => walkOut(), doors: () => ({ transit, doorArmed, exitArmed }), runner, sit, dummy, dummies, Avatar, seats: () => inside?.h.seats ?? [], hotspots: () => inside?.h.hotspots ?? [], exits: () => inside?.h.exits ?? [], inside: () => (inside ? { fac: inside.b.rec.fac, id: inside.h.id, title: inside.h.title, spawnRy: inside.h.spawn.ry } : null), play: (key: string) => loadActivity(key).then(playActivity), extras, onboard, rigs, gorge, gorgeGate: () => ({ allowed: !gorgeWhy(), why: gorgeWhy() }), mode: session.mode };
+  (window as any).__gt = { world, player, net, hud, hasInteriors: () => !!interiors, tp: (x: number, z: number) => { player.pos.set(x, world.floorAt(x, z, 999), z); player.vel.set(0, 0, 0); net.teleport(player.pos.x, player.pos.y, player.pos.z); }, enter: (fac: string) => { const b = B.byFac.get(fac)?.[0]; if (b) return enterBuilding(b); }, room: async (fac: string, room: string) => { if (inside) exitInterior(); const b = B.byFac.get(fac)?.[0]; if (b) await enterBuilding(b, room); }, goRoom: (to: string) => goRoom(to), camera, roomCam: () => inside?.cam ?? null, objective, host, markerNear: (r: number) => markers?.nearest(player.pos, r)?.activity.key ?? null, markerSpots: () => allActs.filter((a) => a.venue.marker).map((a) => ({ key: a.key, x: a.venue.marker!.x, z: a.venue.marker!.z })), travelTo: (x: number, z: number) => { const l = approach(x, z); arrive(l.x, l.z, { x, z }); }, warmed: () => warmFor?.b.rec.id ?? null, enterDoor: (fac: string) => { const b = B.byFac.get(fac)?.[0], ds = b ? B.doorsOf(b) : [], d = b ? mainDoorOf(ds, b.entrances) : undefined; if (b) return enterBuilding(b, undefined, d ?? null); }, exit: () => walkOut(), doors: () => ({ transit, doorArmed, exitArmed }), runner, sit, dummy, dummies, Avatar, seats: () => inside?.h.seats ?? [], hotspots: () => inside?.h.hotspots ?? [], exits: () => inside?.h.exits ?? [], inside: () => (inside ? { fac: inside.b.rec.fac, id: inside.h.id, title: inside.h.title, spawnRy: inside.h.spawn.ry } : null), play: (key: string) => loadActivity(key).then(playActivity), prompts, extras, onboard, rigs, gorge, gorgeGate: () => ({ allowed: !gorgeWhy(), why: gorgeWhy() }), mode: session.mode };
   (window as any).__gt.bikes = bikes;
   (window as any).__gt.wfr = wfrRef; // WATERFALL RUN (QA: scripts/qa/waterfall_run.cjs)
   (window as any).__gt.settings = settings; // SETTINGS (QA: scripts/qa/settings.cjs)
   (window as any).__gt.title = title; // TITLE FLYOVER (QA: scripts/qa/title.cjs)
+  if ((import.meta.env.DEV || import.meta.env.MODE === "qa") && new URLSearchParams(location.search).has("clip")) // CLIP: gameplay renders (dev/clipdrive.ts)
+    void import("./dev/clipdrive").then((m) => m.installClipDrive({ pipe, camera, scene, step: (dt) => { clipHeld = true; if (gpuFence && gl2) { gl2.deleteSync(gpuFence); gpuFence = null; } clipDt = dt; try { loop(); } finally { clipDt = -1; } } }));
 }
 
 function kindOf(b: Building): string {

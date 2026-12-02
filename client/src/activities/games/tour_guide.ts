@@ -2,6 +2,7 @@ import * as THREE from "three";
 import type { Activity, ActivityContext, ActivityRun } from "../types";
 import { Avatar } from "../../avatar";
 import { coach, flash, pop, qa } from "../fx";
+import { makeStage, isSnowy } from "./slope_sprint/common";
 
 /**
  * CAMPUS TOUR GUIDE — on the real campus (ctx.world): walk BACKWARDS in front of a tour group along a real route,
@@ -10,6 +11,10 @@ import { coach, flash, pop, qa } from "../fx";
  * (localStorage `gt_tour_last`). Questions are generated from client/public/campus/places.json (fact-checked:
  * docs/FACTCHECK.md): what is in it today, where on campus it is, the decade it opened ("who designed it" only for I. M. Pei / Richard Meier). The time limit scales with the
  * route's length. Walking too fast loses the group. Score ≤ 1000 (server: tour_guide).
+ * Solid like the free-roam walk: the guide and the group are resolved against the campus's own collision every substep
+ * (buildings, trunks, benches, lamp posts, signs, statue plinths, bridge rails: ctx.world.collide, world.ts); without
+ * a campus that offers one (dev harness) the stand-in stage of slope_sprint/common.ts draws the real footprints and
+ * trunks and collides against exactly those. The group are bodies too: walking into them nudges you (and them) aside.
  */
 export interface Stop { fac: string; name: string; x: number; z: number }
 /** The Tour Guide marker (east side of the Arts Quad, by Goldwin Smith). */
@@ -59,7 +64,11 @@ const CLEAR = new Set<string>([
   "19-24 19-25 20-22 20-24 21-23 s-24 24-25 s-25",
 ].join(" ").split(" "));
 const WALK = 4.6; // m/s, the guide's walking speed
+const BODY = 0.32, GUEST = 0.3, SUB = 0.15; // body radii (player.ts RADIUS) and the collision substep (< any radius)
+/** Every route stop + START with a margin: the stand-in stage's extent when there is no campus world. */
+const AREA = { x0: -235, z0: -495, x1: 285, z1: 95 };
 const LAST_KEY = "gt_tour_last";
+const QA = import.meta.env.MODE !== "production"; // window.__tourQA (scripts/qa/tour_solid.cjs)
 export interface Route { stops: Stop[]; walk: number }
 let ROUTES: { s: number[]; walk: number }[] | null = null;
 /** Every valid 4-stop route: the shortest loop START → a → b → c → d → START over the 24 orders, with every walked leg
@@ -94,6 +103,82 @@ const lastRoute = (): string[] => { try { const v = JSON.parse(localStorage.getI
 const saveRoute = (r: Route) => { try { localStorage.setItem(LAST_KEY, JSON.stringify(r.stops.map((s) => s.fac))); } catch { /* private mode */ } };
 /** Time limit (s) for a route: a relaxed walk (1.6× the straight walking time) + time at the 4 stops + slack. */
 export const timeLimit = (walk: number) => Math.round(60 + (walk / WALK) * 1.6 + 4 * 10);
+
+// ───────────────────────── a way round the buildings ─────────────────────────
+type Ring = [number, number][];
+const segSeg = (ax: number, az: number, bx: number, bz: number, cx: number, cz: number, dx: number, dz: number) => {
+  const pt = (px: number, pz: number, x0: number, z0: number, x1: number, z1: number) => { const ex = x1 - x0, ez = z1 - z0, l = ex * ex + ez * ez, t = l ? Math.max(0, Math.min(1, ((px - x0) * ex + (pz - z0) * ez) / l)) : 0; return Math.hypot(px - x0 - t * ex, pz - z0 - t * ez); };
+  const o = (px: number, pz: number, qx: number, qz: number, rx: number, rz: number) => Math.sign((qx - px) * (rz - pz) - (qz - pz) * (rx - px));
+  if (o(ax, az, bx, bz, cx, cz) * o(ax, az, bx, bz, dx, dz) < 0 && o(cx, cz, dx, dz, ax, az) * o(cx, cz, dx, dz, bx, bz) < 0) return 0;
+  return Math.min(pt(ax, az, cx, cz, dx, dz), pt(bx, bz, cx, cz, dx, dz), pt(cx, cz, ax, az, bx, bz), pt(dx, dz, ax, az, bx, bz));
+};
+const inRing = (r: Ring, x: number, z: number) => { let s = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, zi] = r[i], [xj, zj] = r[j]; if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) s = !s; } return s; };
+/**
+ * Walking paths round building footprints (client/public/campus/buildings.json, as drawn and as solid). Some route legs
+ * aim straight through the next stop's own building (its stop is on the far side) or clip a wing on the way: the
+ * guide's walk follows the shortest way round them (a visibility graph over the footprints' corners, pushed out
+ * 2.4 m, walks kept 1.1 m off the walls: porches, steps and buttresses stand out of the footprint), string-pulled as you go, so W still means "toward the beacon" and the time limits stay fair.
+ */
+export class FootNav {
+  private fp: { ring: Ring; x0: number; x1: number; z0: number; z1: number }[] = [];
+  constructor(rings: Ring[]) {
+    for (const ring of rings) {
+      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+      for (const [x, z] of ring) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+      this.fp.push({ ring, x0, x1, z0, z1 });
+    }
+  }
+  /** Is the straight walk a → b at least m from every footprint? */
+  clear(ax: number, az: number, bx: number, bz: number, m = 1.1): boolean {
+    const lx = Math.min(ax, bx) - m, hx = Math.max(ax, bx) + m, lz = Math.min(az, bz) - m, hz = Math.max(az, bz) + m;
+    for (const f of this.fp) {
+      if (f.x1 < lx || f.x0 > hx || f.z1 < lz || f.z0 > hz) continue;
+      if (inRing(f.ring, ax, az) || inRing(f.ring, bx, bz)) return false;
+      const r = f.ring;
+      for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (segSeg(ax, az, bx, bz, r[j][0], r[j][1], r[i][0], r[i][1]) < m) return false;
+    }
+    return true;
+  }
+  /** Shortest way a → b round the footprints: the corners to walk via, then b. */
+  path(ax: number, az: number, bx: number, bz: number): [number, number][] {
+    if (this.clear(ax, az, bx, bz)) return [[bx, bz]];
+    const pad = 60, lx = Math.min(ax, bx) - pad, hx = Math.max(ax, bx) + pad, lz = Math.min(az, bz) - pad, hz = Math.max(az, bz) + pad;
+    const nodes: [number, number][] = [[ax, az], [bx, bz]];
+    for (const f of this.fp) {
+      if (f.x1 < lx || f.x0 > hx || f.z1 < lz || f.z0 > hz) continue;
+      const r = f.ring, n = r.length;
+      for (let i = 0; i < n; i++) {
+        const p = r[(i + n - 1) % n], c = r[i], q = r[(i + 1) % n];
+        const nrm = (x0: number, z0: number, x1: number, z1: number) => { const l = Math.hypot(x1 - x0, z1 - z0) || 1; let nx = (z1 - z0) / l, nz = -(x1 - x0) / l; const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2; if (inRing(r, mx + nx * 0.05, mz + nz * 0.05)) { nx = -nx; nz = -nz; } return [nx, nz]; };
+        const [n1x, n1z] = nrm(p[0], p[1], c[0], c[1]), [n2x, n2z] = nrm(c[0], c[1], q[0], q[1]);
+        let ox = n1x + n2x, oz = n1z + n2z; const ol = Math.hypot(ox, oz); if (ol < 0.3) continue; ox /= ol; oz /= ol;
+        const x = c[0] + ox * 2.4, z = c[1] + oz * 2.4;
+        if (this.clear(x, z, x, z, 1.5)) nodes.push([x, z]);
+      }
+    }
+    // A* on the visibility graph (edges tested only from the corners it expands)
+    const N = nodes.length, dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1), done = new Uint8Array(N);
+    dist[0] = 0;
+    for (;;) {
+      const f = (i: number) => dist[i] + Math.hypot(nodes[i][0] - bx, nodes[i][1] - bz);
+      let u = -1; for (let i = 0; i < N; i++) if (!done[i] && dist[i] < Infinity && (u < 0 || f(i) < f(u))) u = i;
+      if (u < 0 || u === 1) break;
+      done[u] = 1;
+      for (let v = 0; v < N; v++) {
+        if (done[v]) continue;
+        const d = dist[u] + Math.hypot(nodes[v][0] - nodes[u][0], nodes[v][1] - nodes[u][1]);
+        if (d < dist[v] && this.clear(nodes[u][0], nodes[u][1], nodes[v][0], nodes[v][1])) { dist[v] = d; prev[v] = u; }
+      }
+    }
+    if (prev[1] < 0) return [[bx, bz]]; // no way found: straight (the slide and the edge-follow do what they can)
+    const out: [number, number][] = []; for (let v = 1; v > 0; v = prev[v]) out.unshift(nodes[v]);
+    return out;
+  }
+}
+let navP: Promise<FootNav> | null = null;
+const loadNav = () => (navP ??= fetch("/campus/buildings.json").then((r) => r.json())
+  .then((j: { buildings: { ring: Ring; h: number; kind: string; deck?: number }[] }) => new FootNav(j.buildings.filter((b) => b.deck === undefined && b.kind !== "underground" && b.h >= 2).map((b) => b.ring)))
+  .catch(() => new FootNav([])));
 
 // ───────────────────────── questions from places.json ─────────────────────────
 interface Place { name: string; built?: number | null; architect?: string | null; use?: string | null; zone?: string | null; sources?: string[] }
@@ -166,11 +251,29 @@ const tourGuide: Activity = {
   maxScore: 1000,
 
   async start(ctx: ActivityContext): Promise<ActivityRun> {
-    const W = ctx.world;
-    const scene = W?.scene ?? new THREE.Scene();
-    if (!W) { scene.background = new THREE.Color("#a9c3dd"); scene.add(new THREE.HemisphereLight("#fff", "#55684a", 1.6)); const g = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000), new THREE.MeshStandardMaterial({ color: "#6f8a4e" })); g.rotation.x = -Math.PI / 2; scene.add(g); }
-    const h = (x: number, z: number) => (W ? W.floorAt(x, z, 999) : 0);
-    const places: Record<string, Place> = await fetch("/campus/places.json").then((r) => r.json()).catch(() => ({}));
+    // the real campus when it can collide, else a stand-in of the real footprints + trunks that is solid where drawn
+    const stage = await makeStage(ctx, AREA, { snow: isSnowy(ctx.look), roads: true, solid: true });
+    const scene = stage.scene;
+    const h = (x: number, z: number) => stage.floorAt(x, z, 999);
+    const guard = stage.own ? null : ctx.world?.edgeGuard;
+    /** Walk a body by (mx, mz): substeps, each pushed out of everything solid, feet on the floor (steps up ≤ 0.5 m). */
+    const walk = (p: THREE.Vector3, mx: number, mz: number, r: number) => {
+      const n = Math.max(1, Math.ceil(Math.hypot(mx, mz) / SUB));
+      for (let i = 0; i < n; i++) {
+        const px = p.x, pz = p.z, py = p.y; p.x += mx / n; p.z += mz / n; stage.collide(p, r);
+        guard?.(px, pz, py, p); // gorge walls and water hold you back like a railing (world.ts edgeGuard)
+        p.y = stage.floorAt(p.x, p.z, p.y + 0.5);
+      }
+    };
+    const [places, nav] = await Promise.all([fetch("/campus/places.json").then((r) => r.json() as Promise<Record<string, Place>>).catch(() => ({} as Record<string, Place>)), loadNav()]);
+    /** Where to walk now on the way to (bx, bz): the next corner of the way round, string-pulled from where you are. */
+    let way: [number, number][] = [], wayTo = "", wayT = 0;
+    const aim = (bx: number, bz: number, dt: number): [number, number] => {
+      const key = `${bx},${bz}`;
+      if (key !== wayTo || (wayT += dt) > 2 && !nav.clear(pos.x, pos.z, way[0][0], way[0][1])) { way = nav.path(pos.x, pos.z, bx, bz); wayTo = key; wayT = 0; }
+      while (way.length > 1 && (Math.hypot(way[0][0] - pos.x, way[0][1] - pos.z) < 1.2 || nav.clear(pos.x, pos.z, way[1][0], way[1][1]))) way.shift();
+      return way[0];
+    };
     const route = planRoute(ctx.rand, lastRoute()); saveRoute(route);
     const STOPS = route.stops, LIMIT = timeLimit(route.walk), usedKinds = new Set<string>();
     const added: THREE.Object3D[] = [];
@@ -185,8 +288,40 @@ const tourGuide: Activity = {
     const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 60, 12, 1, true), new THREE.MeshBasicMaterial({ color: "#ffd27a", transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide }));
     scene.add(beacon); added.push(beacon);
     const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.2, 4000);
-    const pos = new THREE.Vector3(15, 0, -205); pos.y = h(pos.x, pos.z);
-    let face = 0; // the guide FACES the group (so walks backwards toward the next stop)
+    /**
+     * The guide's move, sliding along whatever it meets. The walk is auto-aimed at the stop, so pressing on would hold
+     * you dead against a trunk or post on the line, in the inside corner of a wing or porch, or against the next stop's
+     * own building when its stop is on the far side. When the straight move is mostly blocked, follow that obstacle's
+     * edge (always keeping it on the same hand, hugging it) until the way to the stop is free again from a point closer
+     * than where you met it — the classic way round an obstacle, which can't circle back to where it started.
+     */
+    const tryP = new THREE.Vector3();
+    let hand = 0, turn = 0, hitD = 0, handT = 0; // following: which hand (±1, 0 = not), heading off the stop's (rad), distance when met, time
+    const step = (mx: number, mz: number, dt: number, dist: number) => {
+      const want = Math.hypot(mx, mz), x0 = pos.x, z0 = pos.z, y0 = pos.y;
+      if (want < 1e-4) { walk(pos, mx, mz, BODY); return; }
+      const go = (a: number, k = 0.6) => {
+        const c = Math.cos(a), s = Math.sin(a), ux = mx * c - mz * s, uz = mx * s + mz * c;
+        tryP.set(x0, y0, z0); walk(tryP, ux, uz, BODY);
+        return ((tryP.x - x0) * ux + (tryP.z - z0) * uz) / want > k * want;
+      };
+      if (hand && (handT += dt) > 6) hand = 0; // trunks, posts, a porch take seconds to get round: past that, start over
+      if (!hand) {
+        if (go(0, 0.25)) { pos.copy(tryP); return; } // free, or sliding along it, or closing the last bit to touch it
+        for (const a of [0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3.0]) for (const sd of [1, -1])
+          if (go(sd * a)) { hand = sd; turn = a; hitD = dist; handT = 0; pos.copy(tryP); return; }
+        walk(pos, mx, mz, BODY); return; // boxed in: the plain slide
+      }
+      // free to head straight for the stop from closer than where the obstacle was met: done going round
+      if (dist < hitD - 0.5 && go(0)) { hand = 0; pos.copy(tryP); return; }
+      // hug: first try a little back toward the obstacle, then turn away from it only as far as it demands
+      for (let a = Math.max(0, turn - 0.3); a < turn + 3.2 && a < 6.2; a += 0.15)
+        if (go(hand * a)) { turn = a; pos.copy(tryP); return; }
+      hand = 0; walk(pos, mx, mz, BODY);
+    };
+    const pos = new THREE.Vector3(START.x, 0, START.z); pos.y = stage.floorAt(pos.x, pos.z, stage.heightAt(pos.x, pos.z) + 0.5); stage.collide(pos, BODY);
+    const camDir = new THREE.Vector2(), heading = new THREE.Vector2(); // heading: where W walks this frame (QA)
+    let face = 0, snap = false; // the guide FACES the group (so walks backwards toward the next stop); snap: entry.settle
     const hud = ctx.hud;
     hud.innerHTML = `<div style="position:absolute;inset:0;pointer-events:none;font-family:var(--sans,system-ui);color:#1e1f1b">
       <div style="position:absolute;top:16px;left:16px;max-width:calc(60% - 24px);background:#f3efe7;padding:10px 14px;border-radius:3px"><div style="font:600 10px var(--sans);letter-spacing:.16em;color:#7a776c">NEXT STOP</div><div class="tg-n" style="font-family:var(--serif,Georgia);font-size:clamp(18px,5vw,22px);line-height:1.1"></div><div class="tg-d" style="font:500 12px var(--sans)"></div><div class="tg-p" style="font:600 10px var(--sans);letter-spacing:.12em;color:#7a776c;margin-top:4px"></div></div>
@@ -220,7 +355,7 @@ const tourGuide: Activity = {
       const final = Math.max(0, Math.min(1000, score + Math.max(0, 200 - Math.round(t * 480 / route.walk)) - stumbles * 25));
       ctx.finish({ score: final, passed: correct >= 3, display: `${correct} of ${STOPS.length} questions nailed`, stats: [["Route", STOPS.map((x) => x.name).join(" → ")], ["Stumbles", String(stumbles)], ["Time", `${Math.round(t)} of ${LIMIT} s`]] });
     };
-    return {
+    const run: ActivityRun = {
       scene, camera,
       update(dt) {
         if (done) return;
@@ -230,11 +365,13 @@ const tourGuide: Activity = {
         $(".tg-n").textContent = target.name; $(".tg-d").textContent = `${Math.round(toStop.length())} m · follow the gold beacon`; $(".tg-p").textContent = `STOP ${Math.min(stop + 1, STOPS.length)} OF ${STOPS.length} · ${Math.max(0, Math.ceil(LIMIT - t))} S LEFT`;
         beacon.position.set(target.x, h(target.x, target.z) + 30, target.z);
         stopRings.forEach((r, i) => (r.visible = i >= stop));
-        const dir = toStop.clone().normalize(), side = new THREE.Vector2(-dir.y, dir.x);
+        const [wx, wz] = aim(target.x, target.z, dt), dir = new THREE.Vector2(wx - pos.x, wz - pos.z).normalize(), side = new THREE.Vector2(-dir.y, dir.x);
+        heading.copy(dir);
         if (!atStop) {
-          // movement: stick y = walk (backwards) toward the stop; the guide faces the group the whole time
+          // movement: stick y = walk (backwards) toward the stop, round any building in the way; the guide faces the group
           const speed = 4.6, mv = dir.clone().multiplyScalar(st.y * speed * dt).add(side.clone().multiplyScalar(st.x * speed * dt));
-          pos.x += mv.x; pos.z += mv.y; pos.y = h(pos.x, pos.z);
+          // slides along walls, trunks and posts like the free-roam walk; walking on toward the stop also finds the way round
+          if (st.y > 0.5 && Math.abs(st.x) < 0.3) step(mv.x, mv.y, dt, toStop.length()); else { walk(pos, mv.x, mv.y, BODY); hand = 0; }
           face = Math.atan2(dir.x, dir.y);
           if (toStop.length() < 3.6) ask();
         }
@@ -243,8 +380,17 @@ const tourGuide: Activity = {
         let lost = 0;
         group.forEach(({ a, off }, i) => {
           const ang = face, gx = pos.x + Math.sin(ang) * (-off.y) + Math.cos(ang) * off.x, gz = pos.z + Math.cos(ang) * (-off.y) - Math.sin(ang) * off.x;
-          const rp = a.root.position, d = Math.hypot(gx - rp.x, gz - rp.z), k = Math.min(1, dt * (1.5 + i * 0.1));
-          rp.x += (gx - rp.x) * k; rp.z += (gz - rp.z) * k; rp.y = h(rp.x, rp.z);
+          const rp = a.root.position, d = Math.hypot(gx - rp.x, gz - rp.z), k = snap ? 1 : Math.min(1, dt * (1.5 + i * 0.1));
+          if (snap) { rp.set(gx, stage.floorAt(gx, gz, pos.y + 0.5), gz); stage.collide(rp, GUEST); } else walk(rp, (gx - rp.x) * k, (gz - rp.z) * k, GUEST);
+          // bodies: a guest you back into steps aside and you are eased off them (no walking through the group)
+          const ox = pos.x - rp.x, oz = pos.z - rp.z, od = Math.hypot(ox, oz), over = BODY + GUEST - od;
+          if (over > 0) {
+            const ux = od > 1e-4 ? ox / od : Math.sin(face), uz = od > 1e-4 ? oz / od : Math.cos(face), e = over * (snap ? 1 : Math.min(1, dt * 12)) / 2;
+            const bx = pos.x, bz = pos.z;
+            walk(rp, -ux * e, -uz * e, GUEST); walk(pos, ux * e, uz * e, BODY);
+            // you're against a wall: the guest makes all the room
+            const short = e - ((pos.x - bx) * ux + (pos.z - bz) * uz); if (short > 1e-3) walk(rp, -ux * short, -uz * short, GUEST);
+          }
           a.root.lookAt(pos.x, rp.y, pos.z); a.root.rotateY(Math.PI); a.anim = d > 0.3 ? 1 : 0; a.tick(dt, 1);
           if (Math.hypot(pos.x - rp.x, pos.z - rp.z) > 8) lost++;
         });
@@ -252,13 +398,57 @@ const tourGuide: Activity = {
         $(".tg-s").textContent = String(Math.min(1000, score)); $(".tg-g").textContent = lost > 2 ? "Slow down! You're losing them" : "Group with you";
         // camera: behind the group, looking past the guide toward the next stop, so "up" on the stick is "toward the beacon"
         const back = -8.5 - (camera.aspect < 0.8 ? 4 : 0);
-        const cam = new THREE.Vector3(pos.x + dir.x * back, pos.y + 5.6, pos.z + dir.y * back);
-        camera.position.lerp(cam, Math.min(1, dt * 3)); camera.lookAt(pos.x + dir.x * 14, pos.y + 0.8, pos.z + dir.y * 14);
+        // (eased: rounding a corner of the way round a building turns the view, it doesn't cut it)
+        if (snap || camDir.lengthSq() < 0.5) camDir.copy(dir); else camDir.lerp(dir, Math.min(1, dt * 4)).normalize();
+        const cam = new THREE.Vector3(pos.x + camDir.x * back, pos.y + 5.6, pos.z + camDir.y * back);
+        camera.position.lerp(cam, snap ? 1 : Math.min(1, dt * 3)); camera.lookAt(pos.x + camDir.x * 14, pos.y + 0.8, pos.z + camDir.y * 14); snap = false;
         qa({ stop, n: STOPS.length, dist: toStop.length(), asking, answer: curAns, correct, lost, route: STOPS.map((x) => x.fac), walk: Math.round(route.walk), limit: LIMIT, t });
         if (t > LIMIT) finish();
       },
-      dispose() { unsubQ(); for (const o of added) scene.remove(o); hud.innerHTML = ""; },
+      dispose() { unsubQ(); for (const o of added) scene.remove(o); stage.dispose(); hud.innerHTML = ""; if (QA) delete (window as unknown as { __tourQA?: unknown }).__tourQA; },
+      // the group in formation around you and the camera behind them before the first frame (update() eases both)
+      entry: { settle: () => { snap = true; run.update(0); } },
     };
+    if (QA) (window as unknown as { __tourQA?: unknown }).__tourQA = {
+      pos, group: group.map((g) => g.a.root.position), BODY, GUEST, own: stage.own, stop: () => STOPS[Math.min(stop, STOPS.length - 1)], heading: () => [heading.x, heading.y],
+      /** Teleport the guide (and the group into formation): scripts/qa/tour_solid.cjs. */
+      place: (x: number, z: number) => { pos.set(x, stage.floorAt(x, z, stage.heightAt(x, z) + 0.5), z); stage.collide(pos, BODY); snap = true; run.update(0); },
+      /** Every leg a route may walk ("s" = START): [from, to]. */
+      legs: () => [...CLEAR].map((k) => k.split("-")).map(([a, b]) => [a === "s" ? START : POOL[+a], POOL[+b]]),
+      /** Simulate the guide (held W, 30 Hz, no rendering) from (ax, az) toward (bx, bz) until within the 3.6 m stop ring. */
+      leg: (ax: number, az: number, bx: number, bz: number, maxT = 200) => {
+        const x0 = pos.x, y0 = pos.y, z0 = pos.z, dt = 1 / 30;
+        pos.set(ax, stage.floorAt(ax, az, stage.heightAt(ax, az) + 0.5), az); stage.collide(pos, BODY);
+        let t = 0, ok = false, k = 0; const path: number[][] = [];
+        for (; t < maxT; t += dt) {
+          if (k++ % 15 === 0 && path.length < 400) path.push([+pos.x.toFixed(2), +pos.z.toFixed(2), hand]);
+          if (Math.hypot(bx - pos.x, bz - pos.z) < 3.6) { ok = true; break; }
+          const [wx, wz] = aim(bx, bz, dt), dx = wx - pos.x, dz = wz - pos.z, L = Math.hypot(dx, dz) || 1;
+          step((dx / L) * WALK * dt, (dz / L) * WALK * dt, dt, Math.hypot(bx - pos.x, bz - pos.z));
+        }
+        const out = { ok, t, x: pos.x, z: pos.z, path }; wayTo = "";
+        pos.set(x0, y0, z0);
+        return out;
+      },
+      /** First visible, non-ground mesh along a horizontal ray (not the guide, the group or the beacon): distance, hit point, face normal. */
+      ray: (ox: number, oy: number, oz: number, dx: number, dz: number, far = 40) => {
+        const rc = new THREE.Raycaster(new THREE.Vector3(ox, oy, oz), new THREE.Vector3(dx, 0, dz).normalize(), 0, far), mine = new Set<THREE.Object3D>();
+        rc.camera = camera; // sprites (name tags) need it
+        for (const o of added) o.traverse((c) => mine.add(c));
+        const shown = (o: THREE.Object3D | null): boolean => !o || (o.visible && shown(o.parent));
+        for (const hit of rc.intersectObject(scene, true)) {
+          const m = hit.object as THREE.Mesh;
+          if (mine.has(m) || !(m as THREE.Mesh).isMesh || !shown(m)) continue;
+          const mat = (Array.isArray(m.material) ? m.material[0] : m.material) as THREE.Material | undefined;
+          if (!mat || (mat.transparent && mat.opacity < 0.5) || !hit.face) continue;
+          const n = hit.face.normal.clone().transformDirection(m.matrixWorld);
+          if (Math.abs(n.y) > 0.7) continue; // ground, paths, roofs: not a wall
+          return { d: hit.distance, x: hit.point.x, y: hit.point.y, z: hit.point.z, nx: n.x, nz: n.z, name: m.name || m.parent?.name || m.type, inst: hit.instanceId ?? null };
+        }
+        return null;
+      },
+    };
+    return run;
   },
 };
 export default tourGuide;

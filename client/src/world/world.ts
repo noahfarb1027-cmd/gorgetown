@@ -9,6 +9,7 @@ import { Water } from "./water";
 import { Backdrop } from "./backdrop";
 import { Bridges } from "./bridges";
 import { Paths } from "./paths";
+import { Edges, EDGE, GROUND_OK, GROUND_STEEP, GROUND_WATER, type GroundKind } from "./edges";
 import { campusJSON } from "./prefetch";
 import { Obstacles } from "./obstacles";
 import { Collectibles } from "./collectibles";
@@ -43,6 +44,8 @@ export class World implements Space {
   /** The road / path network and its surveyed profiles (paths.ts); graded: what grading moved. */
   paths: Paths | null = null;
   graded: { moved: number; most: number; mostAt: [number, number] } | null = null;
+  /** Gorge rims and water (edges.ts): what every mover is held back from. */
+  edges: Edges | null = null;
   venues: Venues | null = null; // venues/
   /** Where the last collide() left the player (swept collision; see collide). */
   private lastPos = new THREE.Vector3(NaN, 0, 0);
@@ -65,6 +68,11 @@ export class World implements Space {
     if (this.paths && new URLSearchParams(location.search).get("grade") !== "0") {
       const water = (await campusJSON<{ ring: [number, number][] }[]>(`${base}/water.json`)) ?? [];
       this.graded = this.paths.grade(this.terrain, water, () => false);
+    }
+    // gorge rims and water, on the graded terrain (edges.ts; ?edges=0 turns the rule off for QA comparisons)
+    if (new URLSearchParams(location.search).get("edges") !== "0") {
+      try { this.edges = new Edges(this.terrain, (await campusJSON<{ kind?: string; ring?: [number, number][] }[]>(`${base}/water.json`)) ?? [], this.paths?.profiles.map((p) => p.way) ?? []); }
+      catch (e) { console.warn("edges", e); }
     }
     this.env = new Environment(this.scene, this.renderer, this.quality);
     this.env.loadWeather().then(() => this.pushLook(true));
@@ -221,6 +229,50 @@ export class World implements Space {
       pos.x = s.x; pos.z = s.z;
     } else this.collideOnce(pos, radius);
     L.copy(pos);
+  }
+
+  /**
+   * The ground a mover at (x, z, height y) stands on, for the gorge rule (edges.ts): GROUND_OK, a gorge wall
+   * (GROUND_STEEP) or gorge water (GROUND_WATER). A deck, stair or building surface above the bare ground is always OK.
+   */
+  groundAt(x: number, z: number, y: number): GroundKind {
+    const E = this.edges;
+    if (!E || !E.zone(x, z)) return GROUND_OK;
+    const t = this.terrain.heightAt(x, z);
+    if (this.floorAt(x, z, y) > t + EDGE.DECK) return GROUND_OK;
+    const g = E.ground(x, z);
+    // a bridge's approach at deck level (the banks either end of a deck are often a short steep step down to it)
+    if (g === GROUND_STEEP && this.bridges) for (const D of this.bridges.decks) {
+      if (t < D.y - 1.5 || Math.abs(x - D.x) > D.r + EDGE.APPROACH || Math.abs(z - D.z) > D.r + EDGE.APPROACH) continue;
+      const co = Math.cos(D.rot), si = Math.sin(D.rot), rx = x - D.x, rz = z - D.z, lx = Math.abs(rx * co + rz * si), lz = Math.abs(-rx * si + rz * co);
+      const [along, across, hl, hw] = D.hx >= D.hz ? [lx, lz, D.hx, D.hz] : [lz, lx, D.hz, D.hx];
+      if (along <= hl + EDGE.APPROACH && across <= hw + EDGE.APPROACH_SIDE) return GROUND_OK;
+    }
+    return g;
+  }
+
+  /** Within reach of gorge water (edges.ts NEAR): the glider holds its height over the gorge here. */
+  nearGorge(x: number, z: number): boolean { return !!this.edges && this.edges.zone(x, z) > 0; }
+
+  /**
+   * Keep a mover out of the gorges: one rule for walking, running, sprinting, the scooter, Gorge mode (player.ts) and
+   * the bike (bike/index.ts). Undo the part of the move from (px, pz) (at height py) to pos that steps onto a gorge
+   * wall or into gorge water, sliding along the rim on the axis that stays on good ground — the rim acts as a railing.
+   * Moving up a gorge wall is always allowed (climbing out); only going down onto one, or into the water, is held. Returns what held the mover back (GROUND_OK = nothing).
+   */
+  edgeGuard(px: number, pz: number, py: number, pos: THREE.Vector3): GroundKind {
+    if (!this.edges) return GROUND_OK;
+    const to = this.groundAt(pos.x, pos.z, pos.y);
+    if (to === GROUND_OK) return GROUND_OK;
+    // up a gorge wall (out of a gorge, off a trail or a bridge at the bottom) is allowed: only the way down is held
+    if (to !== GROUND_WATER && this.terrain.heightAt(pos.x, pos.z) > this.terrain.heightAt(px, pz) + 0.002) return GROUND_OK; // (strictly up: a tolerance would let a mover creep down a wall step by step)
+    if (this.groundAt(px, pz, py) === GROUND_WATER) return GROUND_OK; // in the water already: every way is a way out
+    const L = this.lastPos, anchored = L.x === pos.x && L.z === pos.z;
+    if (this.groundAt(pos.x, pz, pos.y) === GROUND_OK) pos.z = pz;
+    else if (this.groundAt(px, pos.z, pos.y) === GROUND_OK) pos.x = px;
+    else { pos.x = px; pos.z = pz; }
+    if (anchored) { L.x = pos.x; L.z = pos.z; } // the swept-collision anchor follows (collide() just set it here)
+    return to;
   }
 
   /** Resolve a probe circle on its own (no sweep from the player's last position, anchor untouched): "would a body

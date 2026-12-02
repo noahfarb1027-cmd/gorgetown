@@ -41,7 +41,7 @@ const bitsPaint = (s: number) => { const a = (s & BIKE_NET.SHARE) !== 0, b = (s 
 
 export interface BikeHost {
   scene: THREE.Scene; world: World; player: Player; input: Input; net: Net;
-  toast(text: string, ms?: number): void;
+  toast(text: string, ms?: number, level?: "low" | "normal" | "critical"): void;
   /** Indoors / a door or activity transition running. */
   inside(): boolean; busy(): boolean;
   /** Why bikes are locked right now (Story Mode's orientation), or null. */
@@ -103,6 +103,8 @@ export class Bikes {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
       if (keymap.matches("bell", e) && this.riding) this.ringBell(); // keymap.ts (default H)
+      // DECLUTTER: the "Get off" prompt only shows once you slow down; E still brakes and gets you off at speed
+      else if (keymap.matches("interact", e) && this.mode === "ride" && !h.busy() && !document.querySelector(".gt-prompt:not([hidden])")) this.getOff();
     });
     this.mountUi();
     this.placeOwnAtStart();
@@ -175,12 +177,12 @@ export class Bikes {
     const H = this.h, P = H.player.pos;
     if (this.riding || this.mode === "approach") return;
     if (H.busy()) return;
-    const lock = H.locked(); if (lock) { H.toast(lock, 4000); return; }
+    const lock = H.locked(); if (lock) { H.toast(lock, 4000, "critical"); return; }
     if (H.inside() || H.player.indoor) { H.toast("Bikes wait outside — call it once you're out the door.", 3200); return; }
     if (this.rolls.some((r) => r.bike === this.own)) return;
     H.input.rideUsed = true;
     const o = this.own;
-    if (o && Math.hypot(o.x - P.x, o.z - P.z) < 3) { H.toast(`Your bike's right here — press ${keymap.short("interact")} to ride.`, 2600); return; }
+    if (o && Math.hypot(o.x - P.x, o.z - P.z) < 3) { H.toast(`Your bike's right here — press ${keymap.short("interact")} to ride.`, 2600, "low"); return; }
     const spot = this.spotNear(P.x, P.z, H.player.ry);
     if (!spot) { H.toast("No room for your bike here — try a more open spot.", 3200); return; }
     this.stats.calls++;
@@ -209,7 +211,7 @@ export class Bikes {
     this.rolls.push({ bike, pts, ry1: spot.ry, t: 0, dur: from ? Math.max(1.2, dist / 4.2) : 0.5, delay: 0.55, wheel: 0, pop: !from, kick: 1, done: () => { this.save(); sfx.clack(); } });
     if (from) { bike.rig.group.visible = true; this.place(bike, from.x, from.y, from.z, Math.atan2(-(spot.x - from.x), -(spot.z - from.z)), 0); }
     else bike.rig.group.visible = false;
-    H.toast(from ? "Your bike's on its way." : "Here's your bike.", 2000);
+    H.toast(from ? "Your bike's on its way." : "Here's your bike.", 2000, "low");
   }
 
   // ─────────────────────────── parked bikes ───────────────────────────
@@ -244,7 +246,8 @@ export class Bikes {
       const d = this.share ? this.docks.nearest(P.x, P.z, 4.5) : null;
       if (d && this.cur === this.share && d.full.includes(false)) return { text: `Dock the bike at ${d.name}`, act: () => this.dockIt(d), hi: true };
       if (this.blocked) return { text: `${this.blocked} — get off`, act: () => this.getOff(), hi: true };
-      return { text: Math.abs(this.ride.v) > 1.2 ? "Brake and get off" : "Get off", act: () => this.getOff(), hi: true };
+      // DECLUTTER: not on screen for the whole ride — "Get off" appears once you slow down ("" = no prompt at all)
+      return Math.abs(this.ride.v) > 1.2 ? { text: "", act: () => this.getOff(), hi: true } : { text: "Get off", act: () => this.getOff(), hi: true };
     }
     if (this.mode !== "none") return null;
     const b = this.nearBike(2.3);
@@ -264,7 +267,7 @@ export class Bikes {
   undock(d: Dock) {
     const H = this.h;
     if (this.mode !== "none" || H.busy()) return;
-    const lock = H.locked(); if (lock) { H.toast(lock, 4000); return; }
+    const lock = H.locked(); if (lock) { H.toast(lock, 4000, "critical"); return; }
     // one share bike at a time: the one you had out goes back to its home dock
     if (this.share) { const s = this.share; if (s.home) this.docks.put(s.home); s.rig.dispose(); this.share = null; }
     const slot = this.docks.take(d); if (!slot) return;
@@ -279,7 +282,7 @@ export class Bikes {
     to.y = H.world.floorAt(to.x, to.z, slot.y + 0.6);
     this.place(b, slot.x, slot.y, slot.z, d.ry, 0);
     this.rolls.push({ bike: b, pts: [new THREE.Vector3(slot.x, slot.y, slot.z), to], ry1: d.ry, t: 0, dur: 0.7, delay: 0, wheel: 0, pop: false, kick: 0, done: () => this.getOn(b) });
-    H.toast(`Big Red Bike from ${d.name} — dock it at any station.`, 3000);
+    H.toast(`Big Red Bike from ${d.name} — dock it at any station.`, 3000, "low");
   }
   /** Riding a share bike up to a dock: get off and it locks into a free slot. */
   dockIt(d: Dock) {
@@ -289,7 +292,7 @@ export class Bikes {
       const slot = d.slots[i];
       this.rolls.push({ bike: s, pts: [new THREE.Vector3(s.x, s.y, s.z), new THREE.Vector3(slot.x, slot.y, slot.z)], ry1: d.ry, t: 0, dur: 0.8, delay: 0.1, wheel: 0, pop: false, kick: 0, done: () => {
         this.docks.put(d); s.rig.dispose(); if (this.share === s) this.share = null; this.stats.docked++; sfx.clack();
-        this.h.toast(`Docked at ${d.name}.`, 2200);
+        this.h.toast(`Docked at ${d.name}.`, 2200, "low");
       } });
     });
   }
@@ -542,14 +545,21 @@ export class Bikes {
         const d = W.buildings.doorNear(p.pos.x + fx * 1.2, p.pos.z + fz * 1.2, 2.2);
         if (d && d.b.rec.kind !== "bridge" && Math.abs(d.y - p.pos.y) < 1.3 && -(fx * d.nx + fz * d.nz) > 0.4) {
           S.v = 0; this.mode = "dismount"; this.stats.doorStops++;
-          H.toast("Bikes stay outside — parked by the door.", 2600);
+          H.toast("Bikes stay outside — parked by the door.", 2600, "low");
           return 0;
         }
       }
       // move, then collide the frame (centre) and both wheels; a hard hit bounces you back
+      const ox = p.pos.x, oz = p.pos.z;
       const tx = p.pos.x + fx * S.v * h, tz = p.pos.z + fz * S.v * h;
       p.pos.x = tx; p.pos.z = tz;
       W.collide(p.pos, 0.3);
+      // the gorge rims (world/edges.ts): the same rule as on foot — the rim stops the bike like a wall
+      if (W.edgeGuard(ox, oz, p.pos.y, p.pos)) {
+        if (Math.abs(S.v) > 2.5 && performance.now() - this.stats.lastBump > 400) { sfx.thud(Math.abs(S.v) / 8); this.stats.bumps++; this.stats.lastBump = performance.now(); }
+        S.v = Math.abs(S.v) > 2.5 ? -Math.sign(S.v) * Math.min(1.2, Math.abs(S.v) * 0.18) : 0; S.lean *= 0.5;
+        this.blocked = "Gorge edge";
+      }
       for (const k of [0.62, -0.62]) { // wheel probes: r 0.25 at ±0.62 m covers the tyres (±0.87 m)
         _f.set(p.pos.x + fx * k, p.pos.y, p.pos.z + fz * k); _r.copy(_f);
         W.collideAt(_f, 0.25);

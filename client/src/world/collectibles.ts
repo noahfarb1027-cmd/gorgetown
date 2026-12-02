@@ -72,10 +72,10 @@ export class Collectibles {
     if (!this.idMesh) return;
     // every frame: no allocation, ground height looked up once per ID
     this.idIndex.forEach((it, i) => {
-      this.Q.setFromAxisAngle(UP, this.t * 1.6 + i);
+      this.Q.setFromAxisAngle(UP, this.t * 0.6 + i); // DECLUTTER: a slow turn (was 1.6 rad/s with a bob)
       let gy = this.groundY.get(it);
       if (gy === undefined) { gy = this.terrain.heightAt(it.x, it.z); this.groundY.set(it, gy); }
-      this.P.set(it.x, gy + 0.75 + Math.sin(this.t * 2 + i) * 0.08, it.z);
+      this.P.set(it.x, gy + 0.75, it.z);
       this.M.compose(this.P, this.Q, this.S); this.idMesh!.setMatrixAt(i, this.M);
     });
     this.idMesh.instanceMatrix.needsUpdate = true;

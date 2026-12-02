@@ -24,6 +24,7 @@ export interface HudHost {
   emote(e: string): void; say(phrase: string): void;
   online(): { name: string; x: number; z: number }[];
 }
+export type ToastLevel = "low" | "normal" | "critical";
 export interface Hud {
   setPlace(crumbs: string[], title: string): void;
   setFocus(place: PlaceEntry | null): void;
@@ -31,7 +32,18 @@ export interface Hud {
   setOnline(n: number): void; setBux(n: number): void; setWeather(text: string): void; setClock(text: string): void;
   /** Story Mode: the clock chip shows the story date, term and weather instead (null = back to clock + live weather). */
   setClockOverride?(text: string | null): void;
-  toast(text: string, ms?: number): void;
+  /**
+   * DECLUTTER: one toast on screen at a time, ≥ 4 s apart. "normal" waits its turn (short queue), "low" (ambient
+   * feedback) is dropped when anything else is showing or just showed, "critical" (errors, locks, deliberate reads)
+   * replaces the current one at once.
+   */
+  toast(text: string, ms?: number, level?: ToastLevel): void;
+  /** A toast actually appeared (UI sound). */
+  onToast?: (() => void) | null;
+  /** Small Bux gains: one quiet "+N" beside the Bux chip, batched over a couple of seconds (no toast). */
+  gain?(n: number): void;
+  /** QA: toast counters. */
+  toastStats?(): { shown: number; dropped: number; queued: number; visible: number };
   /** Open the campus map; with `at`, select the place nearest that world position (Phone Inbox "Show on map"). */
   openMap(at?: { x: number; z: number }): void; closePanels(): void;
   dispose(): void;
