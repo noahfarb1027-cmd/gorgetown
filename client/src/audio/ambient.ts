@@ -91,7 +91,7 @@ export const MIX = {
   bed: 1, step: 0.42, bird: 0.75, ui: 0.32, bell: 1.35,
   /** Crowd murmur: per unit of place busyness outdoors / indoors, per nearby player, and its ceiling. */
   crowdOut: 0, // owner: the synthetic outdoor murmur (Ho Plaza / Willard Straight) sounded odd: off outdoors (was 0.17)
-  crowdIn: 0.22, crowdPlayer: 0.015, crowdMax: 0.22,
+  crowdIn: 0, crowdPlayer: 0, crowdMax: 0, // owner: the synthetic murmur sounded odd indoors too (Willard Straight): off (was 0.22 / 0.015 / 0.22)
   /** Seconds over which the ambient beds and birds fade in after the first gesture (not everything at once). */
   fadeIn: 5,
 };
