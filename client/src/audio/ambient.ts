@@ -64,7 +64,8 @@ export function bedMix(s: AudioScene, now = 0): Record<Bed, { gain: number; freq
   // wind: a threshold on the real wind speed, then a low rumble that grows with it; a slow gust swell on top
   const w = Math.max(0, Math.min(1, (s.windMs - WIND_CALM) / (WIND_FULL - WIND_CALM)));
   const gust = 0.8 + 0.2 * Math.sin(now * 0.045) * Math.sin(now * 0.017 + 1);
-  const wind = { gain: (out ? 0.06 : 0.005) * w * Math.sqrt(w) * gust, freq: out ? 170 + 230 * w : 140, pan: 0 };
+  const wind = { gain: 0 * w * gust, // owner: wind off completely (was 0.24 outdoors)
+    freq: out ? 170 + 230 * w : 140, pan: 0 };
   // rain: only while it rains
   const rain = { gain: s.raining ? (out ? 0.14 : 0.03) : 0, freq: out ? 8000 : 900, pan: 0 };
   // waterfalls: only near one (fallsAt has a hard reach); a faint distant level is dropped rather than left as hiss

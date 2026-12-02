@@ -80,7 +80,7 @@ const tp = async (p, x, z, wait = 3500) => { await p.evaluate(([x, z]) => window
     await wx({}); await tp(p, -35, -260, 1500); const calm = (await st(p)).levels;
     ok(`calm clear day on the Arts Quad: no wind / rain / falls bed (${JSON.stringify({ wind: calm.wind, rain: calm.rain, falls: calm.falls })})`, calm.wind === 0 && calm.rain === 0 && calm.falls === 0);
     await wx({ windMs: 12, label: "Windy" }); await p.waitForTimeout(800); const windy = (await st(p)).levels;
-    ok(`12 m/s wind: wind bed on (${windy.wind.toFixed(3)})`, windy.wind > 0.005); // quiet since the owner found the wind bed odd
+    ok(`12 m/s wind: wind bed off (${windy.wind.toFixed(3)})`, windy.wind === 0); // wind bed off at the owner's request // quiet since the owner found the wind bed odd
     // (building the rain particles can stall a software-GL frame or two: poll for the next audio tick)
     await wx({ code: 61, raining: true, label: "Rain" });
     await p.waitForFunction(() => window.__gt.extras.audio.state().levels.rain > 0, null, { timeout: 15000, polling: 250 }).catch(() => {});
