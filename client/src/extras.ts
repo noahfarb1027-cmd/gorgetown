@@ -208,7 +208,7 @@ export function setupExtras(h: ExtrasHost) {
     inside: () => h.isInside(), insideFac: () => h.insideFac(), inOwnRoom: () => dormState.current === "own",
     teleport: (x, z) => h.teleport(x, z), enterRoom: (fac, room) => h.enterRoom(fac, room),
     setPrompt: (t, a) => { storyPrompt = t ? { t, a } : null; applyPrompt(); },
-    activities: () => h.activities(), building: (fac) => h.world.buildings.byFac.get(fac)?.[0], collected: collectedCount,
+    activities: () => h.activities(), building: (fac) => h.world.buildings.byFac.get(fac)?.[0], doorsOf: (b) => h.world.buildings.doorsOf(b), collected: collectedCount,
     placed: () => Object.values(dormState.placed()).reduce((a, n) => a + n, 0),
     home: () => dormState.home(), moveIn: (fac) => dormState.moveIn(fac),
     gift: (ids) => {

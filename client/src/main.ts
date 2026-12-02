@@ -2,7 +2,7 @@ import "./world/earlyload"; // first: the campus downloads start before anything
 import * as THREE from "three";
 import { World } from "./world/world";
 import { gameNow } from "./world/sky";
-import type { Building, Door } from "./world/buildings";
+import { pointInRing, type Building, type Door } from "./world/buildings";
 import { makeRenderer, Pipeline, pickQuality } from "./post";
 import { warmGpu } from "./gpuwarm";
 import { Avatar } from "./avatar";
@@ -33,6 +33,7 @@ import { characterMade, lastPos } from "./story/account";
 import { setupWelcome } from "./ui/welcome";
 import { enteredText, lastStats } from "./ui/live";
 import { inbox } from "./ui/inbox";
+import { doorYields, mainDoorOf, markerAvoid, setSpotHost, spotHost, standSpot, usableDoor, venueSpot, worldSpots } from "./story/targets"; // DESTINATIONS
 import type { Activity } from "./activities/types";
 
 interface InteriorHandle {
@@ -107,6 +108,7 @@ async function boot() {
   performance.mark("gt:world-loaded");
 
   const B = world.buildings;
+  setSpotHost(worldSpots(world)); // DESTINATIONS (story/targets.ts): where Travel / Go / the map put you
   const zones = ZONES.map(([a, b, facs]) => {
     const pts = facs.map((f) => B.byFac.get(f)?.[0]).filter(Boolean) as Building[];
     return pts.length ? { crumb: a, name: b, x: pts.reduce((s, p) => s + p.cx, 0) / pts.length, z: pts.reduce((s, p) => s + p.cz, 0) / pts.length } : null;
@@ -404,7 +406,7 @@ async function boot() {
   // ── placement + facing: every spawn / travel / teleport / door lands you looking somewhere useful ──
   /** A building's main door (its outward normal), else its main surveyed entrance pointing away from its centre. */
   function mainDoor(b: Building): { x: number; z: number; nx: number; nz: number } {
-    const ds = B.doorsOf(b), d = ds.find((q) => q.main) ?? ds[0];
+    const ds = B.doorsOf(b), d = usableDoor(spotHost(), ds, b.entrances, b.rec.ring); // DESTINATIONS: the same door far and near (one that opens onto open ground)
     if (d) return d;
     const e = b.entrances.find((q) => q.main) ?? b.entrances[0] ?? { x: b.cx + b.radius, z: b.cz };
     const dx = e.x - b.cx, dz = e.z - b.cz, m = Math.hypot(dx, dz) || 1;
@@ -412,21 +414,18 @@ async function boot() {
   }
   /** Where to stand to arrive at building b: 4 m out from its main door, looking at it. */
   function landingAt(b: Building) {
+    const v = venueSpot(b.rec.fac); if (v) return { x: v.x, z: v.z, fx: v.fx, fz: v.fz }; // DESTINATIONS: a venue's spot (Schoellkopf: the field)
     const d = mainDoor(b);
     return { x: d.x + d.nx * 4, z: d.z + d.nz * 4, fx: d.x, fz: d.z };
   }
   /** A clear spot ~2.2 m from point (x, z) (an activity marker, a mission goal), on the side you are coming from:
    *  inside an activity marker's 3.4 m "Play" prompt radius (activities/markers.ts nearest(…, 3.4)), so it shows at once. */
   function approach(x: number, z: number): { x: number; z: number } {
-    const y0 = world.floorAt(x, z, 999), a0 = Math.atan2(player.pos.z - z, player.pos.x - x), q = new THREE.Vector3();
-    for (let k = 0; k < 8; k++) {
-      const a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 4);
-      const px = x + Math.cos(a) * 2.2, pz = z + Math.sin(a) * 2.2, py = world.floorAt(px, pz, y0 + 2);
-      if (Math.abs(py - y0) > 1.2) continue;
-      q.set(px, py, pz); world.collide(q, 0.4);
-      if (Math.hypot(q.x - px, q.z - pz) < 0.01 && !B.nearest(px, pz, 0.6)) return { x: px, z: pz };
-    }
-    return { x, z };
+    // DESTINATIONS (story/targets.ts): ~3 m from it on open ground, on the side away from its building, facing it,
+    // with the camera's view of it clear and off any other minigame's "Play" ring
+    const nb = B.nearest(x, z, 30), from = nb ? { x: x + (x - nb.cx), z: z + (z - nb.cz) } : { x: player.pos.x, z: player.pos.z };
+    const s = standSpot(spotHost()!, x, z, { from, avoid: markerAvoid(allActs.map((a) => a.venue.marker), x, z) });
+    return { x: s.x, z: s.z };
   }
   /**
    * Which way to look after arriving outdoors at (x, z): the objective (marker / story pin / mission goal) when it is
@@ -448,6 +447,10 @@ async function boot() {
   function arrive(x: number, z: number, dest?: { x: number; z: number } | null) {
     waterfallTeleported(); // WATERFALL RUN: fast travel / any teleport voids a run in progress
     if (inside) exitInterior();
+    // DESTINATIONS: never arrive inside a building's footprint (a place pin at its centre): that stood you on its roof
+    // plate, e.g. the Johnson Museum's 34 m roof ("floating" on the "5th floor") — land 4 m out from its main door instead
+    const inB = B.nearest(x, z, 0.01);
+    if (inB && inB.solid && inB.rec.kind !== "bridge" && inB.walkTop === null && pointInRing(x, z, inB.rec.ring)) { const l = landingAt(inB); x = l.x; z = l.z; }
     player.spawn(x, z, 999); player.vel.set(0, 0, 0);
     const h = arrivalHeading(x, z, dest);
     player.face(h ?? player.ry, Math.min(Math.max(input.pitch, 0.2), 0.5));
@@ -739,7 +742,8 @@ async function boot() {
     if (bp?.hi) return hud.setPrompt(bp.text, bp.act);
     const mk = markers?.nearest(player.pos, 3.4);
     if (mk) return hud.setPrompt(`Play: ${mk.activity.venue.marker?.label || mk.activity.title}`, () => playActivity(mk.activity));
-    const door = B.doorNear(x, z, 2.8);
+    let door = B.doorNear(x, z, 2.8);
+    if (door && doorYields(objective(), allActs.map((q) => q.venue.marker), x, z)) door = null; // DESTINATIONS: the minigame beside it is the objective
     const near = door?.b ?? (B.nearest(x, z, 1.6));
     // a share dock's prompt (hi = false) yields to a door you're standing at: docks sit by entrances (RPCC), and its
     // 3.6 m radius would otherwise hide "Enter …" (step back from the door to take a bike)
@@ -750,7 +754,7 @@ async function boot() {
     else hud.setPrompt(null);
   }
   loop();
-  (window as any).__gt = { world, player, net, hud, hasInteriors: () => !!interiors, tp: (x: number, z: number) => { player.pos.set(x, world.floorAt(x, z, 999), z); player.vel.set(0, 0, 0); net.teleport(player.pos.x, player.pos.y, player.pos.z); }, enter: (fac: string) => { const b = B.byFac.get(fac)?.[0]; if (b) return enterBuilding(b); }, room: async (fac: string, room: string) => { if (inside) exitInterior(); const b = B.byFac.get(fac)?.[0]; if (b) await enterBuilding(b, room); }, goRoom: (to: string) => goRoom(to), camera, roomCam: () => inside?.cam ?? null, objective, host, markerNear: (r: number) => markers?.nearest(player.pos, r)?.activity.key ?? null, markerSpots: () => allActs.filter((a) => a.venue.marker).map((a) => ({ key: a.key, x: a.venue.marker!.x, z: a.venue.marker!.z })), travelTo: (x: number, z: number) => { const l = approach(x, z); arrive(l.x, l.z, { x, z }); }, warmed: () => warmFor?.b.rec.id ?? null, enterDoor: (fac: string) => { const b = B.byFac.get(fac)?.[0], ds = b ? B.doorsOf(b) : [], d = ds.find((q) => q.main) ?? ds[0]; if (b) return enterBuilding(b, undefined, d ?? null); }, exit: () => walkOut(), doors: () => ({ transit, doorArmed, exitArmed }), runner, sit, dummy, dummies, Avatar, seats: () => inside?.h.seats ?? [], hotspots: () => inside?.h.hotspots ?? [], exits: () => inside?.h.exits ?? [], inside: () => (inside ? { fac: inside.b.rec.fac, id: inside.h.id, title: inside.h.title, spawnRy: inside.h.spawn.ry } : null), play: (key: string) => loadActivity(key).then(playActivity), extras, onboard, rigs, gorge, gorgeGate: () => ({ allowed: !gorgeWhy(), why: gorgeWhy() }), mode: session.mode };
+  (window as any).__gt = { world, player, net, hud, hasInteriors: () => !!interiors, tp: (x: number, z: number) => { player.pos.set(x, world.floorAt(x, z, 999), z); player.vel.set(0, 0, 0); net.teleport(player.pos.x, player.pos.y, player.pos.z); }, enter: (fac: string) => { const b = B.byFac.get(fac)?.[0]; if (b) return enterBuilding(b); }, room: async (fac: string, room: string) => { if (inside) exitInterior(); const b = B.byFac.get(fac)?.[0]; if (b) await enterBuilding(b, room); }, goRoom: (to: string) => goRoom(to), camera, roomCam: () => inside?.cam ?? null, objective, host, markerNear: (r: number) => markers?.nearest(player.pos, r)?.activity.key ?? null, markerSpots: () => allActs.filter((a) => a.venue.marker).map((a) => ({ key: a.key, x: a.venue.marker!.x, z: a.venue.marker!.z })), travelTo: (x: number, z: number) => { const l = approach(x, z); arrive(l.x, l.z, { x, z }); }, warmed: () => warmFor?.b.rec.id ?? null, enterDoor: (fac: string) => { const b = B.byFac.get(fac)?.[0], ds = b ? B.doorsOf(b) : [], d = b ? mainDoorOf(ds, b.entrances) : undefined; if (b) return enterBuilding(b, undefined, d ?? null); }, exit: () => walkOut(), doors: () => ({ transit, doorArmed, exitArmed }), runner, sit, dummy, dummies, Avatar, seats: () => inside?.h.seats ?? [], hotspots: () => inside?.h.hotspots ?? [], exits: () => inside?.h.exits ?? [], inside: () => (inside ? { fac: inside.b.rec.fac, id: inside.h.id, title: inside.h.title, spawnRy: inside.h.spawn.ry } : null), play: (key: string) => loadActivity(key).then(playActivity), extras, onboard, rigs, gorge, gorgeGate: () => ({ allowed: !gorgeWhy(), why: gorgeWhy() }), mode: session.mode };
   (window as any).__gt.bikes = bikes;
   (window as any).__gt.wfr = wfrRef; // WATERFALL RUN (QA: scripts/qa/waterfall_run.cjs)
   (window as any).__gt.settings = settings; // SETTINGS (QA: scripts/qa/settings.cjs)

@@ -67,7 +67,7 @@ const prelim: Activity = {
   dek: "Twelve questions about Cornell — traditions, the chimes, the gorges, the Dairy Bar, the Big Red — and every answer comes with its source.",
   goal: "Get 8 of 12 right to pass. Faster answers and streaks score more.",
   controls: [{ key: "1–4 / tap an answer", does: "Answer the question" }, { key: "Answer fast", does: "More points (12 s per question)" }],
-  venue: { fac: "1001", marker: { x: 236, z: 78, label: "The Prelim" } },
+  venue: { fac: "1001", marker: { x: 200.8, z: 126.5, label: "The Prelim" } }, // Barton's Garden Ave front, between its main doors (was by a side door on the north wall)
   units: "points",
   higherIsBetter: true,
   minDurationMs: 30000,

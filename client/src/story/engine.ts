@@ -35,6 +35,7 @@ import * as YB from "./yearbook";
 import { MATES } from "./types";
 import type { BranchKey } from "./types";
 import { CALLBACKS, decisions, epilogue } from "./branches";
+import { entranceEdge, markerAvoid, openSpot, spotHost, standSpot, usableDoor, venueSpot } from "./targets"; // DESTINATIONS
 
 /** What the player should do for the focused objective (engine.guide). */
 export interface Guide { how: string; wait?: string; point?: { x: number; y: number; z: number; label: string; indoor?: boolean }; here?: boolean }
@@ -54,6 +55,8 @@ export interface StoryHost {
   setPrompt(text: string | null, act?: () => void): void;
   activities(): Activity[];
   building(fac: string): Building | undefined;
+  /** DESTINATIONS: a building's doors — its near model's, else its main surveyed entrances on the footprint edge (Buildings.doorsOf). */
+  doorsOf?(b: Building): { x: number; z: number; nx: number; nz: number; main?: boolean }[];
   collected(): number;
   placed(): number;
   home(): Hall | undefined;
@@ -101,7 +104,7 @@ const NORTH_SPAWN = { x: 500, z: -905 };
 /** The classmate who texts you about your college's course quests (credits roll). */
 const COLLEGE_FRIEND: Record<string, string[]> = { aap: ["lena", "crew"], bowers: ["omar"], humec: ["hana"], ilr: ["rosa"], brooks: ["eli"], dyson: ["ben"] };
 const TOUR = [
-  { name: "Schoellkopf Field", x: 520, z: 300 }, { name: "Libe Slope", x: -215, z: -118 }, { name: "McGraw Tower", x: -60, z: -55 },
+  { name: "Schoellkopf Field", x: 440, z: 300 }, { name: "Libe Slope", x: -215, z: -118 }, { name: "McGraw Tower", x: -60, z: -55 },
   { name: "The Fall Creek suspension bridge", x: -162, z: -556 }, { name: "Beebe Lake", x: 290, z: -585 }, { name: "The Arts Quad", x: -40, z: -265 },
 ];
 
@@ -823,13 +826,28 @@ export class Story {
   // ───────────────────────── places, NPCs, tracker ─────────────────────────
   /** Main-entrance spot of a building, a little outside the door. */
   spotFor(b: Building): { x: number; z: number } {
-    const e = b.entrances.find((q) => q.main) ?? b.entrances[0];
-    if (e) { const dx = e.x - b.cx, dz = e.z - b.cz, m = Math.hypot(dx, dz) || 1; return { x: e.x + (dx / m) * 3.5, z: e.z + (dz / m) * 3.5 }; }
-    return { x: b.cx + b.radius + 4, z: b.cz };
+    // DESTINATIONS: a venue's own spot (Schoellkopf: the field), else 3.5 m out from the main door — the door the pin,
+    // Travel and the near model all use (a surveyed entrance point can sit metres inside the walls: Barton's is 6 m in)
+    const v = venueSpot(b.rec.fac); if (v) return { x: v.x, z: v.z };
+    const d = this.entranceOut(b); if (!d) return { x: b.cx + b.radius + 4, z: b.cz };
+    const p = { x: d.x + d.nx * 3.5, z: d.z + d.nz * 3.5 }, sh = spotHost();
+    return sh ? openSpot(sh, p.x, p.z, { x: d.x, z: d.z }, sh.floorAt(d.x + d.nx * 0.8, d.z + d.nz * 0.8)) : p;
+  }
+  /**
+   * DESTINATIONS: the main entrance on the footprint edge, facing out (story/targets.ts entranceEdge) — from the survey,
+   * so a spot or NPC placed from it stays put when the near model (and its doors) streams in; else the door.
+   */
+  private entranceOut(b: Building): { x: number; z: number; nx: number; nz: number } | null {
+    const e = entranceEdge(spotHost(), b.entrances, b.rec.ring); if (e) return e;
+    // no entrance on the footprint edge: the surveyed point, facing away from the centre (never the near model's doors:
+    // a building with no survey gets one invented door, on whichever side — the eHub's NPC jumped 50 m when it built)
+    const s = b.entrances.find((q) => q.main) ?? b.entrances[0]; if (!s) return null;
+    const nx = s.x - b.cx, nz = s.z - b.cz, m = Math.hypot(nx, nz) || 1;
+    return { x: s.x, z: s.z, nx: nx / m, nz: nz / m };
   }
   place(p: Place): { x: number; z: number; r: number; name: string } | null {
     if (p === "home") { const hl = this.h.home(); const b = hl && this.h.building(hl.fac); if (!b || !hl) return null; const s = this.spotFor(b); return { ...s, r: 10, name: hl.name }; }
-    if ("fac" in p) { const b = this.h.building(p.fac); if (!b) return null; const s = p.r ? { x: b.cx, z: b.cz } : this.spotFor(b); return { ...s, r: p.r ?? 10, name: b.facts?.name ?? p.fac }; }
+    if ("fac" in p) { const b = this.h.building(p.fac); if (!b) return null; const s = p.r && !venueSpot(p.fac) ? { x: b.cx, z: b.cz } : this.spotFor(b); return { ...s, r: p.r ?? 10, name: b.facts?.name ?? p.fac }; }
     return { x: p.x, z: p.z, r: p.r ?? 12, name: p.name };
   }
   /** Where an objective points (null: nowhere / indoors objective). */
@@ -860,6 +878,9 @@ export class Story {
       let dx = sp.x - m.x, dz = sp.z - m.z; const d = Math.hypot(dx, dz);
       if (d < 6) { if (d < 0.01) { dx = 1; dz = 0; } const k = 6.5 / (d || 1); sp.x = m.x + dx * k; sp.z = m.z + dz * k; }
     }
+    // DESTINATIONS: never inside a wall / the stands, and on the level of the place it belongs to (on the bridge deck,
+    // not down in the gorge beside it)
+    const sh = spotHost(); if (sh) return openSpot(sh, sp.x, sp.z, { x: sp.ax, z: sp.az }, sh.floorAt(sp.ax, sp.az));
     return sp;
   }
   private npcSpot0(o: Extract<Obj, { k: "talk" }>) {
@@ -867,12 +888,16 @@ export class Story {
     const fac = o.at === "home" ? this.h.home()?.fac : typeof o.at === "object" && "fac" in o.at ? o.at.fac : null;
     const b = fac ? this.h.building(fac) : undefined;
     if (b) {
-      const s = this.spotFor(b); let dx = s.x - b.cx, dz = s.z - b.cz; const m = Math.hypot(dx, dz) || 1; dx /= m; dz /= m;
-      return { x: s.x + dx * 2.5 - dz * off * 1.4, z: s.z + dz * 2.5 + dx * off * 1.4 };
+      // DESTINATIONS: a venue's spot (on the field, side by side), else out from the main door along its normal
+      const v = venueSpot(b.rec.fac);
+      if (v) { let dx = v.fx - v.x, dz = v.fz - v.z; const m = Math.hypot(dx, dz) || 1; dx /= m; dz /= m; return { x: v.x + dx * 4 - dz * off * 1.6, z: v.z + dz * 4 + dx * off * 1.6, ax: v.x, az: v.z }; }
+      const s = this.spotFor(b), d = this.entranceOut(b);
+      let dx = d ? d.nx : s.x - b.cx, dz = d ? d.nz : s.z - b.cz; const m = Math.hypot(dx, dz) || 1; dx /= m; dz /= m;
+      return { x: s.x + dx * 2.5 - dz * off * 1.4, z: s.z + dz * 2.5 + dx * off * 1.4, ax: s.x, az: s.z };
     }
     const p = this.place(o.at); if (!p) return null;
     const ang = ((off + 2) / 5) * Math.PI * 2;
-    return { x: p.x + Math.cos(ang) * 4.5, z: p.z + Math.sin(ang) * 4.5 };
+    return { x: p.x + Math.cos(ang) * 4.5, z: p.z + Math.sin(ang) * 4.5, ax: p.x, az: p.z };
   }
   private placeNpcs() {
     const list: { id: string; x: number; z: number; q: Quest; o: Extract<Obj, { k: "talk" }> }[] = [];
@@ -966,7 +991,8 @@ export class Story {
   }
   /** A building's door to use: its main architectural door (once built near you), else the main entrance point. */
   private doorOf(b: Building): { x: number; z: number; nx: number; nz: number; real?: boolean } {
-    const d = b.doors.find((q) => q.main) ?? b.doors[0];
+    // DESTINATIONS: the same door far and near (far: the main surveyed entrance on the footprint edge, facing out)
+    const d = usableDoor(spotHost(), b.doors.length ? b.doors : this.h.doorsOf?.(b) ?? [], b.entrances, b.rec.ring);
     if (d) return { x: d.x, z: d.z, nx: d.nx, nz: d.nz, real: true };
     const e = b.entrances.find((q) => q.main) ?? b.entrances[0] ?? { x: b.cx + b.radius, z: b.cz };
     let nx = e.x - b.cx, nz = e.z - b.cz; const m = Math.hypot(nx, nz) || 1; nx /= m; nz /= m;
@@ -1103,7 +1129,10 @@ export class Story {
   approach(o: Obj): { x: number; z: number; fx: number; fz: number; fac?: string; name: string } | null {
     const L = this.leafOf(o), P = this.h.player().pos;
     const door = (fac: string) => { const b = this.h.building(fac); if (!b) return null; const d = this.doorOf(b), l = this.doorless(b) ?? this.doorLanding(d, fac); return { x: l.x, z: l.z, fx: d.x, fz: d.z, fac, name: this.bname(b, fac) }; };
-    const near = (x: number, z: number, from: { x: number; z: number }, k: number, name: string) => { let dx = from.x - x, dz = from.z - z; const m = Math.hypot(dx, dz); if (m < 0.01) { dx = 1; dz = 0; } else { dx /= m; dz /= m; } return { x: x + dx * k, z: z + dz * k, fx: x, fz: z, name }; };
+    // DESTINATIONS (story/targets.ts): open ground ~3 m from the thing, facing it, nothing between it and the camera
+    const sh = spotHost();
+    const near = (x: number, z: number, from: { x: number; z: number }, k: number, name: string) => sh ? { ...standSpot(sh, x, z, { from, avoid: markerAvoid(this.h.activities().map((a) => a.venue.marker), x, z) }), name } : near0(x, z, from, k, name);
+    const near0 = (x: number, z: number, from: { x: number; z: number }, k: number, name: string) => { let dx = from.x - x, dz = from.z - z; const m = Math.hypot(dx, dz); if (m < 0.01) { dx = 1; dz = 0; } else { dx /= m; dz /= m; } return { x: x + dx * k, z: z + dz * k, fx: x, fz: z, name }; };
     switch (L.k) {
       case "go": case "time": {
         const at = L.k === "go" ? L.at : L.at, t = at ? this.place(at) : null; if (!t) return null;
@@ -1118,7 +1147,7 @@ export class Story {
       case "talk": {
         const n = this.npcSpot(L); if (!n) return null;
         const fac = L.at === "home" ? this.h.home()?.fac : typeof L.at === "object" && "fac" in L.at ? L.at.fac : null;
-        const b = fac ? this.h.building(fac) : undefined, c = b ? this.doorOf(b) : this.place(L.at);
+        const b = fac ? this.h.building(fac) : undefined, v = venueSpot(fac), c = v ? { x: v.fx, z: v.fz } : b ? this.doorOf(b) : this.place(L.at);
         // stand on the far side of the NPC from the building, so you see them with the place behind
         return near(n.x, n.z, c ? { x: n.x + (n.x - c.x), z: n.z + (n.z - c.z) } : P, 2.0, cast(L.npc).name);
       }

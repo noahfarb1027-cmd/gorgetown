@@ -31,7 +31,7 @@ const fieldGoal: Activity = {
     { key: "Space / Enter", does: "KICK: hold to fill the power bar, let go in the green. Hold too long and it hooks left, then falls back." },
     { key: "◀ ▶ / KICK", does: "On a phone: ◀ ▶ (or drag) to aim; hold the KICK button, let go in the green." },
   ],
-  venue: { fac: "2603B", marker: { x: 545, z: 332, label: "Field Goal" } },
+  venue: { fac: "2603B", marker: { x: 440.3, z: 300.8, label: "Field Goal" } }, // on the turf at the north 25, kicking at the north posts (was up on the lot behind the Crescent)
   units: "kicks",
   higherIsBetter: true,
   minDurationMs: 15000,

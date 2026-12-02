@@ -483,8 +483,8 @@ const MIDSHOT_MS = { default: 9000 };
 // Interior hotspots: walk in (enter the building), step onto the hotspot (climbing to its room if needed), press E.
 // mirrors each activity's venue.marker (client/src/activities/games/*.ts)
 const MARKERS = {
-  dairy_scoop: { x: 1092, z: -24, label: "Dairy Bar Scoop" }, dragon_build: { x: 88.6, z: -447.5, label: "Dragon Build" }, field_goal: { x: 545, z: 332, label: "Field Goal" },
-  fish_toss: { x: 488, z: 148, label: "Fish Toss" }, prelim: { x: 236, z: 78, label: "The Prelim" }, shelver: { x: 603, z: -186, label: "Library Shelver" },
+  dairy_scoop: { x: 1092, z: -24, label: "Dairy Bar Scoop" }, dragon_build: { x: 88.6, z: -447.5, label: "Dragon Build" }, field_goal: { x: 440.3, z: 300.8, label: "Field Goal" },
+  fish_toss: { x: 488, z: 148, label: "Fish Toss" }, prelim: { x: 200.8, z: 126.5, label: "The Prelim" }, shelver: { x: 603, z: -186, label: "Library Shelver" },
   slope_sled: { x: -146, z: -134, label: "Libe Slope Sledding" }, slope_sprint: { x: -286, z: -128, label: "Libe Slope Sprint" }, stargazing: { x: 792, z: -618, label: "Stargazing" },
   tcat_catch: { x: -105, z: 580, label: "TCAT Catch" }, tour_guide: { x: 15, z: -205, label: "Tour Guide" },
 };
