@@ -14,6 +14,9 @@
  *    the parapet at 0° and at 35°, with Space held the whole time (real key), in real time through the live game loop.
  *    Asserts the player never gets past the parapet's inner face nor below the deck, and does reach the parapet.
  *
+ * 3. EDGES — sprints off the sides of the deck where the parapets end (span ends, approaches, just past them): the
+ *    player must never get down into the gorge (more than 4 m below the deck).
+ *
  * Usage: node scripts/qa/tcat_grass.cjs [base=http://localhost:4900] [--shots=docs/screens] [--step=8]
  *   base must serve the QA build (client/vite.qa.config.ts → dev/activity.html). Exit 0 only if everything passed.
  */
@@ -75,6 +78,14 @@ const BOX = { x0: -136, x1: -66, z0: 186, z1: 612 }; // tcat_catch.ts BOX: the p
               const c = Math.cos(a), sn = Math.sin(a), ax = pl.x + (ux * c - uz * sn) * k, az = pl.z + (ux * sn + uz * c) * k;
               const h = Q.raycast([ax, pl.y + 40, az], [0, -1, 0], 120, ["stage-crowns", "stage-trunks"]); // the ground itself
               if (h && Math.abs(h.y - pl.y) / k >= 0.8) { ev.seen = `${h.name} ${(h.y - pl.y).toFixed(1)} m in ${k} m`; break outer; }
+            }
+          } else if (kind === "gorge") {
+            // the gorge guard (never step from route level down into Cascadilla Gorge): the drawn ground ahead falls
+            // away into the gorge — ≥ 2 m below the feet within 6 m (its upper bank can start gently)
+            outer: for (const a of [0, 0.6, -0.6, 1.2, -1.2]) for (const k of [0.6, 1.2, 2, 3, 4.5, 6]) {
+              const c = Math.cos(a), sn = Math.sin(a), ax = pl.x + (ux * c - uz * sn) * k, az = pl.z + (ux * sn + uz * c) * k;
+              const h = Q.raycast([ax, pl.y + 40, az], [0, -1, 0], 120, ["stage-crowns", "stage-trunks"]);
+              if (h && pl.y - h.y >= 2) { ev.seen = `gorge ${h.name} ${(h.y - pl.y).toFixed(1)} m in ${k} m`; break outer; }
             }
           } else if (kind) {
             outer: for (const hgt of [0.25, 0.9, 1.5, 1.75]) for (const a of [0, 0.5, -0.5, 1.0, -1.0, 1.4, -1.4]) {
@@ -143,6 +154,38 @@ const BOX = { x0: -136, x1: -66, z0: 186, z1: 612 }; // tcat_catch.ts BOX: the p
     }
     if (decks.length && !breaches) console.log(`PASS  rails: ${runs} runs (walk / jog / sprint × 0° / 35° × both sides × 3 places, Space held): no breach, ${reached}/${runs} pressed against the parapet`);
     if (runs && reached < runs) fail(`rails: only ${reached}/${runs} runs reached the parapet`);
+    // ── 3. edges — off the side of the deck where the parapets end: from the span ends, the approaches and just past
+    //    them, both sides, sprint (Space held) straight out and at 35° / 60° toward each end. The player must stay on
+    //    the route: never more than 4 m below the deck (the rim; the bed is 15–30 m down), i.e. never down into Cascadilla Gorge. ──
+    if (decks.length) {
+      let eruns = 0, ebad = 0;
+      for (const [bi, D] of decks.entries()) {
+        const us = [D.u0 - 3, D.u0, D.u0 + 2, D.u0 + 6, D.u1 - 6, D.u1 - 2, D.u1, D.u1 + 3];
+        for (const u of us) for (const sd of [-1, 1]) for (const deg of [0, 35, 60, -35, -60]) {
+          eruns++;
+          await page.evaluate(({ D, u, sd, deg }) => {
+            const Q = window.__tcatQA, pl = Q.pl, a = (deg * Math.PI) / 180, vx = -D.uz, vz = D.ux;
+            pl.x = D.cx + D.ux * u; pl.z = D.cz + D.uz * u; pl.y = Q.floor(pl.x, pl.z, 99);
+            const dx = Math.cos(a) * sd * vx + Math.sin(a) * D.ux, dz = Math.cos(a) * sd * vz + Math.sin(a) * D.uz;
+            pl.yaw = Math.atan2(dz, dx); pl.speed = 8.4; pl.stun = 0; pl.boost = 0; Q.knobs.speed = 8.4;
+          }, { D, u, sd, deg });
+          await page.keyboard.down("Space");
+          const t0 = Date.now(); let low = 1e9, y0 = null;
+          while (Date.now() - t0 < 6000) { // ~ 12 software-GL frames of sprint, plus a fast-forward below
+            const s = await page.evaluate(() => { const pl = window.__tcatQA.pl; return { y: pl.y, done: pl.done }; });
+            if (y0 === null) y0 = s.y; low = Math.min(low, s.y); if (s.done) break; await sleep(100);
+          }
+          await page.keyboard.up("Space");
+          // fast-forward the same heading through the game's own movement (≤ 60 m in frame-sized steps, inside the play box)
+          const ff = await page.evaluate((B) => { const Q = window.__tcatQA, pl = Q.pl; Q.knobs.speed = 0; let low = pl.y;
+            for (let i = 0; i < 600 && pl.x > B.x0 && pl.x < B.x1 && pl.z > B.z0 && pl.z < B.z1; i++) { const py = pl.y, px = pl.x, pz = pl.z; Q.move(Math.cos(pl.yaw) * 0.1, Math.sin(pl.yaw) * 0.1); if (pl.y < py - 1.2) { pl.x = px; pl.z = pz; pl.y = py; } low = Math.min(low, pl.y); }
+            return { low, x: pl.x, z: pl.z }; }, BOX); // (within the play box: past it is not the route)
+          low = Math.min(low, ff.low);
+          if (low < Math.min(D.deck, y0) - 4) { ebad++; fail(`edges: bridge ${bi} u=${u.toFixed(1)} side ${sd > 0 ? "+" : "-"} ${deg}°: got down to ${low.toFixed(1)} m (deck ${D.deck}) at (${ff.x.toFixed(1)}, ${ff.z.toFixed(1)})`); }
+        }
+      }
+      if (!ebad) console.log(`PASS  edges: ${eruns} sprints off the deck ends / approaches (both sides × 5 headings, Space held): never down into the gorge`);
+    }
     if (errors.length) fail("page errors: " + errors.slice(0, 3).join(" | "));
   } catch (e) { fail("exception: " + (e.message || e)); }
   await browser.close();

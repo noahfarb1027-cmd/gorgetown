@@ -191,6 +191,18 @@ const activity: Activity = {
       for (let k = 0.2; k <= LOOK + 1e-6; k += 0.2) { look.set(x + ux * k, y, z + uz * k); if (stage.collide(look, 0.02)) { reach = k - 0.2; break; } }
       return reach > 0.3 && Math.abs(floor(x + ux * reach, z + uz * reach, y) - y) > CLIFF * (reach / LOOK);
     };
+    // ── the gorge: College Ave crosses Cascadilla Gorge on a deck. Its parapets stop you over the span, but past their
+    //    ends the gorge walls fall away at < 50° (not a "cliff"), so you could run off the approaches down into the
+    //    gorge. Around the crossing (the deck's run along the avenue ± GORGE_M) never step from route level to below it.
+    //    Set up once the avenue is known (below); null = no deck found. ──
+    const GORGE_M = 20, GORGE_DROP = 3;
+    let gorge: { ax: number; az: number; ux: number; uz: number; len: number; min: number } | null = null;
+    const intoGorge = (x: number, z: number) => {
+      if (!gorge || pl.y < gorge.min) return false; // already below (never trap anyone down there)
+      const rx = x - gorge.ax, rz = z - gorge.az, t = rx * gorge.ux + rz * gorge.uz;
+      if (t < -GORGE_M || t > gorge.len + GORGE_M) return false;
+      return floor(x, z, pl.y) < gorge.min;
+    };
     /** Move the player by (dx,dz), in ≤ SUB steps, sliding along whatever blocks; returns what blocked (or null). */
     const move = (dx: number, dz: number): string | null => {
       let kind: string | null = null;
@@ -208,6 +220,7 @@ const activity: Activity = {
         if (busBox && pushBox(probe, RAD, busBox)) kind = "bus";
         if (stage.own) { probe.x = clamp(probe.x, STAGE.x0 + 2, STAGE.x1 - 2); probe.z = clamp(probe.z, STAGE.z0 + 2, STAGE.z1 - 2); }
         if ((probe.x !== pl.x || probe.z !== pl.z) && cliff(pl.x, pl.z, probe.x, probe.z)) { kind ??= "cliff"; continue; } // a push never shoves us off an edge
+        if ((sx || sz) && intoGorge(probe.x, probe.z)) { kind = "gorge"; continue; } // stay on the route over the gorge
         pl.x = probe.x; pl.z = probe.z; pl.y = floor(pl.x, pl.z, pl.y);
       }
       return kind;
@@ -238,6 +251,26 @@ const activity: Activity = {
       return pts.length > 2 ? pts : [[-113, 596], [-115, 500], [-107, 450], [-117, 380], [-90, 202]];
     })();
     const avePath = new Path(collegeChain);
+    gorge = (() => {
+      // deck samples: where the avenue's floor stands well above the terrain (the bridge over the gorge)
+      const on: [number, number][] = [];
+      for (let i = 1; i < collegeChain.length; i++) {
+        const [x0, z0] = collegeChain[i - 1], [x1, z1] = collegeChain[i], n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 1));
+        for (let j = 0; j <= n; j++) { const x = x0 + ((x1 - x0) * j) / n, z = z0 + ((z1 - z0) * j) / n; if (floor(x, z) - stage.heightAt(x, z) > 3) on.push([x, z]); }
+      }
+      if (on.length < 2) return null;
+      const [ax, az] = on[0], [bx, bz] = on[on.length - 1], len = Math.hypot(bx - ax, bz - az) || 1, ux = (bx - ax) / len, uz = (bz - az) / len;
+      // route level there: the lowest point of the avenue within the zone (the deck / its approaches), less a step
+      let min = Infinity;
+      for (let i = 1; i < collegeChain.length; i++) {
+        const [x0, z0] = collegeChain[i - 1], [x1, z1] = collegeChain[i], n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 1));
+        for (let j = 0; j <= n; j++) {
+          const x = x0 + ((x1 - x0) * j) / n, z = z0 + ((z1 - z0) * j) / n, t = (x - ax) * ux + (z - az) * uz;
+          if (t >= -GORGE_M && t <= len + GORGE_M) min = Math.min(min, floor(x, z));
+        }
+      }
+      return { ax, az, ux, uz, len, min: min - GORGE_DROP };
+    })();
     const carColors = ["#8a1c1c", "#d7d9dc", "#2c3e57", "#3d3f44", "#9aa7b0", "#6b4a2b", "#ececec", "#24406b"];
     const cars = Array.from({ length: 6 }, (_, i) => {
       const m = carMesh(carColors[i % carColors.length]); root.add(m);
@@ -468,7 +501,7 @@ const activity: Activity = {
     (run as any).__pl = pl;
     // QA probe (dev / QA builds): the movement + collision the game plays with, its stage and knobs
     if (import.meta.env.MODE !== "production") (window as unknown as { __tcatQA?: unknown }).__tcatQA = {
-      stage, pl, move, cliff, RAD, knobs, floor,
+      stage, pl, move, cliff, RAD, knobs, floor, gorge,
       /** First VISIBLE mesh along a ray (the game's own markers, peds, coffee and the avatar excluded). */
       raycast(o: [number, number, number], d: [number, number, number], far: number, ignore: string[] = []) {
         const rc = new THREE.Raycaster(new THREE.Vector3(...o), new THREE.Vector3(...d).normalize(), 0, far);
