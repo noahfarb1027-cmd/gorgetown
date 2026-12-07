@@ -38,6 +38,7 @@ import { caption } from "../../audio/notice";
 import { createWallet, type WalletSession, type Outcome } from "../../activities/wallet";
 import type { Activity } from "../../activities/types";
 import { featureLocked } from "../../story/lock";
+import { keymap, typingOrChord } from "../../input/keymap";
 
 export interface Anchors {
   door: { hinge: THREE.Vector3; w: number; h: number };
@@ -56,6 +57,9 @@ const BLACKOUT_GAP = 10;
 /** Candles that must burn before a scare can fire (haunt() header: the scares build up with the hunt). */
 export const LEVEL: Record<string, number> = { figure: 0, whisper: 0, eyes: 0, slam: 1, piano: 1, rock: 1, mirror: 1, blackout: 2 };
 export const GENTLE_KEY = "gt_haunt_gentle";
+const WHERE: Record<string, string> = { landing: "the landing", "parlour mantel": "the parlour", cellar: "the cellar" };
+/** Shown (with an arrow) once the player has wandered WANDER seconds without lighting one. */
+const HINT: Record<string, string> = { landing: "A candle glows at the top of the stairs, on the left.", "parlour mantel": "A candle on the parlour mantel, through the door on the right.", cellar: "The last candle is in the cellar: end of the hallway, then down." };
 const ACT = { key: "haunted_house", title: "The Haunted House", higherIsBetter: false, minDurationMs: 7500, maxScore: 36000, units: "seconds" } as unknown as Activity;
 
 // ───────────────────────── light: shader patch ─────────────────────────
@@ -167,8 +171,9 @@ function candleMesh(U: HU, glowLit: THREE.Texture, glowCold: THREE.Texture) {
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowLit, color: "#ff9a40", blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.45 }));
   halo.scale.set(0.6, 0.6, 1); halo.position.y = 0.24; halo.visible = false; g.add(halo);
   // unlit: a faint cold glint so it can be found in the dark
-  const hint = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowCold, color: "#9fb4d0", blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.5 }));
-  hint.scale.set(0.35, 0.35, 1); hint.position.y = 0.14; g.add(hint);
+  // unlit: a warm pulsing beacon, readable across a dark room (and from the foot of a stair)
+  const hint = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowCold, color: "#ffd9a0", blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.8 }));
+  hint.scale.set(0.9, 0.9, 1); hint.position.y = 0.2; g.add(hint);
   return { g, flame, halo, hint, mats: [wax, brass, wick, flame.material, halo.material, hint.material] };
 }
 
@@ -277,7 +282,13 @@ export function haunt(R: Room, h: InteriorHandle, A: Anchors, gentle: boolean): 
   const lights = A.lights.map((l, i) => ({ ...l, c: new THREE.Color(l.color), seed: i * 1.7 + 0.3, dipT: 6 + i * 3.1, dip: 1, dipV: 0, mul: 1 }));
   const candleLights = candles.map((c) => ({ p: c.p.clone().add(new THREE.Vector3(0, 0.3, 0)), c: new THREE.Color("#ff9440"), k: 0, range: 3.4, seed: Math.random() * 10 }));
   let objective: { state: "off" | "on" | "done" | "paid"; why: string | null; t0: number; sess: Promise<WalletSession | null> | null; out: Outcome | null } = { state: "on", why: null, t0: 0, sess: null, out: null };
-  let ui: HTMLDivElement | null = null;
+  let ui: HTMLDivElement | null = null, intro: HTMLDivElement | null = null, prompt: HTMLDivElement | null = null;
+  /** The framing card was answered (Start / E / walking off); seconds since the hunt last moved on (lost-player hint). */
+  let started = false, wander = 0; let nextC: (typeof candles)[number] | null = null, near: (typeof candles)[number] | null = null;
+  const WANDER = 40;
+  const exitGlow = A.exit.clone().add(new THREE.Vector3(0, 1.6, -0.6)), exitCol = new THREE.Color("#dfe9ff");
+  const doorBeacon = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowCold, color: "#e8f0ff", blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.6 }));
+  doorBeacon.scale.set(2.2, 3.0, 1); doorBeacon.position.copy(A.exit).add(new THREE.Vector3(0, 1.3, 0.35)); doorBeacon.visible = false; props.add(doorBeacon); mark(doorBeacon);
   let creakT = 5, stairAcc = 0; const lastP = new THREE.Vector3(1e9, 0, 0);
   // scare timelines
   const S = {
@@ -298,18 +309,57 @@ export function haunt(R: Room, h: InteriorHandle, A: Anchors, gentle: boolean): 
   /** Facing, on the floor plane, from the player (the third-person camera sits high behind them, pitched down). */
   const face = (p: THREE.Vector3) => { const dx = p.x - P.x, dz = p.z - P.z, l = Math.hypot(dx, dz) || 1, fl = Math.hypot(F.x, F.z) || 1; return (dx * F.x + dz * F.z) / (l * fl); };
 
+  let uiKey = "";
+  const subLine = () => objective.state === "on" ? (started && wander > WANDER && nextC ? HINT[nextC.where] ?? "" : `Find them: ${candles.filter((c) => !c.lit).map((c) => WHERE[c.where] ?? c.where).join(", ")}. Walk up and press ${keymap.short("interact")}.`) : objective.state === "done" ? "Follow the light to the front door." : "";
+  const showArrow = () => (objective.state === "on" && started && wander > WANDER) || objective.state === "done";
   const setUi = () => {
     if (!ui) return;
     const n = litN(), dots = candles.map((c) => `<i class="hh-c${c.lit ? " lit" : ""}"></i>`).join("");
     const line = objective.state === "off" ? (objective.why ?? "") : objective.state === "on" ? `Candles lit <b>${n}/3</b>` : objective.state === "done" ? "All three burn. <b>GET OUT</b> — the front door" : "You escaped!";
-    ui.innerHTML = `<div class="hh-k">THE HAUNTED HOUSE${gentle ? " · gentle mode" : ""}</div>${objective.state === "off" ? "" : `<div class="hh-cs">${dots}</div>`}<div class="hh-o">${line}</div>`;
+    const sub = subLine(), arrow = showArrow();
+    ui.innerHTML = `<div class="hh-k">THE HAUNTED HOUSE${gentle ? " · gentle mode" : ""}</div>${objective.state === "off" ? "" : `<div class="hh-cs">${dots}</div>`}<div class="hh-o">${line}</div>${sub ? `<div class="hh-s">${sub}</div>` : ""}${arrow ? `<div class="hh-a" aria-hidden="true">↑</div>` : ""}`;
+    uiKey = `${objective.state}|${n}|${sub}|${arrow}`;
   };
   const mountUi = () => {
     if (ui || typeof document === "undefined") return;
-    if (!document.getElementById("gt-haunt-css")) { const st = document.createElement("style"); st.id = "gt-haunt-css"; st.textContent = `#gt-haunt{position:fixed;left:50%;top:76px;transform:translateX(-50%);z-index:30;pointer-events:none;text-align:center;font-family:Georgia,'Times New Roman',serif;color:#d9cfbd;text-shadow:0 1px 3px #000,0 0 14px #000;transition:opacity .8s;max-width:92vw}#gt-haunt .hh-k{font-size:12px;letter-spacing:.32em;opacity:.75}#gt-haunt .hh-o{font-size:16px;margin-top:3px}#gt-haunt .hh-cs{margin-top:5px;display:flex;gap:10px;justify-content:center}#gt-haunt .hh-c{display:block;width:7px;height:16px;border-radius:2px;background:#5a564c;position:relative;box-shadow:0 0 0 1px #000}#gt-haunt .hh-c.lit{background:#e8dcc0}#gt-haunt .hh-c.lit::after{content:'';position:absolute;left:-2px;top:-9px;width:11px;height:9px;border-radius:50% 50% 45% 45%;background:radial-gradient(#fff4c8,#ff9a30 60%,transparent 70%)}#gt-haunt-end{position:fixed;inset:0;display:grid;place-items:center;z-index:40;pointer-events:none;background:radial-gradient(ellipse at center,rgba(20,14,8,.55),rgba(0,0,0,.0) 70%);opacity:0;transition:opacity 1.2s;font-family:Georgia,'Times New Roman',serif;color:#efe3c8;text-align:center;text-shadow:0 2px 6px #000,0 0 24px #000}#gt-haunt-end.in{opacity:1}#gt-haunt-end .k{font-size:13px;letter-spacing:.4em;opacity:.8}#gt-haunt-end .h{font-size:44px;margin:6px 0 4px;letter-spacing:.06em}#gt-haunt-end .s{font-size:17px;opacity:.9}`; document.head.appendChild(st); }
+    if (!document.getElementById("gt-haunt-css")) { const st = document.createElement("style"); st.id = "gt-haunt-css"; st.textContent = `#gt-haunt{position:fixed;left:50%;top:76px;transform:translateX(-50%);z-index:30;pointer-events:none;text-align:center;font-family:Georgia,'Times New Roman',serif;color:#d9cfbd;text-shadow:0 1px 3px #000,0 0 14px #000;transition:opacity .8s;max-width:92vw}#gt-haunt .hh-k{font-size:12px;letter-spacing:.32em;opacity:.75}#gt-haunt .hh-o{font-size:19px;margin-top:3px}#gt-haunt .hh-s{font-size:14px;margin-top:3px;opacity:.85;font-style:italic}#gt-haunt .hh-a{font:600 26px/1 system-ui,sans-serif;color:#ffe2a8;margin:4px auto 0;width:30px;transition:transform .15s linear}#gt-haunt-intro{position:fixed;inset:0;z-index:45;display:grid;place-items:center;background:radial-gradient(ellipse at center,rgba(0,0,0,.45),rgba(0,0,0,.75));font-family:Georgia,'Times New Roman',serif;color:#efe3c8;text-align:center;opacity:0;transition:opacity .5s}#gt-haunt-intro.in{opacity:1}#gt-haunt-intro .c{max-width:min(440px,88vw);padding:26px 28px 22px;border:1px solid rgba(239,227,200,.25);background:rgba(12,9,7,.86);border-radius:6px;box-shadow:0 20px 60px #000}#gt-haunt-intro .k{font-size:12px;letter-spacing:.4em;opacity:.7}#gt-haunt-intro .h{font-size:30px;line-height:1.2;margin:10px 0 8px}#gt-haunt-intro .s{font-size:15px;opacity:.85;line-height:1.45}#gt-haunt-intro .s kbd{font:600 12px system-ui,sans-serif;background:#e8d6a8;color:#1a120c;border-radius:3px;padding:1px 6px}#gt-haunt-intro button{margin-top:18px;font:600 16px Georgia,serif;padding:10px 26px;border-radius:4px;border:0;background:#e8d6a8;color:#1a120c;cursor:pointer}#gt-haunt-intro button kbd{font:600 12px system-ui,sans-serif;background:#1a120c;color:#e8d6a8;border-radius:3px;padding:1px 6px;margin-right:8px}#gt-haunt-prompt{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:31;display:none;align-items:center;gap:10px;padding:8px 18px 8px 9px;border-radius:4px;background:rgba(20,14,9,.92);color:#f6e7c4;font:500 16px Georgia,serif;border:1px solid rgba(255,200,120,.45);box-shadow:0 0 24px rgba(255,160,60,.35);cursor:pointer;pointer-events:auto}#gt-haunt-prompt.on{display:inline-flex}#gt-haunt-prompt kbd{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 7px;font:600 12.5px system-ui,sans-serif;border-radius:3px;background:#f6e7c4;color:#1a120c}#gt-haunt .hh-cs{margin-top:5px;display:flex;gap:10px;justify-content:center}#gt-haunt .hh-c{display:block;width:7px;height:16px;border-radius:2px;background:#5a564c;position:relative;box-shadow:0 0 0 1px #000}#gt-haunt .hh-c.lit{background:#e8dcc0}#gt-haunt .hh-c.lit::after{content:'';position:absolute;left:-2px;top:-9px;width:11px;height:9px;border-radius:50% 50% 45% 45%;background:radial-gradient(#fff4c8,#ff9a30 60%,transparent 70%)}#gt-haunt-end{position:fixed;inset:0;display:grid;place-items:center;z-index:40;pointer-events:none;background:radial-gradient(ellipse at center,rgba(20,14,8,.55),rgba(0,0,0,.0) 70%);opacity:0;transition:opacity 1.2s;font-family:Georgia,'Times New Roman',serif;color:#efe3c8;text-align:center;text-shadow:0 2px 6px #000,0 0 24px #000}#gt-haunt-end.in{opacity:1}#gt-haunt-end .k{font-size:13px;letter-spacing:.4em;opacity:.8}#gt-haunt-end .h{font-size:44px;margin:6px 0 4px;letter-spacing:.06em}#gt-haunt-end .s{font-size:17px;opacity:.9}`; document.head.appendChild(st); }
     ui = document.createElement("div"); ui.id = "gt-haunt"; ui.setAttribute("role", "status"); document.body.appendChild(ui);
     const why = featureLocked("activities", "haunted_house");
-    if (why) objective = { ...objective, state: "off", why: "Explore freely — the candle hunt opens after the orientation." };
+    if (why) objective = { ...objective, state: "off", why: "Explore freely: the candle hunt opens once the orientation is done." };
+    prompt = document.createElement("div"); prompt.id = "gt-haunt-prompt"; prompt.setAttribute("role", "button");
+    prompt.addEventListener("click", () => { if (near) lightCandle(near); }); document.body.appendChild(prompt);
+    addEventListener("keydown", onKey, true);
+    setUi();
+    if (objective.state === "on") showIntro();
+  };
+  /** The framing card: what to do, one tap (or the interact key) to start. Walking off starts it too. */
+  const showIntro = () => {
+    intro = document.createElement("div"); intro.id = "gt-haunt-intro"; intro.setAttribute("role", "dialog"); intro.setAttribute("aria-label", "The Haunted House");
+    intro.innerHTML = `<div class="c"><div class="k">THE HAUNTED HOUSE</div><div class="h">Three candles.<br>Light them all.<br>Then get out.</div><div class="s">One on the landing, one in the parlour, one in the cellar. Walk up to a glowing candle and press ${keymap.kbd("interact")}.${gentle ? "" : " Too scary? The brass plate by the front door switches gentle mode."}</div><button type="button">${keymap.kbd("interact")}Light the first candle</button></div>`;
+    intro.querySelector("button")!.addEventListener("click", () => start());
+    intro.addEventListener("click", (e) => { if (e.target === intro) start(); });
+    document.body.appendChild(intro); requestAnimationFrame(() => intro?.classList.add("in"));
+  };
+  const start = () => {
+    if (started) return; started = true; wander = 0;
+    if (intro) { const el = intro; intro = null; el.classList.remove("in"); setTimeout(() => el.remove(), 500); }
+    if (objective.state === "on" && !objective.sess) { objective.t0 = T; objective.sess = createWallet().start(ACT).catch(() => null); }
+    setUi();
+  };
+  const onKey = (e: KeyboardEvent) => {
+    if (!active || typingOrChord(e) || e.repeat) return;
+    const go = keymap.matches("interact", e) || (!!intro && (e.code === "Enter" || e.code === "Space"));
+    if (!go) return;
+    if (intro) { start(); e.preventDefault(); e.stopPropagation(); return; }
+    if (near) { lightCandle(near); e.preventDefault(); e.stopPropagation(); }
+  };
+  const lightCandle = (c: (typeof candles)[number]) => {
+    if (c.lit || (objective.state !== "on" && objective.state !== "done") || !audio) return;
+    if (!started) start();
+    c.lit = true; c.m.flame.visible = c.m.halo.visible = true; audio.candle(c.p); wander = 0;
+    const n = litN();
+    if (n === candles.length) { objective.state = "done"; caption("The last candle catches. Somewhere below, a lock clicks open. Get out!", 0, 4500); }
+    else caption(`A candle flickers to life (${n}/3)`, 0, 3000);
     setUi();
   };
 
@@ -322,6 +372,29 @@ export function haunt(R: Room, h: InteriorHandle, A: Anchors, gentle: boolean): 
 
   const gtPlayer = () => { const g = (window as unknown as { __gt?: { player?: { pos: THREE.Vector3; space: unknown } } }).__gt; return g?.player && g.player.space === h.space ? g.player.pos : null; };
   const flick = (t: number, s: number) => 0.9 + 0.06 * Math.sin(t * 1.3 + s) + 0.03 * Math.sin(t * 2.9 + s * 2.1) + 0.012 * Math.sin(t * 7.1 + s * 3.3);
+
+  /** Out through the front door with all three lit (also if the house is left some other way once all are lit). */
+  const escape = () => {
+    if (objective.state !== "done") return;
+    objective.state = "paid"; setUi(); audio?.escape(); prompt?.classList.remove("on");
+    const ms = (T - objective.t0) * 1000, s0 = objective.sess;
+    // the finish card: outlives the house (walking out disposes it), fills in the Bux when the wallet answers
+    const card = document.createElement("div"); card.id = "gt-haunt-end"; card.setAttribute("role", "status");
+    const mm = Math.floor(ms / 60000), ss = Math.round((ms % 60000) / 1000);
+    card.innerHTML = `<div><div class="k">THE HAUNTED HOUSE</div><div class="h">You escaped.</div><div class="s">Three candles lit in ${mm}:${String(ss).padStart(2, "0")}<span class="b"></span></div></div>`;
+    document.getElementById("gt-haunt-end")?.remove(); document.body.appendChild(card); requestAnimationFrame(() => card.classList.add("in"));
+    setTimeout(() => { card.classList.remove("in"); setTimeout(() => card.remove(), 1400); }, 6500);
+    caption("[the house lets out a long, tired sigh]", 1800, 3500);
+    if (ui) ui.style.opacity = "0"; // the finish card takes over
+    void (async () => {
+      const s = await s0; if (!s) return;
+      const out = await createWallet().finish(ACT, s, { score: Math.round(ms / 1000) } as never, ms).catch(() => null);
+      objective.out = out; setUi();
+      const bs = card.querySelector(".b"); if (bs) bs.textContent = out && out.payout > 0 ? ` · +${out.payout} Bux${out.full != null && out.payout < out.full ? " (reduced: lots of haunting this hour)" : ""}${out.balance != null ? ` · balance ${out.balance.toLocaleString("en-US")}` : ""}` : out?.rejected === "hourly_cap" ? " · (no Bux: that's enough haunting for this hour)" : "";
+      const gt = (window as unknown as { __gt?: { hud?: { setBux?(n: number): void; toast?(t: string, ms?: number): void } } }).__gt;
+      if (out?.balance != null) gt?.hud?.setBux?.(out.balance);
+    })();
+  };
 
   const tick = (dt: number) => {
     if (!cam) return;
@@ -346,9 +419,12 @@ export function haunt(R: Room, h: InteriorHandle, A: Anchors, gentle: boolean): 
       const hall = l.zone === "hall" ? hallDip.v : 1;
       all.push({ p: l.p, c: l.c, k: l.k * flick(T, l.seed) * l.dip * hall * blackout, range: l.range });
     }
-    for (let i = 0; i < candles.length; i++) { const c = candles[i], cl = candleLights[i]; cl.k += ((c.lit ? 0.75 : 0) - cl.k) * Math.min(1, dt * 3); if (cl.k > 0.01) all.push({ p: cl.p, c: cl.c, k: cl.k * (0.92 + 0.08 * Math.sin(T * 9 + cl.seed) * Math.sin(T * 5.3 + cl.seed)) * Math.max(0.25, blackout), range: cl.range });
+    for (let i = 0; i < candles.length; i++) { const c = candles[i], cl = candleLights[i]; cl.k += ((c.lit ? 0.75 : objective.state === "on" ? 0.16 : 0) - cl.k) * Math.min(1, dt * 3); if (cl.k > 0.01) all.push({ p: cl.p, c: cl.c, k: cl.k * (0.92 + 0.08 * Math.sin(T * 9 + cl.seed) * Math.sin(T * 5.3 + cl.seed)) * Math.max(0.25, blackout), range: cl.range });
       const fl = c.m.flame; if (c.lit) { fl.scale.set(0.07, 0.12 * (0.9 + 0.1 * Math.sin(T * 11 + i)), 1); (c.m.halo.material as THREE.SpriteMaterial).opacity = 0.35 + 0.08 * Math.sin(T * 7 + i); }
-      (c.m.hint.material as THREE.SpriteMaterial).opacity = c.lit ? 0 : 0.35 + 0.15 * Math.sin(T * 1.6 + i); }
+      const lost = !c.lit && wander > WANDER && nextC === c; (c.m.hint.material as THREE.SpriteMaterial).opacity = c.lit || objective.state === "off" ? 0 : (lost ? 0.85 : 0.55) + (lost ? 0.15 : 0.12) * Math.sin(T * (lost ? 4 : 1.8) + i); c.m.hint.scale.setScalar(lost ? 1.3 : 0.9); }
+    // all three lit: the way out glows
+    if (objective.state === "done") all.push({ p: exitGlow, c: exitCol, k: 1.4 * (0.85 + 0.15 * Math.sin(T * 2.2)) * Math.max(0.3, blackout), range: 6 });
+    doorBeacon.visible = objective.state === "done"; (doorBeacon.material as THREE.SpriteMaterial).opacity = 0.55 + 0.2 * Math.sin(T * 2.2);
     // a cold light on whatever is standing there, so the figure reads as a silhouette
     if (fig.g.visible) all.push({ p: figLight.copy(fig.g.position).add(new THREE.Vector3(0, 2.3, 0)).addScaledVector(new THREE.Vector3(Math.sin(fig.g.rotation.y), 0, Math.cos(fig.g.rotation.y)), 0.5), c: figCol, k: 1.6 * (fig.mats[0].opacity), range: 3.6 });
     all.sort((a, b) => a.p.distanceToSquared(P) - b.p.distanceToSquared(P));
@@ -375,34 +451,20 @@ export function haunt(R: Room, h: InteriorHandle, A: Anchors, gentle: boolean): 
 
     // ── objective ──
     if (objective.state === "on" || objective.state === "done") {
-      for (const c of candles) if (!c.lit && Math.hypot(c.p.x - P.x, c.p.z - P.z) < 1.15 && Math.abs(c.p.y - P.y) < 1.7) {
-        c.lit = true; c.m.flame.visible = c.m.halo.visible = true; audio.candle(c.p);
-        if (!objective.sess) { objective.t0 = T; objective.sess = createWallet().start(ACT).catch(() => null); }
-        const n = candles.filter((q) => q.lit).length;
-        if (n === candles.length) { objective.state = "done"; caption("The last candle catches. Somewhere a lock clicks open.", 0, 4500); }
-        else caption(`A candle flickers to life (${n}/3)`, 0, 3000);
-        setUi();
+      if (!started && intro && flat(A.exit) > 3.4) start(); // walked off without answering the card
+      if (started) wander += dt;
+      // the candle in reach (and roughly in front of you): the light prompt
+      near = null; let bd = 1e9;
+      for (const c of candles) { const d = flat(c.p); if (!c.lit && d < 1.7 && Math.abs(c.p.y - P.y) < 1.9 && d < bd && (d < 0.9 || face(c.p) > -0.2)) { bd = d; near = c; } }
+      if (prompt) { const want = near ? `${keymap.kbd("interact")}<span>Light the candle</span>` : ""; if (prompt.innerHTML !== want) prompt.innerHTML = want; prompt.classList.toggle("on", !!near && !intro); }
+      // the nearest unlit candle (lost-player hint), and the arrow toward it / the door
+      nextC = null; let nd = 1e9; for (const c of candles) if (!c.lit) { const d = c.p.distanceTo(P) + Math.abs(c.p.y - P.y) * 2; if (d < nd) { nd = d; nextC = c; } }
+      if (ui) {
+        if (`${objective.state}|${litN()}|${subLine()}|${showArrow()}` !== uiKey) setUi();
+        const a = ui.querySelector<HTMLElement>(".hh-a"), tgt = objective.state === "done" ? A.exit : nextC?.p;
+        if (a && tgt) { const dx = tgt.x - P.x, dz = tgt.z - P.z, fl = Math.hypot(F.x, F.z) || 1, fx = F.x / fl, fz = F.z / fl; a.style.transform = `rotate(${Math.atan2(dx * -fz + dz * fx, dx * fx + dz * fz)}rad)`; }
       }
-      if (objective.state === "done" && Math.hypot(A.exit.x - P.x, A.exit.z - P.z) < 1.5 && Math.abs(P.y - A.exit.y) < 1) {
-        objective.state = "paid"; setUi(); audio.escape();
-        const ms = (T - objective.t0) * 1000, s0 = objective.sess;
-        // the finish card: outlives the house (walking out disposes it), fills in the Bux when the wallet answers
-        const card = document.createElement("div"); card.id = "gt-haunt-end"; card.setAttribute("role", "status");
-        const mm = Math.floor(ms / 60000), ss = Math.round((ms % 60000) / 1000);
-        card.innerHTML = `<div><div class="k">THE HAUNTED HOUSE</div><div class="h">You escaped.</div><div class="s">Three candles lit in ${mm}:${String(ss).padStart(2, "0")}<span class="b"></span></div></div>`;
-        document.getElementById("gt-haunt-end")?.remove(); document.body.appendChild(card); requestAnimationFrame(() => card.classList.add("in"));
-        setTimeout(() => { card.classList.remove("in"); setTimeout(() => card.remove(), 1400); }, 6500);
-        caption("[the house lets out a long, tired sigh]", 1800, 3500);
-        if (ui) ui.style.opacity = "0"; // the finish card takes over
-        void (async () => {
-          const s = await s0; if (!s) return;
-          const out = await createWallet().finish(ACT, s, { score: Math.round(ms / 1000) } as never, ms).catch(() => null);
-          objective.out = out; setUi();
-          const bs = card.querySelector(".b"); if (bs) bs.textContent = out && out.payout > 0 ? ` · +${out.payout} Bux${out.full != null && out.payout < out.full ? " (reduced: lots of haunting this hour)" : ""}${out.balance != null ? ` · balance ${out.balance.toLocaleString("en-US")}` : ""}` : out?.rejected === "hourly_cap" ? " · (no Bux: that's enough haunting for this hour)" : "";
-          const gt = (window as unknown as { __gt?: { hud?: { setBux?(n: number): void; toast?(t: string, ms?: number): void } } }).__gt;
-          if (out?.balance != null) gt?.hud?.setBux?.(out.balance);
-        })();
-      }
+      if (objective.state === "done" && Math.hypot(A.exit.x - P.x, A.exit.z - P.z) < 1.5 && Math.abs(P.y - A.exit.y) < 1) escape();
     }
 
     // ── the scares ──
@@ -467,7 +529,7 @@ export function haunt(R: Room, h: InteriorHandle, A: Anchors, gentle: boolean): 
   // QA handle
   const api = {
     log, fired, cooldown: COOLDOWN, level: LEVEL, gentle, reduced,
-    zone: () => zone, time: () => T, active: () => active,
+    zone: () => zone, time: () => T, active: () => active, started: () => started, intro: () => !!intro, prompt: () => (prompt?.classList.contains("on") ? prompt.textContent : null), wander: () => wander,
     candles: () => candles.map((c) => ({ x: c.p.x, y: c.p.y, z: c.p.z, where: c.where, lit: c.lit })),
     objective: () => ({ state: objective.state, why: objective.why, payout: objective.out?.payout ?? null, rejected: objective.out?.rejected ?? null }),
     anchors: () => ({ door: A.door.hinge.toArray(), figure: A.figure.toArray(), portraits: A.portraits.map((p) => ({ p: p.p.toArray(), n: p.n.toArray() })), piano: A.piano.toArray(), chair: A.chair.p.toArray(), mirror: { p: A.mirror.p.toArray(), n: A.mirror.n.toArray() }, exit: A.exit.toArray() }),
@@ -478,6 +540,8 @@ export function haunt(R: Room, h: InteriorHandle, A: Anchors, gentle: boolean): 
   (window as unknown as { __haunt?: typeof api }).__haunt = api;
   const dsp = h.dispose.bind(h);
   h.dispose = () => {
+    if (objective.state === "done") escape(); // all three lit and out some other way: still counts
+    removeEventListener("keydown", onKey, true); intro?.remove(); intro = null; prompt?.remove(); prompt = null;
     audio?.dispose(); audio = null; ui?.remove(); ui = null;
     if (S.slam.solid) solids.splice(solids.indexOf(doorSolid), 1);
     if ((window as unknown as { __haunt?: unknown }).__haunt === api) delete (window as unknown as { __haunt?: unknown }).__haunt;
