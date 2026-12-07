@@ -74,7 +74,7 @@ export function hauntedHouse(c: Ctx): InteriorHandle {
   R.exit([-1.55, 0, 6.45], gentle ? "Full scares: turn the jump scare back on" : "Too scary? Gentle mode (no jump scares, no shaking)", gentle ? "house:full" : "house:gentle", 0.55);
   put(R, FO, "s", -1.55, () => plaque(R, gentle ? ["Gentle mode", "is on"] : ["Too scary?", "Gentle mode"], 0, 1.35, 0.2, { px: 30, ink: "#d8c79a", bg: "#2a2017" }, "#6a5530"));
   // the grand stair up the west wall (it creaks: haunted_fx) to a landing
-  b.at(-3.35, 0, 6.3, 0, () => stair(R, 1.1, 3.0, 4.5, { color: "#3a2a20", mat: "planks", rail: "#1c1410", n: 18 }));
+  b.at(-3.35, 0, 6.3, 0, () => stair(R, 1.1, 3.0, 4.5, { color: "#3a2a20", mat: "planks", rail: "#1c1410", n: 18, open: { side: "r", len: 1.0 } })); // its foot is against the front wall: step on from the hall side (east)
   b.color("#33261c"); b.box(R.mat("planks"), -4, 2.82, 0, -1.6, 3.0, 1.8, "yYxXZ"); R.space.floor(-4, 0, -1.6, 1.85, 3.0);
   b.at(0, 0, 1.8, 0, () => railing(R, -2.8, -1.6, 3.0, { color: "#1c1410", h: 1.0 }));
   b.at(-1.6, 0, 0, -Math.PI / 2, () => railing(R, 0, 1.8, 3.0, { color: "#1c1410", h: 1.0 }));

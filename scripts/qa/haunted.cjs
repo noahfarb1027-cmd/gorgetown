@@ -59,12 +59,13 @@ const docs = path.join(__dirname, "../../docs/screens");
   await p.waitForTimeout(3000);
   await S(() => document.activeElement?.blur?.()); // the map's search box kept the keyboard focus
   // hold W, steer toward each waypoint (as dragging the view would), stop on arrival or when stuck
-  // At software-GL frame rates the walker can slip off a stair ramp; if a walk ended on the wrong floor, put the player
-  // where the walk was headed (logged, so a real stair regression still shows up as a "stair fallback" line).
+  // Every stair is walked: a walk that ends on the wrong floor is a failure (✗). The player is then put where the walk
+  // was headed so the rest of the run still checks the scares and candles.
   const level = async (x, z, y, label) => {
     const py = await S(() => window.__gt.player.pos.y);
+    ok(`walked the stair to the ${label} (y=${py.toFixed(2)}, want ${y})`, Math.abs(py - y) < 1);
     if (Math.abs(py - y) < 1) return;
-    console.log(`  (stair fallback ${label}: on y=${py.toFixed(2)}, placed at ${x},${y},${z})`);
+    console.log(`  (placed at ${x},${y},${z} to carry on)`);
     await S(([x, z, y]) => { const P = window.__gt.player; P.pos.set(x, P.space.floorAt(x, z, y + 0.3), z); P.vel.set(0, 0, 0); }, [x, z, y]);
     await p.waitForTimeout(600);
   };
@@ -135,14 +136,14 @@ const docs = path.join(__dirname, "../../docs/screens");
   const waitFire = (id, ms = 150000) => p.waitForFunction((i) => (window.__haunt?.fired[i] ?? 0) > 0, id, { timeout: ms, polling: 250 }).then(() => true).catch(() => false);
 
   // ── 4. up the creaking stair: the landing candle ──
-  await walk([[-1.0, 4.5], [-2.4, 6.35], [-3.35, 6.35], [-3.35, 1.6], [-3.0, 0.95]], 0.45, "landing"); await level(-3.0, 0.95, 3.0, "landing");
+  await walk([[-1.0, 4.5], [-1.0, 6.1], [-2.4, 6.1], [-3.35, 6.0], [-3.35, 1.6], [-3.0, 0.95]], 0.45, "landing"); await level(-3.0, 0.95, 3.0, "landing");
   await look(-3.45, 0.45); await p.waitForTimeout(600);
   await light(0, "candle 1 (landing)");
   await p.waitForTimeout(700); await shot("objective-landing");
   ok("stair creaked underfoot", ((await S(() => window.__haunt.audio().creak)) ?? 0) > 0 || !(await S(() => !!window.AudioContext)));
 
   // ── 5. the hallway (level 0 scares) ──
-  await walk([[-3.35, 1.6], [-3.35, 6.35], [-2.4, 6.35], [0.7, 1.5], [0.7, -0.6]], 0.45, "hall"); await level(0.7, -0.6, 0, "hall");
+  await walk([[-3.35, 1.6], [-3.35, 6.0], [-2.2, 6.1], [0.7, 1.5], [0.7, -0.6]], 0.45, "hall"); await level(0.7, -0.6, 0, "hall");
   await look(1.8, -9.0);
   ok("figure appears at the end of the hall", await waitFire("figure"));
   await p.waitForTimeout(600); await shot("hall-figure");

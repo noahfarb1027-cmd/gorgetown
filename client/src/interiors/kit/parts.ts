@@ -285,7 +285,8 @@ export function deskLamp(R: Room, x: number, y: number, z: number, k = 0.5, shad
   R.lamp([x, y + 0.28, z], "#ffdca8", k, 3.2, { size: 0.3, shadow: false });
 }
 /** Straight stair from the local origin rising toward −z. Returns nothing; adds ramp, side collisions and rails. */
-export function stair(R: Room, w: number, rise: number, run: number, o: { color?: Col; mat?: string; rail?: Col | null; n?: number; sides?: string; closed?: boolean } = {}) {
+/** `open`: leave that side's wall + handrail off the first `len` m of the run, so a stair whose foot is against a wall can be stepped onto from the side. */
+export function stair(R: Room, w: number, rise: number, run: number, o: { color?: Col; mat?: string; rail?: Col | null; n?: number; sides?: string; closed?: boolean; open?: { side: "l" | "r"; len: number } } = {}) {
   const b = R.b, m = R.mat(o.mat ?? "flat"), n = o.n ?? Math.round(rise / 0.17), sh = rise / n, sd = run / n;
   for (let i = 0; i < n; i++) {
     b.color(o.color ?? "#8a8378"); b.box(m, -w / 2, o.closed === false ? (i + 1) * sh - 0.06 : 0, -(i + 1) * sd, w / 2, (i + 1) * sh, -i * sd, o.closed === false ? "xXyYZ" : "YZxX");
@@ -297,13 +298,13 @@ export function stair(R: Room, w: number, rise: number, run: number, o: { color?
   segL(R, -w / 2, -run - 0.05, w / 2, -run - 0.05, 0.1, -1, rise - 0.45); // solid underneath the top end
   const sides = o.sides ?? "lr";
   for (const s of sides) {
-    const x = s === "l" ? -w / 2 : w / 2;
-    segL(R, x, 0.2, x, -run, 0.22, -1, rise + 1.1); // wide enough that a walker on the treads keeps clear of the handrail
+    const x = s === "l" ? -w / 2 : w / 2, op = o.open?.side === s ? Math.min(run - sd, o.open.len) : 0, i0 = op ? Math.ceil(op / sd) : 0;
+    segL(R, x, op ? -op : 0.2, x, -run, 0.22, -1, rise + 1.1); // wide enough that a walker on the treads keeps clear of the handrail
     if (o.rail !== null) {
       b.occ = false; b.color(o.rail ?? "#2b2622");
       const xi = x + (s === "l" ? 0.05 : -0.05);
-      b.tube(R.flat, [xi, 0.95 + sh, 0], [xi, rise + 0.95, -run], 0.03, 6);
-      for (let i = 0; i <= n; i += 2) b.box(R.flat, xi - 0.015, Math.min(rise, (i + 1) * sh), -i * sd - 0.015, xi + 0.015, i * sh + 0.95 + sh, -i * sd + 0.015, "xXzZ");
+      b.tube(R.flat, [xi, 0.95 + (i0 + 1) * sh, -i0 * sd], [xi, rise + 0.95, -run], 0.03, 6);
+      for (let i = i0; i <= n; i += 2) b.box(R.flat, xi - 0.015, Math.min(rise, (i + 1) * sh), -i * sd - 0.015, xi + 0.015, i * sh + 0.95 + sh, -i * sd + 0.015, "xXzZ");
       b.occ = true;
     }
   }
