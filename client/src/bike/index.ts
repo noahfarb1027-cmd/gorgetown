@@ -547,9 +547,16 @@ export class Bikes {
         }
       }
       // move, then collide the frame (centre) and both wheels; a hard hit bounces you back
+      const ox = p.pos.x, oz = p.pos.z;
       const tx = p.pos.x + fx * S.v * h, tz = p.pos.z + fz * S.v * h;
       p.pos.x = tx; p.pos.z = tz;
       W.collide(p.pos, 0.3);
+      // the gorge rims (world/edges.ts): the same rule as on foot — the rim stops the bike like a wall
+      if (W.edgeGuard(ox, oz, p.pos.y, p.pos)) {
+        if (Math.abs(S.v) > 2.5 && performance.now() - this.stats.lastBump > 400) { sfx.thud(Math.abs(S.v) / 8); this.stats.bumps++; this.stats.lastBump = performance.now(); }
+        S.v = Math.abs(S.v) > 2.5 ? -Math.sign(S.v) * Math.min(1.2, Math.abs(S.v) * 0.18) : 0; S.lean *= 0.5;
+        this.blocked = "Gorge edge";
+      }
       for (const k of [0.62, -0.62]) { // wheel probes: r 0.25 at ±0.62 m covers the tyres (±0.87 m)
         _f.set(p.pos.x + fx * k, p.pos.y, p.pos.z + fz * k); _r.copy(_f);
         W.collideAt(_f, 0.25);
