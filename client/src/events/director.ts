@@ -62,6 +62,13 @@ export class EventDirector {
     if (this.called && this.forced !== "bus") this.called = false;
   }
 
+  /** Story Mode: a quest is waiting on this event — start it within a few seconds (outdoors, once nothing else is running) instead of the cooldown / random pick / mealtime window. */
+  request(kind: "food") {
+    if (this.active?.id === kind) return;
+    if (this.forced !== kind && !this.called) this.forced = kind;
+    if (this.forced === kind) this.wait = Math.min(this.wait, 3);
+  }
+
   /** End the running event at once (events got locked, the director is torn down): its NPC / marker is removed. */
   stop() { if (this.active) { this.active.dispose(); this.active = null; this.wait = Math.max(this.wait, 30); } }
 

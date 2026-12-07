@@ -605,6 +605,8 @@ export class Story {
     for (const q of S.available(this.s)) for (const l of this.leaves(S.objOf(q, this.s))) if (l.k === "event" && l.id === id) { this.advance(q); break; }
   }
   onCollect() { if (!this.active || !this.s.intro) return; this.s.pts.explore += 5; this.save(); }
+  /** An available quest is waiting on this live event right now: the host brings it on promptly (free food spawns, the Straight runs a story trivia round) instead of the player waiting on the clock or a random roll. */
+  wantsEvent(id: Extract<Obj, { k: "event" }>["id"]): boolean { if (!this.active || !this.s.intro) return false; for (const q of S.available(this.s)) for (const l of this.leaves(S.objOf(q, this.s))) if (l.k === "event" && l.id === id) return true; return false; }
   /** Dragon parade seen (host checks proximity to a running parade). */
   onEvent(id: Extract<Obj, { k: "event" }>["id"]) { if (!this.active || !this.s.intro) return; for (const q of S.available(this.s)) for (const l of this.leaves(S.objOf(q, this.s))) if (l.k === "event" && l.id === id) { this.advance(q); break; } }
 
@@ -1074,10 +1076,10 @@ export class Story {
       case "decorate": return { how: this.h.inOwnRoom() ? "Press Decorate (bottom left), pick something you own, then click the floor or a wall and Place. Buy more in Phone → Store → Decor." : "Press “Go to room” in this panel, then Decorate.", here: this.h.inOwnRoom() };
       case "event": {
         const E: Record<string, [string, string]> = {
-          free_food: ["Free-food events pop up around campus at random: a toast says where — walk there and grab a plate.", "Waiting for the next free-food event (random, every few minutes)."],
+          free_food: ["A free-food alert goes out within a few seconds (outdoors): a toast says where — walk there and grab a plate.", "Waiting for the free-food alert (step outside if you're indoors)."],
           tourist: ["A lost visitor appears somewhere on campus at random: a toast says where — walk up and help.", "Waiting for a lost visitor to appear (random)."],
           snowball: ["Snowball fights start on a snowy quad when there's snow: a toast says where — join in.", "Waiting for a snowball fight (needs snow on the ground)."],
-          trivia: ["Trivia Night runs in Willard Straight Hall: when it's on, a toast invites you — walk in and play.", "Waiting for Trivia Night to start."],
+          trivia: ["Walk into Willard Straight Hall: a Trivia Night round starts for you a few seconds after you arrive.", "Head into Willard Straight Hall to play."],
           dragon: ["Dragon Day's parade crosses the Arts Quad: be there when it runs.", "Waiting for the Dragon Day parade."],
         };
         const [h, w] = E[L.id] ?? [L.t, "Waiting for a live campus event."];

@@ -124,6 +124,7 @@ export function setupExtras(h: ExtrasHost) {
     inside: () => (h.isInside() ? h.insideFac() ?? "" : null), // indoors the lost visitor waits at the door
   });
 
+  let storyEvT = 0; // STORY: throttle for the "a step is waiting on trivia / free food" check
   // ── snowball fight (SPECS §11) ──
   const snowball = new SnowballFight({
     scene: h.scene, world: h.world, player: h.player, net: h.net,
@@ -451,6 +452,12 @@ export function setupExtras(h: ExtrasHost) {
       // STORY: the orientation holds live events until campus opens (lock.ts "events"); free roam never locks
       const eventsOn = !featureLocked("events");
       if (eventsOn) trivia.update(dt); // before the indoor early return: trivia happens inside Willard Straight
+      // STORY: a step waiting on Trivia Night / free food gets it now, not at 9 pm or on a random roll (open world unchanged)
+      if (eventsOn && storyRef?.active && (storyEvT -= dt) <= 0) {
+        storyEvT = 1;
+        if (storyRef.wantsEvent("trivia")) trivia.storyRound();
+        if (storyRef.wantsEvent("free_food")) events.request("food");
+      }
       if (eventsOn) dragon.update(dt); // also before it: parade timing + toasts keep running while you're indoors
       life?.setVisible(!h.isInside());
       if (!h.isInside()) {
