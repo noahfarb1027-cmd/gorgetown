@@ -114,6 +114,7 @@ export class TriviaNight {
   private lastSeen = 0;
   /** Story Mode's own round (client-side questions, no server): set while it runs. */
   private local: { qs: LocalQ[]; i: number; score: number; correct: number; timer: number } | null = null;
+  private synth = false; // onMsg is handling one of the local round's own messages
   private localAsk = 0; // performance.now() of the last local-round start, so a left-and-returned player isn't spammed
 
   constructor(private h: TriviaHost) {
@@ -155,7 +156,7 @@ export class TriviaNight {
 
   // ───────────────────────── server events ─────────────────────────
   private onMsg(m: TriviaMsg) {
-    if (this.local && (m.k === "lobby" || m.k === "q")) this.stopLocal();
+    if (this.local && !this.synth && (m.k === "lobby" || m.k === "q")) this.stopLocal();
     switch (m.k) {
       case "lobby":
         this.startLocal = Date.now() + (m.startAt - m.now);
@@ -265,10 +266,11 @@ export class TriviaNight {
       while (qs.length < LOCAL_N && pool.length) qs.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
       this.local = { qs, i: -1, score: 0, correct: 0, timer: 0 };
       const now = Date.now();
-      this.onMsg({ k: "lobby", startAt: now + LOCAL_LOBBY_MS, now, n: qs.length, debug: true });
+      this.localMsg({ k: "lobby", startAt: now + LOCAL_LOBBY_MS, now, n: qs.length, debug: true });
       this.local.timer = window.setTimeout(() => this.localNext(), LOCAL_LOBBY_MS);
     });
   }
+  private localMsg(m: TriviaMsg) { this.synth = true; try { this.onMsg(m); } finally { this.synth = false; } }
   private stopLocal() { if (this.local) { clearTimeout(this.local.timer); this.local = null; } }
   private localYou(right: boolean | null, choice: number | null, gained: number): TriviaYou {
     const L = this.local!; return { rank: 1, score: L.score, correct: L.correct, gained, choice, right };
@@ -279,14 +281,14 @@ export class TriviaNight {
     L.i++;
     if (L.i >= L.qs.length) {
       const you = this.localYou(null, null, 0);
-      this.onMsg({ k: "end", board: this.localBoard(), you, players: 1, nextStart: nextTriviaStart() });
+      this.localMsg({ k: "end", board: this.localBoard(), you, players: 1, nextStart: nextTriviaStart() });
       const correct = L.correct; this.stopLocal();
       this.h.toast(`Trivia Night · ${correct} of ${L.qs.length} right. The full round is nightly at ${clock(nextTriviaStart())}.`, 5000);
       this.h.pay(10 + 5 * correct, "trivia_night");
       return;
     }
     const q = L.qs[L.i], now = Date.now();
-    this.onMsg({ k: "q", i: L.i, n: L.qs.length, q: q.q, options: q.options, cat: q.cat ?? "", endsAt: now + LOCAL_Q_MS, now, ms: LOCAL_Q_MS, dur: LOCAL_Q_MS });
+    this.localMsg({ k: "q", i: L.i, n: L.qs.length, q: q.q, options: q.options, cat: q.cat ?? "", endsAt: now + LOCAL_Q_MS, now, ms: LOCAL_Q_MS, dur: LOCAL_Q_MS });
     L.timer = window.setTimeout(() => this.localReveal(null), LOCAL_Q_MS);
   }
   private localPick(c: number) {
@@ -300,7 +302,7 @@ export class TriviaNight {
     const gained = right ? TRIVIA.base + Math.round(TRIVIA.speedBonus * Math.max(0, this.qDeadline - performance.now()) / LOCAL_Q_MS) : 0;
     if (right) { L.score += gained; L.correct++; }
     const now = Date.now();
-    this.onMsg({ k: "reveal", i: L.i, n: L.qs.length, answer: q.answer, source: q.source ?? "", board: this.localBoard(), you: this.localYou(right, choice, gained), players: 1, nextAt: now + LOCAL_REVEAL_MS, now });
+    this.localMsg({ k: "reveal", i: L.i, n: L.qs.length, answer: q.answer, source: q.source ?? "", board: this.localBoard(), you: this.localYou(right, choice, gained), players: 1, nextAt: now + LOCAL_REVEAL_MS, now });
     L.timer = window.setTimeout(() => this.localNext(), LOCAL_REVEAL_MS);
   }
 
