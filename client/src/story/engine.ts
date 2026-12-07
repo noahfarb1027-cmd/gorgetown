@@ -33,6 +33,9 @@ import { CineCam, UnpackCoach, cineOverlay, dolly, move, orbit } from "./cine";
 import { ENC_BY_ID, rollEncounter } from "./encounters";
 import * as YB from "./yearbook";
 import { MATES } from "./types";
+import { TRIVIA_VENUE } from "../../../shared/trivia";
+/** DESTINATIONS: the Story "Trivia Night" step happens in Willard Straight (the round starts once you're inside), so it pins and Travels like entering it. */
+const TRIVIA_ENTER: Extract<Obj, { k: "enter" }> = { k: "enter", fac: [TRIVIA_VENUE.fac] } as Extract<Obj, { k: "enter" }>;
 import type { BranchKey } from "./types";
 import { CALLBACKS, decisions, epilogue } from "./branches";
 import { entranceEdge, markerAvoid, openSpot, spotHost, standSpot, usableDoor, venueSpot } from "./targets"; // DESTINATIONS
@@ -867,6 +870,7 @@ export class Story {
         return null;
       }
       case "tut": return o.via ? this.target(o.via) : null;
+      case "event": return o.id === "trivia" ? this.target(TRIVIA_ENTER) : null;
       case "any": { for (const l of o.of) { if (l.k === "play") { const a = this.h.activities().find((x) => x.key === l.key); if (a?.unavailable?.({ snow: Math.min(1, (this.wx?.snowDepth ?? 0) * 12), season: 0, night: 0 } as never, gameNow())) continue; } const t = this.target(l); if (t) return t; } return null; }
       default: return null;
     }
@@ -1083,6 +1087,12 @@ export class Story {
           dragon: ["Dragon Day's parade crosses the Arts Quad: be there when it runs.", "Waiting for the Dragon Day parade."],
         };
         const [h, w] = E[L.id] ?? [L.t, "Waiting for a live campus event."];
+        if (L.id === "trivia") { // DESTINATIONS: pin the Straight's door; inside, the round comes to you
+          if (here === TRIVIA_VENUE.fac) return g({ how: "You're in Willard Straight Hall: the Trivia Night round starts in a few seconds.", here: true });
+          const b = this.h.building(TRIVIA_VENUE.fac);
+          if (b) { const d = (!b.doors.length && !b.entrances.length ? this.doorless(b) : null) ?? this.doorOf(b);
+            return g({ how: `${out(TRIVIA_VENUE.fac)}${h}`, wait: w, point: { x: d.x, y: lift(d.x, d.z, 2.9), z: d.z, label: `${b.facts?.short ?? TRIVIA_VENUE.name} · Trivia Night` } }); }
+        }
         return g({ how: h, wait: w });
       }
       case "choice": return { how: "Press “Decide” in this panel to choose.", here: true };
@@ -1145,6 +1155,7 @@ export class Story {
         return { x: t.x + 0.6, z: t.z + 0.6, fx: t.x + 5, fz: t.z, name: t.name };
       }
       case "enter": return door(L.fac[0]);
+      case "event": return L.id === "trivia" ? door(TRIVIA_VENUE.fac) : null;
       case "room": case "decorate": { const hl = this.h.home(); return hl ? door(hl.fac) : null; }
       case "talk": {
         const n = this.npcSpot(L); if (!n) return null;
