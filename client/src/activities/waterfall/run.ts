@@ -38,7 +38,7 @@ export interface WaterfallHost {
   floorAt(x: number, z: number, y: number): number;
   terrainAt(x: number, z: number): number;
   wallet: Wallet;
-  toast(text: string, ms?: number): void;
+  toast(text: string, ms?: number, level?: "low" | "normal" | "critical"): void;
   /** Show a balance in the HUD chip. */
   setBux(n: number): void;
   /** Signed in with a profile (the HUD shows the server balance: preview Bux don't go there). */
@@ -278,7 +278,7 @@ export class WaterfallRun {
     this.next++;
     this.h.sfx?.("good");
     if (this.next >= CHECKPOINTS.length) { void this.finish(); return; }
-    this.h.toast(`✓ ${i + 1}/${CHECKPOINTS.length} ${c.name} · ${fmtTime(t)}${delta}`, 3500);
+    this.h.toast(`✓ ${i + 1}/${CHECKPOINTS.length} ${c.name} · ${fmtTime(t)}${delta}`, 3500, "critical"); // DECLUTTER: a split is time-critical: never queued
     this.setWp();
     this.paintHud(true);
   }

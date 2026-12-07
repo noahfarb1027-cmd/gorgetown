@@ -1,6 +1,7 @@
 /**
  * Sitting (C key, or tap the chip): on a real campus bench, an interior chair / bench / pew / sofa, a stair step or
- * low wall edge, or on open grass. Shows a small "Sit" chip when there is somewhere to sit; the seated pose (Avatar
+ * low wall edge, or on open grass. DECLUTTER: a small "Sit" chip only at a real seat you've stopped at and face (never
+ * on grass or steps), retired on keyboard once you've sat with C; the seated pose (Avatar
  * anim 5 seat / 6 ground / 7 step) is broadcast through the existing anim field, so other players see it too.
  * Any movement, jump or the scooter stands back up (player.ts tickSit).
  */
@@ -37,14 +38,31 @@ export function setupSit(h: SitHost) {
   for (const ev of ["pointerdown", "touchstart"]) chip.addEventListener(ev, (e) => e.stopPropagation(), { passive: true });
   if (matchMedia("(pointer: coarse)").matches) chip.classList.add("is-touch");
 
-  let found: SeatSpot | null = null, scanT = 0, label = "";
+  let found: SeatSpot | null = null, scanT = 0, label = "", offered: SeatSpot | null = null, stillT = 0;
   const P = h.player;
+  const touch = chip.classList.contains("is-touch");
+  // DECLUTTER: once you've sat down with C, the key is learned (it is in Help and Settings → Controls): no more
+  // prompts on this device. On touch the chip *is* the control, so it stays (at seats only).
+  const K_LEARNED = "gt_sit_learned";
+  let learnedNow = (() => { try { return localStorage.getItem(K_LEARNED) === "1"; } catch { return false; } })();
+  const learned = () => learnedNow;
+  const learn = () => { if (learnedNow) return; learnedNow = true; try { localStorage.setItem(K_LEARNED, "1"); } catch { /* ignore */ } };
+  /** A real seat: interior furniture or a campus bench (not a step, ledge or the grass). */
+  const isSeat = (s: SeatSpot) => /bench|chair|sofa|Sit down/.test(s.label ?? "");
+  /** Right at it (≤ 0.7 m) or looking at it (within ~70° of where the player faces). */
+  const facing = (s: SeatSpot) => {
+    const dx = s.x - P.pos.x, dz = s.z - P.pos.z, d = Math.hypot(dx, dz);
+    if (d < 0.7) return true;
+    const a = Math.atan2(-dx, -dz) - P.ry; // the player faces -z at ry = 0 (sit.ts DIRS convention)
+    return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 1.22;
+  };
+  const promptUp = () => !!document.querySelector(".gt-prompt:not([hidden])");
 
   const toggle = () => {
     if (h.busy()) return;
     if (P.sit) { P.standUp(); return; }
     const s = found ?? find();
-    if (s) P.sitDown(s);
+    if (s) { P.sitDown(s); if (!touch) learn(); }
   };
   chip.addEventListener("click", toggle);
   addEventListener("keydown", (e) => {
@@ -147,12 +165,19 @@ export function setupSit(h: SitHost) {
     get found() { return found; },
     find,
     toggle,
+    /** The seat the "Sit" prompt would offer right now (QA), or null. */
+    get offered() { return offered; },
     update(dt: number) {
       if ((scanT -= dt) <= 0) {
         scanT = 0.25;
         found = !P.sit && !h.busy() && P.speed < 2.5 ? find() : null;
+        // DECLUTTER: the prompt is only for a real seat (bench / chair / sofa / pew) you've stopped at and are facing;
+        // C still sits anywhere (grass, steps, ledges) without one. Nothing more important (an E prompt) may be up.
+        const seat = found && found.kind === 5 && isSeat(found) && P.speed < 0.35 && facing(found) && !promptUp() ? found : null;
+        stillT = seat ? stillT + 0.25 : 0;
+        offered = seat && stillT >= 0.5 ? seat : null; // ~0.25–0.5 s at it: not when walking past
       }
-      const want = h.busy() ? "" : P.sit ? "Stand up" : found ? found.label : "";
+      const want = h.busy() || (!touch && learned()) ? "" : P.sit ? (touch ? "Stand up" : "") : offered ? offered.label : "";
       if (want !== label) { label = want; chip.hidden = !want; if (want) chip.querySelector("span")!.textContent = want; }
     },
   };

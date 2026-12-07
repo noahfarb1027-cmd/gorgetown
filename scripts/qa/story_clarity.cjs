@@ -73,8 +73,8 @@ async function run(b, name, ctxOpts, exitToFree) {
     ok(`[${name}] "Not now — free roam" leaves Story Mode (mode ${m.mode}, no cinematic)`, m.mode === "free" && !m.intro && !m.card);
     // Phone → Story still offers it, with the same explanation
     await S(() => window.__gt.extras.phone.open("Story")); await p.waitForTimeout(800);
-    const tab = await S(() => document.querySelector(".gt-phone .sy-tab")?.innerText ?? "");
-    ok(`[${name}] Phone → Story offers Story Mode later (${tab.split("\n").slice(0, 2).join(" / ")})`, /Start Story Mode/.test(tab) && /guided campaign/.test(tab) /* free-roam copy has no story persona (commit 4106862) */);
+    const tab = await S(() => document.querySelector(".gt-phone .pn-lead")?.innerText ?? ""); // PHONE: Home's lead card offers it
+    ok(`[${name}] Phone → Home offers Story Mode later (${tab.split("\n").slice(0, 2).join(" / ")})`, /STORY MODE/.test(tab) && /Start move-in day|Resume story/.test(tab));
     await S(() => window.__gt.extras.phone.close());
     await S(() => { void window.__gt.extras.story.startNew(); });
     await p.waitForSelector(".sy-intro", { timeout: 15000 }).catch(() => {});
@@ -107,8 +107,7 @@ async function run(b, name, ctxOpts, exitToFree) {
   ok(`[${name}] the pick sets the branch (focus=${br.focus})`, br.focus === "scene");
   // the recap in Phone → Story → Record
   await S(() => { const D = window.__gt.extras.story.dev; const s = window.__gt.extras.story.s; s.choices.college ||= "arts"; s.choices.roomie1 = "avoid"; s.choices.mend = "apologise"; s.choices.club = "band"; s.choices.summer = "research"; });
-  await S(() => window.__gt.extras.phone.open("Story")); await p.waitForTimeout(700);
-  await S(() => document.querySelector('.gt-phone [data-sub="record"]')?.click()); await p.waitForTimeout(700);
+  await S(() => window.__gt.extras.phone.open("Record")); await p.waitForTimeout(700); // PHONE: the record lives in Collection → Your story record
   const rec = await S(() => { const d = document.querySelector(".gt-phone .sy-dec"); d?.scrollIntoView({ block: "center" }); return [...(d?.children ?? [])].map((x) => x.innerText.replace(/\s+/g, " ")); });
   ok(`[${name}] Phone → Story → Record recaps your choices (${rec.length}: ${rec.join(" | ").slice(0, 140)}…)`, rec.length >= 5 && rec.some((r) => /Riley/.test(r)) && rec.some((r) => /Summer/i.test(r)));
   await p.waitForTimeout(400); await shot("recap");

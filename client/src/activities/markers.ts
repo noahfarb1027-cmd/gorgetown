@@ -45,10 +45,10 @@ function ringMaterial() {
       void main() {
         float r = length(vUv - 0.5) * 2.0;                       // 0 centre .. 1 edge
         float ring = smoothstep(0.62, 0.8, r) * (1.0 - smoothstep(0.8, 0.98, r));
-        float pulseR = fract(uTime * 0.45);
-        float pulse = (1.0 - smoothstep(0.0, 0.08, abs(r - pulseR))) * (1.0 - pulseR) * 0.9;
+        // DECLUTTER: no expanding ripple — the ring idles with a slow, faint breath (uTime is 0 with reduced motion)
+        float idle = 0.92 + 0.08 * sin(uTime * 0.8);
         float fill = (1.0 - smoothstep(0.0, 0.8, r)) * 0.12;
-        float a = (ring * 0.85 + pulse + fill) * uAlpha;
+        float a = (ring * 0.85 * idle + fill) * uAlpha;
         gl_FragColor = vec4(uColor * a, a);
       }`,
   });
@@ -73,6 +73,7 @@ export function createMarkers(scene: THREE.Scene, activities: Activity[], terrai
     return { a, pos: new THREE.Vector3(m.x, y, m.z), ring, mat, sprite, smat, tex, aspect, phase: i * 1.7 };
   });
   let t = 0;
+  const still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   return {
     update(dt, p, night = 0) {
       t += dt;
@@ -81,14 +82,14 @@ export function createMarkers(scene: THREE.Scene, activities: Activity[], terrai
         const vis = d > VISIBLE ? 0 : d < FADE_START ? 1 : 1 - (d - FADE_START) / (VISIBLE - FADE_START);
         it.ring.visible = it.sprite.visible = vis > 0.01;
         if (!it.ring.visible) continue;
-        it.mat.uniforms.uTime.value = t + it.phase;
+        it.mat.uniforms.uTime.value = still ? 0 : t + it.phase;
         it.mat.uniforms.uAlpha.value = vis * (0.75 + night * 0.6);
-        // label: gently bobs, grows with distance so it stays legible, hides when you're standing in the ring
+        // label: grows with distance so it stays legible, hides when you're standing in the ring
         const near = THREE.MathUtils.smoothstep(d, 2.5, 7);
         it.smat.opacity = vis * (0.35 + 0.65 * near);
         const H = 1.35 * THREE.MathUtils.clamp(d / 12, 1, 5.5);
         it.sprite.scale.set(H * it.aspect, H, 1);
-        it.sprite.position.y = it.pos.y + 3.6 + Math.sin(t * 1.6 + it.phase) * 0.12 + (H - 1.35) * 0.4;
+        it.sprite.position.y = it.pos.y + 3.6 + (H - 1.35) * 0.4; // DECLUTTER: the label stays still (no bob)
         const k = 1 - night * 0.25; it.smat.color.setRGB(k, k, k);
       }
     },

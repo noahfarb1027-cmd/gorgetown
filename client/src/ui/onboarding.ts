@@ -71,6 +71,7 @@ export function setupOnboarding(h: OnboardHost): Onboarding {
   let ctlRaw: string | null = get(K_CTL);
   try { if (ctlRaw) used = { ...used, ...JSON.parse(ctlRaw) }; } catch { /* ignore */ }
   let hintOn = (firstTime || !!ctlRaw) && !CTLS.every((c) => used[c]);
+  let hintSeen = 0;
   const hint = document.createElement("div");
   hint.className = "ob-keys" + (touch ? " is-touch" : ""); hint.hidden = true; hint.setAttribute("role", "note"); hint.setAttribute("aria-label", "Controls");
   const label: Record<Ctl, string> = touch
@@ -182,6 +183,8 @@ export function setupOnboarding(h: OnboardHost): Onboarding {
       if (h.input.scooter || h.input.rideUsed) markUsed("b");
       if (document.querySelector('.gt-sheet[data-kind="map"][aria-hidden="false"]')) markUsed("m");
       hint.hidden = !hintOn || modal || h.runner.busy || h.inside() || !!h.story.tutorial;
+      // DECLUTTER: never a persistent chip row — after ~45 s on screen it has been seen; it retires for good
+      if (hintOn && !hint.hidden && (hintSeen += dt) > 45) { for (const c of CTLS) markUsed(c); }
     }
     // trail
     if (trail === "waiting") {
