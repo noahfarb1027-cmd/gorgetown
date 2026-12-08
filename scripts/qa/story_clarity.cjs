@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // Story Mode clarity check (docs/STORY.md §3): on a fresh profile, at desktop size and at a phone viewport (390×844,
-// touch), the mode chooser explains Story vs Free roam and the story intro card (premise, Riley, choices that are
-// remembered, how to take a break / leave / switch modes) shows before chapter 1 — both fully on screen (no sideways
-// overflow, every button reachable). Desktop then starts move-in day; the phone takes "Not now — free roam" and checks
-// it really lands in free roam. Also shoots a branch card's "This will be remembered" marker and the Phone → Story →
-// Record "Your choices" recap.
+// touch), the landing card's mode chooser ("Are you at Cornell?" Yes → "Story Mode or Open World?") explains both modes
+// and the story intro card (premise, Riley, length, choices that are remembered, how to take a break / leave / switch
+// modes) shows before chapter 1 — both fully on screen (no sideways overflow, every button reachable). Desktop then
+// starts move-in day; the phone takes "Not now — back to the title" and checks it really lands back on the mode
+// chooser, then picks Story Mode again. Also shoots a branch card's "This will be remembered" marker and the
+// Phone → Record "Your choices" recap.
 // GT_QA_DOCS=1 writes docs/screens/story2-{chooser,intro,remember,recap}-{desktop,phone}.png.
 // Usage: node scripts/qa/story_clarity.cjs [baseUrl=http://localhost:4173]
 const { chromium } = require("playwright");
@@ -17,6 +18,7 @@ const ok = (k, v) => { results[k] = !!v; console.log((v ? "✓ " : "✗ ") + k);
 async function run(b, name, ctxOpts, exitToFree) {
   const ctx = await b.newContext(ctxOpts);
   const p = await ctx.newPage();
+  p.setDefaultTimeout(120000); // a loaded shared box: clicks can wait a long time for the renderer
   const errors = []; p.on("pageerror", (e) => errors.push(e.message));
   const S = (f, a) => p.evaluate(f, a);
   const shot = async (tag) => { await p.screenshot({ path: `${out}/clarity_${tag}_${name}.png` }); if (process.env.GT_QA_DOCS) await p.screenshot({ path: `${docsDir}/story2-${tag}-${name}.png` }); };
@@ -38,47 +40,47 @@ async function run(b, name, ctxOpts, exitToFree) {
   await p.goto(base + "/?hour=14&wx=clear&q=low&intro=0&life=0&enc=0", { timeout: 120000 });
   await S(() => localStorage.clear());
   await p.reload({ timeout: 120000 });
-  await p.waitForSelector("input", { timeout: 90000 }); await p.fill("input", "Clarity Bot"); await p.keyboard.press("Enter");
-  await p.waitForFunction(() => window.__gt && window.__gt.extras && window.__gt.extras.story, null, { timeout: 240000 });
-  const creator = await p.waitForSelector(".gt-creator [data-a=done]", { timeout: 60000 }).catch(() => null);
-  if (creator) await creator.click();
-
-  // the mode chooser
-  const ch = await p.waitForSelector(".sy-mode", { timeout: 20000 }).catch(() => null);
-  ok(`[${name}] mode chooser after the creator`, ch);
+  // the landing card (scripts/qa/story.cjs, story_tutorial.cjs): "Are you at Cornell?" Yes → "Story Mode or Open World?"
+  await p.waitForSelector("button#yes", { timeout: 90000 }); await p.click("button#yes");
+  const ch = await p.waitForSelector("button#story", { timeout: 20000 }).catch(() => null);
+  ok(`[${name}] mode chooser ("Story Mode or Open World?") after "Are you at Cornell?" → Yes`, ch && (await p.locator("button#open").count()));
   await p.waitForTimeout(600);
-  const t = ch ? await ch.innerText() : "";
-  ok(`[${name}] Story: guided four-year campaign, Move-in → Graduation, hours, choices, saves, free roam still there`, /Move-in Day to Graduation/.test(t) && /3–6 hours/.test(t) && /choices that change your path/i.test(t) && /Saves your progress/.test(t) && /free roam is still there/i.test(t));
-  ok(`[${name}] Free roam: open campus, minigames, Bux, multiplayer, no objectives`, /open campus/i.test(t) && /minigame/i.test(t) && /Bux/.test(t) && /Multiplayer/i.test(t) && /No objectives/i.test(t));
-  ok(`[${name}] how to switch later is on the chooser`, /Settings → Game mode/.test(t));
-  const f1 = await fits(".sy-mode"); ok(`[${name}] chooser fits the screen (${f1.w}×${f1.h} in ${f1.W}×${f1.H}${f1.scroll ? ", scrolls" : ""})`, f1.ok);
+  const t = await S(() => document.querySelector(".landing-card")?.innerText ?? "");
+  ok(`[${name}] Story Mode: four years, one chapter at a time, saves your progress`, /Story Mode or Open World\?/.test(t) && /Four years at Cornell, one chapter at a time/.test(t) && /save your progress/i.test(t));
+  ok(`[${name}] Open World: no sign-in, the campus with everyone on now, every minigame`, /No sign-in/.test(t) && /walk the campus/i.test(t) && /every minigame/i.test(t));
+  const f1 = await fits(".landing-card"); ok(`[${name}] chooser fits the screen (${f1.w}×${f1.h} in ${f1.W}×${f1.H}${f1.scroll ? ", scrolls" : ""})`, f1.ok);
   await shot("chooser");
-  await p.click(".sy-opt[data-m=story]");
+  await p.click("button#story");
+  await p.waitForFunction(() => window.__gt && window.__gt.extras && window.__gt.extras.story, null, { timeout: 240000 });
+  // the creator, once (Story Mode: no "Later"); a DOM click, no wait for "navigations" on a loaded box
+  const creator = await p.waitForSelector(".gt-creator [data-a=done]", { timeout: 120000 }).catch(() => null);
+  ok(`[${name}] avatar creator before the story`, creator);
+  if (creator) { await p.waitForTimeout(800); await S(() => document.querySelector(".gt-creator [data-a=done]")?.click()); }
 
   // the story intro card
   const it = await p.waitForSelector(".sy-intro", { timeout: 20000 }).catch(() => null);
   ok(`[${name}] story intro card before chapter 1`, it);
   await p.waitForTimeout(600);
   const it2 = it ? await it.innerText() : "";
-  ok(`[${name}] premise: a first-year, Riley, four years`, /first-year/.test(it2) && /Riley — your roommate/.test(it2) && /four years/.test(it2));
+  ok(`[${name}] premise: a first-year, Riley, four years, about 3–6 hours`, /first-year/.test(it2) && /Riley — your roommate/.test(it2) && /four years/.test(it2) && /3–6 hours/.test(it2));
   ok(`[${name}] choices shape the path ("This will be remembered")`, /This will be remembered/.test(it2) && /quests, people and places/.test(it2));
-  ok(`[${name}] how to take a break, leave and switch modes`, /Nothing in Story Mode is on a timer/.test(it2) && /Settings → Game mode → Free roam/.test(it2) && /Phone → Story → Resume/.test(it2));
+  ok(`[${name}] how to take a break, leave and switch modes`, /Nothing in Story Mode is on a timer/.test(it2) && /Settings → Play → Switch to open world/.test(it2) && /Continue Story/.test(it2) && /Not now — back to the title/.test(it2));
   const f2 = await fits(".sy-intro"); ok(`[${name}] intro fits the screen (${f2.w}×${f2.h} in ${f2.W}×${f2.H}${f2.scroll ? ", scrolls" : ""})`, f2.ok);
   await shot("intro");
   if (exitToFree) {
     await S(() => document.querySelector(".sy-intro [data-a=free]")?.scrollIntoView());
-    await p.click(".sy-intro [data-a=free]");
-    await p.waitForTimeout(800);
-    const m = await S(() => ({ mode: window.__gt.extras.story.mode, intro: window.__gt.extras.story.s.intro, card: !!document.querySelector(".sy-intro, .sy-cine") }));
-    ok(`[${name}] "Not now — free roam" leaves Story Mode (mode ${m.mode}, no cinematic)`, m.mode === "free" && !m.intro && !m.card);
-    // Phone → Story still offers it, with the same explanation
-    await S(() => window.__gt.extras.phone.open("Story")); await p.waitForTimeout(800);
-    const tab = await S(() => document.querySelector(".gt-phone .pn-lead")?.innerText ?? ""); // PHONE: Home's lead card offers it
-    ok(`[${name}] Phone → Home offers Story Mode later (${tab.split("\n").slice(0, 2).join(" / ")})`, /STORY MODE/.test(tab) && /Start move-in day|Resume story/.test(tab));
-    await S(() => window.__gt.extras.phone.close());
-    await S(() => { void window.__gt.extras.story.startNew(); });
-    await p.waitForSelector(".sy-intro", { timeout: 15000 }).catch(() => {});
+    // "Not now" reloads onto the title card's mode chooser (mode.ts switchMode), which offers Story Mode again
+    await Promise.all([p.waitForNavigation({ timeout: 120000 }).catch(() => {}), p.click(".sy-intro [data-a=free]")]);
+    const back = await p.waitForSelector("button#story", { timeout: 90000 }).catch(() => null);
+    const bt = await S(() => document.querySelector(".landing-card")?.innerText ?? "");
+    ok(`[${name}] "Not now — back to the title" returns to "Story Mode or Open World?" (no cinematic)`, back && /Story Mode or Open World\?/.test(bt) && !(await p.$(".sy-intro, .sy-cine")));
+    await p.click("button#story");
+    await p.waitForFunction(() => window.__gt && window.__gt.extras && window.__gt.extras.story, null, { timeout: 240000 });
+    const again = await p.waitForSelector(".gt-creator [data-a=done], .sy-intro", { timeout: 120000 }).catch(() => null);
+    if (again && (await p.$(".gt-creator [data-a=done]"))) await S(() => document.querySelector(".gt-creator [data-a=done]")?.click());
+    ok(`[${name}] Story Mode from the title again shows the intro card`, await p.waitForSelector(".sy-intro", { timeout: 60000 }).then(() => true).catch(() => false));
   }
+  await S(() => document.querySelector(".sy-intro [data-a=go]")?.scrollIntoView());
   await p.click(".sy-intro [data-a=go]").catch(() => {});
   const cine = await p.waitForSelector(".sy-cine", { timeout: 15000 }).catch(() => null);
   ok(`[${name}] "Start move-in day" plays the move-in cinematic`, cine);
@@ -91,7 +93,7 @@ async function run(b, name, ctxOpts, exitToFree) {
   await p.waitForFunction(() => !document.querySelector(".sy-sweep"), null, { timeout: 90000, polling: 300 }).catch(() => {});
   await p.waitForFunction(() => { const c = window.__gt.extras.story.dev.current(); return c && !c.busy && !c.overlays; }, null, { timeout: 30000, polling: 300 }).catch(() => {});
   await S(() => window.__gt.exit?.()); await p.waitForTimeout(800);
-  await S(() => { const D = window.__gt.extras.story.dev; D.jump("y1s_finals", 2); });
+  await S(() => { const D = window.__gt.extras.story.dev; D.jump("y1s_finals", 1); }); // Finals at Olin: [slope sprint, the FOCUS branch pick]
   const card = await p.waitForSelector(".sy-scrim .sy-remember", { timeout: 10000 }).catch(() => null);
   if (!card) await S(() => document.querySelector('.sy-tracker [data-b="act"]')?.click());
   const rem = await p.waitForSelector(".sy-scrim .sy-remember", { timeout: 10000 }).then((e) => e.innerText()).catch(() => "");
@@ -107,9 +109,9 @@ async function run(b, name, ctxOpts, exitToFree) {
   ok(`[${name}] the pick sets the branch (focus=${br.focus})`, br.focus === "scene");
   // the recap in Phone → Story → Record
   await S(() => { const D = window.__gt.extras.story.dev; const s = window.__gt.extras.story.s; s.choices.college ||= "arts"; s.choices.roomie1 = "avoid"; s.choices.mend = "apologise"; s.choices.club = "band"; s.choices.summer = "research"; });
-  await S(() => window.__gt.extras.phone.open("Record")); await p.waitForTimeout(700); // PHONE: the record lives in Collection → Your story record
+  await S(() => window.__gt.extras.phone.open("Record")); await p.waitForTimeout(700); // the record lives in Collection → Your story record
   const rec = await S(() => { const d = document.querySelector(".gt-phone .sy-dec"); d?.scrollIntoView({ block: "center" }); return [...(d?.children ?? [])].map((x) => x.innerText.replace(/\s+/g, " ")); });
-  ok(`[${name}] Phone → Story → Record recaps your choices (${rec.length}: ${rec.join(" | ").slice(0, 140)}…)`, rec.length >= 5 && rec.some((r) => /Riley/.test(r)) && rec.some((r) => /Summer/i.test(r)));
+  ok(`[${name}] Phone → Record recaps your choices (${rec.length}: ${rec.join(" | ").slice(0, 140)}…)`, rec.length >= 5 && rec.some((r) => /Riley/.test(r)) && rec.some((r) => /Summer/i.test(r)));
   await p.waitForTimeout(400); await shot("recap");
   ok(`[${name}] no page errors (${errors.length})`, errors.length === 0);
   if (errors.length) console.log(errors.slice(0, 4).join("\n"));
