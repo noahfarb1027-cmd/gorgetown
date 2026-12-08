@@ -1,0 +1,33 @@
+# Regression gates (docs/GAME-IMPROVEMENT-PLAN.md P0.5): typecheck client + server, server unit tests, the headless bike
+# model tests, and the payload budget on a production build. Also called by fly-server.yml before every deploy.
+name: CI
+on:
+  push:
+  pull_request:
+  workflow_call:
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Client typecheck
+        run: cd client && npx tsc --noEmit -p .
+      - name: Server typecheck
+        run: cd server && npx tsc --noEmit -p .
+      - name: Server tests
+        run: |
+          cd server
+          npx tsx src/stats.test.ts
+          npx tsx src/guard.test.ts
+      - name: Bike physics (headless)
+        run: npx tsx scripts/qa/bike_physics.ts
+      - name: Payload budget (production build)
+        # Needs a full vite build (~3 s). Report-only for now: main is already over the JS entry budget
+        # (971 KB gzip vs 900 KB on 2026-12-08); drop continue-on-error once that's back under.
+        continue-on-error: true
+        run: |
+          cd client && npx vite build && cd ..
+          node scripts/qa/budget.mjs

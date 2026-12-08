@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { Client, type Room } from "@colyseus/sdk";
+import { Client, CloseCode, type Room } from "@colyseus/sdk";
 import { NET, DEFAULT_LOOK, type Look } from "../../shared/config";
 import { Avatar, migrateLook } from "./avatar";
 import type { Player } from "./player";
@@ -43,17 +43,29 @@ export class Net {
   private marketCbs = new Set<(m: MarketMsg) => void>();
   private roomCbs = new Set<() => void>();
 
+  /** Reconnecting (P0.3): a dropped socket first resumes the same session (the SDK's reconnection token; the server
+   *  holds the seat 20 s), and if that fails we join afresh with backoff 1, 2, 4, 8, then every 15 s. `?noreconnect`
+   *  turns both off (QA: see what a lost connection looks like). */
+  private connectOpts: { token?: string; name?: string; look: Look } | null = null;
+  private rejoinTries = 0;
+  private rejoinTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly noReconnect = typeof location !== "undefined" && new URLSearchParams(location.search).has("noreconnect");
+
   constructor(private scene: THREE.Scene, private me: Player) {}
 
   async connect(opts: { token?: string; name?: string; look: Look }) {
     const url = serverUrl();
     if (!url) throw new Error("No game server configured");
     const client = new Client(url);
+    this.connectOpts = opts;
     this.joinOpts = { token: opts.token, name: opts.name };
     // (`guestName` too: servers from before the two modes read the anonymous name from there)
     this.room = await client.joinOrCreate(NET.roomName, {
       token: opts.token, name: opts.name, guestName: opts.name, look: opts.look, x: this.me.pos.x, z: this.me.pos.z, vid: visitorId(),
     });
+    this.rejoinTries = 0;
+    this.room.reconnection.enabled = !this.noReconnect;
+    this.room.reconnection.maxDelay = 4000; // retries within the server's 20 s seat hold
     if (this.pendingTp) { this.room.send("tp", this.pendingTp); this.pendingTp = null; }
     this.room.onMessage("correct", (p: { x: number; y: number; z: number }) => { if (!this.holdAt) this.me.pos.set(p.x, p.y, p.z); });
     this.room.onMessage("say", (m: { id: string; text: string }) => {
@@ -64,8 +76,28 @@ export class Net {
     this.room.onMessage("snow", (m: SnowMsg) => { for (const cb of this.snowCbs) cb(m); });
     this.room.onMessage("trivia", (m: TriviaMsg) => { for (const cb of this.triviaCbs) cb(m); });
     this.room.onMessage("market", (m: MarketMsg) => { for (const cb of this.marketCbs) cb(m); });
-    this.room.onLeave(() => { for (const id of [...this.remotes.keys()]) this.drop(id); this.room = null; });
+    this.room.onDrop((code) => console.warn(`[net] connection dropped (${code}); resuming…`));
+    this.room.onReconnect(() => console.info("[net] connection resumed"));
+    this.room.onLeave((code) => {
+      for (const id of [...this.remotes.keys()]) this.drop(id);
+      this.room = null;
+      this.online = 0; // the next tick after a rejoin reports the count again
+      if (code !== CloseCode.CONSENTED) this.scheduleRejoin();
+    });
     for (const cb of this.roomCbs) cb();
+  }
+
+  /** The session is gone (resume failed, server restarted): join again with backoff, as the same player at the same spot. */
+  private scheduleRejoin() {
+    if (this.noReconnect || this.rejoinTimer || !this.connectOpts) return;
+    const wait = [1, 2, 4, 8][this.rejoinTries] ?? 15;
+    this.rejoinTries++;
+    console.warn(`[net] rejoining in ${wait} s (attempt ${this.rejoinTries})`);
+    this.rejoinTimer = setTimeout(() => {
+      this.rejoinTimer = null;
+      if (this.room || !this.connectOpts) return;
+      this.connect(this.connectOpts).then(() => console.info("[net] rejoined"), (e) => { console.warn("[net] rejoin failed:", e?.message ?? e); this.scheduleRejoin(); });
+    }, wait * 1000);
   }
 
   /** Run cb whenever we (re)join the server — immediately if already connected. Returns an unsubscribe function. */

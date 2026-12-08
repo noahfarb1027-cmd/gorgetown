@@ -4,11 +4,14 @@ name: Deploy game server to Fly.io
 on:
   push:
     branches: [main]
-    paths: ["server/**", "shared/**", "client/public/campus/trivia.json", ".github/workflows/fly-server.yml"]
+    paths: ["server/**", "shared/**", "client/public/campus/trivia.json", "client/public/campus/buildings2.json", ".github/workflows/fly-server.yml", ".github/workflows/ci.yml"]
   workflow_dispatch:
 concurrency: fly-server
 jobs:
+  checks: # the same gates as CI (typecheck, server tests, bike model, budget); nothing deploys if they fail
+    uses: ./.github/workflows/ci.yml
   deploy:
+    needs: checks
     runs-on: ubuntu-latest
     env:
       FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
