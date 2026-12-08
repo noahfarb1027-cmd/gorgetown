@@ -129,7 +129,7 @@ export class Input {
       this.keys.add(e.code);
       // keys come from the keymap (input/keymap.ts: rebindable in Settings); defaults Shift run, Space jump, B bike
       if (keymap.matches("run", e) && !e.repeat) this.runDown();
-      if (keymap.matches("jump", e)) this.jumpPressed = true;
+      if (keymap.matches("jump", e) && !e.repeat) this.jumpPressed = true; // auto-repeat must not re-fire jumps, bike hops or gorge double-jumps
       // B calls your bike (client/src/bike/); Shift+B (or B with no bikes) toggles the kick scooter
       if (keymap.matches("scooter", e) && !e.repeat) { if (!this.onRideKey?.(true)) this.setScooter(!this.scooter); }
       else if (keymap.matches("bike", e) && !e.repeat && !this.onRideKey?.(false)) this.setScooter(!this.scooter);
