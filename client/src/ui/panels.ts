@@ -2,6 +2,7 @@ import { GAME } from "../../../shared/config";
 import { keymap, type ActionId } from "../input/keymap";
 import { ICON, $, $$, bearing, cap, compass, compassWord, dist, el, esc, placeName, placeZone, walkMin } from "./dom";
 import { MapView } from "./mapview";
+import { discovery } from "./discovery";
 import { fmtDist, nav, navHooks } from "./nav";
 import type { HudHost, PlaceEntry, Session } from "./index";
 
@@ -88,11 +89,15 @@ export function guidePanel(ctx: Ctx, body: HTMLElement, selectId?: string): Pane
     if (zone && !zs.includes(zone)) zone = "";
     $$("[data-tab]", body).forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === tab)));
     const MAXZ = 7, shownZ = moreZones || zs.length <= MAXZ + 1 ? zs : zs.slice(0, MAXZ).concat(zone && !zs.slice(0, MAXZ).includes(zone) ? [zone] : []);
-    chips.innerHTML = [["", tab === "places" ? "All campus" : "Everywhere"], ...shownZ.map((z) => [z, z])].map(([v, l]) => `<button type="button" class="gt-chipbtn" data-zone="${esc(v)}" aria-pressed="${v === zone}">${esc(l)}</button>`).join("")
+    // DISCOVERY (A9): explored / total places per area on each chip
+    const prog = (v: string) => { if (discovery.off) return ""; const g = discovery.progress(all, v); return `<span class="gt-prog" aria-label="${g.seen} of ${g.total} explored">${g.seen}/${g.total}</span>`; };
+    chips.innerHTML = [["", tab === "places" ? "All campus" : "Everywhere"], ...shownZ.map((z) => [z, z])].map(([v, l]) => `<button type="button" class="gt-chipbtn" data-zone="${esc(v)}" aria-pressed="${v === zone}">${esc(l)}${prog(v)}</button>`).join("")
       + (zs.length > MAXZ + 1 ? `<button type="button" class="gt-chipbtn gt-more" data-more aria-expanded="${moreZones}">${moreZones ? "Fewer areas" : `${zs.length - shownZ.length} more areas`}</button>` : "");
     const rows = filtered();
-    $(".gt-count", body).textContent = `${rows.length} ${rows.length === 1 ? "place" : "places"}${zone ? ` in ${zone}` : q ? " found" : " on campus"}`;
-    list.innerHTML = rows.length ? rows.map((p) => `<button type="button" role="listitem" class="gt-row${p.id === sel ? " is-sel" : ""}" data-id="${esc(p.id)}"><span class="gt-row-t"><b>${esc(placeName(p))}</b><small>${esc(sub(p))}</small></span><span class="gt-row-m">${walkMin(away(ctx.host, p))} min</span></button>`).join("")
+    const g = discovery.progress(all, zone), sc = discovery.secrets();
+    $(".gt-count", body).textContent = `${rows.length} ${rows.length === 1 ? "place" : "places"}${zone ? ` in ${zone}` : q ? " found" : " on campus"}`
+      + (discovery.off ? "" : ` · ${g.seen} of ${g.total} explored${zone ? "" : ` · secrets ${sc.seen}/${sc.total}`}`);
+    list.innerHTML = rows.length ? rows.map((p) => `<button type="button" role="listitem" class="gt-row${p.id === sel ? " is-sel" : ""}" data-id="${esc(p.id)}"><span class="gt-row-t"><b>${!discovery.off && discovery.seen(p.id) ? `<i class="gt-seen" aria-label="explored">✓</i>` : ""}${esc(placeName(p))}</b><small>${esc(sub(p))}</small></span><span class="gt-row-m">${walkMin(away(ctx.host, p))} min</span></button>`).join("")
       : `<p class="gt-note">Nothing by that name. Try a shorter word, or clear the area filter.</p>`;
     map.setPlaces(rows);
     if (refit) { const me = ctx.host.player(); rows.length ? map.fit(rows) : map.centerOn(me.x, me.z, 0.5); }
