@@ -639,6 +639,7 @@ async function boot() {
     riding: () => input.scooter || bikes.riding, inside: () => !!inside, busy: () => runner.busy || transit,
     activities: () => allActs.filter((a) => a.venue.marker).map((a) => ({ x: a.venue.marker!.x, z: a.venue.marker!.z, label: a.title })),
     travel: (x, z) => { const l = approach(x, z); arrive(l.x, l.z, { x, z }); },
+    route: world, // A7 route-aware guide (ui/route.ts; ?straight)
   });
   // WATERFALL RUN (activities/waterfall/run.ts): timer HUD, checkpoints, splits, per-mode bests, payout via the wallet
   wfrRef = new WaterfallRun({

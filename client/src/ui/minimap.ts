@@ -10,6 +10,7 @@
 import "./nav.css";
 import { navHooks, nav, fmtDist, navStats } from "./nav";
 import { bearing } from "./dom";
+import { routeFor, nextHop } from "./route";
 
 export interface MinimapHost {
   player(): { x: number; z: number; ry: number };
@@ -162,7 +163,7 @@ export class Minimap {
   private faceW = 0; // CSS px, from a ResizeObserver (no layout reads in the frame path)
   private idleQueued = false;
   /** Last drawn frame (QA): centre, rotation, px per metre on the canvas, and what was shown. */
-  state = { x: 0, z: 0, rot: 0, k: 0, size: 0, span: 0, shown: false, marks: { objective: false, waypoint: false, activities: 0, players: 0 }, heading: false };
+  state = { x: 0, z: 0, rot: 0, k: 0, size: 0, span: 0, shown: false, marks: { objective: false, waypoint: false, activities: 0, players: 0 }, heading: false, route: 0 };
 
   constructor(private host: MinimapHost) {
     this.zoom = Math.min(SPANS.length - 1, Math.max(0, +(ls.get(KEY_ZOOM) ?? 1) || 0));
@@ -302,6 +303,17 @@ export class Minimap {
       g.beginPath(); g.moveTo(3.5 * d, 0); g.lineTo(-2.5 * d, -3.5 * d); g.lineTo(-2.5 * d, 3.5 * d); g.closePath(); g.fillStyle = "#1e1f1b"; g.fill(); g.restore();
     };
     const o = navHooks.objective();
+    // the route to the waypoint (else the objective): a dashed gold line over the bridges (route.ts)
+    const rt = nav.get() ?? (o && !o.indoor ? o : null);
+    if (rt) {
+      const r = routeFor(P, rt);
+      g.save(); g.beginPath();
+      r.pts.forEach((q, i) => { const p = at(q.x, q.z); if (i) g.lineTo(p.x, p.y); else g.moveTo(p.x, p.y); });
+      g.lineJoin = "round"; g.lineCap = "round"; g.setLineDash([4 * d, 3 * d]);
+      g.strokeStyle = "rgba(30,31,27,.55)"; g.lineWidth = 3.6 * d; g.stroke();
+      g.strokeStyle = "#f6d58e"; g.lineWidth = 2 * d; g.stroke(); g.restore();
+      this.state.route = r.pts.length;
+    } else this.state.route = 0;
     if (o && !o.indoor) {
       marks.objective = true;
       rim(o.x, o.z, (p) => {
@@ -337,15 +349,16 @@ export class Minimap {
     const P = this.host.player(), w = nav.get(), o = navHooks.objective();
     const t = w ? { x: w.x, z: w.z, label: w.label, wp: true } : o && !o.indoor ? { x: o.x, z: o.z, label: "Objective", wp: false } : null;
     if (!t) { if (!this.guide.hidden) { this.guide.hidden = true; this.guideKey = ""; } return; }
-    const dist = Math.hypot(t.x - P.x, t.z - P.z);
-    const rel = (bearing(P.x, P.z, t.x, t.z) * Math.PI) / 180 - this.host.camBearing();
-    const key = `${t.label}|${fmtDist(dist)}|${t.wp}|${Math.round(rel * 24)}`;
+    const h = nextHop(P, t), dist = h.len; // route.ts: toward the next bridge when a gorge is in the way
+    const rel = (bearing(P.x, P.z, h.x, h.z) * Math.PI) / 180 - this.host.camBearing();
+    const label = h.via ? `${t.label} · via ${h.via}` : t.label;
+    const key = `${label}|${fmtDist(dist)}|${t.wp}|${Math.round(rel * 24)}`;
     if (key === this.guideKey) return;
     this.guideKey = key;
     this.guide.hidden = false;
     this.guide.classList.toggle("is-wp", t.wp);
     this.guide.querySelector("b")!.textContent = fmtDist(dist);
-    this.guide.querySelector("span")!.textContent = t.label;
+    this.guide.querySelector("span")!.textContent = label;
     this.guide.querySelector<HTMLElement>(".gt-mm-arrow")!.style.transform = `rotate(${rel}rad)`;
   }
 }
