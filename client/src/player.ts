@@ -12,6 +12,7 @@ export interface WalkSpace extends Space {
 }
 import { Avatar } from "./avatar";
 import { keymap } from "./input/keymap";
+import { FEEL, ease } from "./feel";
 
 /**
  * Speeds (m/s), Avatar v3 (docs/REFERENCE_SSIM.md "Avatar v3" §8): a human walk by default (W), a run with Shift held
@@ -540,14 +541,14 @@ export class Player {
     this.speed = hs;
     // what the legs see: real ground speed (pressing into a wall doesn't sprint on the spot)
     const moved = dt > 0 ? Math.hypot(this.pos.x - sx, this.pos.z - sz) / dt : 0;
-    this.groundSpeed += (Math.min(moved, hs + 0.5) - this.groundSpeed) * Math.min(1, dt * 12);
+    this.groundSpeed += (Math.min(moved, hs + 0.5) - this.groundSpeed) * ease(12, dt);
     const gs = this.groundSpeed;
-    if (this.faceLock != null) { const d = Math.atan2(Math.sin(this.faceLock - this.ry), Math.cos(this.faceLock - this.ry)); this.ry += d * Math.min(1, dt * 12); }
+    if (this.faceLock != null) { const d = Math.atan2(Math.sin(this.faceLock - this.ry), Math.cos(this.faceLock - this.ry)); this.ry += d * ease(12, dt); }
     else if (hs > 0.3) {
       const want = Math.atan2(-this.vel.x, -this.vel.z);
       let d = want - this.ry;
       d = Math.atan2(Math.sin(d), Math.cos(d));
-      this.ry += d * Math.min(1, dt * (scoot ? 7 : 12));
+      this.ry += d * ease(scoot ? 7 : 12, dt);
     }
     const av = this.avatar;
     av.anim = !this.grounded && !scoot ? 3 : scoot ? 4 : this.sprinting && gs > SPEED.RUN + 0.5 ? 2 : gs > 0.4 ? 1 : 0;
@@ -575,10 +576,10 @@ export class Player {
     const yaw = this.input.yaw;
     // Head height eased a touch so stairs and kerbs don't jolt the view; horizontal follow is rigid (no lag at 20 m/s).
     if (!this.camInit || Math.abs(this.pos.y - this.headY) > 3) this.headY = this.pos.y;
-    else this.headY += (this.pos.y - this.headY) * Math.min(1, dt * 14);
+    else this.headY += (this.pos.y - this.headY) * ease(14, dt);
     // seated: the camera eases down with the head (bench ≈ 0.25 m lower, ground / step ≈ 0.65 m)
     const lift = !this.sit ? 0 : this.sit.kind === 5 ? Math.max(0.1, 0.71 - this.sit.h) : 0.64;
-    this.sitLift += (lift - this.sitLift) * Math.min(1, dt * 3);
+    this.sitLift += (lift - this.sitLift) * ease(3, dt);
     const R = RIG, head = _head.set(this.pos.x, this.headY + R.pivotY - this.sitLift, this.pos.z);
     // interiors: orbit a point over the shoulder (right, or left when the wall is closer on the right), so the avatar
     // stands off to one side and the middle of the screen shows the room; pulled in at once when a wall gets close
@@ -589,7 +590,7 @@ export class Player {
       // the preferred side (R.side: Q swaps it) unless it has no room and the other side has more
       const k = R.side < 0 ? -1 : 1, fp = room(k), fo = fp < sh || this.shoulder * k < 0 ? room(-k) : 0;
       const to = fp >= sh || fp >= fo ? k * Math.min(sh, fp) : -k * Math.min(sh, fo);
-      this.shoulder = !this.camInit ? to : this.shoulder + (to - this.shoulder) * Math.min(1, dt * 5);
+      this.shoulder = !this.camInit ? to : this.shoulder + (to - this.shoulder) * ease(5, dt);
       // never past the wall on either side (a wall that comes close pushes it in at once)
       const fr = k > 0 ? fp : fo, fl = k > 0 ? fo : fp;
       this.shoulder = THREE.MathUtils.clamp(this.shoulder, -fl, fr);
@@ -622,8 +623,8 @@ export class Player {
     else {
       // pull in at once when something gets between camera and head (never see through a wall), ease back out
       const cur = this.camOff.distanceTo(toPivot), tgt = off.distanceTo(toPivot);
-      if (tgt < cur - 0.02) { this.camOff.lerp(off, Math.min(1, dt * 30)); const v = this.camOff.sub(toPivot); if (v.length() > tgt) v.setLength(tgt); this.camOff.add(toPivot); }
-      else this.camOff.lerp(off, Math.min(1, dt * 9));
+      if (tgt < cur - 0.02) { this.camOff.lerp(off, ease(30, dt)); const v = this.camOff.sub(toPivot); if (v.length() > tgt) v.setLength(tgt); this.camOff.add(toPivot); }
+      else this.camOff.lerp(off, ease(9, dt));
     }
     const fp = R.first; // first-person blend (camera rigs)
     this.avatar.showTag(!this.indoor && fp < 0.5);
@@ -662,7 +663,7 @@ export class Player {
     // indoors the room's lens (RoomCamera.fov), except in first person
     const fovT = this.indoor ? THREE.MathUtils.lerp(this.indoorFov, R.fov, fp) : vfov + k * R.speedFov;
     if (this.fovSnap) { this.fov = fovT; this.fovSnap = false; }
-    this.fov += (fovT - this.fov) * Math.min(1, dt * 3.5);
+    this.fov += (fovT - this.fov) * ease(3.5, dt);
     if (Math.abs(this.camera.fov - this.fov) > 0.01) { this.camera.fov = this.fov; this.camera.updateProjectionMatrix(); }
   }
 }
