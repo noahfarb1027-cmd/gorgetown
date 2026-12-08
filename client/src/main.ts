@@ -22,6 +22,8 @@ import { setupExtras } from "./extras";
 import { shouldPlayIntro, flyIn } from "./intro";
 import { setupOnboarding } from "./ui/onboarding";
 import { setupNav } from "./ui/waypoint";
+import { setupDiscovery } from "./ui/discovery";
+import { onBuilding } from "./ui/minimap";
 import { createPromptGate, faces } from "./ui/prompt_gate"; // DECLUTTER
 import { featureLocked } from "./story/lock";
 import { setupChallenges } from "./challenge";
@@ -641,6 +643,8 @@ async function boot() {
     travel: (x, z) => { const l = approach(x, z); arrive(l.x, l.z, { x, z }); },
     route: world, // A7 route-aware guide (ui/route.ts; ?straight)
   });
+  // DISCOVERY (A9, ui/discovery.ts; ?nodisc): "Discovered: <area>" stamps, per-area progress on the map, secrets
+  const disc = setupDiscovery({ parent: document.querySelector<HTMLElement>(".gt-hud") ?? document.body, blocked: () => !!inside || runner.busy || transit || cutscene() });
   // WATERFALL RUN (activities/waterfall/run.ts): timer HUD, checkpoints, splits, per-mode bests, payout via the wallet
   wfrRef = new WaterfallRun({
     scene, player, wallet: runner.wallet, floorAt: (x, z, y) => world.floorAt(x, z, y), terrainAt: (x, z) => world.terrain.heightAt(x, z),
@@ -760,6 +764,12 @@ async function boot() {
     const crumbs = zone ? [zone.crumb, ...(b ? [zone.name] : [])] : ["ITHACA"];
     const key = crumbs.join("/") + title;
     if (key !== lastPlace) { lastPlace = key; hud.setPlace(crumbs, title); hud.setFocus(b ? placeById.get(b.rec.id) ?? null : null); }
+    { // DISCOVERY: the place the HUD names, rooftops, under a gorge bridge (ui/discovery.ts)
+      const y = player.pos.y, t = world.terrain.heightAt(x, z), gr = player.grounded, br = world.bridges;
+      const onDeck = !!br && br.deckAt(x, z, y + 0.3, 0.6) > y - 0.6;
+      disc.check({ x, y, z, grounded: gr, place: b ? placeById.get(b.rec.id) ?? null : null, terrain: t,
+        onRoof: gr && !onDeck && y - t > 4 && onBuilding(x, z), underBridge: gr && !!br && world.nearGorge(x, z) && br.deckAt(x, z, y, 300) > y + 5, byWater: world.edges?.zone(x, z) === 2 });
+    }
     // doors: real door from the architecture system, else the footprint edge of a named building
     const bp = bikes.prompt(); // riding: Get off / Dock wins over markers and doors; parked bikes and docks after markers and a door you face
     if (bp?.hi) return prompts.offer(bp.text || null, bp.act); // (riding fast: "" — nothing else either)
