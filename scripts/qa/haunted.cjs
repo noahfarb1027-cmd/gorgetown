@@ -107,7 +107,12 @@ const docs = path.join(__dirname, "../../docs/screens");
   const inside = await p.waitForFunction(() => window.__gt.inside()?.fac === "4716", null, { timeout: 30000 }).then(() => true).catch(() => false);
   await p.keyboard.up("KeyW");
   ok("walked in through the door", inside);
-  if (!inside) { await shot("objective-fail-door"); await b.close(); process.exit(1); }
+  if (!inside) { // the outdoor walk failed (logged ✗ above): go in by the door anyway so the house itself is still checked
+    await shot("objective-fail-door");
+    await S(() => window.__gt.enterDoor("4716"));
+    if (!(await p.waitForFunction(() => window.__gt.inside()?.fac === "4716", null, { timeout: 30000 }).then(() => true).catch(() => false))) { await b.close(); process.exit(1); }
+    console.log("  (entered by the door directly to carry on)");
+  }
 
   // ── 3. the framing card ──
   const card = await p.waitForSelector("#gt-haunt-intro.in", { timeout: 60000 }).then(() => true).catch(() => false);
