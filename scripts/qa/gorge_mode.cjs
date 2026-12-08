@@ -105,9 +105,10 @@ const ONLY = process.env.ONLY || "";
 
   if (!ONLY || ONLY === "moves") {
     // ── 3. double jump (against a single jump measured the same way) ──
-    const sjRec = record(1400); await p.keyboard.press("Space"); const sj = await sjRec; await sim(0.5);
+    // (Space held through the jump: a quick tap is a short hop since A2's variable jump height, player.ts JUMP_CUT)
+    const sjRec = record(1400); await p.keyboard.down("Space"); const sj = await sjRec; await p.keyboard.up("Space"); await sim(0.5);
     const dRec = record(1800);
-    await p.keyboard.press("Space"); await sim(0.22); await p.keyboard.press("Space");
+    await p.keyboard.down("Space"); await sim(0.22); await p.keyboard.up("Space"); await p.keyboard.press("Space");
     const dR = await dRec;
     ok("double jump clears more than a single jump", dR.maxUp > sj.maxUp + 0.2 && (await stats()).doubles >= 1, `peak ${dR.maxUp.toFixed(2)} m, single ${sj.maxUp.toFixed(2)} m`);
     await sim(0.8);
