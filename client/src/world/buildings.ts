@@ -618,6 +618,16 @@ export class Buildings {
     this.flushFar();
   }
 
+  /** Build b's near model now if it isn't yet (a destination needs its real doors before you arrive). */
+  ensureNear(b: Building): boolean {
+    if (b.near) return true;
+    if (!this.arch || !b.style || b.rec.kind === "bridge") return false;
+    const i = this.queue.indexOf(b); if (i >= 0) this.queue.splice(i, 1);
+    const nw = this.syncNear ? null : this.nw, r = nw?.take(b);
+    if (nw && !r) nw.cancel(b);
+    this.makeNear(b, r);
+    return !!b.near;
+  }
   /** Make b near: from the worker's result when there is one, else built here and now. */
   private makeNear(b: Building, r?: NearResult) {
     try {

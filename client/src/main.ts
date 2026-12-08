@@ -421,6 +421,9 @@ async function boot() {
   /** Where to stand to arrive at building b: 4 m out from its main door, looking at it. */
   function landingAt(b: Building) {
     const v = venueSpot(b.rec.fac); if (v) return { x: v.x, z: v.z, fx: v.fx, fz: v.fz }; // DESTINATIONS: a venue's spot (Schoellkopf: the field)
+    // no surveyed entrance and the near model not built yet: its real door isn't known (mainDoor would guess the
+    // footprint's east side — the Haunted House), so build it now, before you land
+    if (!b.entrances.length && !b.near) B.ensureNear(b);
     const d = mainDoor(b);
     return { x: d.x + d.nx * 4, z: d.z + d.nz * 4, fx: d.x, fz: d.z };
   }
@@ -595,7 +598,7 @@ async function boot() {
       const d = B.doorNear(P.x, P.z, 2.4);
       if (!d) { doorArmed = true; return; }
       const rx = P.x - d.x, rz = P.z - d.z, along = rx * d.nx + rz * d.nz, lat = Math.abs(-rx * d.nz + rz * d.nx);
-      const zone = along < 0.85 && along > -0.7 && lat < d.width / 2 + 0.3 && Math.abs(P.y - d.y) < 1.3;
+      const zone = along < 0.85 && along > -0.7 && lat < d.width / 2 + 0.3 && world.doorAtLevel(d, P.y);
       if (!zone) { if (Math.hypot(rx, rz) > 1.7) doorArmed = true; return; }
       const into = -(v.x * d.nx + v.z * d.nz);
       if (doorArmed && into > 1.5 && d.b.rec.kind !== "bridge") enterBuilding(d.b, undefined, d);

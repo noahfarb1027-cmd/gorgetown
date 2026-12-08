@@ -58,7 +58,7 @@ const docs = path.join(__dirname, "../../docs/screens");
   await p.waitForFunction(() => !document.querySelector(".gt-hud.has-sheet") && Math.hypot(window.__gt.player.pos.x + 400, window.__gt.player.pos.z - 355) < 60, null, { timeout: 60000 }).catch(() => {});
   await p.waitForTimeout(3000);
   await S(() => document.activeElement?.blur?.()); // the map's search box kept the keyboard focus
-  // hold W, steer toward each waypoint (as dragging the view would), stop on arrival or when stuck
+  // hold W, steer toward each waypoint (as dragging the view would: the view's yaw, not player.face, which stops you dead), stop on arrival or when stuck
   // Every stair is walked: a walk that ends on the wrong floor is a failure (✗). The player is then put where the walk
   // was headed so the rest of the run still checks the scares and candles.
   const level = async (x, z, y, label) => {
@@ -74,7 +74,7 @@ const docs = path.join(__dirname, "../../docs/screens");
       let best = 1e9, still = 0, t0 = Date.now(), d = 1e9;
       await p.keyboard.down("KeyW");
       while (Date.now() - t0 < 60000) {
-        d = await S(([x, z]) => { const g = window.__gt, P = g.player.pos, dx = x - P.x, dz = z - P.z; g.player.face(Math.atan2(-dx, -dz)); return Math.hypot(dx, dz); }, [x, z]);
+        d = await S(([x, z]) => { const g = window.__gt, P = g.player.pos, dx = x - P.x, dz = z - P.z; g.player.input.yaw = Math.atan2(-dx, -dz); return Math.hypot(dx, dz); }, [x, z]);
         if (d < stop) break;
         if (d < best - 0.05) { best = d; still = 0; } else if (++still > 25) break;
         await p.waitForTimeout(110);
@@ -90,17 +90,16 @@ const docs = path.join(__dirname, "../../docs/screens");
   if (!door) { await b.close(); process.exit(1); }
   await S((d) => window.__gt.player.face(Math.atan2(-(d.x - window.__gt.player.pos.x), -(d.z - window.__gt.player.pos.z))), door);
   await p.waitForTimeout(2500); await shot("exterior");
-  // round the corner of the house: out along the door's normal first, then to the doorstep
-  // "Go there" can leave you at a side wall: step back from the house, round its corner, then to the doorstep
-  const P0 = await S(() => [window.__gt.player.pos.x, window.__gt.player.pos.z]);
-  const bb = await S(() => { const r = window.__gt.world.buildings.byFac.get("4716")[0].rec.ring; return [Math.min(...r.map((q) => q[0])), Math.min(...r.map((q) => q[1])), Math.max(...r.map((q) => q[0])), Math.max(...r.map((q) => q[1]))]; });
-  const ax = P0[0] > bb[2] ? bb[2] + 4 : P0[0] < bb[0] ? bb[0] - 4 : P0[0], az = door.z + door.nz * 6;
-  const legs = [[ax, P0[1]], [ax, az], [door.x + door.nx * 6, az], [door.x + door.nx * 2.4, door.z + door.nz * 2.4]];
-  for (const l of legs) await walk([l], 0.7, `to the door (${l.map((v) => v.toFixed(0))})`);
+  // "Go there" lands in front of the main door, facing it: walk straight up to the doorstep
+  const land = await S((d) => { const g = window.__gt, P = g.player.pos, rx = P.x - d.x, rz = P.z - d.z, f = Math.atan2(-(d.x - P.x), -(d.z - P.z)) - g.player.ry; return { out: rx * d.nx + rz * d.nz, lat: Math.abs(-rx * d.nz + rz * d.nx), turn: Math.abs(Math.atan2(Math.sin(f), Math.cos(f))) }; }, door);
+  ok("Go there: in front of the door, facing it", land.out > 2 && land.out < 7 && land.lat < 1.5 && land.turn < 0.5, `${land.out.toFixed(1)} m out, ${land.lat.toFixed(1)} m aside, ${(land.turn * 180 / Math.PI).toFixed(0)}° off`);
+  ok("walk up to the doorstep", await walk([[door.x + door.nx * 2.4, door.z + door.nz * 2.4], [door.x + door.nx * 1.4, door.z + door.nz * 1.4]], 0.45, "to the door"));
   await shot("objective-doorstep");
   await look(door.x, door.z);
-  await p.waitForFunction(() => /Haunted House/.test(document.querySelector(".gt-prompt")?.textContent ?? ""), null, { timeout: 15000 }).catch(() => {});
-  const prompt = await S(() => document.querySelector(".gt-prompt")?.textContent?.trim() ?? "");
+  // the prompt as shown: a hidden .gt-prompt keeps its last text ("Ride your bike" from the start)
+  const shown = () => { const e = document.querySelector(".gt-prompt"); return e && !e.hidden ? e.textContent.trim() : ""; };
+  await p.waitForFunction((src) => /Haunted House/.test(eval(src)()), shown.toString(), { timeout: 15000 }).catch(() => {});
+  const prompt = await S((src) => eval(src)(), shown.toString());
   ok(`door prompt names the house ("${prompt.slice(0, 40)}")`, /Enter (The )?Haunted House/.test(prompt));
   await p.keyboard.down("KeyW");
   await p.waitForTimeout(1500); await p.keyboard.press("KeyE"); // main enters on the door prompt's key (walking in also works where supported)

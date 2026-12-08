@@ -515,16 +515,6 @@ export class Bikes {
     if (b.share) { if (b.home) this.docks.put(b.home); b.rig.dispose(); if (this.share === b) this.share = null; }
   }
 
-  /**
-   * A door you'd ride into at your level. Door y is the terrain height at the sill, which beside some buildings sits
-   * well below the paving you ride on (Goldwin Smith's quad door: terrain 18.2, paving 20.1): then the floor just
-   * outside the door decides. A door above you (a terrace, a deck) never counts.
-   */
-  private doorAtLevel(d: { x: number; y: number; z: number; nx: number; nz: number }, y: number): boolean {
-    if (d.y - y > 1.3) return false;
-    if (y - d.y < 1.3) return true;
-    return Math.abs(this.h.world.floorAt(d.x + d.nx * 0.6, d.z + d.nz * 0.6, y + 0.6) - y) < 0.5;
-  }
   /** The ride: input → physics (substeps) → move with collisions, slopes, stairs, doors. Returns the speed. */
   private physics(p: Player, dt: number): number {
     const H = this.h, W = H.world, I = H.input, S = this.ride;
@@ -561,7 +551,7 @@ export class Bikes {
       // doors: bikes stay outside — get off and park by the door
       if (S.v > 0.3) {
         const d = W.buildings.doorNear(p.pos.x + fx * 1.2, p.pos.z + fz * 1.2, 2.2);
-        if (d && d.b.rec.kind !== "bridge" && this.doorAtLevel(d, p.pos.y) && -(fx * d.nx + fz * d.nz) > 0.4) {
+        if (d && d.b.rec.kind !== "bridge" && W.doorAtLevel(d, p.pos.y) && -(fx * d.nx + fz * d.nz) > 0.4) {
           S.v = 0; this.mode = "dismount"; this.stats.doorStops++;
           H.toast("Bikes stay outside — parked by the door.", 2600, "low");
           return 0;

@@ -197,6 +197,16 @@ export class World implements Space {
    * Ground under the feet: terrain, bridge decks and underground roofs, and the near buildings' stair treads,
    * landings and platform tops (any whose top is within a step of currentY — see buildings.surfaceAt).
    */
+  /**
+   * Is door d at the level of a mover at height y (walking in, riding into it)? Door y is the terrain height at the
+   * sill, which beside some buildings sits well below the paving outside (Goldwin Smith's quad door: sill 18.2,
+   * paving 20.1): then the floor just outside the door decides. A door above you (a terrace, a deck) never counts.
+   */
+  doorAtLevel(d: { x: number; y: number; z: number; nx: number; nz: number }, y: number): boolean {
+    if (d.y - y > 1.3) return false;
+    if (y - d.y < 1.3) return true;
+    return Math.abs(this.floorAt(d.x + d.nx * 0.6, d.z + d.nz * 0.6, y + 0.6) - y) < 0.5;
+  }
   floorAt(x: number, z: number, currentY: number): number {
     let y = Math.max(this.terrain.heightAt(x, z), this.buildings.deckAt(x, z, currentY), this.buildings.surfaceAt(x, z, currentY));
     if (COLLIDE.bridges && this.bridges) y = Math.max(y, this.bridges.deckAt(x, z, currentY));
