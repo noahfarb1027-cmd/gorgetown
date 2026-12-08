@@ -237,7 +237,7 @@ export class Story {
     while (this.busy) await new Promise((r) => setTimeout(r, 120));
     this.busy = true;
     try {
-      await UI.infoCard("ORIENTATION COMPLETE · 8 OF 8", "Campus is open", `<b>Everything's unlocked.</b> All 16 minigames (every glowing ring), live campus events — free food, lost visitors, Trivia Night — side quests from your friends, the Store and the rest of your Phone. Story Mode has no map teleports: walk, hustle, ride your scooter or press <b>Travel</b> in the tracker. Maya's floor meeting is next.`, "Let's go");
+      await UI.infoCard("ORIENTATION COMPLETE · 8 OF 8", "Campus is open", `<b>Everything's unlocked.</b> All 16 minigames (every glowing ring), live campus events — free food, lost visitors, Trivia Night — side quests from your friends, the Store and the rest of your Phone. In Story Mode the map's Go there is off, but <b>Travel</b> in the tracker takes you straight to your current objective. Anywhere else: walk, hustle or ride your scooter. Maya's floor meeting is next.`, "Let's go");
     } finally { this.busy = false; }
   }
   /** "Skip tutorial" (the orientation card / tracker): confirm, then everything unlocks; never asked again here. */
