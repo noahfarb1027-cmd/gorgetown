@@ -26,6 +26,8 @@ export const SPEED = { WALK: 2.8, RUN: 5.2, SPRINT: 7.8, SCOOT: 20, IN_WALK: 2.0
 /** Sprint stamina: seconds of sprint from full, seconds to refill from empty. */
 const STAMINA = { RUN_S: 7, REFILL_S: 14 } as const;
 const JUMP = 5.4, GRAV = 20; // real human scale (1.75 m)
+/** A1: coyote time after leaving the ground without jumping, and how long a jump press is kept (s). */
+const COYOTE = 0.1, JUMP_BUF = 0.12;
 const RADIUS = 0.32, SUBSTEP = 0.2; // substep < radius: no tunnelling through walls, trunks or lamp posts
 /**
  * Camera rig: every tunable of the third-person camera in one object, so view presets (docs/REFERENCE_SSIM.md
@@ -471,8 +473,16 @@ export class Player {
     return true;
   }
 
+  /** A1: seconds of coyote time left (off a kerb without jumping) and of a buffered jump press; airborne from a jump. */
+  private coyote = 0; private jumpBuf = 0; private airJump = false;
+  /** Take off (a ground jump, or one in coyote time). */
+  private launch() {
+    this.vel.y = JUMP; this.grounded = false;
+    this.coyote = 0; this.jumpBuf = 0; this.airJump = true; this.input.jumpPressed = false;
+  }
+
   tick(dt: number) {
-    if (this.vehicle?.tick(this, dt)) { this.dust.tick(dt); this.updateCamera(dt, this.speed); return; }
+    if (this.vehicle?.tick(this, dt)) { this.jumpBuf = 0; this.dust.tick(dt); this.updateCamera(dt, this.speed); return; }
     if (this.sit && this.tickSit(dt)) return;
     if (this.moves?.own?.(this, dt)) {
       this.avatar.root.position.copy(this.pos); this.avatar.root.rotation.y = this.ry; this.moves.pose?.(this);
@@ -505,9 +515,19 @@ export class Player {
       this.vel.z += (target.z - this.vel.z) * Math.min(1, accel * dt);
     }
 
-    if (!this.frozen && !this.auto && this.moves?.jump?.(this, dt)) this.input.jumpPressed = false;
-    if (this.input.jumpPressed && this.grounded && !this.frozen && !this.auto) { this.vel.y = JUMP; this.grounded = false; }
+    // A1 (?nobuffer = the old exact-tick jump): a press is kept JUMP_BUF s (fires on landing) and a walk off a kerb
+    // leaves COYOTE s to still jump; never after a jump (no extra air jump through coyote time)
+    const canJump = !this.frozen && !this.auto;
+    if (FEEL.buffer) {
+      if (this.input.jumpPressed) this.jumpBuf = JUMP_BUF;
+      if (!canJump) this.jumpBuf = 0;
+      this.input.jumpPressed = this.jumpBuf > 0; // the gorge moves see the buffered press too
+      if (this.input.jumpPressed && !this.grounded && this.coyote > 0 && !this.airJump && this.vel.y <= 0.5) this.launch();
+    }
+    if (canJump && this.moves?.jump?.(this, dt)) { this.input.jumpPressed = false; this.jumpBuf = 0; this.coyote = 0; if (this.vel.y > 0) this.airJump = true; }
+    if (this.input.jumpPressed && this.grounded && canJump) this.launch();
     this.input.jumpPressed = false;
+    this.jumpBuf = Math.max(0, this.jumpBuf - dt);
     this.vel.y -= GRAV * dt;
     this.moves?.fall?.(this, dt);
 
@@ -536,6 +556,7 @@ export class Player {
 
     this.edgeT = Math.max(0, this.edgeT - dt);
     if (!this.auto && this.space.groundAt) this.keepOut(dt);
+    if (this.grounded) { this.coyote = COYOTE; this.airJump = false; } else this.coyote = Math.max(0, this.coyote - dt);
 
     const hs = Math.hypot(this.vel.x, this.vel.z);
     this.speed = hs;

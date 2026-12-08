@@ -31,6 +31,7 @@ import { Docks, bikeFits, type Dock, type DockWorld } from "./docks";
 import * as sfx from "./sfx";
 import "./bike.css";
 import { keymap } from "../input/keymap";
+import { FEEL } from "../feel";
 
 /** Wire codes (MoveMsg.s low nibble) and flags. */
 export const BIKE_NET = { ride: 7, mount: 8, dismount: 9, STAND: 0x10, SHARE: 0x20, BELL: 0x40, ALT: 0x80 } as const;
@@ -452,6 +453,8 @@ export class Bikes {
   speedNow = 0;
   private get standing() { return this.mode === "ride" && this.wantStand; }
   private wantStand = false;
+  /** A1: a buffered hop press and the coyote time after rolling off a ledge (s). */
+  private hopBuf = 0; private hopCoy = 0;
 
   private holdStill(p: Player) {
     p.vel.set(0, 0, 0); p.speed = 0; p.grounded = false;
@@ -521,7 +524,18 @@ export class Bikes {
     const m = p.frozen ? { x: 0, y: 0, boost: false } : I.move();
     let pedal = Math.max(0, m.y), brake = Math.max(0, -m.y), steer = -m.x;
     if (this.wantOff) { pedal = 0; brake = 1; if (Math.abs(S.v) < 1.2) { this.wantOff = false; this.mode = "dismount"; S.v = 0; return 0; } }
-    const hop = I.jumpPressed && !p.frozen; I.jumpPressed = false;
+    let hop = I.jumpPressed && !p.frozen; I.jumpPressed = false;
+    if (FEEL.buffer) {
+      // A1 (?nobuffer = off): a hop pressed just before the wheels touch down fires on landing; one pressed just after
+      // rolling off a ledge still hops (coyote time, never after a hop)
+      this.hopBuf = hop ? 0.12 : p.frozen ? 0 : Math.max(0, this.hopBuf - dt);
+      this.hopCoy = S.h <= 0 ? 0.1 : S.vy > 0.5 ? 0 : Math.max(0, this.hopCoy - dt);
+      hop = this.hopBuf > 0 && (S.h <= 0 || this.hopCoy > 0);
+      if (hop) {
+        this.hopBuf = 0;
+        if (S.h > 0) { S.vy = this.wantStand ? BIKE.HOP_V_STAND : BIKE.HOP_V; this.hopCoy = 0; hop = false; this.stats.hops++; } // coyote hop: off the ledge's height
+      }
+    }
     if (hop && S.h <= 0) this.stats.hops++;
     // slope under the wheels (terrain, decks, paths): sin of the pitch along the heading
     const fx0 = -Math.sin(S.yaw), fz0 = -Math.cos(S.yaw);
