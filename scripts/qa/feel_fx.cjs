@@ -3,6 +3,7 @@
 //   A3  a real Space jump and a 4 m drop fire Player.onJump / onLand; the whoosh + thud nodes are made on the world
 //       audio's context; navigator.vibrate (stubbed) is called on the hard landing; the dip + dust run;
 //       ?nojuice turns every one of these off
+//   A11 the air rush follows speed on the scooter only (not on foot), one build on the same context; ?norush
 //   A4  sensitivity 2 doubles the turn per dragged pixel; invert flips the vertical look; settings persist;
 //       mouselook is off by default (a click does not lock); the Settings rows render
 // Usage: node scripts/qa/feel_fx.cjs [url=http://localhost:4824]
@@ -63,6 +64,20 @@ async function juice(p, tag) {
   ok("hard landing: navigator.vibrate(15–30)", on.h.vibes >= 1 && on.h.vib.length >= 1 && on.h.vib.every((m) => m >= 15 && m <= 30), `vib=${JSON.stringify(on.h.vib)}`);
   ok("plain jump landing does not buzz", on.j.vib.length === 0);
 
+  // ── A11 air rush (feel/rush.ts): by speed, only on the scooter / a bike / the glider, on the same context ──
+  const R = (p) => p.evaluate(() => window.__gt.rush());
+  const ride = async (scoot, v) => {
+    await p.evaluate(([scoot, v]) => { const P = window.__gt.player; if (P.input.scooter !== scoot) P.input.setScooter(scoot); window.__rushV = v; }, [scoot, v]);
+    // hold the speed each frame (no keys at ~2 fps); the rush samples at 20 Hz of game time
+    await p.evaluate(() => new Promise((res) => { let n = 0; const f = () => { const P = window.__gt.player, a = P.ry; P.vel.set(-Math.sin(a) * window.__rushV, P.vel.y, -Math.cos(a) * window.__rushV); if (++n < 14) requestAnimationFrame(f); else res(); }; f(); }));
+    return R(p);
+  };
+  const walk = await ride(false, 7), slow = await ride(true, 8), fast = await ride(true, 17);
+  ok("air rush: silent on foot even at a sprint's speed", walk.level === 0 && walk.speed === 0, JSON.stringify(walk));
+  ok("air rush: scooter at 17 m/s louder and brighter than at 8 m/s", fast.level > slow.level + 0.3 && slow.level > 0 && fast.freq > slow.freq && fast.live, `level ${slow.level.toFixed(2)} → ${fast.level.toFixed(2)}, band ${slow.freq} → ${fast.freq} Hz`);
+  ok("air rush: built once on the world AudioContext (no second context)", fast.builds === 1 && (await p.evaluate(() => window.__ctxs)) === 1, `builds=${fast.builds}`);
+  await p.evaluate(() => window.__gt.player.input.setScooter(false));
+
   // ── A4 look ──
   const drag = async (dx, dy) => {
     const before = await p.evaluate(() => { const I = window.__gt.player.input; I.pitch = 0.5; return { yaw: I.yaw, pitch: I.pitch }; });
@@ -110,10 +125,14 @@ async function juice(p, tag) {
   await p.close();
 
   // ── ?nojuice ──
-  p = await boot(b, "?hour=14&wx=clear&q=low&intro=0&life=0&nojuice");
+  p = await boot(b, "?hour=14&wx=clear&q=low&intro=0&life=0&nojuice&norush");
   const nj = await juice(p, "nojuice");
   const landed = await p.evaluate(() => window.__gt.player.grounded);
   ok("?nojuice: no hooks, sounds, buzz, dust or dip", !nj.h.on && nj.h.jumps === 0 && nj.h.lands === 0 && nj.h.nodes === 0 && nj.h.vib.length === 0 && nj.h.dust === 0 && nj.h.dips === 0 && landed, JSON.stringify(nj.h));
+  await p.evaluate(() => window.__gt.player.input.setScooter(true));
+  await p.evaluate(() => new Promise((res) => { let n = 0; const f = () => { window.__gt.player.vel.set(0, 0, -17); if (++n < 14) requestAnimationFrame(f); else res(); }; f(); }));
+  const nr = await p.evaluate(() => window.__gt.rush());
+  ok("?norush: no air rush on a fast scooter", !nr.on && nr.builds === 0 && nr.level === 0, JSON.stringify(nr));
   await p.close();
   await b.close();
   const n = Object.keys(results).length, pass = Object.values(results).filter(Boolean).length;
