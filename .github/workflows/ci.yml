@@ -17,6 +17,8 @@ jobs:
         run: cd client && npx tsc --noEmit -p .
       - name: Server typecheck
         run: cd server && npx tsc --noEmit -p .
+      - name: tp allowlist up to date (shared/tp_targets.json from scripts/tp_targets.ts)
+        run: npx tsx scripts/tp_targets.ts --check
       - name: Server tests
         run: |
           cd server

@@ -86,7 +86,8 @@ export class CampusRoom extends Room {
     this.onMessage("tp", (client, m: { x: number; y: number; z: number }) => {
       const p = this.state.players.get(client.sessionId) as PlayerT | undefined;
       if (!p || !m || ![m.x, m.y, m.z].every(finite)) return;
-      if (!tpOk(p, m, destinations())) { console.warn(`[tp] refused ${p.name} -> ${m.x.toFixed(0)},${m.z.toFixed(0)}`); client.send("correct", { x: p.x, y: p.y, z: p.z }); return; }
+      const others: { x: number; z: number }[] = []; this.state.players.forEach((o, k) => { if (k !== client.sessionId) others.push(o); });
+      if (!tpOk(p, m, destinations(), others, !!(client.auth as Identity | undefined)?.guest)) { console.warn(`[tp] refused ${p.name} -> ${m.x.toFixed(0)},${m.z.toFixed(0)}`); client.send("correct", { x: p.x, y: p.y, z: p.z }); return; }
       this.quiet.mark(client.sessionId);
       const now = Date.now(), wait = 800 - (now - (lastTp.get(client.sessionId) ?? 0));
       const apply = () => {
