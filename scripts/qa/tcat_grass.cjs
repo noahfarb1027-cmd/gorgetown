@@ -15,7 +15,7 @@
  *    Asserts the player never gets past the parapet's inner face nor below the deck, and does reach the parapet.
  *
  * 3. EDGES — sprints off the sides of the deck where the parapets end (span ends, approaches, just past them): the
- *    player must never get down into the gorge (more than 4 m below the deck).
+ *    player must never get down into the gorge (more than 6 m below the deck; the bed is 15–30 m down).
  *
  * Usage: node scripts/qa/tcat_grass.cjs [base=http://localhost:4900] [--shots=docs/screens] [--step=8]
  *   base must serve the QA build (client/vite.qa.config.ts → dev/activity.html). Exit 0 only if everything passed.
@@ -80,12 +80,12 @@ const BOX = { x0: -136, x1: -66, z0: 186, z1: 612 }; // tcat_catch.ts BOX: the p
               if (h && Math.abs(h.y - pl.y) / k >= 0.8) { ev.seen = `${h.name} ${(h.y - pl.y).toFixed(1)} m in ${k} m`; break outer; }
             }
           } else if (kind === "gorge") {
-            // the gorge guard (never step from route level down into Cascadilla Gorge): the drawn ground ahead falls
-            // away into the gorge — ≥ 2 m below the feet within 6 m (its upper bank can start gently)
-            outer: for (const a of [0, 0.6, -0.6, 1.2, -1.2]) for (const k of [0.6, 1.2, 2, 3, 4.5, 6]) {
-              const c = Math.cos(a), sn = Math.sin(a), ax = pl.x + (ux * c - uz * sn) * k, az = pl.z + (ux * sn + uz * c) * k;
+            // the gorge guard (no step down Cascadilla Gorge's wall): the drawn ground around visibly falls away
+            // steeply — ≥ 1.5 m below the feet within 3 m in some direction (the game's own test, less slack for the drawn 4 m terrain triangles)
+            outer: for (let a = 0; a < 8; a++) for (const k of [3]) {
+              const ax = pl.x + Math.cos((a * Math.PI) / 4) * k, az = pl.z + Math.sin((a * Math.PI) / 4) * k;
               const h = Q.raycast([ax, pl.y + 40, az], [0, -1, 0], 120, ["stage-crowns", "stage-trunks"]);
-              if (h && pl.y - h.y >= 2) { ev.seen = `gorge ${h.name} ${(h.y - pl.y).toFixed(1)} m in ${k} m`; break outer; }
+              if (h && pl.y - h.y >= 1.35) { ev.seen = `gorge wall ${h.name} ${(h.y - pl.y).toFixed(1)} m in ${k} m`; break outer; }
             }
           } else if (kind) {
             outer: for (const hgt of [0.25, 0.9, 1.5, 1.75]) for (const a of [0, 0.5, -0.5, 1.0, -1.0, 1.4, -1.4]) {
@@ -156,7 +156,7 @@ const BOX = { x0: -136, x1: -66, z0: 186, z1: 612 }; // tcat_catch.ts BOX: the p
     if (runs && reached < runs) fail(`rails: only ${reached}/${runs} runs reached the parapet`);
     // ── 3. edges — off the side of the deck where the parapets end: from the span ends, the approaches and just past
     //    them, both sides, sprint (Space held) straight out and at 35° / 60° toward each end. The player must stay on
-    //    the route: never more than 4 m below the deck (the rim; the bed is 15–30 m down), i.e. never down into Cascadilla Gorge. ──
+    //    the route: never more than 6 m below the deck (its gentle upper banks are fine; the bed is 15–30 m down), i.e. never down into Cascadilla Gorge. ──
     if (decks.length) {
       let eruns = 0, ebad = 0;
       for (const [bi, D] of decks.entries()) {
@@ -181,7 +181,7 @@ const BOX = { x0: -136, x1: -66, z0: 186, z1: 612 }; // tcat_catch.ts BOX: the p
             for (let i = 0; i < 600 && pl.x > B.x0 && pl.x < B.x1 && pl.z > B.z0 && pl.z < B.z1; i++) { const py = pl.y, px = pl.x, pz = pl.z; Q.move(Math.cos(pl.yaw) * 0.1, Math.sin(pl.yaw) * 0.1); if (pl.y < py - 1.2) { pl.x = px; pl.z = pz; pl.y = py; } low = Math.min(low, pl.y); }
             return { low, x: pl.x, z: pl.z }; }, BOX); // (within the play box: past it is not the route)
           low = Math.min(low, ff.low);
-          if (low < Math.min(D.deck, y0) - 4) { ebad++; fail(`edges: bridge ${bi} u=${u.toFixed(1)} side ${sd > 0 ? "+" : "-"} ${deg}°: got down to ${low.toFixed(1)} m (deck ${D.deck}) at (${ff.x.toFixed(1)}, ${ff.z.toFixed(1)})`); }
+          if (low < Math.min(D.deck, y0) - 6) { ebad++; fail(`edges: bridge ${bi} u=${u.toFixed(1)} side ${sd > 0 ? "+" : "-"} ${deg}°: got down to ${low.toFixed(1)} m (deck ${D.deck}) at (${ff.x.toFixed(1)}, ${ff.z.toFixed(1)})`); }
         }
       }
       if (!ebad) console.log(`PASS  edges: ${eruns} sprints off the deck ends / approaches (both sides × 5 headings, Space held): never down into the gorge`);

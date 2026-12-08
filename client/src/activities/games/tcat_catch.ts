@@ -198,10 +198,16 @@ const activity: Activity = {
     const GORGE_M = 20, GORGE_DROP = 3;
     let gorge: { ax: number; az: number; ux: number; uz: number; len: number; min: number } | null = null;
     const intoGorge = (x: number, z: number) => {
-      if (!gorge || pl.y < gorge.min) return false; // already below (never trap anyone down there)
+      if (!gorge) return false;
       const rx = x - gorge.ax, rz = z - gorge.az, t = rx * gorge.ux + rz * gorge.uz;
       if (t < -GORGE_M || t > gorge.len + GORGE_M) return false;
-      return floor(x, z, pl.y) < gorge.min;
+      const y = floor(x, z, pl.y);
+      if (y >= gorge.min || y >= pl.y - 1e-3) return false; // above the rim line, or not going down (climbing out is always fine)
+      if (pl.y < gorge.min - 6) return false; // already deep in it (never trap anyone down there)
+      // below the rim line, only where the gorge wall is steep (falls ≥ 1.5 m within 3 m in some direction): its gentle
+      // upper banks stay runnable, but no step goes down the wall itself, whichever way you angle it
+      for (let a = 0; a < 8; a++) { const c = Math.cos((a * Math.PI) / 4), sn = Math.sin((a * Math.PI) / 4); if (y - floor(x + c * 3, z + sn * 3, y) >= 1.5) return true; }
+      return false;
     };
     /** Move the player by (dx,dz), in ≤ SUB steps, sliding along whatever blocks; returns what blocked (or null). */
     const move = (dx: number, dz: number): string | null => {
