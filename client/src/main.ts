@@ -748,7 +748,7 @@ async function boot() {
     const key = crumbs.join("/") + title;
     if (key !== lastPlace) { lastPlace = key; hud.setPlace(crumbs, title); hud.setFocus(b ? placeById.get(b.rec.id) ?? null : null); }
     // doors: real door from the architecture system, else the footprint edge of a named building
-    const bp = bikes.prompt(); // riding: Get off / Dock wins over markers and doors; parked bikes and docks after markers
+    const bp = bikes.prompt(); // riding: Get off / Dock wins over markers and doors; parked bikes and docks after markers and a door you face
     if (bp?.hi) return prompts.offer(bp.text || null, bp.act); // (riding fast: "" — nothing else either)
     let mk = markers?.nearest(player.pos, 3.4);
     if (mk && mk.dist > 2.6 && !faces(player.pos, player.ry, mk.activity.venue.marker!.x, mk.activity.venue.marker!.z)) mk = null; // at the ring's edge: only facing in
@@ -758,8 +758,8 @@ async function boot() {
     if (door && !faces(player.pos, player.ry, door.x, door.z)) door = null; // walking past / away from a door: no prompt
     const edge = door ? null : B.nearest(x, z, 1.6);
     const near = door?.b ?? (edge && !B.doorsOf(edge).length ? edge : null); // footprint edge only for a building without doors
-    // a share dock's prompt (hi = false) yields to a door you're standing at: docks sit by entrances (RPCC), and its
-    // 3.6 m radius would otherwise hide "Enter …" (step back from the door to take a bike)
+    // a parked bike's or share dock's prompt (hi = false) yields to a door you stand at and face: docks sit by entrances
+    // (RPCC) and a door stop parks your bike by the door, which would otherwise hide "Enter …" (turn to the bike to ride)
     if (bp && !(near && interiors && near.rec.kind !== "bridge")) return prompts.offer(bp.text, bp.act);
     // world prompts (plaques, events) are proximity-tight (≤ 2 m), so they win over a nearby door
     if (promptOverride) prompts.offer(promptOverride.text, promptOverride.act);

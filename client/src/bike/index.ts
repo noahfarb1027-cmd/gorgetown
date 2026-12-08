@@ -104,7 +104,8 @@ export class Bikes {
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
       if (keymap.matches("bell", e) && this.riding) this.ringBell(); // keymap.ts (default H)
       // DECLUTTER: the "Get off" prompt only shows once you slow down; E still brakes and gets you off at speed
-      else if (keymap.matches("interact", e) && this.mode === "ride" && !h.busy() && !document.querySelector(".gt-prompt:not([hidden])")) this.getOff();
+      // (no prompt up yet: by a dock with a share bike, E docks it rather than getting you off — the dock prompt wins)
+      else if (keymap.matches("interact", e) && this.mode === "ride" && !h.busy() && !document.querySelector(".gt-prompt:not([hidden])")) { const d = this.dockHere(); if (d) this.dockIt(d); else this.getOff(); }
     });
     this.mountUi();
     this.placeOwnAtStart();
@@ -243,15 +244,16 @@ export class Bikes {
     const H = this.h, P = H.player.pos;
     if (H.inside() || H.busy()) return null;
     if (this.mode === "ride") {
-      const d = this.share ? this.docks.nearest(P.x, P.z, 4.5) : null;
-      if (d && this.cur === this.share && d.full.includes(false)) return { text: `Dock the bike at ${d.name}`, act: () => this.dockIt(d), hi: true };
+      const d = this.dockHere();
+      if (d) return { text: `Dock the bike at ${d.name}`, act: () => this.dockIt(d), hi: true };
       if (this.blocked) return { text: `${this.blocked} — get off`, act: () => this.getOff(), hi: true };
       // DECLUTTER: not on screen for the whole ride — "Get off" appears once you slow down ("" = no prompt at all)
       return Math.abs(this.ride.v) > 1.2 ? { text: "", act: () => this.getOff(), hi: true } : { text: "Get off", act: () => this.getOff(), hi: true };
     }
     if (this.mode !== "none") return null;
     const b = this.nearBike(2.3);
-    if (b) return { text: b.share ? "Ride the Big Red Bike" : "Ride your bike", act: () => this.getOn(b), hi: true };
+    // not hi: a door you stand at and face wins (you often park right by one: a door stop leaves the bike there)
+    if (b) return { text: b.share ? "Ride the Big Red Bike" : "Ride your bike", act: () => this.getOn(b), hi: false };
     const d = this.docks.nearest(P.x, P.z, 3.6);
     if (d) {
       const n = this.docks.count(d);
@@ -264,6 +266,12 @@ export class Bikes {
   }
 
   // ─────────────────────────── share docks ───────────────────────────
+  /** Riding a share bike by a dock with a free slot: that dock (the E prompt and E itself dock it, not "Get off"). */
+  private dockHere(): Dock | null {
+    if (this.mode !== "ride" || !this.share || this.cur !== this.share) return null;
+    const P = this.h.player.pos, d = this.docks.nearest(P.x, P.z, 4.5);
+    return d && d.full.includes(false) ? d : null;
+  }
   undock(d: Dock) {
     const H = this.h;
     if (this.mode !== "none" || H.busy()) return;
@@ -507,6 +515,16 @@ export class Bikes {
     if (b.share) { if (b.home) this.docks.put(b.home); b.rig.dispose(); if (this.share === b) this.share = null; }
   }
 
+  /**
+   * A door you'd ride into at your level. Door y is the terrain height at the sill, which beside some buildings sits
+   * well below the paving you ride on (Goldwin Smith's quad door: terrain 18.2, paving 20.1): then the floor just
+   * outside the door decides. A door above you (a terrace, a deck) never counts.
+   */
+  private doorAtLevel(d: { x: number; y: number; z: number; nx: number; nz: number }, y: number): boolean {
+    if (d.y - y > 1.3) return false;
+    if (y - d.y < 1.3) return true;
+    return Math.abs(this.h.world.floorAt(d.x + d.nx * 0.6, d.z + d.nz * 0.6, y + 0.6) - y) < 0.5;
+  }
   /** The ride: input → physics (substeps) → move with collisions, slopes, stairs, doors. Returns the speed. */
   private physics(p: Player, dt: number): number {
     const H = this.h, W = H.world, I = H.input, S = this.ride;
@@ -543,7 +561,7 @@ export class Bikes {
       // doors: bikes stay outside — get off and park by the door
       if (S.v > 0.3) {
         const d = W.buildings.doorNear(p.pos.x + fx * 1.2, p.pos.z + fz * 1.2, 2.2);
-        if (d && d.b.rec.kind !== "bridge" && Math.abs(d.y - p.pos.y) < 1.3 && -(fx * d.nx + fz * d.nz) > 0.4) {
+        if (d && d.b.rec.kind !== "bridge" && this.doorAtLevel(d, p.pos.y) && -(fx * d.nx + fz * d.nz) > 0.4) {
           S.v = 0; this.mode = "dismount"; this.stats.doorStops++;
           H.toast("Bikes stay outside — parked by the door.", 2600, "low");
           return 0;

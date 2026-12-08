@@ -75,7 +75,7 @@ const OUT = opt("out", path.join(__dirname, "..", "..", "docs", "screens"));
             if (d < (o.reach ?? 5)) { wi++; out.reached = wi; continue; }
             const want = Math.atan2(-dx, -dz), err = wrap(want - bk.ride.yaw);
             I.joy.set(Math.max(-1, Math.min(1, -err * 2.2)), o.coast ? 0 : o.pedal ?? 1);
-          } else if (o.wps) I.joy.set(0, -1); // all reached: brake
+          } else if (o.wps) I.joy.set(0, o.release && bk.ride.v <= 0.35 ? 0 : -1); // all reached: brake (release: let go once stopped — S held at a stop walks the bike backwards)
           else if (o.joy) I.joy.set(o.joy[0], o.joy[1]);
           if (o.keys) for (const k of o.keys) I.keys.add(k);
           if (o.at === i && o.hop) I.jumpPressed = true;
@@ -84,6 +84,9 @@ const OUT = opt("out", path.join(__dirname, "..", "..", "docs", "screens"));
           out.samples.push({ x: pl.pos.x, y: pl.pos.y, z: pl.pos.z, v: D.v, lean: (D.lean + D.counter) * 180 / Math.PI, yr: D.yawRate, crank: D.crank, wheel: D.wheel, gear: D.gear, ped: D.pedalling, h: D.h, floor: f, foot: bk.debug().rider.foot, hand: bk.debug().rider.hand, mode: bk.mode });
         }
         I.joy.set(0, 0); if (o.keys) for (const k of o.keys) I.keys.delete(k);
+        // seconds of game time went by in one page frame: tell the game server, or its speed check "corrects" a long
+        // stretch (Libe Slope's 115 m climb) straight back to where the step began
+        g.net.teleport(pl.pos.x, pl.pos.y, pl.pos.z);
         return out;
       };
     });
@@ -291,10 +294,10 @@ const OUT = opt("out", path.join(__dirname, "..", "..", "docs", "screens"));
     const dNow = u.docks.find((d) => d.name === dk.name);
     ok("undock: riding a share bike, dock count −1", u.mode === "ride" && u.share && dNow.n === dk.n - 1, `${u.mode}, ${dk.name} ${dk.n} → ${dNow.n}`);
     await step(2.0, { joy: [0.5, 0.8] });
-    // ride back to the dock (behind the row) and stop there
-    const front = await S((d) => { const fx = -Math.sin(d.ry), fz = -Math.cos(d.ry); return [d.x - fx * 3.4, d.z - fz * 3.4]; }, dk);
-    await step(8, { wps: [front], reach: 1.6, pedal: 0.5 });
-    await step(2, { joy: [0, -1] });
+    // ride back to the dock: out behind the row, then in towards it, and stop there (as a player rides up to a dock)
+    const [out, front] = await S((d) => { const fx = -Math.sin(d.ry), fz = -Math.cos(d.ry); return [[d.x - fx * 10, d.z - fz * 10], [d.x - fx * 3.4, d.z - fz * 3.4]]; }, dk);
+    await step(12, { wps: [out, front], reach: 1.6, pedal: 0.5, release: true });
+    await step(1);
     const rp = await promptNow(/dock the bike/);
     await p.keyboard.press("KeyE");
     await step(4);
