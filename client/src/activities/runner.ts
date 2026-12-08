@@ -3,6 +3,7 @@
  * While a stage is up, the host game loop must call `runner.frame(dt)` instead of rendering its world
  * (`runner.active`), and skip player movement while `runner.busy` (any card is up).
  */
+import { awardMedal, medalName, medalScores, nextMedal, type MedalId } from "./medals";
 import type * as THREE from "three";
 import "./activity.css";
 import { GAME } from "../../../shared/config";
@@ -39,6 +40,8 @@ export interface RunnerOptions {
   sfx?: Sfx;
 }
 export interface Runner {
+  /** QA builds only: end the running activity with this result (scripts/qa). */
+  qaFinish?: (r: ActivityResult) => void;
   /** A stage is being rendered: call frame(dt) instead of rendering the world. */
   readonly active: boolean;
   /** Any activity UI is up (intro/stage/results): don't move the player. */
@@ -110,6 +113,7 @@ export function createRunner(opts: RunnerOptions): Runner {
   let state: State = "idle", act: Activity | null = null, run: ActivityRun | null = null, sess: WalletSession | null = null;
   let resolveRun: ((r: ActivityResult | null) => void) | null = null, lastResult: ActivityResult | null = null;
   let startT = 0, finished = false, standing: Standing | null = null, outcomeP: Promise<Outcome> | null = null, lastOutcome: Outcome | null = null;
+  let liveFinish: ((r: ActivityResult) => void) | null = null;
   let resultsShownAt = 0, timers: number[] = [], curHud: HTMLElement | null = null;
   const presses = new Set<(code: string) => void>();
   const unmounts: (() => void)[] = [];
@@ -257,6 +261,7 @@ export function createRunner(opts: RunnerOptions): Runner {
     };
     // built ahead of Play with a provisional seed; the session's seed takes over before the first gameplay frame
     RESEED.set(ctx, (s) => { rnd = mulberry32(s); ctx.seed = s; });
+    liveFinish = (r) => ctx.finish(r);
     return ctx;
   }
 
@@ -509,6 +514,7 @@ export function createRunner(opts: RunnerOptions): Runner {
       <div class="ga-score"><b class="ga-big" data-score>0</b><span class="ga-units">${esc(a.units)}</span></div>
       ${showDisplay ? `<p class="ga-display">${esc(r.display)}</p>` : ""}
       <div data-pb></div>
+      <p class="ga-medal" data-medal hidden></p>
       <p class="ga-bestline" data-bestline>${standing?.best != null ? `Your best: <b>${fmt(standing.best)}</b> ${esc(a.units)}` : "First run on record"}</p>
       ${r.stats?.length ? `<dl class="ga-stats">${r.stats.slice(0, 3).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : ""}
       <p class="ga-pct" data-pct hidden></p>
@@ -536,6 +542,16 @@ export function createRunner(opts: RunnerOptions): Runner {
       if (layer.firstElementChild !== card) return;
       const bux = layer.querySelector<HTMLElement>("[data-bux]")!, note = layer.querySelector<HTMLElement>("[data-note]")!, b = bux.querySelector("b")!;
       if (o.newBest) layer.querySelector("[data-pb]")!.innerHTML = `<span class="ga-pb">Personal best</span>`;
+      // MEDALS (activities/medals.ts, A13): this run's medal and what the next one needs (counted runs only)
+      const md = layer.querySelector<HTMLElement>("[data-medal]");
+      if (md && !o.rejected && medalScores(a)) {
+        const m = awardMedal(a, r.score), nx = nextMedal(a, m.held);
+        const icon = (k: MedalId) => `<span class="ga-medal-i m${k}" aria-hidden="true">${"★".repeat(k)}</span>`;
+        const head = m.got ? `${icon(m.got)}<b>${medalName(m.got)}</b>${m.upgraded ? ` <em>new medal</em>` : m.got < m.held ? `<span>· your best: ${medalName(m.held)}</span>` : ""}` : m.held ? `${icon(m.held)}<span>Your medal: <b>${medalName(m.held)}</b></span>` : `<span>No medal this run</span>`;
+        md.innerHTML = `${head}<small>${nx ? `Next: <b>${nx.name}</b> at ${fmt(nx.score)} ${esc(a.units)}` : "Top medal — beat your best"}</small>`;
+        md.hidden = false;
+        if (m.upgraded) track("activity_medal", { key: a.key, medal: m.got });
+      }
       const bl = layer.querySelector<HTMLElement>("[data-bestline]");
       if (bl && o.best != null) bl.innerHTML = o.newBest ? `New best: <b>${fmt(o.best)}</b> ${esc(a.units)}` : `Your best: <b>${fmt(o.best)}</b> ${esc(a.units)}`;
       if (o.rankPct != null && !o.rejected) {
@@ -646,6 +662,8 @@ export function createRunner(opts: RunnerOptions): Runner {
     get busy() { return state !== "idle"; },
     get usesWorld() { return !!run && !!opts.worldStage && run.scene === opts.worldStage.scene; },
     sfx, wallet,
+    /** QA (QA builds only, scripts/qa): end the running activity with this result, as the game would. */
+    qaFinish: import.meta.env.MODE === "qa" || import.meta.env.DEV ? (r: ActivityResult) => liveFinish?.(r) : undefined,
     run: runActivity,
     frame,
     cancel,
