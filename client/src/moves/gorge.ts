@@ -17,7 +17,7 @@
  * rule). The glider may fly out over a gorge, but over one it never sinks below the rim it took off from (the gorge's
  * updraft holds it level) and G will not fold it there: it can only come down on the far rim or back on its own side,
  * never in the water or on the gorge floor. A mantle never lands you on a gorge wall.
- * Off by default (Phone → Settings → Gorge mode, a master switch and one per move; saved as gt_gorge). It only works in
+ * On by default since A8 (`?nogorge` restores the old off default; Phone → Settings → Gorge mode, a master switch and one per move; saved as gt_gorge). It only works in
  * open play: never in Story Mode, during a challenge, indoors, in an activity or a cutscene (main.ts
  * `allowed`). Speeds stay under the server's horizontal cap (NET.maxSpeed 26 m/s: the glider 11, the slide 18), and
  * every move goes through Player's own collision, floors and substeps (player.ts MoveExt hooks).
@@ -58,7 +58,7 @@ export interface GorgeHost {
 }
 
 export function loadGorge(): GorgeSettings {
-  const d: GorgeSettings = { on: false, moves: { glider: true, mantle: true, double: true, slide: true, hop: true } };
+  const d: GorgeSettings = { on: !/[?&]nogorge\b/.test(location.search), moves: { glider: true, mantle: true, double: true, slide: true, hop: true } };
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? "null") as Partial<GorgeSettings> | null;
     if (s && typeof s.on === "boolean") d.on = s.on;

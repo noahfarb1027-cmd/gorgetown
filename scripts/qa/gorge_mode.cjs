@@ -50,7 +50,7 @@ const ONLY = process.env.ONLY || "";
   const tp = async (x, z, face) => { await S(([x, z, f]) => { window.__gt.tp(x, z); window.__gt.world.resetSweep?.(); if (f) window.__gt.player.faceToward(f.x, f.z, 0.3); }, [x, z, face]); await sim(1); };
   const stats = () => S(() => ({ ...window.__gt.gorge.stats, active: window.__gt.gorge.active, on: window.__gt.gorge.settings.on }));
 
-  await p.goto(base + "/?hour=14&wx=clear&q=low&intro=0&life=0&enc=0&story=0", { timeout: 120000 });
+  await p.goto(base + "/?hour=14&wx=clear&q=low&intro=0&life=0&enc=0&story=0&nogorge", { timeout: 120000 });
   await S(() => { localStorage.clear(); localStorage.setItem("gt_look_set", "1"); });
   await p.reload({ timeout: 120000 });
   await p.waitForSelector("button#no", { timeout: 90000 }); await p.click("button#no"); // "Are you at Cornell?" No → the open world
@@ -237,6 +237,13 @@ const ONLY = process.env.ONLY || "";
   await p.keyboard.press("Space"); await wait(250); await p.keyboard.press("KeyG"); await wait(500);
   const why = await S(() => document.body.innerText.includes("Gorge mode is off in Story Mode"));
   ok("Story Mode forces it off (G says why)", sm.on && !sm.active && why && !(await S(() => window.__gt.gorgeGate().allowed)));
+
+  // ── A8: a fresh player (no saved setting, no ?nogorge) has it on ──
+  await p.goto(base + "/?hour=14&wx=clear&q=low&intro=0&life=0&enc=0&story=0", { timeout: 120000 });
+  await S(() => localStorage.clear());
+  await p.reload({ timeout: 120000 });
+  await p.waitForFunction(() => window.__gt && window.__gt.gorge, null, { timeout: 120000 });
+  ok("A8: on by default for a new player", (await stats()).on === true);
 
   ok("no page errors", errors.length === 0, errors.slice(0, 2).join(" | "));
 
