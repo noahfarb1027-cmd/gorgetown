@@ -139,7 +139,7 @@ export class SnowballFight {
     this.h.net.throwSnowball(this.aim(power), power);
   }
 
-  /** Camera forward (player yaw), with a small aim assist toward a player inside a narrow cone, lofted by power. */
+  /** Camera forward (player yaw), with a small aim assist toward a player inside a narrow cone (with line of sight), lofted by power. */
   private aim(power: number) {
     const input = (this.h.player as unknown as { input?: { yaw?: number } }).input;
     const yaw = typeof input?.yaw === "number" ? input.yaw : this.h.player.ry;
@@ -151,12 +151,19 @@ export class SnowballFight {
       const p = r.avatar.root.position, dx = p.x - P.x, dz = p.z - P.z, d = Math.hypot(dx, dz);
       if (d < 1 || d > 22) continue;
       const c = (dx * fx + dz * fz) / d;
-      if (c > best) { best = c; pick = p; }
+      if (c > best && this.clearShot(P, p)) { best = c; pick = p; }
     }
     if (pick) { const dx = pick.x - P.x, dz = pick.z - P.z, d = Math.hypot(dx, dz); fx = dx / d; fz = dz / d; }
     const up = 0.12 + 0.2 * power;
     const n = Math.hypot(fx, up, fz);
     return { x: fx / n, y: up / n, z: fz / n };
+  }
+
+  /** Line of sight for the aim assist: no building between thrower and target (the camera's wall clip, world.ts clipCamera). */
+  private clearShot(a: THREE.Vector3, b: THREE.Vector3) {
+    const B = this.h.world.buildings;
+    if (!B) return true;
+    return B.segmentHit(a.x, a.z, b.x, b.z, Math.min(a.y, b.y) + 1.2) >= 1; // ~chest height: a low wall or rail doesn't block
   }
 
   private isOut(id: string) { return (this.outUntil.get(id) ?? 0) > Date.now(); }
