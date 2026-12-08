@@ -10,6 +10,7 @@ import { featureLocked } from "../story/lock";
 import { Minimap, onBuilding, type MinimapHost } from "./minimap";
 import { nav, navHooks, navStats, fmtDist, type NavMark } from "./nav";
 import type { Hud } from "./index";
+import { nextHop, planRoute, buildNow, setRouteWorld, routeStats, type RouteWorld } from "./route";
 
 export const ARRIVE_M = 8;
 
@@ -103,9 +104,12 @@ export interface NavSetup {
   activities(): NavMark[];
   /** main.ts approach() + arrive(): out of any interior onto the ground near (x, z). */
   travel(x: number, z: number): void;
+  /** Gorge data for route-aware guiding (ui/route.ts; ?straight = straight lines). */
+  route?: RouteWorld;
 }
 
 export function setupNav(o: NavSetup) {
+  if (o.route) setRouteWorld(o.route);
   navHooks.travel = o.travel; navHooks.objective = o.objective; navHooks.activities = o.activities; navHooks.busy = () => o.inside() || o.busy(); navHooks.solid = onBuilding;
   const dir = new THREE.Vector3();
   const camBearing = () => { o.camera.getWorldDirection(dir); return Math.atan2(dir.x, -dir.z); };
@@ -148,7 +152,7 @@ export function setupNav(o: NavSetup) {
   };
   addEventListener("keydown", onKey);
 
-  let last = performance.now(), raf = 0;
+  let last = performance.now(), raf = 0, hopKey = "", hopY = 0;
   const tick = (now: number) => {
     raf = requestAnimationFrame(tick);
     const t0 = performance.now();
@@ -159,7 +163,15 @@ export function setupNav(o: NavSetup) {
     if (w) {
       const dist = Math.hypot(w.x - P.x, w.z - P.z);
       if (dist < ARRIVE_M && !o.inside() && !o.busy()) { nav.clear(); o.hud.toast(`You're at your waypoint${w.label && w.label !== "Waypoint" ? ` — ${w.label}` : ""}.`); }
-      else if (why !== "inside" && why !== "busy" && why !== "cinematic") pin = { x: w.x, y: wpY + 3.2, z: w.z, label: w.label, dist };
+      else if (why !== "inside" && why !== "busy" && why !== "cinematic") {
+        // across a gorge the pin stands at the next bridge end (route.ts), labelled with the bridge, until you're over
+        const h = o.inside() ? null : nextHop(P, w);
+        if (h && h.bent) {
+          const hk = `${Math.round(h.x)},${Math.round(h.z)}`;
+          if (hk !== hopKey) { hopKey = hk; hopY = o.floorAt(h.x, h.z); }
+          pin = { x: h.x, y: hopY + 3.2, z: h.z, label: h.via ? `via ${h.via}` : w.label, dist: h.len };
+        } else pin = { x: w.x, y: wpY + 3.2, z: w.z, label: w.label, dist: h?.len ?? dist };
+      }
     }
     // the column stays in photographs (it is part of the world); the HUD pin hides with the rest of the chrome
     beam.update(dt, pin?.dist ?? 0, !!nav.get() && !o.inside());
@@ -170,7 +182,7 @@ export function setupNav(o: NavSetup) {
   raf = requestAnimationFrame(tick);
 
   const api = {
-    minimap: mm, beam: beam.group, arrow, nav, stats: navStats,
+    minimap: mm, beam: beam.group, arrow, nav, stats: navStats, routeStats, planRoute, buildRoutes: buildNow,
     why: () => why,
     dispose() { cancelAnimationFrame(raf); clearInterval(timer); removeEventListener("keydown", onKey); beam.dispose(); arrow.el.remove(); mm.el.remove(); },
   };

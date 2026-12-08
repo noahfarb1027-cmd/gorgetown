@@ -39,6 +39,7 @@ const TRIVIA_ENTER: Extract<Obj, { k: "enter" }> = { k: "enter", fac: [TRIVIA_VE
 import type { BranchKey } from "./types";
 import { CALLBACKS, decisions, epilogue } from "./branches";
 import { entranceEdge, markerAvoid, openSpot, spotHost, standSpot, usableDoor, venueSpot } from "./targets"; // DESTINATIONS
+import { nextHop } from "../ui/route"; // A7 route-aware arrow
 
 /** What the player should do for the focused objective (engine.guide). */
 export interface Guide { how: string; wait?: string; point?: { x: number; y: number; z: number; label: string; indoor?: boolean }; here?: boolean }
@@ -962,7 +963,7 @@ export class Story {
     if (t && !inside) {
       const cam = this.world.camera; let fx: number, fz: number;
       if (cam) { const e = cam.matrixWorld.elements; fx = -e[8]; fz = -e[10]; } else { const ry = this.h.player().ry; fx = -Math.sin(ry); fz = -Math.cos(ry); }
-      const dx = t.x - P.x, dz = t.z - P.z;
+      const h = nextHop(P, t), dx = h.x - P.x, dz = h.z - P.z; // ui/route.ts: via the bridge when a gorge is in the way
       // screen-up = forward; clockwise positive
       this.tracker.setArrow(Math.atan2(fx * dz - fz * dx, fx * dx + fz * dz));
     } else this.tracker.setArrow(null);
