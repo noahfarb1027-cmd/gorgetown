@@ -219,6 +219,13 @@ export class AmbientAudio {
       if (!want && ctx.state === "running") { this.queue.length = 0; void ctx.suspend().catch(() => {}); }
     } catch { /* ignore */ }
   }
+  private fxGain: GainNode | null = null;
+  /** Movement feel sfx (feel/sound.ts): this context (no second one), through the master volume / mute. Null until the first gesture. */
+  fxBus(): { ctx: AudioContext; out: AudioNode } | null {
+    if (!this.ctx || !this.master || !this.running) return null;
+    if (!this.fxGain) { this.fxGain = this.ctx.createGain(); this.fxGain.gain.value = MIX.step; this.fxGain.connect(this.master); }
+    return { ctx: this.ctx, out: this.fxGain };
+  }
   get running() { return !!this.ctx && this.ctx.state === "running"; }
 
   setMuted(m: boolean) { soundSettings.set({ muted: m }); this.sync(); }

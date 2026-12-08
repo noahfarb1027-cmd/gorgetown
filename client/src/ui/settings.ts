@@ -18,6 +18,7 @@ import { keymap, ACTIONS, GROUPS, CTX_LABEL, type ActionId } from "../input/keym
 import type { PhoneHost } from "./phone";
 import { overlays } from "../story/ui";
 import { track } from "../analytics";
+import { feelSettings, canVibrate } from "../feel/settings";
 
 export interface SettingsHost {
   /** Something owns the screen (activity, cutscene, door transition, frozen player): don't open, and close if open. */
@@ -126,9 +127,11 @@ export function setupSettings(h: SettingsHost) {
       <p class="ph-s">Changing graphics reloads the page (your place and progress are kept).</p>
       <div class="ph-stat"><span>Sound</span><span class="ph-seg"><button data-m="0" class="${!s.muted ? "on" : ""}">On</button><button data-m="1" class="${s.muted ? "on" : ""}">Off</button></span></div>
       ${s.setVolume ? `<div class="ph-stat"><span>Volume</span><input type="range" class="ph-vol" data-vol min="0" max="100" step="1" value="${Math.round((s.volume ?? 0.8) * 100)}" aria-label="Volume"${s.muted ? " disabled" : ""}></div>` : ""}
+      ${canVibrate() ? `<div class="ph-stat"><span>Vibration<small class="ph-s"> · hard landings, bike bumps</small></span><span class="ph-seg"><button data-vib="1" class="${feelSettings.vibrate ? "on" : ""}">On</button><button data-vib="0" class="${!feelSettings.vibrate ? "on" : ""}">Off</button></span></div>` : ""}
       <p class="ph-s"><a href="/privacy.html" target="_blank" rel="noopener">Privacy</a> · ${esc(GAME.disclaimer)}</p>`;
     sec.querySelectorAll<HTMLButtonElement>("[data-q]").forEach((b) => (b.onclick = () => { if (b.dataset.q !== s.quality) s.setQuality(b.dataset.q as "high" | "low"); }));
     sec.querySelectorAll<HTMLButtonElement>("[data-m]").forEach((b) => (b.onclick = () => { s.setMuted(b.dataset.m === "1"); render(); }));
+    sec.querySelectorAll<HTMLButtonElement>("[data-vib]").forEach((b) => (b.onclick = () => { feelSettings.setVibrate(b.dataset.vib === "1"); render(); }));
     sec.querySelector<HTMLInputElement>("[data-vol]")?.addEventListener("input", (e) => s.setVolume?.(Number((e.target as HTMLInputElement).value) / 100));
   }
 

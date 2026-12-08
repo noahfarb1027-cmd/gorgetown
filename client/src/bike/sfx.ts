@@ -4,6 +4,7 @@
  * bump, and the freewheel's ticking while coasting. Honours Phone → Settings sound (audio/settings.ts).
  */
 import { soundSettings } from "../audio/settings";
+import { bump } from "../feel/juice";
 
 let ctx: AudioContext | null = null, out: GainNode | null = null;
 function ac(): AudioContext | null {
@@ -44,8 +45,8 @@ function noiseBurst(dur: number, freq: number, q: number, vol: number, at = 0) {
 }
 /** Gear change: a short metallic click. */
 export function click() { noiseBurst(0.035, 3800, 6, 0.35); noiseBurst(0.03, 2400, 5, 0.2, 0.05); }
-/** Bump into something: a dull thud. */
-export function thud(k = 1) { noiseBurst(0.16, 160, 1.2, 0.8 * Math.min(1, k)); noiseBurst(0.05, 900, 2, 0.15 * k); }
+/** Bump into something: a dull thud (and the camera shake + buzz, feel/juice.ts). */
+export function thud(k = 1) { bump(k); noiseBurst(0.16, 160, 1.2, 0.8 * Math.min(1, k)); noiseBurst(0.05, 900, 2, 0.15 * k); }
 /** Kickstand / dock latch: a clack. */
 export function clack() { noiseBurst(0.05, 1500, 4, 0.3); }
 

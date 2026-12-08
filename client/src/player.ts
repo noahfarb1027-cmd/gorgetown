@@ -347,7 +347,10 @@ export class Player {
   private camOff = new THREE.Vector3(); // smoothed camera offset from the head (no lag at speed)
   private headY = 0;
   private camInit = false;
-  private dust = new Dust();
+  readonly dust = new Dust();
+  /** Feel hooks (feel/juice.ts): take-off, and touch-down with the downward speed (m/s) just before it. */
+  onJump?: () => void;
+  onLand?: (fallSpeed: number) => void;
   private wasBoost = false;
   private stepT = 0;
   private fov = DEFAULT_RIG.fov;
@@ -487,7 +490,7 @@ export class Player {
   /** Take off (a ground jump, or one in coyote time). */
   private launch() {
     this.vel.y = FEEL.arc ? JUMP_ARC : JUMP; this.grounded = false;
-    this.coyote = 0; this.jumpBuf = 0; this.airJump = true; this.input.jumpPressed = false; this.cutT = 0;
+    this.coyote = 0; this.jumpBuf = 0; this.airJump = true; this.input.jumpPressed = false; this.cutT = 0; this.onJump?.();
   }
   /** A2: seconds since a jump took off while its rise may still be cut on release (-1 = no cut pending). */
   private cutT = -1;
@@ -587,7 +590,7 @@ export class Player {
       }
       const floor = this.space.floorAt(this.pos.x, this.pos.z, this.pos.y);
       const snap = FEEL.slope ? this.crestSnap(ox, oz, oy, floor, h) : 0.25;
-      if (this.pos.y <= floor) { this.pos.y = floor; if (this.vel.y < 0) this.vel.y = 0; this.grounded = true; }
+      if (this.pos.y <= floor) { this.pos.y = floor; if (!this.grounded && this.vel.y < 0) this.onLand?.(-this.vel.y); if (this.vel.y < 0) this.vel.y = 0; this.grounded = true; }
       else if (this.pos.y - floor > snap) this.grounded = false;
       if (this.grounded && this.vel.y <= 0 && this.pos.y - floor < snap) this.pos.y = floor; // stick to slopes
     }
