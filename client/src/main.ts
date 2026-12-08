@@ -27,6 +27,8 @@ import { featureLocked } from "./story/lock";
 import { setupChallenges } from "./challenge";
 import { CameraRigs } from "./camera/rigs";
 import { setupJuice, cameraFx, juiceDebug } from "./feel/juice";
+import { setupMouseLock } from "./feel/look";
+import { lookSettings } from "./feel/settings";
 import { GorgeMoves } from "./moves/gorge";
 import { Bikes } from "./bike/index";
 import { WaterfallRun, waterfallTeleported } from "./activities/waterfall/run"; // WATERFALL RUN: open-world speedrun
@@ -219,6 +221,7 @@ async function boot() {
   const avatar = new Avatar(look, session.name, openWorld); // open-world name tags are grey, Story players' red
   scene.add(avatar.root);
   const input = new Input(canvas);
+  setupMouseLock(canvas, input); // Settings → Camera → Mouselook (desktop, off by default)
   const player = new Player(world, input, camera, avatar);
   /** The objective right now (onboarding trail → story step → free-roam mission step), set once those exist. */
   let objectiveSrc: (() => { x: number; z: number; indoor?: boolean } | null) | null = null;
@@ -780,7 +783,7 @@ async function boot() {
   (window as any).__gt = { world, player, net, hud, hasInteriors: () => !!interiors, tp: (x: number, z: number) => { player.pos.set(x, world.floorAt(x, z, 999), z); player.vel.set(0, 0, 0); net.teleport(player.pos.x, player.pos.y, player.pos.z); }, enter: (fac: string) => { const b = B.byFac.get(fac)?.[0]; if (b) return enterBuilding(b); }, room: async (fac: string, room: string) => { if (inside) exitInterior(); const b = B.byFac.get(fac)?.[0]; if (b) await enterBuilding(b, room); }, goRoom: (to: string) => goRoom(to), camera, roomCam: () => inside?.cam ?? null, objective, host, markerNear: (r: number) => markers?.nearest(player.pos, r)?.activity.key ?? null, markerSpots: () => allActs.filter((a) => a.venue.marker).map((a) => ({ key: a.key, x: a.venue.marker!.x, z: a.venue.marker!.z })), travelTo: (x: number, z: number) => { const l = approach(x, z); arrive(l.x, l.z, { x, z }); }, warmed: () => warmFor?.b.rec.id ?? null, enterDoor: (fac: string) => { const b = B.byFac.get(fac)?.[0], ds = b ? B.doorsOf(b) : [], d = b ? mainDoorOf(ds, b.entrances) : undefined; if (b) return enterBuilding(b, undefined, d ?? null); }, exit: () => walkOut(), doors: () => ({ transit, doorArmed, exitArmed }), runner, sit, dummy, dummies, Avatar, seats: () => inside?.h.seats ?? [], hotspots: () => inside?.h.hotspots ?? [], exits: () => inside?.h.exits ?? [], inside: () => (inside ? { fac: inside.b.rec.fac, id: inside.h.id, title: inside.h.title, spawnRy: inside.h.spawn.ry } : null), play: (key: string) => loadActivity(key).then(playActivity), prompts, extras, onboard, rigs, gorge, gorgeGate: () => ({ allowed: !gorgeWhy(), why: gorgeWhy() }), mode: session.mode };
   (window as any).__gt.bikes = bikes;
   (window as any).__gt.wfr = wfrRef; // WATERFALL RUN (QA: scripts/qa/waterfall_run.cjs)
-  if (import.meta.env.DEV || import.meta.env.MODE === "qa") (window as any).__gt.feel = juiceDebug; // QA: scripts/qa/feel_fx.cjs
+  if (import.meta.env.DEV || import.meta.env.MODE === "qa") { (window as any).__gt.feel = juiceDebug; (window as any).__gt.look = lookSettings; } // QA: scripts/qa/feel_fx.cjs
   (window as any).__gt.settings = settings; // SETTINGS (QA: scripts/qa/settings.cjs)
   (window as any).__gt.title = title; // TITLE FLYOVER (QA: scripts/qa/title.cjs)
 }

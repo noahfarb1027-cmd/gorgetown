@@ -18,7 +18,7 @@ import { keymap, ACTIONS, GROUPS, CTX_LABEL, type ActionId } from "../input/keym
 import type { PhoneHost } from "./phone";
 import { overlays } from "../story/ui";
 import { track } from "../analytics";
-import { feelSettings, canVibrate } from "../feel/settings";
+import { feelSettings, canVibrate, lookSettings } from "../feel/settings";
 
 export interface SettingsHost {
   /** Something owns the screen (activity, cutscene, door transition, frozen player): don't open, and close if open. */
@@ -103,7 +103,7 @@ export function setupSettings(h: SettingsHost) {
     body.innerHTML = "";
     if (tab === "Controls") return renderKeys();
     const sec = document.createElement("div"); sec.className = "gt-set-sec"; body.appendChild(sec);
-    if (tab === "Camera") { h.camera(sec); return; }
+    if (tab === "Camera") { h.camera(sec); renderLook(sec); return; }
     if (tab === "Display & sound") return renderDisplay(sec);
     if (tab === "Play") {
       const m = document.createElement("div"); sec.appendChild(m); h.mode(m, close);
@@ -118,6 +118,21 @@ export function setupSettings(h: SettingsHost) {
       sec.querySelector<HTMLButtonElement>("[data-avatar]")?.addEventListener("click", () => { close(); edit?.(); });
       h.bike(sec);
     }
+  }
+
+  /** Look settings (feel/settings.ts): sensitivity, invert, desktop mouselook. */
+  function renderLook(sec: HTMLElement) {
+    const L = lookSettings, box = document.createElement("div"); box.className = "gt-look"; sec.appendChild(box);
+    const paint = () => {
+      box.innerHTML = `
+      <div class="ph-stat"><span>Look sensitivity<small class="ph-s gt-look-v"> · ${L.sens.toFixed(2)}×</small></span><input type="range" data-sens min="50" max="200" step="5" value="${Math.round(L.sens * 100)}" aria-label="Look sensitivity"></div>
+      <div class="ph-stat"><span>Invert vertical look</span><span class="ph-seg"><button data-inv="0" class="${!L.invert ? "on" : ""}">Off</button><button data-inv="1" class="${L.invert ? "on" : ""}">On</button></span></div>
+      ${touch ? "" : `<div class="ph-stat"><span>Mouselook<small class="ph-s"> · click the view to lock, Esc to release</small></span><span class="ph-seg"><button data-ml="0" class="${!L.mouseLock ? "on" : ""}">Off</button><button data-ml="1" class="${L.mouseLock ? "on" : ""}">On</button></span></div>`}`;
+      box.querySelector<HTMLInputElement>("[data-sens]")!.oninput = (e) => { L.setSens(+(e.target as HTMLInputElement).value / 100); box.querySelector(".gt-look-v")!.textContent = ` · ${L.sens.toFixed(2)}×`; };
+      box.querySelectorAll<HTMLButtonElement>("[data-inv]").forEach((b) => (b.onclick = () => { L.setInvert(b.dataset.inv === "1"); paint(); }));
+      box.querySelectorAll<HTMLButtonElement>("[data-ml]").forEach((b) => (b.onclick = () => { L.setMouseLock(b.dataset.ml === "1"); paint(); }));
+    };
+    paint();
   }
 
   function renderDisplay(sec: HTMLElement) {

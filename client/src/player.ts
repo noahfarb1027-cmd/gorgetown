@@ -13,6 +13,7 @@ export interface WalkSpace extends Space {
 import { Avatar } from "./avatar";
 import { keymap } from "./input/keymap";
 import { FEEL, ease } from "./feel";
+import { lookSettings } from "./feel/settings";
 
 /**
  * Speeds (m/s), Avatar v3 (docs/REFERENCE_SSIM.md "Avatar v3" §8): a human walk by default (W), a run with Shift held
@@ -154,8 +155,8 @@ export class Input {
     });
     el.addEventListener("pointermove", (e) => {
       if (!this.drag || this.drag.id !== e.pointerId) return;
-      this.yaw -= (e.clientX - this.drag.x) * 0.006;
-      this.pitch = THREE.MathUtils.clamp(this.pitch + (e.clientY - this.drag.y) * 0.004, this.pitchMin, this.pitchMax);
+      this.yaw -= (e.clientX - this.drag.x) * 0.006 * lookSettings.sens; // Settings → Camera: sensitivity, invert (feel/settings.ts)
+      this.pitch = THREE.MathUtils.clamp(this.pitch + (e.clientY - this.drag.y) * 0.004 * lookSettings.sens * lookSettings.ySign, this.pitchMin, this.pitchMax);
       this.drag.x = e.clientX; this.drag.y = e.clientY;
     });
     const end = (e: PointerEvent) => { if (this.drag?.id === e.pointerId) this.drag = null; };
