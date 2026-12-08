@@ -16,7 +16,7 @@ const here = { x: b.x + 2000, z: b.z + 2000 };
 // tp
 ok("far arbitrary tp is rejected (off campus)", !tpOk({ x: 0, z: 0 }, { x: 50_000, z: -40_000 }, dest));
 ok("far tp to empty terrain is rejected", !tpOk({ x: 0, z: 0 }, { x: 4000, z: 4000 }, dest));
-ok("signed-in tp to open terrain far from any destination is rejected (on campus, -807,-623)", !tpOk({ x: 500, z: -905 }, { x: -807, z: -623 }, dest));
+ok("signed-in tp anywhere on campus is accepted (map pin, -807,-623)", tpOk({ x: 500, z: -905 }, { x: -807, z: -623 }, dest));
 ok("short hop (≤ 60 m) is accepted anywhere", tpOk({ x: 4000, z: 4000 }, { x: 4040, z: 4040 }, dest));
 ok("legit tp to a building door / centroid is accepted", tpOk(here, { x: b.x, z: b.z }, dest) && tpOk(here, { x: b.x + b.r + 4, z: b.z }, dest));
 // story / travel spots that aren't building doors (client/src/story/engine.ts NORTH_SPAWN, TUT_SPOT, the 50-yard line,

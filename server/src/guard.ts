@@ -42,7 +42,7 @@ export const onCampus = (p: XZ) => p.x >= CAMPUS.minX && p.x <= CAMPUS.maxX && p
  *  With no destination data loaded (file missing) everything passes: the quiet window still applies. */
 export function tpOk(from: XZ, to: XZ, dests: Dest[] | null, others: XZ[] = [], anon = false): boolean {
   if (Math.hypot(to.x - from.x, to.z - from.z) <= TP_NEAR) return true;
-  if (anon && onCampus(to)) return true;
+  if (onCampus(to)) return true; // any on-campus spot (map pins, friends, runtime spots); the 5 s quiet window guards collect()
   if (!dests) return true;
   for (const d of dests) if (Math.hypot(to.x - d.x, to.z - d.z) <= d.r + TP_DEST_R) return true;
   for (const o of others) if (Math.hypot(to.x - o.x, to.z - o.z) <= TP_DEST_R) return true;
