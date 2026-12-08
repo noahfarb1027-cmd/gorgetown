@@ -180,51 +180,51 @@ const dairy: Activity = {
     hud.innerHTML = `<style>
       .ds { position:absolute; inset:0; font-family:var(--sans,system-ui); color:#1e1f1b; pointer-events:none }
       .ds-card { position:absolute; background:#fbf8f2; border-radius:4px; box-shadow:0 6px 22px rgba(0,0,0,.16) }
-      .ds-k { font:600 10.5px var(--sans); letter-spacing:.14em; color:#7a776c; text-transform:uppercase }
+      .ds-k { font:600 calc(max(10.5px, var(--fs-min, 0px)) * var(--ts, 1)) var(--sans); letter-spacing:.14em; color:#7a776c; text-transform:uppercase }
       .ds-tk { top:14px; left:14px; width:min(440px, calc(100% - 28px)); border-top:4px solid #b31b1b; padding:10px 12px 10px 14px; display:grid; grid-template-columns:1fr 88px; gap:4px 10px }
       .ds-hd { grid-column:1 / -1; display:flex; justify-content:space-between; gap:8px }
       .ds-hd .ds-st { color:#1e1f1b; letter-spacing:.06em }
-      .ds-what { grid-column:1 / -1; font:600 17px/1.25 var(--sans); margin:2px 0 4px }
-      .ds-list { list-style:none; margin:0; padding:0; font:15px/1.25 var(--sans); align-self:start }
+      .ds-what { grid-column:1 / -1; font:600 calc(17px * var(--ts, 1))/1.25 var(--sans); margin:2px 0 4px }
+      .ds-list { list-style:none; margin:0; padding:0; font:calc(15px * var(--ts, 1))/1.25 var(--sans); align-self:start }
       .ds-list li { display:flex; align-items:center; gap:8px; padding:4px 6px; border-radius:3px; min-height:28px }
       .ds-list li .m { width:16px; text-align:center; font-weight:700; color:#b5ae9f; flex:none }
-      .ds-list li .l { color:#7a776c; font-size:12px; width:62px; flex:none }
+      .ds-list li .l { color:#7a776c; font-size:calc(12px * var(--ts, 1)); width:62px; flex:none }
       .ds-list li .sw { width:22px; height:16px; border-radius:8px; border:1px solid rgba(0,0,0,.25); flex:none }
       .ds-list li.is-done { color:#2f7a48 } .ds-list li.is-done .m { color:#2f7a48 } .ds-list li.is-done b { text-decoration:line-through; text-decoration-thickness:1px; font-weight:500 }
       .ds-list li.is-next { background:#fff1c9; box-shadow:inset 3px 0 0 #b31b1b } .ds-list li.is-next .m { color:#b31b1b }
       .ds-list li.is-bad { background:#fde3df; color:#9c2a20 } .ds-list li.is-bad .m { color:#c0352b }
       .ds-list li.is-none { color:#a29c8e; font-style:italic }
-      .ds-list li em { font-style:normal; font-size:12px; color:#c0352b; margin-left:auto; white-space:nowrap }
-      .ds-pv { text-align:center; align-self:start } .ds-pv .ds-k { font-size:9px; letter-spacing:.08em }
+      .ds-list li em { font-style:normal; font-size:calc(12px * var(--ts, 1)); color:#c0352b; margin-left:auto; white-space:nowrap }
+      .ds-pv { text-align:center; align-self:start } .ds-pv .ds-k { font-size:calc(max(9px, var(--fs-min, 0px)) * var(--ts, 1)); letter-spacing:.08em }
       .ds-bar { grid-column:1 / -1; height:6px; background:#e6dfd1; border-radius:3px; overflow:hidden } .ds-bar i { display:block; height:100%; background:#1e1f1b }
       .ds-bar i.is-low { background:#c0352b }
       .ds-tray { position:absolute; left:50%; bottom:16px; transform:translateX(-50%); width:max-content; max-width:calc(100% - 270px); padding:8px 10px 10px; pointer-events:auto; text-align:center }
       .ds-tray .ds-k { margin-bottom:6px; color:#1e1f1b }
-      .ds-tray .ds-k .ld { letter-spacing:0; text-transform:none; font:500 12px var(--sans); margin-left:8px; color:#4b4a44 }
+      .ds-tray .ds-k .ld { letter-spacing:0; text-transform:none; font:500 calc(12px * var(--ts, 1)) var(--sans); margin-left:8px; color:#4b4a44 }
       .ds-tray .ds-k .ld .ok { color:#2f7a48; font-weight:600 } .ds-tray .ds-k .ld .no { color:#c0352b; font-weight:600 }
       .ds-row { display:flex; flex-wrap:wrap; justify-content:center; gap:6px }
-      .ds-row button { position:relative; width:86px; min-height:58px; padding:6px 8px 5px; border:1px solid #1e1f1b; border-radius:5px; background:#fffdf9; font:500 12.5px/1.15 var(--sans); color:#1e1f1b; cursor:pointer; touch-action:manipulation; display:flex; flex-direction:column; align-items:center; gap:4px }
+      .ds-row button { position:relative; width:86px; min-height:58px; padding:6px 8px 5px; border:1px solid #1e1f1b; border-radius:5px; background:#fffdf9; font:500 calc(12.5px * var(--ts, 1))/1.15 var(--sans); color:#1e1f1b; cursor:pointer; touch-action:manipulation; display:flex; flex-direction:column; align-items:center; gap:4px }
       .ds-row button .sw { display:block; width:40px; height:18px; border-radius:50%/60%; border:1px solid rgba(0,0,0,.3) }
-      .ds-row button kbd { position:absolute; top:3px; left:4px; font:700 10px var(--sans); color:#7a776c }
+      .ds-row button kbd { position:absolute; top:3px; left:4px; font:700 calc(max(10px, var(--fs-min, 0px)) * var(--ts, 1)) var(--sans); color:#7a776c }
       .ds-row button.is-want { outline:3px solid #f0b93a; outline-offset:1px }
       .ds-row button.is-held { background:#1e1f1b; color:#fff } .ds-row button.is-held kbd { color:#d8d2c4 }
       .ds-row button.is-dim { opacity:.45 }
-      .ds-row button.ds-act { width:auto; min-width:96px; font-weight:600; font-size:14px; justify-content:center }
+      .ds-row button.ds-act { width:auto; min-width:96px; font-weight:600; font-size:calc(14px * var(--ts, 1)); justify-content:center }
       .ds-row button.ds-serve { background:#2f7a48; border-color:#1f5a33; color:#fff } .ds-row button.ds-serve kbd { color:#cfe9d6 }
       .ds-row button.ds-toss { background:#fff; color:#9c2a20; border-color:#c0352b } .ds-row button.ds-toss.is-urgent { background:#c0352b; color:#fff } .ds-row button.ds-toss.is-urgent kbd { color:#ffd9d3 }
       .ds-v { position:absolute; right:16px; top:14px; padding:12px 20px; border-radius:6px; text-align:center; color:#fff; opacity:0; transition:opacity .18s; width:max-content; max-width:calc(100% - 500px); z-index:4 }
       .ds-v.is-on { opacity:1 } .ds-v.is-good { background:rgba(36,110,62,.95) } .ds-v.is-bad { background:rgba(170,40,30,.95) } .ds-v.is-info { background:rgba(30,31,27,.92) }
-      .ds-v b { display:block; font:400 32px/1.1 var(--serif, Georgia) } .ds-v span { display:block; font:500 14px/1.3 var(--sans); margin-top:4px; opacity:.95 }
+      .ds-v b { display:block; font:400 calc(32px * var(--ts, 1))/1.1 var(--serif, Georgia) } .ds-v span { display:block; font:500 calc(14px * var(--ts, 1))/1.3 var(--sans); margin-top:4px; opacity:.95 }
       .ds-hud > .fx-coach { top:auto; bottom:calc(var(--ds-trh, 140px) + 10px) }
       @media (max-width:940px) { .ds-v { right:10px; left:10px; top:calc(var(--ds-tkb, 280px) + 8px); width:auto; max-width:none } }
       @media (max-width:700px) {
         .ds-tk { left:10px; right:10px; width:auto; top:calc(10px + var(--sat, 0px)) }
-        .ds-what { font-size:15px }
-        .ds-list { font-size:14px } .ds-list li { min-height:24px; padding:2px 4px } .ds-list li .l { width:54px }
+        .ds-what { font-size:calc(15px * var(--ts, 1)) }
+        .ds-list { font-size:calc(14px * var(--ts, 1)) } .ds-list li { min-height:24px; padding:2px 4px } .ds-list li .l { width:54px }
         .ds-tray { left:10px; right:106px; transform:none; width:auto; max-width:none; bottom:calc(78px + var(--sab, 0px)); padding:6px }
-        .ds-row { display:grid; grid-template-columns:repeat(3, 1fr); gap:5px } .ds-row button { width:auto; min-width:0; min-height:56px; font-size:12px }
+        .ds-row { display:grid; grid-template-columns:repeat(3, 1fr); gap:5px } .ds-row button { width:auto; min-width:0; min-height:56px; font-size:calc(12px * var(--ts, 1)) }
         .ds-row button.ds-act { min-width:0 } .ds-row button.ds-toss { grid-column:1 / -1; min-height:36px; flex-direction:row; justify-content:center }
-        .ds-v b { font-size:26px }
+        .ds-v b { font-size:calc(26px * var(--ts, 1)) }
       }
       @media (prefers-reduced-motion: reduce) { .ds-v { transition:none } }
     </style><div class="ds">
@@ -292,7 +292,7 @@ const dairy: Activity = {
         const ok = build.top === order.top, bad = build.top >= 0 && !ok;
         rows.push(row(ok ? "is-done" : bad ? "is-bad" : s === "top" ? "is-next" : "", ok ? "✓" : bad ? "✗" : s === "top" ? "›" : "○", "Topping", `<b>${TOPPINGS[order.top].name}</b>`, bad ? `got ${TOPPINGS[build.top].name.toLowerCase()}` : ""));
       } else rows.push(row("is-none", "–", "Topping", "none"));
-      rows.push(row(s === "serve" ? "is-next" : "", s === "serve" ? "›" : "○", "Then", `<b>Serve</b>${touch ? "" : `&nbsp;<span style="color:#7a776c;font-size:12px">(Enter)</span>`}`));
+      rows.push(row(s === "serve" ? "is-next" : "", s === "serve" ? "›" : "○", "Then", `<b>Serve</b>${touch ? "" : `&nbsp;<span style="color:#7a776c;font-size:calc(12px * var(--ts, 1))">(Enter)</span>`}`));
       $(".ds-list").innerHTML = rows.join("");
       $(".ds-svg").innerHTML = drawing(order, build);
       renderTray(); show3d(); measure();

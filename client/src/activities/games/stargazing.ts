@@ -83,10 +83,10 @@ const stargazing: Activity = {
     const hud = ctx.hud;
     hud.innerHTML = `<div style="position:absolute;inset:0;pointer-events:none;font-family:var(--sans,system-ui);color:#f3efe7">
       <div style="position:absolute;top:16px;left:16px;background:rgba(10,14,28,.8);padding:10px 14px;border-radius:3px;border:1px solid rgba(255,255,255,.15);max-width:48%">
-        <div style="font:600 10px var(--sans);letter-spacing:.16em;opacity:.7">TRACE <span class="sg-p"></span></div><div class="sg-c" style="font-family:var(--serif,Georgia);font-size:24px"></div><div class="sg-n" style="font:500 13px var(--sans);opacity:.9"></div></div>
+        <div style="font:600 calc(max(10px, var(--fs-min, 0px)) * var(--ts, 1)) var(--sans);letter-spacing:.16em;opacity:.7">TRACE <span class="sg-p"></span></div><div class="sg-c" style="font-family:var(--serif,Georgia);font-size:calc(24px * var(--ts, 1))"></div><div class="sg-n" style="font:500 calc(13px * var(--ts, 1)) var(--sans);opacity:.9"></div></div>
       <div style="position:absolute;top:16px;right:16px;background:rgba(10,14,28,.8);padding:10px 14px;border-radius:3px;text-align:right;border:1px solid rgba(255,255,255,.15)">
-        <div style="font:600 10px var(--sans);letter-spacing:.16em;opacity:.7">ITHACA · ${now.toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" })}</div><div class="sg-s" style="font-family:var(--serif,Georgia);font-size:24px">0</div><div class="sg-t" style="font:500 12px var(--sans);opacity:.85"></div></div>
-      <div class="sg-lab" style="position:absolute;transform:translate(-50%,-190%);font:600 13px var(--sans);color:#ffd27a;text-shadow:0 1px 6px #000;white-space:nowrap"></div></div>`;
+        <div style="font:600 calc(max(10px, var(--fs-min, 0px)) * var(--ts, 1)) var(--sans);letter-spacing:.16em;opacity:.7">ITHACA · ${now.toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" })}</div><div class="sg-s" style="font-family:var(--serif,Georgia);font-size:calc(24px * var(--ts, 1))">0</div><div class="sg-t" style="font:500 calc(12px * var(--ts, 1)) var(--sans);opacity:.85"></div></div>
+      <div class="sg-lab" style="position:absolute;transform:translate(-50%,-190%);font:600 calc(13px * var(--ts, 1)) var(--sans);color:#ffd27a;text-shadow:0 1px 6px #000;white-space:nowrap"></div></div>`;
     const $ = (s: string) => hud.querySelector(s) as HTMLElement;
     let ci = 0, si = 0, score = 0, mistakes = 0, t = 0, done = false, prev: THREE.Vector3 | null = null;
     const show = () => {

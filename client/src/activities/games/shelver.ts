@@ -138,8 +138,8 @@ const shelver: Activity = {
     hud.innerHTML = `<style>
       .sh { position:absolute; inset:0; font-family:var(--sans,system-ui); color:#1e1f1b; pointer-events:none }
       .sh-card { position:absolute; background:#f3efe7; padding:10px 14px; border-radius:3px }
-      .sh-k { font:600 10px var(--sans); letter-spacing:.16em; color:#7a776c }
-      .sh-n { font-family:var(--serif,Georgia); font-size:28px }
+      .sh-k { font:600 calc(max(10px, var(--fs-min, 0px)) * var(--ts, 1)) var(--sans); letter-spacing:.16em; color:#7a776c }
+      .sh-n { font-family:var(--serif,Georgia); font-size:calc(28px * var(--ts, 1)) }
       .sh-row { position:absolute; left:50%; top:47%; transform:translate(-50%,-50%); display:flex; align-items:flex-end; pointer-events:auto; max-width:calc(100vw - 12px) }
       .sh-book { width:clamp(46px, 10vw, 84px); height:clamp(170px, 30vh, 250px); border-radius:3px 3px 1px 1px; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; padding-bottom:10px; box-shadow:inset -6px 0 0 rgba(0,0,0,.18), 0 6px 14px rgba(0,0,0,.35); pointer-events:none }
       .sh-book.is-new { animation: sh-in .35s cubic-bezier(.3,1.5,.5,1) both }
@@ -152,24 +152,24 @@ const shelver: Activity = {
       .sh-gap.is-sel { border-color:#ffd27a; border-style:solid; background:rgba(255,210,122,.28) }
       .sh-gap.is-hint { border-color:#3fbf6a; background:rgba(63,191,106,.35); border-style:solid }
       .sh-gap.is-wrong { border-color:#e0563f; background:rgba(224,86,63,.35) }
-      .sh-tag { position:absolute; left:50%; bottom:calc(100% + 6px); transform:translateX(-50%); padding:3px 7px; border-radius:3px; background:#ffd27a; color:#1e1f1b; font:700 14px ui-monospace,monospace; white-space:nowrap; box-shadow:0 2px 8px rgba(0,0,0,.4) }
+      .sh-tag { position:absolute; left:50%; bottom:calc(100% + 6px); transform:translateX(-50%); padding:3px 7px; border-radius:3px; background:#ffd27a; color:#1e1f1b; font:700 calc(14px * var(--ts, 1)) ui-monospace,monospace; white-space:nowrap; box-shadow:0 2px 8px rgba(0,0,0,.4) }
       .sh-tag::after { content:""; position:absolute; left:50%; top:100%; margin-left:-6px; border:6px solid transparent; border-top-color:#ffd27a }
       .is-hint > .sh-tag { background:#3fbf6a; color:#fff } .is-hint > .sh-tag::after { border-top-color:#3fbf6a }
       .sh-foot { position:absolute; left:50%; bottom:calc(14px + var(--sab,0px)); transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:8px; width:min(640px, calc(100vw - 32px)) }
       .sh-rules { display:flex; flex-wrap:wrap; justify-content:center; gap:6px }
-      .sh-rule { background:rgba(20,21,18,.82); color:#cfcabd; border-radius:3px; padding:4px 8px; font:500 12px/1.3 var(--sans); white-space:nowrap }
+      .sh-rule { background:rgba(20,21,18,.82); color:#cfcabd; border-radius:3px; padding:4px 8px; font:500 calc(12px * var(--ts, 1))/1.3 var(--sans); white-space:nowrap }
       .sh-rule i { font-style:normal; font-family:ui-monospace,monospace; color:#fff; margin-left:6px }
       .sh-rule.is-on { background:#f8f5ee; color:#1e1f1b; box-shadow:inset 3px 0 0 #b31b1b } .sh-rule.is-on i { color:#1e1f1b }
       .sh-rule.is-off { opacity:.45 }
       .sh-cart { background:#f8f5ee; border-top:3px solid #b31b1b; padding:8px 16px 8px; border-radius:3px; text-align:center; min-width:240px }
       .sh-cart b { display:block; font:700 clamp(24px, 6vw, 30px) ui-monospace,monospace; margin-top:2px; white-space:nowrap }
-      .sh-keys { margin-top:4px; font:500 12px var(--sans); color:#55534b }
-      .sh-keys kbd { display:inline-block; min-width:18px; padding:0 5px; margin:0 1px; border:1px solid #c9c2b2; border-bottom-width:2px; border-radius:3px; background:#ece6da; font:600 11px var(--sans); text-align:center }
+      .sh-keys { margin-top:4px; font:500 calc(12px * var(--ts, 1)) var(--sans); color:#55534b }
+      .sh-keys kbd { display:inline-block; min-width:18px; padding:0 5px; margin:0 1px; border:1px solid #c9c2b2; border-bottom-width:2px; border-radius:3px; background:#ece6da; font:600 calc(max(11px, var(--fs-min, 0px)) * var(--ts, 1)) var(--sans); text-align:center }
       .sh.is-still .sh-book, .sh.is-still .sh-lab { animation:none !important; transition:none !important }
       @media (prefers-reduced-motion: reduce) { .sh-book.is-new { animation:none } .sh-lab { transition:none } }
       @media (max-height: 520px) { .sh-rules { display:none } }
     </style><div class="sh${still ? " is-still" : ""}">
-      <div class="sh-card" style="top:16px;left:16px"><div class="sh-k">SCORE</div><div class="sh-n sh-s">0</div><div class="sh-c" style="font:500 12px var(--sans);min-height:15px"></div></div>
+      <div class="sh-card" style="top:16px;left:16px"><div class="sh-k">SCORE</div><div class="sh-n sh-s">0</div><div class="sh-c" style="font:500 calc(12px * var(--ts, 1)) var(--sans);min-height:15px"></div></div>
       <div class="sh-card" style="top:16px;right:16px;text-align:right"><div class="sh-k sh-tk">SHELVED · TIME</div><div class="sh-n sh-t">0/${PASS} · ${TIME}</div></div>
       <div class="sh-row"></div>
       <div class="sh-foot"><div class="sh-rules"></div>

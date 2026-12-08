@@ -9,14 +9,14 @@
 const CSS = `
 .gt-snd { position: absolute; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 8px);
   display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.22);
-  background: rgba(30,31,27,.88); color: #f4f1ea; font: 500 13px/1.2 var(--sans, system-ui, sans-serif); cursor: pointer;
+  background: rgba(30,31,27,.88); color: #f4f1ea; font: 500 calc(13px * var(--ts, 1))/1.2 var(--sans, system-ui, sans-serif); cursor: pointer;
   opacity: 0; transition: opacity .3s ease, transform .3s ease; white-space: nowrap; }
 .gt-snd.is-in { opacity: 1; transform: translate(-50%, 0); }
 .gt-snd u { text-decoration: none; border-bottom: 1px solid rgba(244,241,234,.5); }
 .gt-snd:hover u { border-bottom-color: #f4f1ea; }
 .gt-cap { position: absolute; left: 50%; bottom: calc(196px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
   max-width: min(86vw, 460px); padding: 4px 10px; border-radius: 3px; background: rgba(20,20,18,.55); color: rgba(244,241,234,.92);
-  font: italic 400 13px/1.3 var(--sans, system-ui, sans-serif); text-align: center; pointer-events: none !important;
+  font: italic 400 calc(13px * var(--ts, 1))/1.3 var(--sans, system-ui, sans-serif); text-align: center; pointer-events: none !important;
   opacity: 0; transition: opacity .6s ease; }
 .gt-cap.is-in { opacity: 1; }
 .gt-phone .ph-vol.gt-flash { outline: 2px solid #e8c35a; outline-offset: 3px; border-radius: 4px; }

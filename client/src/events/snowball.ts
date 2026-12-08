@@ -30,25 +30,25 @@ const POOL = 24, PUFFS = 10, PUFF_BITS = 7, PUFF_LIFE = 0.55;
 const CSS = `
 .gt-snow { position: fixed; right: max(18px, env(safe-area-inset-right)); top: calc(168px + env(safe-area-inset-top)); width: 236px; z-index: 4; pointer-events: none;
   background: #f3efe7; color: var(--ink, #1e1f1b); border-top: 3px solid var(--red, #b31b1b); border-radius: 4px; padding: 11px 14px 10px;
-  box-shadow: 0 14px 40px rgba(0,0,0,.28); font-family: var(--sans); font-size: 13px; line-height: 1.3; transition: opacity .2s ease, transform .2s ease; }
+  box-shadow: 0 14px 40px rgba(0,0,0,.28); font-family: var(--sans); font-size: calc(13px * var(--ts, 1)); line-height: 1.3; transition: opacity .2s ease, transform .2s ease; }
 .gt-snow[hidden] { display: block; opacity: 0; transform: translateY(-4px); visibility: hidden; }
-.gt-snow-k { margin: 0; font-size: 10px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: #7b7568; }
-.gt-snow h3 { margin: 2px 0 7px; font-family: var(--serif); font-weight: 400; font-size: 24px; line-height: 1.05; letter-spacing: -.01em; }
+.gt-snow-k { margin: 0; font-size: calc(max(10px, var(--fs-min, 0px)) * var(--ts, 1)); font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: #7b7568; }
+.gt-snow h3 { margin: 2px 0 7px; font-family: var(--serif); font-weight: 400; font-size: calc(24px * var(--ts, 1)); line-height: 1.05; letter-spacing: -.01em; }
 .gt-snow ol { list-style: none; margin: 0; padding: 0; font-variant-numeric: tabular-nums; }
 .gt-snow li { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; padding: 3px 0; border-top: 1px solid #e2dccf; }
 .gt-snow li.me { font-weight: 600; } .gt-snow li.out span:first-child { text-decoration: line-through; color: #8a8475; }
 .gt-snow li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gt-snow li span + span { color: #5d594f; min-width: 3ch; text-align: right; }
-.gt-snow li.hd { border-top: 0; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: #8a8475; padding-bottom: 1px; }
-.gt-snow-me { margin: 8px 0 0; font-size: 12.5px; color: #35362f; }
+.gt-snow li.hd { border-top: 0; font-size: calc(max(10px, var(--fs-min, 0px)) * var(--ts, 1)); letter-spacing: .1em; text-transform: uppercase; color: #8a8475; padding-bottom: 1px; }
+.gt-snow-me { margin: 8px 0 0; font-size: calc(12.5px * var(--ts, 1)); color: #35362f; }
 .gt-snow-me b { color: var(--red, #b31b1b); font-weight: 600; }
 .gt-snow-bar { height: 4px; margin-top: 6px; background: #e2dccf; border-radius: 2px; overflow: hidden; }
 .gt-snow-bar i { display: block; height: 100%; width: 0; background: var(--ink, #1e1f1b); }
 .gt-snow-btn { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: calc(176px + env(safe-area-inset-bottom)); z-index: 4; width: 76px; height: 76px; border-radius: 50%;
-  background: rgba(30,31,27,.92); color: #fff; border: 1px solid rgba(255,255,255,.4); font: 600 14px var(--sans); letter-spacing: .02em; touch-action: none; user-select: none;
+  background: rgba(30,31,27,.92); color: #fff; border: 1px solid rgba(255,255,255,.4); font: 600 calc(14px * var(--ts, 1)) var(--sans); letter-spacing: .02em; touch-action: none; user-select: none;
   -webkit-user-select: none; box-shadow: 0 6px 22px rgba(0,0,0,.3); }
 .gt-snow-btn[hidden] { display: none; } .gt-snow-btn.is-charging { background: #f3efe7; color: #1e1f1b; }
-@media (max-width: 560px) { .gt-snow { top: calc(132px + env(safe-area-inset-top)); width: 196px; font-size: 12px; } .gt-snow h3 { font-size: 20px; } }
+@media (max-width: 560px) { .gt-snow { top: calc(132px + env(safe-area-inset-top)); width: 196px; font-size: calc(12px * var(--ts, 1)); } .gt-snow h3 { font-size: calc(20px * var(--ts, 1)); } }
 `;
 
 export class SnowballFight {

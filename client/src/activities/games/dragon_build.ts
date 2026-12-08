@@ -139,23 +139,23 @@ const dragonBuild: Activity = {
     const css = `
       .db { position:absolute; inset:0; pointer-events:none; font-family:var(--sans,system-ui); color:#1e1f1b }
       .db-card { position:absolute; background:#f3efe7; padding:10px 14px; border-radius:3px; box-shadow:0 10px 30px rgba(0,0,0,.25) }
-      .db-k { font:600 10px var(--sans); letter-spacing:.16em; color:#7a776c; text-transform:uppercase }
-      .db-n { font-family:var(--serif,Georgia); font-size:28px; line-height:1.1 }
+      .db-k { font:600 calc(max(10px, var(--fs-min, 0px)) * var(--ts, 1)) var(--sans); letter-spacing:.16em; color:#7a776c; text-transform:uppercase }
+      .db-n { font-family:var(--serif,Georgia); font-size:calc(28px * var(--ts, 1)); line-height:1.1 }
       .db-design { left:50%; bottom:16px; transform:translateX(-50%); width:min(560px,calc(100% - 32px)); pointer-events:auto }
       .db-row { display:flex; gap:6px; align-items:center; margin:6px 0; flex-wrap:wrap }
-      .db-row > span { width:64px; font:600 11px var(--sans); color:#5d594f }
-      .db-pat { min-height:40px; padding:0 12px; border:1px solid #1e1f1b; border-radius:3px; background:#fffdf9; font:500 14px var(--sans); cursor:pointer }
+      .db-row > span { width:64px; font:600 calc(max(11px, var(--fs-min, 0px)) * var(--ts, 1)) var(--sans); color:#5d594f }
+      .db-pat { min-height:40px; padding:0 12px; border:1px solid #1e1f1b; border-radius:3px; background:#fffdf9; font:500 calc(14px * var(--ts, 1)) var(--sans); cursor:pointer }
       .db-pat.on { background:#1e1f1b; color:#f3efe7 }
       .db-sw { width:30px; height:30px; border-radius:50%; border:2px solid rgba(0,0,0,.2); cursor:pointer; padding:0 }
       .db-sw.on { border-color:#1e1f1b; box-shadow:0 0 0 2px #f3efe7, 0 0 0 4px #1e1f1b }
-      .db-msg { position:absolute; top:26%; width:100%; text-align:center; font-family:var(--serif,Georgia); font-size:40px; color:#fff; text-shadow:0 3px 18px rgba(0,0,0,.6) }
+      .db-msg { position:absolute; top:26%; width:100%; text-align:center; font-family:var(--serif,Georgia); font-size:calc(40px * var(--ts, 1)); color:#fff; text-shadow:0 3px 18px rgba(0,0,0,.6) }
       .db-bar { position:absolute; left:50%; bottom:112px; transform:translateX(-50%); width:min(360px,80vw); height:14px; background:rgba(243,239,231,.85); border-radius:7px }
       .db-bar i { position:absolute; top:-5px; width:6px; height:24px; margin-left:-3px; background:#b31b1b; border-radius:3px }
       .db-bar b { position:absolute; left:50%; top:0; bottom:0; width:12%; margin-left:-6%; background:rgba(63,143,90,.55); border-radius:7px }
       @media (max-width:560px) { .db-sw { width:26px; height:26px } .db-row > span { width:100% } }`;
     hud.innerHTML = `<style>${css}</style><div class="db">
-      <div class="db-card" style="top:16px;left:16px"><div class="db-k">Score</div><div class="db-n" data-s>0</div><div style="font:500 12px var(--sans)" data-c>Design your segment</div></div>
-      <div class="db-card" style="top:16px;right:16px;text-align:right"><div class="db-k">Pieces</div><div class="db-n" data-p>0 / ${PIECES.length}</div><div style="font:500 12px var(--sans)" data-t></div></div>
+      <div class="db-card" style="top:16px;left:16px"><div class="db-k">Score</div><div class="db-n" data-s>0</div><div style="font:500 calc(12px * var(--ts, 1)) var(--sans)" data-c>Design your segment</div></div>
+      <div class="db-card" style="top:16px;right:16px;text-align:right"><div class="db-k">Pieces</div><div class="db-n" data-p>0 / ${PIECES.length}</div><div style="font:500 calc(12px * var(--ts, 1)) var(--sans)" data-t></div></div>
       <div class="db-card db-design" data-d>
         <div class="db-k">Your segment of the dragon</div>
         <div class="db-row" data-pats><span>Pattern</span>${DRAGON_PATTERNS.map((p, i) => `<button class="db-pat" data-pat="${p}">${i + 1} · ${DRAGON_PATTERN_LABEL[p]}</button>`).join("")}</div>

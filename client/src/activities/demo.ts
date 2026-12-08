@@ -40,9 +40,9 @@ const demo: Activity = {
     const bagelGeo = new THREE.TorusGeometry(0.34, 0.16, 10, 20), bagelMat = new THREE.MeshStandardMaterial({ color: 0xc98a3f, roughness: 0.75 });
     const bagels: { m: THREE.Mesh; v: number; spin: number }[] = [];
 
-    ctx.hud.innerHTML = `<div style="position:absolute;top:calc(16px + env(safe-area-inset-top,0px));left:16px;display:flex;gap:8px;font:600 13px 'DM Sans',sans-serif;letter-spacing:.06em">
+    ctx.hud.innerHTML = `<div style="position:absolute;top:calc(16px + env(safe-area-inset-top,0px));left:16px;display:flex;gap:8px;font:600 calc(13px * var(--ts, 1)) 'DM Sans',sans-serif;letter-spacing:.06em">
       <span data-t style="background:rgba(30,31,27,.88);color:#fff;padding:8px 12px;border-radius:3px">0:20</span>
-      <span style="background:#f3efe7;color:#1e1f1b;padding:8px 12px;border-radius:3px"><b data-s style="font:400 20px 'Instrument Serif',serif">0</b> pts</span></div>`;
+      <span style="background:#f3efe7;color:#1e1f1b;padding:8px 12px;border-radius:3px"><b data-s style="font:400 calc(20px * var(--ts, 1)) 'Instrument Serif',serif">0</b> pts</span></div>`;
     const tEl = ctx.hud.querySelector<HTMLElement>("[data-t]")!, sEl = ctx.hud.querySelector<HTMLElement>("[data-s]")!;
     ctx.button("dash", "Dash", "Space");
 

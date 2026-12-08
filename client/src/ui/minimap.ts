@@ -280,11 +280,14 @@ export class Minimap {
     const d = this.dpr, marks = { objective: false, waypoint: false, activities: 0, players: 0 };
     const at = (x: number, z: number) => this.project(x, z)!;
     const inside = (p: { x: number; y: number }, m = 0) => p.x >= m && p.y >= m && p.x <= n - m && p.y <= n - m;
-    // activity markers
+    // activity markers: a star (the big map's ★), so they differ from players (dots), the objective (diamond) and the
+    // waypoint (ring) by shape as well as colour (A12: colour-blind friendly)
     for (const a of navHooks.activities()) {
       const p = at(a.x, a.z); if (!inside(p, -6 * d)) continue;
       marks.activities++;
-      g.beginPath(); g.arc(p.x, p.y, 3.6 * d, 0, Math.PI * 2); g.fillStyle = "#e0563f"; g.fill(); g.lineWidth = 1.4 * d; g.strokeStyle = "#fffdf9"; g.stroke();
+      g.beginPath();
+      for (let i = 0; i < 10; i++) { const r = (i % 2 ? 2.2 : 5.2) * d, t = -Math.PI / 2 + (i * Math.PI) / 5; if (i) g.lineTo(p.x + Math.cos(t) * r, p.y + Math.sin(t) * r); else g.moveTo(p.x + Math.cos(t) * r, p.y + Math.sin(t) * r); }
+      g.closePath(); g.fillStyle = "#e0563f"; g.fill(); g.lineJoin = "round"; g.lineWidth = 1.3 * d; g.strokeStyle = "#fffdf9"; g.stroke();
     }
     // other players (everyone live, open world and Story alike)
     for (const o of this.host.online()) {

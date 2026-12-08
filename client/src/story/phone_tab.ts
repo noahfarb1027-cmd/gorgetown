@@ -41,7 +41,7 @@ export function renderStoryTab(el: HTMLElement, story: Story, close: () => void)
       body += `<div class="sy-sec">GRADUATION REQUIREMENTS</div>` + v.reqs.map((r) => `<div class="sy-req ${r.ok ? "ok" : ""}"><i>${r.ok ? "✓" : "○"}</i><div>${esc(r.label)}<small>${esc(r.detail)}</small></div></div>`).join("");
     } else if (sub === "inbox") {
       const msgs = s.inbox.slice().reverse().slice(0, 80);
-      body += `<div class="sy-sec">TEXTS</div>` + (msgs.map((m) => { const p = cast(m.from); return `<div class="sy-thread">${avatar(p, true)}<div class="sy-bub"><b>${esc(p.name)}</b> <span class="ph-s" style="font-size:11px">${esc(p.role)}</span><time>${ago(m.at)}</time><p>${esc(m.text)}</p></div></div>`; }).join("") || `<p class="ph-s">No texts yet.</p>`);
+      body += `<div class="sy-sec">TEXTS</div>` + (msgs.map((m) => { const p = cast(m.from); return `<div class="sy-thread">${avatar(p, true)}<div class="sy-bub"><b>${esc(p.name)}</b> <span class="ph-s" style="font-size:calc(max(11px, var(--fs-min, 0px)) * var(--ts, 1))">${esc(p.role)}</span><time>${ago(m.at)}</time><p>${esc(m.text)}</p></div></div>`; }).join("") || `<p class="ph-s">No texts yet.</p>`);
     } else {
       body += `<div class="sy-sec">TRANSCRIPTS</div>` + (s.transcripts.length ? s.transcripts.map((t) => { const ch = CHAPTERS[t.ch]; return `<div class="sy-q"><div><b>${esc(YEAR_NAME[ch.year])} ${esc(ch.term)} — ${esc(ch.title)}</b><small>${t.credits} credits · term GPA ${t.gpa?.toFixed(2) ?? "—"}</small></div><button data-tr="${t.ch}">View</button></div>`; }).join("") : `<p class="ph-s">Your first grade report arrives at the end of Freshman Fall.</p>`);
       const live = S.makeTranscript(s, s.ch);

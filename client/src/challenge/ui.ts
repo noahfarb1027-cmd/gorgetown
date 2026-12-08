@@ -9,42 +9,42 @@ import { keymap } from "../input/keymap";
 const CSS = `
 .gt-ch-pill { position: fixed; left: 50%; bottom: calc(132px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 35;
   display: flex; align-items: center; gap: 8px; padding: 7px 14px 7px 8px; border: 0; border-radius: 999px; cursor: pointer;
-  background: #f3efe7; color: var(--ink, #1e1f1b); font: 500 14px var(--sans, system-ui); box-shadow: 0 8px 26px rgba(0,0,0,.28); }
+  background: #f3efe7; color: var(--ink, #1e1f1b); font: 500 calc(14px * var(--ts, 1)) var(--sans, system-ui); box-shadow: 0 8px 26px rgba(0,0,0,.28); }
 .gt-ch-pill[hidden], .gt-ch-pick[hidden], .gt-ch-inv[hidden], .gt-ch-strip[hidden], .gt-ch-res[hidden], .gt-ch-rps[hidden], .gt-ch-mk[hidden] { display: none; }
 .gt-ch-pill kbd, .gt-ch kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 4px;
-  background: var(--ink, #1e1f1b); color: #f3efe7; font: 600 12px var(--sans, system-ui); }
+  background: var(--ink, #1e1f1b); color: #f3efe7; font: 600 calc(12px * var(--ts, 1)) var(--sans, system-ui); }
 .gt-ch-pill b { color: var(--red, #b31b1b); font-weight: 600; }
 .is-touch-ch .gt-ch-pill kbd { display: none; }
 .gt-ch-card { position: fixed; z-index: 40; background: #f3efe7; color: var(--ink, #1e1f1b); border-top: 3px solid var(--red, #b31b1b); border-radius: 4px;
-  box-shadow: 0 18px 50px rgba(0,0,0,.32); font: 14px/1.35 var(--sans, system-ui); padding: 14px 16px 12px; width: min(330px, calc(100vw - 32px)); }
-.gt-ch-card .k { margin: 0; font-size: 10px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: #7b7568; }
-.gt-ch-card h3 { margin: 3px 0 4px; font: 400 24px/1.08 var(--serif, Georgia, serif); letter-spacing: -.01em; }
-.gt-ch-card p.r { margin: 0 0 10px; color: #5d594f; font-size: 13px; }
+  box-shadow: 0 18px 50px rgba(0,0,0,.32); font: calc(14px * var(--ts, 1))/1.35 var(--sans, system-ui); padding: 14px 16px 12px; width: min(330px, calc(100vw - 32px)); }
+.gt-ch-card .k { margin: 0; font-size: calc(max(10px, var(--fs-min, 0px)) * var(--ts, 1)); font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: #7b7568; }
+.gt-ch-card h3 { margin: 3px 0 4px; font: 400 calc(24px * var(--ts, 1))/1.08 var(--serif, Georgia, serif); letter-spacing: -.01em; }
+.gt-ch-card p.r { margin: 0 0 10px; color: #5d594f; font-size: calc(13px * var(--ts, 1)); }
 .gt-ch-row { display: flex; gap: 8px; flex-wrap: wrap; }
-.gt-ch-card button { font: 600 14px var(--sans, system-ui); border-radius: 4px; padding: 9px 14px; cursor: pointer; border: 1px solid #cfc8b8; background: #fff; color: inherit;
+.gt-ch-card button { font: 600 calc(14px * var(--ts, 1)) var(--sans, system-ui); border-radius: 4px; padding: 9px 14px; cursor: pointer; border: 1px solid #cfc8b8; background: #fff; color: inherit;
   display: inline-flex; align-items: center; gap: 8px; }
 .gt-ch-card button.go { background: var(--red, #b31b1b); border-color: var(--red, #b31b1b); color: #fff; }
 .gt-ch-card button.go kbd { background: #fff; color: var(--red, #b31b1b); }
-.gt-ch-card .links { display: flex; gap: 14px; margin-top: 9px; font-size: 12px; }
+.gt-ch-card .links { display: flex; gap: 14px; margin-top: 9px; font-size: calc(12px * var(--ts, 1)); }
 .gt-ch-card .links a { color: #6b665a; text-decoration: underline; cursor: pointer; }
 .gt-ch-pick { left: 50%; bottom: calc(180px + env(safe-area-inset-bottom)); transform: translateX(-50%); }
 .gt-ch-pick ol { list-style: none; margin: 8px 0 6px; padding: 0; display: grid; gap: 6px; }
 .gt-ch-pick li button { width: 100%; justify-content: flex-start; text-align: left; }
-.gt-ch-pick li button span { display: block; font-weight: 400; font-size: 12px; color: #6b665a; }
-.gt-ch-pick label { font-size: 12.5px; color: #5d594f; display: flex; gap: 6px; align-items: center; }
+.gt-ch-pick li button span { display: block; font-weight: 400; font-size: calc(12px * var(--ts, 1)); color: #6b665a; }
+.gt-ch-pick label { font-size: calc(12.5px * var(--ts, 1)); color: #5d594f; display: flex; gap: 6px; align-items: center; }
 .gt-ch-inv { right: max(16px, env(safe-area-inset-right)); top: calc(114px + env(safe-area-inset-top)); }
 .gt-ch-bar { height: 4px; background: #e2dccf; border-radius: 2px; overflow: hidden; margin: 2px 0 12px; }
 .gt-ch-bar i { display: block; height: 100%; width: 100%; background: var(--red, #b31b1b); transform-origin: left; }
 .gt-ch-strip { position: fixed; left: 50%; top: calc(72px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 30; text-align: center; pointer-events: none;
-  background: #f3efe7; color: var(--ink, #1e1f1b); border-radius: 4px; padding: 8px 18px 9px; box-shadow: 0 12px 36px rgba(0,0,0,.28); font: 13px var(--sans, system-ui); min-width: 220px; }
-.gt-ch-strip h4 { margin: 0; font: 400 26px/1.05 var(--serif, Georgia, serif); }
+  background: #f3efe7; color: var(--ink, #1e1f1b); border-radius: 4px; padding: 8px 18px 9px; box-shadow: 0 12px 36px rgba(0,0,0,.28); font: calc(13px * var(--ts, 1)) var(--sans, system-ui); min-width: 220px; }
+.gt-ch-strip h4 { margin: 0; font: 400 calc(26px * var(--ts, 1))/1.05 var(--serif, Georgia, serif); }
 .gt-ch-strip.it h4 { color: var(--red, #b31b1b); }
 .gt-ch-strip p { margin: 3px 0 0; color: #5d594f; font-variant-numeric: tabular-nums; }
-.gt-ch-strip .quit { pointer-events: auto; margin-top: 6px; font: 500 11.5px var(--sans, system-ui); background: none; border: 0; color: #7b7568; text-decoration: underline; cursor: pointer; }
+.gt-ch-strip .quit { pointer-events: auto; margin-top: 6px; font: 500 calc(max(11.5px, var(--fs-min, 0px)) * var(--ts, 1)) var(--sans, system-ui); background: none; border: 0; color: #7b7568; text-decoration: underline; cursor: pointer; }
 .gt-ch-strip .hold { height: 3px; background: #e2dccf; margin-top: 4px; } .gt-ch-strip .hold i { display: block; height: 100%; width: 0; background: var(--ink, #1e1f1b); }
-.gt-ch-big { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%); z-index: 30; pointer-events: none; font: 400 64px/1 var(--serif, Georgia, serif);
+.gt-ch-big { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%); z-index: 30; pointer-events: none; font: 400 calc(64px * var(--ts, 1))/1 var(--serif, Georgia, serif);
   color: #fff; text-shadow: 0 4px 24px rgba(0,0,0,.45); transition: opacity .25s ease; }
-.gt-ch-mk { position: fixed; left: 0; top: 0; z-index: 30; pointer-events: none; transform: translate(-50%, -50%); text-align: center; font: 600 12px var(--sans, system-ui);
+.gt-ch-mk { position: fixed; left: 0; top: 0; z-index: 30; pointer-events: none; transform: translate(-50%, -50%); text-align: center; font: 600 calc(12px * var(--ts, 1)) var(--sans, system-ui);
   color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.6); white-space: nowrap; }
 .gt-ch-mk i { display: block; width: 0; height: 0; margin: 0 auto 2px; border-left: 9px solid transparent; border-right: 9px solid transparent; border-top: 14px solid #f3efe7;
   filter: drop-shadow(0 1px 3px rgba(0,0,0,.5)); }
@@ -53,15 +53,15 @@ const CSS = `
 .gt-ch-mk.edge i { transform: rotate(var(--a, 0deg)); }
 .gt-ch-rps { left: 50%; bottom: calc(110px + env(safe-area-inset-bottom)); transform: translateX(-50%); text-align: center; }
 .gt-ch-rps .row { justify-content: center; }
-.gt-ch-rps button { font-size: 15px; min-width: 88px; justify-content: center; flex-direction: column; gap: 4px; }
+.gt-ch-rps button { font-size: calc(15px * var(--ts, 1)); min-width: 88px; justify-content: center; flex-direction: column; gap: 4px; }
 .gt-ch-rps button.on { outline: 3px solid var(--red, #b31b1b); }
-.gt-ch-rps .reveal { font: 400 20px var(--serif, Georgia, serif); margin: 4px 0 8px; min-height: 26px; }
+.gt-ch-rps .reveal { font: 400 calc(20px * var(--ts, 1)) var(--serif, Georgia, serif); margin: 4px 0 8px; min-height: 26px; }
 .gt-ch-res { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(360px, calc(100vw - 32px)); }
 .gt-ch-res ol { list-style: none; margin: 8px 0 8px; padding: 0; font-variant-numeric: tabular-nums; }
 .gt-ch-res li { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; padding: 6px 0; border-top: 1px solid #e2dccf; }
 .gt-ch-res li.me { font-weight: 600; } .gt-ch-res li span:last-child { color: #5d594f; }
-.gt-ch-res .pay { margin: 2px 0 12px; font-size: 13px; color: #35362f; } .gt-ch-res .pay b { color: var(--red, #b31b1b); }
-@media (max-width: 560px) { .gt-ch-inv { left: 16px; right: 16px; width: auto; top: calc(84px + env(safe-area-inset-top)); } .gt-ch-big { font-size: 46px; } .gt-ch-strip h4 { font-size: 22px; } }
+.gt-ch-res .pay { margin: 2px 0 12px; font-size: calc(13px * var(--ts, 1)); color: #35362f; } .gt-ch-res .pay b { color: var(--red, #b31b1b); }
+@media (max-width: 560px) { .gt-ch-inv { left: 16px; right: 16px; width: auto; top: calc(84px + env(safe-area-inset-top)); } .gt-ch-big { font-size: calc(46px * var(--ts, 1)); } .gt-ch-strip h4 { font-size: calc(22px * var(--ts, 1)); } }
 `;
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -163,7 +163,7 @@ export class ChallengeUI {
   showRps(o: { round: number; wins: string; left: number; mine: RpsMove | null; reveal: string; canPick: boolean }, pick: (m: RpsMove) => void) {
     const moves: RpsMove[] = ["rock", "paper", "scissors"];
     if (!this.rps.querySelector(".gt-ch-row")) {
-      this.rps.innerHTML = `<p class="k"></p><div class="reveal"></div><div class="gt-ch-row row">${moves.map((m, i) => `<button type="button" data-m="${m}"><span style="font-size:24px">${RPS_ICON[m]}</span><span><kbd>${i + 1}</kbd> ${RPS_LABEL[m]}</span></button>`).join("")}</div>`;
+      this.rps.innerHTML = `<p class="k"></p><div class="reveal"></div><div class="gt-ch-row row">${moves.map((m, i) => `<button type="button" data-m="${m}"><span style="font-size:calc(24px * var(--ts, 1))">${RPS_ICON[m]}</span><span><kbd>${i + 1}</kbd> ${RPS_LABEL[m]}</span></button>`).join("")}</div>`;
       this.rps.querySelectorAll<HTMLButtonElement>("[data-m]").forEach((b) => (b.onclick = () => pick(b.dataset.m as RpsMove)));
     }
     this.rps.querySelector(".k")!.textContent = `Round ${o.round} · ${o.wins}${o.canPick && !o.mine ? ` · ${Math.ceil(o.left / 1000)} s` : ""}`;

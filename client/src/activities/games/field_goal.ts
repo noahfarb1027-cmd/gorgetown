@@ -93,15 +93,15 @@ const fieldGoal: Activity = {
     // ── HUD ──
     const hud = ctx.hud;
     const card = "background:#f3efe7;color:#1e1f1b;padding:10px 14px;border-radius:4px;box-shadow:0 2px 14px rgba(0,0,0,.18)";
-    const lbl = "font:600 11px var(--sans);letter-spacing:.16em;color:#7a776c";
-    const kb = (t: string) => `<kbd style="display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 8px;margin:0 2px;border-radius:4px;background:#f3efe7;color:#1e1f1b;font:700 15px var(--sans);box-shadow:0 2px 0 #b9b3a5">${t}</kbd>`;
+    const lbl = "font:600 calc(max(11px, var(--fs-min, 0px)) * var(--ts, 1)) var(--sans);letter-spacing:.16em;color:#7a776c";
+    const kb = (t: string) => `<kbd style="display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 8px;margin:0 2px;border-radius:4px;background:#f3efe7;color:#1e1f1b;font:700 calc(15px * var(--ts, 1)) var(--sans);box-shadow:0 2px 0 #b9b3a5">${t}</kbd>`;
     const legendAim = touch ? `${kb("◀")}${kb("▶")} or drag` : `${kb("←")}${kb("→")}<span style="opacity:.7;margin:0 4px">or</span>${kb("A")}${kb("D")}`;
     const legendKick = touch ? `Hold ${kb("KICK")}` : `Hold ${kb("SPACE")}`;
     hud.innerHTML = `<div class="fg" style="position:absolute;inset:0;pointer-events:none;font-family:var(--sans,system-ui)">
       <div style="position:absolute;top:calc(14px + var(--sat,0px));left:calc(14px + var(--sal,0px));${card}">
         <div style="${lbl}">KICK</div><div class="fg-k" style="font:400 clamp(22px,6vw,30px)/1.05 var(--serif,Georgia)"></div>
         <div class="fg-d" style="font:700 clamp(18px,4.6vw,22px) var(--sans);margin-top:2px"></div>
-        <div style="${lbl};margin-top:6px">MADE <span style="letter-spacing:0">(need ${PASS})</span></div><div class="fg-m" style="font:400 26px/1.05 var(--serif,Georgia)">0</div></div>
+        <div style="${lbl};margin-top:6px">MADE <span style="letter-spacing:0">(need ${PASS})</span></div><div class="fg-m" style="font:400 calc(26px * var(--ts, 1))/1.05 var(--serif,Georgia)">0</div></div>
       <div style="position:absolute;top:calc(14px + var(--sat,0px));right:calc(14px + var(--sar,0px));max-width:calc(50% - 22px);${card};text-align:right">
         <div style="${lbl}">LIVE WIND · ITHACA</div>
         <div style="display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:2px">
@@ -113,16 +113,16 @@ const fieldGoal: Activity = {
         <div class="fg-call-h" style="font:400 clamp(52px,15vw,92px)/1 var(--serif,Georgia)"></div>
         <div class="fg-call-s" style="font:600 clamp(16px,4.4vw,20px) var(--sans);margin-top:10px"></div></div>
       <div style="position:absolute;left:50%;bottom:calc(${touch ? 132 : 96}px + var(--sab,0px));transform:translateX(-50%);width:min(460px,calc(100% - 32px))">
-        <div style="display:flex;justify-content:space-between;font:700 12px var(--sans);letter-spacing:.12em;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6);margin-bottom:5px"><span>POWER</span><span class="fg-pw-say"></span></div>
+        <div style="display:flex;justify-content:space-between;font:700 calc(12px * var(--ts, 1)) var(--sans);letter-spacing:.12em;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6);margin-bottom:5px"><span>POWER</span><span class="fg-pw-say"></span></div>
         <div class="fg-bar" style="position:relative;height:28px;border-radius:6px;overflow:hidden;background:#d9d2c3;box-shadow:0 2px 12px rgba(0,0,0,.3);border:2px solid #f3efe7">
           <i class="fg-fill" style="position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(30,31,27,.35)"></i>
           <i class="fg-short" style="position:absolute;left:0;top:0;bottom:0;background:repeating-linear-gradient(135deg,#c9bfae 0 6px,#d9d2c3 6px 12px)"></i>
           <i class="fg-green" style="position:absolute;top:0;bottom:0;background:#2f9a55"></i>
           <i class="fg-red" style="position:absolute;top:0;bottom:0;right:0;background:#b31b1b"></i>
           <b class="fg-needle" style="position:absolute;top:-2px;bottom:-2px;width:6px;margin-left:-3px;left:0;background:#1e1f1b;border:1px solid #fff;border-radius:2px"></b></div>
-        <div style="position:relative;height:16px;font:700 11px var(--sans);letter-spacing:.1em;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.7)">
+        <div style="position:relative;height:16px;font:700 calc(max(11px, var(--fs-min, 0px)) * var(--ts, 1)) var(--sans);letter-spacing:.1em;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.7)">
           <span style="position:absolute;left:0;top:3px">SHORT</span><span class="fg-glbl" style="position:absolute;top:3px;transform:translateX(-50%)">GOOD</span><span style="position:absolute;right:0;top:3px">HOOK</span></div></div>
-      <div class="fg-legend" style="position:absolute;left:calc(76px + var(--sal,0px));bottom:calc(22px + var(--sab,0px));max-width:calc(100% - 290px);display:${touch ? "none" : "flex"};flex-wrap:wrap;gap:10px 14px;align-items:center;white-space:nowrap;color:#fff;font:700 17px var(--sans);text-shadow:0 1px 6px rgba(0,0,0,.6)">
+      <div class="fg-legend" style="position:absolute;left:calc(76px + var(--sal,0px));bottom:calc(22px + var(--sab,0px));max-width:calc(100% - 290px);display:${touch ? "none" : "flex"};flex-wrap:wrap;gap:10px 14px;align-items:center;white-space:nowrap;color:#fff;font:700 calc(17px * var(--ts, 1)) var(--sans);text-shadow:0 1px 6px rgba(0,0,0,.6)">
         <span class="fg-l-aim" style="padding:7px 12px;border-radius:6px;background:rgba(20,21,18,.72)">${legendAim}<span style="margin-left:8px">Aim</span></span>
         <span class="fg-l-kick" style="padding:7px 12px;border-radius:6px;background:rgba(20,21,18,.72)">${legendKick}<span style="margin-left:8px">Power, release to kick</span></span></div>
     </div>`;

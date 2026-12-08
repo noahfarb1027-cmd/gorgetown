@@ -74,17 +74,17 @@ const run400: Activity = {
     const hud = ctx.hud;
     hud.innerHTML = `<div style="position:absolute;inset:0;pointer-events:none;font-family:var(--sans,system-ui)">
       <div style="position:absolute;top:16px;left:16px;background:#f3efe7;color:#1e1f1b;padding:10px 14px;border-radius:3px">
-        <div style="font:600 10px var(--sans);letter-spacing:.16em;color:#7a776c">TIME</div><div class="r4-t" style="font-family:var(--serif,Georgia);font-size:30px">0.0</div>
-        <div class="r4-d" style="font:500 13px var(--sans)">400 m to go</div></div>
+        <div style="font:600 calc(max(10px, var(--fs-min, 0px)) * var(--ts, 1)) var(--sans);letter-spacing:.16em;color:#7a776c">TIME</div><div class="r4-t" style="font-family:var(--serif,Georgia);font-size:calc(30px * var(--ts, 1))">0.0</div>
+        <div class="r4-d" style="font:500 calc(13px * var(--ts, 1)) var(--sans)">400 m to go</div></div>
       <div style="position:absolute;top:16px;right:16px;width:200px;background:#f3efe7;padding:10px 12px;border-radius:3px;color:#1e1f1b">
-        <div style="font:600 10px var(--sans);letter-spacing:.16em;color:#7a776c">ENERGY</div><div style="height:8px;background:#e1d9c8;border-radius:4px;overflow:hidden;margin-top:6px"><i class="r4-e" style="display:block;height:100%;background:#2f6b45"></i></div>
-        <div style="font:600 10px var(--sans);letter-spacing:.16em;color:#7a776c;margin-top:10px">RHYTHM</div><div style="height:8px;background:#e1d9c8;border-radius:4px;overflow:hidden;margin-top:6px"><i class="r4-r" style="display:block;height:100%;background:#1e1f1b"></i></div>
+        <div style="font:600 calc(max(10px, var(--fs-min, 0px)) * var(--ts, 1)) var(--sans);letter-spacing:.16em;color:#7a776c">ENERGY</div><div style="height:8px;background:#e1d9c8;border-radius:4px;overflow:hidden;margin-top:6px"><i class="r4-e" style="display:block;height:100%;background:#2f6b45"></i></div>
+        <div style="font:600 calc(max(10px, var(--fs-min, 0px)) * var(--ts, 1)) var(--sans);letter-spacing:.16em;color:#7a776c;margin-top:10px">RHYTHM</div><div style="height:8px;background:#e1d9c8;border-radius:4px;overflow:hidden;margin-top:6px"><i class="r4-r" style="display:block;height:100%;background:#1e1f1b"></i></div>
       </div>
       <div class="r4-pace" style="position:absolute;left:50%;bottom:calc(120px + var(--sab,0px));transform:translateX(-50%);width:min(300px,64vw);height:44px;background:rgba(20,21,18,.75);border-radius:22px">
-        <b class="r4-pl" style="position:absolute;left:8px;top:8px;width:28px;height:28px;border-radius:50%;border:2px solid #f3efe7;color:#f3efe7;font:600 12px/24px var(--sans);text-align:center">L</b>
-        <b class="r4-pr" style="position:absolute;right:8px;top:8px;width:28px;height:28px;border-radius:50%;border:2px solid #f3efe7;color:#f3efe7;font:600 12px/24px var(--sans);text-align:center">R</b>
+        <b class="r4-pl" style="position:absolute;left:8px;top:8px;width:28px;height:28px;border-radius:50%;border:2px solid #f3efe7;color:#f3efe7;font:600 calc(12px * var(--ts, 1))/24px var(--sans);text-align:center">L</b>
+        <b class="r4-pr" style="position:absolute;right:8px;top:8px;width:28px;height:28px;border-radius:50%;border:2px solid #f3efe7;color:#f3efe7;font:600 calc(12px * var(--ts, 1))/24px var(--sans);text-align:center">R</b>
         <i class="r4-dot" style="position:absolute;top:13px;left:0;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:#ffd27a;box-shadow:0 0 12px #ffd27a"></i></div>
-      <div class="r4-msg" style="position:absolute;top:40%;width:100%;text-align:center;font-family:var(--serif,Georgia);font-size:44px;color:#fff;text-shadow:0 3px 20px rgba(0,0,0,.4)"></div></div>`;
+      <div class="r4-msg" style="position:absolute;top:40%;width:100%;text-align:center;font-family:var(--serif,Georgia);font-size:calc(44px * var(--ts, 1));color:#fff;text-shadow:0 3px 20px rgba(0,0,0,.4)"></div></div>`;
     const $ = (s: string) => hud.querySelector(s) as HTMLElement;
     const K = ctx.button("kick", "Kick", "Space");
     K.style.opacity = "0.35";

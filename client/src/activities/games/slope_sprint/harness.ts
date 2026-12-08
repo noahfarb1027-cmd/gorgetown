@@ -30,7 +30,7 @@ export async function runHarness(act: Activity) {
   bar.style.cssText = "position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;gap:12px;z-index:3;pointer-events:none";
   document.body.appendChild(bar);
   const info = document.createElement("div");
-  info.style.cssText = "position:fixed;left:6px;bottom:4px;font:11px monospace;color:#fff;background:#0007;padding:2px 5px;border-radius:3px;z-index:4";
+  info.style.cssText = "position:fixed;left:6px;bottom:4px;font:calc(max(11px, var(--fs-min, 0px)) * var(--ts, 1)) monospace;color:#fff;background:#0007;padding:2px 5px;border-radius:3px;z-index:4";
   document.body.appendChild(info);
 
   const quality = pickQuality();
@@ -73,8 +73,8 @@ export async function runHarness(act: Activity) {
     world: world ? { scene: world.scene, terrainHeight: (x, z) => world.terrain.heightAt(x, z), floorAt: (x, z, y) => world.floorAt(x, z, y) } : undefined,
     button(id, label, keyHint) {
       const b = document.createElement("button");
-      b.innerHTML = `${label}${keyHint && !input.touch ? `<small style="display:block;font:500 10px system-ui;opacity:.7;margin-top:2px">${keyHint}</small>` : ""}`;
-      b.style.cssText = "pointer-events:auto;min-width:84px;height:64px;padding:0 16px;border:0;border-radius:16px;background:rgba(30,31,27,.82);color:#fff;font:600 15px system-ui;touch-action:none;user-select:none";
+      b.innerHTML = `${label}${keyHint && !input.touch ? `<small style="display:block;font:500 calc(max(10px, var(--fs-min, 0px)) * var(--ts, 1)) system-ui;opacity:.7;margin-top:2px">${keyHint}</small>` : ""}`;
+      b.style.cssText = "pointer-events:auto;min-width:84px;height:64px;padding:0 16px;border:0;border-radius:16px;background:rgba(30,31,27,.82);color:#fff;font:600 calc(15px * var(--ts, 1)) system-ui;touch-action:none;user-select:none";
       b.addEventListener("pointerdown", () => fire("Btn:" + id));
       bar.appendChild(b);
       return b;
@@ -86,9 +86,9 @@ export async function runHarness(act: Activity) {
       console.log("FINISH", JSON.stringify(r), "after", ((performance.now() - t0) / 1000).toFixed(1), "s");
       const o = document.createElement("div");
       o.id = "result";
-      o.style.cssText = "position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#f3efe7;color:#1e1f1b;padding:18px 26px;border-radius:14px;font:15px system-ui;z-index:9;min-width:240px;box-shadow:0 10px 40px #0006";
-      o.innerHTML = `<div style="font:600 11px system-ui;letter-spacing:.14em;text-transform:uppercase;color:#6c675c">${act.title} · ${r.passed ? "passed" : "not passed"}</div>
-        <div style="font:400 44px 'Instrument Serif',Georgia,serif;margin:6px 0">${r.score} <span style="font-size:18px">${act.units}</span></div><div>${r.display}</div>
+      o.style.cssText = "position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#f3efe7;color:#1e1f1b;padding:18px 26px;border-radius:14px;font:calc(15px * var(--ts, 1)) system-ui;z-index:9;min-width:240px;box-shadow:0 10px 40px #0006";
+      o.innerHTML = `<div style="font:600 calc(max(11px, var(--fs-min, 0px)) * var(--ts, 1)) system-ui;letter-spacing:.14em;text-transform:uppercase;color:#6c675c">${act.title} · ${r.passed ? "passed" : "not passed"}</div>
+        <div style="font:400 calc(44px * var(--ts, 1)) 'Instrument Serif',Georgia,serif;margin:6px 0">${r.score} <span style="font-size:calc(18px * var(--ts, 1))">${act.units}</span></div><div>${r.display}</div>
         ${(r.stats ?? []).map(([k, v]) => `<div style="display:flex;justify-content:space-between;gap:20px;margin-top:4px"><span style="color:#6c675c">${k}</span><b>${v}</b></div>`).join("")}`;
       document.body.appendChild(o);
     },

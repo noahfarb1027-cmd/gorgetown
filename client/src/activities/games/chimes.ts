@@ -148,30 +148,30 @@ function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => 
 const CSS = `
 .ch-root{position:absolute;inset:0;pointer-events:none;font-family:var(--sans,"DM Sans",system-ui,sans-serif);color:#fff}
 .ch-tl{position:absolute;left:calc(16px + env(safe-area-inset-left));top:calc(14px + env(safe-area-inset-top));max-width:60vw}
-.ch-k{font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:600;opacity:.92;text-shadow:0 1px 3px rgba(0,0,0,.55)}
-.ch-t{font-family:var(--serif,"Instrument Serif",Georgia,serif);font-size:32px;line-height:1.02;margin-top:4px;text-shadow:0 1px 2px rgba(0,0,0,.5),0 2px 18px rgba(0,0,0,.4);text-wrap:balance}
-.ch-s{font-size:12px;margin-top:4px;opacity:.9;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.ch-k{font-size:calc(max(11px, var(--fs-min, 0px)) * var(--ts, 1));letter-spacing:.16em;text-transform:uppercase;font-weight:600;opacity:.92;text-shadow:0 1px 3px rgba(0,0,0,.55)}
+.ch-t{font-family:var(--serif,"Instrument Serif",Georgia,serif);font-size:calc(32px * var(--ts, 1));line-height:1.02;margin-top:4px;text-shadow:0 1px 2px rgba(0,0,0,.5),0 2px 18px rgba(0,0,0,.4);text-wrap:balance}
+.ch-s{font-size:calc(12px * var(--ts, 1));margin-top:4px;opacity:.9;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 .ch-card{position:absolute;right:calc(16px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));text-align:right;background:#f3efe7;color:#1e1f1b;border-radius:4px;padding:6px 12px 6px;box-shadow:0 4px 18px rgba(0,0,0,.25);min-width:92px}
-.ch-card b{display:block;font-family:var(--serif,"Instrument Serif",Georgia,serif);font-weight:400;font-size:32px;line-height:1;font-variant-numeric:tabular-nums}
-.ch-card span{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#6c675c;font-weight:600}
+.ch-card b{display:block;font-family:var(--serif,"Instrument Serif",Georgia,serif);font-weight:400;font-size:calc(32px * var(--ts, 1));line-height:1;font-variant-numeric:tabular-nums}
+.ch-card span{font-size:calc(max(10px, var(--fs-min, 0px)) * var(--ts, 1));letter-spacing:.14em;text-transform:uppercase;color:#6c675c;font-weight:600}
 .ch-prog{position:absolute;left:0;right:0;top:0;height:3px;background:rgba(0,0,0,.25)} .ch-prog i{display:block;height:100%;width:0;background:#b31b1b}
-.ch-pop{position:absolute;left:50%;transform:translate(-50%,-50%);font-family:var(--serif,"Instrument Serif",Georgia,serif);font-size:40px;font-style:italic;white-space:nowrap;text-shadow:0 2px 14px rgba(0,0,0,.55);opacity:0}
-.ch-combo{position:absolute;left:50%;transform:translate(-50%,-50%);font-size:12px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;text-shadow:0 1px 4px rgba(0,0,0,.7);white-space:nowrap}
+.ch-pop{position:absolute;left:50%;transform:translate(-50%,-50%);font-family:var(--serif,"Instrument Serif",Georgia,serif);font-size:calc(40px * var(--ts, 1));font-style:italic;white-space:nowrap;text-shadow:0 2px 14px rgba(0,0,0,.55);opacity:0}
+.ch-combo{position:absolute;left:50%;transform:translate(-50%,-50%);font-size:calc(12px * var(--ts, 1));letter-spacing:.16em;text-transform:uppercase;font-weight:700;text-shadow:0 1px 4px rgba(0,0,0,.7);white-space:nowrap}
 .ch-key{position:absolute;transform:translate(-50%,0);text-align:center;line-height:1}
-.ch-key b{display:block;min-width:26px;padding:5px 0 4px;border-radius:5px;background:#f3efe7;color:#1e1f1b;font-size:14px;font-weight:700;box-shadow:0 2px 0 #b9ae98,0 3px 10px rgba(0,0,0,.3);transition:transform .06s}
-.ch-key small{display:block;margin-top:5px;font-size:11px;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.ch-key b{display:block;min-width:26px;padding:5px 0 4px;border-radius:5px;background:#f3efe7;color:#1e1f1b;font-size:calc(14px * var(--ts, 1));font-weight:700;box-shadow:0 2px 0 #b9ae98,0 3px 10px rgba(0,0,0,.3);transition:transform .06s}
+.ch-key small{display:block;margin-top:5px;font-size:calc(max(11px, var(--fs-min, 0px)) * var(--ts, 1));font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.8)}
 .ch-key.cue b{box-shadow:0 2px 0 #b9ae98,0 0 0 2px #fbe3a0,0 0 16px rgba(251,227,160,.85)} .ch-key.cue small{color:#fbe3a0}
 .ch-key.on b{transform:translateY(2px);box-shadow:0 0 0 #b9ae98,0 0 14px rgba(255,236,190,.9)}
 .ch-pick{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);background:#f3efe7;color:#1e1f1b;border-radius:6px;padding:16px 22px 16px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.35);width:min(330px,84vw);transition:opacity .3s}
-.ch-pick h3{margin:0;font-family:var(--serif,"Instrument Serif",Georgia,serif);font-weight:400;font-size:30px;line-height:1.05}
-.ch-pick p{margin:8px 0 0;font-size:13.5px;line-height:1.35;color:#35362f}
+.ch-pick h3{margin:0;font-family:var(--serif,"Instrument Serif",Georgia,serif);font-weight:400;font-size:calc(30px * var(--ts, 1));line-height:1.05}
+.ch-pick p{margin:8px 0 0;font-size:calc(13.5px * var(--ts, 1));line-height:1.35;color:#35362f}
 .ch-pick .row{display:flex;gap:10px;margin-top:14px;justify-content:center}
 .ch-pick .opt{pointer-events:auto;cursor:pointer;flex:1;border:1px solid #d9d3c5;border-radius:4px;padding:8px 6px;background:#fffdf9}
-.ch-pick .opt b{display:block;font-size:15px} .ch-pick .opt span{font-size:11.5px;color:#6c675c}
-.ch-count{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);font-family:var(--serif,"Instrument Serif",Georgia,serif);font-size:84px;text-shadow:0 3px 20px rgba(0,0,0,.5);opacity:0}
+.ch-pick .opt b{display:block;font-size:calc(15px * var(--ts, 1))} .ch-pick .opt span{font-size:calc(max(11.5px, var(--fs-min, 0px)) * var(--ts, 1));color:#6c675c}
+.ch-count{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);font-family:var(--serif,"Instrument Serif",Georgia,serif);font-size:calc(84px * var(--ts, 1));text-shadow:0 3px 20px rgba(0,0,0,.5);opacity:0}
 .ch-next{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);text-align:center;background:rgba(243,239,231,.95);color:#1e1f1b;border-radius:4px;padding:10px 18px;opacity:0;transition:opacity .4s;box-shadow:0 8px 30px rgba(0,0,0,.3);max-width:86vw}
-.ch-next small{display:block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#6c675c;font-weight:700} .ch-next b{display:block;font-family:var(--serif,"Instrument Serif",Georgia,serif);font-weight:400;font-size:26px;line-height:1.1;margin-top:3px}
-@media (max-width:520px){.ch-t{font-size:25px}.ch-s{font-size:10.5px;max-width:58vw}.ch-card b{font-size:26px}}
+.ch-next small{display:block;font-size:calc(max(10px, var(--fs-min, 0px)) * var(--ts, 1));letter-spacing:.16em;text-transform:uppercase;color:#6c675c;font-weight:700} .ch-next b{display:block;font-family:var(--serif,"Instrument Serif",Georgia,serif);font-weight:400;font-size:calc(26px * var(--ts, 1));line-height:1.1;margin-top:3px}
+@media (max-width:520px){.ch-t{font-size:calc(25px * var(--ts, 1))}.ch-s{font-size:calc(max(10.5px, var(--fs-min, 0px)) * var(--ts, 1));max-width:58vw}.ch-card b{font-size:calc(26px * var(--ts, 1))}}
 `;
 
 const STAND_Z = -2.2, PIVOT_Y = 1.07, HIT_Y = 1.13, TOP_Y = 3.38, LANE_Z = -1.44, LEVER_DX = 0.3;

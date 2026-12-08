@@ -4,20 +4,20 @@
 .ob-trail .ob-dots i { width: 7px; height: 7px; border-radius: 50%; border: 1px solid rgba(255,255,255,.55); }
 .ob-trail .ob-dots i.on { background: #fff; border-color: #fff; }
 .ob-trail .ob-dots i.now { background: var(--red, #b31b1b); border-color: #fff; }
-.ob-trail .sy-tk-b button { min-height: 28px; font-size: 12px; opacity: .85; }
+.ob-trail .sy-tk-b button { min-height: 28px; font-size: calc(12px * var(--ts, 1)); opacity: .85; }
 
 .ob-keys { position: absolute; left: 50%; bottom: calc(190px + var(--sab, 0px)); transform: translateX(-50%); z-index: 4; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;
   width: max-content; max-width: calc(100vw - 32px); pointer-events: none !important; transition: opacity .8s ease; animation: gt-rise .4s ease both; }
 .ob-keys.out { opacity: 0; }
 .ob-key { display: inline-flex; align-items: center; gap: 4px; min-height: 34px; padding: 4px 11px 4px 5px; border-radius: 4px; background: rgba(24, 25, 22, .78);
-  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: #fff; font: 500 12.5px var(--sans, system-ui); box-shadow: 0 6px 20px rgba(0,0,0,.22);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: #fff; font: 500 calc(12.5px * var(--ts, 1)) var(--sans, system-ui); box-shadow: 0 6px 20px rgba(0,0,0,.22);
   transition: opacity .6s ease, transform .6s ease, max-width .6s ease, padding .6s ease; max-width: 320px; overflow: hidden; white-space: nowrap; }
 .ob-key span { margin-left: 4px; }
-.ob-key kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 3px; background: var(--paper, #f3efe7); color: var(--ink, #1e1f1b); font: 600 12px var(--sans, system-ui); }
+.ob-key kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 3px; background: var(--paper, #f3efe7); color: var(--ink, #1e1f1b); font: 600 calc(12px * var(--ts, 1)) var(--sans, system-ui); }
 .ob-key.used { opacity: 0; transform: translateY(6px) scale(.96); max-width: 0; padding-left: 0; padding-right: 0; margin: 0 -4px; }
 .ob-joy { display: inline-block; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.75); box-shadow: inset 0 0 0 5px rgba(24,25,22,.78), inset 0 0 0 11px rgba(255,255,255,.75); }
 /* touch: above the prompt (238px) and the sit hint (300px); two per row */
 .ob-keys.is-touch { bottom: calc(352px + var(--sab, 0px)); gap: 6px; display: grid; grid-template-columns: auto auto; justify-content: center; }
 .ob-keys.is-touch .ob-key.used { display: none; }
-.ob-keys.is-touch .ob-key { min-height: 30px; font-size: 12px; }
+.ob-keys.is-touch .ob-key { min-height: 30px; font-size: calc(12px * var(--ts, 1)); }
 body.sy-cine-on .ob-trail, body.gt-shooting .ob-keys, body.gt-shooting .ob-trail { visibility: hidden; }

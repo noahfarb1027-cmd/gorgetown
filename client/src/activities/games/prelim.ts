@@ -87,16 +87,16 @@ const prelim: Activity = {
     style.textContent = `.pr-wrap{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:16px;pointer-events:none;font-family:var(--sans,system-ui)}
       .pr-top{position:absolute;top:16px;left:16px;right:16px;display:flex;gap:10px;justify-content:space-between;color:#1e1f1b;font-weight:600}
       .pr-top span:empty{visibility:hidden}.pr-top span{background:#f3efe7;padding:8px 12px;border-radius:3px;box-shadow:0 4px 14px rgba(0,0,0,.15)}
-      .pr-score{font-family:var(--serif,Georgia);font-size:22px;font-weight:400}
+      .pr-score{font-family:var(--serif,Georgia);font-size:calc(22px * var(--ts, 1));font-weight:400}
       .pr-card{pointer-events:auto;width:min(720px,100%);background:#f8f5ee;color:#1e1f1b;border-top:3px solid #b31b1b;border-radius:4px;padding:18px 20px 14px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
-      .pr-k{font-size:10.5px;letter-spacing:.18em;color:#7a776c;font-weight:600}
+      .pr-k{font-size:calc(max(10.5px, var(--fs-min, 0px)) * var(--ts, 1));letter-spacing:.18em;color:#7a776c;font-weight:600}
       .pr-q{font-family:var(--serif,Georgia);font-size:clamp(22px,4.2vw,30px);line-height:1.15;margin:6px 0 14px}
       .pr-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-      .pr-opts button{min-height:56px;text-align:left;padding:10px 12px;border:1px solid #1e1f1b;border-radius:3px;background:#fffdf9;font:500 15px/1.25 var(--sans,system-ui);color:#1e1f1b;cursor:pointer}
+      .pr-opts button{min-height:56px;text-align:left;padding:10px 12px;border:1px solid #1e1f1b;border-radius:3px;background:#fffdf9;font:500 calc(15px * var(--ts, 1))/1.25 var(--sans,system-ui);color:#1e1f1b;cursor:pointer}
       .pr-opts button b{display:inline-block;width:22px;color:#7a776c}
       .pr-opts button.right{background:#2f6b45;color:#fff;border-color:#2f6b45}.pr-opts button.wrong{background:#b31b1b;color:#fff;border-color:#b31b1b}
       .pr-timer{height:5px;background:#e6dfd1;margin-top:12px;border-radius:3px;overflow:hidden}.pr-timer i{display:block;height:100%;background:#1e1f1b;transform-origin:left}
-      .pr-src{font-size:11px;color:#8a877c;margin-top:8px;min-height:14px}
+      .pr-src{font-size:calc(max(11px, var(--fs-min, 0px)) * var(--ts, 1));color:#8a877c;margin-top:8px;min-height:14px}
       @media(max-width:560px){.pr-opts{grid-template-columns:1fr}.pr-wrap{padding-bottom:calc(70px + var(--sab,0px))}}`;
     hud.appendChild(style);
     const $ = <T extends HTMLElement>(s: string) => hud.querySelector(s) as T;

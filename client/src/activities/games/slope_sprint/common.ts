@@ -541,9 +541,9 @@ const CSS = `
 .og { position:absolute; inset:0; pointer-events:none; font-family: var(--sans, "DM Sans", system-ui, sans-serif); color:#fff; user-select:none; -webkit-user-select:none; }
 .og * { box-sizing: border-box; }
 .og-card { position:absolute; background: rgba(243,239,231,.94); color:#1e1f1b; border-radius: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.22); padding: 8px 12px; }
-.og-kick { font: 600 10px/1.2 var(--sans, system-ui); letter-spacing: .14em; text-transform: uppercase; color:#6c675c; }
-.og-big { font-family: var(--serif, "Instrument Serif", Georgia, serif); font-size: 34px; line-height: 1; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
-.og-mid { font-family: var(--serif, "Instrument Serif", Georgia, serif); font-size: 22px; line-height: 1.05; }
+.og-kick { font: 600 calc(max(10px, var(--fs-min, 0px)) * var(--ts, 1))/1.2 var(--sans, system-ui); letter-spacing: .14em; text-transform: uppercase; color:#6c675c; }
+.og-big { font-family: var(--serif, "Instrument Serif", Georgia, serif); font-size: calc(34px * var(--ts, 1)); line-height: 1; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.og-mid { font-family: var(--serif, "Instrument Serif", Georgia, serif); font-size: calc(22px * var(--ts, 1)); line-height: 1.05; }
 .og-tl { top: calc(10px + env(safe-area-inset-top, 0px)); left: 12px; }
 .og-tr { top: calc(10px + env(safe-area-inset-top, 0px)); right: 12px; text-align: right; }
 .og-red { color: #b31b1b; }
@@ -552,17 +552,17 @@ const CSS = `
 .og-prog { position:absolute; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); width: min(62vw, 420px); }
 .og-prog .og-track { height: 6px; border-radius: 3px; background: rgba(255,255,255,.35); position: relative; box-shadow: 0 1px 6px rgba(0,0,0,.25); }
 .og-prog .og-dot { position:absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #b31b1b; border: 2px solid #fff; }
-.og-prog .og-end { position:absolute; right: -4px; top: -16px; font: 600 10px var(--sans, system-ui); letter-spacing:.1em; text-transform: uppercase; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
-.og-pop { position:absolute; left:50%; top: 34%; transform: translate(-50%,-50%); font-family: var(--serif, "Instrument Serif", Georgia, serif); font-size: 44px; line-height: 1; white-space: nowrap;
+.og-prog .og-end { position:absolute; right: -4px; top: -16px; font: 600 calc(max(10px, var(--fs-min, 0px)) * var(--ts, 1)) var(--sans, system-ui); letter-spacing:.1em; text-transform: uppercase; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.og-pop { position:absolute; left:50%; top: 34%; transform: translate(-50%,-50%); font-family: var(--serif, "Instrument Serif", Georgia, serif); font-size: calc(44px * var(--ts, 1)); line-height: 1; white-space: nowrap;
   color:#fff; text-shadow: 0 2px 0 rgba(0,0,0,.25), 0 3px 18px rgba(0,0,0,.45); animation: ogpop 1.25s cubic-bezier(.22,.8,.26,1) forwards; }
-.og-pop small { display:block; text-align:center; font: 600 12px var(--sans, system-ui); letter-spacing: .16em; text-transform: uppercase; margin-top: 6px; }
+.og-pop small { display:block; text-align:center; font: 600 calc(12px * var(--ts, 1)) var(--sans, system-ui); letter-spacing: .16em; text-transform: uppercase; margin-top: 6px; }
 .og-pop.bad { color: #ffd9d2; } .og-pop.gold { color: #ffe39a; }
 @keyframes ogpop { 0% { opacity:0; transform: translate(-50%,-30%) scale(.6); } 14% { opacity:1; transform: translate(-50%,-50%) scale(1.12); } 26% { transform: translate(-50%,-50%) scale(1); } 75% { opacity:1; } 100% { opacity:0; transform: translate(-50%,-78%) scale(.98); } }
-.og-banner { position:absolute; left: 50%; top: 18%; transform: translateX(-50%); text-align:center; font-family: var(--serif, "Instrument Serif", Georgia, serif); font-size: 52px; line-height: 1; text-shadow: 0 3px 22px rgba(0,0,0,.5); white-space: nowrap; }
-.og-banner small { display:block; font: 600 12px var(--sans, system-ui); letter-spacing:.18em; text-transform: uppercase; margin-top: 8px; }
+.og-banner { position:absolute; left: 50%; top: 18%; transform: translateX(-50%); text-align:center; font-family: var(--serif, "Instrument Serif", Georgia, serif); font-size: calc(52px * var(--ts, 1)); line-height: 1; text-shadow: 0 3px 22px rgba(0,0,0,.5); white-space: nowrap; }
+.og-banner small { display:block; font: 600 calc(12px * var(--ts, 1)) var(--sans, system-ui); letter-spacing:.18em; text-transform: uppercase; margin-top: 8px; }
 .og-flash { position:absolute; inset:0; background: radial-gradient(ellipse at center, rgba(255,255,255,0) 50%, rgba(179,27,27,.45)); opacity:0; transition: opacity .25s; }
-.og-hint { position:absolute; left:50%; transform: translateX(-50%); bottom: calc(44px + env(safe-area-inset-bottom, 0px)); font: 500 13px var(--sans, system-ui); background: rgba(30,31,27,.6); padding: 6px 12px; border-radius: 999px; white-space: nowrap; transition: opacity .6s; }
-@media (max-width: 520px) { .og-big { font-size: 28px; } .og-pop { font-size: 36px; } .og-banner { font-size: 40px; } .og-mid { font-size: 19px; } }
+.og-hint { position:absolute; left:50%; transform: translateX(-50%); bottom: calc(44px + env(safe-area-inset-bottom, 0px)); font: 500 calc(13px * var(--ts, 1)) var(--sans, system-ui); background: rgba(30,31,27,.6); padding: 6px 12px; border-radius: 999px; white-space: nowrap; transition: opacity .6s; }
+@media (max-width: 520px) { .og-big { font-size: calc(28px * var(--ts, 1)); } .og-pop { font-size: calc(36px * var(--ts, 1)); } .og-banner { font-size: calc(40px * var(--ts, 1)); } .og-mid { font-size: calc(19px * var(--ts, 1)); } }
 `;
 
 export function hudRoot(hud: HTMLElement) {
