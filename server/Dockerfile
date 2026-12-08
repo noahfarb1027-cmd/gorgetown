@@ -8,6 +8,8 @@ RUN npm ci -w server --include-workspace-root=false
 COPY shared shared
 COPY server server
 COPY client/public/campus/trivia.json client/public/campus/trivia.json
+# building footprints: where a "tp" may land (server/src/guard.ts)
+COPY client/public/campus/buildings2.json client/public/campus/buildings2.json
 RUN npm -w server run build
 ENV NODE_ENV=production PORT=8080
 EXPOSE 8080

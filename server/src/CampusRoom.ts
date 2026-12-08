@@ -1,4 +1,4 @@
-import { Room, Client, type AuthContext } from "colyseus";
+import { Room, Client, type AuthContext, type RoomException, type RoomMethodName } from "colyseus";
 import { schema, t } from "@colyseus/schema";
 import { Player } from "./schema.js";
 import { NET, type MoveMsg, DEFAULT_LOOK } from "../../shared/config.js";
@@ -10,6 +10,7 @@ import { market } from "./market.js";
 import { dormHub } from "./dorm.js";
 import { ChallengeHub } from "./challenge.js";
 import { seen, seenKey } from "./stats.js";
+import { moveOk, tpOk, destinations, TpQuiet, positionRows } from "./guard.js";
 
 export { Player };
 
@@ -40,6 +41,10 @@ export class CampusRoom extends Room {
   private challenge!: ChallengeHub;
   private chatty = new Bucket(4, 1); // emote / say: 4 at once, then one a second
   private looks = new Bucket(3, 0.2); // look changes: 3 at once, then one every 5 s
+  /** Relocations (tp / join / reconnect) in the last 5 s: positions not recorded (guard.ts). */
+  readonly quiet = new TpQuiet();
+  /** Sessions whose next move is taken as-is: joined at the origin (no spawn yet) or just reconnected. */
+  private free = new Set<string>();
 
   onCreate() {
     this.patchRate = NET.patchRateMs;
@@ -51,8 +56,10 @@ export class CampusRoom extends Room {
     dormHub.attach(this); // Dorm rooms (SPECS §10): dorm_open tickets + invites to other campus sessions
     // Every 5 s, store signed-in players' positions (server-trusted) so collect() can validate proximity.
     this.clock.setInterval(() => {
-      const rows: { user_id: string; x: number; z: number }[] = [];
-      this.clients.forEach((c) => { const id = c.auth as Identity, p = this.state.players.get(c.sessionId) as PlayerT | undefined; if (p && id?.userId) rows.push({ user_id: id.userId, x: p.x, z: p.z }); });
+      // (not within 5 s of a relocation: collect() then still sees the old spot, so a teleport can't become a pickup)
+      const seats: { sessionId: string; userId?: string; x: number; z: number }[] = [];
+      this.clients.forEach((c) => { const id = c.auth as Identity, p = this.state.players.get(c.sessionId) as PlayerT | undefined; if (p && id?.userId) seats.push({ sessionId: c.sessionId, userId: id.userId, x: p.x, z: p.z }); });
+      const rows = positionRows(seats, this.quiet);
       if (rows.length) recordPositions(rows).catch(() => {});
     }, 5000);
 
@@ -60,31 +67,35 @@ export class CampusRoom extends Room {
     this.onMessage("move", (client, m: MoveMsg) => {
       const p = this.state.players.get(client.sessionId) as PlayerT | undefined;
       if (!p || !m || ![m.x, m.y, m.z, m.ry].every(finite)) return;
-      // Server-side speed sanity check: reject teleports.
+      // Server-side speed sanity check: reject teleports (dt clamped to 2 s in guard.ts, so idling banks no distance).
       const now = Date.now();
-      const dt = Math.max(0.05, (now - (this.lastMove.get(client.sessionId) ?? now - 100)) / 1000);
-      const dist = Math.hypot(m.x - p.x, m.z - p.z);
       if (pendingTp.has(client.sessionId)) return; // a relocation is queued; positions until then are from the new spot
-      if (dist > NET.maxSpeed * dt + 2 && !(p.x === 0 && p.z === 0)) {
+      const free = this.free.has(client.sessionId);
+      if (!moveOk(p, m, now - (this.lastMove.get(client.sessionId) ?? now - 100), NET.maxSpeed, free)) {
         client.send("correct", { x: p.x, y: p.y, z: p.z });
         return;
       }
+      if (free) { this.free.delete(client.sessionId); this.quiet.mark(client.sessionId, now); }
       this.lastMove.set(client.sessionId, now);
       p.x = m.x; p.y = m.y; p.z = m.z; p.ry = m.ry; p.a = (m.a | 0) & 7; p.s = (m.s! | 0) & 0xff; p.vy = Math.max(-127, Math.min(127, m.v! | 0));
     });
 
-    // Explicit relocation (map "Go there", leaving a building): position isn't tied to the economy, so
-    // accept it, but rate-limit so it can't be used to spam movement.
+    // Explicit relocation (map "Go there", leaving a building, story Travel): accepted when short or landing near a
+    // building (guard.ts tpOk), else corrected; rate-limited; and positions aren't recorded for 5 s after it.
     const lastTp = new Map<string, number>();
     this.onMessage("tp", (client, m: { x: number; y: number; z: number }) => {
       const p = this.state.players.get(client.sessionId) as PlayerT | undefined;
       if (!p || !m || ![m.x, m.y, m.z].every(finite)) return;
+      if (!tpOk(p, m, destinations())) { console.warn(`[tp] refused ${p.name} -> ${m.x.toFixed(0)},${m.z.toFixed(0)}`); client.send("correct", { x: p.x, y: p.y, z: p.z }); return; }
+      this.quiet.mark(client.sessionId);
       const now = Date.now(), wait = 800 - (now - (lastTp.get(client.sessionId) ?? 0));
       const apply = () => {
         pendingTp.delete(client.sessionId);
         const q = this.state.players.get(client.sessionId) as PlayerT | undefined; if (!q) return;
         lastTp.set(client.sessionId, Date.now());
         q.x = m.x; q.y = m.y; q.z = m.z;
+        this.quiet.mark(client.sessionId);
+        this.free.delete(client.sessionId);
         this.lastMove.set(client.sessionId, Date.now());
       };
       // too soon: don't drop it (the client already moved and would be snapped back) — apply once the window opens
@@ -137,8 +148,29 @@ export class CampusRoom extends Room {
     p.z = finite(options?.z) ? options.z! : 0;
     p.y = 0;
     this.state.players.set(client.sessionId, p);
+    this.quiet.mark(client.sessionId); // the join spot is the client's word: don't record it straight away
+    if (p.x === 0 && p.z === 0) this.free.add(client.sessionId); // no spawn yet: the first move places the player
     dormHub.join(client);
     console.log(`[join] ${p.name} (${this.clients.length} in ${this.roomId})`);
+  }
+
+  /** Dropped without consent (network blip, tab asleep): keep the seat 20 s for the SDK's automatic reconnection. */
+  onDrop(client: Client) {
+    console.log(`[drop] ${(client.auth as Identity | undefined)?.name ?? client.sessionId}: holding seat 20 s`);
+    // not awaited: on timeout the deferred rejects and Colyseus runs onLeave itself (awaiting it surfaced as an OnDropException)
+    this.allowReconnection(client, 20).catch(() => {});
+  }
+
+  /** Back on the same session: the client kept moving while we weren't listening, so take its next position as-is. */
+  onReconnect(client: Client) {
+    this.free.add(client.sessionId);
+    this.quiet.mark(client.sessionId);
+    console.log(`[reconnect] ${(client.auth as Identity | undefined)?.name ?? client.sessionId}`);
+  }
+
+  /** Errors thrown in handlers / timers: log with context and keep the room running. */
+  onUncaughtException(error: RoomException, methodName: RoomMethodName) {
+    console.error(`[room ${this.roomId}] uncaught in ${methodName}:`, error);
   }
 
   onLeave(client: Client) {
@@ -147,6 +179,7 @@ export class CampusRoom extends Room {
     this.chatty.drop(client.sessionId); this.looks.drop(client.sessionId);
     this.state.players.delete(client.sessionId);
     this.lastMove.delete(client.sessionId);
+    this.quiet.drop(client.sessionId); this.free.delete(client.sessionId);
     this.snow.leave(client.sessionId);
     this.trivia.leave(client.sessionId);
     this.dragon.leave(client.sessionId);
