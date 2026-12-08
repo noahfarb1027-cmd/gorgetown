@@ -10,7 +10,7 @@ import { gameNow, nudgeSky, setClockOverride, type Weather } from "../world/sky"
 import { StoryClock, chapterYear, ithacaInstant, ithacaParts, objHour, questDay, type Ymd } from "./clock";
 import { setLockSource, setStoryActiveSource, type Feature } from "./lock";
 import { isStory, switchMode } from "../mode";
-import { TUT_ACT, TUT_AREA, TUT_DOOR, TUT_ID, TUT_QUEST, TUT_SMS, TUT_SPOT, tutGroup, tutIndex } from "./quests/tutorial";
+import { TUT_ACT, TUT_AREA, TUT_DOOR, TUT_ID, TUT_QUEST, TUT_SMS, TUT_SPOT, TUT_GROUPS, TUT_ROOM_GROUP, tutGroup, tutIndex } from "./quests/tutorial";
 import { TUT_LOCK_MSG, Tutorial, type TutMotion } from "./tutorial";
 import { TextQueue, type QueuedText } from "./texts";
 import { forecastText, storyWeather } from "./climate";
@@ -202,9 +202,6 @@ export class Story {
     const calm = !this.busy && UI.overlays === 0 && !this.cine.playing && this.s.chShown >= this.s.ch;
     if (o === null || !calm) { this.tut.show(null); return; }
     this.tut.tick(dt, o);
-    // Maya's text for the phone step (re-sent after a reload: the queue lives in memory)
-    const cur = TUT_QUEST.objs[o];
-    if (cur?.k === "tut" && cur.id === "text" && !this.tut.textAck && !this.popping && !this.texts.has(TUT_ID)) this.onObjStart(TUT_QUEST);
     // the welcome text: one, as the orientation starts
     if (!this.s.sent.tut_welcome) { this.s.sent.tut_welcome = 1; this.queueText({ from: "maya", text: "Hiii, it's Maya, your RA! 🎉 Welcome to North Campus. Find your feet first — then come find me by the move-in carts on the lawn.", major: false, tut: true }); this.save(); }
     // soft boundary: past R the card says the way back and the pin points to the carts; well past it, a volunteer walks you back
@@ -238,7 +235,7 @@ export class Story {
     while (this.busy) await new Promise((r) => setTimeout(r, 120));
     this.busy = true;
     try {
-      await UI.infoCard("ORIENTATION COMPLETE · 8 OF 8", "Campus is open", `<b>Everything's unlocked.</b> All 16 minigames (every glowing ring), live campus events — free food, lost visitors, Trivia Night — side quests from your friends, the Store and the rest of your Phone. In Story Mode the map's Go there is off, but <b>Travel</b> in the tracker takes you straight to your current objective. Anywhere else: walk, hustle or ride your scooter. Maya's floor meeting is next.`, "Let's go");
+      await UI.infoCard(`ORIENTATION COMPLETE · ${TUT_GROUPS.length} OF ${TUT_GROUPS.length}`, "Campus is open", `<b>Everything's unlocked.</b> All 16 minigames (every glowing ring), live campus events — free food, lost visitors, Trivia Night — side quests from your friends, the Store and the rest of your Phone. In Story Mode the map's Go there is off, but <b>Travel</b> in the tracker takes you straight to your current objective. Anywhere else: walk, hustle or ride your scooter. Maya's floor meeting is next.`, "Let's go");
     } finally { this.busy = false; }
   }
   /** "Skip tutorial" (the orientation card / tracker): confirm, then everything unlocks; never asked again here. */
@@ -263,7 +260,7 @@ export class Story {
   private flushTexts() {
     if (!this.texts.size || this.popping || this.busy || UI.overlays > 0 || this.cine.playing || document.body.classList.contains("sy-cine-on")) return;
     const o = this.tutO();
-    const t = this.texts.next(performance.now(), o !== null && o < tutIndex("phone"));
+    const t = this.texts.next(performance.now(), o !== null && o < tutIndex("travel"));
     if (!t) return;
     if (!t.major) { this.text(t.from, t.text, "toast"); return; }
     void this.popText(t);
@@ -287,7 +284,6 @@ export class Story {
       });
     } finally { this.h.freeze?.(false); this.busy = false; this.popping = false; }
     track("story_text_pop", { q: q?.id ?? "-", pick: pick ?? "later" });
-    if (q?.id === TUT_ID) { this.tut.textAck = true; if (pick === "where") this.queueText({ from: "maya", text: "Press Tab (or tap the phone button, top right). Story shows what to do next; Inbox keeps every text; the campus map is the M key.", major: false, tut: true }); else this.queueText({ from: "maya", text: "Look at you, keys and everything 🔑 Open your Phone — Story has what's next, Inbox has every text. Then: the Dairy Bar. Orientation volunteers are scooping for move-in families and they're one person short.", major: false, tut: true }); return; }
     if (!q || !o || S.objOf(q, this.s) !== o) return;
     if (startsChoice && pick) { this.applyChoice(startsChoice, pick); this.advance(q); return; }
     if ((o.k === "dorm" || o.k === "move") && pick) await this.act(q, o);
@@ -459,7 +455,11 @@ export class Story {
     const p = this.prog(q);
     for (const l of this.leaves(o)) if (l.k === "collect") p.base = this.h.collected();
     this.timeAt.delete(q.id);
-    if (q.id === TUT_ID && o.k === "tut" && o.id === "text") this.queueText({ from: "maya", text: "Got your keys? 🔑 This is your phone — when something needs you, a text pops up like this one. Reply right here.", major: true, q: TUT_ID, tut: true, replies: [{ id: "omw", label: "Got them! What's next?" }, { id: "where", label: "Where do I find all this?" }] });
+    // keys in hand (A10): no pop-up and no Phone / Inbox / map chores — one toast says where they are as they unlock
+    if (q.id === TUT_ID && o.k === "tut" && o.id === "travel" && !this.s.sent.tut_keys) {
+      this.s.sent.tut_keys = 1;
+      this.queueText({ from: "maya", text: "Keys ✓ 🔑 Texts like this one land in your Phone (📱 top right), next to the campus map. Next: the Dairy Bar — they're one scooper short.", major: false, tut: true });
+    }
     // a choice / housing step opens its card — unless its quest's text is about to pop up (the pop-up's reply does it)
     if (o.k === "choice" || o.k === "dorm" || o.k === "move") setTimeout(() => { if (S.objOf(q, this.s) === o && !this.busy && !this.popping && UI.overlays === 0 && !this.texts.has(q.id)) void this.act(q, o); }, o.k === "dorm" ? 600 : 1800);
     if (o.k === "ceremony") setTimeout(() => void this.act(q, o), 400);
@@ -629,7 +629,7 @@ export class Story {
     this.save();
     if (q.photo) this.takePhoto(q.id, q.photo, this.lastSpot);
     if (q.walk) await this.lastWalk();
-    if (q.id === "y1f_unpack" && this.s.tut === "home") await this.campusOpens(true); // orientation 8 of 8
+    if (q.id === "y1f_unpack" && this.s.tut === "home") await this.campusOpens(true); // orientation 7 of 7
     const side = QUEST_BY_ID.get(q.id)?.side;
     if (!side && S.currentRequired(this.s)) this.maybeEncounter(q.id);
     if (!side && !S.currentRequired(this.s)) await this.chapterDone();
@@ -927,7 +927,7 @@ export class Story {
     return av.find((q) => q.id === this.s.tracked) ?? S.currentRequired(this.s) ?? av[0] ?? null;
   }
   private kicker() {
-    if (this.tutorial) { const o = this.tutO(); const g = o === null ? 6 : tutGroup(o); return `ORIENTATION · ${g + 1} OF 8`; }
+    if (this.tutorial) { const o = this.tutO(); const g = o === null ? TUT_ROOM_GROUP : tutGroup(o); return `ORIENTATION · ${g + 1} OF ${TUT_GROUPS.length}`; }
     const c = S.chapter(this.s); return c.term === "Commencement" ? "COMMENCEMENT" : `${YEAR_NAME[c.year]} ${c.term} · Ch. ${this.s.ch + 1}`.toUpperCase(); }
   private renderTracker() {
     if (this.s.gradAt) { this.tracker.set({ kicker: "ALUM", quest: "You graduated!", obj: "Campus is yours. Phone → Story has your diploma and transcript.", buttons: [] }); this.world.setBeacon(null); return; }

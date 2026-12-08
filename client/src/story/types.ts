@@ -83,7 +83,7 @@ export interface ChoiceDef {
 export type BranchKey = "riley" | "focus" | "summer" | "advice";
 
 /** The orientation's own steps (tutorial.ts): controls, then the phone. World steps use the normal kinds. */
-export type TutId = "move" | "look" | "run" | "jump" | "text" | "phone" | "inbox" | "map" | "travel";
+export type TutId = "move" | "look" | "run" | "jump" | "travel";
 
 export type Obj = (
   | { k: "go"; at: Place }

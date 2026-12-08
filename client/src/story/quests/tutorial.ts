@@ -33,10 +33,6 @@ export const TUT_QUEST: Quest = {
       "Walk in through the doors right there. I'll text you once you've got them.",
     ] },
     { k: "enter", fac: [TUT_DOOR], t: "Walk into RPCC for your keys" },
-    t("text", "Answer Maya's text"),
-    t("phone", "Open your Phone"),
-    t("inbox", "Check your Inbox"),
-    t("map", "Open the campus map"),
     t("travel", "Travel to the Dairy Bar", play),
     play,
   ],
@@ -47,8 +43,15 @@ export const TUT_SMS: Record<string, string> = {
   y1f_movein: "Keys ✓ Dairy Bar shift ✓ 🍦 You're basically an RA now. Last thing: tell me where you're living — the cart drops your boxes at the door.",
 };
 
-/** What each objective index belongs to, for "Orientation · 3 of 8". Groups 7–8 are the room and campus opening. */
-export const TUT_GROUPS = ["Controls", "Waypoint", "Interact", "Phone", "Fast travel", "Activity", "Your room", "Campus opens"] as const;
-const GROUP_OF = [0, 0, 0, 0, 1, 2, 2, 3, 3, 3, 3, 4, 5];
+/**
+ * What each objective index belongs to, for "Orientation · 3 of 7". Groups 6–7 are the room and campus opening.
+ * No Phone / Inbox / map chores (A10): Maya's keys text says where they are as they unlock (engine onObjStart).
+ */
+export const TUT_GROUPS = ["Controls", "Waypoint", "Interact", "Fast travel", "Activity", "Your room", "Campus opens"] as const;
+/** the "Your room" group (stage "home") */
+export const TUT_ROOM_GROUP = 5;
+const GROUP_OF = [0, 0, 0, 0, 1, 2, 2, 3, 4];
 export const tutGroup = (o: number) => GROUP_OF[Math.max(0, Math.min(GROUP_OF.length - 1, o))];
+/** Saves from before A10 (13 steps: text, phone, inbox, map sat between "enter" and "travel"): old index → new. */
+export const tutMigrate = (o: number) => (o <= 6 ? o : o <= 11 ? 7 : 8);
 export const tutIndex = (id: TutId) => TUT_QUEST.objs.findIndex((o) => o.k === "tut" && o.id === id);

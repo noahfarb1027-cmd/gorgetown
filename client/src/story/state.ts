@@ -4,7 +4,7 @@
 import type { BranchKey, Chapter, Club, College, Course, Mate, Obj, Quest, Track } from "./types";
 import { TRACKS } from "./types";
 import { CHAPTERS, QUEST_BY_ID } from "./quests";
-import { TUT_QUEST } from "./quests/tutorial";
+import { TUT_QUEST, tutMigrate } from "./quests/tutorial";
 
 const KEY = "gt_story_v1";
 export const GRAD_POINTS = 6400;
@@ -48,12 +48,14 @@ export interface Save {
   seen: { n: string; x: number; z: number; ch: number; q: string }[];
   /**
    * The guided opening (tutorial.ts): "orient" = the locked orientation steps (controls → waypoint → door + person →
-   * phone → travel → first activity; progress in prog[TUT_ID]), "home" = move-in + unpack with the rest still gated,
+   * travel → first activity; progress in prog[TUT_ID]), "home" = move-in + unpack with the rest still gated,
    * "done" = campus open. Saves from before the tutorial existed load as "done" (never re-locked).
    */
   tut: "orient" | "home" | "done";
   /** orientation was skipped (Skip tutorial) */
   tutSkipped?: boolean;
+  /** orientation step layout: 2 = without the Phone / Inbox / map chores (A10); absent = the older 13-step list */
+  tutV?: number;
   /** when this save was last written (ms): the newest of this device's and the account's copy wins (account.ts) */
   savedAt?: number;
 }
@@ -61,7 +63,7 @@ export interface Save {
 const blankPts = (): Record<Track, number> => ({ acad: 0, social: 0, ath: 0, explore: 0, dorm: 0 });
 export const blank = (): Save => ({
   v: 1, mode: null, ch: 0, chShown: -1, intro: false, done: {}, prog: {}, sent: {}, choices: {}, grades: {}, pts: blankPts(), plays: {},
-  inbox: [], dorms: [], transcripts: [], tracked: null, claimed: {}, startedAt: Date.now(), gradAt: null, gradScore: null, enc: {}, seen: [], tut: tutDoneHere() ? "done" : "orient",
+  inbox: [], dorms: [], transcripts: [], tracked: null, claimed: {}, startedAt: Date.now(), gradAt: null, gradScore: null, enc: {}, seen: [], tut: tutDoneHere() ? "done" : "orient", tutV: 2,
 });
 /** Device flag: someone here finished or skipped the orientation once — a new story (Start over) doesn't repeat it. */
 const TUT_KEY = "gt_tut_done";
@@ -75,6 +77,8 @@ export function load(): Save {
       const b = blank(), out: Save = { ...b, ...v, pts: { ...b.pts, ...(v.pts ?? {}) } };
       // a save from before the orientation existed: anyone already past the intro is never locked again
       if (v.tut !== "orient" && v.tut !== "home" && v.tut !== "done") out.tut = v.intro || Object.keys(v.done ?? {}).length || tutDoneHere() ? "done" : "orient";
+      // an orientation saved mid-way under the old step list: map its step index onto the shorter one
+      if (v.tutV !== 2) { const p = out.prog[TUT_QUEST.id]; if (p && out.tut === "orient") p.o = tutMigrate(p.o); out.tutV = 2; }
       return out;
     }
   } catch { /* corrupt → fresh */ }

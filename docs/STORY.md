@@ -184,11 +184,10 @@ action really happened (never a timer), the rest of the game unlocking as you go
 | 1 | Controls | Walk (10 m walked: WASD / arrows, or the joystick) → Look around (camera turned ~75°: mouse drag + scroll zoom / finger drag) → Run (1.4 s at a sprint: Shift + W, or » with the joystick) → Jump (a real jump: Space / ⤒) | — |
 | 2 | Waypoint | Follow the pin + light column to the move-in carts (Maya waits there) | — |
 | 3 | Interact | Talk to Maya (E / tap the prompt) → walk through Robert Purcell Community Center's doors ("keys first") | — |
-| 4 | Phone | Maya's text **pops up** (§9b) — reply right there → open the Phone (Tab / phone button; lands on Story) → Inbox tab → campus map (M / Campus map) | Phone at "open the Phone", map at "open the map" |
-| 5 | Fast travel | Press **Travel** in the tracker → the Dairy Bar | Travel |
-| 6 | Activity | Serve cones at the Dairy Bar (any score) | that one minigame (from step 5) |
-| 7 | Your room | Maya's move-in text pops up → *Choose your hall* → the move-in sweep → Unpack (decorate 2, the unpack coach) | Store + Market |
-| 8 | Campus opens | "Campus is open" card | everything else: every minigame, the other Phone tabs, live events (free food, visitors, buses, trivia, snowball, the dragon), free-roam mission toasts, side-quest invites, campus encounters |
+| 4 | Fast travel | Press **Travel** in the tracker → the Dairy Bar. No Phone / Inbox / map chore steps (A10): getting the keys unlocks them, Maya's keys text arrives as a toast ("texts land in your Phone, next to the campus map") and the Travel card's small print names their buttons | Phone, map, Travel (all at once, on the keys) |
+| 5 | Activity | Serve cones at the Dairy Bar (any score) | that one minigame (from step 4) |
+| 6 | Your room | Maya's move-in text pops up → *Choose your hall* → the move-in sweep → Unpack (decorate 2, the unpack coach) | Store + Market |
+| 7 | Campus opens | "Campus is open" card | everything else: every minigame, the other Phone tabs, live events (free food, visitors, buses, trivia, snowball, the dragon), free-roam mission toasts, side-quest invites, campus encounters |
 
 - **Gates** live in `lock.ts` (`featureLocked(f)`): the Phone button / Tab, the map (M, Campus map, Inbox "Show on map"),
   the tracker's Travel, the Store/Market tabs, the other Phone tabs, other minigames (main.ts `playActivity`), the

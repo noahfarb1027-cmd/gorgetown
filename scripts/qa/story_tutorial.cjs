@@ -2,11 +2,11 @@
 // Story Mode orientation bot (client/src/story/tutorial.ts, quests/tutorial.ts): a brand-new player plays the locked
 // opening step by step through the real controls, on desktop (keys + mouse) and on a phone viewport (touch: joystick,
 // boost and jump buttons, taps), asserting each gated feature is locked before its step and unlocked after:
-//   controls (walk → look → run → jump) → follow the pin → talk to Maya (E / tap) → walk through RPCC's door →
-//   Maya's text pops up and holds the game until answered → Phone on Story → Inbox → campus map → Travel to the
-//   Dairy Bar → the first minigame → choose a hall (from the text) → unpack → "Campus is open".
-// Also: the soft boundary walks a wanderer back, texts in the first 2 minutes are few and spaced, the text pop-up
-// blocks movement until acknowledged, a finished player isn't re-locked after reload (nor on "Start over"), and
+//   controls (walk → look → run → jump) → follow the pin → talk to Maya (E / tap) → walk through RPCC's door
+//   (keys: the Phone, map and Travel unlock, taught by a toast and the card's small print — no chore steps, A10) →
+//   Travel to the Dairy Bar → the first minigame → choose a hall (from the text) → unpack → "Campus is open".
+// Also: the soft boundary walks a wanderer back, texts in the first 2 minutes are few and spaced, the move-in text
+// pop-up holds the game until answered, a finished player isn't re-locked after reload (nor on "Start over"), and
 // "Skip tutorial" unlocks everything at once. The open world gets none of it.
 // Screenshots: docs/screens/tut-*.png (GT_QA_DOCS=0 to skip). Usage: node scripts/qa/story_tutorial.cjs [base=http://127.0.0.1:4540]
 //   GT_QA_VIEW=desktop,phone,skip,free (default: all)
@@ -137,7 +137,8 @@ async function play(b, name, opts, touch) {
   await p.evaluate((a) => window.__gt.tp(a.x + a.r + 80, a.z), s.area);
   await p.waitForTimeout(2500);
   const back = await p.evaluate((a) => { const P = window.__gt.player.pos; return Math.hypot(P.x - a.x, P.z - a.z); }, s.area);
-  const bt = await p.evaluate(() => window.__toasts.map((t) => t.text).filter((t) => /volunteer waves you back/.test(t)).length);
+  // (the toast can land a frame or two after the walk-back at software-GL frame rates)
+  const bt = await p.waitForFunction(() => window.__toasts.some((t) => /volunteer waves you back/.test(t.text)), null, { timeout: 10000 }).then(() => 1).catch(() => 0);
   ok(`[${name}] soft boundary: wandering ${s.area.r + 80} m out brings you back inside (${Math.round(back)} m) with a gentle message`, back < s.area.r && bt > 0);
   // the boundary leaves you ~100 m out; at the v3 walk (1.7 m/s) and a software-GL frame rate that is minutes of walking,
   // so start the follow 15 m from the carts and hustle (Shift / » held) to the pin
@@ -165,47 +166,25 @@ async function play(b, name, opts, touch) {
   const doorPrompt = await p.waitForFunction(() => /Enter/.test(document.querySelector(".gt-prompt:not([hidden])")?.textContent ?? ""), null, { timeout: 15000 }).then(() => true).catch(() => false);
   if (!touch) await p.keyboard.press("KeyE"); else if (doorPrompt) await tap(p, ".gt-prompt", true);
   ok(`[${name}] ${touch ? "tapping" : "E at"} “Enter …” walks you into RPCC (step done)`, await waitStep(p, 7, 60000) && (await p.evaluate(() => window.__gt.inside()?.fac)) === s.door);
-  // 8. Maya's text pops up and holds the game
-  const pop = await p.waitForSelector(".sy-popwrap .sy-pop", { timeout: 20000 }).then(() => true).catch(() => false);
-  ok(`[${name}] Maya's text pops up (phone-style, with replies)`, pop && (await p.evaluate(() => document.querySelectorAll(".sy-popwrap .sy-pop-rep").length)) >= 2);
-  await p.waitForTimeout(600); await shot(p, `7-text-${name}`);
-  const before = await p.evaluate(() => ({ x: window.__gt.player.pos.x, z: window.__gt.player.pos.z }));
-  if (!touch) { await p.keyboard.down("KeyW"); await p.waitForTimeout(2500); await p.keyboard.up("KeyW"); }
-  else { const j = await center(p, ".joy"); if (j) { await tch.down(1, j.x, j.y); await tch.move(1, j.x, j.y - 50); await p.waitForTimeout(2500); await tch.all(); } }
-  await p.mouse.click(10, H / 2).catch(() => {}); // a click on the dimmed game behind does nothing
-  const after = await p.evaluate(() => ({ x: window.__gt.player.pos.x, z: window.__gt.player.pos.z, pop: !!document.querySelector(".sy-popwrap"), frozen: window.__gt.player.frozen }));
-  ok(`[${name}] the pop-up blocks: still up after 3 s, movement held (moved ${Math.hypot(after.x - before.x, after.z - before.z).toFixed(2)} m)`, after.pop && after.frozen && Math.hypot(after.x - before.x, after.z - before.z) < 0.3);
-  if (!touch) await p.keyboard.press("Digit1"); else await tap(p, ".sy-pop-rep", true);
-  ok(`[${name}] replying dismisses it and completes "Answer Maya's text"`, await waitStep(p, 8, 10000) && !(await p.$(".sy-popwrap")));
+  // 8. A10: no pop-up and no Phone / Inbox / map chore steps — keys unlock the Phone, the map and Travel at once,
+  //    and one toast (plus the Travel card's small print) says where they are
   s = await T(p);
-  ok(`[${name}] the Phone unlocks now (map, travel still locked)`, !s.locks.phone && s.locks.map && s.locks.travel);
-  // 9–11. Phone (Story tab) → Inbox → campus map
-  await p.waitForTimeout(800);
-  if (!touch) await p.keyboard.press("Tab"); else await tap(p, ".gt-phone-btn", true);
-  ok(`[${name}] opening the Phone lands on Story (step done)`, await waitStep(p, 9, 10000));
-  const tabs = await p.evaluate(() => [...document.querySelectorAll(".gt-phone [data-tab]")].map((b) => b.dataset.tab));
-  // PHONE (ui/phone/): Home carries the story objective (phone.tab reports "Story" there); Activities / Collection wait
+  ok(`[${name}] keys in hand: Phone, map and Travel unlock together; other minigames still locked; the Dairy Bar is allowed (${JSON.stringify(s.locks)})`, !s.locks.phone && !s.locks.map && !s.locks.travel && s.otherAct && !s.tutAct && s.locks.tabs);
+  const keysToast = await p.waitForFunction(() => window.__toasts.some((t) => /Keys ✓/.test(t.text) && /Phone/.test(t.text)), null, { timeout: 20000 }).then(() => true).catch(() => false);
+  ok(`[${name}] Maya's keys text arrives as a toast (no pop-up) and says where the Phone and map are`, keysToast && !(await p.$(".sy-popwrap")));
+  const sub = await p.evaluate(() => document.querySelector(".sy-tut:not([hidden]) .sy-tut-sub")?.textContent ?? "");
+  ok(`[${name}] the Travel card's small print teaches the Phone and map in passing ("${sub.slice(0, 70)}")`, /Phone/.test(sub) && /map/.test(sub));
+  const tabs = await p.evaluate(() => { window.__gt.extras.phone.open(); const t = [...document.querySelectorAll(".gt-phone [data-tab]")].map((b) => b.dataset.tab); window.__gt.extras.phone.close(); return t; });
+  // PHONE (ui/phone/): Activities / Collection wait for the campus to open
   ok(`[${name}] during orientation the Phone shows only Home, Inbox, Settings (${tabs.join(", ")})`, tabs.join(",") === "Home,Inbox,Settings");
-  await p.waitForTimeout(500); await shot(p, `8-phone-${name}`);
-  await tap(p, '.gt-phone [data-tab="Inbox"]', touch);
-  ok(`[${name}] opening the Inbox tab completes "Check your Inbox"`, await waitStep(p, 10, 10000));
-  const inboxTxt = await p.evaluate(() => document.querySelector(".gt-phone .ph-body")?.innerText ?? "");
-  ok(`[${name}] the Inbox has Maya's texts`, /Maya/.test(inboxTxt));
-  if (!touch) await p.keyboard.press("Tab"); else await tap(p, ".gt-phone .ph-x", true);
-  await p.waitForTimeout(500);
-  if (!touch) await p.keyboard.press("KeyM"); else await tap(p, '#ui [data-a="map"]', true);
-  ok(`[${name}] opening the campus map completes "Open the campus map"`, await waitStep(p, 11, 10000));
-  await p.waitForTimeout(800); await shot(p, `9-map-${name}`);
-  s = await T(p);
-  ok(`[${name}] Travel unlocks; other minigames still locked; the Dairy Bar is allowed`, !s.locks.travel && s.otherAct && !s.tutAct);
-  if (!touch) await p.keyboard.press("KeyM"); else await tap(p, ".gt-sheet .gt-x", true).catch(() => {});
+  ok(`[${name}] opening the Phone / map is not a step (still on "Travel")`, (await T(p)).o === 7);
   await p.waitForTimeout(800);
-  // 12. Travel (the tracker button)
+  // 9. Travel (the tracker button)
   ok(`[${name}] the tracker shows Travel (highlighted)`, await p.waitForFunction(() => !!document.querySelector('.sy-tracker [data-b="travel"].sy-hl'), null, { timeout: 10000 }).then(() => true).catch(() => false));
   await shot(p, `10-travel-${name}`);
   await tap(p, '.sy-tracker [data-b="travel"]', touch);
-  ok(`[${name}] pressing Travel takes you to the Dairy Bar (step done)`, await waitStep(p, 12, 30000) && (await p.evaluate(() => { const P = window.__gt.player.pos; return Math.hypot(P.x - 1092, P.z + 24) < 30; })));
-  // 13. the first minigame: E / tap at the marker opens it; finishing it (the runner's result path) completes it
+  ok(`[${name}] pressing Travel takes you to the Dairy Bar (step done)`, await waitStep(p, 8, 30000) && (await p.evaluate(() => { const P = window.__gt.player.pos; return Math.hypot(P.x - 1092, P.z + 24) < 30; })));
+  // 10. the first minigame: E / tap at the marker opens it; finishing it (the runner's result path) completes it
   await p.waitForTimeout(2500); await shot(p, `11-play-${name}`);
   const mk = await p.waitForFunction(() => /Play: Dairy/.test(document.querySelector(".gt-prompt:not([hidden])")?.textContent ?? ""), null, { timeout: 15000 }).then(() => true).catch(() => false);
   if (!touch) await p.keyboard.press("KeyE"); else if (mk) await tap(p, ".gt-prompt", true);
@@ -217,7 +196,7 @@ async function play(b, name, opts, touch) {
   s = await p.evaluate(() => window.__gt.extras.story.dev.tut());
   ok(`[${name}] a finished shift ends the orientation steps → move-in (stage "${s.stage}")`, s.stage === "home");
   ok(`[${name}] at move-in: the Store unlocks, the rest still waits for your room (${JSON.stringify(s.locks)})`, !s.locks.store && s.locks.tabs && s.locks.events && s.otherAct);
-  // 14. move-in: the text pops up with the reply button that opens the dorm picker
+  // 11. move-in: the text pops up with the reply button that opens the dorm picker
   const mv = await p.waitForSelector(".sy-popwrap [data-a=ok]", { timeout: 30000 }).catch(() => null);
   const mvTxt = mv ? await p.evaluate(() => document.querySelector(".sy-pop")?.innerText ?? "") : "";
   ok(`[${name}] Maya's move-in text pops up with "Choose your hall" (${mvTxt.replace(/\s+/g, " ").slice(0, 60)})`, mv && /Choose your hall/.test(mvTxt));

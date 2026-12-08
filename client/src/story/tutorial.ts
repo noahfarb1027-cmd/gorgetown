@@ -1,7 +1,7 @@
 /**
  * Story Mode's guided opening (docs/STORY.md §3a; the steps are quests/tutorial.ts): the control prompt card with the
  * real key / tap glyphs, the checks that each step's action really happened (distance walked, camera turned, time at
- * a sprint, a jump, the phone on the right tab, the map open), the feature gates (lock.ts) and the soft boundary.
+ * a sprint, a jump; the Phone / Inbox / map are taught in passing, not as steps), the feature gates (lock.ts) and the soft boundary.
  * The engine drives it: it owns the save (`tut`, prog[TUT_ID]) and calls met() / lock() / tick().
  */
 import { keymap, type ActionId } from "../input/keymap";
@@ -26,9 +26,9 @@ const k = (s: string) => `<kbd>${esc(s)}</kbd>`;
 const K = (id: ActionId) => keymap.short(id);
 const NEED = { move: 5, look: 1.3, run: 1.4 } as const; // metres walked (≈3 s at the v3 1.7 m/s walk), radians turned, seconds running
 export const TUT_LOCK_MSG: Record<Feature, string> = {
-  phone: "Your Phone unlocks in a minute — Maya's about to text you.",
-  map: "The campus map unlocks during orientation's Phone step.",
-  travel: "Travel unlocks during orientation (step 5).",
+  phone: "Your Phone unlocks once you've got your keys in RPCC.",
+  map: "The campus map unlocks once you've got your keys in RPCC.",
+  travel: "Travel unlocks once you've got your keys in RPCC.",
   store: "The Store opens when you get to your room.",
   tabs: "The rest of the Phone opens once orientation is done.",
   activities: "Orientation first: minigames open once you've moved in. (Skip tutorial in the orientation card.)",
@@ -40,8 +40,8 @@ export class Tutorial {
   private dist = 0; private turn = 0; private sprint = 0; private jumped = false;
   private last: { x: number; z: number; yaw: number; pitch: number; zoom: number; grounded: boolean } | null = null;
   private stepKey = -1;
-  /** set by the engine: Maya's text answered, the tracker's Travel pressed */
-  textAck = false; travelled = false;
+  /** set by the engine: the tracker's Travel pressed */
+  travelled = false;
   /** QA: what each step measured when it completed */
   log: { id: string; v: number; at: number }[] = [];
   el = document.createElement("div");
@@ -88,10 +88,6 @@ export class Tutorial {
       case "look": return this.turn / NEED.look;
       case "run": return this.sprint / NEED.run;
       case "jump": return this.jumped ? 1 : 0;
-      case "text": return this.textAck ? 1 : 0;
-      case "phone": return this.h.phoneTab() === "Story" ? 1 : 0;
-      case "inbox": return this.h.phoneTab() === "Inbox" ? 1 : 0;
-      case "map": return mapOpen() ? 1 : 0;
       case "travel": return this.travelled ? 1 : 0;
     }
   }
@@ -101,11 +97,10 @@ export class Tutorial {
    * teaches it; everything is open once the stage is "done" (the engine doesn't ask then).
    */
   locked(stage: "orient" | "home", o: number, f: Feature, arg?: string): boolean {
+    // the Phone, the map and Travel all open with the keys (the "travel" step); Maya's text says where they are
     const at = (id: TutId) => stage === "home" || o >= tutIndex(id);
     switch (f) {
-      case "phone": return !at("phone");
-      case "map": return !at("map");
-      case "travel": return !at("travel");
+      case "phone": case "map": case "travel": return !at("travel");
       case "store": return stage !== "home";
       case "activities": return !(stage === "orient" && o >= tutIndex("travel") && arg === TUT_ACT);
       default: return true; // tabs, events, missions: campus opens after the room
@@ -153,13 +148,7 @@ export class Tutorial {
         : { title: "Hustle: run", keys: `${k(K("run"))}<span>+</span>${k(K("forward"))}<span>hold both</span>`, sub: `Campus is big. ${K("bike")} calls your bike, faster still (${K("scooter")}: kick scooter).` };
       case "jump": return T ? { title: "Jump", keys: `${k("⤒")}<span>Tap the jump button.</span>`, hl: ".jump-btn" }
         : { title: "Jump", keys: `${k(K("jump"))}<span>hop a curb, a step, a bench</span>` };
-      case "text": return { title: "Maya's texting you", keys: `<span>Read it, then reply.</span>` };
-      case "phone": return T ? { title: "Open your Phone", keys: `<span class="sy-tut-glyph">📱</span><span>Tap the phone button (top right). It opens on Story: your quest and what's next.</span>`, hl: ".gt-phone-btn" }
-        : { title: "Open your Phone", keys: `${k(K("phone"))}<span>or click the phone button (top right). It opens on Story: your quest and what's next.</span>`, hl: ".gt-phone-btn" };
-      case "inbox": return { title: "Check your Inbox", keys: `<span>${T ? "Tap" : "Click"} the <b>Inbox</b> tab in the Phone: every text you get lands there.</span>`, hl: '.gt-phone [data-tab="Inbox"]' };
-      case "map": return T ? { title: "Open the campus map", keys: `<span class="sy-tut-glyph">🗺</span><span>Close the Phone, then tap <b>Campus map</b> (top right).</span>`, hl: '#ui [data-a="map"]' }
-        : { title: "Open the campus map", keys: `${k(K("map"))}<span>or the Campus map button (top right). Close the Phone first (${k(K("phone"))}).</span>`, hl: '#ui [data-a="map"]' };
-      case "travel": return { title: "Fast travel", keys: `<span>${T ? "Tap" : "Click"} <b>Travel</b> in the quest tracker (top left): it takes you straight to your objective.</span>`, sub: mapOpen() ? `Close the map first (${T ? "✕" : `${K("map")} or ✕`}).` : "Story Mode has no map teleports — Travel always goes to what you're doing now.", hl: '.sy-tracker [data-b="travel"]' };
+      case "travel": return { title: "Fast travel", keys: `<span>${T ? "Tap" : "Click"} <b>Travel</b> in the quest tracker (top left): it takes you straight to your objective.</span>`, sub: mapOpen() ? `Close the map first (${T ? "✕" : `${K("map")} or ✕`}).` : `Unlocked with your keys: the Phone (${T ? "📱 top right" : K("phone")}), where every text lands, and the campus map (${T ? "🗺 top right" : K("map")}).`, hl: '.sy-tracker [data-b="travel"]' };
     }
     if (o.k === "go") return { title: "Follow the pin", keys: `<span class="sy-tut-glyph sy-tut-pin">▼</span><span>Walk to the red pin and the light column. The arrow in the tracker (top left) points the way.</span>` };
     if (o.k === "talk") return T ? { title: "Talk to Maya", keys: `<span>Walk up to her and tap <b>Talk to Maya</b>.</span>`, hl: ".gt-prompt:not([hidden])" }
