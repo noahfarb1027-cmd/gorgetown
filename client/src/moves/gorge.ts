@@ -24,7 +24,8 @@
  */
 import { keymap } from "../input/keymap";
 import * as THREE from "three";
-import type { MoveExt, Player, WalkSpace } from "../player";
+import { SPEED, type MoveExt, type Player, type WalkSpace } from "../player";
+import { FEEL } from "../feel";
 
 export type MoveId = "glider" | "mantle" | "double" | "slide" | "hop";
 export const MOVES: readonly { id: MoveId; label: string; key: string; hint: string }[] = [
@@ -76,7 +77,7 @@ export class GorgeMoves implements MoveExt {
   charge: number | null = null;
   private hopV = 0;
   private doubleUsed = false;
-  private mantle: { x0: number; y0: number; z0: number; x1: number; y1: number; z1: number; t: number; peak?: number } | null = null;
+  private mantle: { x0: number; y0: number; z0: number; x1: number; y1: number; z1: number; t: number; peak?: number; /** A5: speed going in */ v?: number } | null = null;
   private keys = new Set<string>();
   private prev = new THREE.Vector3(); private blockedT = 0;
   private wing: THREE.Mesh | null = null;
@@ -147,7 +148,12 @@ export class GorgeMoves implements MoveExt {
         : t < 0.45 ? M.y0 + (M.peak - M.y0) * Math.sin(((t / 0.45) * Math.PI) / 2) : M.peak + (M.y1 - M.peak) * fwd * fwd;
       p.pos.set(M.x0 + (M.x1 - M.x0) * fwd, y, M.z0 + (M.z1 - M.z0) * fwd);
       p.vel.set(0, 0, 0);
-      if (t >= 1) { p.pos.set(M.x1, M.y1, M.z1); p.grounded = true; this.mantle = null; }
+      if (t >= 1) {
+        p.pos.set(M.x1, M.y1, M.z1); p.grounded = true; this.mantle = null;
+        // A5 (?oldslope = a dead stop): run on at the speed you came in with, along the climb
+        const l = Math.hypot(M.x1 - M.x0, M.z1 - M.z0);
+        if (FEEL.slope && l > 0.05) { const v = Math.min(M.v ?? 0, SPEED.SPRINT); p.vel.x = ((M.x1 - M.x0) / l) * v; p.vel.z = ((M.z1 - M.z0) / l) * v; }
+      }
       return true;
     }
     // start a mantle: pressing into a ledge within reach (on the ground or in the air)
@@ -171,7 +177,7 @@ export class GorgeMoves implements MoveExt {
           _p.set(bx, top + 0.05, bz); this.h.collide(_p, 0.3);
           if (Math.hypot(_p.x - bx, _p.z - bz) > 0.05) continue;
           if ((p.space as WalkSpace).groundAt?.(bx, bz, top2) ?? 0) continue; // never onto a gorge wall
-          this.mantle = { x0: p.pos.x, y0: y, z0: p.pos.z, x1: bx, y1: top2, z1: bz, t: 0 };
+          this.mantle = { x0: p.pos.x, y0: y, z0: p.pos.z, x1: bx, y1: top2, z1: bz, t: 0, v: p.speed };
           this.gliding = false; this.showWing(false); this.stats.mantles++;
           return true;
         }
@@ -191,7 +197,7 @@ export class GorgeMoves implements MoveExt {
             if (Math.hypot(_p.x - bx, _p.z - bz) > 0.05) continue;
             if ((p.space as WalkSpace).groundAt?.(bx, bz, fb) ?? 0) continue; // never vault down onto a gorge wall
             this.probe = { reach: far, rise: wall, blockedT: this.blockedT };
-            this.mantle = { x0: p.pos.x, y0: y, z0: p.pos.z, x1: bx, y1: fb, z1: bz, t: 0, peak: y + wall + 0.08 };
+            this.mantle = { x0: p.pos.x, y0: y, z0: p.pos.z, x1: bx, y1: fb, z1: bz, t: 0, peak: y + wall + 0.08, v: p.speed };
             this.gliding = false; this.showWing(false); this.stats.mantles++;
             return true;
           }
@@ -259,7 +265,7 @@ export class GorgeMoves implements MoveExt {
         if (Math.hypot(p.vel.x, p.vel.z) < 1.2 && grade < 0.05) this.sliding = false;
         return this.sliding;
       }
-    } else this.sliding = false;
+    } else { if (this.sliding && FEEL.slope) p.carryT = 0.6; this.sliding = false; } // A5: the slide's speed carries into a run
     return false;
   }
 

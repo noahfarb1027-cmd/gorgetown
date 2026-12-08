@@ -492,6 +492,22 @@ export class Player {
   /** A2: seconds since a jump took off while its rise may still be cut on release (-1 = no cut pending). */
   private cutT = -1;
 
+  /** A5: seconds left in which speed carried out of a gorge slide bleeds off gently instead of the stop ramp. */
+  carryT = 0;
+  /**
+   * A5 (?oldslope = always 0.25 m): how far below the feet the floor may drop in one substep and still be stuck to.
+   * Fast and on the ground (the scooter over a crest), not after a jump: up to 0.25 m plus the substep's own travel,
+   * but only on a smooth fall line (the floor half way is about half way down): a step or a wall top still drops you.
+   */
+  private crestSnap(ox: number, oz: number, oy: number, floor: number, h: number): number {
+    const d = this.pos.y - floor, hs = Math.hypot(this.vel.x, this.vel.z);
+    if (d <= 0.25 || !this.grounded || this.airJump || this.vel.y > 0 || hs < 8) return 0.25;
+    const lim = 0.25 + hs * h;
+    if (d >= lim) return 0.25;
+    const mid = this.space.floorAt((ox + this.pos.x) / 2, (oz + this.pos.z) / 2, oy + 0.3);
+    return Math.abs(mid - (oy + floor) / 2) < 0.1 ? lim : 0.25;
+  }
+
   tick(dt: number) {
     if (this.vehicle?.tick(this, dt)) { this.jumpBuf = 0; this.dust.tick(dt); this.updateCamera(dt, this.speed); return; }
     if (this.sit && this.tickSit(dt)) return;
@@ -520,7 +536,9 @@ export class Player {
     // Ramp like a person: quick into a walk, a build-up into a run and more into a sprint or the scooter (it reads as
     // acceleration, and the avatar's lean follows it), a couple of steps to stop. Air control is weak.
     const run = this.indoor ? SPEED.IN_RUN : SPEED.RUN;
-    const accel = !this.grounded ? 3 : ts < hs0 - 0.3 ? (scoot ? 4 : hs0 > run + 0.5 ? 4.5 : 7) : scoot ? (hs0 < 6.5 ? 4 : 2.6) : hs0 < SPEED.WALK + 0.3 ? 9 : hs0 < run - 0.4 ? 3.2 : 2.4;
+    this.carryT = Math.max(0, this.carryT - dt);
+    const carry = FEEL.slope && this.carryT > 0 && this.grounded && mag > 0.2 && ts < hs0 - 0.3; // out of a slide: run on
+    const accel = !this.grounded ? 3 : carry ? 1.2 : ts < hs0 - 0.3 ? (scoot ? 4 : hs0 > run + 0.5 ? 4.5 : 7) : scoot ? (hs0 < 6.5 ? 4 : 2.6) : hs0 < SPEED.WALK + 0.3 ? 9 : hs0 < run - 0.4 ? 3.2 : 2.4;
     if (this.auto || !this.moves?.steer?.(this, dt, dx, dz, mag)) {
       this.vel.x += (target.x - this.vel.x) * Math.min(1, accel * dt);
       this.vel.z += (target.z - this.vel.z) * Math.min(1, accel * dt);
@@ -568,9 +586,10 @@ export class Player {
         this.edgeT = 0.3;
       }
       const floor = this.space.floorAt(this.pos.x, this.pos.z, this.pos.y);
+      const snap = FEEL.slope ? this.crestSnap(ox, oz, oy, floor, h) : 0.25;
       if (this.pos.y <= floor) { this.pos.y = floor; if (this.vel.y < 0) this.vel.y = 0; this.grounded = true; }
-      else if (this.pos.y - floor > 0.25) this.grounded = false;
-      if (this.grounded && this.vel.y <= 0 && this.pos.y - floor < 0.25) this.pos.y = floor; // stick to slopes
+      else if (this.pos.y - floor > snap) this.grounded = false;
+      if (this.grounded && this.vel.y <= 0 && this.pos.y - floor < snap) this.pos.y = floor; // stick to slopes
     }
 
     this.edgeT = Math.max(0, this.edgeT - dt);
