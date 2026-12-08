@@ -57,10 +57,15 @@ const ONLY = process.env.ONLY || "";
   ok("world loads", await p.waitForFunction(() => window.__gt && window.__gt.gorge && window.__gt.hasInteriors(), null, { timeout: 240000 }).then(() => true).catch(() => false));
   await wait(2500);
 
-  // Libe Slope: from McGraw Tower, the direction (west-ish) with the biggest steady drop over 220 m
+  // Libe Slope: from McGraw Tower, the direction (west-ish) with the biggest steady drop over 220 m. Stand at the tower
+  // first so the buildings there have their near colliders (the run-out check below needs them).
+  await S(() => { const t = window.__gt.world.buildings.byFac.get("2010T")?.[0]; if (t) window.__gt.tp(t.cx + 20, t.cz); }); await sim(1);
   const libe = await S(() => {
     const g = window.__gt, t = g.world.buildings.byFac.get("2010T")?.[0]; if (!t) return null;
-    const H = (x, z) => g.world.terrain.heightAt(x, z), B = g.world.buildings;
+    const H = (x, z) => g.world.terrain.heightAt(x, z), B = g.world.buildings, v = g.player.pos.clone();
+    // a body walking the first 14 m down the line must not meet anything solid: features the architecture puts outside
+    // a footprint (Uris Library's underground reading-room glass band stands right on the slope's lip west of the tower)
+    const blocked = (x, z, dx, dz) => { for (let k = 0; k <= 14; k += 0.5) { const px = x + dx * k, pz = z + dz * k; v.set(px, H(px, pz) + 0.05, pz); g.world.collideAt(v, 0.32); if (Math.hypot(v.x - px, v.z - pz) > 0.05) return true; } return false; };
     let best = null;
     for (let k = 0; k < 32; k++) {
       const a = (k / 32) * Math.PI * 2, dx = Math.cos(a), dz = Math.sin(a);
@@ -69,6 +74,7 @@ const ONLY = process.env.ONLY || "";
         const x = t.cx + dx * r, z = t.cz + dz * r;
         if (B.nearest(x, z, 4)) continue;
         if (H(x, z) - H(x + dx * 25, z + dz * 25) < 3) continue;
+        if (blocked(x, z, dx, dz)) continue;
         const drop = H(x, z) - H(x + dx * 220, z + dz * 220);
         if (!best || drop > best.drop) best = { x, z, dx, dz, drop };
         break;
@@ -132,7 +138,8 @@ const ONLY = process.env.ONLY || "";
     ok("glide speed under the server cap", gR.maxHs < 20, `${gR.maxHs.toFixed(1)} m/s`);
     await sim(4);
 
-    // ── 6. slope slide ──
+    // ── 6. slope slide ──  (fold the wing first if the glide hasn't come down yet: a glider ignores X)
+    await S(() => { const G = window.__gt.gorge; if (G.gliding) G.stop(); });
     await tp(libe.x + libe.dx * 4, libe.z + libe.dz * 4, { x: libe.x + libe.dx * 60, z: libe.z + libe.dz * 60 });
     await p.keyboard.down("KeyW"); await sim(0.5); await p.keyboard.down("KeyX");
     const sRec = record(4500);

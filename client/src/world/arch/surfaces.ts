@@ -22,10 +22,9 @@ let flightN = 0;
 export function setSurfaceSink(s: Surface[] | null) { sink = s; flightN = 0; }
 export function nextFlight(): number { return flightN++; }
 
-/** Surface spanning local u0..u1, d0..d1 of the builder's current frame, top at local v `top`, base at `bottom`
- *  (a ramp when `top2` is given: `top` at d0 rising/falling to `top2` at d1). */
-export function surfBox(mb: MeshBuilder, u0: number, u1: number, d0: number, d1: number, top: number, bottom: number, flight?: number, climb?: number, top2?: number) {
+/** Surface spanning local u0..u1, d0..d1 of the builder's current frame, top at local v `top`, base at `bottom`. */
+export function surfBox(mb: MeshBuilder, u0: number, u1: number, d0: number, d1: number, top: number, bottom: number, flight?: number, climb?: number) {
   if (!sink || u1 - u0 < 0.05 || d1 - d0 < 0.05) return;
   const um = (u0 + u1) / 2, dm = (d0 + d1) / 2;
-  sink.push({ x: mb.wx(um, dm), z: mb.wz(um, dm), hx: (u1 - u0) / 2, hz: (d1 - d0) / 2, rot: Math.atan2(mb.tz, mb.tx), y: mb.oy + top, ...(top2 === undefined ? {} : { y2: mb.oy + top2 }), y0: mb.oy + bottom, flight, climb });
+  sink.push({ x: mb.wx(um, dm), z: mb.wz(um, dm), hx: (u1 - u0) / 2, hz: (d1 - d0) / 2, rot: Math.atan2(mb.tz, mb.tx), y: mb.oy + top, y0: mb.oy + bottom, flight, climb });
 }

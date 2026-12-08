@@ -26,7 +26,7 @@ import { evalPoly } from "../near";
 import { angDiff, lin, mulRGB, sideBearing } from "../util";
 import { glassPoly } from "../windows";
 import { colBox } from "../near";
-import { realGround, surfBox } from "../surfaces";
+import { realGround } from "../surfaces";
 
 type Box = [number, number, number, number];
 type ConsSpec = { type: "conservatory"; box: Box; high?: "N" | "E" | "S" | "W"; y?: number; rise?: number; color?: string };
@@ -197,13 +197,7 @@ function glassBand(c: Ctx, S: BandSpec) {
     const L = Math.hypot(tx, tz) || 1; tx /= L; tz /= L;
     // frame normal (-tz, tx) must point out of the arc
     if (-tz * mx + tx * mz < 0) { [A, B] = [B, A]; tx = -tx; tz = -tz; }
-    // underground: the rim is flush with the hill behind where it can be (the grass roof continues it) and the glass
-    // hangs below it, showing where the slope falls away in front; a steeper hill gets a berm up to it. (Built up from
-    // the ground at the arc on flat ground, the band stood 3.4 m proud of the top of Libe Slope: a wall across the way
-    // down from McGraw Tower.)
-    const I0 = pt(b0, r - dep), I1 = pt(b1, r - dep);
-    const yi = Math.min(gnd(I0[0], I0[1]), gnd(I1[0], I1[1])) + 0.05;
-    const g = Math.min(Math.min(gnd(A[0], A[1]), gnd(B[0], B[1])) - 0.15, yi - 0.7 - h);
+    const g = Math.min(gnd(A[0], A[1]), gnd(B[0], B[1])) - 0.15;
     mb.frame(A[0], 0, A[1], tx, tz); mb.noAO();
     // glass (cells), mullions, sill
     if (c.far) { mb.color(lin("#2e3a42")); mb.rect(mb.bucket("farglow"), 0, g, L, g + h, 0.02); }
@@ -223,12 +217,13 @@ function glassBand(c: Ctx, S: BandSpec) {
     mb.box(P, -0.05, L + 0.05, g + h, g + h + 0.7, -0.4, 0.35, 1 | 16 | 32);
     mb.color(rimC, 0.85);
     mb.box(P, -0.05, L + 0.05, g - 0.4, g, -0.2, 0.3, 1 | 16);
+    const I0 = pt(b0, r - dep), I1 = pt(b1, r - dep);
+    // the grass meets the hill behind: up to it where the hill is higher, a berm sloping down to it where it is not
+    const yi = Math.min(gnd(I0[0], I0[1]), gnd(I1[0], I1[1])) + 0.05;
     // inner edge in the local frame (the arc is short enough per segment for a planar quad)
     const iu = (q: [number, number]) => (q[0] - A[0]) * tx + (q[1] - A[1]) * tz, id = (q: [number, number]) => (q[0] - A[0]) * -tz + (q[1] - A[1]) * tx;
     const [Ia, Ib] = iu(I0) < iu(I1) ? [I0, I1] : [I1, I0];
     mb.color(grassC);
     mb.q(P, -0.05, g + h + 0.7, -0.4, L + 0.05, g + h + 0.7, -0.4, iu(Ib), yi, id(Ib), iu(Ia), yi, id(Ia));
-    // the roof is ground: walk out over it and off the rim (it would otherwise hide the terrain under it)
-    if (!c.far) surfBox(mb, 0, L, Math.min(id(Ia), id(Ib)), 0.35, yi, g, undefined, undefined, g + h + 0.7);
   }
 }
