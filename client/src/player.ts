@@ -28,6 +28,10 @@ const STAMINA = { RUN_S: 7, REFILL_S: 14 } as const;
 const JUMP = 5.4, GRAV = 20; // real human scale (1.75 m)
 /** A1: coyote time after leaving the ground without jumping, and how long a jump press is kept (s). */
 const COYOTE = 0.1, JUMP_BUF = 0.12;
+/** A2: gravity multiplier on the way down; releasing jump early multiplies the rising speed by K once (not before MIN_S). */
+const FALL_K = 1.5, JUMP_CUT = { K: 0.5, MIN_S: 0.05 } as const;
+/** A2: take-off speed with the new arc: a full hold peaks at ~0.73 m at 60 fps (JUMP 5.4 peaks at 0.68 m stepped). */
+const JUMP_ARC = 5.55;
 const RADIUS = 0.32, SUBSTEP = 0.2; // substep < radius: no tunnelling through walls, trunks or lamp posts
 /**
  * Camera rig: every tunable of the third-person camera in one object, so view presets (docs/REFERENCE_SSIM.md
@@ -112,6 +116,10 @@ export class Input {
   /** A ride (scooter, called bike, bike share) was used this session (onboarding). */
   rideUsed = false;
   jumpPressed = false;
+  /** A2: the touch jump button is held down (a key is checked through the keymap). */
+  jumpTouch = false;
+  /** Jump held now (key or touch button): letting go early cuts the jump short. */
+  jumpHeld() { return this.jumpTouch || keymap.held("jump", this.keys); }
   yaw = 0;
   pitch = 0.32;
   dist = 5.2;
@@ -138,7 +146,7 @@ export class Input {
       else if (keymap.matches("bike", e) && !e.repeat && !this.onRideKey?.(false)) this.setScooter(!this.scooter);
     });
     addEventListener("keyup", (e) => { this.keys.delete(e.code); if (keymap.usesCode("run", e.code)) this.runUp(); });
-    addEventListener("blur", () => { this.keys.clear(); this.touchBoost = false; });
+    addEventListener("blur", () => { this.keys.clear(); this.touchBoost = false; this.jumpTouch = false; });
     el.addEventListener("pointerdown", (e) => {
       if (this.drag) return;
       this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
@@ -208,7 +216,8 @@ export class Input {
     document.body.appendChild(base);
     const jump = document.createElement("button");
     jump.className = "jump-btn"; jump.textContent = "⤒"; jump.setAttribute("aria-label", "Jump");
-    jump.addEventListener("pointerdown", (e) => { e.stopPropagation(); this.jumpPressed = true; });
+    jump.addEventListener("pointerdown", (e) => { e.stopPropagation(); this.jumpPressed = true; this.jumpTouch = true; try { jump.setPointerCapture(e.pointerId); } catch { /* ignore */ } });
+    for (const ev of ["pointerup", "pointercancel", "lostpointercapture"] as const) jump.addEventListener(ev, () => { this.jumpTouch = false; });
     document.body.appendChild(jump);
     // hold to sprint
     const boost = document.createElement("button");
@@ -477,9 +486,11 @@ export class Player {
   private coyote = 0; private jumpBuf = 0; private airJump = false;
   /** Take off (a ground jump, or one in coyote time). */
   private launch() {
-    this.vel.y = JUMP; this.grounded = false;
-    this.coyote = 0; this.jumpBuf = 0; this.airJump = true; this.input.jumpPressed = false;
+    this.vel.y = FEEL.arc ? JUMP_ARC : JUMP; this.grounded = false;
+    this.coyote = 0; this.jumpBuf = 0; this.airJump = true; this.input.jumpPressed = false; this.cutT = 0;
   }
+  /** A2: seconds since a jump took off while its rise may still be cut on release (-1 = no cut pending). */
+  private cutT = -1;
 
   tick(dt: number) {
     if (this.vehicle?.tick(this, dt)) { this.jumpBuf = 0; this.dust.tick(dt); this.updateCamera(dt, this.speed); return; }
@@ -528,7 +539,15 @@ export class Player {
     if (this.input.jumpPressed && this.grounded && canJump) this.launch();
     this.input.jumpPressed = false;
     this.jumpBuf = Math.max(0, this.jumpBuf - dt);
-    this.vel.y -= GRAV * dt;
+    // A2 (?oldjump = a fixed arc): let go of jump while still rising (after JUMP_CUT.MIN_S) and the rise is cut once,
+    // so a tap is a hop and a hold the full ~0.73 m; the way down is heavier (less floaty)
+    // (the time counts ticks already flown, so a 20 fps phone still rises one tick before a quick tap is cut)
+    if (FEEL.arc && this.cutT >= 0) {
+      if (this.grounded || this.vel.y <= 0) this.cutT = -1;
+      else if (this.cutT >= JUMP_CUT.MIN_S && !this.input.jumpHeld()) { this.vel.y *= JUMP_CUT.K; this.cutT = -1; }
+      else this.cutT += dt;
+    }
+    this.vel.y -= GRAV * dt * (FEEL.arc && !this.grounded && this.vel.y < 0 ? FALL_K : 1);
     this.moves?.fall?.(this, dt);
 
     // Substep so a fast mover can't skip through a wall, trunk or lamp post in one frame.
