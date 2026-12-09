@@ -7,6 +7,7 @@ import type { SnowMsg } from "../../shared/snowball";
 import type { TriviaMsg, TriviaDebugMsg } from "../../shared/trivia";
 import type { MarketMsg, MktHelloMsg, MktPlaceMsg } from "../../shared/market";
 import { PatchClock, SampleBuf, SenderClock } from "./netinterp";
+import { supabase } from "./supabase";
 
 /** `?oldnet`: the pre-B1 remote smoothing (ease toward the newest sample) and instant server corrections. */
 const OLDNET = typeof location !== "undefined" && new URLSearchParams(location.search).has("oldnet");
@@ -126,8 +127,20 @@ export class Net {
     this.rejoinTimer = setTimeout(() => {
       this.rejoinTimer = null;
       if (this.room || !this.connectOpts) return;
-      this.connect(this.connectOpts).then(() => console.info("[net] rejoined"), (e) => { console.warn("[net] rejoin failed:", e?.message ?? e); this.scheduleRejoin(); });
+      this.freshOpts(this.connectOpts).then((o) => this.connect(o)).then(() => console.info("[net] rejoined"), (e) => { console.warn("[net] rejoin failed:", e?.message ?? e); this.scheduleRejoin(); });
     }, wait * 1000);
+  }
+
+  /** A full rejoin after a Story session's access token (1 h) may have expired: join with the current one (getSession()
+   *  refreshes it when due). Open-world players have no token and join as before; if the lookup fails, keep the old one. */
+  private async freshOpts(o: { token?: string; name?: string; look: Look }) {
+    if (!o.token || !supabase) return o;
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (token && token !== o.token) return { ...o, token };
+    } catch { /* keep the old token */ }
+    return o;
   }
 
   /** Run cb whenever we (re)join the server — immediately if already connected. Returns an unsubscribe function. */
