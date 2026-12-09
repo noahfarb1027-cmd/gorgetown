@@ -86,7 +86,7 @@ export class Net {
     this.room.onDrop((code) => console.warn(`[net] connection dropped (${code}); resuming…`));
     this.room.onReconnect(() => console.info("[net] connection resumed"));
     this.room.onLeave((code) => {
-      for (const id of [...this.remotes.keys()]) this.drop(id);
+      for (const id of this.remotes.keys()) this.drop(id);
       this.room = null;
       this.online = 0; // the next tick after a rejoin reports the count again
       if (code !== CloseCode.CONSENTED) this.scheduleRejoin();
@@ -205,6 +205,14 @@ export class Net {
     return { avatar: r.avatar, feed: (m: { x: number; y: number; z: number; ry: number; a: number; s?: number; v?: number }) => Object.assign(st, { ...m, vy: m.v ?? 0 }), drop: () => { this.fakes.delete(id); this.drop(id); } };
   }
 
+  private seen = new Set<string>();
+  private selfId = "";
+  private visit = (s: any, id: string) => {
+    if (id === this.selfId) return;
+    this.seen.add(id);
+    this.applyState(this.ensure(id, s), s);
+  };
+
   tick(dt: number) {
     const room = this.room;
     if (!room && !this.fakes.size) return;
@@ -218,21 +226,19 @@ export class Net {
       const L = this.last;
       if (Math.abs(p.x - L.x) > 0.02 || Math.abs(p.z - L.z) > 0.02 || Math.abs(p.y - L.y) > 0.02 || Math.abs(ry - L.ry) > 0.02 || a !== L.a || st !== L.s || Math.abs(v - L.v) > 2) {
         room.send("move", { x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), ry: +ry.toFixed(3), a, s: st, v });
-        Object.assign(L, { x: p.x, y: p.y, z: p.z, ry, a, s: st, v });
+        L.x = p.x; L.y = p.y; L.z = p.z; L.ry = ry; L.a = a; L.s = st; L.v = v;
       }
     }
     // Inbound: diff state map against remotes, then interpolate.
     const players = room ? (room.state as { players?: Map<string, any> }).players : undefined;
     if (!players && !this.fakes.size) return;
-    const seen = new Set<string>();
-    const visit = (s: any, id: string) => {
-      if (room && id === room.sessionId) return;
-      seen.add(id);
-      this.applyState(this.ensure(id, s), s);
-    };
-    players?.forEach(visit);
-    this.fakes.forEach(visit);
-    for (const id of [...this.remotes.keys()]) if (!seen.has(id)) this.drop(id);
+    // (allocation-free per frame: one reused Set and a bound visitor; deleting the current key while iterating a Map is safe)
+    const seen = this.seen;
+    seen.clear();
+    this.selfId = room ? room.sessionId : "";
+    players?.forEach(this.visit);
+    this.fakes.forEach(this.visit);
+    for (const id of this.remotes.keys()) if (!seen.has(id)) this.drop(id);
     const k = Math.min(1, dt * 12);
     for (const r of this.remotes.values()) {
       const root = r.avatar.root;
