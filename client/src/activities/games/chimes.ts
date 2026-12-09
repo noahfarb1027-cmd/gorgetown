@@ -6,6 +6,7 @@
  * alma mater, sung to H. S. Thompson's 1857 "Annie Lisle"), and Beethoven's "Ode to Joy" (1824).
  * Stage = the playing cabin + belfry of client/src/interiors/rooms/mcgraw.ts, shown as an architectural section cut.
  */
+import { audioCtx, syncAudio } from "../../audio/context";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Activity, ActivityContext, ActivityRun } from "../types";
@@ -46,12 +47,12 @@ interface Note { t: number; lane: number; ghost: boolean; judged: boolean; hit: 
 
 // ---------------------------------------------------------------- bell synthesis
 class Bells {
-  ac: AudioContext | null = null; out!: GainNode; noise!: AudioBuffer;
+  ac: AudioContext | null = null; out!: GainNode; noise!: AudioBuffer; private comp: DynamicsCompressorNode | null = null;
   constructor() {
     try {
-      const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      const ac = new AC(); this.ac = ac;
-      const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(ac.destination);
+      const ac = audioCtx(); this.ac = ac; // the game's one context (audio/context.ts)
+      if (!ac) return;
+      const comp = this.comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(ac.destination);
       this.out = ac.createGain(); this.out.gain.value = 0.32; this.out.connect(comp);
       // tower reverb: decaying stereo noise impulse
       const len = Math.floor(ac.sampleRate * 2.8), ir = ac.createBuffer(2, len, ac.sampleRate);
@@ -61,7 +62,7 @@ class Bells {
       const nd = this.noise.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = (Math.random() * 2 - 1) * (1 - i / nd.length);
     } catch { this.ac = null; }
   }
-  resume() { if (this.ac && this.ac.state !== "running") void this.ac.resume().catch(() => {}); }
+  resume() { syncAudio(); }
   /** One bell stroke. Partials relative to the strike note: hum, prime, minor-third tierce, quint, nominal, upper partials. */
   strike(midi: number, vel = 1) {
     const ac = this.ac; if (!ac || ac.state !== "running") return;
@@ -89,7 +90,8 @@ class Bells {
     const n = ac.createBufferSource(), bp = ac.createBiquadFilter(), e = ac.createGain(); n.buffer = this.noise; bp.type = "bandpass"; bp.frequency.value = 900; bp.Q.value = 3; e.gain.value = 0.6;
     n.connect(bp); bp.connect(e); e.connect(this.out); n.start();
   }
-  close() { void this.ac?.close().catch(() => {}); }
+  /** Shared context: unplug this game's graph (never close the context). */
+  close() { try { this.comp?.disconnect(); } catch { /* ignore */ } this.ac = null; }
 }
 
 // ---------------------------------------------------------------- geometry batching

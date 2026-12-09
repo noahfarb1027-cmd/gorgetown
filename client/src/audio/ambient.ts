@@ -15,6 +15,7 @@
  * scheduler) runs in tick() at 10 Hz. Footstep and bird voices are pooled (gain + panner chains); a step or a song is
  * one AudioBufferSourceNode into a free voice. With no WebAudio (or a constructor that throws) every call is a no-op.
  */
+import { audioCtx, syncAudio } from "./context";
 import type { WorldLook } from "../world/types";
 import { BEDS, SURFACES, bedRaw, bellStrike, birdsRaw, stepsRaw, toAudio, uiBlip, type Bed, type Raw, type Surface, type UiSound } from "./synth";
 import type { BankItem } from "./bank.worker";
@@ -137,10 +138,9 @@ export class AmbientAudio {
   start() {
     if (this.failed) return;
     if (this.ctx) { this.applyRunState(); return; }
-    const C = (window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext) as typeof AudioContext | undefined;
-    if (!C) { this.failed = true; return; }
-    try { this.ctx = new C({ latencyHint: "interactive" }); } catch { this.failed = true; this.ctx = null; return; }
-    try { this.build(this.ctx); } catch (e) { console.warn("audio unavailable", e); this.failed = true; try { void this.ctx.close(); } catch { /* ignore */ } this.ctx = null; return; }
+    this.ctx = audioCtx(); // the game's one shared context (audio/context.ts)
+    if (!this.ctx) { this.failed = true; return; }
+    try { this.build(this.ctx); } catch (e) { console.warn("audio unavailable", e); this.failed = true; try { this.master?.disconnect(); } catch { /* ignore */ } this.ctx = null; return; }
     this.applyRunState();
     try { this.onStart?.(); } catch (e) { console.warn("audio onStart", e); }
   }
@@ -215,8 +215,8 @@ export class AmbientAudio {
     const ctx = this.ctx; if (!ctx) return;
     const want = !this.muted && !(typeof document !== "undefined" && document.hidden);
     try {
-      if (want && ctx.state !== "running") void ctx.resume().catch(() => {});
-      if (!want && ctx.state === "running") { this.queue.length = 0; void ctx.suspend().catch(() => {}); }
+      if (!want) this.queue.length = 0;
+      syncAudio(); // the shared context follows mute + visibility (audio/context.ts)
     } catch { /* ignore */ }
   }
   private fxGain: GainNode | null = null;

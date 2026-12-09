@@ -10,6 +10,7 @@
  *  - the jump-scare sting (in the head: a dissonant swell, no bright noise burst; `gentle` = soft)
  * Scary, not loud: every voice is limited by a compressor on the master and nothing exceeds the game's UI levels much.
  */
+import { audioCtx, syncAudio } from "./context";
 import { soundSettings } from "./settings";
 
 type V = { x: number; y: number; z: number };
@@ -55,20 +56,18 @@ export class HauntAudio {
   private creaks: AudioBuffer[] = []; private noise!: AudioBuffer;
   private hbT = 0; depth = 0; fear = 0; gentle = false;
   private off: (() => void) | null = null;
-  private gesture = () => { void this.ctx?.resume().catch(() => {}); };
   /** QA: one-shots played by kind. */
   played: Record<string, number> = {};
+  private comp: DynamicsCompressorNode | null = null;
 
   constructor() {
-    const C = (typeof window !== "undefined" ? window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext : undefined) as typeof AudioContext | undefined;
-    if (!C) return;
-    try { this.ctx = new C({ latencyHint: "interactive" }); } catch { this.ctx = null; return; }
-    try { this.build(this.ctx); } catch (e) { console.warn("haunt audio", e); try { void this.ctx.close(); } catch { /* ignore */ } this.ctx = null; return; }
-    addEventListener("keydown", this.gesture, true); addEventListener("pointerdown", this.gesture, true); addEventListener("touchend", this.gesture, true);
-    this.gesture();
+    this.ctx = audioCtx(); // the game's one context (audio/context.ts: resumed on every gesture)
+    if (!this.ctx) return;
+    try { this.build(this.ctx); } catch (e) { console.warn("haunt audio", e); try { this.comp?.disconnect(); } catch { /* ignore */ } this.ctx = null; return; }
+    syncAudio();
   }
   private build(ctx: AudioContext) {
-    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.3;
+    const comp = this.comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.3;
     this.out = ctx.createGain(); this.out.gain.value = 0;
     this.out.connect(comp).connect(ctx.destination);
     const t = ctx.currentTime; this.out.gain.setValueAtTime(0, t); this.out.gain.linearRampToValueAtTime(soundSettings.gain * 0.9, t + 2.5); // fade in on entry
@@ -205,9 +204,8 @@ export class HauntAudio {
     [57, 64, 69, 73, 76].forEach((m, i) => { const o = ctx.createOscillator(), og = ctx.createGain(); o.type = i ? "sine" : "triangle"; o.frequency.value = MIDI(m); og.gain.value = 0.22 / (1 + i * 0.4); o.connect(og).connect(g); o.start(t + i * 0.09); o.stop(t + 4); });
   }
   dispose() {
-    removeEventListener("keydown", this.gesture, true); removeEventListener("pointerdown", this.gesture, true); removeEventListener("touchend", this.gesture, true);
     this.off?.(); this.off = null;
     const c = this.ctx; this.ctx = null;
-    const ring = this.linger; if (c) { try { this.out.gain.setTargetAtTime(0, c.currentTime + ring / 1400, ring ? 0.5 : 0.08); } catch { /* ignore */ } setTimeout(() => { void c.close().catch(() => {}); }, 400 + ring); }
+    const ring = this.linger; if (c) { try { this.out.gain.setTargetAtTime(0, c.currentTime + ring / 1400, ring ? 0.5 : 0.08); } catch { /* ignore */ } const comp = this.comp; setTimeout(() => { try { comp?.disconnect(); } catch { /* ignore */ } }, 400 + ring); } // shared context: unplug, never close
   }
 }

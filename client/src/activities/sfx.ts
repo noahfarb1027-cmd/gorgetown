@@ -7,6 +7,7 @@
  * world audio): the output gain tracks the volume, and the context is suspended while muted or while the tab is hidden.
  * Without WebAudio (or with a constructor that throws) every call is a silent no-op.
  */
+import { audioCtx, syncAudio } from "../audio/context";
 import { soundSettings } from "../audio/settings";
 
 export interface Sfx {
@@ -32,10 +33,10 @@ export function createSfx(): Sfx {
 
   function ctx(): AudioContext | null {
     if (ac || failed) return ac;
-    const AC = typeof window === "undefined" ? undefined : window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AC) { failed = true; return null; }
+    const shared = audioCtx(); // the game's one context (audio/context.ts)
+    if (!shared) { failed = true; return null; }
     try {
-      ac = new AC();
+      ac = shared;
       const comp = ac.createDynamicsCompressor();
       comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.2;
       master = ac.createGain(); master.gain.value = LEVEL * soundSettings.gain;
@@ -45,7 +46,7 @@ export function createSfx(): Sfx {
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     } catch (e) {
       console.warn("activity sfx unavailable", e); failed = true;
-      try { void ac?.close(); } catch { /* ignore */ }
+      try { master?.disconnect(); } catch { /* ignore */ }
       ac = null; master = null; noise = null; return null;
     }
     soundSettings.on(applySettings);
@@ -57,15 +58,8 @@ export function createSfx(): Sfx {
     if (ac && master) { try { master.gain.setTargetAtTime(LEVEL * soundSettings.gain, ac.currentTime, 0.03); } catch { /* ignore */ } }
     applyRunState();
   }
-  /** Running only once unlocked, unmuted and visible; suspended otherwise (no CPU spent on inaudible voices). */
-  function applyRunState() {
-    if (!ac) return;
-    const want = unlocked && !silent();
-    try {
-      if (want && ac.state === "suspended") void ac.resume().catch(() => {});
-      else if (!want && ac.state === "running") void ac.suspend().catch(() => {});
-    } catch { /* ignore */ }
-  }
+  /** The shared context runs while unmuted and visible (audio/context.ts); this only nudges it. */
+  function applyRunState() { if (ac && unlocked) syncAudio(); }
 
   const env = (g: GainNode, t: number, a: number, peak: number, dec: number) => {
     g.gain.setValueAtTime(0.0001, t);

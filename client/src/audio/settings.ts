@@ -1,6 +1,6 @@
 /**
  * The player's master sound settings (Phone → Settings: Sound On/Off + Volume), shared by the world audio
- * (audio/ambient.ts) and the activity sfx (activities/sfx.ts), which run on separate AudioContexts.
+ * (audio/ambient.ts) and the activity sfx (activities/sfx.ts), which share one AudioContext (audio/context.ts).
  * Persisted in localStorage (`gt_volume` 0..1, `gt_muted` "1"/"0"); changes made in another tab are picked up too.
  * Without localStorage (private mode, blocked storage) the defaults apply and nothing is remembered.
  */

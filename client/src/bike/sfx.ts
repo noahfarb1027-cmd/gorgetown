@@ -1,18 +1,19 @@
 /**
- * Big Red Bikes — small synthesized sounds on their own AudioContext (started on the first ring / shift, which always
+ * Big Red Bikes — small synthesized sounds on the shared AudioContext (audio/context.ts) (started on the first ring / shift, which always
  * follows a key press): the bell (two inharmonic partials, a quick double "ding-ding"), a gear click, a soft thud on a
  * bump, and the freewheel's ticking while coasting. Honours Phone → Settings sound (audio/settings.ts).
  */
+import { audioCtx, syncAudio } from "../audio/context";
 import { soundSettings } from "../audio/settings";
 import { bump } from "../feel/juice";
 
 let ctx: AudioContext | null = null, out: GainNode | null = null;
 function ac(): AudioContext | null {
-  if (ctx) { if (ctx.state === "suspended") ctx.resume().catch(() => {}); return ctx; }
+  if (ctx) { if (ctx.state !== "running") syncAudio(); return ctx; }
   try {
-    const C = (window as unknown as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext }).AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!C) return null;
-    ctx = new C(); out = ctx.createGain(); out.gain.value = soundSettings.gain; out.connect(ctx.destination);
+    ctx = audioCtx(); // the game's one context (audio/context.ts)
+    if (!ctx) return null;
+    out = ctx.createGain(); out.gain.value = soundSettings.gain; out.connect(ctx.destination);
     soundSettings.on(() => { if (out && ctx) out.gain.setTargetAtTime(soundSettings.gain, ctx.currentTime, 0.05); });
   } catch { ctx = null; }
   return ctx;

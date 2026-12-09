@@ -4,6 +4,7 @@
  *   (terrain, building footprints, trees, roads) so the games can be developed and tested on their own.
  * - Cheap low-draw-call characters (pedestrians), HUD styling, popups, a tiny WebAudio synth for horns.
  */
+import { audioCtx, syncAudio } from "../../../audio/context";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { loadTrees } from "../../../world/bindecode";
@@ -600,13 +601,10 @@ export const fmtTime = (s: number) => {
 
 // ───────────────────────── sound (horns/honks; the framework's sfx covers the rest) ─────────────────────────
 
-let ac: AudioContext | null = null;
 function audio() {
-  try {
-    ac ??= new (window.AudioContext || (window as any).webkitAudioContext)();
-    if (ac.state === "suspended") ac.resume();
-    return ac;
-  } catch { return null; }
+  const ac = audioCtx(); // the game's one context (audio/context.ts)
+  if (ac && ac.state !== "running") syncAudio();
+  return ac;
 }
 
 /** kind: "car" | "bus" | "air" (bus doors) */
