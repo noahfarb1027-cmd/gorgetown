@@ -119,6 +119,16 @@ export class Collectibles {
     if (it && this.idMesh && !this.idIndex.includes(it)) { this.idIndex.push(it); this.idMesh.count = this.idIndex.length; this.layoutIds(); }
   }
 
+  /** Signed in: the account's `collected` rows are the truth — found = exactly these (local-only finds go back into
+   *  the world to be picked up and paid again; finds from another device disappear here too). */
+  setFound(ids: Iterable<string>) {
+    this.found = new Set(ids); this.save();
+    if (!this.data || !this.idMesh) return;
+    this.idIndex = this.data.ids.filter((i) => !this.found.has(i.id));
+    this.idMesh.count = this.idIndex.length;
+    this.layoutIds();
+  }
+
   counts() {
     const d = this.data; if (!d) return { ids: 0, idsTotal: 0, plaques: 0, plaquesTotal: 0 };
     return { ids: d.ids.filter((q) => this.found.has(q.id)).length, idsTotal: d.ids.length, plaques: d.plaques.filter((q) => this.found.has(q.id)).length, plaquesTotal: d.plaques.length };

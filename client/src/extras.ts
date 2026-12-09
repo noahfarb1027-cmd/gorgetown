@@ -19,6 +19,7 @@ import { Progress, MISSIONS } from "./progress/progress";
 import { creditPreview, previewBalance, previewLedger } from "./progress/bux";
 import { missionSync } from "./progress/mission_sync";
 import { eventPay } from "./events/event_pay";
+import { supabase } from "./supabase";
 import { type PhoneHost } from "./ui/phone";
 import { createPhone } from "./ui/phone/index"; // PHONE: the streamlined phone (five tabs, no sub-tabs)
 import { inbox } from "./ui/inbox";
@@ -414,25 +415,51 @@ export function setupExtras(h: ExtrasHost) {
     story.onCollect();
   };
   const claims = new Map<string, { kind: "id" | "plaque"; timer: ReturnType<typeof setTimeout> }>();
+  // A claim not answered before the tab closed is never paid: keep sent claims in a small per-character list until
+  // the server answers, and on the next session put them back (or, better, take the found list from the account).
+  const PENDING = "gt_collect_pending";
+  const pending = {
+    get(): string[] { try { const v = JSON.parse(localStorage.getItem(PENDING) ?? "[]"); return Array.isArray(v) ? v : []; } catch { return []; } },
+    set(v: string[]) { try { if (v.length) localStorage.setItem(PENDING, JSON.stringify(v)); else localStorage.removeItem(PENDING); } catch { /* ignore */ } },
+    add(id: string) { const v = pending.get(); if (!v.includes(id)) pending.set([...v, id]); },
+    drop(id: string) { const v = pending.get(); if (v.includes(id)) pending.set(v.filter((x) => x !== id)); },
+  };
   let walkHint = false, limitHint = false;
   /** Send a server claim when signed in and connected; false = not online, pay locally. */
   const claim = (item: string, kind: "id" | "plaque") => {
     if (!h.online() || !h.net.room) return false;
     clearTimeout(claims.get(item)?.timer);
     // no answer (dropped / rate-limited): put it back so it can be claimed again
-    claims.set(item, { kind, timer: setTimeout(() => { if (claims.delete(item)) C?.unfind(item); }, 15000) });
+    claims.set(item, { kind, timer: setTimeout(() => { if (claims.delete(item)) { C?.unfind(item); pending.drop(item); } }, 15000) });
+    pending.add(item);
     h.net.send("collect", { item });
     return true;
   };
   h.net.onCollect((m) => {
     const c = claims.get(m.item); if (!c) return;
-    clearTimeout(c.timer); claims.delete(m.item);
+    clearTimeout(c.timer); claims.delete(m.item); pending.drop(m.item);
     if (m.ok) { credited(c.kind, m.reward, m.setBonus || undefined); h.hud.setBux(m.balance); return; }
     if (m.reason === "done") return; // already on the account (found before on another device): stays found, no pay
     C?.unfind(m.item);
     if (m.reason === "walk" && !walkHint) { walkHint = true; h.hud.toast("Just arrived? Walk around a bit before picking things up.", 5000, "low"); }
     if (m.reason === "limit" && !limitHint) { limitHint = true; h.hud.toast("That's a lot of finds for one hour. Try again later.", 5000, "low"); }
   });
+
+  /** Signed in: found = the account's `collected` rows (own rows are readable); if they can't be read, at least the
+   *  claims left unanswered last session go back into the world. Claims in flight now stay found. */
+  const syncCollected = async () => {
+    const sb = supabase; let rows: string[] | null = null;
+    try {
+      const { data: u } = sb ? await sb.auth.getUser() : { data: { user: null } };
+      if (sb && u.user) { const r = await sb.from("collected").select("item").eq("user_id", u.user.id); if (!r.error) rows = ((r.data ?? []) as { item: string }[]).map((x) => x.item); }
+    } catch { /* offline */ }
+    if (!C) return;
+    const left = pending.get().filter((id) => !claims.has(id));
+    if (rows) C.setFound([...rows, ...claims.keys()]);
+    else for (const id of left) C.unfind(id);
+    pending.set(pending.get().filter((id) => claims.has(id)));
+  };
+  if (h.online()) void syncCollected();
 
   return {
     phone, progress, audio, inventory: inv, events, life, chimeHour, surfaceHere, firstVisit,
