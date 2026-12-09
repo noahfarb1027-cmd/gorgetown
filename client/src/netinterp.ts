@@ -9,7 +9,8 @@
  * to their arrival. (A player on a client from before this sends no `t`: its samples are stamped on arrival.)
  * How late samples arrive behind that timeline is the measured jitter; the render delay follows it: ~100 ms on a good
  * link, up to 250 ms on a bad one, plus a little after every buffer underrun. When the stream stalls (no patch at all
- * since a remote's newest sample) it extrapolates up to 100 ms, then holds. A jump of more than 20 m is a teleport: snap.
+ * since a remote's newest sample, and its animation says it is moving) it extrapolates up to 100 ms, then eases back to
+ * the newest sample (it may just have stopped). A jump of more than 20 m is a teleport: snap.
  */
 export const INTERP = {
   patchMs: 50,
@@ -171,7 +172,9 @@ export class SampleBuf {
       const vx = (D[o0 + 1] - D[o1 + 1]) / span, vz = (D[o0 + 3] - D[o1 + 3]) / span;
       if (vx === 0 && vz === 0) return false;
       if (vx * vx + vz * vz > INTERP.maxExtrapSpeed2) return true; // implausible: hold (still an underrun)
-      const e = Math.min(R - D[o0], INTERP.extrapMs);
+      // out to extrapMs past the newest sample, then back to it over as long again: a remote that simply stopped while
+      // nothing else changed (no patch tells us) ends where it really is
+      const late = R - D[o0], X = INTERP.extrapMs, e = late <= X ? late : Math.max(0, 2 * X - late);
       this.x += vx * e; this.z += vz * e; this.y += ((D[o0 + 2] - D[o1 + 2]) / span) * e;
       return true;
     }

@@ -266,8 +266,10 @@ export class Net {
     let under = false;
     for (const r of this.remotes.values()) {
       const root = r.avatar.root, b = r.buf;
-      // stalled: no patch at all since this remote's newest sample (it may still be moving); else it stopped there
-      if (b.sample(R, !r.fake && !(lastArr > r.arr))) under = true;
+      // stalled: no patch at all since this remote's newest sample and its animation is a moving one (walk, sprint, air,
+      // scooter): it may still be moving. Otherwise it stopped there.
+      const anim = r.avatar.anim;
+      if (b.sample(R, !r.fake && !(lastArr > r.arr) && anim >= 1 && anim <= 4)) under = true;
       root.position.set(b.x, b.y, b.z);
       root.rotation.y = b.ry;
       r.avatar.tick(dt, 0);
