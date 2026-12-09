@@ -13,6 +13,8 @@
  *   them any point inside the campus terrain passes (they have no positions row and can't collect()).
  * - after any relocation (tp, join, reconnect) the player's position isn't written to public.positions for TP_QUIET ms,
  *   so the row collect() trusts stays at the old spot (or goes stale) — a jump can't be turned into a pickup at once.
+ * - collectibles are now claimed through the server ("collect" in CampusRoom → collect_for, 0024): WalkIn below requires
+ *   the player to have walked ≥ 60 m from the last landing spot, and to stand within 4 m / 6 m of the item, live.
  */
 import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
@@ -52,10 +54,69 @@ export function tpOk(from: XZ, to: XZ, dests: Dest[] | null, others: XZ[] = [], 
 /** When each session last relocated; recent ones are left out of position recording. */
 export class TpQuiet {
   private at = new Map<string, number>();
-  mark(id: string, now = Date.now()) { this.at.set(id, now); }
+  private n = new Map<string, number>();
+  mark(id: string, now = Date.now()) { this.at.set(id, now); this.n.set(id, (this.n.get(id) ?? 0) + 1); }
+  /** How many relocations this session has had (WalkIn re-anchors when it changes); undefined before the first. */
+  gen(id: string) { return this.n.get(id); }
   quiet(id: string, now = Date.now()) { const t = this.at.get(id); return t !== undefined && now - t < TP_QUIET; }
-  drop(id: string) { this.at.delete(id); }
+  drop(id: string) { this.at.delete(id); this.n.delete(id); }
 }
+
+export const WALK_AWAY = 60; // m: how far from the last landing spot a player must have been before a pickup counts
+export const COLLECT_R = { id: 4, plaque: 6 } as const; // m: server-side pickup radius (client: 1.5 m IDs, 2.4 m plaques)
+
+/**
+ * "Walked in, not teleported in" (collectibles, 0024_collect_server.sql). After every relocation TpQuiet marks (tp,
+ * join, reconnect / first free move) the landing spot is the first position seen; a pickup counts only once the player
+ * has since been ≥ WALK_AWAY m from it and the quiet window is over. Fed by see() a few times a second (moves are
+ * speed-capped, so nobody covers 60 m and back between samples) and once more at claim time.
+ */
+export class WalkIn {
+  private s = new Map<string, { g: number; x: number; z: number; away: boolean }>();
+  constructor(private q: TpQuiet) {}
+  see(id: string, p: XZ) {
+    const g = this.q.gen(id); if (g === undefined) return;
+    const s = this.s.get(id);
+    if (!s || s.g !== g) this.s.set(id, { g, x: p.x, z: p.z, away: false });
+    else if (!s.away && Math.hypot(p.x - s.x, p.z - s.z) >= WALK_AWAY) s.away = true;
+  }
+  ok(id: string, p: XZ, now = Date.now()) {
+    this.see(id, p);
+    const s = this.s.get(id);
+    return !!s && s.g === this.q.gen(id) && s.away && !this.q.quiet(id, now);
+  }
+  drop(id: string) { this.s.delete(id); }
+}
+
+/** Collectible positions by id from collectibles.json's { ids, plaques } (anything malformed is skipped). */
+export function collectibleSpots(f: unknown): Map<string, { x: number; z: number; r: number }> {
+  const out = new Map<string, { x: number; z: number; r: number }>();
+  const d = f as { ids?: unknown[]; plaques?: unknown[] } | null;
+  for (const [list, r] of [[d?.ids, COLLECT_R.id], [d?.plaques, COLLECT_R.plaque]] as const)
+    for (const it of Array.isArray(list) ? list : []) {
+      const o = it as { id?: unknown; x?: unknown; z?: unknown };
+      if (typeof o?.id === "string" && Number.isFinite(o.x) && Number.isFinite(o.z)) out.set(o.id, { x: o.x as number, z: o.z as number, r });
+    }
+  return out;
+}
+
+let SPOTS: Map<string, { x: number; z: number; r: number }> | undefined;
+/** client/public/campus/collectibles.json, loaded once (empty when missing: every claim is then refused). */
+export function collectibles() {
+  if (SPOTS) return SPOTS;
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  for (const f of [path.resolve(here, "../../client/public/campus/collectibles.json"), path.resolve(here, "../../../client/public/campus/collectibles.json"),
+    path.resolve(process.cwd(), "../client/public/campus/collectibles.json"), path.resolve(process.cwd(), "client/public/campus/collectibles.json")]) {
+    if (!existsSync(f)) continue;
+    try { SPOTS = collectibleSpots(JSON.parse(readFileSync(f, "utf8"))); console.log(`[guard] ${SPOTS.size} collectibles from ${f}`); return SPOTS; }
+    catch (e) { console.error(`[guard] bad ${f}`, e); }
+  }
+  console.error("[guard] collectibles.json not found; collect claims refused");
+  return (SPOTS = new Map());
+}
+
+/** Is the claim close enough? (live server position vs the item's spot) */
+export const nearItem = (p: XZ, it: { x: number; z: number; r: number }) => Math.hypot(p.x - it.x, p.z - it.z) <= it.r;
 
 /** Rows for recordPositions: signed-in players not inside their post-relocation quiet window. */
 export function positionRows(seats: { sessionId: string; userId?: string; x: number; z: number }[], q: TpQuiet, now = Date.now()) {

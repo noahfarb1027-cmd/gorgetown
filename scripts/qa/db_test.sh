@@ -15,7 +15,7 @@ $P -v ON_ERROR_STOP=1 -d gt_test -f scripts/qa/db/supabase_stub.sql
 $P -d gt_test -c "grant usage on schema public to anon, authenticated, service_role; alter default privileges in schema public grant all on tables to anon, authenticated, service_role; alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;"
 for f in supabase/migrations/*.sql; do echo "== apply $f"; out=$($P -v ON_ERROR_STOP=1 -d gt_test -f "$f" 2>&1) || { echo "$out"; exit 1; }; echo "$out" | grep -v NOTICE; done
 $P -v ON_ERROR_STOP=1 -d gt_test -f supabase/seed/collectibles.sql
-echo "== economy (expected errors: non-Cornell email, out of order, too far, not enough bux, permission denied ×2-3)"
+echo "== economy (expected errors: non-Cornell email, out of order, too far, not enough bux, permission denied ×2-3, unknown item, collect_for as user: permission denied)"
 psql -h /var/tmp -p $PORT -U postgres -d gt_test -tA -f scripts/qa/db/economy.sql 2>&1 | grep -v "^$\|CONTEXT\|^DETAIL\|^LINE\|^ *\^"
 echo "== RLS (expected: own rows only; self-update of bux and ledger inserts refused)"
 psql -h /var/tmp -p $PORT -U postgres -d gt_test -tA -f scripts/qa/db/rls.sql 2>&1 | grep -v "^$\|CONTEXT\|^LINE\|^ *\^"

@@ -102,6 +102,27 @@ export async function awardTrivia(userId: string, bux: number, night: string): P
   return typeof v === "number" ? v : null;
 }
 
+export type CollectResult = { reward: number; balance: number; total: number; setBonus: number } | { error: "limit" | "error" };
+/**
+ * Collectible claim via the service-role-only `collect_for` RPC (0024_collect_server.sql): pays an ID / plaque once
+ * per account (+ the set bonus), at most 60 an hour. CampusRoom checks proximity + "walked in" first. A repeat
+ * returns reward 0. Replaceable for tests (server/scripts/collect_e2e.ts).
+ */
+export const collectRpc = {
+  call: async (userId: string, item: string): Promise<CollectResult> => {
+    if (!SUPABASE_URL || !SERVICE_KEY || !userId) return { error: "error" };
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/collect_for`, {
+      method: "POST",
+      headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, "content-type": "application/json" },
+      body: JSON.stringify({ p_uid: userId, p_item: item }),
+    });
+    if (!r.ok) { const t = await r.text().catch(() => ""); return { error: t.includes("slow down") ? "limit" : "error" }; }
+    const row = ((await r.json()) as { reward: number; balance: number; total: number; set_bonus: number }[] | null)?.[0];
+    if (!row || typeof row.balance !== "number") return { error: "error" };
+    return { reward: row.reward | 0, balance: row.balance, total: row.total | 0, setBonus: row.set_bonus | 0 };
+  },
+};
+
 const svcHeaders = () => ({ apikey: SERVICE_KEY!, Authorization: `Bearer ${SERVICE_KEY}`, "content-type": "application/json" });
 
 /**

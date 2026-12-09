@@ -2,7 +2,7 @@ import { Room, Client, type AuthContext, type RoomException, type RoomMethodName
 import { schema, t } from "@colyseus/schema";
 import { Player } from "./schema.js";
 import { NET, type MoveMsg, DEFAULT_LOOK } from "../../shared/config.js";
-import { verify, ALLOW_GUESTS, ANON_PER_IP, anonIdentity, type Identity, recordPositions } from "./auth.js";
+import { verify, ALLOW_GUESTS, ANON_PER_IP, anonIdentity, type Identity, recordPositions, collectRpc } from "./auth.js";
 import { SnowballSim } from "./snowball.js";
 import { TriviaSim } from "./trivia.js";
 import { DragonBoard } from "./dragon.js";
@@ -10,7 +10,7 @@ import { market } from "./market.js";
 import { dormHub } from "./dorm.js";
 import { ChallengeHub } from "./challenge.js";
 import { seen, seenKey } from "./stats.js";
-import { moveOk, tpOk, destinations, TpQuiet, positionRows } from "./guard.js";
+import { moveOk, tpOk, destinations, TpQuiet, positionRows, WalkIn, collectibles, nearItem } from "./guard.js";
 
 export { Player };
 
@@ -45,6 +45,9 @@ export class CampusRoom extends Room {
   readonly quiet = new TpQuiet();
   /** Sessions whose next move is taken as-is: joined at the origin (no spawn yet) or just reconnected. */
   private free = new Set<string>();
+  /** Collectibles: "walked in, not teleported in" per session (guard.ts WalkIn), and ≤ 2 claims a second. */
+  readonly walk = new WalkIn(this.quiet);
+  private claims = new Bucket(2, 2);
 
   onCreate() {
     this.patchRate = NET.patchRateMs;
@@ -102,6 +105,24 @@ export class CampusRoom extends Room {
       // too soon: don't drop it (the client already moved and would be snapped back) — apply once the window opens
       if (wait > 0) { pendingTp.get(client.sessionId)?.clear(); pendingTp.set(client.sessionId, this.clock.setTimeout(apply, wait)); return; }
       apply();
+    });
+
+    // ── collectibles (0024_collect_server.sql): signed-in players claim a lost ID / plaque; the server checks it's
+    // within 4 m / 6 m of its live position and that the player walked there (guard.ts WalkIn), then pays via collect_for.
+    this.clock.setInterval(() => this.state.players.forEach((p, k) => this.walk.see(k, p as PlayerT)), 250);
+    this.onMessage("collect", (client, m: { item?: unknown }) => {
+      const uid = (client.auth as Identity | undefined)?.userId, item = typeof m?.item === "string" ? m.item : "";
+      const it = item.length <= 16 ? collectibles().get(item) : undefined;
+      const p = this.state.players.get(client.sessionId) as PlayerT | undefined;
+      if (!uid || !it || !p || !this.claims.take(client.sessionId)) return; // guests / junk / flood: no reply
+      const no = (reason: "walk" | "far" | "done" | "limit" | "error") => client.send("collect_no", { item, reason });
+      if (!nearItem(p, it)) return no("far");
+      if (!this.walk.ok(client.sessionId, p)) return no("walk");
+      collectRpc.call(uid, item).then((r) => {
+        if ("error" in r) return no(r.error);
+        if (r.reward <= 0) return no("done");
+        client.send("collect_ok", { item, reward: r.reward, balance: r.balance, total: r.total, setBonus: r.setBonus });
+      }).catch(() => no("error"));
     });
 
     this.onMessage("emote", (client, e: string) => {
@@ -181,6 +202,7 @@ export class CampusRoom extends Room {
     this.state.players.delete(client.sessionId);
     this.lastMove.delete(client.sessionId);
     this.quiet.drop(client.sessionId); this.free.delete(client.sessionId);
+    this.walk.drop(client.sessionId); this.claims.drop(client.sessionId);
     this.snow.leave(client.sessionId);
     this.trivia.leave(client.sessionId);
     this.dragon.leave(client.sessionId);

@@ -2,7 +2,7 @@
  * Unit checks for the movement / teleport guard (guard.ts, used by CampusRoom). Run: cd server && npx tsx src/guard.test.ts
  */
 import { readFileSync } from "node:fs";
-import { moveOk, tpOk, destinations, footprints, tpTargets, TpQuiet, positionRows, TP_QUIET, CAMPUS } from "./guard.js";
+import { moveOk, tpOk, destinations, footprints, tpTargets, TpQuiet, positionRows, TP_QUIET, CAMPUS, WalkIn, WALK_AWAY, collectibles, collectibleSpots, nearItem } from "./guard.js";
 import { NET } from "../../shared/config.js";
 let fails = 0;
 const ok = (k: string, v: boolean) => { console.log(`${v ? "✓" : "✗"} ${k}`); if (!v) fails++; };
@@ -75,6 +75,36 @@ ok("others still recorded; anonymous never", JSON.stringify(positionRows(seats, 
 ok("recorded again after 5 s", positionRows(seats, q, t0 + TP_QUIET).some((r) => r.user_id === "u1"));
 q.drop("a");
 ok("drop forgets the session", !q.quiet("a", t0));
+
+// collectibles: "walked in, not teleported in"
+{
+  const Q = new TpQuiet(), W = new WalkIn(Q), T = 2_000_000, item = { x: 100, z: 100 };
+  ok("never relocated (no join mark): no pickup", !W.ok("s", item, T));
+  Q.mark("s", T); W.see("s", { x: 0, z: 0 }); // joined at 0,0
+  ok("just joined, standing still: no pickup", !W.ok("s", { x: 0, z: 0 }, T + 10_000));
+  W.see("s", { x: WALK_AWAY + 1, z: 0 }); // walked 61 m
+  ok("walked ≥ 60 m from the landing spot, quiet over: pickup", W.ok("s", item, T + 10_000));
+  Q.mark("s", T + 20_000); // tp right next to the item
+  ok("tp next to the item: no pickup (even after the quiet window)", !W.ok("s", { x: 101, z: 100 }, T + 60_000));
+  W.see("s", { x: 101, z: 140 }); // only 40 m from the landing
+  ok("walked 40 m after the tp: still no", !W.ok("s", { x: 101, z: 100 }, T + 60_000));
+  W.see("s", { x: 101, z: 100 + WALK_AWAY + 1 });
+  ok("walked away 61 m and back: pickup", W.ok("s", { x: 101, z: 100 }, T + 60_000));
+  Q.mark("s", T + 70_000); W.see("s", { x: 0, z: 0 }); W.see("s", { x: 0, z: WALK_AWAY });
+  ok("walked out but still inside the 5 s quiet window: no", !W.ok("s", { x: 0, z: WALK_AWAY }, T + 70_000 + TP_QUIET - 1));
+  ok("…and yes once it has passed", W.ok("s", { x: 0, z: WALK_AWAY }, T + 70_000 + TP_QUIET));
+  Q.mark("s", T + 90_000); // relocation with no sample in between: the claim-time sample is the new landing spot
+  ok("claim right after a relocation (no sample since): no", !W.ok("s", { x: 0, z: 0 }, T + 200_000));
+  W.drop("s"); Q.drop("s");
+  ok("dropped session: no pickup", !W.ok("s", item, T + 300_000));
+}
+{
+  const S = collectibles();
+  ok("collectibles.json loads (100 IDs + 40 plaques)", S.size === 140 && S.get("id001")?.r === 4 && S.get("pl01")?.r === 6);
+  const id1 = S.get("id001")!;
+  ok("within 4 m of an ID: near", nearItem({ x: id1.x + 3.9, z: id1.z }, id1) && !nearItem({ x: id1.x + 4.1, z: id1.z }, id1));
+  ok("malformed entries skipped", collectibleSpots({ ids: [{ id: 1, x: 0, z: 0 }, { id: "a", x: "1", z: 0 }, { id: "b", x: 1, z: 2 }], plaques: null }).size === 1);
+}
 
 console.log(fails ? `${fails} FAILED` : "all guard checks passed");
 process.exit(fails ? 1 : 0);
