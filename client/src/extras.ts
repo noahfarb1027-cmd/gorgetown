@@ -18,6 +18,7 @@ import { DragonParade } from "./events/dragon";
 import { Progress, MISSIONS } from "./progress/progress";
 import { creditPreview, previewBalance, previewLedger } from "./progress/bux";
 import { missionSync } from "./progress/mission_sync";
+import { eventPay } from "./events/event_pay";
 import { type PhoneHost } from "./ui/phone";
 import { createPhone } from "./ui/phone/index"; // PHONE: the streamlined phone (five tabs, no sub-tabs)
 import { inbox } from "./ui/inbox";
@@ -105,10 +106,12 @@ export function setupExtras(h: ExtrasHost) {
   // DECLUTTER: no "Sound on · Settings" chip on the first gesture — volume lives in Settings (and Phone → Settings)
   void soundHint; void focusVolume;
   const rand = Math.random;
+  const evPay = eventPay(() => h.online(), (n) => h.hud.setBux(n));
   const pay = (bux: number, reason: string) => {
     if (bux <= 0) return;
     // online: server RPCs own the balance (collect / claim_mission_step); offline: shared preview store
     if (!h.online()) h.hud.setBux(creditPreview(bux, reason));
+    else evPay.pay(reason); // free food / lost visitor: finish their server session; snowball / trivia: re-read the balance
     h.hud.gain?.(bux); // DECLUTTER: a quiet "+N" by the Bux chip
     const r = progress.report({ bux });
     if (r.rankUp) rankUp(r.rankUp);
@@ -123,6 +126,7 @@ export function setupExtras(h: ExtrasHost) {
   const events = new EventDirector({
     world: h.world, scene: h.scene, player: () => h.player.pos,
     toast: (t, ms) => h.hud.toast(t, ms), prompt: (t, a) => h.setPromptOverride(t, a), pay, rand, travel: (x, z) => h.teleport(x, z),
+    begin: (id) => evPay.begin(id), // signed in: free food / lost visitor pay through a server activity session
     busOnDemand: () => !!storyRef?.active && !storyRef.s.gradAt, // STORY: "Wait for the next bus" at real stops
     characters: () => true,
     inside: () => (h.isInside() ? h.insideFac() ?? "" : null), // indoors the lost visitor waits at the door

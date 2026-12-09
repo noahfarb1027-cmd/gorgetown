@@ -26,6 +26,8 @@ export interface EventHost {
   characters?(): boolean;
   /** The facility code of the interior the player is in, null outdoors (player() is then in that room's own frame). */
   inside?(): string | null;
+  /** An event started ("food" | "tourist" | "bus"): signed in, free food / the lost visitor open a server session. */
+  begin?(id: string): void;
 }
 
 interface GameEvent {
@@ -90,7 +92,8 @@ export class EventDirector {
     this.forced = null;
     if (this.offered) { this.offered = false; this.h.prompt(null); }
     this.active = pick === "food" ? food(this.h) : pick === "bus" ? bus(this.h) : chars ? tourist(this.h) : null;
-    if (!this.active) { this.wait = wasForced ? 0.3 : 30; this.forced = wasForced; } // a forced event retries until its conditions hold
+    if (!this.active) { this.wait = wasForced ? 0.3 : 30; this.forced = wasForced; }
+    else this.h.begin?.(this.active.id); // a forced event retries until its conditions hold
   }
 }
 
