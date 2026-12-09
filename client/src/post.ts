@@ -24,9 +24,20 @@ export function pickQuality(): Quality {
   return coarse || (navigator.hardwareConcurrency ?? 8) <= 4 ? "low" : "high";
 }
 
+/**
+ * Starting pixel ratio for the tier: 2 (high) / 1.5 (low), and phones (coarse pointer) start at ≤ 1.25 (B3; their
+ * 3× screens otherwise fill ~2.5× the pixels for little visible gain). Dynamic resolution (perf.ts) only goes down from
+ * here. `?nodyn` restores the old cap.
+ */
+export function baseDpr(quality: Quality) {
+  let cap = quality === "high" ? 2 : 1.5;
+  try { if (!new URLSearchParams(location.search).has("nodyn") && matchMedia("(pointer: coarse)").matches) cap = Math.min(cap, 1.25); } catch { /* no DOM */ }
+  return Math.min(devicePixelRatio || 1, cap);
+}
+
 export function makeRenderer(canvas: HTMLCanvasElement, quality: Quality) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: quality === "low", powerPreference: "high-performance", stencil: false });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, quality === "high" ? 2 : 1.5));
+  renderer.setPixelRatio(baseDpr(quality));
   renderer.setSize(innerWidth, innerHeight);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -126,7 +137,15 @@ export class Pipeline {
   setSize(w: number, h: number) {
     this.renderer.setSize(w, h);
     this.composer?.setSize(w, h);
-    this.ao?.setSize?.(w, h);
+    // AO runs at CSS size (as before) but never above the drawing buffer, so a lowered pixel ratio also saves AO work
+    const pr = Math.min(1, this.renderer.getPixelRatio());
+    this.ao?.setSize?.(w * pr, h * pr);
+  }
+
+  /** Dynamic resolution (perf.ts): new renderer pixel ratio, render targets resized to match. */
+  setPixelRatio(dpr: number) {
+    this.renderer.setPixelRatio(dpr);
+    this.setSize(innerWidth, innerHeight);
   }
 
   render(scene: THREE.Scene, camera: THREE.PerspectiveCamera, dt: number) {
