@@ -279,9 +279,9 @@ export function setupExtras(h: ExtrasHost) {
     activities: () => h.activities().map((a) => ({ key: a.key, title: a.title, kicker: a.kicker, best: h.bestOf(a.key), units: a.units, x: a.venue.marker?.x ?? venueXZ(a)?.x, z: a.venue.marker?.z ?? venueXZ(a)?.z, where: a.kicker.split("·")[0].trim(), unavailable: a.unavailable?.(h.world.look, gameNow()) ?? null })),
     missions: () => progress.current().map(({ m, step, index }) => ({ title: m.title, step: step.text, from: sender(step.from), sms: step.sms, index, total: m.steps.length, ...goalXZ(step.goal) })),
     collection: () => ({ ...(C?.counts() ?? { ids: 0, idsTotal: 0, plaques: 0, plaquesTotal: 0 }), badges: badges() }),
-    friends: () => [...h.net.remotes.entries()].map(([id, r]) => ({ id, name: r.name, x: r.avatar.root.position.x, z: r.avatar.root.position.z, other: r.anon !== openWorld })),
+    friends: () => h.net.others().map((o) => ({ id: o.id, name: o.name, x: o.x, z: o.z, other: o.anon !== openWorld })), // (far ones too: B2 roster)
     // room invites: Story players to Story players only (the server refuses anonymous ones too — dorm.ts)
-    invite: openWorld ? undefined : (id, name) => { if (h.net.remotes.get(id)?.anon) { h.hud.toast(CROSS_MODE_MSG, 4000); return; } phone.close(); void dormState.inviteFriend(id, name); },
+    invite: openWorld ? undefined : (id, name) => { if (h.net.remotes.get(id)?.anon ?? h.net.others().find((o) => o.id === id)?.anon) { h.hud.toast(CROSS_MODE_MSG, 4000); return; } phone.close(); void dormState.inviteFriend(id, name); },
     wallet: () => ({ balance: h.online() ? 0 : previewBalance(), preview: !h.online(), ledger: previewLedger() }),
     rank: () => progress.rank,
     player: () => ({ x: h.player.pos.x, z: h.player.pos.z }),

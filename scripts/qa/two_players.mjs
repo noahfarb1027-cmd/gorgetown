@@ -142,7 +142,7 @@ if (INTEREST) {
   const a = await join(1, 100, 100), b = await join(2, 700, 100);
   await sleep(1500);
   const seesB = () => !!a.state.players?.get(b.sessionId);
-  const count = () => a.state.roster?.size ?? a.state.players?.size ?? 0;
+  const count = () => a.state.roster?.size || a.state.players?.size || 0; // (as net.ts counts)
   ok(`far: A is not sent B (600 m away)`, !seesB());
   ok(`far: the live count is still global (${count()})`, count() === 2);
   const walk = async (from, to) => {

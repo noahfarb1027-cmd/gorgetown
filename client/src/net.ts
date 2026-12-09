@@ -275,9 +275,28 @@ export class Net {
       r.avatar.tick(dt, 0);
     }
     if (under && this.stallAt !== lastArr) { this.stallAt = lastArr; this.clock.underrun(); }
+    this.countOnline(room);
+  }
+
+  /** The live count: the server's roster (everyone, B2) when it sends one, else the players we're sent plus us. */
+  private countOnline(room: Room | null) {
     if (!room) return;
-    const n = this.remotes.size + 1;
+    const roster = (room.state as { roster?: Map<string, unknown> }).roster;
+    const n = roster?.size ? roster.size : this.remotes.size + 1;
     if (n !== this.online) { this.online = n; this.onCount?.(n); }
+  }
+
+  /** Everyone else online, for the phone's Friends list and the map dots: players near us (drawn, exact) plus, from
+   *  the roster, the ones too far away to be sent (B2; position to the metre, refreshed each second). */
+  others(): { id: string; name: string; x: number; z: number; anon: boolean }[] {
+    const out: { id: string; name: string; x: number; z: number; anon: boolean }[] = [];
+    for (const [id, r] of this.remotes) out.push({ id, name: r.name, x: r.avatar.root.position.x, z: r.avatar.root.position.z, anon: r.anon });
+    const room = this.room, roster = room ? (room.state as { roster?: Map<string, any> }).roster : undefined;
+    roster?.forEach((e, id) => {
+      if (id === room!.sessionId || this.remotes.has(id)) return;
+      out.push({ id, name: String(e.name ?? "").replace(/ \(guest\)$/, ""), x: e.x, z: e.z, anon: !!e.guest });
+    });
+    return out;
   }
 
   /** B1: one patch arrived: sample every changed remote, stamped on its sender's clock (or on arrival, from older clients). */
@@ -352,9 +371,7 @@ export class Net {
       root.rotation.y += d * k;
       r.avatar.tick(dt, 0);
     }
-    if (!room) return;
-    const n = this.remotes.size + 1;
-    if (n !== this.online) { this.online = n; this.onCount?.(n); }
+    this.countOnline(room);
   }
 }
 

@@ -286,7 +286,7 @@ async function boot() {
     map: world.backdrop.mapImage,
     emote: (e) => { net.send("emote", e); avatar.emote = e; setTimeout(() => (avatar.emote = ""), 3000); },
     say: (t) => net.send("say", t),
-    online: () => [...net.remotes.values()].map((r) => ({ name: r.name, x: r.avatar.root.position.x, z: r.avatar.root.position.z })),
+    online: () => net.others(), // (near players exact, far ones from the roster: B2)
   };
   const hud: Hud = createHud(session, host);
   if (session.profile) hud.setBux(session.profile.bux);

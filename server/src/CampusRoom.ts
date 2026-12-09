@@ -1,5 +1,5 @@
 import { Room, Client, type AuthContext, type RoomException, type RoomMethodName } from "colyseus";
-import { schema, t } from "@colyseus/schema";
+import { schema, t, StateView } from "@colyseus/schema";
 import { Player } from "./schema.js";
 import { NET, type MoveMsg, DEFAULT_LOOK } from "../../shared/config.js";
 import { verify, ALLOW_GUESTS, ANON_PER_IP, anonIdentity, type Identity, recordPositions, collectRpc } from "./auth.js";
@@ -11,10 +11,14 @@ import { dormHub } from "./dorm.js";
 import { ChallengeHub } from "./challenge.js";
 import { seen, seenKey } from "./stats.js";
 import { moveOk, tpOk, destinations, TpQuiet, positionRows, WalkIn, collectibles, nearItem } from "./guard.js";
+import { INTEREST, InterestGrid } from "./interest.js";
 
 export { Player };
 
-export const CampusState = schema({ players: t.map(Player) }, "CampusState");
+/** Everyone online, for the live count / Friends / map dots, when players are sent by interest (interest.ts). */
+export const RosterEntry = schema({ name: t.string(), guest: t.boolean(), x: t.int16(), z: t.int16() }, "RosterEntry");
+/** B2 (interest.ts): with interest management on, `players` entries reach a client only once its view holds them. */
+export const CampusState = schema({ players: INTEREST.enabled ? t.map(Player).view() : t.map(Player), roster: t.map(RosterEntry) }, "CampusState");
 
 type PlayerT = InstanceType<typeof Player>;
 
@@ -48,6 +52,9 @@ export class CampusRoom extends Room {
   /** Collectibles: "walked in, not teleported in" per session (guard.ts WalkIn), and ≤ 2 claims a second. */
   readonly walk = new WalkIn(this.quiet);
   private claims = new Bucket(2, 2);
+  /** B2: per session, the other players its view holds. */
+  private visible = new Map<string, Set<string>>();
+  private grid = new InterestGrid();
 
   onCreate() {
     this.patchRate = NET.patchRateMs;
@@ -65,6 +72,11 @@ export class CampusRoom extends Room {
       const rows = positionRows(seats, this.quiet);
       if (rows.length) recordPositions(rows).catch(() => {});
     }, 5000);
+
+    if (INTEREST.enabled) {
+      this.clock.setInterval(() => this.updateInterest(), INTEREST.everyMs);
+      this.clock.setInterval(() => this.updateRoster(), INTEREST.rosterMs);
+    }
 
     const pendingTp = new Map<string, { clear(): void }>();
     this.onMessage("move", (client, m: MoveMsg) => {
@@ -171,6 +183,14 @@ export class CampusRoom extends Room {
     p.z = finite(options?.z) ? options.z! : 0;
     p.y = 0;
     this.state.players.set(client.sessionId, p);
+    if (INTEREST.enabled) {
+      // B2: this client sees itself now and the players near it from the next pass (≤ 200 ms); everyone sees it in the roster
+      client.view = new StateView();
+      client.view.add(p);
+      this.visible.set(client.sessionId, new Set());
+      this.state.roster.set(client.sessionId, new RosterEntry({ name: p.name, guest: p.guest, x: 0, z: 0 }));
+      this.updateInterest();
+    }
     this.quiet.mark(client.sessionId); // the join spot is the client's word: don't record it straight away
     if (p.x === 0 && p.z === 0) this.free.add(client.sessionId); // no spawn yet: the first move places the player
     dormHub.join(client);
@@ -191,6 +211,28 @@ export class CampusRoom extends Room {
     console.log(`[reconnect] ${(client.auth as Identity | undefined)?.name ?? client.sessionId}`);
   }
 
+  /** B2: re-bucket everyone and bring each client's view up to date (players within 160 m in, beyond 200 m out). */
+  private updateInterest() {
+    const players = this.state.players as unknown as Map<string, PlayerT>;
+    this.grid.build(players);
+    const get = (id: string) => players.get(id);
+    for (const c of this.clients) {
+      const view = c.view, p = players.get(c.sessionId), vis = this.visible.get(c.sessionId);
+      if (!view || !p || !vis) continue;
+      this.grid.update(c.sessionId, p, vis, get, (id) => view.add(players.get(id)!), (id) => view.remove(players.get(id)!));
+    }
+  }
+
+  /** B2: roster positions to the metre (only entries that moved change, so idle players cost nothing). */
+  private updateRoster() {
+    this.state.players.forEach((p, id) => {
+      const r = this.state.roster.get(id); if (!r) return;
+      const x = Math.max(-32768, Math.min(32767, Math.round(p.x))), z = Math.max(-32768, Math.min(32767, Math.round(p.z)));
+      if (r.x !== x) r.x = x;
+      if (r.z !== z) r.z = z;
+    });
+  }
+
   /** Errors thrown in handlers / timers: log with context and keep the room running. */
   onUncaughtException(error: RoomException, methodName: RoomMethodName) {
     console.error(`[room ${this.roomId}] uncaught in ${methodName}:`, error);
@@ -200,7 +242,13 @@ export class CampusRoom extends Room {
     const id = client.auth as Identity | undefined;
     if (id?.ip) { const n = (anonByIp.get(id.ip) ?? 1) - 1; if (n > 0) anonByIp.set(id.ip, n); else anonByIp.delete(id.ip); }
     this.chatty.drop(client.sessionId); this.looks.drop(client.sessionId);
-    this.state.players.delete(client.sessionId);
+    this.state.players.delete(client.sessionId); // (also out of every view: their clients get the DELETE)
+    if (INTEREST.enabled) {
+      this.state.roster.delete(client.sessionId);
+      this.visible.delete(client.sessionId);
+      for (const v of this.visible.values()) v.delete(client.sessionId);
+      client.view?.dispose();
+    }
     this.lastMove.delete(client.sessionId);
     this.quiet.drop(client.sessionId); this.free.delete(client.sessionId);
     this.walk.drop(client.sessionId); this.claims.drop(client.sessionId);
