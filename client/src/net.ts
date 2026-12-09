@@ -24,6 +24,11 @@ export function serverUrl() {
   return "";
 }
 
+/** Reply to a "collect" claim: paid (balance = the account's new Bux), or refused and why. */
+export type CollectReply =
+  | { ok: true; item: string; reward: number; balance: number; total: number; setBonus: number }
+  | { ok: false; item: string; reason: "walk" | "far" | "done" | "limit" | "error" };
+
 export class Net {
   room: Room | null = null;
   remotes = new Map<string, Remote>();
@@ -41,6 +46,7 @@ export class Net {
   private snowCbs = new Set<(m: SnowMsg) => void>();
   private triviaCbs = new Set<(m: TriviaMsg) => void>();
   private marketCbs = new Set<(m: MarketMsg) => void>();
+  private collectCbs = new Set<(m: CollectReply) => void>();
   private roomCbs = new Set<() => void>();
 
   /** Reconnecting (P0.3): a dropped socket first resumes the same session (the SDK's reconnection token; the server
@@ -76,6 +82,7 @@ export class Net {
     this.room.onMessage("snow", (m: SnowMsg) => { for (const cb of this.snowCbs) cb(m); });
     this.room.onMessage("trivia", (m: TriviaMsg) => { for (const cb of this.triviaCbs) cb(m); });
     this.room.onMessage("market", (m: MarketMsg) => { for (const cb of this.marketCbs) cb(m); });
+    for (const k of ["collect_ok", "collect_no"] as const) this.room.onMessage(k, (m: CollectReply) => { for (const cb of this.collectCbs) cb({ ...m, ok: k === "collect_ok" } as CollectReply); });
     this.room.onDrop((code) => console.warn(`[net] connection dropped (${code}); resuming…`));
     this.room.onReconnect(() => console.info("[net] connection resumed"));
     this.room.onLeave((code) => {
@@ -122,6 +129,9 @@ export class Net {
   throwSnowball(dir: { x: number; y: number; z: number }, power: number) {
     this.room?.send("throw", { dir: { x: +dir.x.toFixed(4), y: +dir.y.toFixed(4), z: +dir.z.toFixed(4) }, power: +power.toFixed(3) });
   }
+
+  /** Collectible claims (server/src/CampusRoom.ts "collect"): the server's verdict; returns an unsubscribe function. */
+  onCollect(cb: (m: CollectReply) => void) { this.collectCbs.add(cb); return () => { this.collectCbs.delete(cb); }; }
 
   /** Subscribe to server snowball events; returns an unsubscribe function. Survives reconnects. */
   onSnow(cb: (m: SnowMsg) => void) { this.snowCbs.add(cb); return () => { this.snowCbs.delete(cb); }; }

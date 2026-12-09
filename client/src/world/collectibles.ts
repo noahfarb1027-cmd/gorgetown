@@ -14,7 +14,7 @@ export type CollectEvent =
 
 const KEY = "gt_collect_v1";
 
-/** Lost student IDs + historical plaques (spec: docs/SPECS.md §1). Progress is local until the server wallet is live. */
+/** Lost student IDs + historical plaques (spec: docs/SPECS.md §1). Signed in + online, the game server pays (extras.ts claim()); progress here is the local view. */
 export class Collectibles {
   group = new THREE.Group();
   data: File | null = null;
@@ -109,6 +109,14 @@ export class Collectibles {
       }
     }
     return null;
+  }
+
+  /** Put an item back (the server refused a signed-in claim, e.g. "walk around a bit first"): it can be found again. */
+  unfind(id: string) {
+    if (!this.found.delete(id)) return;
+    this.save();
+    const it = this.data?.ids.find((q) => q.id === id);
+    if (it && this.idMesh && !this.idIndex.includes(it)) { this.idIndex.push(it); this.idMesh.count = this.idIndex.length; this.layoutIds(); }
   }
 
   counts() {

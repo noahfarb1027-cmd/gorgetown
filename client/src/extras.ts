@@ -395,6 +395,36 @@ export function setupExtras(h: ExtrasHost) {
 
   let lampT = 0, lampDist = 99, concertT = 0;
   let t = 0, nearT = 0, missionT = 0, lastFac: string | null = null;
+  // ── collectibles pay-out. Signed in + connected: the game server decides (CampusRoom "collect": within 4 m / 6 m and
+  // walked there, not teleported) and credits the account; the item vanishes locally at once and comes back if the
+  // claim is refused (once per session a hint: "walk around a bit"). Guests / offline: local preview as before.
+  const credited = (kind: "id" | "plaque", reward: number, setBonus?: number) => {
+    pay(reward, kind === "id" ? "collect_id" : "plaque"); // DECLUTTER: no toast — the Bux chip ticks "+N"; the set bonus is the event
+    if (setBonus) { pay(setBonus, kind === "id" ? "lost_and_found" : "campus_historian"); h.hud.toast(`Badge: ${kind === "id" ? "Lost & Found" : "Campus Historian"} · +${setBonus} Bux`, 5000); }
+    progress.report({ collected: (C?.counts().ids ?? 0) + (C?.counts().plaques ?? 0) });
+    story.onCollect();
+  };
+  const claims = new Map<string, { kind: "id" | "plaque"; timer: ReturnType<typeof setTimeout> }>();
+  let walkHint = false, limitHint = false;
+  /** Send a server claim when signed in and connected; false = not online, pay locally. */
+  const claim = (item: string, kind: "id" | "plaque") => {
+    if (!h.online() || !h.net.room) return false;
+    clearTimeout(claims.get(item)?.timer);
+    // no answer (dropped / rate-limited): put it back so it can be claimed again
+    claims.set(item, { kind, timer: setTimeout(() => { if (claims.delete(item)) C?.unfind(item); }, 15000) });
+    h.net.send("collect", { item });
+    return true;
+  };
+  h.net.onCollect((m) => {
+    const c = claims.get(m.item); if (!c) return;
+    clearTimeout(c.timer); claims.delete(m.item);
+    if (m.ok) { credited(c.kind, m.reward, m.setBonus || undefined); h.hud.setBux(m.balance); return; }
+    if (m.reason === "done") return; // already on the account (found before on another device): stays found, no pay
+    C?.unfind(m.item);
+    if (m.reason === "walk" && !walkHint) { walkHint = true; h.hud.toast("Just arrived? Walk around a bit before picking things up.", 5000, "low"); }
+    if (m.reason === "limit" && !limitHint) { limitHint = true; h.hud.toast("That's a lot of finds for one hour. Try again later.", 5000, "low"); }
+  });
+
   return {
     phone, progress, audio, inventory: inv, events, life, chimeHour, surfaceHere, firstVisit,
     /** SETTINGS (ui/settings.ts): the phone's settings callbacks, the mode row (switch, Restart Story Mode), and the
@@ -485,7 +515,7 @@ export function setupExtras(h: ExtrasHost) {
       lastFac = null;
       // collectibles
       const ev = C?.update(dt, P.x, P.z);
-      if (ev?.kind === "id") { pay(ev.reward, "collect_id"); /* DECLUTTER: no toast — the Bux chip ticks "+N"; the set bonus below is the event */ if (ev.setBonus) { pay(ev.setBonus, "lost_and_found"); h.hud.toast(`Badge: Lost & Found · +${ev.setBonus} Bux`, 5000); } progress.report({ collected: (C?.counts().ids ?? 0) + (C?.counts().plaques ?? 0) }); track("collect", { kind: "id" }); story.onCollect(); }
+      if (ev?.kind === "id") { track("collect", { kind: "id" }); if (!claim(ev.item.id, "id")) credited("id", ev.reward, ev.setBonus); }
       let pl = C?.plaqueNear(P.x, P.z, 2.4); // DECLUTTER: was 5 m — only when you're at it and facing it
       if (pl && !faces(P, h.player.ry, pl.x, pl.z, 1.0)) pl = null;
       // standing at a door, E opens the door: a plaque beside an entrance only wins when you're right at it (< 1.5 m)
@@ -496,7 +526,7 @@ export function setupExtras(h: ExtrasHost) {
       if (pl && !plaqueOpen) h.setPromptOverride(`Read the plaque: ${pl.title}`, () => {
         plaqueOpen = true;
         h.hud.toast(`${pl.title}${pl.built ? " · " + pl.built : ""}: ${pl.text}`, 12000, "critical"); // you asked to read it
-        const e = C!.read(pl); if (e) { pay(e.reward, "plaque"); if (e.setBonus) { pay(e.setBonus, "campus_historian"); h.hud.toast(`Badge: Campus Historian · +${e.setBonus} Bux`, 5000); } progress.report({ collected: C!.counts().ids + C!.counts().plaques }); story.onCollect(); }
+        const e = C!.read(pl); if (e && !claim(e.item.id, "plaque")) credited("plaque", e.reward, e.setBonus);
         setTimeout(() => (plaqueOpen = false), 1500);
       });
       else if (!pl && !plaqueOpen) h.setPromptOverride(null);
