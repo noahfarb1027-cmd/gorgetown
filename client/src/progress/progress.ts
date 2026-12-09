@@ -108,6 +108,9 @@ export class Progress {
     }).filter(Boolean) as { m: Mission; step: Step; index: number }[];
   }
 
+  /** Signed in: the server already has this mission further along (another device). Moves forward only, no pay. */
+  advanceTo(id: string, step: number) { if (step > (this.s.missions[id] ?? 0)) { this.s.missions[id] = step; this.save(); } }
+
   /** Report something that happened; returns completed steps (for toasts/payouts) and a rank-up if any. */
   report(ev: { enter?: string; activity?: { key: string; passed: boolean; score: number }; at?: { x: number; z: number }; bux?: number; collected?: number; dorm?: boolean }) {
     const before = this.rank.index;

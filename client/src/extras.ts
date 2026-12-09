@@ -17,6 +17,7 @@ import { TriviaNight } from "./events/trivia";
 import { DragonParade } from "./events/dragon";
 import { Progress, MISSIONS } from "./progress/progress";
 import { creditPreview, previewBalance, previewLedger } from "./progress/bux";
+import { missionSync } from "./progress/mission_sync";
 import { type PhoneHost } from "./ui/phone";
 import { createPhone } from "./ui/phone/index"; // PHONE: the streamlined phone (five tabs, no sub-tabs)
 import { inbox } from "./ui/inbox";
@@ -166,7 +167,10 @@ export function setupExtras(h: ExtrasHost) {
    * Mission steps done: Bux, a ✓ toast (not during Story Mode's orientation — lock.ts "missions"), and in free roam the
    * mission's next text, paced one at a time through the Inbox (never several at once).
    */
+  // signed in: the server pays mission steps (claim_mission_step, in order); the HUD takes its balance
+  const missions = missionSync(progress, () => h.online(), (n) => h.hud.setBux(n));
   const missionDone = (r: ReturnType<typeof progress.report>) => {
+    if (r.done.length && h.online()) void missions.run();
     const quiet = !!featureLocked("missions");
     for (const d of r.done) {
       if (!h.online()) h.hud.setBux(creditPreview(d.step.reward, "mission"));
@@ -185,6 +189,7 @@ export function setupExtras(h: ExtrasHost) {
     inOwnRoom: () => dormState.current === "own",
   };
   if (homeDorm()) dormDone(progress.report({ dorm: true })); // chose a dorm before this mission step existed
+  if (h.online()) void missions.run(); // steps done before this fix (or while offline) are claimed now, in order
   dormLink.onInvite = (inv) => { h.hud.toast(`📱 ${inv.from.replace(/ \(guest\)$/, "")} invited you to their room.`, 4000); inbox.push({ kind: "friend", from: inv.from.replace(/ \(guest\)$/, ""), text: `Invited you to their room${dormHall(inv.hall)?.name ? ` in ${dormHall(inv.hall)!.name}` : ""}. Accept from the invite card while it is open.` }); inviteCard(inv, dormHall(inv.hall)?.name ?? "", () => void dormState.acceptInvite(inv)); };
   dormLink.onError = (r) => h.hud.toast(({ mode: "Room invites are for Story Mode players, both signed in.", offline: "They just went offline.", rate: "Slow down — too many invites this minute.", full: "Your room is full (6 visitors max).", self: "That's you.", no_ticket: "Couldn't open your room. Try again.", bad: "Invite failed." } as Record<string, string>)[r] ?? "Invite failed.");
   if (h.online()) void dormState.inv.refresh();
@@ -458,6 +463,7 @@ export function setupExtras(h: ExtrasHost) {
       story.onActivity(a, r); // STORY
       const rep = progress.report({ activity: { key: a.key, passed: r.passed, score: r.score }, bux: payout });
       missionDone(rep);
+      if (h.online()) void missions.run(); // an activity step that was waiting on a fresh session ("not yet")
       phone.refresh();
     },
     update(dt: number) {
