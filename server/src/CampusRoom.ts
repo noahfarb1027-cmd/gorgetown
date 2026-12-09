@@ -22,7 +22,9 @@ export const CampusState = schema({ players: INTEREST.enabled ? t.map(Player).vi
 
 type PlayerT = InstanceType<typeof Player>;
 
-const finite = (n: unknown) => typeof n === "number" && Number.isFinite(n);
+/** A usable coordinate: finite AND small (|n| ≤ 1e6; campus is ±2.2 km) — 1e39 is finite as a double but ±Infinity as the
+ *  schema's float32, which every other client would receive (B6 fuzz). */
+const finite = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && Math.abs(n) <= 1e6;
 const EMOTES = new Set(["wave", "dance", "cheer", "shrug", "point", "sit", ""]);
 const PHRASES = new Set([
   "Hi!", "Go Big Red!", "Race you!", "Nice!", "GG", "Follow me", "Brb", "Help?", "LOL", "Thanks!",

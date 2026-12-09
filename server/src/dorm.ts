@@ -26,7 +26,9 @@ import { Player } from "./schema.js";
 type PlayerT = InstanceType<typeof Player>;
 export const DORM_DEBUG = process.env.TRIVIA_DEBUG === "1" || process.env.DORM_DEBUG === "1" || process.env.NODE_ENV !== "production";
 const secret = () => randomBytes(18).toString("base64url");
-const finite = (n: unknown) => typeof n === "number" && Number.isFinite(n);
+/** A usable coordinate: finite AND small (|n| ≤ 1e6; campus is ±2.2 km) — 1e39 is finite as a double but ±Infinity as the
+ *  schema's float32, which every other client would receive (B6 fuzz). */
+const finite = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && Math.abs(n) <= 1e6;
 
 interface CampusSeat { client: Client; id: Identity }
 interface Ticket { owner: string; sid: string; name: string; ticket: string }

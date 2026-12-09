@@ -25,6 +25,8 @@ jobs:
           npx tsx src/stats.test.ts
           npx tsx src/guard.test.ts
           npx tsx src/interest.test.ts
+          npx tsx src/fuzz.test.ts
+          npx tsx src/props.test.ts
       - name: Bike physics (headless)
         run: npx tsx scripts/qa/bike_physics.ts
       - name: Payload budget (production build)

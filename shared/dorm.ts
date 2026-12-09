@@ -81,7 +81,7 @@ const r2 = (v: number) => Math.round(v * 1000) / 1000;
 export function sanitizeLayout(raw: unknown): DormLayout | null {
   if (!raw || typeof raw !== "object") return null;
   const L = raw as { v?: unknown; t?: unknown; items?: unknown };
-  if (L.v !== 1 || typeof L.t !== "string" || !(L.t in TEMPLATES) || !Array.isArray(L.items) || L.items.length > DORM.maxItems) return null;
+  if (L.v !== 1 || typeof L.t !== "string" || !Object.prototype.hasOwnProperty.call(TEMPLATES, L.t) || !Array.isArray(L.items) || L.items.length > DORM.maxItems) return null;
   // coordinates are checked against the template's envelope (every hall's room of it fits inside; the four original
   // template boxes are part of it, so every layout saved before rooms became per-hall still validates). The client
   // clamps / stores items that do not fit the actual room (client/src/interiors/rooms/dorm.ts fitLayout).
