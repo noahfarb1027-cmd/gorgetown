@@ -81,6 +81,7 @@ export class CampusRoom extends Room {
       if (free) { this.free.delete(client.sessionId); this.quiet.mark(client.sessionId, now); }
       this.lastMove.set(client.sessionId, now);
       p.x = m.x; p.y = m.y; p.z = m.z; p.ry = m.ry; p.a = (m.a | 0) & 7; p.s = (m.s! | 0) & 0xff; p.vy = Math.max(-127, Math.min(127, m.v! | 0));
+      if (finite(m.t)) p.t = (m.t! | 0) & 0xffff;
     });
 
     // Explicit relocation (map "Go there", leaving a building, story Travel): accepted when short or landing near a

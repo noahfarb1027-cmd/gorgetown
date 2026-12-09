@@ -30,6 +30,8 @@ export interface MoveMsg {
   s?: number;
   /** Vertical speed × 4 (m/s, int8) while in the air (v3), so remote jumps and falls pose the same. */
   v?: number;
+  /** The sender's ms clock & 0xffff when it sent this (B1): remotes space its samples by it, not by arrival. Optional. */
+  t?: number;
 }
 
 export interface Look {

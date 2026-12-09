@@ -6,6 +6,12 @@ import type { Player } from "./player";
 import type { SnowMsg } from "../../shared/snowball";
 import type { TriviaMsg, TriviaDebugMsg } from "../../shared/trivia";
 import type { MarketMsg, MktHelloMsg, MktPlaceMsg } from "../../shared/market";
+import { PatchClock, SampleBuf, SenderClock } from "./netinterp";
+
+/** `?oldnet`: the pre-B1 remote smoothing (ease toward the newest sample) and instant server corrections. */
+const OLDNET = typeof location !== "undefined" && new URLSearchParams(location.search).has("oldnet");
+/** Own-position corrections from the server are blended in over this long (B1); further than SNAP_CORR m: snap. */
+const CORR_MS = 150, SNAP_CORR2 = 6 * 6;
 
 interface Remote {
   avatar: Avatar;
@@ -15,6 +21,15 @@ interface Remote {
   lookStr: string;
   /** An open-world player (anonymous on the server: no account). Story players are signed in. */
   anon: boolean;
+  /** B1: timed samples, drawn ~100 ms behind (netinterp.ts), on the sender's clock. */
+  buf: SampleBuf;
+  sc: SenderClock;
+  /** Arrival time of the newest sample. */
+  arr: number;
+  /** Last sampled server position (a new sample only when it changes). */
+  sx: number; sy: number; sz: number; sry: number;
+  /** A QA stand-in (debugRemote): sampled per frame, not per patch. */
+  fake: boolean;
 }
 
 export function serverUrl() {
@@ -57,6 +72,13 @@ export class Net {
   private rejoinTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly noReconnect = typeof location !== "undefined" && new URLSearchParams(location.search).has("noreconnect");
 
+  /** B1 jitter buffer: patch timeline, measured jitter and the adaptive render delay (QA reads it). */
+  clock = new PatchClock(NET.patchRateMs);
+  /** B1: the rest of a server correction still to blend into our own position. */
+  private corr = new THREE.Vector3();
+  private corrLeft = 0;
+  private stallAt = NaN;
+
   constructor(private scene: THREE.Scene, private me: Player) {}
 
   async connect(opts: { token?: string; name?: string; look: Look }) {
@@ -73,7 +95,8 @@ export class Net {
     this.room.reconnection.enabled = !this.noReconnect;
     this.room.reconnection.maxDelay = 4000; // retries within the server's 20 s seat hold
     if (this.pendingTp) { this.room.send("tp", this.pendingTp); this.pendingTp = null; }
-    this.room.onMessage("correct", (p: { x: number; y: number; z: number }) => { if (!this.holdAt) this.me.pos.set(p.x, p.y, p.z); });
+    this.room.onMessage("correct", (p: { x: number; y: number; z: number }) => this.correct(p));
+    if (!OLDNET) { this.clock = new PatchClock(NET.patchRateMs); this.room.onStateChange(this.ingest); }
     this.room.onMessage("say", (m: { id: string; text: string }) => {
       const r = this.remotes.get(m.id);
       if (r) { r.avatar.say(m.text); this.onSay?.(r.name, m.text); }
@@ -153,6 +176,7 @@ export class Net {
     // joining is async: a teleport made before the room exists is sent once it does (else the server's join
     // position wins and the next move is "corrected" straight back)
     if (this.room) this.room.send("tp", { x, y, z }); else this.pendingTp = { x, y, z };
+    this.corrLeft = 0; this.corr.set(0, 0, 0);
     Object.assign(this.last, { x, y, z });
   }
 
@@ -175,7 +199,9 @@ export class Net {
       avatar.root.rotation.y = s.ry ?? 0;
       avatar.ground = this.remoteGround;
       this.scene.add(avatar.root);
-      r = { avatar, target: new THREE.Vector3(s.x, s.y, s.z), ry: s.ry, name: String(s.name ?? "").replace(/ \(guest\)$/, ""), lookStr: s.look, anon: !!s.guest };
+      r = { avatar, target: new THREE.Vector3(s.x, s.y, s.z), ry: s.ry, name: String(s.name ?? "").replace(/ \(guest\)$/, ""), lookStr: s.look, anon: !!s.guest,
+        buf: new SampleBuf(), sc: new SenderClock(), arr: performance.now(), sx: s.x, sy: s.y, sz: s.z, sry: s.ry ?? 0, fake: this.fakes.has(id) };
+      r.buf.push(r.arr, s.x, s.y, s.z, s.ry ?? 0);
       this.remotes.set(id, r);
     }
     return r;
@@ -216,19 +242,94 @@ export class Net {
   tick(dt: number) {
     const room = this.room;
     if (!room && !this.fakes.size) return;
+    if (this.corrLeft > 0) this.blendCorrection(dt);
     // Outbound: 20 Hz, only when something changed.
     this.acc += dt;
     if (room && this.acc >= NET.patchRateMs / 1000) {
-      this.acc = 0;
+      // (B1: keep the 20 Hz phase so samples are evenly spaced; ?oldnet: restart the count, as before)
+      this.acc = OLDNET ? 0 : Math.min(this.acc - NET.patchRateMs / 1000, NET.patchRateMs / 1000);
       // (riding a bike, client/src/bike/: Avatar.netOverride gives s / a / v — a = 4 shows older clients a scooter, v = lean)
       const p = this.holdAt ?? this.me.pos, av = this.me.avatar, ov = this.holdAt ? null : av.netOverride, a = this.holdAt ? 0 : ov ? ov.a : av.anim, ry = this.me.ry;
       const st = this.holdAt ? 1 : av.netCode, v = st === 2 ? Math.max(-127, Math.min(127, Math.round(this.me.vel.y * 4))) : ov ? ov.v : 0;
       const L = this.last;
       if (Math.abs(p.x - L.x) > 0.02 || Math.abs(p.z - L.z) > 0.02 || Math.abs(p.y - L.y) > 0.02 || Math.abs(ry - L.ry) > 0.02 || a !== L.a || st !== L.s || Math.abs(v - L.v) > 2) {
-        room.send("move", { x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), ry: +ry.toFixed(3), a, s: st, v });
+        // (t: our ms clock, 16 bits: remotes interpolate on it — B1; servers from before it ignore it)
+        if (OLDNET) room.send("move", { x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), ry: +ry.toFixed(3), a, s: st, v });
+        else room.send("move", { x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), ry: +ry.toFixed(3), a, s: st, v, t: Math.round(performance.now()) & 0xffff });
         L.x = p.x; L.y = p.y; L.z = p.z; L.ry = ry; L.a = a; L.s = st; L.v = v;
       }
     }
+    if (OLDNET) { this.tickOld(dt, room); return; }
+    // Inbound (B1): server players are sampled per patch (ingest); QA fakes per frame. Draw everyone ~100 ms behind.
+    if (this.fakes.size) { this.selfId = ""; this.fakes.forEach(this.visitFake); }
+    const now = performance.now(), R = this.clock.renderTime(now, dt * 1000), lastArr = this.clock.lastArr;
+    let under = false;
+    for (const r of this.remotes.values()) {
+      const root = r.avatar.root, b = r.buf;
+      // stalled: no patch at all since this remote's newest sample (it may still be moving); else it stopped there
+      if (b.sample(R, !r.fake && !(lastArr > r.arr))) under = true;
+      root.position.set(b.x, b.y, b.z);
+      root.rotation.y = b.ry;
+      r.avatar.tick(dt, 0);
+    }
+    if (under && this.stallAt !== lastArr) { this.stallAt = lastArr; this.clock.underrun(); }
+    if (!room) return;
+    const n = this.remotes.size + 1;
+    if (n !== this.online) { this.online = n; this.onCount?.(n); }
+  }
+
+  /** B1: one patch arrived: sample every changed remote, stamped on its sender's clock (or on arrival, from older clients). */
+  private patchNow = 0;
+  private ingest = () => {
+    const room = this.room;
+    if (!room) return;
+    const players = (room.state as { players?: Map<string, any> }).players;
+    this.patchNow = performance.now();
+    this.clock.patch(this.patchNow);
+    this.seen.clear();
+    this.selfId = room.sessionId;
+    players?.forEach(this.visitPatch);
+    for (const id of this.remotes.keys()) if (!this.seen.has(id) && !this.remotes.get(id)!.fake) this.drop(id);
+  };
+  private visitPatch = (s: any, id: string) => {
+    if (id === this.selfId) return;
+    this.seen.add(id);
+    const r = this.ensure(id, s);
+    this.applyState(r, s);
+    if (s.x !== r.sx || s.y !== r.sy || s.z !== r.sz || s.ry !== r.sry) {
+      const t = r.sc.stamp(s.t, this.patchNow, this.clock);
+      this.sample(r, s, t === t ? t : r.buf.arrivalStamp(this.patchNow), this.patchNow);
+    }
+  };
+  private visitFake = (s: any, id: string) => {
+    const r = this.ensure(id, s), now = performance.now();
+    this.applyState(r, s);
+    if (s.x !== r.sx || s.y !== r.sy || s.z !== r.sz || s.ry !== r.sry) this.sample(r, s, now, now);
+  };
+  private sample(r: Remote, s: any, t: number, now: number) {
+    r.sx = s.x; r.sy = s.y; r.sz = s.z; r.sry = s.ry; r.arr = now;
+    r.buf.push(t, s.x, s.y, s.z, s.ry ?? 0);
+  }
+
+  /** The server refused a move and says where we are. B1: blend that in over CORR_MS (snap if it's far); ?oldnet: snap. */
+  private correct(p: { x: number; y: number; z: number }) {
+    if (this.holdAt) return;
+    const P = this.me.pos;
+    if (OLDNET) { P.set(p.x, p.y, p.z); return; }
+    this.corr.set(p.x - P.x, p.y - P.y, p.z - P.z);
+    if (this.corr.lengthSq() > SNAP_CORR2) { P.set(p.x, p.y, p.z); this.corrLeft = 0; this.corr.set(0, 0, 0); return; }
+    this.corrLeft = CORR_MS;
+  }
+  private blendCorrection(dt: number) {
+    if (this.holdAt) { this.corrLeft = 0; return; }
+    const ms = dt * 1000, f = Math.min(1, ms / this.corrLeft), c = this.corr;
+    this.me.pos.x += c.x * f; this.me.pos.y += c.y * f; this.me.pos.z += c.z * f;
+    c.multiplyScalar(1 - f);
+    this.corrLeft -= ms;
+  }
+
+  /** ?oldnet: the remote smoothing from before B1, unchanged. */
+  private tickOld(dt: number, room: Room | null) {
     // Inbound: diff state map against remotes, then interpolate.
     const players = room ? (room.state as { players?: Map<string, any> }).players : undefined;
     if (!players && !this.fakes.size) return;

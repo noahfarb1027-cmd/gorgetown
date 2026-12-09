@@ -14,6 +14,7 @@ export const Player = schema(
     s: t.uint8(), // Avatar v3 animation state (MoveMsg.s); 0 from older clients
     vy: t.int8(), // vertical speed × 4 while in the air (MoveMsg.v)
     emote: t.string(),
+    t: t.uint16(), // the sender's ms clock & 0xffff at this position (MoveMsg.t): remotes interpolate on it (B1)
   },
   "Player",
 );
