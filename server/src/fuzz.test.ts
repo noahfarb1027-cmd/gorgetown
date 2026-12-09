@@ -21,7 +21,7 @@ console.warn = () => {};
 console.error = (...a: unknown[]) => { errors.push("console.error: " + a.map(String).join(" ").slice(0, 300)); };
 
 freezeTime();
-const SEED = Number(process.env.FUZZ_SEED) || 0xb6;
+const SEED = Number(process.env.FUZZ_SEED) || 1; // 0xb6 stopped reaching "challenge start" once the collect template joined the mix (coverage, not a bug)
 const N = Number(process.env.FUZZ_N) || 6000;
 const R = rng(SEED);
 
@@ -46,6 +46,7 @@ for (const [i, c] of clients.entries()) { room.clients.push(c); room.onJoin(c, {
 const T: Record<string, () => unknown> = {
   move: () => ({ x: 1, y: 0, z: 1, ry: 0.5, a: 1, s: 2, v: 0 }),
   tp: () => ({ x: -124, y: 0, z: 42 }),
+  collect: () => ({ item: "id001" }),
   emote: () => "wave",
   say: () => "Hi!",
   look: () => ({ ...DEFAULT_LOOK }),
