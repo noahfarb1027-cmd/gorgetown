@@ -308,6 +308,9 @@ const tourGuide: Activity = {
       if (hand && (handT += dt) > 6) hand = 0; // trunks, posts, a porch take seconds to get round: past that, start over
       if (!hand) {
         if (go(0, 0.25)) { pos.copy(tryP); return; } // free, or sliding along it, or closing the last bit to touch it
+        // still getting somewhere straight on (the last few cm up to a post, a steep slide along a wall): take it, so the
+        // guide meets the surface it can see before going round (it used to turn away 0.4–1.1 m short: tour_solid probes)
+        if (((tryP.x - x0) * mx + (tryP.z - z0) * mz) / want > 0.01) { pos.copy(tryP); return; }
         for (const a of [0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3.0]) for (const sd of [1, -1])
           if (go(sd * a)) { hand = sd; turn = a; hitD = dist; handT = 0; pos.copy(tryP); return; }
         walk(pos, mx, mz, BODY); return; // boxed in: the plain slide

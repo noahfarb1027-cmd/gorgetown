@@ -3,7 +3,8 @@
  * Waterfall Run QA (client/src/activities/waterfall/, docs/WATERFALL_RUN.md), in the open world of the real game:
  *   marker      the start marker exists at the College Ave Bridge and E there opens the intro card
  *   run         Start → 3-2-1-Go → timer HUD ticking, mode tag "On foot", next checkpoint as the nav waypoint
- *   tagging     calling the kick scooter mid-run upgrades the tag to "On wheels"
+ *   tagging     calling the kick scooter mid-run upgrades the tag to "On wheels"; a Gorge move (double jump) to "Gorge
+ *               mode" (Gorge mode merely being switched on, the A8 default, never does)
  *   give up     holding L for a second ends the run (nothing recorded)
  *   void        fast travel (map / Phone travel → main.ts arrive) voids the run; so does a raw position jump
  *               (__gt.tp) and standing in gorge water
@@ -81,6 +82,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   s = await wfr();
   ok("scooter mid-run → tagged On wheels", s.mode === "bike" && /On wheels/.test(await W(() => document.querySelector(".wfr-hud [data-mode]")?.textContent ?? "")));
   await p.keyboard.press("Shift+KeyB"); await sleep(300);
+  // Gorge mode is on by default (A8), but only a Gorge move made mid-run tags it: a double jump (Space, Space in the air)
+  ok("Gorge mode on but unused → not tagged Gorge mode", (await wfr()).mode === "bike");
+  await p.keyboard.down("Space"); await sleep(160); await p.keyboard.up("Space"); await sleep(60); await p.keyboard.press("Space"); await sleep(1200);
+  s = await wfr();
+  ok("a Gorge move mid-run (double jump) → tagged Gorge mode", s.mode === "gorge" && /Gorge mode/.test(await W(() => document.querySelector(".wfr-hud [data-mode]")?.textContent ?? "")), `mode ${s.mode}, doubles ${await W(() => window.__gt.gorge?.stats?.doubles)}`);
   await p.keyboard.down("KeyL"); await sleep(1400); await p.keyboard.up("KeyL"); await sleep(300);
   s = await wfr();
   ok("hold L gives up", s.state === "idle" && s.stats.giveUps === 1 && !(await W(() => !!document.querySelector(".wfr-hud"))));

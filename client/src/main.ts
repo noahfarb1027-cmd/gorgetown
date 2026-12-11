@@ -406,6 +406,7 @@ async function boot() {
     whyNot: () => gorgeWhy() || (inside ? "Gorge moves work outdoors." : ""),
     toast: (t, ms) => hud.toast(t, ms, "low"),
     floorAt: (x, z, y) => world.floorAt(x, z, y), collide: (q, r) => world.collideAt(q, r),
+    railBetween: (x0, z0, x1, z1, y) => world.railBetween(x0, z0, x1, z1, y),
   });
   player.moves = gorge;
   gorgeRef = gorge;
@@ -661,7 +662,7 @@ async function boot() {
   wfrRef = new WaterfallRun({
     scene, player, wallet: runner.wallet, floorAt: (x, z, y) => world.floorAt(x, z, y), terrainAt: (x, z) => world.terrain.heightAt(x, z),
     toast: (t, ms, l) => hud.toast(t, ms, l), setBux: (n) => hud.setBux(n), signedIn: () => !!session.profile,
-    inside: () => !!inside, busy: () => runner.busy || transit, riding: () => input.scooter || bikes.riding, gorge: () => gorge.active,
+    inside: () => !!inside, busy: () => runner.busy || transit, riding: () => input.scooter || bikes.riding, gorgeMoves: () => gorge.used,
     travelTo: (x, z) => { const l = approach(x, z); arrive(l.x, l.z, { x, z }); }, sfx: (k) => runner.sfx.play(k),
     onDone: (a, r, payout) => extras.onActivity(a, r, payout),
   });

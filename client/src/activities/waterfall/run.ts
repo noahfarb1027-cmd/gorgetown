@@ -48,8 +48,8 @@ export interface WaterfallHost {
   busy(): boolean;
   /** On the bike (mounting, riding) or the kick scooter. */
   riding(): boolean;
-  /** Gorge mode moves are live right now (moves/gorge.ts `active`). */
-  gorge(): boolean;
+  /** Gorge moves made so far (moves/gorge.ts `used`): a run counts as Gorge mode once one is made during it. */
+  gorgeMoves(): number;
   /** Outdoor travel next to (x, z) (main.ts approach + arrive). Only used between runs. */
   travelTo(x: number, z: number): void;
   sfx?(kind: string): void;
@@ -123,7 +123,9 @@ export class WaterfallRun {
     const a = this.act!;
     return { ...a, key: `${a.key}_${m}`, title: `${a.title} · ${MODE_LABEL[m]}`, minDurationMs: minRunMs(m), higherIsBetter: false };
   }
-  currentMode(): RunMode { return this.h.gorge() ? "gorge" : this.h.riding() ? "bike" : "foot"; }
+  /** Gorge moves count at Go (the tag follows what you actually do, not whether the Gorge mode switch is on). */
+  private gorge0 = 0;
+  currentMode(): RunMode { return this.state === "run" && this.h.gorgeMoves() > this.gorge0 ? "gorge" : this.h.riding() ? "bike" : "foot"; }
 
   // ───────────────────────── intro ─────────────────────────
   /** The marker prompt (or Phone / dev). */
@@ -140,7 +142,7 @@ export class WaterfallRun {
       return;
     }
     void this.loadWater();
-    const bests = loadBests(), now = this.currentMode(); // before freezing (a frozen player has no Gorge moves)
+    const bests = loadBests(), now = this.currentMode(); // foot or wheels: Gorge mode is tagged only once a Gorge move is made mid-run
     this.state = "intro";
     this.h.player.vel.set(0, 0, 0); this.h.player.frozen = true;
     const pays = ruleFor(this.modeActivity(now).key).cap;
@@ -155,7 +157,7 @@ export class WaterfallRun {
         <tr><th>${keymap.kbd("giveUp")} hold</th><td>Give up the run</td></tr>
       </table>
       <div class="wfr-bests">${MODES.map((m) => { const b = bests.best[m]; return `<div class="${m === now ? "is-now" : ""}"><p class="ga-lbl">${esc(MODE_LABEL[m])}</p><b>${b ? esc(fmtTime(b.ms)) : "—"}</b></div>`; }).join("")}</div>
-      <p class="ga-note">Starting <b>${esc(MODE_LABEL[now].toLowerCase())}</b>. Bests are kept per mode; hop on wheels mid-run and the run counts as wheels. Fast travel or going indoors voids it. Pays <b>${pays} ${esc(GAME.currencyShort)}</b> when you finish.</p>
+      <p class="ga-note">Starting <b>${esc(MODE_LABEL[now].toLowerCase())}</b>. Bests are kept per mode; hop on wheels mid-run and the run counts as wheels; use a Gorge move and it counts as Gorge mode. Fast travel or going indoors voids it. Pays <b>${pays} ${esc(GAME.currencyShort)}</b> when you finish.</p>
       <div class="ga-actions"><button type="button" class="ga-primary" data-a="go">Start</button><button type="button" class="ga-ghost" data-a="no">Not now</button></div>
     </article>`);
     card.querySelector<HTMLButtonElement>('[data-a="go"]')!.onclick = () => this.countdown();
@@ -219,6 +221,7 @@ export class WaterfallRun {
   private async go() {
     this.state = "run"; live = this;
     this.h.player.frozen = false;
+    this.gorge0 = this.h.gorgeMoves();
     this.mode = this.currentMode(); this.sessMode = this.mode;
     this.pbAtStart = loadBests().best[this.mode] ?? null;
     this.t0 = performance.now(); this.elapsed = 0; this.lastT = this.t0; this.lastPos.copy(this.h.player.pos);

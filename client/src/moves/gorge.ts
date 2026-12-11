@@ -55,6 +55,8 @@ export interface GorgeHost {
   toast(t: string, ms?: number): void;
   floorAt(x: number, z: number, y: number): number;
   collide(pos: THREE.Vector3, radius: number): void;
+  /** A bridge railing stands between the two points at feet height y (World.railBetween): never climb or vault it. */
+  railBetween?(x0: number, z0: number, x1: number, z1: number, y: number): boolean;
 }
 
 export function loadGorge(): GorgeSettings {
@@ -88,6 +90,9 @@ export class GorgeMoves implements MoveExt {
   /** QA: counters of what happened (scripts/qa/gorge_mode.cjs). */
   probe: { reach: number; rise: number; blockedT: number } | null = null;
   stats = { glides: 0, mantles: 0, doubles: 0, slides: 0, hops: 0, maxH: 0 };
+  /** Gorge moves made so far (glides, mantles, double jumps, slides, hops): the Waterfall Run tags a run "Gorge mode"
+   *  only when this grows during it, not merely because the switch is on (A8 turned it on for everyone). */
+  get used() { const s = this.stats; return s.glides + s.mantles + s.doubles + s.slides + s.hops; }
 
   constructor(private h: GorgeHost) {
     addEventListener("keydown", this.onDown);
@@ -177,6 +182,7 @@ export class GorgeMoves implements MoveExt {
           _p.set(bx, top + 0.05, bz); this.h.collide(_p, 0.3);
           if (Math.hypot(_p.x - bx, _p.z - bz) > 0.05) continue;
           if ((p.space as WalkSpace).groundAt?.(bx, bz, top2) ?? 0) continue; // never onto a gorge wall
+          if (this.h.railBetween?.(p.pos.x, p.pos.z, bx, bz, y)) continue; // never up over a bridge railing
           this.mantle = { x0: p.pos.x, y0: y, z0: p.pos.z, x1: bx, y1: top2, z1: bz, t: 0, v: p.speed };
           this.gliding = false; this.showWing(false); this.stats.mantles++;
           return true;
@@ -196,6 +202,7 @@ export class GorgeMoves implements MoveExt {
             _p.set(bx, fb + 0.05, bz); this.h.collide(_p, 0.3);
             if (Math.hypot(_p.x - bx, _p.z - bz) > 0.05) continue;
             if ((p.space as WalkSpace).groundAt?.(bx, bz, fb) ?? 0) continue; // never vault down onto a gorge wall
+            if (this.h.railBetween?.(p.pos.x, p.pos.z, bx, bz, y)) continue; // a bridge railing is not a low wall: it keeps you on the deck
             this.probe = { reach: far, rise: wall, blockedT: this.blockedT };
             this.mantle = { x0: p.pos.x, y0: y, z0: p.pos.z, x1: bx, y1: fb, z1: bz, t: 0, peak: y + wall + 0.08, v: p.speed };
             this.gliding = false; this.showWing(false); this.stats.mantles++;

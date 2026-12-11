@@ -1,4 +1,4 @@
-import { Room, Client, type AuthContext, type RoomException, type RoomMethodName } from "colyseus";
+import { Room, Client, CloseCode, type AuthContext, type RoomException, type RoomMethodName } from "colyseus";
 import { schema, t, StateView } from "@colyseus/schema";
 import { Player } from "./schema.js";
 import { NET, type MoveMsg, DEFAULT_LOOK } from "../../shared/config.js";
@@ -199,8 +199,12 @@ export class CampusRoom extends Room {
     console.log(`[join] ${p.name} (${this.clients.length} in ${this.roomId})`);
   }
 
-  /** Dropped without consent (network blip, tab asleep): keep the seat 20 s for the SDK's automatic reconnection. */
-  onDrop(client: Client) {
+  /** Dropped without consent (network blip, tab asleep): keep the seat 20 s for the SDK's automatic reconnection.
+   *  A client the server itself threw out (CloseCode.WITH_ERROR: a forged or malformed message) gets no seat: returning
+   *  without allowReconnection makes Colyseus run onLeave now, so its body never lingers in the world (soaking up
+   *  snowballs, standing in the roster) for 20 s. */
+  onDrop(client: Client, code?: number) {
+    if (code === CloseCode.WITH_ERROR) { console.log(`[kick] ${(client.auth as Identity | undefined)?.name ?? client.sessionId}: removed now (no seat held)`); return; }
     console.log(`[drop] ${(client.auth as Identity | undefined)?.name ?? client.sessionId}: holding seat 20 s`);
     // not awaited: on timeout the deferred rejects and Colyseus runs onLeave itself (awaiting it surfaced as an OnDropException)
     this.allowReconnection(client, 20).catch(() => {});
