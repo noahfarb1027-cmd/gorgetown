@@ -16,13 +16,22 @@ const PAINT = ["#f2f2f0", "#f2f2f0", "#e6e6e2", "#151618", "#151618", "#1f2022",
 
 class Vehicle {
   on = false; bus = false;
-  a = 0; b = 0; next = -1; s = 0; len = 1; hx = 0; hz = 1; ya = 0; yb = 0; w = 8;
+  a = 0; b = 0; next = -1; nn = -1; jw = 0; // jw: seconds waiting at a junction box edge (reset on taking it)
+  // nn: the turn after next, chosen early so the path ahead is known through it
+  s = 0; len = 1; hx = 0; hz = 1; ya = 0; yb = 0; w = 8;
   x = 0; z = 0; y = 0; yaw = 0; pitch = 0; speed = 0; vmax = 10; brake = 0;
   held = 0; // seconds since last really moving (> 3 m/s): after 10 s a crosswalk only stops it for people in its lane
   paint: readonly number[] = PAINT[0]; sx = 1; sy = 1; sz = 1;
   // buses
   route = -1; rs = 0; dwell = 0; nextStop = 0;
+  /** Seconds at a standstill (a junction claim held this long outside its box goes stale). */
+  idle = 0;
+  /** What last held it below its speed (debug/QA). */
+  why = "";
 }
+
+/** A road junction (nodes of degree ≥ 3 within 12 m merged): one vehicle at a time may be inside it. */
+interface Junction { x: number; z: number; r: number; owner: Vehicle | null; want: Vehicle | null } // want: longest waiter, goes next
 
 interface Route { x: Float32Array; z: Float32Array; y: Float32Array; s: Float32Array; total: number; stops: number[]; names: string[] }
 
@@ -73,6 +82,9 @@ export class Traffic {
   private cross = new Grid(30);
   private crossX: number[] = []; private crossZ: number[] = [];
   private rand = Math.random;
+  private dtNow = 0;
+  private J: Junction[] = [];
+  private jGrid = new Map<number, number[]>();
   target = 0; active = 0;
   private px = 0; private pz = 0;
 
@@ -87,6 +99,7 @@ export class Traffic {
     for (let i = 0; i < maxCars; i++) this.V.push(new Vehicle());
     crosswalks.forEach(([x, z], i) => { this.crossX.push(x); this.crossZ.push(z); this.cross.add(x, z, i); });
     // buses
+    this.buildJunctions();
     for (const loop of LOOPS) {
       const r = this.buildRoute(loop, stops);
       if (!r) continue;
@@ -99,6 +112,163 @@ export class Traffic {
     }
   }
 
+  private buildJunctions() {
+    const g = this.road;
+    // seed one box per junction node (degree ≥ 3), then merge boxes that overlap or sit closer than a car length apart
+    // (two boxes joined by a stub shorter than a car would let two vehicles each hold one and wait on the other)
+    let B: { x: number; z: number; n: number[] }[] = [];
+    for (let n = 0; n < g.n; n++) if (g.start[n + 1] - g.start[n] >= 3) B.push({ x: g.x[n], z: g.z[n], n: [n] });
+    const rad = (b: { x: number; z: number; n: number[] }) => { let r = 0; for (const n of b.n) r = Math.max(r, Math.hypot(g.x[n] - b.x, g.z[n] - b.z)); return r + 9; };
+    for (let merged = true; merged; ) {
+      merged = false;
+      const grid = new Map<number, number[]>();
+      B.forEach((b, i) => { const k = Math.floor(b.x / 64) * 65536 + Math.floor(b.z / 64); let l = grid.get(k); if (!l) grid.set(k, (l = [])); l.push(i); });
+      const dead = new Set<number>();
+      for (let i = 0; i < B.length; i++) {
+        if (dead.has(i)) continue;
+        const a = B[i], cx = Math.floor(a.x / 64), cz = Math.floor(a.z / 64);
+        for (let u = -1; u <= 1; u++) for (let w = -1; w <= 1; w++) for (const j of grid.get((cx + u) * 65536 + (cz + w)) ?? []) {
+          if (j <= i || dead.has(j)) continue;
+          const b = B[j];
+          if (Math.hypot(a.x - b.x, a.z - b.z) >= rad(a) + rad(b) + 6) continue; // apart, with more than a car length between
+          a.n.push(...b.n); dead.add(j); merged = true;
+          a.x = a.n.reduce((t, n) => t + g.x[n], 0) / a.n.length; a.z = a.n.reduce((t, n) => t + g.z[n], 0) / a.n.length;
+        }
+      }
+      B = B.filter((_, i) => !dead.has(i));
+    }
+    // narrow forks: two roads leaving a node at a shallow angle keep overlapping lanes for a while; the box reaches out
+    // along them until they are 8 m apart (this only sizes the final box, it doesn't make boxes merge)
+    const fork = (n: number) => {
+      const arms: number[][] = [];
+      for (let k = g.start[n]; k < g.start[n + 1]; k++) {
+        const pts: number[] = []; let a = n, b = g.adj[k], t = 0, run = 0;
+        for (let hop = 0; hop < 40 && t <= 20; hop++) {
+          const L = Math.hypot(g.x[b] - g.x[a], g.z[b] - g.z[a]) || 0.01;
+          for (; t <= Math.min(20, run + L); t += 2) { const u = (t - run) / L; pts.push(g.x[a] + (g.x[b] - g.x[a]) * u, g.z[a] + (g.z[b] - g.z[a]) * u); }
+          run += L; if (g.start[b + 1] - g.start[b] !== 2) break;
+          const s0 = g.start[b], c = g.adj[s0] === a ? g.adj[s0 + 1] : g.adj[s0]; a = b; b = c;
+        }
+        arms.push(pts);
+      }
+      let e = 0;
+      for (let i = 0; i < arms.length; i++) for (let j = i + 1; j < arms.length; j++) {
+        const A = arms[i], C = arms[j], m = Math.min(A.length, C.length);
+        for (let p = 2; p < m; p += 2) { if (Math.hypot(A[p] - C[p], A[p + 1] - C[p + 1]) >= 8) break; e = Math.max(e, p + 2); } // point p/2 is p metres out
+      }
+      return e;
+    };
+    for (const b of B) {
+      let r = rad(b); const r0 = r;
+      for (const n of b.n) r = Math.max(r, Math.min(14, Math.hypot(g.x[n] - b.x, g.z[n] - b.z) + fork(n) + 3));
+      // ...but never into a neighbouring box (overlapping boxes let two holders wait on each other)
+      for (const o of B) if (o !== b) r = Math.max(r0, Math.min(r, Math.hypot(o.x - b.x, o.z - b.z) / 2 - 4));
+      const j = this.J.push({ x: b.x, z: b.z, r, owner: null, want: null }) - 1, q = this.J[j];
+      const c = Math.ceil(q.r / 32), cx = Math.floor(q.x / 32), cz = Math.floor(q.z / 32);
+      for (let a = -c; a <= c; a++) for (let w = -c; w <= c; w++) { const key = (cx + a) * 65536 + (cz + w); let l = this.jGrid.get(key); if (!l) this.jGrid.set(key, (l = [])); l.push(j); }
+    }
+  }
+  /** The junction whose box contains (x,z), or −1. */
+  private junctionAt(x: number, z: number): number {
+    const l = this.jGrid.get(Math.floor(x / 32) * 65536 + Math.floor(z / 32));
+    if (l) for (const j of l) { const q = this.J[j]; if ((q.x - x) ** 2 + (q.z - z) ** 2 < q.r * q.r) return j; }
+    return -1;
+  }
+  /** Is any of the vehicle's body (centre, nose, tail) in junction j? */
+  private inBox(o: Vehicle, j: number): boolean {
+    const q = this.J[j], fx = Math.sin(o.yaw), fz = Math.cos(o.yaw), h = o.bus ? 6 : 2.3;
+    for (const k of [0, h, -h]) if ((o.x + fx * k - q.x) ** 2 + (o.z + fz * k - q.z) ** 2 < q.r * q.r) return true;
+    return false;
+  }
+  /** A point d metres ahead along the vehicle's path (cars: this edge then the next; buses: their route). */
+  private pathAt(v: Vehicle, d: number): [number, number] {
+    if (v.bus) {
+      const r = this.routes[v.route], s = (v.rs + d) % r.total, i = this.routeIndex(r, s), t = (s - r.s[i]) / Math.max(0.01, r.s[i + 1] - r.s[i]);
+      return [r.x[i] + (r.x[i + 1] - r.x[i]) * t, r.z[i] + (r.z[i + 1] - r.z[i]) * t];
+    }
+    const g = this.road, rem = v.len - v.s;
+    if (d <= rem || v.next < 0) { const t = Math.min(1, (v.s + d) / v.len); return [g.x[v.a] + (g.x[v.b] - g.x[v.a]) * t, g.z[v.a] + (g.z[v.b] - g.z[v.a]) * t]; }
+    // then the next edge, then on along plain (degree-2) road: segments are only ~6 m, a fast car must see further
+    let a = v.b, b = g.adj[v.next], left = d - rem;
+    for (let n = 0; n < 8; n++) {
+      const ex = g.x[b] - g.x[a], ez = g.z[b] - g.z[a], el = Math.hypot(ex, ez) || 1;
+      if (n === 0 && left > el && v.nn >= 0) { left -= el; a = b; b = g.adj[v.nn]; continue; } // through the junction after next
+      if (left <= el || g.start[b + 1] - g.start[b] !== 2) { const u = Math.min(el, left); return [g.x[a] + (ex / el) * u, g.z[a] + (ez / el) * u]; }
+      left -= el; const k = g.start[b], c = g.adj[k] === a ? g.adj[k + 1] : g.adj[k]; a = b; b = c;
+    }
+    return [g.x[b], g.z[b]];
+  }
+  /**
+   * Junction reservation (an all-way stop): a vehicle claims the next junction box on its path before entering it and
+   * holds it until it is out; anyone else stops at the box edge. Two vehicles are never in a box together, so crossing
+   * and turning traffic can't collide, and no one waits on someone who waits on them. Returns metres to a box it
+   * must stop for, or −1.
+   */
+  private junctionGate(v: Vehicle, half: number, lead: number, laneLead: number, pedD: number): number {
+    // boxes the body is in (centre, nose, tail): held until the whole vehicle is out (a 12 m bus included)
+    const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), inn = _inn; inn.length = 0;
+    for (const k of [0, half, -half]) { const j = this.junctionAt(v.x + fx * k, v.z + fz * k); if (j >= 0 && !inn.includes(j)) inn.push(j); }
+    let res = -1;
+    for (const j of inn) {
+      const o = this.J[j].owner;
+      if (!o || (o !== v && !this.inBox(o, j))) this.J[j].owner = v;
+      // in a box someone else holds and is in (came in too fast to stop, or only the nose is in): stop until they're through
+      else if (o !== v) res = 0;
+    }
+    const look = Math.max(10, (v.speed * v.speed) / (2 * 4.5) + half + 6);
+    let next = -1, next2 = -1;
+    for (let d = 2; d <= look; d += 2) {
+      const [x, z] = this.pathAt(v, d), j = this.junctionAt(x, z);
+      if (j < 0 || inn.includes(j)) continue;
+      next = j;
+      // a box whose exit runs straight into another box: the two are taken together (holding one while waiting on
+      // the other is how two boxes joined by a short road lock up)
+      const ex = this.exitOf(v, d, j), j2 = this.boxAfter(v, ex, j, 2 * half + 6);
+      if (j2 >= 0) next2 = j2;
+      if (this.J[j].owner === v && (j2 < 0 || this.J[j2].owner === v)) break;
+      if (!this.mayTake(v, j, laneLead, d) || (j2 >= 0 && !this.mayTake(v, j2, laneLead, d))) {
+        // can't have the pair: don't sit on half of it
+        if (this.J[j].owner === v) this.J[j].owner = null;
+        if (j2 >= 0 && this.J[j2].owner === v) this.J[j2].owner = null;
+        res = Math.max(0, d - 2); v.jw += this.dtNow; break;
+      }
+      // claim only when close and first in lane, and with room to get the whole body out the far side (don't block
+      // the box); anyone behind a leader waits at the edge until the leader is through
+      const out = j2 >= 0 ? this.exitOf(v, ex, j2) : ex;
+      if (pedD > d + 1 && d <= Math.max(10, (v.speed * v.speed) / 9 + 4) && lead > out + 2 * half + 1) { this.J[j].owner = v; if (j2 >= 0) this.J[j2].owner = v; v.jw = 0; }
+      else { res = Math.max(0, d - 2); if (laneLead > d) v.jw += this.dtNow; }
+      break;
+    }
+    // released once out of the box and it's no longer one of the next ones ahead
+    for (let j = 0; j < this.J.length; j++) if (this.J[j].owner === v && !inn.includes(j) && j !== next && j !== next2) this.J[j].owner = null;
+    return res;
+  }
+
+  /** Path distance at which the vehicle's path leaves box j (searching on from d, inside it). */
+  private exitOf(v: Vehicle, d: number, j: number): number {
+    let e = d; while (e < d + 40 && this.junctionAt(...this.pathAt(v, e)) === j) e += 1.5;
+    return e;
+  }
+  /** A different box the path enters within `room` metres after e, or −1. */
+  private boxAfter(v: Vehicle, e: number, j: number, room: number): number {
+    for (let k = e; k <= e + room; k += 1.5) { const b = this.junctionAt(...this.pathAt(v, k)); if (b >= 0 && b !== j) return b; }
+    return -1;
+  }
+  /** May v take box j now? Clears stale claims; queues v (first come, first served) when it must wait. */
+  private mayTake(v: Vehicle, j: number, lead: number, d: number): boolean {
+    const q = this.J[j], o = q.owner;
+    // stale claims: the owner left or wandered off. (A claim is never dropped for waiting: a car held up between two
+    // boxes it took together would lose the second, and the box pair locks.)
+    if (o && o !== v && (!o.on || (o.x - q.x) ** 2 + (o.z - q.z) ** 2 > (q.r + 25) ** 2)) q.owner = null;
+    // whoever has waited longest at the edge goes next (else a busy box can starve a car)
+    const w = q.want;
+    if (w && (w === v || !w.on || w.jw < 0.5 || (w.x - q.x) ** 2 + (w.z - q.z) ** 2 > (q.r + 20) ** 2)) q.want = null;
+    if ((q.owner && q.owner !== v) || (q.want && q.want !== v)) {
+      if (v.jw > 2 && lead > d && (!q.want || v.jw > q.want.jw)) q.want = v; // (first in its lane only)
+      return false;
+    }
+    return true;
+  }
   /** Bus routes: shortest drive (time-weighted) between consecutive stops, looped. */
   private buildRoute(names: string[], stops: { x: number; z: number; name: string }[]): Route | null {
     const g = this.road;
@@ -142,7 +312,7 @@ export class Traffic {
 
   update(dt: number, px: number, pz: number, level: number, peds: Pedestrians) {
     this.night.value = Math.min(1, this.world.look.night * 1.2);
-    this.px = px; this.pz = pz;
+    this.px = px; this.pz = pz; this.dtNow = dt;
     this.target = Math.round(this.maxCars * level);
     const g = this.road;
     // spawn / despawn cars around the player
@@ -190,19 +360,22 @@ export class Traffic {
     v.a = a; v.b = b; v.w = w; v.vmax = cls * (0.85 + 0.25 * ((a * 7919) % 100) / 100);
     const dx = g.x[b] - g.x[a], dz = g.z[b] - g.z[a], L = Math.hypot(dx, dz) || 0.01;
     v.len = L; v.hx = dx / L; v.hz = dz / L; v.ya = g.y[a]; v.yb = g.y[b];
-    v.next = this.chooseNext(v);
+    // the turn after next was already picked (so the path check could see through it): use it
+    const pk = v.nn; v.nn = -1;
+    v.next = pk >= 0 && pk >= g.start[b] && pk < g.start[b + 1] && g.adj[pk] !== a ? pk : this.chooseNext(v.a, v.b, v.hx, v.hz);
+    if (v.next >= 0) { const c = g.adj[v.next], ex = g.x[c] - g.x[b], ez = g.z[c] - g.z[b], el = Math.hypot(ex, ez) || 1; v.nn = this.chooseNext(b, c, ex / el, ez / el); }
   }
   /** Prefer going straight on bigger roads; never U-turn unless it's a dead end. */
-  private chooseNext(v: Vehicle): number {
-    const g = this.road, n = v.b, s0 = g.start[n], s1 = g.start[n + 1];
+  private chooseNext(from: number, n: number, hx: number, hz: number): number {
+    const g = this.road, s0 = g.start[n], s1 = g.start[n + 1];
     let best = -1, bs = -1e9;
     for (let k = s0; k < s1; k++) {
-      const nb = g.adj[k]; if (nb === v.a) continue;
+      const nb = g.adj[k]; if (nb === from) continue;
       const ex = g.x[nb] - g.x[n], ez = g.z[nb] - g.z[n], el = Math.hypot(ex, ez) || 1;
       // keep circulating near the player: past 120 m, lean toward turns that head back
       const tx = this.px - g.x[n], tz = this.pz - g.z[n], tl = Math.hypot(tx, tz) || 1;
       const home = tl > 120 ? ((ex * tx + ez * tz) / (el * tl)) * 0.6 : 0;
-      const sc = (ex * v.hx + ez * v.hz) / el + this.rand() * 0.8 + g.cls[k] * 0.03 + home;
+      const sc = (ex * hx + ez * hz) / el + this.rand() * 0.8 + g.cls[k] * 0.03 + home;
       if (sc > bs) { bs = sc; best = k; }
     }
     return best; // adjacency slot, or −1 at a dead end
@@ -224,6 +397,8 @@ export class Traffic {
       if (v.next < 0) {
         // dead end: turn around (out of sight) or leave
         if ((v.x - px) ** 2 + (v.z - pz) ** 2 < 120 * 120) { v.on = false; this.active--; return; }
+        // the way back out is only taken once its start is clear (another car may have just turned there)
+        if (this.V.some((o) => o.on && o !== v && (o.x - g.x[v.b]) ** 2 + (o.z - g.z[v.b]) ** 2 < 7 * 7)) { v.s = v.len - 0.01; v.speed = 0; break; }
         const k = this.slotOf(v.b, v.a); this.setEdge(v, v.b, v.a, g.width[k], g.cls[k]); v.yaw += Math.PI;
       } else { const k = v.next; this.setEdge(v, v.b, g.adj[k], g.width[k], g.cls[k]); }
     }
@@ -257,38 +432,55 @@ export class Traffic {
   private obstacles(v: Vehicle, px: number, pz: number, peds: Pedestrians): number {
     const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), half = v.bus ? 6 : 2.3;
     let lim = 1e9;
-    const stopAt = (dist: number, gap: number) => { const d = Math.max(0, dist - half - gap); lim = Math.min(lim, Math.sqrt(2 * 4.5 * d)); };
+    const stopAt = (dist: number, gap: number, why: string) => { const d = Math.max(0, dist - half - gap), l = Math.sqrt(2 * 4.5 * d); if (l < lim) { lim = l; v.why = why; } };
+    v.why = "";
     const ahead = (x: number, z: number, reach: number, width: number) => {
       const rx = x - v.x, rz = z - v.z, f = rx * fx + rz * fz;
       if (f < -half * 0.5 || f > reach) return -1;
       return Math.abs(rx * fz - rz * fx) < width ? f : -1;
     };
     // the player: cars never hit the player
-    let f = ahead(px, pz, 30, 2.4); if (f >= 0) stopAt(f, 2.5);
-    // other vehicles: follow the one in front; at junctions, yield to cross traffic nearer the conflict point
-    const reachV = Math.max(9, v.speed * 3 + half);
+    let pedD = 1e9; // nearest person/player/busy crosswalk stop ahead: don't take a junction beyond it yet
+    let f = ahead(px, pz, 30, 2.4); if (f >= 0) { stopAt(f, 2.5, "player"); pedD = Math.min(pedD, f); }
+    // other vehicles in the same lane and direction
+    let lead = 1e9;
     for (const o of this.V) {
       if (!o.on || o === v) continue;
-      const ofx = Math.sin(o.yaw), ofz = Math.cos(o.yaw), dot = ofx * fx + ofz * fz;
-      const ohalf = o.bus ? 6 : 2.3;
-      if (dot >= 0.3) { f = ahead(o.x, o.z, 35, 1.6); if (f > 0) stopAt(f - ohalf, 2.5); continue; }
-      if (dot < -0.8) continue; // oncoming lane
-      const rx = o.x - v.x, rz = o.z - v.z;
-      if (rx * rx + rz * rz > 45 * 45) continue;
-      // paths as segments from each car's tail: v ahead reachV, o ahead its own reach
-      const reachO = Math.max(9, o.speed * 3 + ohalf);
-      const c = segClosest(v.x - fx * half, v.z - fz * half, fx, fz, reachV + half, o.x - ofx * ohalf, o.z - ofz * ohalf, ofx, ofz, reachO + ohalf);
-      if (c.d > 2.4) continue;
-      const sv = c.s - half, so = c.t - ohalf; // distance of each car's centre to the conflict point
-      if (sv < -1.2 || so < -ohalf - 1) continue; // one of us is already through the conflict point
-      // priority: whoever is nearer the conflict point goes; ties by slot order; a car already in the box has it
-      const vFirst = so < -1.2 ? false : sv < so - 1 || (Math.abs(sv - so) <= 1 && this.V.indexOf(v) < this.V.indexOf(o));
-      if (!vFirst) stopAt(Math.max(0, sv - ohalf * 0.5), 1.5);
+      if (Math.sin(o.yaw) * fx + Math.cos(o.yaw) * fz < 0.3) continue;
+      f = ahead(o.x, o.z, 35, 1.6); if (f > 0) { stopAt(f - (o.bus ? 6 : 2.3), 2.5, "follow"); lead = Math.min(lead, f); }
+    }
+    const laneLead = lead; // (same-lane leader only: who is first in line at a junction)
+    // anyone on the path ahead, round bends and through junctions too (the straight-ahead check above misses a car
+    // stopped just past a turn); oncoming traffic in the other lane is skipped
+    const near = _near; near.length = 0;
+    for (const o of this.V) if (o.on && o !== v && (o.x - v.x) ** 2 + (o.z - v.z) ** 2 < 32 * 32 && (o.x - v.x) * fx + (o.z - v.z) * fz > 0) near.push(o);
+    if (near.length) {
+      const ln = v.bus ? 2.1 : Math.min(2.6, Math.max(1.4, v.w / 4)), vw = v.bus ? 1.3 : 0.92 * v.sx, reach = 34; // far enough to see the space past a junction (see junctionGate)
+      let [qx, qz] = this.pathAt(v, 0.5);
+      for (let d = 2; d <= reach; d += 1.5) {
+        const [cx, cz] = this.pathAt(v, d), tl = Math.hypot(cx - qx, cz - qz);
+        if (tl < 0.2) break; // the path ends here (dead end, or the route isn't chosen yet)
+        const tx = (cx - qx) / tl, tz = (cz - qz) / tl;
+        const sx = cx - tz * ln, sz = cz + tx * ln; qx = cx; qz = cz;
+        let hitD = -1;
+        for (const o of near) {
+          const ox = Math.sin(o.yaw), oz = Math.cos(o.yaw);
+          if (ox * tx + oz * tz < -0.3) continue;
+          const hl = o.bus ? 6 : 2.3, hw = o.bus ? 1.3 : 0.92 * o.sx, rx = sx - o.x, rz = sz - o.z;
+          const along = Math.max(-hl, Math.min(hl, rx * ox + rz * oz)), dx = rx - ox * along, dz = rz - oz * along;
+          if (dx * dx + dz * dz < (hw + vw + 0.3) ** 2) { hitD = d; break; }
+        }
+        if (hitD > 0) { stopAt(hitD, 1.5, "path"); lead = Math.min(lead, hitD); break; }
+      }
     }
     // pedestrians anywhere in the lane ahead
     const cx = v.x + fx * 9, cz = v.z + fz * 9;
-    peds.grid.each(cx, cz, 10, (i) => { const p = peds.peds[i]; const q = ahead(p.x, p.z, 16, 1.7); if (q >= 0) stopAt(q, 2); });
-    // crosswalks: slow down; stop while someone is on or beside it
+    // (held 6 s: only people actually in its path count; someone waiting at the kerb beside it would wait for it forever)
+    const pw = v.held > 6 ? (v.bus ? 1.3 : 0.92 * v.sx) + 0.3 : 1.7;
+    peds.grid.each(cx, cz, 10, (i) => { const p = peds.peds[i]; const q = ahead(p.x, p.z, 16, pw); if (q >= 0) { stopAt(q, 2, "ped"); pedD = Math.min(pedD, q); } });
+    // crosswalks: slow down; stop while someone is on or beside it (a car already in a junction box gives up waiting
+    // sooner: everyone else at the junction is waiting on it)
+    const inJ = this.junctionAt(v.x, v.z) >= 0;
     this.cross.each(cx, cz, 14, (i) => {
       const x = this.crossX[i], z = this.crossZ[i], q = ahead(x, z, 22, 5);
       if (q < 0) return;
@@ -297,8 +489,12 @@ export class Traffic {
       peds.grid.each(x, z, 4, (k) => { const p = peds.peds[k]; if ((p.x - x) ** 2 + (p.z - z) ** 2 < 4.5 * 4.5) busy = true; });
       // a steady stream of people beside a crosswalk would hold traffic for ever: after 10 s the car edges on (it still
       // stops for anyone in its lane, and people wait at the kerb for a moving car)
-      if (busy && v.held < 10) stopAt(q, 3);
+      if (busy && v.held < (inJ ? 3 : 10)) { stopAt(q, 3, "crosswalk"); pedD = Math.min(pedD, q); }
     });
+    // junctions: one vehicle in a box at a time. Last, so a car held up by people or the player doesn't take a box it
+    // can't use yet (it would hold everyone else up with it)
+    const jd = this.junctionGate(v, half, lead, laneLead, pedD); if (jd >= 0) stopAt(jd, 0.5, "junction");
+    v.idle = v.speed < 0.1 ? v.idle + this.dtNow : 0;
     return lim;
   }
 
@@ -359,18 +555,8 @@ export class Traffic {
   stats() { return { routes: this.routes.map((r) => ({ km: +(r.total / 1000).toFixed(2), stops: r.names })) }; }
 }
 
-/** Closest points of segments P+s·(ux,uz), s∈[0,a] and Q+t·(wx,wz), t∈[0,b] (unit directions). */
-function segClosest(px: number, pz: number, ux: number, uz: number, a: number, qx: number, qz: number, wx: number, wz: number, b: number) {
-  const rx = px - qx, rz = pz - qz, B = ux * wx + uz * wz, D = ux * rx + uz * rz, E = wx * rx + wz * rz, den = 1 - B * B;
-  let s = den > 1e-6 ? Math.min(a, Math.max(0, (B * E - D) / den)) : 0;
-  let t = Math.min(b, Math.max(0, B * s + E));
-  s = Math.min(a, Math.max(0, B * t - D));
-  const dx = rx + ux * s - wx * t, dz = rz + uz * s - wz * t;
-  _seg.d = Math.hypot(dx, dz); _seg.s = s; _seg.t = t;
-  return _seg;
-}
-const _seg = { d: 0, s: 0, t: 0 };
-
+const _inn: number[] = [];
+const _near: Vehicle[] = [];
 const _sph = new THREE.Sphere(new THREE.Vector3(), 3.5), _e = new THREE.Euler(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4();
 
 /** Time-weighted shortest path on the road graph (edge cost = length / class speed). */

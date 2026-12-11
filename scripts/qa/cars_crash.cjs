@@ -34,26 +34,30 @@ const seeds = (process.argv[3] || "1,2,3").split(",").map(Number); // traffic RN
       const sep = (A, B, ax, az) => { const pr = (o) => Math.abs(o.fx * ax + o.fz * az) * o.hl + Math.abs(-o.fz * ax + o.fx * az) * o.hw; return Math.abs((B.x - A.x) * ax + (B.z - A.z) * az) > pr(A) + pr(B); };
       const hit = (A, B) => !(sep(A, B, A.fx, A.fz) || sep(A, B, -A.fz, A.fx) || sep(A, B, B.fx, B.fz) || sep(A, B, -B.fz, B.fx));
       const out = { spots: spots.map(([x, z]) => `${x.toFixed(0)},${z.toFixed(0)}`), crashes: 0, gridlock: 0, carSec: 0, distSum: 0, maxActive: 0, eg: [], st: [] };
+      const WX = { raining: false, snowing: false, tempC: 15, snow: 0, night: 0, season: 1 };
       const dt = 1 / 30, steps = 240 * 30;
       const rng = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
       const desc = (v) => `${T.V.indexOf(v)}${v.bus ? "B" : ""} e${v.a}>${v.b} nx${v.next} s${v.s.toFixed(1)}/${v.len.toFixed(1)} v${v.speed.toFixed(1)} yaw${v.yaw.toFixed(2)} h${Math.atan2(v.hx, v.hz).toFixed(2)}`;
       for (const seed of seeds) for (const [px, pz] of spots) {
         T.rand = rng(seed * 7919 + Math.round(px) * 31 + Math.round(pz)); Math.random = rng(seed * 104729 + Math.round(px));
         for (const v of T.V) if (!v.bus && v.on) { v.on = false; T.active--; }
-        const touching = new Set(), still = new Map();
+        const touching = new Set(), still = new Map(), hist = new Map();
         for (let i = 0; i < steps; i++) {
-          T.update(dt, px, pz, 1, L.peds);
+          // pedestrians move too (frozen walkers would stand in a lane for ever and read as gridlock)
+          L.peds.update(dt, px, pz, 1, 0, WX); T.update(dt, px, pz, 1, L.peds);
           const on = T.V.filter((v) => v.on && (v.x - px) ** 2 + (v.z - pz) ** 2 < 220 * 220);
           out.maxActive = Math.max(out.maxActive, on.length);
           const bx = on.map(box);
+          // short history per vehicle (every 0.5 s): why it was limited, who owns the junction box at its centre
+          if (i % 15 === 0) for (const v of on) { const j = T.junctionAt ? T.junctionAt(v.x, v.z) : -1, o = j >= 0 ? T.J[j].owner : null; const h = (hist.get(v) ?? []); h.push(`${(i * dt).toFixed(1)}:${v.why || "-"}/j${j}o${o ? T.V.indexOf(o) : "_"}/v${v.speed.toFixed(1)}`); if (h.length > 6) h.shift(); hist.set(v, h); }
           for (let a = 0; a < on.length; a++) {
             const v = on[a]; if (!v.bus) { out.carSec += dt; out.distSum += v.speed * dt; }
             const k = T.V.indexOf(v), st = v.speed < 0.1 ? (still.get(k) ?? 0) + dt : 0; still.set(k, st);
-            if (st >= 40 && st - dt < 40) { out.gridlock++; if (out.st.length < 10) { out.st.push(`STUCK seed${seed} @${v.x.toFixed(0)},${v.z.toFixed(0)} [${desc(v)}] cw${(v.cwWait ?? 0).toFixed(0)} why:${v.why} lead:[${(() => { const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw); const o = T.V.find((o) => o.on && o !== v && Math.sin(o.yaw) * fx + Math.cos(o.yaw) * fz >= 0.3 && (() => { const rx = o.x - v.x, rz = o.z - v.z, f = rx * fx + rz * fz; return f > 0 && f < 35 && Math.abs(rx * fz - rz * fx) < 1.6; })()); return o ? desc(o) + " still" + (still.get(T.V.indexOf(o)) ?? 0).toFixed(0) + " why:" + o.why : "none"; })()}]`); } }
+            if (st >= 40 && st - dt < 40) { out.gridlock++; if (out.st.length < 10) { out.st.push(`STUCK seed${seed} @${v.x.toFixed(0)},${v.z.toFixed(0)} [${desc(v)}] jw${(v.jw ?? 0).toFixed(0)} why:${v.why}${v.why === "junction" ? " boxes:" + T.J.map((q, j) => [q, j]).filter(([q]) => (q.x - v.x) ** 2 + (q.z - v.z) ** 2 < (q.r + 14) ** 2).map(([q, j]) => `j${j}@${q.x.toFixed(0)},${q.z.toFixed(0)}r${q.r.toFixed(0)} own:${q.owner ? desc(q.owner) + " why:" + q.owner.why + " idle" + q.owner.idle.toFixed(0) : "-"} want:${q.want ? T.V.indexOf(q.want) + " jw" + q.want.jw.toFixed(0) : "-"}`).join(";") : ""}${v.why === "ped" ? " peds:" + L.peds.peds.filter((q) => q.m && (q.x - v.x) ** 2 + (q.z - v.z) ** 2 < 18 * 18).map((q) => `${q.x.toFixed(1)},${q.z.toFixed(1)} m${q.m} sit${q.sit} t${q.timer.toFixed(0)} w${q.wait.toFixed(0)} sp${q.speed.toFixed(1)}`).join(";") : ""} lead:[${(() => { const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw); const o = T.V.find((o) => o.on && o !== v && Math.sin(o.yaw) * fx + Math.cos(o.yaw) * fz >= 0.3 && (() => { const rx = o.x - v.x, rz = o.z - v.z, f = rx * fx + rz * fz; return f > 0 && f < 35 && Math.abs(rx * fz - rz * fx) < 1.6; })()); return o ? desc(o) + " still" + (still.get(T.V.indexOf(o)) ?? 0).toFixed(0) + " why:" + o.why : "none"; })()}]`); } }
             for (let c = a + 1; c < on.length; c++) {
               const id = k * 1000 + T.V.indexOf(on[c]);
               if ((bx[a].x - bx[c].x) ** 2 + (bx[a].z - bx[c].z) ** 2 > 14 * 14) { touching.delete(id); continue; }
-              if (hit(bx[a], bx[c])) { if (!touching.has(id)) { touching.add(id); out.crashes++; if (out.eg.length < 6) out.eg.push(`seed${seed} t${(i * dt).toFixed(1)} @${v.x.toFixed(0)},${v.z.toFixed(0)} [${desc(v)}] [${desc(on[c])}]`); } }
+              if (hit(bx[a], bx[c])) { if (!touching.has(id)) { touching.add(id); out.crashes++; if (out.eg.length < 6) out.eg.push(`seed${seed} t${(i * dt).toFixed(1)} @${v.x.toFixed(0)},${v.z.toFixed(0)} [${desc(v)}] [${desc(on[c])}]\n     A ${(hist.get(v) ?? []).join(" ")}\n     B ${(hist.get(on[c]) ?? []).join(" ")}`); } }
               else touching.delete(id);
             }
           }
