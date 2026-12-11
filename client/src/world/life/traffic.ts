@@ -246,11 +246,25 @@ export class Traffic {
     };
     // the player: cars never hit the player
     let f = ahead(px, pz, 30, 2.4); if (f >= 0) stopAt(f, 2.5);
-    // other vehicles in the same lane and direction
+    // other vehicles: follow the one in front; at junctions, yield to cross traffic nearer the conflict point
+    const reachV = Math.max(9, v.speed * 3 + half);
     for (const o of this.V) {
       if (!o.on || o === v) continue;
-      if (Math.sin(o.yaw) * fx + Math.cos(o.yaw) * fz < 0.3) continue;
-      f = ahead(o.x, o.z, 35, 1.6); if (f > 0) stopAt(f - (o.bus ? 6 : 2.3), 2.5);
+      const ofx = Math.sin(o.yaw), ofz = Math.cos(o.yaw), dot = ofx * fx + ofz * fz;
+      const ohalf = o.bus ? 6 : 2.3;
+      if (dot >= 0.3) { f = ahead(o.x, o.z, 35, 1.6); if (f > 0) stopAt(f - ohalf, 2.5); continue; }
+      if (dot < -0.8) continue; // oncoming lane
+      const rx = o.x - v.x, rz = o.z - v.z;
+      if (rx * rx + rz * rz > 45 * 45) continue;
+      // paths as segments from each car's tail: v ahead reachV, o ahead its own reach
+      const reachO = Math.max(9, o.speed * 3 + ohalf);
+      const c = segClosest(v.x - fx * half, v.z - fz * half, fx, fz, reachV + half, o.x - ofx * ohalf, o.z - ofz * ohalf, ofx, ofz, reachO + ohalf);
+      if (c.d > 2.4) continue;
+      const sv = c.s - half, so = c.t - ohalf; // distance of each car's centre to the conflict point
+      if (sv < -1.2 || so < -ohalf - 1) continue; // one of us is already through the conflict point
+      // priority: whoever is nearer the conflict point goes; ties by slot order; a car already in the box has it
+      const vFirst = so < -1.2 ? false : sv < so - 1 || (Math.abs(sv - so) <= 1 && this.V.indexOf(v) < this.V.indexOf(o));
+      if (!vFirst) stopAt(Math.max(0, sv - ohalf * 0.5), 1.5);
     }
     // pedestrians anywhere in the lane ahead
     const cx = v.x + fx * 9, cz = v.z + fz * 9;
@@ -323,6 +337,18 @@ export class Traffic {
 
   stats() { return { routes: this.routes.map((r) => ({ km: +(r.total / 1000).toFixed(2), stops: r.names })) }; }
 }
+
+/** Closest points of segments P+s·(ux,uz), s∈[0,a] and Q+t·(wx,wz), t∈[0,b] (unit directions). */
+function segClosest(px: number, pz: number, ux: number, uz: number, a: number, qx: number, qz: number, wx: number, wz: number, b: number) {
+  const rx = px - qx, rz = pz - qz, B = ux * wx + uz * wz, D = ux * rx + uz * rz, E = wx * rx + wz * rz, den = 1 - B * B;
+  let s = den > 1e-6 ? Math.min(a, Math.max(0, (B * E - D) / den)) : 0;
+  let t = Math.min(b, Math.max(0, B * s + E));
+  s = Math.min(a, Math.max(0, B * t - D));
+  const dx = rx + ux * s - wx * t, dz = rz + uz * s - wz * t;
+  _seg.d = Math.hypot(dx, dz); _seg.s = s; _seg.t = t;
+  return _seg;
+}
+const _seg = { d: 0, s: 0, t: 0 };
 
 const _sph = new THREE.Sphere(new THREE.Vector3(), 3.5), _e = new THREE.Euler(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4();
 
