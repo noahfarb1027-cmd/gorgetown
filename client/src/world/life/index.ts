@@ -60,6 +60,7 @@ export class CampusLife {
     const cross: [number, number][] = [];
     for (const w of data.roads) if (w.kind === "footway:crosswalk" || w.kind === "cycleway:cycle_crossing") { const p = w.pts, m = p[Math.floor(p.length / 2)], q = p[Math.max(0, Math.floor(p.length / 2) - 1)]; cross.push([(m[0] + q[0]) / 2, (m[1] + q[1]) / 2]); }
     this.traffic = new Traffic(world, road, low ? 12 : 24, cross, data.props.busStops ?? [], low ? 1 : 2, shadows);
+    this.peds.cars = this.traffic;
     this.wild = new Wildlife(world, this.spots, data.water, data.trees, foot, low ? 10 : 22, shadows);
     // the main camera (perspective) is caught as it renders us: used next frame for frustum culling and LOD distance
     const grab = (_r: unknown, _s: unknown, camera: THREE.Camera) => { if ((camera as THREE.PerspectiveCamera).isPerspectiveCamera) { this.cam = camera; this.camT = 0; } };

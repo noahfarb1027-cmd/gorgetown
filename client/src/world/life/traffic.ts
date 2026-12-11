@@ -18,6 +18,7 @@ class Vehicle {
   on = false; bus = false;
   a = 0; b = 0; next = -1; s = 0; len = 1; hx = 0; hz = 1; ya = 0; yb = 0; w = 8;
   x = 0; z = 0; y = 0; yaw = 0; pitch = 0; speed = 0; vmax = 10; brake = 0;
+  held = 0; // seconds since last really moving (> 3 m/s): after 10 s a crosswalk only stops it for people in its lane
   paint: readonly number[] = PAINT[0]; sx = 1; sy = 1; sz = 1;
   // buses
   route = -1; rs = 0; dwell = 0; nextStop = 0;
@@ -51,6 +52,18 @@ export class Traffic {
       pos.x = v.x + nf * s + nr * c; pos.z = v.z + nf * c - nr * s; moved = true;
     }
     return moved;
+  }
+  /** Is (x, z) within r of a vehicle's footprint, or of the road it covers in the next `look` s? People wait at the kerb. */
+  blocks(x: number, z: number, r: number, look = 1.2): boolean {
+    for (const v of this.V) {
+      if (!v.on) continue;
+      const hw = (v.bus ? 1.3 : 0.92 * v.sx) + r, hl = (v.bus ? 6.0 : 2.18 * v.sz) + r, ext = v.speed * look;
+      const dx = x - v.x, dz = z - v.z, R = hl + ext + hw;
+      if (dx * dx + dz * dz > R * R) continue;
+      const c = Math.cos(v.yaw), s = Math.sin(v.yaw), lf = dx * s + dz * c, lr = dx * c - dz * s;
+      if (Math.abs(lr) < hw && lf > -hl && lf < hl + ext) return true;
+    }
+    return false;
   }
   readonly cars: THREE.InstancedMesh;
   readonly buses: THREE.InstancedMesh;
@@ -99,8 +112,13 @@ export class Traffic {
       if (path.length) seg.shift();
       path.push(...seg);
     }
-    // drop immediate back-and-forth (a stop reached at a dead end) so buses never reverse in place
-    for (let i = 1; i + 1 < path.length; i++) if (path[i - 1] === path[i + 1]) { path.splice(i, 2); i = Math.max(0, i - 2); }
+    // drop immediate back-and-forth (a stop reached at a dead end) so buses never reverse in place. The path is a loop
+    // (it ends where it starts): drop the repeated end, clean, then clean again rotated by half so a spur at the
+    // start/end seam (the first stop up a side road) is removed too — a bus used to spin 180° there across the other lane.
+    if (path.length > 1 && path[path.length - 1] === path[0]) path.pop();
+    const unspur = () => { for (let i = 1; i + 1 < path.length; i++) if (path[i - 1] === path[i + 1]) { path.splice(i, 2); i = Math.max(0, i - 2); } };
+    unspur(); path.push(...path.splice(0, path.length >> 1)); unspur();
+    if (path.length < 3) return null;
     const n = path.length, x = new Float32Array(n + 1), z = new Float32Array(n + 1), y = new Float32Array(n + 1), s = new Float32Array(n + 1);
     for (let i = 0; i <= n; i++) { const k = path[i % n]; x[i] = g.x[k]; z[i] = g.z[k]; y[i] = g.y[k]; if (i) s[i] = s[i - 1] + Math.hypot(x[i] - x[i - 1], z[i] - z[i - 1]); }
     const r: Route = { x, z, y, s, total: s[n], stops: [], names: [] };
@@ -136,6 +154,7 @@ export class Traffic {
     }
     for (const v of this.V) {
       if (!v.on) continue;
+      v.held = v.speed > 3 ? 0 : v.held + dt;
       if (v.bus) { this.stepBus(v, dt, px, pz, peds); continue; }
       const d2 = (v.x - px) ** 2 + (v.z - pz) ** 2;
       if (d2 > KEEP * KEEP || (this.active > this.target + 2 && d2 > 200 * 200)) { v.on = false; this.active--; continue; }
@@ -276,7 +295,9 @@ export class Traffic {
       lim = Math.min(lim, 4.2 + q * 0.25);
       let busy = false;
       peds.grid.each(x, z, 4, (k) => { const p = peds.peds[k]; if ((p.x - x) ** 2 + (p.z - z) ** 2 < 4.5 * 4.5) busy = true; });
-      if (busy) stopAt(q, 3);
+      // a steady stream of people beside a crosswalk would hold traffic for ever: after 10 s the car edges on (it still
+      // stops for anyone in its lane, and people wait at the kerb for a moving car)
+      if (busy && v.held < 10) stopAt(q, 3);
     });
     return lim;
   }
