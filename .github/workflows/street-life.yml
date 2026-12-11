@@ -1,0 +1,29 @@
+# Browser checks of the street sim on a QA build: cars stay on the ground (cars_ground.cjs) and vehicles don't drive
+# through each other (cars_crash.cjs). Separate from ci.yml because it needs Chromium and a full world load (minutes),
+# and ci.yml gates every server deploy.
+name: Street life
+on:
+  push:
+    paths: ["client/**", "scripts/qa/cars_*.cjs", ".github/workflows/street-life.yml"]
+  workflow_dispatch:
+jobs:
+  sim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Chromium
+        run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
+      - name: QA build
+        run: cd client && npx vite build -c vite.qa.config.ts --mode qa --outDir /tmp/qa_dist
+      - name: Serve
+        run: |
+          cd client && (npx vite preview -c vite.qa.config.ts --outDir /tmp/qa_dist --port 4840 --strictPort > /tmp/preview.log 2>&1 &)
+          for i in $(seq 1 30); do curl -sf http://localhost:4840/ > /dev/null && break; sleep 1; done
+      - name: Cars stay on the ground
+        run: node scripts/qa/cars_ground.cjs http://localhost:4840
+      - name: No vehicle crashes, no gridlock
+        run: node scripts/qa/cars_crash.cjs http://localhost:4840

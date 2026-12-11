@@ -27,12 +27,11 @@ jobs:
           npx tsx src/interest.test.ts
           npx tsx src/fuzz.test.ts
           npx tsx src/props.test.ts
+          npx tsx ../scripts/qa/collect_e2e.ts
       - name: Bike physics (headless)
         run: npx tsx scripts/qa/bike_physics.ts
       - name: Payload budget (production build)
-        # Needs a full vite build (~3 s). Report-only for now: main is already over the JS entry budget
-        # (971 KB gzip vs 900 KB on 2026-12-08); drop continue-on-error once that's back under.
-        continue-on-error: true
+        # Needs a full vite build (~3 s). Blocking: the JS entry is back under budget (864 / 900 KB gzip on 2026-12-11).
         run: |
           cd client && npx vite build && cd ..
           node scripts/qa/budget.mjs
