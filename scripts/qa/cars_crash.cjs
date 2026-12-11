@@ -5,6 +5,7 @@
 // Usage: node scripts/qa/cars_crash.cjs [base=http://localhost:4840]   (a `vite build -c vite.qa.config.ts --mode qa` build)
 const { chromium } = require("playwright");
 const base = (process.argv[2] || "http://localhost:4840").replace(/\/$/, "");
+const seeds = (process.argv[3] || "1,2,3").split(",").map(Number); // traffic RNG seeds: every run is reproducible
 (async () => {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
   const p = await b.newPage({ viewport: { width: 640, height: 400 } });
@@ -16,7 +17,7 @@ const base = (process.argv[2] || "http://localhost:4840").replace(/\/$/, "");
   const up = await p.waitForFunction(() => window.__gt?.extras?.life?.traffic?.road && window.__gt.extras.life.peds, null, { timeout: 300000, polling: 2000 }).then(() => true).catch(() => false);
   ok("traffic built", up);
   if (up) {
-    const r = await p.evaluate(() => {
+    const r = await p.evaluate((seeds) => {
       const L = window.__gt.extras.life, T = L.traffic, g = T.road, P = window.__gt.player;
       // busiest junctions: degree ≥ 3 on through roads, spread ≥ 150 m apart
       const js = [];
@@ -32,9 +33,12 @@ const base = (process.argv[2] || "http://localhost:4840").replace(/\/$/, "");
       const box = (v) => { const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw); return { x: v.x, z: v.z, fx, fz, hw: v.bus ? 1.3 : 0.92 * v.sx, hl: v.bus ? 6.0 : 2.18 * v.sz }; };
       const sep = (A, B, ax, az) => { const pr = (o) => Math.abs(o.fx * ax + o.fz * az) * o.hl + Math.abs(-o.fz * ax + o.fx * az) * o.hw; return Math.abs((B.x - A.x) * ax + (B.z - A.z) * az) > pr(A) + pr(B); };
       const hit = (A, B) => !(sep(A, B, A.fx, A.fz) || sep(A, B, -A.fz, A.fx) || sep(A, B, B.fx, B.fz) || sep(A, B, -B.fz, B.fx));
-      const out = { spots: spots.map(([x, z]) => `${x.toFixed(0)},${z.toFixed(0)}`), crashes: 0, gridlock: 0, carSec: 0, distSum: 0, maxActive: 0, eg: [] };
+      const out = { spots: spots.map(([x, z]) => `${x.toFixed(0)},${z.toFixed(0)}`), crashes: 0, gridlock: 0, carSec: 0, distSum: 0, maxActive: 0, eg: [], st: [] };
       const dt = 1 / 30, steps = 240 * 30;
-      for (const [px, pz] of spots) {
+      const rng = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+      const desc = (v) => `${T.V.indexOf(v)}${v.bus ? "B" : ""} e${v.a}>${v.b} nx${v.next} s${v.s.toFixed(1)}/${v.len.toFixed(1)} v${v.speed.toFixed(1)} yaw${v.yaw.toFixed(2)} h${Math.atan2(v.hx, v.hz).toFixed(2)}`;
+      for (const seed of seeds) for (const [px, pz] of spots) {
+        T.rand = rng(seed * 7919 + Math.round(px) * 31 + Math.round(pz)); Math.random = rng(seed * 104729 + Math.round(px));
         for (const v of T.V) if (!v.bus && v.on) { v.on = false; T.active--; }
         const touching = new Set(), still = new Map();
         for (let i = 0; i < steps; i++) {
@@ -45,11 +49,11 @@ const base = (process.argv[2] || "http://localhost:4840").replace(/\/$/, "");
           for (let a = 0; a < on.length; a++) {
             const v = on[a]; if (!v.bus) { out.carSec += dt; out.distSum += v.speed * dt; }
             const k = T.V.indexOf(v), st = v.speed < 0.1 ? (still.get(k) ?? 0) + dt : 0; still.set(k, st);
-            if (st >= 40 && st < 40 + dt * 1.5) out.gridlock++;
+            if (st >= 40 && st - dt < 40) { out.gridlock++; if (out.st.length < 10) { out.st.push(`STUCK seed${seed} @${v.x.toFixed(0)},${v.z.toFixed(0)} [${desc(v)}] cw${(v.cwWait ?? 0).toFixed(0)} why:${v.why} lead:[${(() => { const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw); const o = T.V.find((o) => o.on && o !== v && Math.sin(o.yaw) * fx + Math.cos(o.yaw) * fz >= 0.3 && (() => { const rx = o.x - v.x, rz = o.z - v.z, f = rx * fx + rz * fz; return f > 0 && f < 35 && Math.abs(rx * fz - rz * fx) < 1.6; })()); return o ? desc(o) + " still" + (still.get(T.V.indexOf(o)) ?? 0).toFixed(0) + " why:" + o.why : "none"; })()}]`); } }
             for (let c = a + 1; c < on.length; c++) {
               const id = k * 1000 + T.V.indexOf(on[c]);
               if ((bx[a].x - bx[c].x) ** 2 + (bx[a].z - bx[c].z) ** 2 > 14 * 14) { touching.delete(id); continue; }
-              if (hit(bx[a], bx[c])) { if (!touching.has(id)) { touching.add(id); out.crashes++; if (out.eg.length < 6) out.eg.push(`${v.x.toFixed(0)},${v.z.toFixed(0)}${v.bus || on[c].bus ? " bus" : ""}`); } }
+              if (hit(bx[a], bx[c])) { if (!touching.has(id)) { touching.add(id); out.crashes++; if (out.eg.length < 6) out.eg.push(`seed${seed} t${(i * dt).toFixed(1)} @${v.x.toFixed(0)},${v.z.toFixed(0)} [${desc(v)}] [${desc(on[c])}]`); } }
               else touching.delete(id);
             }
           }
@@ -57,10 +61,10 @@ const base = (process.argv[2] || "http://localhost:4840").replace(/\/$/, "");
       }
       out.meanSpeed = out.distSum / Math.max(1, out.carSec);
       return out;
-    });
+    }, seeds);
     console.log(JSON.stringify(r));
-    ok("no crash events (vehicle footprints overlapping)", r.crashes === 0, `${r.crashes} in ${r.spots.length}×4 sim-min ${r.eg.join(" | ")}`);
-    ok("no gridlock (car stopped ≥ 40 s)", r.gridlock === 0, `${r.gridlock}`);
+    ok("no crash events (vehicle footprints overlapping)", r.crashes === 0, `${r.crashes} in ${seeds.length}×${r.spots.length}×4 sim-min\n   ${r.eg.join("\n   ")}`);
+    ok("no gridlock (car stopped ≥ 40 s)", r.gridlock === 0, `${r.gridlock}${r.st.length ? "\n   " + r.st.join("\n   ") : ""}`);
     ok("traffic still flows (mean car speed ≥ 4 m/s)", r.meanSpeed >= 4, `${r.meanSpeed.toFixed(1)} m/s, up to ${r.maxActive} vehicles`);
   }
   ok("no page errors", errs.length === 0, errs.slice(0, 3).join(" | "));

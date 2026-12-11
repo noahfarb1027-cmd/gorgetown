@@ -97,6 +97,8 @@ function* buildGraphSteps(ways: RoadWay[], world: World, maxSeg: number, cls: (w
           for (let j = a + 1; j < b; j++) y[j] = Math.max(g[j], g[a] + (g[b] - g[a]) * ((along[j] - along[a]) / (span || 1)));
         i = b;
       }
+      // ride on the real bridge deck where there is one (the line above is only the terrain; a deck can sit higher)
+      for (let i = 0; i < m; i++) { const d = world.floorAt(sx[i], sz[i], y[i] + 3); if (d > y[i] && d - y[i] <= 3) y[i] = d; }
       let prev = node(sx[0], sz[0], y[0], true);
       for (let i = 1; i < m; i++) {
         const id = node(sx[i], sz[i], y[i], last[i]);
