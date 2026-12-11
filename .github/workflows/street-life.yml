@@ -4,6 +4,7 @@
 name: Street life
 on:
   push:
+    branches: [main]
     paths: ["client/**", "scripts/qa/cars_*.cjs", ".github/workflows/street-life.yml"]
   workflow_dispatch:
 jobs:
