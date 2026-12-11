@@ -70,23 +70,51 @@ function* buildGraphSteps(ways: RoadWay[], world: World, maxSeg: number, cls: (w
     if (performance.now() - tY > 8) { yield; tY = performance.now(); }
     const P = w.pts; if (P.length < 2) continue;
     const c = cls(w);
-    // arc length for bridge interpolation
-    let total = 0; for (let i = 1; i < P.length; i++) total += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
-    const y0 = ground(P[0][0], P[0][1]), y1 = ground(P[P.length - 1][0], P[P.length - 1][1]);
-    let acc = 0;
-    let prev = node(P[0][0], P[0][1], y0, true);
+    if (w.bridge) {
+      // A way tagged bridge can run far past the actual span (all 615 m of Hoy Road is tagged), so a straight line
+      // between its two ends floats cars over every dip. Deck = the ground profile with only the valleys filled,
+      // bank to bank, by a straight line: hills and slopes follow the ground, the gorge itself is spanned.
+      const sx: number[] = [P[0][0]], sz: number[] = [P[0][1]], last: boolean[] = [true];
+      for (let i = 1; i < P.length; i++) {
+        const ax = P[i - 1][0], az = P[i - 1][1], bx = P[i][0], bz = P[i][1], L = Math.hypot(bx - ax, bz - az);
+        const k = Math.max(1, Math.ceil(L / maxSeg));
+        for (let s = 1; s <= k; s++) { const t = s / k; sx.push(ax + (bx - ax) * t); sz.push(az + (bz - az) * t); last.push(s === k); }
+      }
+      const m = sx.length, g = new Float64Array(m), along = new Float64Array(m), y = new Float64Array(m);
+      for (let i = 0; i < m; i++) { g[i] = ground(sx[i], sz[i]); if (i) along[i] = along[i - 1] + Math.hypot(sx[i] - sx[i - 1], sz[i] - sz[i - 1]); }
+      const lm = new Float64Array(m), rm = new Float64Array(m);
+      for (let i = 0; i < m; i++) lm[i] = Math.max(g[i], i ? lm[i - 1] : -Infinity);
+      for (let i = m - 1; i >= 0; i--) rm[i] = Math.max(g[i], i < m - 1 ? rm[i + 1] : -Infinity);
+      for (let i = 0; i < m; i++) y[i] = g[i];
+      for (let i = 1; i < m - 1; i++) {
+        if (Math.min(lm[i], rm[i]) <= g[i] + 0.05) continue;
+        let a = i - 1; while (a > 0 && Math.min(lm[a], rm[a]) > g[a] + 0.05) a--;
+        let b = i + 1; while (b < m - 1 && Math.min(lm[b], rm[b]) > g[b] + 0.05) b++;
+        // only a gorge-like valley (≥ 4 m deep, steep for its width, ≤ 250 m across) is spanned; a gentle sag is driven
+        let deep = 0; const span = along[b] - along[a];
+        for (let j = a + 1; j < b; j++) deep = Math.max(deep, g[a] + (g[b] - g[a]) * ((along[j] - along[a]) / (span || 1)) - g[j]);
+        if (deep >= 4 && span <= 250 && deep / (span || 1) >= 0.08)
+          for (let j = a + 1; j < b; j++) y[j] = Math.max(g[j], g[a] + (g[b] - g[a]) * ((along[j] - along[a]) / (span || 1)));
+        i = b;
+      }
+      let prev = node(sx[0], sz[0], y[0], true);
+      for (let i = 1; i < m; i++) {
+        const id = node(sx[i], sz[i], y[i], last[i]);
+        if (id !== prev) { ea.push(prev); eb.push(id); ew.push(w.width); ec.push(c); }
+        prev = id;
+      }
+      continue;
+    }
+    let prev = node(P[0][0], P[0][1], ground(P[0][0], P[0][1]), true);
     for (let i = 1; i < P.length; i++) {
       const ax = P[i - 1][0], az = P[i - 1][1], bx = P[i][0], bz = P[i][1], L = Math.hypot(bx - ax, bz - az);
       const k = Math.max(1, Math.ceil(L / maxSeg));
       for (let s = 1; s <= k; s++) {
         const t = s / k, x = ax + (bx - ax) * t, z = az + (bz - az) * t, last = s === k;
-        const along = acc + L * t;
-        const y = w.bridge ? Math.max(y0 + (y1 - y0) * (along / (total || 1)), T.heightAt(x, z)) : ground(x, z);
-        const id = node(x, z, y, last);
+        const id = node(x, z, ground(x, z), last);
         if (id !== prev) { ea.push(prev); eb.push(id); ew.push(w.width); ec.push(c); }
         prev = id;
       }
-      acc += L;
     }
   }
   const n = X.length, deg = new Int32Array(n + 1);
