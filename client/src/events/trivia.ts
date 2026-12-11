@@ -15,6 +15,9 @@ export interface TriviaHost {
   toast(text: string, ms?: number): void;
   prompt(text: string | null, act?: () => void): void;
   pay(bux: number, reason: string): void;
+  /** Story Mode round: opens (begin) and settles (storyPay) its Bux. Signed in, the server decides the credit (story_trivia activity). */
+  storyBegin(): void;
+  storyPay(correct: number): void;
   insideFac(): string | null;
 }
 
@@ -256,7 +259,7 @@ export class TriviaNight {
 
   // ───────────────────────── Story Mode round ─────────────────────────
   /** Story Mode: start a short client-side round for the player in the Straight now (no-op if they're not there or a round is already showing).
-   *  Ends with pay(…, "trivia_night"), which completes the story's Trivia Night step. Server rounds still win if one starts. */
+   *  Ends with storyPay(correct), which completes the story's Trivia Night step and pays what the server credits. Server rounds still win if one starts. */
   storyRound() {
     if (!this.present || this.local || this.view !== "none" || performance.now() - this.localAsk < 20_000) return;
     this.localAsk = performance.now();
@@ -265,6 +268,7 @@ export class TriviaNight {
       const pool = [...all], qs: LocalQ[] = [];
       while (qs.length < LOCAL_N && pool.length) qs.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
       this.local = { qs, i: -1, score: 0, correct: 0, timer: 0 };
+      this.h.storyBegin();
       const now = Date.now();
       this.localMsg({ k: "lobby", startAt: now + LOCAL_LOBBY_MS, now, n: qs.length, debug: true });
       this.local.timer = window.setTimeout(() => this.localNext(), LOCAL_LOBBY_MS);
@@ -284,7 +288,7 @@ export class TriviaNight {
       this.localMsg({ k: "end", board: this.localBoard(), you, players: 1, nextStart: nextTriviaStart() });
       const correct = L.correct; this.stopLocal();
       this.h.toast(`Trivia Night · ${correct} of ${L.qs.length} right. The full round is nightly at ${clock(nextTriviaStart())}.`, 5000);
-      this.h.pay(10 + 5 * correct, "trivia_night");
+      this.h.storyPay(correct);
       return;
     }
     const q = L.qs[L.i], now = Date.now();

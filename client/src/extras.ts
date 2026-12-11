@@ -113,10 +113,20 @@ export function setupExtras(h: ExtrasHost) {
     // online: server RPCs own the balance (collect / claim_mission_step); offline: shared preview store
     if (!h.online()) h.hud.setBux(creditPreview(bux, reason));
     else evPay.pay(reason); // free food / lost visitor: finish their server session; snowball / trivia: re-read the balance
+    gained(bux);
+    storyRef?.onPay(reason); // STORY: event objectives (free food, lost visitor, snowball, trivia)
+  };
+  const gained = (bux: number) => {
     h.hud.gain?.(bux); // DECLUTTER: a quiet "+N" by the Bux chip
     const r = progress.report({ bux });
     if (r.rankUp) rankUp(r.rankUp);
-    storyRef?.onPay(reason); // STORY: event objectives (free food, lost visitor, snowball, trivia)
+  };
+  /** STORY: the Story Trivia round's Bux (10 + 5 per right answer). Offline: the preview store. Signed in: the server's
+   *  story_trivia activity (0025, once per hour) — the "+N" shows only what it actually credited. The step completes either way. */
+  const storyTriviaPay = (correct: number) => {
+    if (!h.online()) { pay(10 + 5 * correct, "trivia_night"); return; }
+    storyRef?.onPay("trivia_night");
+    void evPay.finish("story_trivia", correct).then((r) => { if (r && r.payout > 0) gained(r.payout); });
   };
   const rankUp = (rank: string) => { h.hud.toast(`Rank up: ${rank}.`, 5000); track("rank_up", { rank }); };
 
@@ -144,6 +154,7 @@ export function setupExtras(h: ExtrasHost) {
   const trivia = new TriviaNight({
     net: h.net, insideFac: () => h.insideFac(),
     toast: (t, ms) => h.hud.toast(t, ms), prompt: (t, a) => h.setPromptOverride(t, a), pay,
+    storyBegin: () => evPay.begin("story_trivia"), storyPay: storyTriviaPay,
   });
 
   // ── Dragon Day parade (SPECS §12) — calendar-gated NPC dragon across the Arts Quad ──
