@@ -27,7 +27,4 @@ jobs:
       - name: Cars stay on the ground
         run: node scripts/qa/cars_ground.cjs http://localhost:4840
       - name: No vehicle crashes, no gridlock
-        # Report-only (2026-12-11): 0 crashes since the junction rework, but under a dense crowd the busiest junction
-        # (-897,1331) can still hold one car just over the 40 s gridlock line now and then.
-        continue-on-error: true
         run: node scripts/qa/cars_crash.cjs http://localhost:4840
