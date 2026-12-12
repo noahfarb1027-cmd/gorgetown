@@ -6,10 +6,13 @@
 //   (b) run-over events: a vehicle footprint starts to overlap a pedestrian (0.3 m circle) while the vehicle is moving,
 //       and separately people walking into a standing vehicle,
 //   (c) vehicles (cars or buses) stopped ≥ 40 s,
-//   (d) walkers (not on a door leg) standing > 1.5 m inside a building footprint (sampled once a sim-second). Known:
-//       OSM footways run under Milstein Hall's cantilever, which the game models solid to the ground.
-// Fails on: bus U-turns, > 3 run-overs per car-hour, slow traffic, page errors. (a), (c) and (d) are printed as ⚠
-// (known open issues, see the examples it prints) — the sim is random, run it a few times.
+//   (d) walkers (not on a door leg) standing > 1 m inside a solid building's ground floor (sampled once a sim-second):
+//       its footprint, less the open ground the collision leaves under a cantilever / through an arch passage,
+//   (e) footway graph edges through a solid ground floor (same rule, sampled every metre, within 320 m of the spots).
+//       OSM has indoor corridors and ways under overhangs (Milstein Hall's ground floor) that walkers once walked.
+// Fails on: bus U-turns, > 3 run-overs per car-hour, walkers in buildings (d > 0.02 % of samples, any e), slow traffic,
+// page errors. (a) and (c) are printed as ⚠ (known open issues, see the examples it prints) — the sim is random, run it
+// a few times.
 // Usage: node scripts/qa/street_life.cjs [base=http://localhost:4840]   (a `vite build -c vite.qa.config.ts --mode qa` build)
 const { chromium } = require("playwright");
 const base = (process.argv[2] || "http://localhost:4840").replace(/\/$/, "");
@@ -26,9 +29,9 @@ const base = (process.argv[2] || "http://localhost:4840").replace(/\/$/, "");
   if (up) {
     // borrow the live weather object the game passes to pedestrians (one real frame)
     await p.evaluate(() => new Promise((res) => { const P = window.__gt.extras.life.peds, f = P.update; P.update = function (...a) { window.__wx = a[5]; P.update = f; res(); return f.apply(this, a); }; }));
-    const r = await p.evaluate(() => {
-      const L = window.__gt.extras.life, T = L.traffic, PD = L.peds, g = T.road, P = window.__gt.player, wx = window.__wx;
-      const B = window.__gt.world.buildings.list;
+    // the sim spots: the start and four busy junctions, each moved off the carriageway
+    const fixed = await p.evaluate(() => {
+      const T = window.__gt.extras.life.traffic, g = T.road, P = window.__gt.player;
       const js = [];
       for (let n = 0; n < g.n && js.length < 4; n++) {
         const s0 = g.start[n], s1 = g.start[n + 1]; if (s1 - s0 < 3) continue;
@@ -37,7 +40,19 @@ const base = (process.argv[2] || "http://localhost:4840").replace(/\/$/, "");
       }
       const roadDist = (x, z) => { let m = 1e9; for (let n = 0; n < g.n; n++) { if ((g.x[n] - x) ** 2 + (g.z[n] - z) ** 2 > 90 * 90) continue; for (let k = g.start[n]; k < g.start[n + 1]; k++) { const b = g.adj[k], ux = g.x[b] - g.x[n], uz = g.z[b] - g.z[n], L2 = ux * ux + uz * uz || 1, t = Math.max(0, Math.min(1, ((x - g.x[n]) * ux + (z - g.z[n]) * uz) / L2)); m = Math.min(m, Math.hypot(g.x[n] + ux * t - x, g.z[n] + uz * t - z)); } } return m; };
       const offRoad = ([x, z]) => { for (let r = 15; r <= 60; r += 5) for (let a = 0; a < 16; a++) { const qx = x + Math.cos(a * 0.3927) * r, qz = z + Math.sin(a * 0.3927) * r; if (roadDist(qx, qz) > 12) return [qx, qz]; } return [x, z]; };
-      const spots = [[P.pos.x, P.pos.z], ...js].map(offRoad);
+      return (window.__spots = [[P.pos.x, P.pos.z], ...js].map(offRoad));
+    });
+    // stand at each spot until the buildings around it are built near: their passages (the open ground under a
+    // cantilever / through an arch, as the collision has it) tell an enclosed ground floor from an overhang
+    for (const [x, z] of fixed) {
+      await p.evaluate(([x, z]) => window.__gt.tp(x, z), [x, z]);
+      await p.waitForFunction(() => window.__gt.world.buildings.pendingNear === 0, null, { timeout: 120000, polling: 1000 }).catch(() => {});
+      await p.evaluate(() => { const o = (window.__pass ??= {}); for (const b of window.__gt.world.buildings.list) if (b.near && !(b.rec.id in o)) o[b.rec.id] = b.near.passages ?? []; });
+    }
+    const r = await p.evaluate(() => {
+      const L = window.__gt.extras.life, T = L.traffic, PD = L.peds, wx = window.__wx;
+      const B = window.__gt.world.buildings.list;
+      const spots = window.__spots.slice();
       // plus one ride-along per bus: the sim player keeps 20 m to the kerb side of it (buses are few and far between)
       const buses = T.V.filter((v) => v.bus);
       for (const bv of buses) spots.push(bv);
@@ -46,6 +61,14 @@ const base = (process.argv[2] || "http://localhost:4840").replace(/\/$/, "");
       const hit = (A, B) => !(sep(A, B, A.fx, A.fz) || sep(A, B, -A.fz, A.fx) || sep(A, B, B.fx, B.fz) || sep(A, B, -B.fz, B.fx));
       const pedHit = (A, x, z, r) => { const dx = x - A.x, dz = z - A.z, lf = dx * A.fx + dz * A.fz, lr = dx * A.fz - dz * A.fx; return Math.abs(lf) < A.hl + r && Math.abs(lr) < A.hw + r; };
       const inRing = (x, z, ring) => { let ins = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, zi] = ring[i], [xj, zj] = ring[j]; if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) ins = !ins; } return ins; };
+      // a solid building's enclosed ground floor: its footprint, less what its collision opens below the upper storeys
+      // (the near builds' passages: cantilever overhangs, arch passages). A building with such a feature that was
+      // never built near can't be told, and is skipped (counted as unsure).
+      const W = window.__gt.world, PASS = window.__pass ?? {};
+      const openFeat = (b) => (b.style?.features ?? []).some((f) => f.type === "cantilever" || f.type === "passage");
+      const inPass = (b, x, z) => { const y = W.terrain.heightAt(x, z) + 0.5; return (PASS[b.rec.id] ?? []).some((q) => { if (y < q.y0 || y > q.y1) return false; const co = Math.cos(q.rot ?? 0), si = Math.sin(q.rot ?? 0), rx = x - q.x, rz = z - q.z; return Math.abs(rx * co + rz * si) <= (q.hx ?? 0) && Math.abs(-rx * si + rz * co) <= (q.hz ?? 0); }); };
+      const unknown = (b) => openFeat(b) && !(b.rec.id in PASS);
+      const enclosed = (b, x, z) => b.solid && !unknown(b) && inRing(x, z, b.rec.ring) && !inPass(b, x, z);
       const ringDist = (x, z, ring) => { let m = 1e9; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [ax, az] = ring[j], [bx, bz] = ring[i], ux = bx - ax, uz = bz - az, L2 = ux * ux + uz * uz || 1, t = Math.max(0, Math.min(1, ((x - ax) * ux + (z - az) * uz) / L2)); m = Math.min(m, Math.hypot(ax + ux * t - x, az + uz * t - z)); } return m; };
       // bus routes never reverse in place (a U-turn spins the 12 m bus across the other lane), including at the loop's seam
       const reversals = [];
@@ -53,7 +76,26 @@ const base = (process.argv[2] || "http://localhost:4840").replace(/\/$/, "");
         const n = rt.x.length - 1, d = (i) => { i = ((i % n) + n) % n; const dx = rt.x[i + 1] - rt.x[i], dz = rt.z[i + 1] - rt.z[i], L = Math.hypot(dx, dz); return L > 0.05 ? [dx / L, dz / L] : null; };
         for (let i = 0; i < n; i++) { let j = i - 1, a = d(j); while (!a && j > i - n) a = d(--j); const b = d(i); if (a && b && a[0] * b[0] + a[1] * b[1] < -0.9) reversals.push(`${rt.x[i].toFixed(0)},${rt.z[i].toFixed(0)}`); }
       }
-      const out = { reversals, spots: spots.map((s) => (Array.isArray(s) ? `${s[0].toFixed(0)},${s[1].toFixed(0)}` : "bus")), busCrash: 0, runOver: 0, walkInto: 0, stuck: 0, inBldg: 0, pedSamples: 0, busSec: 0, carSec: 0, distSum: 0, maxPeds: 0, eg: { bus: [], ped: [], stuck: [], bldg: [] } };
+      // (e) the footway graph itself, around every spot (the near buildings there carry their passages)
+      const F = L.foot, edgeHits = [], seenE = new Set(); let edgesChecked = 0, unsure = 0;
+      for (const [sx, sz] of spots.filter(Array.isArray)) for (let n = 0; n < F.n; n++) {
+        if ((F.x[n] - sx) ** 2 + (F.z[n] - sz) ** 2 > 320 * 320) continue;
+        for (let k = F.start[n]; k < F.start[n + 1]; k++) {
+          const m = F.adj[k], id = Math.min(n, m) * 1e6 + Math.max(n, m); if (seenE.has(id)) continue; seenE.add(id); edgesChecked++;
+          const ax = F.x[n], az = F.z[n], bx = F.x[m], bz = F.z[m], steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az)));
+          let hit = null;
+          for (let s = 0; s <= steps && !hit; s++) {
+            const x = ax + ((bx - ax) * s) / steps, z = az + ((bz - az) * s) / steps;
+            for (const bd of W.buildings.around(x, z)) {
+              if (bd.solid && unknown(bd) && inRing(x, z, bd.rec.ring)) { unsure++; continue; }
+              if (!enclosed(bd, x, z) || ringDist(x, z, bd.rec.ring) <= 0.5) continue;
+              hit = `${x.toFixed(0)},${z.toFixed(0)} in ${bd.rec.name ?? bd.rec.id}`; break;
+            }
+          }
+          if (hit) edgeHits.push(hit);
+        }
+      }
+      const out = { edgesChecked, edgeHits: edgeHits.length, egEdge: edgeHits.slice(0, 8), unsure, reversals, spots: spots.map((s) => (Array.isArray(s) ? `${s[0].toFixed(0)},${s[1].toFixed(0)}` : "bus")), busCrash: 0, runOver: 0, walkInto: 0, stuck: 0, inBldg: 0, pedSamples: 0, busSec: 0, carSec: 0, distSum: 0, maxPeds: 0, eg: { bus: [], ped: [], stuck: [], bldg: [] } };
       const dt = 1 / 30, steps = 240 * 30, V = T.V;
       for (const spot of spots) {
         const follow = !Array.isArray(spot) ? spot : null;
@@ -106,7 +148,7 @@ const base = (process.argv[2] || "http://localhost:4840").replace(/\/$/, "");
           // (d) walkers inside building footprints, once a sim-second
           if (i % 30 === 0) for (let pi = 0; pi < PD.peds.length; pi++) {
             const q = PD.peds[pi]; if (q.m !== 1) continue; out.pedSamples++;
-            for (const bd of near) if (inRing(q.x, q.z, bd.rec.ring) && ringDist(q.x, q.z, bd.rec.ring) > 1.5) {
+            for (const bd of near) if (enclosed(bd, q.x, q.z) && ringDist(q.x, q.z, bd.rec.ring) > 1.0) {
               out.inBldg++;
               const key = `${bd.rec.id}:${q.a}-${q.b}`; if (!bldgSeen.has(key) && out.eg.bldg.length < 8) { bldgSeen.add(key); out.eg.bldg.push(`${q.x.toFixed(0)},${q.z.toFixed(0)} in ${bd.rec.name ?? bd.rec.id}`); }
               break;
@@ -128,7 +170,8 @@ const base = (process.argv[2] || "http://localhost:4840").replace(/\/$/, "");
     ok("cars/buses hardly ever run into people (≤ 3 per car-hour)", r.runOver <= 3 * r.carSec / 3600, `${r.runOver} in ${(r.carSec / 3600).toFixed(1)} car-h`)
     warn("no moving vehicle overlaps a pedestrian", r.runOver === 0, `${r.runOver} (+${r.walkInto} walked into a standing vehicle) ${r.eg.ped.join(" | ")}`);
     warn("no vehicle stopped ≥ 40 s", r.stuck === 0, `${r.stuck} ${r.eg.stuck.join(" | ")}`);
-    warn("walkers stay out of buildings (< 0.5% of samples)", r.inBldg <= r.pedSamples * 0.005, `${r.inBldg}/${r.pedSamples} ${r.eg.bldg.join(" | ")}`);
+    ok("no footway edge runs through a building's enclosed ground floor", r.edgeHits === 0, `${r.edgeHits} of ${r.edgesChecked} edges ${r.egEdge.join(" | ")}`);
+    ok("walkers stay out of enclosed ground floors (≤ 0.02% of samples, > 1 m in)", r.inBldg <= r.pedSamples * 0.0002, `${r.inBldg}/${r.pedSamples} ${r.eg.bldg.join(" | ")}`);
     ok("traffic still flows (mean car speed ≥ 4 m/s)", r.meanSpeed >= 4, `${r.meanSpeed.toFixed(1)} m/s, up to ${r.maxPeds} people`);
   }
   ok("no page errors", errs.length === 0, errs.slice(0, 3).join(" | "));

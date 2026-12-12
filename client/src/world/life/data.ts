@@ -4,6 +4,7 @@
  */
 import type { World } from "../world";
 import { loadTrees } from "../bindecode";
+import { pointInRing } from "../buildings";
 import { gameNow } from "../sky";
 
 export interface RoadWay { name: string | null; kind: string; pts: [number, number][]; width: number; bridge?: boolean; tunnel?: boolean }
@@ -132,6 +133,152 @@ function* buildGraphSteps(ways: RoadWay[], world: World, maxSeg: number, cls: (w
   const grid = new Grid(25);
   for (let i = 0; i < n; i++) if (start[i + 1] > start[i]) grid.add(X[i], Z[i], i);
   return { n, x: Float32Array.from(X), z: Float32Array.from(Z), y: Float32Array.from(Y), start, adj, width, cls: clsA, grid };
+}
+
+// ───────────────────────── footways vs building footprints ─────────────────────────
+type Bld = World["buildings"]["list"][number];
+/** Inside depth (m) of (x, z) in ring r (> 0 inside, ≤ 0 outside) and the nearest point on its outline. */
+function ringDepth(x: number, z: number, r: [number, number][]): { d: number; bx: number; bz: number } {
+  let inside = false, best = Infinity, bx = x, bz = z;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+    const ax = r[j][0], az = r[j][1], ex = r[i][0] - ax, ez = r[i][1] - az;
+    if (az > z !== r[i][1] > z && x < (ex * (z - az)) / ez + ax) inside = !inside;
+    const t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1)));
+    const cx = ax + ex * t, cz = az + ez * t, d2 = (cx - x) ** 2 + (cz - z) ** 2;
+    if (d2 < best) { best = d2; bx = cx; bz = cz; }
+  }
+  const d = Math.sqrt(best);
+  return { d: inside ? d : -d, bx, bz };
+}
+/**
+ * Is the ground at (x, z), inside b's footprint, open air under the upper storeys? The footprint is the roof outline,
+ * so a cantilever's overhang (Milstein Hall's 12 m plate over University Ave, Gates Hall's lifted west end) and an
+ * arch passage (Baker Tower) are inside it but walkable — the same zones arch/features/cantilever.ts and passage.ts
+ * open in the collision (depth capped at 12 m, or 14 m for a `deep` one), worked out from the style alone because the
+ * near builds that carry the exact colliders only exist around the player.
+ */
+export function openBelow(b: Bld, x: number, z: number): boolean {
+  const fs = b.style?.features as unknown as { type: string; side?: number | string }[] | undefined; if (!fs) return false;
+  const r = b.rec.ring;
+  for (const f of fs) {
+    if (f.type !== "cantilever" && f.type !== "passage") continue;
+    const s = f.side; if (s === undefined) continue;
+    const br = ((typeof s === "number" ? s : s === "N" ? 0 : s === "E" ? 90 : s === "S" ? 180 : 270) * Math.PI) / 180;
+    const wx = Math.sin(br), wz = -Math.cos(br); // the way the feature faces (bearing 0 = north = -z)
+    if (f.type === "passage") {
+      const sp = f as unknown as { at?: [number, number]; w?: number };
+      if (!sp.at) continue;
+      // a straight bore in from `at`, against the facing, up to 60 m
+      const rx = x - sp.at[0], rz = z - sp.at[1], along = -(rx * wx + rz * wz), lat = Math.abs(rx * wz - rz * wx);
+      if (along > -1 && along < 60 && lat <= (sp.w ?? 3.2) / 2 + 0.3) return true;
+      continue;
+    }
+    const cs = f as unknown as { depth?: number; deep?: boolean };
+    const dMax = Math.min(cs.depth ?? 3, cs.deep ? 14 : 12);
+    // outline edges facing that way (outward normal within 40°): (x, z) up to dMax behind one of them is under it
+    let area = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) area += r[j][0] * r[i][1] - r[i][0] * r[j][1];
+    const sg = area > 0 ? -1 : 1;
+    for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+      const ax = r[j][0], az = r[j][1], ex = r[i][0] - ax, ez = r[i][1] - az, L = Math.hypot(ex, ez);
+      if (L < 2) continue;
+      const tx = ex / L, tz = ez / L, nx = -tz * sg, nz = tx * sg;
+      if (nx * wx + nz * wz < 0.766) continue;
+      const u = (x - ax) * tx + (z - az) * tz, behind = -((x - ax) * nx + (z - az) * nz);
+      if (u > -0.6 && u < L + 0.6 && behind >= -0.5 && behind <= dMax) return true;
+    }
+  }
+  return false;
+}
+
+const CLEAR = 0.9; // a footway pushed out of a footprint runs this far off the wall (walkers keep 0.25–0.7 m to its right)
+const PUSH = 2.5; // deeper than this inside a footprint the way goes through the building, not along its wall
+/**
+ * OSM footways are drawn where people walk in the real town, which includes indoor corridors (Milstein Hall's ground
+ * floor, between Rand and Sibley) and the open ground under overhangs the game builds solid. Walkers only follow the
+ * graph (no collision), so a way through an enclosed footprint had them walking through walls. Per way:
+ *   - a stretch just inside a solid footprint (≤ PUSH m: a sidewalk hugging an eave line) is pushed out to CLEAR m
+ *     off the wall,
+ *   - a stretch deeper in, or whose push would land in a neighbouring building, is cut (the way splits there),
+ *   - ground open under a cantilever / arch passage (openBelow) is left alone.
+ * Doors are unaffected: entering is a straight leg from the nearest node with a clear line to the door (pedestrians.ts
+ * approach). Junction vertices move identically in every way that shares them, so they still merge in buildGraph.
+ */
+export async function clearOfBuildings(ways: RoadWay[], world: World, cost?: { ms: number }): Promise<RoadWay[]> {
+  const B = world.buildings; if (!B?.list?.length) return ways;
+  const STEP = 1.5;
+  let px = 0, pz = 0;
+  // solid footprints' bounds, padded 0.5 m (most samples are rejected here, before any ring maths)
+  const box = new Map<Bld, [number, number, number, number]>();
+  for (const b of B.list) {
+    if (!b.solid) continue;
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (const [x, z] of b.rec.ring) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+    box.set(b, [x0 - 0.5, z0 - 0.5, x1 + 0.5, z1 + 0.5]);
+  }
+  const inBox = (b: Bld, x: number, z: number) => { const q = box.get(b); return !!q && x >= q[0] && x <= q[2] && z >= q[1] && z <= q[3]; };
+  const inSolid = (x: number, z: number, margin: number): Bld | null => {
+    for (const b of B.around(x, z)) if (inBox(b, x, z) && ringDepth(x, z, b.rec.ring).d > margin && !openBelow(b, x, z)) return b;
+    return null;
+  };
+  /** 0 clear (or open below), 1 pushed out to (px, pz), 2 blocked */
+  const classify = (x: number, z: number): number => {
+    let deepest: Bld | null = null, dd = 0, bx = 0, bz = 0;
+    for (const b of B.around(x, z)) {
+      if (!inBox(b, x, z) || !pointInRing(x, z, b.rec.ring)) continue;
+      const q = ringDepth(x, z, b.rec.ring);
+      if (q.d <= 0 || q.d <= dd || openBelow(b, x, z)) continue;
+      deepest = b; dd = q.d; bx = q.bx; bz = q.bz;
+    }
+    if (!deepest) return 0;
+    if (dd > PUSH) return 2;
+    const ux = (bx - x) / dd, uz = (bz - z) / dd;
+    px = bx + ux * CLEAR; pz = bz + uz * CLEAR;
+    // still in this footprint (a concave corner) or in the building next door: no way along here
+    return inSolid(px, pz, -0.2) ? 2 : 1;
+  };
+  const out: RoadWay[] = [];
+  let tY = performance.now();
+  for (const w of ways) {
+    if (performance.now() - tY > 8) { if (cost) cost.ms += performance.now() - tY; await new Promise<void>((res) => setTimeout(res, 0)); tY = performance.now(); }
+    const P = w.pts; if (P.length < 2) continue;
+    // fast path: no vertex or sample near any solid footprint
+    let touched = false;
+    for (let i = 0; i < P.length && !touched; i++) {
+      const ax = P[i][0], az = P[i][1];
+      const bx = i + 1 < P.length ? P[i + 1][0] : ax, bz = i + 1 < P.length ? P[i + 1][1] : az, L = Math.hypot(bx - ax, bz - az), k = Math.max(1, Math.ceil(L / STEP));
+      for (let s = 0; s < k && !touched; s++) { const x = ax + ((bx - ax) * s) / k, z = az + ((bz - az) * s) / k; if (classify(x, z) !== 0) touched = true; }
+    }
+    if (!touched) { out.push(w); continue; }
+    let cur: [number, number][] = [];
+    const flush = () => { if (cur.length >= 2) out.push({ ...w, pts: cur }); cur = []; };
+    const emit = (x: number, z: number) => {
+      const l = cur[cur.length - 1];
+      if (l) {
+        const L = Math.hypot(l[0] - x, l[1] - z); if (L < 0.3) return;
+        // the hop itself must not cut a corner of a footprint
+        for (let s = 1, k = Math.ceil(L); s < k; s++) if (inSolid(l[0] + ((x - l[0]) * s) / k, l[1] + ((z - l[1]) * s) / k, 0.3)) { flush(); break; }
+      }
+      cur.push([x, z]);
+    };
+    for (let i = 0; i < P.length; i++) {
+      const ax = P[i][0], az = P[i][1];
+      const last = i === P.length - 1;
+      const bx = last ? ax : P[i + 1][0], bz = last ? az : P[i + 1][1], L = Math.hypot(bx - ax, bz - az), k = last ? 1 : Math.max(1, Math.ceil(L / STEP));
+      let prevC = -1;
+      for (let s = 0; s < k; s++) {
+        const x = ax + ((bx - ax) * s) / k, z = az + ((bz - az) * s) / k, c = classify(x, z);
+        if (c === 2) flush();
+        else if (c === 1) emit(px, pz);
+        // a clear sample is kept where the way bends (its own vertex) or where it leaves / rejoins the wall
+        else if (s === 0 || prevC !== 0) emit(x, z);
+        else { const nx = ax + ((bx - ax) * (s + 1)) / k, nz = az + ((bz - az) * (s + 1)) / k; if (s + 1 < k && classify(nx, nz) !== 0) emit(x, z); }
+        prevC = c;
+      }
+    }
+    flush();
+  }
+  if (cost) cost.ms += performance.now() - tY;
+  return out;
 }
 
 export function nearestNode(g: Graph, x: number, z: number, r: number): number {
