@@ -1,0 +1,14 @@
+/* Scooter stations (scooter/index.ts): the battery gauge while riding a station e-scooter. Small, out of the thumbs' way,
+   no pop-up. Follows docs/ART_DIRECTION.md (paper, ink; green charge, amber when low). */
+.gt-batt { position: fixed; left: 50%; bottom: calc(max(12px, var(--sab, 0px)) + 100px); transform: translateX(-50%); display: flex; align-items: center; gap: 7px; padding: 5px 10px 5px 8px; border-radius: 12px; background: rgba(243, 239, 230, .9); color: var(--ink, #1e1f1b); font: 600 calc(12px * var(--ts, 1))/1 var(--sans, system-ui); font-variant-numeric: tabular-nums; box-shadow: 0 3px 12px rgba(0, 0, 0, .16); pointer-events: none; z-index: 5; }
+.gt-batt[hidden] { display: none; }
+.gt-batt-cell { position: relative; width: 30px; height: 13px; border: 2px solid currentColor; border-radius: 3px; box-sizing: border-box; }
+.gt-batt-cell::after { content: ""; position: absolute; right: -5px; top: 2px; width: 3px; height: 5px; border-radius: 0 1px 1px 0; background: currentColor; }
+.gt-batt-cell b { position: absolute; left: 1px; top: 1px; bottom: 1px; max-width: calc(100% - 2px); border-radius: 1px; background: #2f8f57; transition: width .4s; }
+.gt-batt.low { color: #8a4b00; background: rgba(252, 236, 205, .94); }
+.gt-batt.low .gt-batt-cell b { background: #d98a1c; }
+.gt-batt.low .gt-batt-cell { animation: gt-batt-blink 1.6s ease-in-out infinite; }
+.gt-batt.empty .gt-batt-cell b { background: #b31b1b; }
+@keyframes gt-batt-blink { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .gt-batt.low .gt-batt-cell { animation: none; } }
+body.gt-shooting .gt-batt { visibility: hidden; }

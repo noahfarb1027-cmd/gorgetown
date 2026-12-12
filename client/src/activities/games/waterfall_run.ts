@@ -14,7 +14,7 @@ const waterfallRun: Activity = {
   dek: "Race across campus to the gorge bridges and waterfall overlooks, from Cascadilla to Horseshoe Falls, on foot or on wheels. Paths, bridges and rims only.",
   goal: `Reach all ${CHECKPOINTS.length} checkpoints in order. Follow the gold beacon.`,
   controls: [
-    { key: "WASD / stick", does: "Run (Shift), or ride: B calls your bike" },
+    { key: "WASD / stick", does: "Run (Shift), or ride the scooter (B; Story Mode: from a station)" },
     { key: "Hold L", does: "Give up the run" },
   ],
   venue: { marker: { x: START.x, z: START.z, label: "Waterfall Run" } },

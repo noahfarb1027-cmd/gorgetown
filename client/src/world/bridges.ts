@@ -32,7 +32,7 @@ const STONE = new Set(["4402", "4408", "4401"]); // stone-arch bridges: masonry 
 const DECK_FIX: Record<string, number> = { "4406": 8.2, "4401": 16.6 };
 /**
  * Approach slopes tried per end, gentlest first (|rise| / run); a slope is taken if it lands within REACH(s) metres.
- * 1:5 is the steepest: the bike stops at a rise of 0.2 m over its next ~0.8 m (bike/index.ts "Too high to ride up").
+ * 1:5 is the steepest: the bike stops at a rise of 0.2 m over its next ~0.8 m (the old bike model's "Too high to ride up" rule).
  */
 const SLOPES = [0.02, 0.05, 0.1, 0.15, 0.2];
 const REACH = (s: number) => 6 + 40 * s;

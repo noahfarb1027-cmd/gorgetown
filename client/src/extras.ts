@@ -253,10 +253,10 @@ export function setupExtras(h: ExtrasHost) {
     // STORY: the orientation checks (tutorial.ts) read the player's motion and the camera input — read-only
     motion: () => {
       const pl = h.player, inp = (pl as unknown as { input?: { yaw: number; pitch: number; dist: number } }).input;
-      // running = the run key (Shift / touch boost) held or a sprint, on foot (no scooter / bike), and really moving faster
+      // running = the run key (Shift / touch boost) held or a sprint, on foot (no scooter), and really moving faster
       // than a walk (player.ts SPEED) — not a raw speed threshold, so gait tuning can't break the tutorial's run step
       const sp = Math.hypot(pl.vel.x, pl.vel.z);
-      const onFoot = !pl.input.scooter && !pl.vehicle?.riding();
+      const onFoot = !pl.input.scooter;
       const running = !pl.frozen && onFoot && (pl.sprinting || pl.input.move().boost) && sp > SPEED.WALK + 0.5;
       return { speed: sp, running, vy: pl.vel.y, grounded: pl.grounded, yaw: inp?.yaw ?? pl.ry, pitch: inp?.pitch ?? 0, zoom: inp?.dist ?? 0, frozen: pl.frozen };
     },

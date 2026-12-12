@@ -1,7 +1,7 @@
 /**
  * WATERFALL RUN — the open-world controller (route + rules: ./route.ts; registry entry: ../games/waterfall_run.ts).
  *
- * Not a runner stage: you run the real campus with your own avatar, bike, scooter or Gorge moves. main.ts creates one
+ * Not a runner stage: you run the real campus with your own avatar, the scooter or Gorge moves. main.ts creates one
  * controller, routes the `waterfall_run` marker to open(), calls update(dt) every frame, and calls
  * waterfallTeleported() from its shared outdoor teleport (arrive: map travel, Phone "Go there", story travel, buses).
  *
@@ -10,7 +10,7 @@
  *   run           timer HUD (top left), the next checkpoint as the gold waypoint beam + minimap pin (ui/nav.ts),
  *                 rings on the checkpoints still to come, a split + delta vs your best at each one; hold L (or the
  *                 on-screen button) to give up
- *   mode tag      foot → wheels (bike or scooter) → Gorge mode: the run takes the fastest way you moved at any moment;
+ *   mode tag      foot → wheels (the scooter) → Gorge mode: the run takes the fastest way you moved at any moment;
  *                 personal bests are kept per mode (localStorage gt_wfr_v1)
  *   void          fast travel / any teleport, going indoors, starting another activity, or standing in gorge water
  *                 (content rule: paths, bridges and rims only — never in the creeks)
@@ -46,7 +46,7 @@ export interface WaterfallHost {
   inside(): boolean;
   /** Another activity card / stage or a door transition is up. */
   busy(): boolean;
-  /** On the bike (mounting, riding) or the kick scooter. */
+  /** On the scooter (a kick scooter or a station e-scooter). */
   riding(): boolean;
   /** Gorge mode moves are live right now (moves/gorge.ts `active`). */
   gorge(): boolean;
@@ -151,7 +151,7 @@ export class WaterfallRun {
       <p class="ga-dek">${esc(a.dek)}</p>
       <ol class="wfr-course">${CHECKPOINTS.map((c) => `<li>${esc(c.name)}</li>`).join("")}</ol>
       <table class="ga-controls">
-        <tr><th>${keymap.kbd("forward") + keymap.kbd("left") + keymap.kbd("back") + keymap.kbd("right")}</th><td>Run (hold ${esc(keymap.short("run"))}), or ride: <b>${esc(keymap.short("bike"))}</b> calls your bike</td></tr>
+        <tr><th>${keymap.kbd("forward") + keymap.kbd("left") + keymap.kbd("back") + keymap.kbd("right")}</th><td>Run (hold ${esc(keymap.short("run"))}), or ride: <b>${esc(keymap.short("scooter"))}</b> the scooter (Story Mode: from a station)</td></tr>
         <tr><th>${keymap.kbd("giveUp")} hold</th><td>Give up the run</td></tr>
       </table>
       <div class="wfr-bests">${MODES.map((m) => { const b = bests.best[m]; return `<div class="${m === now ? "is-now" : ""}"><p class="ga-lbl">${esc(MODE_LABEL[m])}</p><b>${b ? esc(fmtTime(b.ms)) : "—"}</b></div>`; }).join("")}</div>

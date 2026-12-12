@@ -21,6 +21,8 @@ export const navHooks = {
   objective: (): { x: number; z: number; indoor?: boolean } | null => null,
   /** Exterior activity markers. */
   activities: (): NavMark[] => [],
+  /** Story Mode scooter stations (scooter/index.ts), drawn on the minimap. */
+  stations: (): { x: number; z: number }[] => [],
   /** Indoors / in a minigame / mid door transition: no travel from the map. */
   busy: (): boolean => false,
   /** Is (x, z) inside a building (no travelling onto a roof)? */

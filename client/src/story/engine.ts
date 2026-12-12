@@ -235,7 +235,7 @@ export class Story {
     while (this.busy) await new Promise((r) => setTimeout(r, 120));
     this.busy = true;
     try {
-      await UI.infoCard(`ORIENTATION COMPLETE · ${TUT_GROUPS.length} OF ${TUT_GROUPS.length}`, "Campus is open", `<b>Everything's unlocked.</b> All 16 minigames (every glowing ring), live campus events — free food, lost visitors, Trivia Night — side quests from your friends, the Store and the rest of your Phone. In Story Mode the map's Go there is off, but <b>Travel</b> in the tracker takes you straight to your current objective. Anywhere else: walk, hustle or ride your scooter. Maya's floor meeting is next.`, "Let's go");
+      await UI.infoCard(`ORIENTATION COMPLETE · ${TUT_GROUPS.length} OF ${TUT_GROUPS.length}`, "Campus is open", `<b>Everything's unlocked.</b> All 16 minigames (every glowing ring), live campus events — free food, lost visitors, Trivia Night — side quests from your friends, the Store and the rest of your Phone. In Story Mode the map's Go there is off, but <b>Travel</b> in the tracker takes you straight to your current objective. Anywhere else: walk, hustle or grab a scooter at a station (it needs charging — dock it at any station). Maya's floor meeting is next.`, "Let's go");
     } finally { this.busy = false; }
   }
   /** "Skip tutorial" (the orientation card / tracker): confirm, then everything unlocks; never asked again here. */

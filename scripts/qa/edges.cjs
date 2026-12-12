@@ -5,8 +5,8 @@
  *
  *   gorges   For each gorge rim below (Fall Creek by Thurston Ave and by the Suspension Bridge, Cascadilla by College
  *            Ave and by Stewart Ave, Beebe Lake) the player is put on good ground ~30 m back from the rim and driven
- *            straight at it at full speed (Player.tick / the bike's update at a fixed 60 Hz, simulated keys): walk,
- *            sprint, scooter, scooter at 40° to the rim (sliding along it), scooter jumping at the rim, and the bike. The rim is found
+ *            straight at it at full speed (Player.tick at a fixed 60 Hz, simulated keys): walk,
+ *            sprint, scooter, scooter at 40° to the rim (sliding along it), scooter jumping at the rim. The rim is found
  *            from the bare terrain on the line (first point steeper than 35°, or gorge water: water.json creek /
  *            lake), independently of the game's own rule. FAILS when the feet ever drop > 1 m below the rim, or the
  *            player ever stands in gorge water; the 40° run (the rim rises and falls along the gorge) fails when it
@@ -53,7 +53,7 @@ const RIMS = [
   { id: "cascadilla-stewart-s", name: "Cascadilla by Stewart Ave (south bank)", x: -430, z: 470, dx: 0, dz: -1 },
   { id: "beebe", name: "Beebe Lake (south shore)", x: 640, z: -300, dx: 0, dz: -1 },
 ];
-const MODES = ["walk", "sprint", "scooter", "scooter40", "scooterjump", "bike"];
+const MODES = ["walk", "sprint", "scooter", "scooter40", "scooterjump"]; // (the bike mode retired with the bikes)
 
 (async () => {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
@@ -100,7 +100,7 @@ const MODES = ["walk", "sprint", "scooter", "scooter40", "scooterjump", "bike"];
         pl.pos.set(x, W.floorAt(x, z, T.heightAt(x, z) + 0.6), z); pl.vel.set(0, 0, 0); pl.grounded = true; W.resetSweep();
         pl.face(ry); I.yaw = ry;
       };
-      /** One run at the rim. mode: walk | sprint | scooter | scooter40 | scooterjump | bike. */
+      /** One run at the rim. mode: walk | sprint | scooter | scooter40 | scooterjump. */
       const run = async (R, rim, mode) => {
         const ang = mode === "scooter40" ? (40 * Math.PI) / 180 : 0, ca = Math.cos(ang), sa = Math.sin(ang);
         const dx = R.dx * ca - R.dz * sa, dz = R.dx * sa + R.dz * ca, ry = Math.atan2(-dx, -dz);

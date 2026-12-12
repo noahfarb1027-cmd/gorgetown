@@ -1,6 +1,6 @@
 /**
  * Open world, first visit (mode.ts): a short, NON-BLOCKING intro to what Gorge Town is and what to try — no clicks
- * needed. A small card in the top left steps through a few tips on its own (minimap, markers + minigames, your bike,
+ * needed. A small card in the top left steps through a few tips on its own (minimap, markers + minigames, the scooter,
  * camera views), and fades away once the player has moved around and seen them (or after ~40 s). The controls chips
  * and the Quick Tour trail (onboarding.ts) do the rest, marking themselves done as each control is used.
  * Touch devices get touch wording. Shown once per device (localStorage "gt_ow_intro"); Help → "Show the intro again"
@@ -20,13 +20,13 @@ export function setupWelcome(h: { pos(): { x: number; z: number }; busy(): boole
     ["Move", "Drag the joystick (bottom left) to walk; drag anywhere else to look around."],
     ["Minimap", "Top right: you're the red arrow, other players are white dots. Tap it for the full campus map."],
     ["Minigames", "Orange markers on the map are minigames. Walk up and tap the prompt to play."],
-    ["Get around faster", "The bike and scooter buttons (bottom right) — and the camera button switches views."],
+    ["Get around faster", "The scooter button (bottom right) — and the camera button switches views."],
   ] : [
     ["Gorge Town", "The real Cornell campus, building for building — and everyone you see is another player, live."],
     ["Move", `${k("forward")}${k("left")}${k("back")}${k("right")} to walk, hold ${k("run")} to run, drag the mouse to look.`],
     ["Minimap", `Top right: you're the red arrow, other players are white dots. ${k("map")} opens the full campus map.`],
     ["Minigames", `Orange markers are minigames: walk up and press ${k("interact")} to play. Bux you win stay on this device.`],
-    ["Get around", `${k("bike")} calls your bike, ${k("view")} switches camera views. Phone → Settings changes your look.`],
+    ["Get around", `${k("scooter")} hops on the scooter, ${k("view")} switches camera views. Phone → Settings changes your look.`],
   ];
   const el = document.createElement("aside");
   el.className = "gt-welcome"; el.hidden = true; el.setAttribute("role", "status"); el.setAttribute("aria-live", "polite");

@@ -1,9 +1,9 @@
 /**
  * One keymap for every rebindable keyboard action (docs/REFERENCE_SSIM.md "Settings/pause panel", ui/settings.ts).
  *
- * Bindings are KeyboardEvent.code values ("KeyW", "Space", "ShiftLeft"), optionally prefixed "Shift+" ("Shift+KeyB" is
- * the kick scooter, "Shift+Slash" the help sheet). A plain binding still fires with Shift held unless some action
- * binds that same key with Shift (then plain B = bike, Shift+B = scooter). Each action keeps up to two bindings.
+ * Bindings are KeyboardEvent.code values ("KeyW", "Space", "ShiftLeft"), optionally prefixed "Shift+" ("Shift+Slash" is
+ * the help sheet). A plain binding still fires with Shift held unless some action binds that same key with Shift
+ * (then plain / = search, Shift+/ = help). Each action keeps up to two bindings.
  *
  * Contexts: keys only conflict inside one context. "campus" is everything that is live while you walk or ride the open
  * world; "snowball" and "waterfall" are overlays that only listen while that event runs and deliberately win over a
@@ -34,22 +34,20 @@ export type ActionId =
   | "forward" | "back" | "left" | "right" | "run" | "jump" | "interact" | "sit"
   | "view" | "firstPerson" | "shoulder"
   | "map" | "search" | "minimap" | "phone" | "photo" | "help" | "challenge"
-  | "bike" | "scooter" | "bell"
+  | "scooter"
   | "glide" | "slide" | "hop"
   | "throw" | "giveUp";
 
 export const ACTIONS: readonly KeyAction[] = [
-  { id: "forward", label: "Forward", group: "Move", ctx: "campus", def: ["KeyW", "ArrowUp"], hold: true, note: "On a bike: pedal" },
-  { id: "back", label: "Back", group: "Move", ctx: "campus", def: ["KeyS", "ArrowDown"], hold: true, note: "On a bike: brake" },
+  { id: "forward", label: "Forward", group: "Move", ctx: "campus", def: ["KeyW", "ArrowUp"], hold: true },
+  { id: "back", label: "Back", group: "Move", ctx: "campus", def: ["KeyS", "ArrowDown"], hold: true },
   { id: "left", label: "Left", group: "Move", ctx: "campus", def: ["KeyA", "ArrowLeft"], hold: true },
   { id: "right", label: "Right", group: "Move", ctx: "campus", def: ["KeyD", "ArrowRight"], hold: true },
-  { id: "run", label: "Run (double-tap: sprint)", group: "Move", ctx: "campus", def: ["ShiftLeft", "ShiftRight"], hold: true, note: "On a bike: stand on the pedals" },
-  { id: "jump", label: "Jump", group: "Move", ctx: "campus", def: ["Space"], note: "On a bike: hop" },
-  { id: "interact", label: "Interact / enter / ride", group: "Move", ctx: "campus", def: ["KeyE"] },
+  { id: "run", label: "Run (double-tap: sprint)", group: "Move", ctx: "campus", def: ["ShiftLeft", "ShiftRight"], hold: true },
+  { id: "jump", label: "Jump", group: "Move", ctx: "campus", def: ["Space"] },
+  { id: "interact", label: "Interact / enter / take a scooter", group: "Move", ctx: "campus", def: ["KeyE"] },
   { id: "sit", label: "Sit down / stand up", group: "Move", ctx: "campus", def: ["KeyC"] },
-  { id: "bike", label: "Call your bike", group: "Ride", ctx: "campus", def: ["KeyB"] },
-  { id: "scooter", label: "Kick scooter", group: "Ride", ctx: "campus", def: ["Shift+KeyB"] },
-  { id: "bell", label: "Ring the bell (riding)", group: "Ride", ctx: "campus", def: ["KeyH"] },
+  { id: "scooter", label: "Scooter", group: "Ride", ctx: "campus", def: ["KeyB"], note: "Story Mode: take one at a scooter station (E), B steps off" },
   { id: "view", label: "Cycle camera views", group: "Camera", ctx: "campus", def: ["KeyF"] },
   { id: "firstPerson", label: "First person", group: "Camera", ctx: "campus", def: ["KeyV"] },
   { id: "shoulder", label: "Swap shoulder", group: "Camera", ctx: "campus", def: ["KeyQ"] },

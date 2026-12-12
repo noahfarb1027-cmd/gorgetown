@@ -1,9 +1,9 @@
 /* ───────────── Activity framework (runner cards, countdown, touch controls) ───────────── */
 .ga-on .gt-hud { visibility: hidden; }
 .ga-on .gt-hud * { pointer-events: none !important; }
-/* DECLUTTER: the rest of the campus HUD (camera, bike / scooter / run / jump buttons, sit chip, minimap, phone, first-visit
+/* DECLUTTER: the rest of the campus HUD (camera, scooter / battery / run / jump buttons, sit chip, minimap, phone, first-visit
    tips, tour trail, story tracker) stays out of a minigame from its intro card and countdown to the results */
-.ga-on :is(.gt-cam-btn, .gt-cam-set, .gt-bike-btn, .gt-bell-btn, .gt-bike-chip, .gt-bike-set, .scoot-btn, .boost-btn, .jump-btn, .joy, .gt-stamina, .gt-hop,
+.ga-on :is(.gt-cam-btn, .gt-cam-set, .gt-batt, .scoot-btn, .boost-btn, .jump-btn, .joy, .gt-stamina, .gt-hop,
   .gt-sit, .gt-mm, .gt-phone-btn, .gt-phone, .gt-snd, .gt-welcome, .ob-keys, .ob-trail, .sy-tracker, .sy-pin, .sy-tut) { visibility: hidden !important; pointer-events: none !important; }
 .ga { position: absolute; inset: 0; z-index: 20; color: var(--ink); font-family: var(--sans); user-select: none; -webkit-user-select: none; touch-action: none; }
 .ga-stage { position: absolute; inset: 0; }

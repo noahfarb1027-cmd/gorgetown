@@ -1,5 +1,5 @@
-# Regression gates (docs/GAME-IMPROVEMENT-PLAN.md P0.5): typecheck client + server, server unit tests, the headless bike
-# model tests, and the payload budget on a production build. Also called by fly-server.yml before every deploy.
+# Regression gates (docs/GAME-IMPROVEMENT-PLAN.md P0.5): typecheck client + server, server unit tests and the payload
+# budget on a production build. Also called by fly-server.yml before every deploy.
 name: CI
 on:
   push:
@@ -30,8 +30,6 @@ jobs:
           npx tsx src/fuzz.test.ts
           npx tsx src/props.test.ts
           npx tsx ../scripts/qa/collect_e2e.ts
-      - name: Bike physics (headless)
-        run: npx tsx scripts/qa/bike_physics.ts
       - name: Payload budget (production build)
         # Needs a full vite build (~3 s). Blocking: the JS entry is back under budget (864 / 900 KB gzip on 2026-12-11).
         run: |

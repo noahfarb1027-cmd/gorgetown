@@ -3,7 +3,7 @@
 // the Arts Quad, Libe Slope and Ho Plaza and counts every prompt, sit chip, toast and place-title card that appears,
 // plus the share of sampled frames with any prompt on screen. Then checks the rules on the new build:
 //   - no sit prompt on open grass (C still sits there), a "Sit" prompt at a bench when stopped facing it
-//   - the E prompt at a door (facing it, none facing away), at a bike dock and at a minigame marker
+//   - the E prompt at a door (facing it, none facing away) and at a minigame marker
 //   - the toast limiter: never more than one on screen, ≥ ~4 s between two non-critical toasts
 // Usage: node scripts/qa/declutter.cjs <afterUrl=http://localhost:4790> [beforeUrl]   (before: metrics only)
 // One headless Chromium at a time (the builds run one after the other).
@@ -217,7 +217,7 @@ async function rules({ b, p, errors, r }) {
     ok("C still sits on open grass (no prompt needed)", await S(() => window.__gt.player.sit?.kind === 6 || window.__gt.player.avatar?.anim === 6 || !!window.__gt.player.sit));
     await p.keyboard.press("KeyC"); await adv(p, 0.8);
   }
-  // ── E prompts: a door (facing / facing away), a bike dock, a minigame marker ──
+  // ── E prompts: a door (facing / facing away), a minigame marker ──
   const door = await S(() => { const B = window.__gt.world.buildings, b = B.byFac.get("2013")?.[0], ds = b ? B.doorsOf(b) : [], d = ds.find((q) => q.main) ?? ds[0]; return d ? { x: d.x + d.nx * 1.8, z: d.z + d.nz * 1.8, dx: d.x, dz: d.z, ox: d.x + d.nx * 6, oz: d.z + d.nz * 6 } : null; });
   ok("Goldwin Smith Hall has a door", !!door);
   if (door) {
@@ -231,13 +231,8 @@ async function rules({ b, p, errors, r }) {
     ok("door: \"Enter …\" prompt when at it and facing it", pr, `${Date.now() - t0} ms`);
     await shot(p, "declutter-after-door-facing.png");
   }
-  const dock = await S(() => { const ds = window.__gt.bikes.docks.list; const d = ds.find((q) => window.__gt.bikes.docks.count(q) > 0) ?? ds[0]; return d ? { x: d.x + Math.sin(d.ry) * 1.6, z: d.z + Math.cos(d.ry) * 1.6, dx: d.x, dz: d.z } : null; });
-  ok("a Big Red Bike dock exists", !!dock);
-  if (dock) {
-    await S((q) => { const g = window.__gt; g.tp(q.x, q.z); g.player.faceToward(q.dx, q.dz); }, dock);
-    const pr = await until(p, () => /Big Red Bike|dock/i.test(document.querySelector(".gt-prompt:not([hidden])")?.textContent ?? ""), 8);
-    ok("bike dock: its prompt appears", pr, await S(() => document.querySelector(".gt-prompt:not([hidden])")?.textContent ?? ""));
-  }
+  // scooter stations (and their prompts) are Story Mode's: scripts/qa/scooter_stations.cjs
+  ok("no scooter stations in the open world", await S(() => { const q = window.__gt.scooters?.qa.state(); return !!q && (!q.story ? q.stations.length === 0 : true); }));
   const mk = await S(() => window.__gt.markerSpots()[0] ?? null);
   ok("a minigame marker exists", !!mk);
   if (mk) {

@@ -5,7 +5,7 @@
  * floor the player, the bike and cars use (World.floorAt, following the surface like a walker: each sample within a
  * step of the last) is sampled every 0.5 m and compared with a local straight-line fit over ±6 m. A "dip" is a run of
  * samples more than 0.08 m off that fit (a dip or a bump; real grades and vertical curves fit). Also: the traffic
- * routes' heights (world/life: what cars and buses drive on) the same way, and the bike ridden over the worst spots.
+ * routes' heights (world/life: what cars and buses drive on) the same way, and the scooter ridden over the worst spots.
  *
  * Runs each base given (one browser at a time) and prints totals, the roads with the most dips, and before / after
  * per road when two bases are given. --shots=N saves docs/screens/road-<k>-<tag>.png at the N worst spots of the first
@@ -91,38 +91,32 @@ async function measure(base) {
   } catch (e) { await b.close(); throw e; }
 }
 
-/** The bike ridden over each spot (20 m before to 25 m past it): stops, worst vertical jolt. */
+/** The scooter ridden over each spot (20 m before to 25 m past it): stops, worst vertical jolt. */
 async function ride(p, spots) {
   const S = (f, a) => p.evaluate(f, a);
-  // the bike over the spots (riding the road through each, 20 m each side): stops, pitch jolts
-  const bike = [];
+  // the scooter over the spots (riding the road through each, 20 m each side): stops, vertical jolts
+  const out = [];
     for (const s of spots) {
       const r = await S((s) => {
-        const g = window.__gt, W = g.world, bk = g.bikes, pl = g.player, I = pl.input;
-        if (!bk || !bk.own) return null;
+        const g = window.__gt, W = g.world, pl = g.player, I = pl.input;
         const l = Math.hypot(s.fx, s.fz) || 1, dx = s.fx / l, dz = s.fz / l, sx = s.x - dx * 20, sz = s.z - dz * 20;
-        if (bk.riding) bk.dropNow();
         pl.vel.set(0, 0, 0); pl.pos.set(sx, W.floorAt(sx, sz, W.terrain.heightAt(sx, sz) + 0.5), sz); W.resetSweep();
-        const yaw = Math.atan2(-dx, -dz);
-        bk.place(bk.own, sx + dx * 1.2, W.floorAt(sx + dx * 1.2, sz + dz * 1.2, pl.pos.y + 0.5), sz + dz * 1.2, yaw, 0); bk.getOn(bk.own);
-        for (let i = 0; i < 240 && bk.mode !== "ride"; i++) { pl.tick(1 / 60); bk.update(1 / 60); }
-        if (bk.mode !== "ride") return { ok: false, why: "mount " + bk.mode };
-        bk.ride.yaw = yaw;
+        I.setScooter(true);
         let maxJ = 0, prevVy = 0, stops = 0, prevY = pl.pos.y, travelled = 0, lx = pl.pos.x, lz = pl.pos.z;
         for (let i = 0; i < 60 * 8; i++) {
-          const tx = s.x + dx * 25 - pl.pos.x, tz = s.z + dz * 25 - pl.pos.z, want = Math.atan2(-tx, -tz), err = Math.atan2(Math.sin(want - bk.ride.yaw), Math.cos(want - bk.ride.yaw));
-          I.joy.set(Math.max(-1, Math.min(1, -err * 2.2)), 1); pl.tick(1 / 60); bk.update(1 / 60);
+          const tx = s.x + dx * 25 - pl.pos.x, tz = s.z + dz * 25 - pl.pos.z;
+          I.yaw = Math.atan2(tx, tz) + Math.PI; I.joy.set(0, 1); pl.tick(1 / 60);
           const vy = (pl.pos.y - prevY) * 60; if (i > 30) maxJ = Math.max(maxJ, Math.abs(vy - prevVy)); prevVy = vy; prevY = pl.pos.y;
-          if (bk.blocked) stops++;
+          if (i > 60 && Math.hypot(pl.vel.x, pl.vel.z) < 1) stops++;
           travelled += Math.hypot(pl.pos.x - lx, pl.pos.z - lz); lx = pl.pos.x; lz = pl.pos.z;
           if (Math.hypot(pl.pos.x - s.x - dx * 25, pl.pos.z - s.z - dz * 25) < 3) break;
         }
-        I.joy.set(0, 0); if (bk.riding) bk.dropNow();
+        I.joy.set(0, 0); I.setScooter(false);
         return { ok: true, jolt: +maxJ.toFixed(2), stops, travelled: +travelled.toFixed(1) };
       }, s);
-      bike.push(r);
+      out.push(r);
     }
-  return bike;
+  return out;
 }
 
 async function shot(p, s, file) {
@@ -144,7 +138,7 @@ async function shot(p, s, file) {
   for (const [k, base] of bases.entries()) {
     const r = await measure(base);
     try {
-      // the worst spots of the first base: one per road, worst first (ridden by bike and shot in every base)
+      // the worst spots of the first base: one per road, worst first (ridden on the scooter and shot in every base)
       if (k === 0) spots = r.rows.filter((q) => q.ev > 0).sort((a, c) => c.worst - a.worst).slice(0, Math.max(SHOTS, 6)).map((q) => ({ x: q.x, z: q.z, y: q.y, fx: q.fx, fz: q.fz, name: q.name }));
       r.bike = await ride(r.p, spots);
       const tag = bases.length > 1 ? (k === 0 ? "before" : "after") : "now";
@@ -154,7 +148,7 @@ async function shot(p, s, file) {
     console.log(`\n== ${base}: ${r.rows.length} roads, ${r.samples} samples; ${ev} dips/bumps > 0.08 m on ${withEv} roads; worst ${Math.max(...r.rows.map((q) => q.worst)).toFixed(2)} m` +
       (r.graded ? `; graded ${r.graded.moved} terrain vertices (largest move ${r.graded.most.toFixed(2)} m)` : "; no grading") + (r.errors.length ? `; ${r.errors.length} page errors` : ""));
     if (r.tr) console.log(`   traffic routes: ${r.tr.routes}, ${r.tr.ev} dips/bumps, worst ${r.tr.worst} m`);
-    r.bike.forEach((q, i) => console.log(`   bike at spot ${i + 1} (${spots[i] ? spots[i].name : "?"}): ${q ? (q.ok ? `travelled ${q.travelled} m, stops ${q.stops}, worst vertical jolt ${q.jolt} m/s` : q.why) : "-"}`));
+    r.bike.forEach((q, i) => console.log(`   scooter at spot ${i + 1} (${spots[i] ? spots[i].name : "?"}): ${q ? (q.ok ? `travelled ${q.travelled} m, stops ${q.stops}, worst vertical jolt ${q.jolt} m/s` : q.why) : "-"}`));
     all.push(r);
   }
   // per road: most dips in the first base

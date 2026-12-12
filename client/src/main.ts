@@ -23,6 +23,7 @@ import { setupExtras } from "./extras";
 import { shouldPlayIntro, flyIn } from "./intro";
 import { setupOnboarding } from "./ui/onboarding";
 import { setupNav } from "./ui/waypoint";
+import { navHooks } from "./ui/nav";
 import { setupDiscovery } from "./ui/discovery";
 import { onBuilding } from "./ui/minimap";
 import { createPromptGate, faces } from "./ui/prompt_gate"; // DECLUTTER
@@ -34,7 +35,7 @@ import { setupRush, rushTick, rushDebug } from "./feel/rush";
 import { setupMouseLock } from "./feel/look";
 import { lookSettings } from "./feel/settings";
 import { GorgeMoves } from "./moves/gorge";
-import { Bikes } from "./bike/index";
+import { Scooters } from "./scooter/index";
 import { WaterfallRun, waterfallTeleported } from "./activities/waterfall/run"; // WATERFALL RUN: open-world speedrun
 import { setupSettings } from "./ui/settings";
 import { TitleFlyover } from "./title/flyover";
@@ -229,7 +230,7 @@ async function boot() {
   const player = new Player(world, input, camera, avatar);
   /** The objective right now (onboarding trail → story step → free-roam mission step), set once those exist. */
   let objectiveSrc: (() => { x: number; z: number; indoor?: boolean } | null) | null = null;
-  let rigsRef: CameraRigs | null = null, gorgeRef: GorgeMoves | null = null, bikesRef: Bikes | null = null;
+  let rigsRef: CameraRigs | null = null, gorgeRef: GorgeMoves | null = null;
   let wfrRef: WaterfallRun | null = null; // WATERFALL RUN
   const objective = () => { try { return objectiveSrc?.() ?? null; } catch { return null; } };
   const arts = zones.find((z) => z.name === "ARTS QUAD") ?? { x: 0, z: 0 };
@@ -347,7 +348,6 @@ async function boot() {
     // Phone → Settings: camera view picker + motion, and the Gorge mode switches
     settingsExtra: (el) => {
       rigsRef?.renderSettings(el);
-      bikesRef?.renderSettings(el); // Big Red Bikes: your bike's colour
       gorgeRef?.renderSettings(el, gorgeNote);
     },
     travelTo: (x, z) => { const l = approach(x, z); arrive(l.x, l.z, { x, z }); },
@@ -384,15 +384,15 @@ async function boot() {
     toast: (t, ms) => hud.toast(t, ms, "low"), // DECLUTTER: "View: …" feedback never queues
   });
   rigsRef = rigs;
-  // MOVEMENT FEEL (feel/juice.ts, ?nojuice): jump whoosh, landing thud / dust / dip / buzz, bike-bump shake
+  // MOVEMENT FEEL (feel/juice.ts, ?nojuice): jump whoosh, landing thud / dust / dip / buzz
   setupJuice({ player, camera, audio: () => extras.audio.fxBus(), motion: () => (rigs.reduced ? 0 : rigs.motion) });
-  // AIR RUSH (feel/rush.ts, ?norush): moving-air sound on the scooter / a bike / the glider, by speed (not a wind bed)
+  // AIR RUSH (feel/rush.ts, ?norush): moving-air sound on the scooter / the glider, by speed (not a wind bed)
   setupRush({
     audio: () => extras.audio.fxBus(),
     speed: () => {
       if (inside || runner.busy || player.frozen) return 0;
       const glide = !!gorgeRef?.gliding, v = player.vel;
-      if (!(glide || player.input.scooter || player.vehicle?.riding())) return 0;
+      if (!(glide || player.input.scooter)) return 0;
       return glide ? v.length() : Math.hypot(v.x, v.z);
     },
   });
@@ -640,17 +640,20 @@ async function boot() {
   }
 
   // minimap + waypoints (ui/minimap.ts, ui/waypoint.ts): HUD corner map, map-sheet waypoints, the gold light column
-  // Big Red Bikes (client/src/bike/): your own bike (B), bike-share docks on real racks, riding physics and the rider
-  const bikes = bikesRef = new Bikes({
-    scene, world, player, input, net, toast: (t, ms, l) => hud.toast(t, ms, l), inside: () => !!inside, busy: () => runner.busy || transit,
-    locked: () => { const l = featureLocked("travel"); return l ? l.replace(/^Travel\b/, "Bikes") : null; }, // STORY: the orientation opens bikes with travel
+  // SCOOTERS (client/src/scooter/): Open World the free kick scooter; Story Mode e-scooters from stations on real racks,
+  // with a battery (?nobattery: no drain)
+  const scooters = new Scooters({
+    scene, world, player, input, story: () => session.mode === "story", toast: (t, ms, l) => hud.toast(t, ms, l), inside: () => !!inside, busy: () => runner.busy || transit,
+    locked: () => { const l = featureLocked("travel"); return l ? l.replace(/^Travel\b/, "Scooters") : null; }, // STORY: the orientation opens scooters with travel
+    freeRide: () => !!wfrRef?.running || challenge.wheelsRace(), // activities that lend the free kick scooter
   });
+  navHooks.stations = () => scooters.marks();
   setupNav({
     scene, camera, hud, player, online: host.online, objective,
     floorAt: (x, z) => world.floorAt(x, z, 999),
     buildings: () => B.list.filter((b) => b.rec.kind !== "underground" && b.rec.ring?.length > 2).map((b) => ({ ring: b.rec.ring, named: !!b.facts })),
     lake: () => world.backdrop.lake?.rings ?? [],
-    riding: () => input.scooter || bikes.riding, inside: () => !!inside, busy: () => runner.busy || transit,
+    riding: () => input.scooter, inside: () => !!inside, busy: () => runner.busy || transit,
     activities: () => allActs.filter((a) => a.venue.marker).map((a) => ({ x: a.venue.marker!.x, z: a.venue.marker!.z, label: a.title })),
     travel: (x, z) => { const l = approach(x, z); arrive(l.x, l.z, { x, z }); },
     route: world, // A7 route-aware guide (ui/route.ts; ?straight)
@@ -661,7 +664,7 @@ async function boot() {
   wfrRef = new WaterfallRun({
     scene, player, wallet: runner.wallet, floorAt: (x, z, y) => world.floorAt(x, z, y), terrainAt: (x, z) => world.terrain.heightAt(x, z),
     toast: (t, ms, l) => hud.toast(t, ms, l), setBux: (n) => hud.setBux(n), signedIn: () => !!session.profile,
-    inside: () => !!inside, busy: () => runner.busy || transit, riding: () => input.scooter || bikes.riding, gorge: () => gorge.active,
+    inside: () => !!inside, busy: () => runner.busy || transit, riding: () => input.scooter, gorge: () => gorge.active,
     travelTo: (x, z) => { const l = approach(x, z); arrive(l.x, l.z, { x, z }); }, sfx: (k) => runner.sfx.play(k),
     onDone: (a, r, payout) => extras.onActivity(a, r, payout),
   });
@@ -672,7 +675,7 @@ async function boot() {
     closeOthers: () => { hud.closePanels(); extras.phone.close(); },
     othersOpen: () => extras.phone.isOpen,
     display: extras.settingsKit.settings, mode: (el, close) => extras.settingsKit.mode(el, close),
-    camera: (el) => rigs.renderSettings(el), gorge: (el) => gorge.renderSettings(el, gorgeNote), bike: (el) => bikes.renderSettings(el),
+    camera: (el) => rigs.renderSettings(el), gorge: (el) => gorge.renderSettings(el, gorgeNote),
     sound: (k) => extras.audio.ui(k),
   });
   extras.settingsKit.setOpenAll(() => settings.open());
@@ -690,7 +693,7 @@ async function boot() {
     last = now;
     rigsRef?.frame(dt); // camera rig blend → Player's CameraRig
     if (!runner.busy) { player.tick(dt); doorway(); }
-    bikes.update(dt);
+    scooters.update(dt);
     if (!runner.busy) cameraFx(dt); // landing dip / bump shake on top of the placed camera
     rushTick(dt); // air rush by speed (feel/rush.ts)
     wfrRef?.update(dt); // WATERFALL RUN
@@ -749,10 +752,10 @@ async function boot() {
     if (ri) ri(go, { timeout: 2000 }); else setTimeout(go, 200);
   }
 
-  // DECLUTTER: prompt candidates, in priority order (one at a time, gated by ui/prompt_gate.ts): (1) on a bike — dock it /
-  // get off (only once slowed down); (2) a parked bike within reach; (3) a minigame marker you stand in (or face from its
-  // edge); (4) a share dock (unless you're at a door); (5) a Story NPC who has something for you, then world prompts
-  // (plaques, events, the bus); (6) a building door you are at and facing.
+  // DECLUTTER: prompt candidates, in priority order (one at a time, gated by ui/prompt_gate.ts): (1) on a station scooter
+  // by a station with a free dock — dock it; (2) a minigame marker you stand in (or face from its edge); (3) a scooter
+  // station or a scooter left about (unless you're at a door); (4) a Story NPC who has something for you, then world
+  // prompts (plaques, events, the bus); (5) a building door you are at and facing.
   function updateContext() {
     if (!inside) prewarmNear(); else warmFor = null; // the warmed room was used: warm again after walking out
     const x = player.pos.x, z = player.pos.z;
@@ -784,8 +787,8 @@ async function boot() {
         onRoof: gr && !onDeck && y - t > 4 && onBuilding(x, z), underBridge: gr && !!br && world.nearGorge(x, z) && br.deckAt(x, z, y, 300) > y + 5, byWater: world.edges?.zone(x, z) === 2 });
     }
     // doors: real door from the architecture system, else the footprint edge of a named building
-    const bp = bikes.prompt(); // riding: Get off / Dock wins over markers and doors; parked bikes and docks after markers and a door you face
-    if (bp?.hi) return prompts.offer(bp.text || null, bp.act); // (riding fast: "" — nothing else either)
+    const bp = scooters.prompt(); // riding: Dock wins over markers and doors; stations after markers and a door you face
+    if (bp?.hi) return prompts.offer(bp.text || null, bp.act);
     let mk = markers?.nearest(player.pos, 3.4);
     if (mk && mk.dist > 2.6 && !faces(player.pos, player.ry, mk.activity.venue.marker!.x, mk.activity.venue.marker!.z)) mk = null; // at the ring's edge: only facing in
     if (mk) { const m = mk; return prompts.offer(`Play: ${m.activity.venue.marker?.label || m.activity.title}`, () => playActivity(m.activity)); }
@@ -794,8 +797,7 @@ async function boot() {
     if (door && !faces(player.pos, player.ry, door.x, door.z)) door = null; // walking past / away from a door: no prompt
     const edge = door ? null : B.nearest(x, z, 1.6);
     const near = door?.b ?? (edge && !B.doorsOf(edge).length ? edge : null); // footprint edge only for a building without doors
-    // a parked bike's or share dock's prompt (hi = false) yields to a door you stand at and face: docks sit by entrances
-    // (RPCC) and a door stop parks your bike by the door, which would otherwise hide "Enter …" (turn to the bike to ride)
+    // a station's or a left scooter's prompt (hi = false) yields to a door you stand at and face: stations sit by entrances
     if (bp && !(near && interiors && near.rec.kind !== "bridge")) return prompts.offer(bp.text, bp.act);
     // world prompts (plaques, events) are proximity-tight (≤ 2 m), so they win over a nearby door
     if (promptOverride) prompts.offer(promptOverride.text, promptOverride.act);
@@ -807,7 +809,7 @@ async function boot() {
   initPerf(quality, { base: renderer.getPixelRatio(), set: (dpr) => pipe.setPixelRatio(dpr) });
   loop();
   (window as any).__gt = { world, player, net, hud, hasInteriors: () => !!interiors, tp: (x: number, z: number) => { player.pos.set(x, world.floorAt(x, z, 999), z); player.vel.set(0, 0, 0); net.teleport(player.pos.x, player.pos.y, player.pos.z); }, enter: (fac: string) => { const b = B.byFac.get(fac)?.[0]; if (b) return enterBuilding(b); }, room: async (fac: string, room: string) => { if (inside) exitInterior(); const b = B.byFac.get(fac)?.[0]; if (b) await enterBuilding(b, room); }, goRoom: (to: string) => goRoom(to), camera, roomCam: () => inside?.cam ?? null, objective, host, markerNear: (r: number) => markers?.nearest(player.pos, r)?.activity.key ?? null, markerSpots: () => allActs.filter((a) => a.venue.marker).map((a) => ({ key: a.key, x: a.venue.marker!.x, z: a.venue.marker!.z })), travelTo: (x: number, z: number) => { const l = approach(x, z); arrive(l.x, l.z, { x, z }); }, warmed: () => warmFor?.b.rec.id ?? null, enterDoor: (fac: string) => { const b = B.byFac.get(fac)?.[0], ds = b ? B.doorsOf(b) : [], d = b ? mainDoorOf(ds, b.entrances) : undefined; if (b) return enterBuilding(b, undefined, d ?? null); }, exit: () => walkOut(), doors: () => ({ transit, doorArmed, exitArmed }), runner, sit, dummy, dummies, Avatar, seats: () => inside?.h.seats ?? [], hotspots: () => inside?.h.hotspots ?? [], exits: () => inside?.h.exits ?? [], inside: () => (inside ? { fac: inside.b.rec.fac, id: inside.h.id, title: inside.h.title, spawnRy: inside.h.spawn.ry } : null), play: (key: string) => loadActivity(key).then(playActivity), prompts, extras, onboard, rigs, gorge, gorgeGate: () => ({ allowed: !gorgeWhy(), why: gorgeWhy() }), mode: session.mode };
-  (window as any).__gt.bikes = bikes;
+  (window as any).__gt.scooters = scooters; // QA: scripts/qa/scooter_stations.cjs
   (window as any).__gt.wfr = wfrRef; // WATERFALL RUN (QA: scripts/qa/waterfall_run.cjs)
   if (import.meta.env.DEV || import.meta.env.MODE === "qa") { (window as any).__gt.feel = juiceDebug; (window as any).__gt.rush = rushDebug; (window as any).__gt.look = lookSettings; } // QA: scripts/qa/feel_fx.cjs
   (window as any).__gt.settings = settings; // SETTINGS (QA: scripts/qa/settings.cjs)

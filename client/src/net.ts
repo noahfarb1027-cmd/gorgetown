@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { Client, CloseCode, type Room } from "@colyseus/sdk";
 import { NET, DEFAULT_LOOK, type Look } from "../../shared/config";
-import { Avatar, migrateLook } from "./avatar";
+import { Avatar, NET_STATE, legacyNetState, migrateLook } from "./avatar";
 import type { Player } from "./player";
 import type { SnowMsg } from "../../shared/snowball";
 import type { TriviaMsg, TriviaDebugMsg } from "../../shared/trivia";
@@ -228,10 +228,10 @@ export class Net {
     }
     r.target.set(s.x, s.y, s.z);
     r.ry = s.ry;
-    r.avatar.anim = (s.a | 0) & 7;
-    const st = (s.s | 0) & 0xff;
+    const raw = (s.s | 0) & 0xff, st = legacyNetState(raw), legacy = st !== raw; // an older client on a bike: the scooter / standing
+    r.avatar.anim = legacy && st !== NET_STATE.scooter ? 0 : (s.a | 0) & 7;
     r.avatar.netState = st;
-    r.avatar.vy = st && typeof s.vy === "number" ? s.vy / 4 : null;
+    r.avatar.vy = st && !legacy && typeof s.vy === "number" ? s.vy / 4 : null;
     r.avatar.emote = s.emote ?? "";
   }
 
@@ -261,9 +261,8 @@ export class Net {
     if (room && this.acc >= NET.patchRateMs / 1000) {
       // (B1: keep the 20 Hz phase so samples are evenly spaced; ?oldnet: restart the count, as before)
       this.acc = OLDNET ? 0 : Math.min(this.acc - NET.patchRateMs / 1000, NET.patchRateMs / 1000);
-      // (riding a bike, client/src/bike/: Avatar.netOverride gives s / a / v — a = 4 shows older clients a scooter, v = lean)
-      const p = this.holdAt ?? this.me.pos, av = this.me.avatar, ov = this.holdAt ? null : av.netOverride, a = this.holdAt ? 0 : ov ? ov.a : av.anim, ry = this.me.ry;
-      const st = this.holdAt ? 1 : av.netCode, v = st === 2 ? Math.max(-127, Math.min(127, Math.round(this.me.vel.y * 4))) : ov ? ov.v : 0;
+      const p = this.holdAt ?? this.me.pos, av = this.me.avatar, a = this.holdAt ? 0 : av.anim, ry = this.me.ry;
+      const st = this.holdAt ? 1 : av.netCode, v = st === 2 ? Math.max(-127, Math.min(127, Math.round(this.me.vel.y * 4))) : 0;
       const L = this.last;
       if (Math.abs(p.x - L.x) > 0.02 || Math.abs(p.z - L.z) > 0.02 || Math.abs(p.y - L.y) > 0.02 || Math.abs(ry - L.ry) > 0.02 || a !== L.a || st !== L.s || Math.abs(v - L.v) > 2) {
         // (t: our ms clock, 16 bits: remotes interpolate on it — B1; servers from before it ignore it)

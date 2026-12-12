@@ -28,7 +28,7 @@ export interface OnboardHost {
   world: World;
   hud: Hud;
   player: { pos: THREE.Vector3; vel: THREE.Vector3; indoor: boolean };
-  input: { scooter: boolean; joy: THREE.Vector2; keys: Set<string>; /** a bike was called / ridden (bike/) */ rideUsed?: boolean };
+  input: { scooter: boolean; joy: THREE.Vector2; keys: Set<string>; /** a scooter was ridden (Story Mode: a station scooter, scooter/) */ rideUsed?: boolean };
   runner: { active: boolean; busy: boolean };
   story: { mode: "story" | "free" | null; active: boolean; /** Story Mode's orientation is teaching the controls itself */ tutorial?: boolean };
   /** First visit on this device for this character (the open world makes no creator stop; extras.ts firstVisit). */
@@ -75,8 +75,8 @@ export function setupOnboarding(h: OnboardHost): Onboarding {
   const hint = document.createElement("div");
   hint.className = "ob-keys" + (touch ? " is-touch" : ""); hint.hidden = true; hint.setAttribute("role", "note"); hint.setAttribute("aria-label", "Controls");
   const label: Record<Ctl, string> = touch
-    ? { move: `<i class="ob-joy"></i><span>Joystick: move</span>`, e: `<kbd>Tap</kbd><span>prompts</span>`, b: `<kbd>🛴</kbd><span>Scooter</span>`, m: `<kbd>Map</kbd><span>top right</span>` }
-    : { move: `${keymap.kbd("forward")}${keymap.kbd("left")}${keymap.kbd("back")}${keymap.kbd("right")}<span>Move · drag to look</span>`, e: `${keymap.kbd("interact")}<span>Interact</span>`, b: `${keymap.kbd("bike")}<span>Your bike</span>`, m: `${keymap.kbd("map")}<span>Map</span>` }; // keymap.ts (rebindable)
+    ? { move: `<i class="ob-joy"></i><span>Joystick: move</span>`, e: `<kbd>Tap</kbd><span>prompts</span>`, b: isOpenWorld() ? `<kbd>🛴</kbd><span>Scooter</span>` : `<kbd>⚡</kbd><span>Scooter stations</span>`, m: `<kbd>Map</kbd><span>top right</span>` }
+    : { move: `${keymap.kbd("forward")}${keymap.kbd("left")}${keymap.kbd("back")}${keymap.kbd("right")}<span>Move · drag to look</span>`, e: `${keymap.kbd("interact")}<span>Interact</span>`, b: isOpenWorld() ? `${keymap.kbd("scooter")}<span>Scooter</span>` : `${keymap.kbd("interact")}<span>Scooter at a station</span>`, m: `${keymap.kbd("map")}<span>Map</span>` }; // keymap.ts (rebindable)
   hint.innerHTML = CTLS.map((c) => `<div class="ob-key${used[c] ? " used" : ""}" data-c="${c}">${label[c]}</div>`).join("");
   const ui = document.getElementById("ui") ?? document.body;
   ui.appendChild(hint);
@@ -148,8 +148,8 @@ export function setupOnboarding(h: OnboardHost): Onboarding {
     const d = b ? doorOf(b) ?? { x: b.cx + b.radius, z: b.cz, y: ground(b.cx + b.radius, b.cz) } : null;
     const name = b ? b.facts?.short ?? b.facts?.name ?? "this building" : "";
     return {
-      kicker: "Quick Tour · 3 of 3", title: touch ? "Ride the scooter or walk inside" : "Call your bike or walk inside",
-      how: touch ? `Tap the scooter button — or walk in through the door of ${name}.` : `Press B to call your bike — or walk in through the door of ${name}.`,
+      kicker: "Quick Tour · 3 of 3", title: "Ride the scooter or walk inside",
+      how: touch ? `Tap the scooter button — or walk in through the door of ${name}.` : `Press ${keymap.short("scooter")} for the scooter — or walk in through the door of ${name}.`,
       target: d ? { x: d.x, z: d.z, y: d.y + 2.6, label: `Walk into ${name}` } : null,
       done: () => h.input.scooter || !!h.input.rideUsed || h.player.indoor,
     };

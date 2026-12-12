@@ -1,5 +1,5 @@
 /**
- * Air rush (docs/GAME-IMPROVEMENT-PLAN.md A11): the sound of moving air while you ride the scooter, a bike or the
+ * Air rush (docs/GAME-IMPROVEMENT-PLAN.md A11): the sound of moving air while you ride the scooter or the
  * gorge glider. It follows your own speed only (silent at a jog, full at ~18 m/s): it is not the ambient wind bed,
  * which stays off (owner). Looped noise → band-pass (brighter as you go faster) → low-pass → gain, on the world
  * audio's context (audio/ambient.ts fxBus: no second AudioContext), through the master volume / mute. The nodes are
@@ -18,12 +18,12 @@ function loopNoise(ctx: AudioContext) {
 export interface RushHost {
   /** The world audio's context + an output (fxBus), null before the first gesture. */
   audio(): { ctx: AudioContext; out: AudioNode } | null;
-  /** Current speed (m/s) when on the scooter / a bike / the glider; 0 on foot, indoors or in a minigame. */
+  /** Current speed (m/s) when on the scooter / the glider; 0 on foot, indoors or in a minigame. */
   speed(): number;
 }
 
 export const rushOn = typeof location === "undefined" || !new URLSearchParams(location.search).has("norush");
-/** Speed (m/s) where the rush starts and where it is full. Walk 2.8, sprint 7.8, glider 11, bike ≤16, scooter 20. */
+/** Speed (m/s) where the rush starts and where it is full. Walk 2.8, sprint 7.8, glider 11, scooter 20. */
 export const RUSH = { from: 4, full: 18, gain: 0.22 } as const;
 /** 0..1 loudness for a speed (pure; QA checks the curve). */
 export const rushLevel = (v: number) => { const k = Math.max(0, Math.min(1, (v - RUSH.from) / (RUSH.full - RUSH.from))); return k * Math.sqrt(k); };

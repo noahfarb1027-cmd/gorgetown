@@ -11,7 +11,7 @@
  *           has no ground for (decks, tunnels, buildings).
  *  spans    Bridge decks on the network the Cornell bridge list lacks (road and footbridges over creeks), from the
  *           LiDAR deck returns: Bridges builds them.
- *  stepAt() Whether (x, z) is on a flight of outdoor steps (a `steps` way): the bike stops there ("Stairs ahead").
+ *  stepAt() Whether (x, z) is on a flight of outdoor steps (a `steps` way): scooter stations keep off them.
  */
 import { campusJSON, takeEarly } from "./prefetch";
 import type { Terrain } from "./terrain";

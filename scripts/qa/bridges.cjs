@@ -9,23 +9,21 @@
  *             statics()), and whether World.floorAt covers the drawn deck across its width (just inside the rails)
  *   walk      the player (Player.tick at a fixed 60 Hz, simulated W key, camera yaw steered along the centre line)
  *             walks from ~4 m before one end's landing to beyond the other end, both directions; then sprints
- *             (Shift double-tap latch) and rides the bike (__gt.bikes: getOn, joystick autopilot) the same way.
+ *             (Shift double-tap latch) the same way. (The bike mode retired with the bikes; its code paths are inert.)
  *             Fails when the player ever drops > 0.5 m below the deck path over the span, falls (ungrounded drop
  *             > 0.5 m) anywhere, ends up in the gorge (> 2 m below both landings), or does not reach the far side.
  *   rails     from points along the span and along each approach standing ≥ 0.6 m proud of the ground the player
  *             sprints / rides sideways into each railing (straight and at 35°): fails if it crosses the rail line
  *             where the ground beyond is ≥ 0.5 m down, or drops > 0.5 m below the deck it stood on.
  *   network   for 4408 / 4409 / 4413 / 4401 (--network=fac,…): from the deck out along every surveyed way
- *             (ground/roads.json) passing within 6 m of each end, 15 m away from the bridge — on foot always; by bike
- *             where the way's surveyed profile is rideable (else the bike must stop with "Stairs ahead" / "Too high",
- *             not fall).
+ *             (ground/roads.json) passing within 6 m of each end, 15 m away from the bridge, on foot.
  * Prints a per-bridge table; --json=FILE writes the rows. --shots=fac,fac saves docs/screens/bridge-<fac>-<tag>.png
  * (a canvas render of each listed bridge's worst end, --tag=before|after).
  *
  * Build + serve first (a frozen QA build):
  *   (cd client && npx vite build --mode qa --outDir /var/tmp/bridge-dist) && (cd /var/tmp/bridge-dist && python3 -m http.server 4730)
- * Usage: node scripts/qa/bridges.cjs [base=http://localhost:4730] [--only=4411,4409] [--no-bike] [--shots=4411] [--tag=after]
- *        [--network=4408,4409] [--trace]   (--trace: where a network route stopped, and the bike's last positions)
+ * Usage: node scripts/qa/bridges.cjs [base=http://localhost:4730] [--only=4411,4409] [--shots=4411] [--tag=after]
+ *        [--network=4408,4409] [--trace]   (--trace: where a network route stopped)
  */
 let chromium; try { ({ chromium } = require("playwright")); } catch { ({ chromium } = require("/opt/node-tools/node_modules/playwright")); }
 const fs = require("fs"), path = require("path");
@@ -299,7 +297,7 @@ const OUT = path.join(__dirname, "..", "..", "docs", "screens");
               // a route over the foot of a flight of steps is not rideable either
               if (W.paths && wps.some(([x, z]) => W.paths.stepAt(x, z))) ride = false;
               const row = { end: s0, way: w.name ?? "(" + w.kind + ")", kind: w.kind, rideable: ride };
-              for (const mode of ["walk", "bike"]) {
+              for (const mode of ["walk"]) {
                 const [sx, sz] = P(B, s0 * (B.hx - 2), 0); startAt(sx, sz); clearKeys();
                 pl.pos.y = W.floorAt(sx, sz, deckLine(B, s0 * (B.hx - 2)) + 0.3); W.resetSweep();
                 const path = [[ex, ez], ...wps];
@@ -347,7 +345,7 @@ const OUT = path.join(__dirname, "..", "..", "docs", "screens");
 
     const bridges = await S(() => window.__br.list.map((B) => ({ fac: B.fac, name: B.name, deck: B.deck, len: 2 * B.hx, wid: 2 * B.hz })));
     const rows = [];
-    const modes = flag("no-bike") ? ["walk", "sprint"] : ["walk", "sprint", "bike"];
+    const modes = ["walk", "sprint"];
     for (const br of bridges) {
       if (ONLY && !ONLY.includes(br.fac)) continue;
       const row = await S(async ({ fac, modes }) => {
@@ -387,11 +385,11 @@ const OUT = path.join(__dirname, "..", "..", "docs", "screens");
     for (const fac of NET) {
       const net = await S(async (fac) => { const R = window.__br, B = R.list.find((q) => q.fac === fac); if (!B) return null; await R.prep(B); return R.network(B); }, fac);
       if (!net) continue;
-      const bad = net.filter((r) => !r.walkPass || !r.bikePass);
+      const bad = net.filter((r) => !r.walkPass);
       if (bad.length || !net.length) failed++;
       const name = bridges.find((q) => q.fac === fac)?.name ?? fac;
       console.log(`${bad.length || !net.length ? "✗" : "✓"} network ${fac} ${name}: ${net.length} routes from its ends onto the path network`);
-      for (const r of net) console.log(`      end ${r.end > 0 ? "+" : "-"} → ${r.way} [${r.kind}${r.rideable ? "" : ", not rideable"}]: walk ${r.walk}, bike ${r.bike}${r.walkPass && r.bikePass ? "" : "  ✗"}${r.walkAt ? `\n          walk ${r.walkAt}` : ""}${r.bikeAt ? `\n          bike ${r.bikeAt}` : ""}${r.bikeAt && r.tr ? `\n            ${r.tr.join("\n            ")}` : ""}`);
+      for (const r of net) console.log(`      end ${r.end > 0 ? "+" : "-"} → ${r.way} [${r.kind}${r.rideable ? "" : ", not rideable"}]: walk ${r.walk}${r.walkPass ? "" : "  ✗"}${r.walkAt ? `\n          walk ${r.walkAt}` : ""}${r.bikeAt ? `\n          bike ${r.bikeAt}` : ""}${r.bikeAt && r.tr ? `\n            ${r.tr.join("\n            ")}` : ""}`);
       const row = rows.find((q) => q.fac === fac); if (row) row.network = net;
     }
     const jf = opt("json", ""); if (jf) fs.writeFileSync(jf, JSON.stringify(rows, null, 1));

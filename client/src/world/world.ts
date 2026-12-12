@@ -265,8 +265,8 @@ export class World implements Space {
   nearGorge(x: number, z: number): boolean { return !!this.edges && this.edges.zone(x, z) > 0; }
 
   /**
-   * Keep a mover out of the gorges: one rule for walking, running, sprinting, the scooter, Gorge mode (player.ts) and
-   * the bike (bike/index.ts). Undo the part of the move from (px, pz) (at height py) to pos that steps onto a gorge
+   * Keep a mover out of the gorges: one rule for walking, running, sprinting, the scooter and Gorge mode (player.ts).
+   * Undo the part of the move from (px, pz) (at height py) to pos that steps onto a gorge
    * wall or into gorge water, sliding along the rim on the axis that stays on good ground — the rim acts as a railing.
    * Moving up a gorge wall is always allowed (climbing out); only going down onto one, or into the water, is held. Returns what held the mover back (GROUND_OK = nothing).
    */

@@ -347,6 +347,8 @@ export function setupChallenges(h: ChallengeHost) {
 
   const api = {
     update,
+    /** A race with wheels allowed is running (Story Mode lends the free kick scooter for it: scooter/index.ts). */
+    wheelsRace: () => !!live && live.s.game === "race" && !!live.s.wheels,
     /** QA (scripts/qa/challenge.cjs): read-only state plus the same actions the keys/buttons take. */
     debug: {
       state: () => ({ target, picker: picker?.id ?? null, outgoing, incoming: incoming && { id: incoming.id, from: incoming.from, game: incoming.game }, live: live && { gid: live.s.gid, game: live.s.game, it: live.it, itMs: live.itMs, pin: live.s.pin, goAt: live.s.goAt, endsAt: live.s.endsAt, wins: live.wins, round: live.round }, lastEnd: lastEnd?.msg ?? null, pill: ui.pill.hidden ? null : ui.pill.textContent, invite: ui.inv.hidden ? null : ui.inv.textContent, results: ui.res.hidden ? null : ui.res.textContent, strip: ui.strip.hidden ? null : ui.strip.textContent }),

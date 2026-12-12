@@ -7,7 +7,7 @@
  *             __gtCreator with uneven frame times (8–50 ms, hitches): idle turntable, 20 fps turntable, outfit / body
  *             edits (each rebuilds the preview avatar); the preview updates every frame at full detail
  *   game      the local player stepped at uneven frame times: walk, sprint, fast turns while sprinting, teleports,
- *             a long hitch, riding the bike; a remote player (net.ts remote path) walking, turning and teleporting
+ *             a long hitch, riding the scooter; a remote player (net.ts remote path) walking, turning and teleporting
  *   rest      once still, the pack settles back onto the torso
  * (Pedestrians, world/life: the pack is in the shader's rigid torso group, so it cannot sway.)
  * Shots: docs/screens/pack-<tag>-{creator,walk}.png (tag: --tag=before|after, default after)
@@ -110,15 +110,15 @@ const DEV_MAX = 0.04, JUMP_MAX = 0.015, REST_MAX = 0.004;
       const g = window.__gt, pl = g.player;
       window.__spot = { x: pl.pos.x, z: pl.pos.z };
       window.__run = (sec, o = {}) => {
-        const R = window.__pack.reset(), a = pl.avatar, bk = g.bikes, I = pl.input;
+        const R = window.__pack.reset(), a = pl.avatar, I = pl.input;
         const dts = o.dt ? Array(Math.ceil(sec / o.dt)).fill(o.dt) : window.__dts(Math.ceil(sec * 60));
         let t = 0, i = 0; const ry0 = pl.ry;
         for (const dt of dts) {
           if (o.spin) pl.ry = ry0 + Math.sin(t * o.spin) * 2.2;           // fast left / right turns
           if (o.tpEvery && i > 0 && i % o.tpEvery === 0) g.tp(window.__spot.x + (i % (2 * o.tpEvery) ? 40 : 0), window.__spot.z);
-          if (o.hitchAt === i) { pl.tick(0.25); if (bk) bk.update(0.25); }
+          if (o.hitchAt === i) pl.tick(0.25);
           if (o.joy) I.joy.set(o.joy[0] * Math.sign(Math.sin(t * 1.3)), o.joy[1]);
-          pl.tick(dt); if (bk) bk.update(dt);
+          pl.tick(dt);
           window.__pack.sample(a, R); t += dt; i++; if (t >= sec) break;
         }
         if (o.joy) I.joy.set(0, 0);
@@ -155,24 +155,14 @@ const DEV_MAX = 0.04, JUMP_MAX = 0.015, REST_MAX = 0.004;
     await p.waitForTimeout(1500);
     await p.screenshot({ path: path.join(OUT, `pack-${TAG}-walk.png`) });
 
-    // ── game: bike ──
-    const bike = await S(async () => {
-      const g = window.__gt, bk = g.bikes; if (!bk) return { skip: "no bikes" };
-      return { ok: true };
-    });
-    if (!bike.skip) {
-      await home(); await run(0.5);
+    // ── game: scooter (B, open world) ──
+    await home(); await run(0.5);
+    await p.keyboard.press("KeyB");
+    if (await S(() => window.__gt.player.input.scooter)) {
+      const ride = await run(5, { joy: [0.8, 1] });
+      judge("game: riding the scooter (uneven frames, weaving)", ride);
       await p.keyboard.press("KeyB");
-      await run(6, { dt: 1 / 60 });
-      await p.waitForFunction(() => { const e = document.querySelector(".gt-prompt"); return !!e && !e.hidden && /ride your bike/i.test(e.textContent); }, null, { timeout: 20000, polling: 250 }).catch(() => {});
-      await p.keyboard.press("KeyE");
-      await run(2.5, { dt: 1 / 60 });
-      const mode = await S(() => window.__gt.bikes.mode);
-      if (mode === "ride") {
-        const ride = await run(5, { joy: [0.8, 1] });
-        judge("game: riding the bike (uneven frames, weaving)", ride);
-      } else ok("game: riding the bike", false, `could not mount (mode ${mode})`);
-    } else console.log("- bike skipped:", bike.skip);
+    } else ok("game: riding the scooter", false, "B did not start the scooter");
 
     // ── remote player ──
     const rem = await S(() => {

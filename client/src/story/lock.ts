@@ -1,6 +1,6 @@
 /** Story Mode has no free fast travel: the map/phone "Go there" and friend teleports are disabled while a story run is active
  *  (before graduation). The quest tracker's Travel button (to your current objective) still works, as do walking,
- *  boosting, the scooter and catching a real campus bus. */
+ *  boosting, a scooter from a station and catching a real campus bus. */
 import { load } from "./state";
 import { isStory } from "../mode";
 export function travelLocked(): boolean {
@@ -8,7 +8,7 @@ export function travelLocked(): boolean {
   if (source && !source()) return false; // Story Mode paused for QA (?story=0)
   try { const s = load(); return s.mode === "story" && !s.gradAt; } catch { return false; }
 }
-export const TRAVEL_LOCKED_MSG = "Map travel is off in Story Mode — press Travel in the quest tracker to reach your objective, or walk, hold Shift to hustle, press B for your bike, or catch a campus bus.";
+export const TRAVEL_LOCKED_MSG = "Map travel is off in Story Mode — press Travel in the quest tracker to reach your objective, or walk, hold Shift to hustle, grab a scooter at a station, or catch a campus bus.";
 
 /**
  * The one gate for story-persona content (freshman / first-year, the RA, Riley and the rest of the cast, move-in,

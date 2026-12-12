@@ -239,7 +239,7 @@ export function helpPanel(ctx: Ctx, body: HTMLElement): PanelView {
     // the live keymap (input/keymap.ts): rebinding in Settings shows here at once
     : [[K("forward", "left", "back", "right"), "Walk"], [K("run"), "Run · double-tap to sprint"], [K("jump"), "Jump"], ["Drag", "Look around"], ["Scroll", "Camera distance"],
       [K("view"), "Cycle camera views"], [K("firstPerson"), "First person"], [K("shoulder"), "Swap shoulder"], [K("interact"), "Enter or interact"], [K("sit"), "Sit down anywhere (bench, steps, grass)"],
-      [K("bike"), "Call your bike"], [K("scooter"), "Kick scooter"], [K("map"), "Campus map"], [K("search"), "Search the map"], [K("minimap"), "Show or hide the minimap"],
+      [K("scooter"), "Scooter (Story Mode: at a station)"], [K("map"), "Campus map"], [K("search"), "Search the map"], [K("minimap"), "Show or hide the minimap"],
       ["Right-click map", "Drop a waypoint"], [K("phone"), "Phone"], [K("photo"), "Photograph"], [K("challenge"), "Challenge a player"], [k("Esc"), "Close a panel · Settings and keys"]];
   body.innerHTML = `
     <p class="gt-crumbs-ink">How to get around</p>
