@@ -25,6 +25,7 @@ import { setupOnboarding } from "./ui/onboarding";
 import { setupNav } from "./ui/waypoint";
 import { navHooks } from "./ui/nav";
 import { setupDiscovery } from "./ui/discovery";
+import { stinger } from "./audio/stingers"; // A11 music cues (?nomusic)
 import { onBuilding } from "./ui/minimap";
 import { createPromptGate, faces } from "./ui/prompt_gate"; // DECLUTTER
 import { featureLocked } from "./story/lock";
@@ -659,7 +660,7 @@ async function boot() {
     route: world, // A7 route-aware guide (ui/route.ts; ?straight)
   });
   // DISCOVERY (A9, ui/discovery.ts; ?nodisc): "Discovered: <area>" stamps, per-area progress on the map, secrets
-  const disc = setupDiscovery({ parent: document.querySelector<HTMLElement>(".gt-hud") ?? document.body, blocked: () => !!inside || runner.busy || transit || cutscene() });
+  const disc = setupDiscovery({ parent: document.querySelector<HTMLElement>(".gt-hud") ?? document.body, sound: () => stinger("discover"), blocked: () => !!inside || runner.busy || transit || cutscene() });
   // WATERFALL RUN (activities/waterfall/run.ts): timer HUD, checkpoints, splits, per-mode bests, payout via the wallet
   wfrRef = new WaterfallRun({
     scene, player, wallet: runner.wallet, floorAt: (x, z, y) => world.floorAt(x, z, y), terrainAt: (x, z) => world.terrain.heightAt(x, z),

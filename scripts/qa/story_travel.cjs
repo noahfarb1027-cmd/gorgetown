@@ -1,0 +1,129 @@
+#!/usr/bin/env node
+// Story Travel needs a first visit (P0.4, owner decision 1; client/src/story/reach.ts): on a phone viewport (390×844,
+// touch) a fresh Story save sent to a far "enter" / "play" objective has NO Travel button, just one tracker line ("First time:
+// walk there — follow the arrow"); teleporting onto the spot (a dev hop, like a Travel landing) does not count; walking
+// there (small steps, like a walk / scooter ride) does, and back 200 m away the tracker offers Travel, which lands you
+// at the door. The landing card's mode chooser etc. are skipped (a preset save, as story_guide.cjs does).
+// Screenshots: $GT_QA_OUT/travel_{walk,travel}_phone.png (the tracker without and with Travel).
+// Usage: node scripts/qa/story_travel.cjs [baseUrl=http://localhost:4173]
+const { chromium } = require("playwright");
+const base = process.argv[2] || "http://localhost:4173";
+const out = process.env.GT_QA_OUT || "/tmp/claude-0/qa/story"; require("fs").mkdirSync(out, { recursive: true });
+const results = {}; const ok = (k, v, extra = "") => { results[k] = !!v; console.log((v ? "✓ " : "✗ ") + k + (extra ? "  " + extra : "")); };
+
+(async () => {
+  const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const p = await ctx.newPage(); p.setDefaultTimeout(120000);
+  const errors = []; p.on("pageerror", (e) => { errors.push(e.message); console.log("[pageerror]", e.message.slice(0, 200)); });
+  const S = (f, a) => p.evaluate(f, a);
+  const Q = "/?hour=14&wx=clear&q=low&intro=0&life=0&enc=0&tut=0"; // tut=0: the orientation counts as skipped
+  await p.goto(base + Q, { timeout: 120000 });
+  await S(() => { localStorage.clear(); localStorage.setItem("gt_look_set", "1"); localStorage.setItem("gt_story_hint", "1"); localStorage.setItem("gt_dorm", "3018"); localStorage.setItem("gt_story_v1", JSON.stringify({ v: 1, mode: "story", intro: true, ch: 0, chShown: 0, startedAt: Date.UTC(2026, 7, 1) })); });
+  await p.goto(base + Q + "&story=1", { timeout: 120000 });
+  // whatever stands between the page and the world on a fresh phone profile: the landing card, a name box, the creator
+  for (let i = 0; i < 120; i++) {
+    const st = await S(() => {
+      if (window.__gt && window.__gt.extras && window.__gt.extras.story && !document.querySelector(".gt-creator")) return "in";
+      const c = (q) => { const e = document.querySelector(q); if (e) e.click(); return !!e; };
+      if (c(".gt-creator [data-a=done]")) return "creator";
+      if (document.querySelector("button#story")) return c("button#story") && "story";
+      if (c("button#yes")) return "yes";
+      const inp = document.querySelector("input[type=text], input:not([type])");
+      if (inp && inp.offsetParent) return "name";
+      return "";
+    }).catch(() => "");
+    if (st === "in") break;
+    if (st === "name") { await p.fill("input", "Travel Bot"); await p.keyboard.press("Enter"); }
+    await p.waitForTimeout(2000);
+  }
+  await p.waitForFunction(() => window.__gt && window.__gt.extras && window.__gt.extras.story, null, { timeout: 240000 });
+  await p.waitForTimeout(3000);
+  // answer whatever card is up (intro, title, the housing picker a skipped orientation opens, a choice, a text pop-up)
+  const clear = async () => {
+    for (let i = 0; i < 6; i++) {
+      const did = await S(() => {
+        const c = (q) => { const e = document.querySelector(q); if (e) e.click(); return !!e; };
+        if (c(".sy-intro [data-a=go]") || c(".sy-title") || c(".sy-cine-skip") || c(".sy-popwrap [data-a=ok]")) return true;
+        if (document.querySelector('.sy-card input[aria-label="Residence hall"]')) return c(".sy-card [data-a=rand]");
+        if (document.querySelector(".sy-dlg")) return c(".sy-dlg [data-o]") || c(".sy-dlg .sy-more button");
+        return c(".sy-scrim .sy-opt") || c(".sy-scrim .sy-btn.go");
+      });
+      if (!did) break; await p.waitForTimeout(500);
+    }
+    await p.waitForFunction(() => { const c = window.__gt.extras.story.dev.current(); return !c || (!c.busy && !c.overlays); }, null, { timeout: 30000, polling: 300 }).catch(() => {});
+  };
+  for (let i = 0; i < 6; i++) { await clear(); await p.waitForTimeout(1500); }
+  if (process.env.GT_QA_DEBUG) { await p.screenshot({ path: `${out}/travel_dbg.png` }); console.log(await S(() => [...document.querySelectorAll(".sy-scrim, .sy-card, .sy-intro, .sy-title")].map((e) => e.className + ": " + e.innerText.slice(0, 120)).join(" || "))); }
+  // a fresh profile that came in through the landing card starts the orientation: skip it (Skip tutorial)
+  await S(() => window.__gt.extras.story.dev.skipTut()); await p.waitForTimeout(1500); await clear();
+  const D = (f, a) => S(f, a);
+  ok(`a fresh save has covered no ground yet (${(await D(() => window.__gt.extras.story.dev.reach())).cells} cells, walked=${JSON.stringify((await D(() => window.__gt.extras.story.dev.state())).walked).slice(0, 30)})`, (await D(() => window.__gt.extras.story.dev.state())).walked.length <= 1);
+
+  // a required "enter" objective (walking up to the door doesn't finish it)
+  const quests = (await S(() => window.__gt.extras.story.dev.quests())).filter((q) => !q.side && q.ch <= 1);
+  // the first one whose spot is known (activities with a marker, a building door)
+  let pick = null, tgt = null;
+  const cands = [];
+  for (const k of ["enter", "play"]) for (const q of quests) q.objs.forEach((x, o) => { if (x.k === k) cands.push({ id: q.id, o, k }); });
+  for (const c of cands) {
+    await D((x) => window.__gt.extras.story.dev.jump(x.id, x.o), c); await p.waitForTimeout(400);
+    const t = await D(() => { const d = window.__gt.extras.story.dev, c = d.current(); return c && c.obj && c.obj.k !== "any" ? d.target() : null; });
+    if (t) { pick = c; tgt = t; break; }
+    if (process.env.GT_QA_DEBUG) console.log("  candidate", JSON.stringify(c), JSON.stringify(await D(() => ({ cur: window.__gt.extras.story.dev.current(), t: window.__gt.extras.story.dev.target(), mode: window.__gt.extras.story.mode, acts: window.__gt.extras.story.dev.guide() }))).slice(0, 400));
+  }
+  await clear(); if (pick) { await D((x) => window.__gt.extras.story.dev.jump(x.id, x.o), pick); await clear(); }
+  ok(`found an objective that walking up to doesn't finish (${pick && pick.k}: ${pick && pick.id} #${pick && pick.o} → ${tgt && tgt.name})`, !!pick);
+  // start 260 m off, out of any interior; forget everything this save has covered
+  const dir = { x: 0.8, z: 0.6 };
+  const far = { x: tgt.x + dir.x * 260, z: tgt.z + dir.z * 260 };
+  await D((f) => window.__gt.extras.story.dev.tp(f.x, f.z), far); await p.waitForTimeout(1500);
+  await D(() => window.__gt.extras.story.dev.forgetReach()); await clear();
+  const travelBtn = () => S(() => !!document.querySelector('.sy-tracker [data-b="travel"]'));
+  const walkLine = () => S(() => document.querySelector(".sy-tracker .sy-tk-walk")?.textContent ?? "");
+  await p.waitForFunction(() => !!document.querySelector(".sy-tracker .sy-tk-walk"), null, { timeout: 15000, polling: 250 }).catch(() => {});
+  const r0 = await D(() => window.__gt.extras.story.dev.reach());
+  ok(`unvisited objective (${tgt.name}, 260 m off): no Travel button`, !(await travelBtn()) && r0.reached === false);
+  const line = await walkLine();
+  ok(`… one tracker line instead: "${line}"`, /First time/.test(line) && /walk there/.test(line) && /arrow/.test(line));
+  const scrim = await S(() => document.querySelector(".sy-scrim")?.innerText.slice(0, 160) ?? "");
+  ok("… and no new pop-up card for it", !scrim, scrim);
+  await p.screenshot({ path: `${out}/travel_walk_phone.png` });
+
+  // a teleport onto the spot doesn't count (like a Travel landing)
+  await D((t) => window.__gt.extras.story.dev.tp(t.x, t.z), tgt); await p.waitForTimeout(2500);
+  await D((f) => window.__gt.extras.story.dev.tp(f.x, f.z), far); await p.waitForTimeout(2500); await clear();
+  const r1 = await D(() => window.__gt.extras.story.dev.reach());
+  ok(`teleporting there and back doesn't count as a visit (reached=${r1.reached})`, r1.reached === false && !(await travelBtn()));
+
+  // walk there: 6 m steps every 250 ms (~24 m/s, a scooter's pace), then walk back out
+  const walk = async (from, to) => {
+    const d = Math.hypot(to.x - from.x, to.z - from.z), n = Math.ceil(d / 6);
+    for (let i = 1; i <= n; i++) { const k = i / n; await D((q) => { const P = window.__gt.player.pos; P.x = q.x; P.z = q.z; P.y = window.__gt.world.floorAt(q.x, q.z, 999); }, { x: from.x + (to.x - from.x) * k, z: from.z + (to.z - from.z) * k }); await p.waitForTimeout(250); }
+  };
+  const near = { x: tgt.x + dir.x * 8, z: tgt.z + dir.z * 8 };
+  await walk(far, near); await p.waitForTimeout(1200);
+  const r2 = await D(() => window.__gt.extras.story.dev.reach());
+  ok(`walking up to ${tgt.name} marks it reached (${r2.cells} cells covered)`, r2.reached === true);
+  const back = { x: tgt.x + dir.x * 200, z: tgt.z + dir.z * 200 };
+  await walk(near, back); await clear();
+  const shown = await p.waitForFunction(() => !!document.querySelector('.sy-tracker [data-b="travel"]'), null, { timeout: 15000, polling: 250 }).then(() => true).catch(() => false);
+  ok("200 m back out: the tracker offers Travel now", shown && !(await walkLine()));
+  await p.screenshot({ path: `${out}/travel_travel_phone.png` });
+  // the tracker's real Travel button (a tap)
+  const bb = await (await p.$('.sy-tracker [data-b="travel"]'))?.boundingBox();
+  if (bb) await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2);
+  await p.waitForTimeout(3000);
+  const P = await S(() => ({ x: window.__gt.player.pos.x, z: window.__gt.player.pos.z }));
+  const dd = Math.hypot(P.x - tgt.x, P.z - tgt.z);
+  ok(`Travel takes you to ${tgt.name} (${dd.toFixed(1)} m from its spot)`, dd < 40);
+  ok(`still in Story Mode, Travel not locked (lockReason("travel") null)`, await S(() => !window.__gt.extras.story.dev.tut().locks.travel));
+  // the walked ground is in the save (so it survives a reload / follows the account save)
+  const saved = await S(() => JSON.parse(localStorage.getItem("gt_story_v1") || "{}").walked?.length ?? 0);
+  ok(`walked ground saved with the story (${saved} cells in gt_story_v1)`, saved > 5);
+  ok(`no page errors (${errors.length})`, errors.length === 0);
+  await b.close();
+  const bad = Object.entries(results).filter(([, v]) => !v);
+  console.log(bad.length ? `\n${bad.length} FAILED` : "\nALL OK");
+  process.exit(bad.length ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

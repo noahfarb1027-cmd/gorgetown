@@ -3,6 +3,7 @@
  * While a stage is up, the host game loop must call `runner.frame(dt)` instead of rendering its world
  * (`runner.active`), and skip player movement while `runner.busy` (any card is up).
  */
+import { stinger } from "../audio/stingers"; // A11: a short cue for a medal
 import { awardMedal, medalName, medalScores, nextMedal, type MedalId } from "./medals";
 import type * as THREE from "three";
 import "./activity.css";
@@ -550,6 +551,7 @@ export function createRunner(opts: RunnerOptions): Runner {
         const head = m.got ? `${icon(m.got)}<b>${medalName(m.got)}</b>${m.upgraded ? ` <em>new medal</em>` : m.got < m.held ? `<span>· your best: ${medalName(m.held)}</span>` : ""}` : m.held ? `${icon(m.held)}<span>Your medal: <b>${medalName(m.held)}</b></span>` : `<span>No medal this run</span>`;
         md.innerHTML = `${head}<small>${nx ? `Next: <b>${nx.name}</b> at ${fmt(nx.score)} ${esc(a.units)}` : "Top medal — beat your best"}</small>`;
         md.hidden = false;
+        if (m.got) stinger(m.got === 3 ? "gold" : m.got === 2 ? "silver" : "bronze");
         if (m.upgraded) track("activity_medal", { key: a.key, medal: m.got });
       }
       const bl = layer.querySelector<HTMLElement>("[data-bestline]");

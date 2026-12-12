@@ -13,7 +13,9 @@
 .sy-tk-b { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .sy-tk-b button, .sy-btn { min-height: 32px; padding: 0 11px; border-radius: 3px; border: 1px solid rgba(255,255,255,.34); background: rgba(255,255,255,.08); color: #fff; font: 500 calc(12.5px * var(--ts, 1)) var(--sans, system-ui); cursor: pointer; }
 .sy-tk-b button.go, .sy-btn.go { background: var(--paper, #f3efe7); color: var(--ink, #1e1f1b); border-color: var(--paper, #f3efe7); }
-.sy-tracker.min .sy-tk-o, .sy-tracker.min .sy-tk-d, .sy-tracker.min .sy-tk-b { display: none; }
+.sy-tracker.min .sy-tk-o, .sy-tracker.min .sy-tk-d, .sy-tracker.min .sy-tk-b, .sy-tracker.min .sy-tk-walk { display: none; }
+/* P0.4: in place of Travel before your first visit: one quiet line, no button */
+.sy-tk-walk { margin: 7px 0 0 23px; font-size: calc(12px * var(--ts, 1)); line-height: 1.35; color: rgba(255,255,255,.82); }
 
 .sy-scrim { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(14, 15, 13, .45); font-family: var(--sans, system-ui); animation: sy-fade .3s ease both; padding: 16px; }
 .sy-card { width: min(460px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; background: var(--paper, #f3efe7); color: var(--ink, #1e1f1b); border-radius: 4px; border-top: 3px solid var(--red, #b31b1b); box-shadow: 0 24px 70px rgba(0,0,0,.4); padding: 18px 20px 18px; animation: gt-rise .3s var(--ease, ease) both; }

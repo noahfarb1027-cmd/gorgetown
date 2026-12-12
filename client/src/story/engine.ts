@@ -40,6 +40,8 @@ import type { BranchKey } from "./types";
 import { CALLBACKS, decisions, epilogue } from "./branches";
 import { entranceEdge, markerAvoid, openSpot, spotHost, standSpot, usableDoor, venueSpot } from "./targets"; // DESTINATIONS
 import { nextHop } from "../ui/route"; // A7 route-aware arrow
+import { stinger } from "../audio/stingers"; // A11 music cues
+import { Reach } from "./reach"; // P0.4: Travel only goes where you've been
 
 /** What the player should do for the focused objective (engine.guide). */
 export interface Guide { how: string; wait?: string; point?: { x: number; y: number; z: number; label: string; indoor?: boolean }; here?: boolean }
@@ -235,7 +237,7 @@ export class Story {
     while (this.busy) await new Promise((r) => setTimeout(r, 120));
     this.busy = true;
     try {
-      await UI.infoCard(`ORIENTATION COMPLETE · ${TUT_GROUPS.length} OF ${TUT_GROUPS.length}`, "Campus is open", `<b>Everything's unlocked.</b> All 16 minigames (every glowing ring), live campus events — free food, lost visitors, Trivia Night — side quests from your friends, the Store and the rest of your Phone. In Story Mode the map's Go there is off, but <b>Travel</b> in the tracker takes you straight to your current objective. Anywhere else: walk, hustle or grab a scooter at a station (it needs charging — dock it at any station). Maya's floor meeting is next.`, "Let's go");
+      await UI.infoCard(`ORIENTATION COMPLETE · ${TUT_GROUPS.length} OF ${TUT_GROUPS.length}`, "Campus is open", `<b>Everything's unlocked.</b> All 16 minigames (every glowing ring), live campus events — free food, lost visitors, Trivia Night — side quests from your friends, the Store and the rest of your Phone. In Story Mode the map's Go there is off. The first time you go somewhere, walk, hustle or grab a scooter at a station (dock it at any station to charge) — the tracker's arrow shows the way. After that, <b>Travel</b> in the tracker takes you back there in a tap. Maya's floor meeting is next.`, "Let's go");
     } finally { this.busy = false; }
   }
   /** "Skip tutorial" (the orientation card / tracker): confirm, then everything unlocks; never asked again here. */
@@ -344,6 +346,7 @@ export class Story {
     this.flushTexts();
     // objective checks ~6×/s
     if ((this.evalT += dt) < 0.16) return; this.evalT = 0;
+    this.walkTick();
     for (const q of S.available(this.s)) this.check(q);
     this.dripSide();
     this.expireEncounters();
@@ -496,6 +499,7 @@ export class Story {
     if (q.id === TUT_ID && p.o >= q.objs.length) { this.h.toast(`✓ ${q.objs[p.o - 1].t}`, 3500); this.finishOrientation(); return; }
     if (p.o >= q.objs.length) { void this.completeQuest(q); return; }
     const next = q.objs[p.o];
+    if (q.id !== TUT_ID) stinger("step"); // the orientation's control steps come too fast for a cue each
     this.h.toast(`✓ ${q.objs[p.o - 1].t} — next: ${next.t}`, 4000);
     this.onObjStart(q); this.save();
   }
@@ -622,6 +626,7 @@ export class Story {
     this.s.pts[r.track] += r.pts;
     if (!this.h.online()) { if (r.bux) this.h.pay(r.bux, `story:${q.id}`); if (r.gift?.length) this.h.gift(r.gift); }
     else void Sync.claimQuest(q.id).then((c) => { if (c.ok) { this.s.claimed[q.id] = 1; if (c.balance != null) this.h.setBux(c.balance); if (r.gift?.length) this.h.gift(r.gift); this.save(); } else console.warn("story claim", q.id, c.error); });
+    stinger("quest");
     this.h.toast(`★ ${q.title} complete · +${r.pts} points${r.bux ? ` · +${r.bux} Bux` : ""}`, 5000);
     if (q.done) this.queueText({ from: q.from, text: q.done, major: false });
     track("story_quest", { id: q.id });
@@ -929,6 +934,32 @@ export class Story {
   private kicker() {
     if (this.tutorial) { const o = this.tutO(); const g = o === null ? TUT_ROOM_GROUP : tutGroup(o); return `ORIENTATION · ${g + 1} OF ${TUT_GROUPS.length}`; }
     const c = S.chapter(this.s); return c.term === "Commencement" ? "COMMENCEMENT" : `${YEAR_NAME[c.year]} ${c.term} · Ch. ${this.s.ch + 1}`.toUpperCase(); }
+  // ───────────────────────── where you've been (reach.ts): Travel only goes there ─────────────────────────
+  private reachObj: Reach | null = null;
+  private reach() { if (!this.reachObj || this.reachObj.arr !== this.s.walked) this.reachObj = new Reach((this.s.walked ??= [])); return this.reachObj; }
+  private walkPrev: { x: number; z: number; t: number } | null = null;
+  /** After a teleport (Travel, a scripted move): the landing spot, which doesn't count until you walk ~30 m off it. */
+  private landing: { x: number; z: number } | null = null;
+  private walkSavedAt = 0;
+  /** ~6×/s outdoors: mark the ground under you as reached, unless you just teleported there. */
+  private walkTick() {
+    if (this.h.inside()) return; // the last outdoor spot stays (you leave by the door you came in by)
+    const P = this.h.player().pos, now = performance.now(), L = this.walkPrev;
+    // a jump no walk, scooter or bus could make in the time since the last sample = a teleport
+    if (L && Math.hypot(P.x - L.x, P.z - L.z) > 30 + 40 * ((now - L.t) / 1000)) this.landing = { x: P.x, z: P.z };
+    this.walkPrev = { x: P.x, z: P.z, t: now };
+    if (this.landing) { if (Math.hypot(P.x - this.landing.x, P.z - this.landing.z) < 30) return; this.landing = null; }
+    if (this.reach().add(P.x, P.z) && now - this.walkSavedAt > 5000) { this.walkSavedAt = now; this.save(); }
+  }
+  /** Where Travel would take you for this objective (its target, else the guide's pin: the nearest find). */
+  private travelPoint(o: Obj): { x: number; z: number } | null { return this.target(o) ?? this.guideNow?.point ?? null; }
+  /** Travel may go to objective o: you've been there before — or it's the orientation's Travel lesson. */
+  private reached(q: Quest, o: Obj): boolean {
+    if (q.id === TUT_ID && o.k === "tut" && o.id === "travel") return true;
+    const tp = this.travelPoint(o);
+    return !tp || this.reach().near(tp.x, tp.z);
+  }
+
   private renderTracker() {
     if (this.s.gradAt) { this.tracker.set({ kicker: "ALUM", quest: "You graduated!", obj: "Campus is yours. Phone → Story has your diploma and transcript.", buttons: [] }); this.world.setBeacon(null); return; }
     const q = this.focus(); if (!q) { this.tracker.hide(); this.world.setBeacon(null); return; }
@@ -946,7 +977,12 @@ export class Story {
     }
     const g = (this.guideNow = this.guide(q, o));
     const tp = t ?? g.point ?? null; // collect steps have no fixed target: the pin (nearest find) is where Travel goes
-    if (tp && !g.here && (inside || Math.hypot(tp.x - P.x, tp.z - P.z) > 25) && o.k !== "room" && o.k !== "decorate" && !this.lockReason("travel")) buttons.push({ id: "travel", label: "Travel", go: !buttons.some((b) => b.go) });
+    let note: string | undefined;
+    if (tp && !g.here && (inside || Math.hypot(tp.x - P.x, tp.z - P.z) > 25) && o.k !== "room" && o.k !== "decorate" && !this.lockReason("travel")) {
+      // P0.4: Travel only to places you've reached yourself; the first time, you walk (the arrow takes the right bridge)
+      if (this.reached(q, o)) buttons.push({ id: "travel", label: "Travel", go: !buttons.some((b) => b.go) });
+      else note = inside ? "First time: head out and walk there — follow the arrow." : "First time: walk there — follow the arrow.";
+    }
     if (this.tutorial) buttons.push({ id: "skiptut", label: "Skip tutorial" });
     let objText = o.t;
     if (o.k === "collect") objText += ` (${Math.max(0, Math.min(o.n, this.h.collected() - (this.prog(q).base ?? 0)))}/${o.n})`;
@@ -954,7 +990,7 @@ export class Story {
     if (o.k === "time" && !inWindow(nyHour(), o.from, o.to)) objText += ` — it's ${fmtHour(nyHour())} in Ithaca`;
     const side = QUEST_BY_ID.get(q.id)?.side;
     if (q.id === TUT_ID) objText = o.t;
-    this.tracker.set({ kicker: (side ? "SIDE QUEST · " : "") + this.kicker(), quest: q.title, obj: `${objText}${q.objs.length > 1 && q.id !== TUT_ID ? ` · ${(this.prog(q).o ?? 0) + 1}/${q.objs.length}` : ""}`, dist: t && !inside ? Math.hypot(t.x - P.x, t.z - P.z) : null, inside: inside && !!t, buttons, how: g.how, wait: g.wait });
+    this.tracker.set({ kicker: (side ? "SIDE QUEST · " : "") + this.kicker(), quest: q.title, obj: `${objText}${q.objs.length > 1 && q.id !== TUT_ID ? ` · ${(this.prog(q).o ?? 0) + 1}/${q.objs.length}` : ""}`, dist: t && !inside ? Math.hypot(t.x - P.x, t.z - P.z) : null, inside: inside && !!t, buttons, how: g.how, wait: g.wait, note });
     // phones: the orientation card stands in for the tracker (one card, not two) — except at Travel, which it teaches
     this.tracker.el.classList.toggle("sy-tk-off", q.id === TUT_ID && this.tut.touch && !(o.k === "tut" && o.id === "travel"));
     this.arrival(q, o, g, t);
@@ -975,7 +1011,7 @@ export class Story {
     if (id === "act") return this.act(q, o);
     if (id === "room") { const hl = this.h.home(); if (hl) await this.h.enterRoom(hl.fac, "dorm"); return; }
     if (id === "phone") return this.h.openPhone();
-    if (id === "travel") { if (this.lockReason("travel")) return; return this.travel(q, o); }
+    if (id === "travel") { if (this.lockReason("travel") || !this.reached(q, o)) return; return this.travel(q, o); }
     if (id === "wait" && o.k === "time") {
       this.busy = true;
       try { await UI.infoCard("TIME PASSES", `Hours later…`, `You wait it out until ${fmtHour(o.from)}. (Ithaca's real clock didn't move — the story did.)`); } finally { this.busy = false; }
@@ -1027,7 +1063,7 @@ export class Story {
     const closed = o.k === "any" ? o.of.map((x) => (x.k === "play" ? this.unavailable(x.key) : null)).find(Boolean) ?? undefined : undefined;
     const g = (x: Guide): Guide => ({ ...x, how: x.how + alt, wait: x.wait ?? (closed ? `${closed} Use the other option.` : undefined) });
     const lift = (x: number, z: number, y = 2.7) => this.h.floorAt(x, z) + y;
-    const out = (fac: string | null) => (inside && here !== fac ? `You're inside ${this.bname(this.h.building(here ?? ""), here ?? "")}: walk out the way you came (or press Travel). ` : "");
+    const out = (fac: string | null) => (inside && here !== fac ? `You're inside ${this.bname(this.h.building(here ?? ""), here ?? "")}: walk out the way you came. ` : "");
     if (o.k === "tut") return o.via ? { how: `Press Travel (above) to go straight to ${this.target(o.via)?.name ?? "it"}.` } : { how: this.tut.touch ? "Follow the orientation card on screen." : "Follow the orientation card at the bottom of the screen.", here: true };
     switch (L.k) {
       case "go": { const t = this.place(L.at); if (!t) return { how: L.t };
@@ -1216,6 +1252,7 @@ export class Story {
     if (!ap) return;
     this.h.closePanels?.();
     this.h.teleport(ap.x, ap.z); this.h.face?.(ap.fx, ap.fz);
+    this.landing = { x: ap.x, z: ap.z }; this.walkPrev = { x: ap.x, z: ap.z, t: performance.now() }; // a teleport: the landing isn't "been here"
     this.settle = ap.fac ? { fac: ap.fac, until: performance.now() + 20000, x: ap.x, z: ap.z } : null;
     this.arrivedKey = ""; // the arrival banner says what to do here
     this.h.toast(`Travelled to ${ap.name}`, 2500);
@@ -1310,6 +1347,12 @@ export class Story {
     door: (fac: string) => { const b = this.h.building(fac); if (!b) return null; const P = this.h.player().pos, d = this.doorOf(b), pl = this.h.plaqueNear?.(P.x, P.z, 5); return { P: { x: P.x, z: P.z }, d, doors: b.doors.length, near: !!b.near, entryAtP: this.h.entryAt?.(P.x, P.z), plaque: pl ? Math.hypot(pl.x - P.x, pl.z - P.z) : null, dDist: Math.hypot(d.x - P.x, d.z - P.z), landing: this.doorLanding(d, fac), ent: b.entrances }; },
     /** QA: move like a scripted cut (leaves any interior). */
     tp: (x: number, z: number) => this.h.teleport(x, z),
+    /** QA (story_travel.cjs): ground covered (cells), whether the current objective counts as reached, the landing hold. */
+    reach: () => { const q = this.focus(), o = q && S.objOf(q, this.s); return { cells: this.reach().size, reached: q && o ? this.reached(q, o) : null, point: o ? this.travelPoint(o) : null, landing: this.landing }; },
+    /** QA: forget where you've been (this save). */
+    /** QA (story_guide.cjs): count the current objective's spot as visited, so its Travel shows. */
+    markReached: () => { const q = this.focus(), o = q && S.objOf(q, this.s), tp = o ? this.travelPoint(o) : null; if (tp) this.reach().add(tp.x, tp.z); return !!tp; },
+    forgetReach: () => { this.s.walked = []; this.reachObj = null; this.landing = null; this.walkPrev = null; this.save(); },
     sweepMs: () => this.sweepMs,
     /** QA: put the story on a branch (riley close|mended|apart|drift, focus books|scene|none, summer intern|research|none, advice …). */
     branch: (k: BranchKey, v: string) => { S.setBranch(this.s, k, v); this.save(); return S.branchOf(this.s, k); },

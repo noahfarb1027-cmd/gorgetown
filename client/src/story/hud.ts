@@ -11,6 +11,8 @@ export interface TrackerView {
   dist?: number | null; inside?: boolean;
   /** the exact action ("Press E at the glowing marker…"), and what a gated step is waiting for */
   how?: string; wait?: string;
+  /** one short line where Travel would be when you haven't been there yet ("First time: walk there…") */
+  note?: string;
   buttons: { id: string; label: string; go?: boolean }[];
 }
 
@@ -39,7 +41,7 @@ export class Tracker {
     if (!v) { this.el.hidden = true; this.last = ""; return; }
     this.el.hidden = false;
     const dist = v.inside ? "Indoors" : v.dist == null ? "" : v.dist < 15 ? "You're here" : v.dist < 1000 ? `${Math.round(v.dist)} m` : `${(v.dist / 1000).toFixed(1)} km`;
-    const key = JSON.stringify([v.kicker, v.quest, v.obj, dist, v.buttons, this.min, v.how, v.wait]);
+    const key = JSON.stringify([v.kicker, v.quest, v.obj, dist, v.buttons, this.min, v.how, v.wait, v.note]);
     if (key === this.last) return; this.last = key;
     this.el.classList.toggle("min", this.min);
     this.el.innerHTML = `<div class="sy-tk-k"><button data-a="open" title="Open Phone → Story">${esc(v.kicker)}</button><button data-a="min" aria-label="${this.min ? "Expand" : "Collapse"} tracker">${this.min ? "▸" : "▾"}</button></div>
@@ -47,6 +49,7 @@ export class Tracker {
       <div class="sy-tk-o"><i></i><span>${esc(v.obj)}</span></div>
       ${v.how ? `<div class="sy-tk-how">${esc(v.how)}</div>` : ""}${v.wait ? `<div class="sy-tk-wait">⏳ ${esc(v.wait)}</div>` : ""}
       ${dist ? `<div class="sy-tk-d">${v.dist != null && !v.inside ? `<span class="sy-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M12 3l6 15-6-4-6 4z" fill="#fff"/></svg></span>` : ""}<span>${esc(dist)}</span></div>` : ""}
+      ${v.note ? `<div class="sy-tk-walk">${esc(v.note)}</div>` : ""}
       ${v.buttons.length ? `<div class="sy-tk-b">${v.buttons.map((b) => `<button data-b="${esc(b.id)}" class="${b.go ? "go" : ""}">${esc(b.label)}</button>`).join("")}</div>` : ""}`;
     this.arrow = this.el.querySelector(".sy-arrow");
   }

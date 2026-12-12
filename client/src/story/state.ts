@@ -5,6 +5,7 @@ import type { BranchKey, Chapter, Club, College, Course, Mate, Obj, Quest, Track
 import { TRACKS } from "./types";
 import { CHAPTERS, QUEST_BY_ID } from "./quests";
 import { TUT_QUEST, tutMigrate } from "./quests/tutorial";
+import { seedFrom } from "./reach";
 
 const KEY = "gt_story_v1";
 export const GRAD_POINTS = 6400;
@@ -46,6 +47,8 @@ export interface Save {
   enc: Record<string, number>;
   /** places you went for quests (the senior "last walk" montage): name, x/z, chapter, quest title */
   seen: { n: string; x: number; z: number; ch: number; q: string }[];
+  /** ground you've covered yourself, as 20 m cells (reach.ts): the tracker's Travel only goes where you've been */
+  walked: number[];
   /**
    * The guided opening (tutorial.ts): "orient" = the locked orientation steps (controls → waypoint → door + person →
    * travel → first activity; progress in prog[TUT_ID]), "home" = move-in + unpack with the rest still gated,
@@ -63,7 +66,7 @@ export interface Save {
 const blankPts = (): Record<Track, number> => ({ acad: 0, social: 0, ath: 0, explore: 0, dorm: 0 });
 export const blank = (): Save => ({
   v: 1, mode: null, ch: 0, chShown: -1, intro: false, done: {}, prog: {}, sent: {}, choices: {}, grades: {}, pts: blankPts(), plays: {},
-  inbox: [], dorms: [], transcripts: [], tracked: null, claimed: {}, startedAt: Date.now(), gradAt: null, gradScore: null, enc: {}, seen: [], tut: tutDoneHere() ? "done" : "orient", tutV: 2,
+  inbox: [], dorms: [], transcripts: [], tracked: null, claimed: {}, startedAt: Date.now(), gradAt: null, gradScore: null, enc: {}, seen: [], walked: [], tut: tutDoneHere() ? "done" : "orient", tutV: 2,
 });
 /** Device flag: someone here finished or skipped the orientation once — a new story (Start over) doesn't repeat it. */
 const TUT_KEY = "gt_tut_done";
@@ -79,6 +82,8 @@ export function load(): Save {
       if (v.tut !== "orient" && v.tut !== "home" && v.tut !== "done") out.tut = v.intro || Object.keys(v.done ?? {}).length || tutDoneHere() ? "done" : "orient";
       // an orientation saved mid-way under the old step list: map its step index onto the shorter one
       if (v.tutV !== 2) { const p = out.prog[TUT_QUEST.id]; if (p && out.tut === "orient") p.o = tutMigrate(p.o); out.tutV = 2; }
+      // a save from before Travel needed a first visit: the quest places it already went to count as reached
+      if (!Array.isArray(v.walked)) out.walked = seedFrom(Array.isArray(out.seen) ? out.seen : []);
       return out;
     }
   } catch { /* corrupt → fresh */ }

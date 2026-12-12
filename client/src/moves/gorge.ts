@@ -23,6 +23,7 @@
  * every move goes through Player's own collision, floors and substeps (player.ts MoveExt hooks).
  */
 import { keymap } from "../input/keymap";
+import { stinger } from "../audio/stingers"; // A11: a short cue as the wing opens
 import * as THREE from "three";
 import { SPEED, type MoveExt, type Player, type WalkSpace } from "../player";
 import { FEEL } from "../feel";
@@ -218,7 +219,7 @@ export class GorgeMoves implements MoveExt {
       if (this.gliding && this.overGorge(p)) this.h.toast("Not over the gorge — glide back to a rim first.", 2200);
       else if (this.gliding) { this.gliding = false; this.showWing(false); }
       else if (this.settings.moves.glider && !p.grounded && clear >= GORGE.GLIDE_MIN_CLEAR) {
-        this.gliding = true; this.showWing(true, p); this.stats.glides++;
+        this.gliding = true; this.showWing(true, p); this.stats.glides++; stinger("glide");
         // the wing bites: straight to a flying speed along the way you're heading (never faster than the glide speed)
         const hs = Math.hypot(p.vel.x, p.vel.z), want = GORGE.GLIDE_SPEED * 0.8;
         if (hs < want) { const hx = hs > 0.5 ? p.vel.x / hs : -Math.sin(p.ry), hz = hs > 0.5 ? p.vel.z / hs : -Math.cos(p.ry); p.vel.x = hx * want; p.vel.z = hz * want; }

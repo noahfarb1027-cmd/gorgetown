@@ -8,7 +8,9 @@
 //   3. offline renders (needs a Vite dev server of client/ for /src/audio/synth.ts): every bed, footstep set, the
 //      birds, the hourly chime and the UI blips into WAVs; each must be non-silent and unclipped. The beds are gated
 //      (ambient.ts bedMix): on a calm clear day every bed's gain is 0; wind needs real wind, rain needs rain
-// Usage: [ONLY=game|snow|time|noworker|noaudio|render] node scripts/qa/audio.cjs [gameUrl=http://localhost:4401] [devUrl=http://localhost:4402] [outDir=/tmp/claude-0/qa/audio]
+//   4. music stingers (audio/stingers.ts): a discovery stamp, a glide, a minigame medal and a Story step / quest each
+//      fire their cue once; Settings → Music cues Off, Sound Off and ?nomusic keep them silent; offline renders of each
+// Usage: [ONLY=game|snow|time|noworker|noaudio|music|render] node scripts/qa/audio.cjs [gameUrl=http://localhost:4401] [devUrl=http://localhost:4402] [outDir=/tmp/claude-0/qa/audio]
 const { chromium } = require("playwright");
 const fs = require("fs"), path = require("path");
 const base = process.argv[2] || "http://localhost:4401";
@@ -211,6 +213,120 @@ const tp = async (p, x, z, wait = 3500) => { await p.evaluate(([x, z]) => window
     ok(`no-audio: no page errors (${errors.length})`, errors.length === 0);
     await p.close();
   }
+  // ───────────── 4. music stingers (audio/stingers.ts, A11): each cue fires once from its real trigger; ?nomusic is silent ─────────────
+  if (!process.env.ONLY || process.env.ONLY === "music") {
+    const M = (p) => p.evaluate(() => JSON.parse(JSON.stringify(window.__gtMusic.stats)));
+    const sim = (p, s) => p.evaluate((s) => new Promise((res) => { let acc = 0, last = performance.now(); const f = (now) => { acc += Math.min(0.05, (now - last) / 1000); last = now; if (acc >= s) res(); else requestAnimationFrame(f); }; requestAnimationFrame(f); }), s);
+    // the free-roam triggers: a discovery stamp, a glide, a medal on a minigame's results card
+    const triggers = async (p) => {
+      await p.evaluate(() => { window.__gtDisc.reset(); window.__gtMusic.reset(); });
+      // discovery: walk into an area (travelTo + the 4×/s context check)
+      await p.evaluate(() => { const P = window.__gt.host.places().find((q) => q.zone === "Arts Quad" && q.name); window.__gt.travelTo(P.x, P.z); });
+      await p.waitForFunction(() => window.__gtDisc.stats.stamps > 0, null, { timeout: 30000, polling: 250 }).catch(() => {});
+      await p.waitForTimeout(1500);
+      // glide: up in the air (6 m, like a double jump off a ledge), then G — the gorge moves' own key path
+      await p.mouse.click(500, 330);
+      await p.evaluate(() => { const P = window.__gt.player; P.pos.y += 6; P.vel.y = 2; });
+      await p.keyboard.press("KeyG"); await sim(p, 0.6);
+      const glides = await p.evaluate(() => window.__gt.gorge.stats.glides);
+      await p.evaluate(() => { const G = window.__gt.gorge; if (G.gliding) G.stop(); });
+      // medal: a minigame with medals, finished at its top score (the runner's QA path)
+      const key = await p.evaluate(async () => {
+        // play() resolves when the game ends: don't wait for it, just for the runner to pick it up
+        for (const k of ["field_goal", "dragon_build"]) { window.__gt.play(k).catch(() => {}); for (let i = 0; i < 60 && !window.__gt.runner.busy; i++) await new Promise((r) => setTimeout(r, 500)); if (window.__gt.runner.busy) return k; }
+        return null;
+      });
+      let medal = false;
+      if (key) {
+        await p.locator('.ga-intro [data-a="play"]').first().click({ timeout: 90000 }).catch(() => {}); // the intro card's Play
+        await p.waitForFunction(() => window.__gt.runner.active, null, { timeout: 60000, polling: 300 }).catch(() => {});
+        await p.waitForTimeout(16000); // past the countdown and the game's minimum run time (the wallet's referee)
+        await p.evaluate((sc) => window.__gt.runner.qaFinish?.({ score: sc, passed: true, display: String(sc) }), key === "field_goal" ? 10 : 1000);
+        medal = await p.waitForFunction(() => { const m = document.querySelector("[data-medal]"); return m && !m.hidden; }, null, { timeout: 30000, polling: 300 }).then(() => true).catch(() => false);
+        if (!medal) console.log("  medal debug:", await p.evaluate(() => JSON.stringify({ active: window.__gt.runner.active, busy: window.__gt.runner.busy, qa: typeof window.__gt.runner.qaFinish, card: document.querySelector(".ga-results, [data-score]")?.closest("div")?.innerText?.slice(0, 200) ?? null, note: document.querySelector("[data-note]")?.innerText ?? null })));
+        await p.waitForTimeout(800);
+        await p.evaluate(() => document.querySelector('[data-a="back"], [data-a="leave"], [data-a="done"]')?.click());
+      }
+      return { glides, key, medal, disc: await p.evaluate(() => window.__gtDisc.stats.log.slice()) };
+    };
+    {
+      const { p, errors } = await boot(b, "?hour=14&wx=clear&q=low&intro=0&life=0");
+      await p.mouse.click(500, 330);
+      await p.waitForFunction(() => window.__gt.extras.audio.state().ctx === "running", null, { timeout: 30000 }).catch(() => {});
+      const t = await triggers(p), m = await M(p);
+      console.log(`  music: ${JSON.stringify(m)} triggers ${JSON.stringify(t)}`);
+      ok(`discovery stamp → "discover" cue once (${t.disc.join(" | ")})`, m.played.discover === 1);
+      ok(`glide (${t.glides} glides) → "glide" cue once`, t.glides >= 1 && m.played.glide === 1);
+      ok(`medal on ${t.key}'s results card → "gold" cue once`, t.medal && m.played.gold === 1 && !m.played.silver && !m.played.bronze);
+      // the Settings toggle: Display & sound → Music cues Off → no cue; On again
+      await p.keyboard.press("Escape"); await p.waitForTimeout(600);
+      const hasToggle = await p.evaluate(() => { const t = [...document.querySelectorAll("button")].find((b) => /Display & sound/.test(b.textContent || "")); t?.click(); return !!t; });
+      await p.waitForTimeout(400);
+      const offBtn = await p.evaluate(() => { const b = document.querySelector('[data-mus="0"]'); b?.click(); return !!b; });
+      await p.evaluate(() => { window.__gtMusic.reset(); window.__gtMusic.play("quest"); });
+      const mOff = await M(p);
+      ok(`Settings → Music cues Off silences the cues (toggle ${hasToggle && offBtn}, played ${JSON.stringify(mOff.played)}, saved ${await p.evaluate(() => localStorage.getItem("gt_music"))})`, hasToggle && offBtn && !mOff.played.quest && (await p.evaluate(() => localStorage.getItem("gt_music"))) === "0");
+      await p.evaluate(() => { document.querySelector('[data-mus="1"]')?.click(); window.__gtMusic.reset(); window.__gtMusic.play("quest"); });
+      ok("Music cues On again: plays", (await M(p)).played.quest === 1);
+      // master mute silences them too
+      await p.evaluate(() => { window.__gt.extras.audio.setMuted(true); window.__gtMusic.reset(); window.__gtMusic.play("step"); });
+      ok("Sound Off: no cue", !(await M(p)).played.step);
+      await p.evaluate(() => window.__gt.extras.audio.setMuted(false));
+      ok(`music: no page errors (${errors.length})`, errors.length === 0);
+      await p.close();
+    }
+    {
+      const { p, errors } = await boot(b, "?hour=14&wx=clear&q=low&intro=0&life=0&nomusic");
+      await p.mouse.click(500, 330);
+      await p.waitForFunction(() => window.__gt.extras.audio.state().ctx === "running", null, { timeout: 30000 }).catch(() => {});
+      const t = await triggers(p);
+      await p.evaluate(() => { for (const k of ["step", "quest", "bronze", "silver", "gold", "discover", "glide"]) window.__gtMusic.play(k); });
+      const m = await M(p);
+      console.log(`  nomusic: ${JSON.stringify(m)} triggers ${JSON.stringify(t)}`);
+      ok(`?nomusic: every cue asked for, none played (${JSON.stringify(m.requested)})`, Object.keys(m.played).length === 0 && (m.requested.discover ?? 0) >= 1 && (m.requested.glide ?? 0) >= 1);
+      ok(`?nomusic: no Music cues row in Settings`, await p.evaluate(() => !document.querySelector("[data-mus]")));
+      ok(`?nomusic: no page errors (${errors.length})`, errors.length === 0);
+      await p.close();
+    }
+    // Story: an objective done → "step"; the quest's last one → "quest" (preset save, as story_guide.cjs)
+    {
+      const p = await b.newPage({ viewport: { width: 1000, height: 640 } });
+      const errors = []; p.on("pageerror", (e) => errors.push(e.message));
+      const Q = "/?hour=14&wx=clear&q=low&intro=0&life=0&enc=0&tut=0";
+      await p.goto(base + Q, { timeout: 120000 });
+      await p.evaluate(() => { localStorage.clear(); localStorage.setItem("gt_look_set", "1"); localStorage.setItem("gt_story_hint", "1"); localStorage.setItem("gt_dorm", "3018"); localStorage.setItem("gt_story_v1", JSON.stringify({ v: 1, mode: "story", intro: true, ch: 0, chShown: 0, startedAt: Date.UTC(2026, 7, 1) })); });
+      await p.goto(base + Q + "&story=1", { timeout: 120000 });
+      // the landing card / a name box / the creator, whichever stands in the way (as scripts/qa/story_travel.cjs)
+      for (let i = 0; i < 120; i++) {
+        const stg = await p.evaluate(() => {
+          if (window.__gt && window.__gt.extras && window.__gt.extras.story && !document.querySelector(".gt-creator")) return "in";
+          const c = (q) => { const e = document.querySelector(q); if (e) e.click(); return !!e; };
+          if (c(".gt-creator [data-a=done]")) return "creator";
+          if (document.querySelector("button#story")) return c("button#story") && "story";
+          if (c("button#yes")) return "yes";
+          const inp = document.querySelector("input[type=text], input:not([type])");
+          return inp && inp.offsetParent ? "name" : "";
+        }).catch(() => "");
+        if (stg === "in") break;
+        if (stg === "name") { await p.fill("input", "Music Bot"); await p.keyboard.press("Enter"); }
+        await p.waitForTimeout(2000);
+      }
+      await p.mouse.click(500, 330); await p.waitForTimeout(2500);
+      for (let i = 0; i < 8; i++) { await p.evaluate(() => { for (const q of [".sy-intro [data-a=go]", ".sy-title", ".sy-cine-skip", ".sy-popwrap [data-a=ok]"]) document.querySelector(q)?.click(); }); await p.waitForTimeout(1200); }
+      await p.evaluate(() => window.__gt.extras.story.dev.skipTut()); await p.waitForTimeout(1500);
+      for (let i = 0; i < 6; i++) { await p.evaluate(() => { const c = (q) => { const e = document.querySelector(q); if (e) e.click(); return !!e; }; if (document.querySelector('.sy-card input[aria-label="Residence hall"]')) c(".sy-card [data-a=rand]"); else c(".sy-scrim .sy-opt") || c(".sy-scrim .sy-btn.go") || c(".sy-popwrap [data-a=ok]"); }); await p.waitForTimeout(1200); }
+      const q = (await p.evaluate(() => window.__gt.extras.story.dev.quests())).find((x) => !x.side && x.ch === 0 && x.objs.length >= 2 && x.objs.every((o) => !["dorm", "move", "choice", "ceremony"].includes(o.k)));
+      await p.evaluate((id) => { window.__gt.extras.story.dev.jump(id, 0); window.__gtMusic.reset(); window.__gt.extras.story.dev.skipObjective(); }, q.id);
+      const m1 = await M(p);
+      await p.waitForTimeout(1500); // the same cue within 1.2 s plays once
+      await p.evaluate((n) => { window.__gt.extras.story.dev.jump(n.id, n.last); window.__gt.extras.story.dev.skipObjective(); }, { id: q.id, last: q.objs.length - 1 });
+      const m2 = await M(p);
+      ok(`Story step done → "step" once (${q.id}: ${JSON.stringify(m1.played)})`, m1.played.step === 1 && !m1.played.quest);
+      ok(`Story quest done → "quest" once (${JSON.stringify(m2.played)})`, m2.played.quest === 1 && m2.played.step === 1);
+      ok(`story music: no page errors (${errors.length})`, errors.length === 0);
+      await p.close();
+    }
+  }
   // ───────────── 3. offline renders ─────────────
   if (!process.env.ONLY || process.env.ONLY === "render") {
     const p = await b.newPage();
@@ -235,6 +351,8 @@ const tp = async (p, x, z, wait = 3500) => { await p.evaluate(([x, z]) => window
       const calmScene = { x: -35, z: -260, heading: 0, surface: "grass", look: { night: 0, season: 2, snow: 0 }, windMs: 2, raining: false, indoors: false, indoorCrowd: 0, nearPlayers: 0, lampDist: 99, clock: { h: 14.5, dow: 2 }, tower: { dist: 300, dir: 0 } };
       out.__calm = Object.values(A.bedMix(calmScene, 30)).map((v) => v.gain);
       out.ui = await render(3, (ctx, dst) => { ["click", "open", "close", "toast"].forEach((k, i) => S.uiBlip(ctx, dst, k, 0.1 + i * 0.6)); });
+      const MU = await import("/src/audio/stingers.ts");
+      for (const k of MU.STINGERS) out["stinger_" + k] = await render(MU.stingerLength(k) + 1, (ctx, dst) => { MU.renderStinger(ctx, dst, k, 0.05); });
       return out;
     });
     ok(`offline renders: no page errors (${errors.length})`, errors.length === 0);
