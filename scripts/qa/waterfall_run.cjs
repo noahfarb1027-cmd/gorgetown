@@ -44,7 +44,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     return waitState("run", 10000);
   };
 
-  await p.goto(base + "/?hour=15&wx=clear&q=low&intro=0", { timeout: 120000 });
+  await p.goto(base + "/?hour=15&wx=clear&q=low&intro=0&nogorge", { timeout: 120000 });
   await W(() => { localStorage.setItem("gt_look_set", "1"); localStorage.removeItem("gt_wfr_v1"); });
   // the landing card (any build): "Are you at Cornell?" → No = the open world
   await p.waitForSelector("button#no", { timeout: 120000 }); await p.click("button#no");
@@ -71,16 +71,16 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // ── run on foot: HUD, waypoint, tagging, give up ──
   ok("Start → countdown → run", await startRun());
   let s = await wfr();
-  ok("mode tag on foot", s.mode === "foot" && /On foot/.test(await W(() => document.querySelector(".wfr-hud [data-mode]")?.textContent ?? "")));
+  { const tag = await W(() => document.querySelector(".wfr-hud [data-mode]")?.textContent ?? ""); ok("mode tag on foot", s.mode === "foot" && /On foot/.test(tag), `${s.mode} / ${tag}`); }
   await p.keyboard.down("KeyW"); await sleep(2200); await p.keyboard.up("KeyW");
   const clock = await W(() => document.querySelector(".wfr-hud [data-clock]")?.textContent ?? "");
   ok("timer HUD ticking", /^0:0[1-9]\.\d$/.test(clock), clock);
   ok("next checkpoint is the nav waypoint", await W(() => { const n = window.__gtNav?.nav.get(); return !!n && Math.abs(n.x - -468) < 1 && Math.abs(n.z - 399) < 1 && /Stewart/.test(n.label); }));
   await p.screenshot({ path: `${shots}/waterfall-hud.png` });
-  await p.keyboard.press("Shift+KeyB"); await sleep(1200); // the kick scooter
+  await p.keyboard.press("KeyB"); await sleep(1200); // the scooter (B)
   s = await wfr();
   ok("scooter mid-run → tagged On wheels", s.mode === "bike" && /On wheels/.test(await W(() => document.querySelector(".wfr-hud [data-mode]")?.textContent ?? "")));
-  await p.keyboard.press("Shift+KeyB"); await sleep(300);
+  await p.keyboard.press("KeyB"); await sleep(300);
   await p.keyboard.down("KeyL"); await sleep(1400); await p.keyboard.up("KeyL"); await sleep(300);
   s = await wfr();
   ok("hold L gives up", s.state === "idle" && s.stats.giveUps === 1 && !(await W(() => !!document.querySelector(".wfr-hud"))));
@@ -123,7 +123,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // ── a complete run on wheels (DEV autopilot at 16 m/s) ──
   await toStart();
-  await p.keyboard.press("Shift+KeyB"); await sleep(800);
+  await p.keyboard.press("KeyB"); await sleep(800);
   const bux0 = await W(() => JSON.parse(localStorage.getItem("gt.preview.v1") ?? '{"bux":0}').bux ?? 0);
   ok("complete run: started", await startRun());
   await W(() => { window.__gt.wfr.dev.autopilot = 16; });
