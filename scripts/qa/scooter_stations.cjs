@@ -66,7 +66,7 @@ async function enter(b, mode, q, ctxOpt = { viewport: { width: 1000, height: 620
       return { reached, x: pl.pos.x, z: pl.pos.z, v: Math.hypot(pl.vel.x, pl.vel.z), maxV, minV };
     };
     // behind station s (where you take one), facing it
-    window.__behind = (s, d = 1.6) => { const fx = -Math.sin(s.ry), fz = -Math.cos(s.ry); g.tp(s.x - fx * d, s.z - fz * d); pl.faceToward(s.x, s.z, 0.35); };
+    window.__behind = (s, d = 1.6) => { if (g.inside()) g.travelTo(s.x, s.z); const fx = -Math.sin(s.ry), fz = -Math.cos(s.ry); g.tp(s.x - fx * d, s.z - fz * d); pl.faceToward(s.x, s.z, 0.35); };
     void wrap;
   });
   return p;
@@ -112,22 +112,24 @@ const st = (p) => p.evaluate(() => window.__gt.scooters.qa.state());
     // ride 200 m: drains ~10 %
     const before = s.bat;
     // a straight open run across the Arts Quad (teleported there while riding; rebase = no "pulled away")
-    await p.evaluate(() => { const g = window.__gt, B = g.world.buildings, pts = ["2013", "2003", "2004", "2002", "2001", "2007", "2008"].map((f) => B.byFac.get(f)?.[0]).filter(Boolean);
-      const cx = pts.reduce((s, q) => s + q.cx, 0) / pts.length, cz = pts.reduce((s, q) => s + q.cz, 0) / pts.length; g.tp(cx, cz + 40); g.player.input.yaw = 0; g.scooters.qa.rebase(); });
+    const quad = () => p.evaluate(() => { const g = window.__gt, B = g.world.buildings, pts = ["2013", "2003", "2004", "2002", "2001", "2007", "2008"].map((f) => B.byFac.get(f)?.[0]).filter(Boolean);
+      const cx = pts.reduce((s, q) => s + q.cx, 0) / pts.length, cz = pts.reduce((s, q) => s + q.cz, 0) / pts.length; if (g.inside()) g.travelTo(cx, cz + 40); g.tp(cx, cz + 40); g.player.vel.set(0, 0, 0); g.player.input.yaw = 0; g.scooters.qa.rebase(); });
+    await quad();
     const r1 = await p.evaluate(() => window.__step(4.5, { joy: [0, 1] }));
     s = await st(p);
     const usedPct = (before - s.bat) * 100, rode = s.stats.metres;
     ok("battery drains by distance (~5 % per 100 m)", rode > 40 && Math.abs(usedPct - rode / 20) < 1.5, `${rode.toFixed(0)} m → −${usedPct.toFixed(1)} %`);
     ok("top speed on a full battery is the scooter's (≈ 20 m/s)", r1.maxV > 17, `max ${r1.maxV.toFixed(1)} m/s`);
     // low battery: amber gauge, slower
-    await p.evaluate(() => window.__gt.scooters.qa.drain(0.1));
-    const r2 = await p.evaluate(() => window.__step(4, { joy: [0, 1] }));
+    await quad(); await p.evaluate(() => window.__gt.scooters.qa.drain(0.1));
+    const r2 = await p.evaluate(() => window.__step(3, { joy: [0, 1] }));
     s = await st(p);
     ok("under 20 %: gauge warns (low) and the scooter is slower", /low/.test(s.gauge || "") && s.scootK < 0.85 && r2.v < 17, `${s.gauge} · k ${s.scootK.toFixed(2)} · ${r2.v.toFixed(1)} m/s`);
     await p.waitForTimeout(400);
     // phone shot of the gauge later (phone context); here a desktop shot
     await p.screenshot({ path: `${OUT}/desk_battery_low.png` });
     // flat: rolls to a stop, you step off, it stays
+    await quad(); await p.evaluate(() => window.__step(1.5, { joy: [0, 1] }));
     await p.evaluate(() => window.__gt.scooters.qa.drain(0.002));
     const r3 = await p.evaluate(() => window.__step(6, { joy: [0, 1], until: () => !window.__gt.scooters.qa.state().riding }));
     s = await st(p);
@@ -162,7 +164,7 @@ const st = (p) => p.evaluate(() => window.__gt.scooters.qa.state());
     const homeId = flatOut ? flatOut.home : -1, homeBefore = s.stations.find((q) => q.id === homeId)?.here;
     await p.evaluate(() => window.__gt.scooters.qa.skip(2 * 60_000 + 1000));
     s = await st(p);
-    ok("an abandoned scooter returns to its home station after 5 min", outBefore === 1 && s.out.length === 0 && s.stations.find((q) => q.id === homeId).here === homeBefore + 1 && s.stats.returned === 1, `out ${outBefore} → ${s.out.length}`);
+    ok("an abandoned scooter returns to its home station after 5 min", outBefore === 1 && s.out.length === 0 && s.stations.find((q) => q.id === homeId)?.here === homeBefore + 1 && s.stats.returned === 1, `out ${outBefore} → ${s.out.length}`);
     // step off anywhere with B: it stays there
     await p.evaluate((B) => window.__behind(B), Bst); await p.evaluate(() => window.__step(0.3));
     await promptNow(p, /Take a scooter/); await p.keyboard.press("KeyE"); await p.waitForTimeout(200);
@@ -174,8 +176,9 @@ const st = (p) => p.evaluate(() => window.__gt.scooters.qa.state());
     await p.evaluate(() => window.__gt.scooters.qa.save());
     const snap = JSON.stringify(s.stations.map((q) => q.here)) + "|" + s.out.length;
     await p.reload({ timeout: 120000 });
-    await p.waitForSelector("button#yes, button#no", { timeout: 90000 });
-    await p.click("button#yes").catch(() => {}); await p.click("button#story").catch(() => {});
+    // a reload in the same tab resumes Story Mode (no landing card); older builds ask again
+    await p.waitForFunction(() => document.querySelector("button#yes") || (window.__gt && window.__gt.scooters), null, { timeout: 240000 });
+    if (await p.locator("button#yes").count()) { await p.click("button#yes"); await p.click("button#story"); }
     await p.waitForFunction(() => window.__gt && window.__gt.scooters && window.__gt.scooters.qa.state().ready, null, { timeout: 240000 }).catch(() => {});
     s = await st(p);
     const snap2 = JSON.stringify(s.stations.map((q) => q.here)) + "|" + s.out.length;

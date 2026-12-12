@@ -177,6 +177,7 @@ export class Scooters {
     if (!this.story || H.freeRide()) return false; // Open World / an activity's free kick scooter
     if (this.ride) { const s = this.dockHere(); if (s) this.dock(s); else this.stepOff(); return true; }
     if (H.input.scooter) { H.input.setScooter(false); return true; } // an activity's scooter left on
+    if (H.inside() || H.busy() || H.player.indoor) return true; // no scooters indoors (nothing to say)
     // walking: take one if a station or a scooter is right here, else say where they are
     const p = this.prompt(); if (p?.act) { p.act(); return true; }
     H.toast("Scooters are at the stations (⚡ on the minimap) — walk up and press " + keymap.short("interact") + ".", 3200, "low");
@@ -311,7 +312,7 @@ export class Scooters {
 
   // ─────────────────────────── HUD: the battery gauge ───────────────────────────
   private mountUi() {
-    const g = document.createElement("div"); g.className = "gt-batt"; g.hidden = true; g.setAttribute("role", "status"); g.setAttribute("aria-live", "off");
+    const g = document.createElement("div"); g.className = "gt-batt" + (matchMedia("(pointer: coarse)").matches ? "" : " desk"); g.hidden = true; g.setAttribute("role", "status"); g.setAttribute("aria-live", "off");
     g.innerHTML = `<i class="gt-batt-cell"><b></b></i><span></span>`;
     document.body.appendChild(g); this.gauge = g;
   }
