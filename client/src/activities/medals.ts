@@ -2,11 +2,15 @@
  * Medals (docs/GAME-IMPROVEMENT-PLAN.md A13, mastery curve): bronze / silver / gold per minigame, shown on the results
  * card with what the next one needs. Thresholds are fractions of the score where the game's payout tops out
  * (wallet.ts PAYOUT cap, never above the activity's maxScore): a first pass, to tune from real score data.
- * Kept on this device (gt_medals: key → 1 bronze, 2 silver, 3 gold); no server or DB change. Timed games
- * (lower is better: the Waterfall Run) have no medals yet.
+ * Signed in, medals belong to the account: syncMedals() derives them from the account's best server-checked score per
+ * game (the 0001 `leaderboard` view: best valid run per player per activity, readable by the player) and merges them
+ * into this device's cache (gt_medals: key → 1 bronze, 2 silver, 3 gold), keeping the higher of the two. So a medal
+ * earned on one device shows on every device, with no DB change and nothing the client can write. Signed out, medals
+ * stay on this device. Timed games (lower is better: the Waterfall Run) have no medals yet.
  */
 import type { Activity } from "./types";
 import { ruleFor } from "./wallet";
+import { supabase } from "../supabase";
 
 export const MEDALS = [
   { id: 1, name: "Bronze", frac: 0.3 },
@@ -47,3 +51,29 @@ export function nextMedal(a: Pick<Activity, "key" | "maxScore" | "higherIsBetter
   return { name: MEDALS[i].name, score: s[i] };
 }
 export const medalName = (m: MedalId) => (m ? MEDALS[m - 1].name : "");
+
+type MedalAct = Pick<Activity, "key" | "maxScore" | "higherIsBetter">;
+let syncing: Promise<number> | null = null, watching = false;
+/**
+ * Pull the signed-in account's medals (best valid score per game → medal) into this device's cache. Returns how many
+ * games gained a medal here; 0 when signed out or offline. Safe to call often (one request in flight).
+ */
+export function syncMedals(acts: MedalAct[]): Promise<number> {
+  if (!supabase) return Promise.resolve(0);
+  if (!watching) { watching = true; supabase.auth.onAuthStateChange((e) => { if (e === "SIGNED_IN") void syncMedals(acts); }); }
+  return (syncing ??= (async () => {
+    try {
+      const { data: sess } = await supabase!.auth.getSession(); const uid = sess.session?.user.id; if (!uid) return 0;
+      const { data, error } = await supabase!.from("leaderboard").select("activity, score").eq("user_id", uid);
+      if (error || !data) return 0;
+      const byKey = new Map(acts.map((a) => [a.key, a])), all = readAll(); let n = 0;
+      for (const r of data as { activity: string; score: number }[]) {
+        const a = byKey.get(r.activity); if (!a) continue;
+        const m = medalFor(a, r.score);
+        if (m > (Number(all[a.key]) || 0)) { all[a.key] = m; n++; }
+      }
+      if (n) try { localStorage.setItem(KEY, JSON.stringify(all)); } catch { /* private mode */ }
+      return n;
+    } catch { return 0; } finally { syncing = null; }
+  })());
+}

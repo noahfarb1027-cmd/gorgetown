@@ -19,6 +19,7 @@ import { DEFAULT_LOOK, GAME, type Look } from "../../shared/config";
 import { createRunner } from "./activities/runner";
 import { createMarkers, type Markers } from "./activities/markers";
 import { activityForHotspot, exteriorActivities, loadActivity, loadAll } from "./activities/registry";
+import { syncMedals } from "./activities/medals";
 import { setupExtras } from "./extras";
 import { shouldPlayIntro, flyIn } from "./intro";
 import { setupOnboarding } from "./ui/onboarding";
@@ -330,7 +331,7 @@ async function boot() {
 
   // ── open-world layer (collectibles, events, missions, rank, phone, creator, audio) ──
   let allActs: Activity[] = [];
-  loadAll().then((a) => (allActs = a)).catch(() => {});
+  loadAll().then((a) => { allActs = a; void syncMedals(a); }).catch(() => {}); // A13 medals: the account's, on every device
   let promptOverride: { text: string; act?: () => void } | null = null;
   // DECLUTTER (ui/prompt_gate.ts): the one "E …" prompt, shown after a short dwell with hysteresis (updateContext)
   const prompts = createPromptGate(hud, () => player.speed);
