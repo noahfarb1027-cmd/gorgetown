@@ -414,8 +414,10 @@ const tourGuide: Activity = {
     };
     if (QA) (window as unknown as { __tourQA?: unknown }).__tourQA = {
       pos, group: group.map((g) => g.a.root.position), BODY, GUEST, own: stage.own, stop: () => STOPS[Math.min(stop, STOPS.length - 1)], heading: () => [heading.x, heading.y],
-      /** Teleport the guide (and the group into formation): scripts/qa/tour_solid.cjs. */
-      place: (x: number, z: number) => { pos.set(x, stage.floorAt(x, z, stage.heightAt(x, z) + 0.5), z); stage.collide(pos, BODY); snap = true; run.update(0); },
+      /** Teleport the guide (and the group into formation): scripts/qa/tour_solid.cjs. The way to the stop is planned
+       *  afresh from the new spot: a corner kept from where the guide was before (still "clear" from here) turned the
+       *  heading, and so the strafe, partway through a probe, and the bot read the slide along a wall as stopping short. */
+      place: (x: number, z: number) => { pos.set(x, stage.floorAt(x, z, stage.heightAt(x, z) + 0.5), z); stage.collide(pos, BODY); wayTo = ""; snap = true; run.update(0); },
       /** Every leg a route may walk ("s" = START): [from, to]. */
       legs: () => [...CLEAR].map((k) => k.split("-")).map(([a, b]) => [a === "s" ? START : POOL[+a], POOL[+b]]),
       /** Simulate the guide (held W, 30 Hz, no rendering) from (ax, az) toward (bx, bz) until within the 3.6 m stop ring. */
