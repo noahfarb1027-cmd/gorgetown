@@ -201,18 +201,23 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
         const st = await page.evaluate(([ox, oz, back, nrm]) => {
           const Q = window.__tourQA;
           let best = null;
+          // the strafe axis turns with where you stand (W walks to the next corner of the way to the stop, planned
+          // afresh from each spot): settle it, so the strafe from the start spot really walks along u
+          const axis = (key) => { const [hx, hz] = Q.heading(); return key === "KeyD" ? [-hz, hx] : [hz, -hx]; };
           for (const key of ["KeyD", "KeyA"]) {
-            let u = [1, 0];
-            for (let it = 0; it < 3; it++) { // the strafe axis turns with where you stand: settle it
-              const [hx, hz] = Q.heading(); u = key === "KeyD" ? [-hz, hx] : [hz, -hx];
+            let u = axis(key), settled = false;
+            for (let it = 0; it < 8 && !settled; it++) {
               Q.place(ox - u[0] * back, oz - u[1] * back);
+              const v = axis(key); settled = u[0] * v[0] + u[1] * v[1] > Math.cos(0.02); u = v;
             }
             const dot = nrm ? -(u[0] * nrm[0] + u[1] * nrm[1]) / Math.hypot(nrm[0], nrm[1]) : 1;
-            if (!best || dot > best.dot) best = { key, u, dot };
-            if (!nrm) break;
+            if (settled && (!best || dot > best.dot)) best = { key, u, dot };
+            if (!nrm && best) break;
           }
+          if (!best) return { unsettled: true };
           const { key, u, dot } = best, gx = ox - u[0] * back, gz = oz - u[1] * back;
           Q.place(gx, gz);
+          const [ax, az] = axis(key); if (ax * u[0] + az * u[1] < Math.cos(0.02)) return { unsettled: true };
           const p = Q.pos;
           let hit = null;
           // the frontmost visible surface; of the heights that see it (within 0.15 m), the highest: the body's main volume
@@ -222,6 +227,7 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
           for (const r of hits) if (r.d <= dMin + 0.15) hit = r;
           return { x: p.x, z: p.z, moved: Math.hypot(p.x - gx, p.z - gz), u, hit, R: Q.BODY, key, dot };
         }, [ox, oz, back, nrm]);
+        if (st.unsettled) return { skip: "the strafe direction does not settle here (a corner of the way to the stop)" };
         const key = st.key;
         if (nrm && st.dot < 0.5) return { skip: "no strafe walks at it head-on enough" };
         if (st.moved > 0.05) return { skip: "start spot not free" };
