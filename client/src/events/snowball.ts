@@ -65,6 +65,7 @@ const CSS = `
   -webkit-user-select: none; box-shadow: 0 6px 22px rgba(0,0,0,.3); }
 .gt-snow-btn[hidden] { display: none; } .gt-snow-btn.is-charging { background: #f3efe7; color: #1e1f1b; }
 @media (max-height: 500px) { .gt-snow { width: 210px; padding: 8px 11px 8px; } .gt-snow h3 { display: none; } .gt-snow-k { margin-bottom: 4px; } } /* landscape phones: beside the minimap, above the sprint button */
+.gt-snow.is-tight { padding: 8px 11px 8px; } .gt-snow.is-tight h3 { display: none; } .gt-snow.is-tight .gt-snow-k { margin-bottom: 4px; } /* ui/clear.ts: no room at full size */
 @media (max-width: 560px) { .gt-snow { top: calc(132px + env(safe-area-inset-top)); width: 196px; font-size: calc(12px * var(--ts, 1)); } .gt-snow h3 { font-size: calc(20px * var(--ts, 1)); } }
 `;
 
@@ -265,10 +266,13 @@ export class SnowballFight {
   }
 
   // ───────────────────────── per frame ─────────────────────────
+  /** Snow on the ground (or forced): the fight runs on the quads. The Story guide asks this too. */
+  get snowy() { return this.forced || (this.h.world.look?.snow ?? 0) > 0.2; }
+
   update(dt: number) {
     this.lastSeen = performance.now();
     const P = this.h.player.pos;
-    const snowy = this.forced || (this.h.world.look?.snow ?? 0) > 0.2;
+    const snowy = this.snowy;
     const zone = snowy ? snowZoneAt(P.x, P.z) : null;
     const online = !!this.h.net.room;
     // STORY: a step waits on a snowball fight → sparring partners (until it's done and they've walked off)

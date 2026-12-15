@@ -264,6 +264,7 @@ export function setupExtras(h: ExtrasHost) {
     },
     phoneTab: () => (phone.isOpen ? phone.tab : null),
     closePanels: () => { h.hud.closePanels(); phone.close(); },
+    snowy: () => snowball.snowy,
     // STORY: Travel lands you facing the target (the avatar faces -z at ry 0; the camera's forward is -z rotated by yaw)
     face: (x, z) => h.player.faceToward(x, z),
     // STORY: the indoor pin reads the current interior's hotspots / exits from main.ts's dev handle (no main.ts change)

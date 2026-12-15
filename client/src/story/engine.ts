@@ -98,6 +98,8 @@ export interface StoryHost {
   phoneTab?(): string | null;
   /** Close the HUD's sheets (map) and the Phone: Travel lands you in the world, not behind a panel. */
   closePanels?(): void;
+  /** Snow on the ground where the snowball fight looks for it (events/snowball.ts): the guide follows what you see. */
+  snowy?(): boolean;
 }
 
 /** Activity → track for the per-play bonus. */
@@ -617,7 +619,7 @@ export class Story {
   /** An available quest is waiting on this live event right now: the host brings it on promptly (free food spawns, the Straight runs a story trivia round) instead of the player waiting on the clock or a random roll. */
   wantsEvent(id: Extract<Obj, { k: "event" }>["id"]): boolean { if (!this.active || !this.s.intro) return false; for (const q of S.available(this.s)) for (const l of this.leaves(S.objOf(q, this.s))) if (l.k === "event" && l.id === id) return true; return false; }
   /** Snow on the ground in the story's weather, as the sky draws it (world/sky.ts) and the snowball fight reads it (> 0.2). */
-  private snowOn() { const w = this.wx; return !!w && Math.max(w.snowDepth * 12, w.snowing ? 0.35 : 0) > 0.2; }
+  private snowOn() { if (this.h.snowy) return this.h.snowy(); const w = this.wx; return !!w && Math.max(w.snowDepth * 12, w.snowing ? 0.35 : 0) > 0.2; }
   /** Dragon parade seen (host checks proximity to a running parade). */
   onEvent(id: Extract<Obj, { k: "event" }>["id"]) { if (!this.active || !this.s.intro) return; for (const q of S.available(this.s)) for (const l of this.leaves(S.objOf(q, this.s))) if (l.k === "event" && l.id === id) { this.advance(q); break; } }
 

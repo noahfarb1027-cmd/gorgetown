@@ -59,8 +59,11 @@ const rects = (p) => p.evaluate(() => {
   const r = (el) => { if (!el) return null; const cs = getComputedStyle(el); if (cs.visibility === "hidden" || cs.display === "none" || el.closest("[hidden]")) return null; const b = el.getBoundingClientRect(); return b.width && b.height ? { left: b.left, top: b.top, right: b.right, bottom: b.bottom } : null; };
   const mm = document.querySelector(".gt-mm"), off = mm?.classList.contains("is-off");
   return { mm: off ? null : r(mm?.querySelector(".gt-mm-card")) ?? r(mm?.querySelector(".gt-mm-show")), mmGuide: off ? null : r(mm?.querySelector(".gt-mm-guide")),
-    card: r(document.querySelector(".gt-snow")), tracker: r(document.querySelector(".sy-tracker")), w: innerWidth, h: innerHeight };
+    card: r(document.querySelector(".gt-snow")), tracker: r(document.querySelector(".sy-tracker")), w: innerWidth, h: innerHeight,
+    ctrls: [...document.querySelectorAll(".gt-cam-btn, .jump-btn, .boost-btn, .gt-snow-btn")].map(r).filter(Boolean) };
 });
+/** The card shows, inside the screen, over none of: minimap (+ its guide line), Story tracker, camera chip, touch buttons. */
+const clearAll = (r) => !!r.card && !overlap(r.card, r.mm) && !overlap(r.card, r.mmGuide) && !overlap(r.card, r.tracker) && !r.ctrls.some((c) => overlap(r.card, c)) && r.card.bottom <= r.h && r.card.left >= 0;
 
 (async () => {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
@@ -89,7 +92,7 @@ const rects = (p) => p.evaluate(() => {
     ok("the partners throw at you", thrown);
     if (process.env.GT_QA_DIAG) for (let i = 0; i < 25; i++) { console.log("   balls", JSON.stringify((await p.evaluate(() => window.__gt.extras.snowball.qa())).ballsAt)); await p.waitForTimeout(400); }
     let r = await rects(p);
-    ok(`desktop ${r.w}×${r.h}: card ${JSON.stringify(r.card)} clear of minimap ${JSON.stringify(r.mm)}`, r.card && !overlap(r.card, r.mm) && !overlap(r.card, r.mmGuide) && !overlap(r.card, r.tracker) && r.card.bottom <= r.h && r.card.left >= 0);
+    ok(`desktop ${r.w}×${r.h}: card ${JSON.stringify(r.card)} clear of minimap ${JSON.stringify(r.mm)}, tracker and controls`, clearAll(r));
     await p.screenshot({ path: `${out}/desktop_1100.png` });
     // F still cycles the camera (and throws nothing)
     const rig0 = await p.evaluate(() => window.__gt.rigs?.rig ?? null);
@@ -130,12 +133,12 @@ const rects = (p) => p.evaluate(() => {
     await p.waitForFunction(() => window.__gt.extras.snowball.qa().spar, null, { timeout: 30000, polling: 250 }).catch(() => {});
     await p.waitForTimeout(1200);
     r = await rects(p);
-    ok(`desktop ${r.w}×${r.h}: card ${JSON.stringify(r.card)} clear of minimap ${JSON.stringify(r.mm)}`, r.card && !overlap(r.card, r.mm) && !overlap(r.card, r.mmGuide) && !overlap(r.card, r.tracker) && r.card.bottom <= r.h && r.card.left >= 0);
+    ok(`desktop ${r.w}×${r.h}: card ${JSON.stringify(r.card)} clear of minimap ${JSON.stringify(r.mm)}, tracker and controls`, clearAll(r));
     await p.screenshot({ path: `${out}/desktop_690.png` });
     for (const sz of [{ width: 800, height: 450 }, { width: 1440, height: 900 }]) {
       await p.setViewportSize(sz); await p.waitForTimeout(1200);
       r = await rects(p);
-      ok(`desktop ${r.w}×${r.h}: card clear of minimap`, r.card && !overlap(r.card, r.mm) && !overlap(r.card, r.mmGuide) && !overlap(r.card, r.tracker) && r.card.bottom <= r.h && r.card.left >= 0);
+      ok(`desktop ${r.w}×${r.h}: card clear of minimap`, clearAll(r));
     }
     await ctx.close();
   }
@@ -149,7 +152,7 @@ const rects = (p) => p.evaluate(() => {
     await p.waitForTimeout(1500);
     const r = await rects(p);
     const btn = await p.evaluate(() => { const e = document.querySelector(".gt-snow-btn"); return e && !e.hidden; });
-    ok(`phone ${r.w}×${r.h}: fight on (${on}), Throw button (${btn}), card ${JSON.stringify(r.card)} clear of minimap ${JSON.stringify(r.mm)}`, on && btn && r.card && !overlap(r.card, r.mm) && !overlap(r.card, r.mmGuide) && !overlap(r.card, r.tracker) && r.card.bottom <= r.h && r.card.left >= 0);
+    ok(`phone ${r.w}×${r.h}: fight on (${on}), Throw button (${btn}), card ${JSON.stringify(r.card)} clear of minimap ${JSON.stringify(r.mm)}, tracker and controls`, on && btn && clearAll(r));
     await p.screenshot({ path: `${out}/phone_${sz.width}x${sz.height}.png` });
     await ctx.close();
   }
