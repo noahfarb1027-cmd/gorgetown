@@ -276,6 +276,8 @@ export class SnowballFight {
     const zone = snowy ? snowZoneAt(P.x, P.z) : null;
     const online = !!this.h.net.room;
     // STORY: a step waits on a snowball fight → sparring partners (until it's done and they've walked off)
+    // a won fight only counts for the step it was for: once the story stops waiting (step done) the next step that wants one (Y3) gets a fresh fight
+    if (this.sparDone && this.sparLeaveT <= 0 && !this.sparOn && !this.h.spar?.wanted()) this.sparDone = false;
     const spar = !!zone && (this.sparLeaveT > 0 || (!this.sparDone && !!this.h.spar?.wanted()));
     if (spar !== this.sparOn) { this.sparOn = spar; if (spar) this.startSpar(); else this.endSpar(); }
     if (zone !== this.zone) {
