@@ -35,7 +35,7 @@ async function boot(b, size, touch) {
     if (t !== "orient" && !(await p.$(".sy-cine"))) break;
     await p.waitForTimeout(1000);
   }
-  await p.evaluate(() => { window.__qaPop ||= setInterval(() => { document.querySelector(".sy-popwrap [data-a=ok]")?.click(); document.querySelector(".sy-scrim [data-a=rand]")?.click(); document.querySelector(".sy-chapter [data-a=go]")?.click(); }, 400); });
+  await p.evaluate(() => { window.__qaPop ||= setInterval(() => { document.querySelector(".sy-popwrap [data-a=ok]")?.click(); document.querySelector(".sy-scrim [data-a=rand]")?.click(); document.querySelector(".sy-scrim .sy-card .sy-btn.go")?.click(); document.querySelector(".sy-chapter [data-a=go]")?.click(); }, 400); });
   // the first-year hall pick that follows the skipped orientation (random), and its move-in sweep
   for (let i = 0; i < 40; i++) {
     const busy = await p.evaluate(() => { document.querySelector(".sy-cine-skip")?.click(); return !!document.querySelector(".sy-scrim, .sy-cine"); });
@@ -48,6 +48,19 @@ async function boot(b, size, touch) {
 /** The snowball step as a stuck player's save has it: the side quest open (and tracked), nothing else needed. */
 async function atSnowStep(p) {
   const j = await p.evaluate(() => window.__gt.extras.story.dev.jump("y2f_s_snow", 0));
+  // jumping a year ahead leaves that year's Moving Day open (y2f_move): it asks where you live (random hall here) and
+  // plays its moving-day card, which walks you to the new hall. Let it finish before the fight (a real save is past it).
+  for (let i = 0, quiet = 0; i < 90 && quiet < 3; i++) {
+    const busy = await p.evaluate(() => {
+      const sc = document.querySelector(".sy-scrim");
+      (sc?.querySelector("[data-a=rand]") ?? sc?.querySelector(".sy-btn.go"))?.click();
+      document.querySelector(".sy-cine-skip")?.click();
+      const moved = !!window.__gt.extras.story.dev.state().done?.y2f_move;
+      return !moved || !!document.querySelector(".sy-scrim, .sy-cine");
+    });
+    quiet = busy ? 0 : quiet + 1;
+    await p.waitForTimeout(700);
+  }
   // the hall pick may have walked us into the new room: back outside first
   for (let i = 0; i < 30 && (await p.evaluate(() => !!window.__gt.inside())); i++) { await p.evaluate(() => window.__gt.exit()); await p.waitForTimeout(1500); }
   await p.evaluate((q) => window.__gt.tp(q.x + 110, q.z), QUAD); // just off the quad first
@@ -149,7 +162,7 @@ const clearAll = (r) => !!r.card && !overlap(r.card, r.mm) && !overlap(r.card, r
     ok(`phone ${sz.width}×${sz.height}: jump to the snowball step`, await atSnowStep(p));
     await p.evaluate((q) => window.__gt.tp(q.x, q.z), QUAD);
     const on = await p.waitForFunction(() => window.__gt.extras.snowball.qa().spar, null, { timeout: 30000, polling: 250 }).then(() => true).catch(() => false);
-    await p.waitForTimeout(1500);
+    await p.waitForTimeout(2000);
     const r = await rects(p);
     const btn = await p.evaluate(() => { const e = document.querySelector(".gt-snow-btn"); return e && !e.hidden; });
     ok(`phone ${r.w}×${r.h}: fight on (${on}), Throw button (${btn}), card ${JSON.stringify(r.card)} clear of minimap ${JSON.stringify(r.mm)}, tracker and controls`, on && btn && clearAll(r));
