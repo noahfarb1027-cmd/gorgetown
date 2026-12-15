@@ -101,8 +101,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   ok("Cancel leaves both as they were", JSON.stringify(await binds("map")) === '["KeyP"]' && !(await p.locator(".gt-kb-conf").count()));
   await p.click('[data-reset="photo"]'); await sleep(200); await p.click('[data-reset="map"]'); await sleep(300);
   ok("per-action reset (↺): Photo = P, Campus map = M", JSON.stringify(await binds("photo")) === '["KeyP"]' && JSON.stringify(await binds("map")) === '["KeyM"]');
-  // same key in another context is fine: Snowball throw shares F with the view cycle by default
-  ok("contexts: snowball throw (F) and camera view (F) are not a conflict", (await gt(() => window.__gt.settings.keymap.conflicts("throw", "KeyF"))).length === 0);
+  // one key, one meaning: the snowball throw has its own key, and taking F for it would collide with the camera views
+  ok("snowball throw (Z) and camera view (F) are separate; F for the throw is a conflict", JSON.stringify(await gt(() => window.__gt.settings.keymap.conflicts("throw", "KeyF"))) === '["view"]' && (await gt(() => window.__gt.settings.keymap.duplicates())).length === 0);
   await p.locator(".gt-set-body").evaluate((e) => { e.scrollTop = 0; });
   await p.screenshot({ path: path.join(shots, "settings-rebound.png") });
   await p.keyboard.press("Escape"); await sleep(600);

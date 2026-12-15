@@ -219,10 +219,11 @@ export function setupChallenges(h: ChallengeHost) {
       if (incoming) { eat(); reply(true); return; }
       if (live) return;
       if (picker) { eat(); closePicker(); return; }
-      if (target && !h.player.frozen) { eat(); openPicker(target); }
+      if (target && !h.player.frozen && !document.body.classList.contains("gt-trivia-q")) { eat(); openPicker(target); }
       return;
     }
     const dg = /^(Digit|Numpad)([1-3])$/.exec(e.code);
+    if (dg && document.body.classList.contains("gt-trivia-q")) return; // a trivia question owns 1–4 while it's up (events/trivia.ts)
     if (dg) {
       const i = +dg[2] - 1;
       if (picker) { eat(); const w = !!document.querySelector<HTMLInputElement>(".gt-ch-pick [data-w]")?.checked; ask(picker.id, (["tag", "race", "rps"] as ChGame[])[i], w); return; }

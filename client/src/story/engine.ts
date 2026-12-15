@@ -17,6 +17,7 @@ import { forecastText, storyWeather } from "./climate";
 import { HALLS, firstYearOk, hallKind, upperYearOk, type Hall } from "../dorm/halls";
 import { roomNumber } from "../dorm/rooms";
 import { CHAPTERS, ORD, QUEST_BY_ID } from "./quests";
+import { SPOT } from "./quests/kit";
 import type { ChoiceDef, Obj, Place, Quest, Track } from "./types";
 import { COLLEGES, CLUBS, TRACKS, YEAR_NAME } from "./types";
 import { CAST, cast, fromLabel } from "./cast";
@@ -615,6 +616,8 @@ export class Story {
   onCollect() { if (!this.active || !this.s.intro) return; this.s.pts.explore += 5; this.save(); }
   /** An available quest is waiting on this live event right now: the host brings it on promptly (free food spawns, the Straight runs a story trivia round) instead of the player waiting on the clock or a random roll. */
   wantsEvent(id: Extract<Obj, { k: "event" }>["id"]): boolean { if (!this.active || !this.s.intro) return false; for (const q of S.available(this.s)) for (const l of this.leaves(S.objOf(q, this.s))) if (l.k === "event" && l.id === id) return true; return false; }
+  /** Snow on the ground in the story's weather, as the sky draws it (world/sky.ts) and the snowball fight reads it (> 0.2). */
+  private snowOn() { const w = this.wx; return !!w && Math.max(w.snowDepth * 12, w.snowing ? 0.35 : 0) > 0.2; }
   /** Dragon parade seen (host checks proximity to a running parade). */
   onEvent(id: Extract<Obj, { k: "event" }>["id"]) { if (!this.active || !this.s.intro) return; for (const q of S.available(this.s)) for (const l of this.leaves(S.objOf(q, this.s))) if (l.k === "event" && l.id === id) { this.advance(q); break; } }
 
@@ -876,7 +879,7 @@ export class Story {
         return null;
       }
       case "tut": return o.via ? this.target(o.via) : null;
-      case "event": return o.id === "trivia" ? this.target(TRIVIA_ENTER) : null;
+      case "event": return o.id === "trivia" ? this.target(TRIVIA_ENTER) : o.id === "snowball" && this.snowOn() ? this.place(SPOT.artsQuad) : null;
       case "any": { for (const l of o.of) { if (l.k === "play") { const a = this.h.activities().find((x) => x.key === l.key); if (a?.unavailable?.({ snow: Math.min(1, (this.wx?.snowDepth ?? 0) * 12), season: 0, night: 0 } as never, gameNow())) continue; } const t = this.target(l); if (t) return t; } return null; }
       default: return null;
     }
@@ -1119,7 +1122,7 @@ export class Story {
         const E: Record<string, [string, string]> = {
           free_food: ["A free-food alert goes out within a few seconds (outdoors): a toast says where — walk there and grab a plate.", "Waiting for the free-food alert (step outside if you're indoors)."],
           tourist: ["A lost visitor appears somewhere on campus at random: a toast says where — walk up and help.", "Waiting for a lost visitor to appear (random)."],
-          snowball: ["Snowball fights start on a snowy quad when there's snow: a toast says where — join in.", "Waiting for a snowball fight (needs snow on the ground)."],
+          snowball: ["Walk onto the Arts Quad (pinned): Dev and Omar are waiting with snowballs. Land 3 hits to win the fight.", "Waiting for snow on the ground: the fight is on the Arts Quad when it snows."],
           trivia: ["Walk into Willard Straight Hall: a Trivia Night round starts for you a few seconds after you arrive.", "Head into Willard Straight Hall to play."],
           dragon: ["Dragon Day's parade crosses the Arts Quad: be there when it runs.", "Waiting for the Dragon Day parade."],
         };
@@ -1129,6 +1132,10 @@ export class Story {
           const b = this.h.building(TRIVIA_VENUE.fac);
           if (b) { const d = (!b.doors.length && !b.entrances.length ? this.doorless(b) : null) ?? this.doorOf(b);
             return g({ how: `${out(TRIVIA_VENUE.fac)}${h}`, wait: w, point: { x: d.x, y: lift(d.x, d.z, 2.9), z: d.z, label: `${b.facts?.short ?? TRIVIA_VENUE.name} · Trivia Night` } }); }
+        }
+        if (L.id === "snowball") { // the fight comes to you on the quad (events/snowball.ts sparring partners) once there's snow
+          const Q = SPOT.artsQuad;
+          return this.snowOn() ? g({ how: `${out(null)}${h}`, point: { x: Q.x, y: lift(Q.x, Q.z, 2.4), z: Q.z, label: "Arts Quad · snowball fight" } }) : g({ how: h, wait: w });
         }
         return g({ how: h, wait: w });
       }

@@ -4,6 +4,7 @@
  * edge-of-screen markers, the rock-paper-scissors pad and the results board. Pure DOM; index.ts drives it.
  */
 import { CH_GAMES, type ChGame, type ChRow, type RpsMove } from "../../../shared/challenge";
+import { keepClearOfMinimap } from "../ui/clear";
 import { keymap } from "../input/keymap";
 
 const CSS = `
@@ -89,6 +90,7 @@ export class ChallengeUI {
     const st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
     if (touch) document.body.classList.add("is-touch-ch");
     this.pill.type = "button";
+    for (const e of [this.inv, this.strip]) keepClearOfMinimap(e); // top cards: never over the minimap (ui/clear.ts)
     this.inv.setAttribute("role", "alertdialog"); this.res.setAttribute("role", "dialog"); this.strip.setAttribute("aria-live", "polite");
   }
 

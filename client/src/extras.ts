@@ -148,6 +148,8 @@ export function setupExtras(h: ExtrasHost) {
   const snowball = new SnowballFight({
     scene: h.scene, world: h.world, player: h.player, net: h.net, // DECLUTTER: hit / KO chatter never queues
     toast: (t, ms) => h.hud.toast(t, ms, "low"), prompt: (t, a) => h.setPromptOverride(t, a), pay,
+    // STORY: a step waiting on a snowball fight gets sparring partners (no other player has to be on the quad)
+    spar: { wanted: () => !!storyRef?.active && storyRef.wantsEvent("snowball"), done: () => storyRef?.onEvent("snowball") },
   });
 
   // ── Cornell Trivia Night (SPECS §13) — an indoor event in Willard Straight ──
@@ -483,6 +485,7 @@ export function setupExtras(h: ExtrasHost) {
     },
     /** Activity finished (from the runner). */
     story, // STORY (dev hooks: __gt.extras.story.dev)
+    snowball, // QA: snowball.qa()
     /**
      * Where the player should be pointed after a teleport / door / activity: the story step's pin (outdoors or, with
      * indoor = true, the hotspot / exit in this room), else its target; in free roam the first open mission step's goal.

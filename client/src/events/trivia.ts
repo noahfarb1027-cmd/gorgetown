@@ -333,6 +333,7 @@ export class TriviaNight {
   private setView(v: View, force = false) {
     if (v === this.view && !force) return;
     this.view = v;
+    document.body.classList.toggle("gt-trivia-q", v === "question"); // 1–4 answer trivia now (challenge/index.ts leaves them alone)
     this.lastSec = -1;
     if (v === "reveal") this.revealAt = performance.now();
     this.el.hidden = v === "none";

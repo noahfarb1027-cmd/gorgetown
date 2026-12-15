@@ -122,6 +122,9 @@ Supabase live auth + economy · Fly.io multiplayer deploy · gorgetown.io domain
 Arts Quad, only when look.snow > 0.2 (or ?force=1). Server-authoritative projectiles in CampusRoom: client sends `throw {dir, power}`,
 server simulates arcs at 20 Hz, broadcasts hits; 3 hits = "out" for 10 s; scoreboard per zone; no Bux farming (≤ 3 payouts/hour, 20 Bux).
 Exit: two-browser test, hits register within 100 ms, no client-side hit authority.
+Throw: hold Z (its own key — F is the camera views), release to throw; the scoreboard card keeps clear of the minimap (ui/clear.ts).
+Story Mode: a step waiting on a snowball fight brings two story friends (Dev, Omar) who fight back locally — three hits on them
+complete the step, no other player needed, no Bux (the server pays only for real knockouts). QA: scripts/qa/snowball_story.cjs.
 
 ## 12. Dragon Day build + parade ☑ (client/public/campus/calendar.json, client/src/events/dragon_calendar.ts, client/src/activities/games/dragon_build.ts, client/src/events/dragon.ts, extras.ts wiring, shared/dragon.ts, server/src/dragon.ts + CampusRoom, supabase/migrations/0005_dragon.sql)
 Architecture students' parade (real tradition, held in spring): a campus-wide event day. Players contribute segments in a build mini-game

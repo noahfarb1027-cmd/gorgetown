@@ -1,0 +1,161 @@
+#!/usr/bin/env node
+// Story Mode snowball fight (events/snowball.ts sparring) + activity cards vs the minimap.
+// A save sitting at the "Join a snowball fight" side quest (y2f_s_snow) — like a player stuck there before the fix —
+// walks onto the snowy Arts Quad: Dev and Omar show up and throw, three hits on them complete the step (the story
+// advances), with no other player on the quad. Also: the throw key is Z (its own key; F still cycles the camera), and
+// the snowball card never overlaps the minimap (nor the Story tracker card) at desktop and phone sizes (and the same for the challenge cards).
+// Usage: node scripts/qa/snowball_story.cjs [baseUrl=http://localhost:4885]   (a frozen QA build; a game server on
+// :2567 is optional — with it the throws go through the server, without it they fly locally)
+const { chromium } = require("playwright");
+const base = process.argv[2] || "http://localhost:4885";
+const out = process.env.GT_QA_OUT || "/tmp/claude-0/qa/snowball_story"; require("fs").mkdirSync(out, { recursive: true });
+const results = {}; const ok = (k, v) => { results[k] = !!v; console.log((v ? "✓ " : "✗ ") + k); };
+const QUAD = { x: -40, z: -265 };
+const overlap = (a, b) => !!a && !!b && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+async function boot(b, size, touch) {
+  const ctx = await b.newContext({ viewport: size, hasTouch: !!touch, isMobile: !!touch, deviceScaleFactor: 1 });
+  const p = await ctx.newPage();
+  p.setDefaultTimeout(120000);
+  p.on("pageerror", (e) => { console.log("[pageerror]", e.message.slice(0, 200)); results.__errors = (results.__errors || 0) + 1; });
+  p.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|WebSocket|ERR_CONNECTION|net::|supabase/i.test(m.text())) console.log("[console.error]", m.text().slice(0, 200)); });
+  await p.goto(base + "/?hour=13&wx=snow&q=low&intro=0&life=0&enc=0", { timeout: 120000 });
+  await p.evaluate(() => localStorage.clear());
+  await p.reload({ timeout: 120000 });
+  await p.waitForSelector("button#yes", { timeout: 90000 }); await p.click("button#yes"); await p.click("button#story");
+  await p.waitForFunction(() => window.__gt && window.__gt.extras && window.__gt.extras.story, null, { timeout: 240000 });
+  const creator = await p.waitForSelector(".gt-creator [data-a=done]", { timeout: 60000 }).catch(() => null);
+  if (creator) await p.evaluate(() => document.querySelector(".gt-creator [data-a=done]")?.click());
+  await p.waitForSelector(".sy-intro", { timeout: 60000 }).catch(() => null);
+  await p.evaluate(() => document.querySelector(".sy-intro [data-a=go]")?.click());
+  // past the move-in cinematic, then skip the orientation (story_tutorial.cjs plays it)
+  await p.waitForSelector(".sy-cine-skip", { timeout: 30000 }).then((e) => e.click()).catch(() => {});
+  for (let i = 0; i < 60; i++) {
+    const t = await p.evaluate(() => { const d = window.__gt.extras.story.dev; document.querySelector(".sy-cine-skip")?.click(); if (d.tut().stage === "orient") d.skipTut(); return d.tut().stage; });
+    if (t !== "orient" && !(await p.$(".sy-cine"))) break;
+    await p.waitForTimeout(1000);
+  }
+  await p.evaluate(() => { window.__qaPop ||= setInterval(() => { document.querySelector(".sy-popwrap [data-a=ok]")?.click(); document.querySelector(".sy-scrim [data-a=rand]")?.click(); document.querySelector(".sy-chapter [data-a=go]")?.click(); }, 400); });
+  // the first-year hall pick that follows the skipped orientation (random), and its move-in sweep
+  for (let i = 0; i < 40; i++) {
+    const busy = await p.evaluate(() => { document.querySelector(".sy-cine-skip")?.click(); return !!document.querySelector(".sy-scrim, .sy-cine"); });
+    if (!busy && i > 2) break;
+    await p.waitForTimeout(1000);
+  }
+  return { ctx, p };
+}
+
+/** The snowball step as a stuck player's save has it: the side quest open (and tracked), nothing else needed. */
+async function atSnowStep(p) {
+  const j = await p.evaluate(() => window.__gt.extras.story.dev.jump("y2f_s_snow", 0));
+  // the hall pick may have walked us into the new room: back outside first
+  for (let i = 0; i < 30 && (await p.evaluate(() => !!window.__gt.inside())); i++) { await p.evaluate(() => window.__gt.exit()); await p.waitForTimeout(1500); }
+  await p.evaluate((q) => window.__gt.tp(q.x + 110, q.z), QUAD); // just off the quad first
+  await p.waitForTimeout(1500);
+  return j;
+}
+
+const rects = (p) => p.evaluate(() => {
+  const r = (el) => { if (!el) return null; const cs = getComputedStyle(el); if (cs.visibility === "hidden" || cs.display === "none" || el.closest("[hidden]")) return null; const b = el.getBoundingClientRect(); return b.width && b.height ? { left: b.left, top: b.top, right: b.right, bottom: b.bottom } : null; };
+  const mm = document.querySelector(".gt-mm"), off = mm?.classList.contains("is-off");
+  return { mm: off ? null : r(mm?.querySelector(".gt-mm-card")) ?? r(mm?.querySelector(".gt-mm-show")), mmGuide: off ? null : r(mm?.querySelector(".gt-mm-guide")),
+    card: r(document.querySelector(".gt-snow")), tracker: r(document.querySelector(".sy-tracker")), w: innerWidth, h: innerHeight };
+});
+
+(async () => {
+  const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+
+  // ── keymap: one key, one meaning ──
+  {
+    const { ctx, p } = await boot(b, { width: 1100, height: 700 });
+    const km = await p.evaluate(() => { const k = window.__gt.settings?.keymap; return k ? { dup: k.duplicates(), throw: k.binds("throw"), view: k.binds("view") } : null; });
+    ok(`keymap reachable (${!!km})`, !!km);
+    ok(`no key bound to two actions (dups: ${JSON.stringify(km?.dup)})`, km && km.dup.length === 0);
+    ok(`snowball throw has its own key (throw ${km?.throw}, view ${km?.view})`, km && !km.throw.some((k) => km.view.includes(k)));
+
+    // ── the snowball step (desktop) ──
+    ok("jump to the snowball step (y2f_s_snow)", await atSnowStep(p));
+    const g0 = await p.evaluate(() => window.__gt.extras.story.dev.guide());
+    console.log("   guide:", g0?.how, "|", g0?.wait ?? "");
+    await p.evaluate((q) => window.__gt.tp(q.x, q.z), QUAD);
+    const on = await p.waitForFunction(() => { const s = window.__gt.extras.snowball.qa(); return s.active && s.spar && s.pals.length === 2; }, null, { timeout: 30000, polling: 250 }).then(() => true).catch(() => false);
+    const s1 = await p.evaluate(() => window.__gt.extras.snowball.qa());
+    if (!on) console.log("   diag:", JSON.stringify(await p.evaluate(() => ({ qa: window.__gt.extras.snowball.qa(), inside: window.__gt.inside(), pos: window.__gt.player.pos, cur: window.__gt.extras.story.dev.current()?.id, tut: window.__gt.extras.story.dev.tut().stage, locks: window.__gt.extras.story.dev.tut().locks, active: window.__gt.extras.story.active, snow: window.__gt.world.look.snow, scrim: !!document.querySelector(".sy-scrim"), cine: !!document.querySelector(".sy-cine") }))));
+    ok(`the fight starts on the quad with sparring partners (${JSON.stringify(s1.pals.map((x) => x.id))}), card up`, on && !!s1.card);
+    ok(`the card says which key throws (${JSON.stringify(s1.card?.split("\n").slice(-1)[0])})`, /Hold Z to throw|Hold\s*Z/.test(s1.card ?? ""));
+    // they throw back
+    const thrown = await p.waitForFunction(() => window.__gt.extras.snowball.qa().balls > 0 || window.__gt.extras.snowball.qa().npcHits > 0, null, { timeout: 90000, polling: 100 }).then(() => true).catch(() => false);
+    if (!thrown || process.env.GT_QA_DIAG) console.log("   diag:", JSON.stringify(await p.evaluate(() => window.__gt.extras.snowball.qa())));
+    ok("the partners throw at you", thrown);
+    if (process.env.GT_QA_DIAG) for (let i = 0; i < 25; i++) { console.log("   balls", JSON.stringify((await p.evaluate(() => window.__gt.extras.snowball.qa())).ballsAt)); await p.waitForTimeout(400); }
+    let r = await rects(p);
+    ok(`desktop ${r.w}×${r.h}: card ${JSON.stringify(r.card)} clear of minimap ${JSON.stringify(r.mm)}`, r.card && !overlap(r.card, r.mm) && !overlap(r.card, r.mmGuide) && !overlap(r.card, r.tracker) && r.card.bottom <= r.h && r.card.left >= 0);
+    await p.screenshot({ path: `${out}/desktop_1100.png` });
+    // F still cycles the camera (and throws nothing)
+    const rig0 = await p.evaluate(() => window.__gt.rigs?.rig ?? null);
+    const before = await p.evaluate(() => window.__gt.extras.snowball.qa().balls);
+    await p.keyboard.press("KeyF"); await p.waitForTimeout(800);
+    const rig1 = await p.evaluate(() => window.__gt.rigs?.rig ?? null);
+    ok(`F cycles the camera view (${rig0} → ${rig1}), not a throw`, rig0 !== rig1);
+    await p.keyboard.press("KeyF"); await p.keyboard.press("KeyF"); await p.waitForTimeout(300);
+    void before;
+    // throw with Z at the partners (aim: face the nearest one) until three land
+    let landed = 0;
+    for (let i = 0; i < 40 && landed < 3; i++) {
+      await p.evaluate(() => {
+        const s = window.__gt.extras.snowball.qa(), P = window.__gt.player.pos;
+        const t = s.pals.filter((x) => !x.out).sort((a, c) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(c.x - P.x, c.z - P.z))[0];
+        if (!t) return;
+        const yaw = Math.atan2(-(t.x - P.x), -(t.z - P.z)); window.__gt.player.ry = yaw; if (window.__gt.player.input) window.__gt.player.input.yaw = yaw;
+      });
+      await p.keyboard.down("KeyZ"); await p.waitForTimeout(1500); await p.keyboard.up("KeyZ"); // a full charge (the game clock runs slow headless)
+      if (process.env.GT_QA_DIAG && i < 3) for (let k = 0; k < 6; k++) { await p.waitForTimeout(250); console.log("   mine", JSON.stringify(await p.evaluate(() => { const q = window.__gt.extras.snowball.qa(); return { b: q.ballsAt.filter((x) => x.k !== "npc"), me: q.me, pals: q.pals.map((x) => [x.x.toFixed(1), x.y.toFixed(2), x.z.toFixed(1)]), ry: window.__gt.player.ry, iy: window.__gt.player.input?.yaw }; }))); }
+      await p.waitForTimeout(1600);
+      const q = await p.evaluate(() => window.__gt.extras.snowball.qa()); landed = q.landed;
+      if (process.env.GT_QA_DIAG) console.log("   throw", i, JSON.stringify({ landed: q.landed, thrown: q.thrown, balls: q.balls, me: q.me, pals: q.pals }));
+    }
+    const s2 = await p.evaluate(() => window.__gt.extras.snowball.qa());
+    ok(`Z throws and three hits land on the partners (landed ${s2.landed})`, s2.landed >= 3 && s2.done);
+    const done = await p.waitForFunction(() => !!window.__gt.extras.story.dev.state().done["y2f_s_snow"], null, { timeout: 15000, polling: 250 }).then(() => true).catch(() => false);
+    ok("the story step completes (y2f_s_snow done)", done);
+    await p.screenshot({ path: `${out}/desktop_done.png` });
+    const gone = await p.waitForFunction(() => window.__gt.extras.snowball.qa().pals.length === 0, null, { timeout: 90000, polling: 250 }).then(() => true).catch(() => false);
+    ok("the partners leave after the truce", gone);
+
+    // narrower desktop window (~700 px), the owner's case
+    await p.evaluate(() => window.__gt.extras.story.dev.jump("y2f_s_snow", 0));
+    await p.evaluate((q) => window.__gt.tp(q.x + 110, q.z), QUAD); await p.waitForTimeout(800);
+    await p.setViewportSize({ width: 690, height: 700 });
+    await p.evaluate((q) => window.__gt.tp(q.x, q.z), QUAD);
+    await p.waitForFunction(() => window.__gt.extras.snowball.qa().spar, null, { timeout: 30000, polling: 250 }).catch(() => {});
+    await p.waitForTimeout(1200);
+    r = await rects(p);
+    ok(`desktop ${r.w}×${r.h}: card ${JSON.stringify(r.card)} clear of minimap ${JSON.stringify(r.mm)}`, r.card && !overlap(r.card, r.mm) && !overlap(r.card, r.mmGuide) && !overlap(r.card, r.tracker) && r.card.bottom <= r.h && r.card.left >= 0);
+    await p.screenshot({ path: `${out}/desktop_690.png` });
+    for (const sz of [{ width: 800, height: 450 }, { width: 1440, height: 900 }]) {
+      await p.setViewportSize(sz); await p.waitForTimeout(1200);
+      r = await rects(p);
+      ok(`desktop ${r.w}×${r.h}: card clear of minimap`, r.card && !overlap(r.card, r.mm) && !overlap(r.card, r.mmGuide) && !overlap(r.card, r.tracker) && r.card.bottom <= r.h && r.card.left >= 0);
+    }
+    await ctx.close();
+  }
+
+  // ── phone ──
+  if (!process.env.GT_QA_QUICK) for (const sz of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
+    const { ctx, p } = await boot(b, sz, true);
+    ok(`phone ${sz.width}×${sz.height}: jump to the snowball step`, await atSnowStep(p));
+    await p.evaluate((q) => window.__gt.tp(q.x, q.z), QUAD);
+    const on = await p.waitForFunction(() => window.__gt.extras.snowball.qa().spar, null, { timeout: 30000, polling: 250 }).then(() => true).catch(() => false);
+    await p.waitForTimeout(1500);
+    const r = await rects(p);
+    const btn = await p.evaluate(() => { const e = document.querySelector(".gt-snow-btn"); return e && !e.hidden; });
+    ok(`phone ${r.w}×${r.h}: fight on (${on}), Throw button (${btn}), card ${JSON.stringify(r.card)} clear of minimap ${JSON.stringify(r.mm)}`, on && btn && r.card && !overlap(r.card, r.mm) && !overlap(r.card, r.mmGuide) && !overlap(r.card, r.tracker) && r.card.bottom <= r.h && r.card.left >= 0);
+    await p.screenshot({ path: `${out}/phone_${sz.width}x${sz.height}.png` });
+    await ctx.close();
+  }
+  await b.close();
+  const fails = Object.entries(results).filter(([k, v]) => k !== "__errors" && !v);
+  if (results.__errors) console.log(`page errors: ${results.__errors}`);
+  console.log(fails.length || results.__errors ? `\n${fails.length} check(s) failed` : "\nall snowball story checks passed");
+  process.exit(fails.length || results.__errors ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(2); });
