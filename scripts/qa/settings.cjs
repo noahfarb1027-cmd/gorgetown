@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Settings sheet + key rebinding (client/src/ui/settings.ts, client/src/input/keymap.ts):
 //   Esc opens it when nothing else is open; input is paused while it is open (the world keeps running);
-//   rebind Jump → J and Run → Z (Shift cleared), conflicts (Photo → M clashes with the map: swap), the new keys work in
+//   rebind Jump → J and Run → K (Shift cleared), conflicts (Photo → M clashes with the map: swap), the new keys work in
 //   play and the old ones don't, the help sheet shows the new keys, the map key closes the sheet and opens the map,
 //   Phone → Settings → Open, persistence across a reload, Reset all keys.
 // Usage: node scripts/qa/settings.cjs [baseUrl=http://127.0.0.1:4740]
@@ -75,10 +75,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await p.keyboard.press("KeyJ"); await sleep(400);
   ok("Jump → J", JSON.stringify(await binds("jump")) === '["KeyJ"]', JSON.stringify(await binds("jump")));
 
-  // ── rebind Run (sprint) → Z, clear the second Shift ──
-  await p.click('[data-bind="run"][data-slot="0"]'); await sleep(200); await p.keyboard.press("KeyZ"); await sleep(300);
+  // ── rebind Run (sprint) → K, clear the second Shift ──
+  await p.click('[data-bind="run"][data-slot="0"]'); await sleep(200); await p.keyboard.press("KeyK"); await sleep(300);
   await p.click('[data-bind="run"][data-slot="1"]'); await sleep(200); await p.keyboard.press("Backspace"); await sleep(300);
-  ok("Run → Z only (Shift keys cleared)", JSON.stringify(await binds("run")) === '["KeyZ"]', JSON.stringify(await binds("run")));
+  ok("Run → K only (Shift keys cleared)", JSON.stringify(await binds("run")) === '["KeyK"]', JSON.stringify(await binds("run")));
 
   // ── a reserved key is refused ──
   await p.click('[data-bind="sit"][data-slot="0"]'); await sleep(200); await p.keyboard.press("Digit2"); await sleep(300);
@@ -114,16 +114,16 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   ok(`J jumps (rise ${jJ.toFixed(2)} m)`, jJ > 0.4);
   const walk = await holdSpeed(["KeyW"]);
   const shiftRun = await holdSpeed(["Shift", "KeyW"]);
-  const zRun = await holdSpeed(["KeyZ", "KeyW"]);
+  const zRun = await holdSpeed(["KeyK", "KeyW"]);
   ok(`Shift+W only walks now (${shiftRun.toFixed(1)} m/s; walk ${walk.toFixed(1)})`, shiftRun < 3.3); // walking is 2.8 m/s since d957578, running ≥ 4
-  ok(`Z+W runs (${zRun.toFixed(1)} m/s)`, zRun > 3.4);
+  ok(`K+W runs (${zRun.toFixed(1)} m/s)`, zRun > 3.4);
 
   // ── the help sheet shows the current keys ──
   await p.keyboard.press("Shift+Slash"); await sleep(1200);
   const help = await gt(() => Object.fromEntries([...document.querySelectorAll(".gt-keys > div")].map((d) => [d.querySelector("dd")?.textContent.trim(), d.querySelector("dt")?.textContent.trim()])));
   const row = (label) => help[label] ?? "";
   ok(`help: Jump shows J ("${row("Jump")}")`, /^J$/.test(row("Jump").trim()));
-  ok(`help: Run shows Z ("${row("Run · double-tap to sprint")}")`, /Z/.test(row("Run · double-tap to sprint")) && !/Shift/.test(row("Run · double-tap to sprint")));
+  ok(`help: Run shows K ("${row("Run · double-tap to sprint")}")`, /K/.test(row("Run · double-tap to sprint")) && !/Shift/.test(row("Run · double-tap to sprint")));
   await p.screenshot({ path: path.join(shots, "settings-help.png") });
   // help → "Change keys and settings"
   await p.click("[data-keys]"); await sleep(700);
@@ -156,7 +156,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // ── persistence across a reload ──
   await enter();
-  ok("after reload: Jump is still J, Run still Z", JSON.stringify(await binds("jump")) === '["KeyJ"]' && JSON.stringify(await binds("run")) === '["KeyZ"]');
+  ok("after reload: Jump is still J, Run still K", JSON.stringify(await binds("jump")) === '["KeyJ"]' && JSON.stringify(await binds("run")) === '["KeyK"]');
   ok("after reload: J jumps", (await jumpWith("KeyJ")) > 0.4);
   ok("after reload: Space doesn't", (await jumpWith("Space")) < 0.15);
 
