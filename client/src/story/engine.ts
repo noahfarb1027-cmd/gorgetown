@@ -43,6 +43,7 @@ import { entranceEdge, markerAvoid, openSpot, spotHost, standSpot, usableDoor, v
 import { nextHop } from "../ui/route"; // A7 route-aware arrow
 import { stinger } from "../audio/stingers"; // A11 music cues
 import { Reach } from "./reach"; // P0.4: Travel only goes where you've been
+import { activityUp, compact } from "../ui/clear"; // keep passing banners off the activity cards / phones
 
 /** What the player should do for the focused objective (engine.guide). */
 export interface Guide { how: string; wait?: string; point?: { x: number; y: number; z: number; label: string; indoor?: boolean }; here?: boolean }
@@ -1166,7 +1167,14 @@ export class Story {
     if (!near) return;
     this.arrivedKey = key;
     const where = t?.name ?? g.point?.label ?? this.h.building(this.h.insideFac() ?? "")?.facts?.name ?? "";
-    this.banner.show(where ? `YOU'RE AT ${where.toUpperCase()} · ${q.title.toUpperCase()}` : q.title.toUpperCase(), g.how, g.wait ?? "");
+    // never a second copy of what's already on screen: an activity card (snowball scoreboard, challenge) is the guide
+    // now; when the tracker card shows the action line, the banner is one line ("You're at …") — and none on a phone
+    if (activityUp()) return;
+    const tk = this.tracker.el, tkHow = !tk.hidden && !tk.classList.contains("sy-tk-off") && !tk.classList.contains("is-auto") && !!tk.querySelector(".sy-tk-how");
+    if (tkHow && compact()) return;
+    const kicker = where ? `YOU'RE AT ${where.toUpperCase()} · ${q.title.toUpperCase()}` : q.title.toUpperCase();
+    if (tkHow) this.banner.show(kicker, "", "", 3000);
+    else this.banner.show(kicker, g.how, compact() ? "" : g.wait ?? "", 4500);
   }
 
   /** Every frame: the on-screen pin (indoors too), and the post-Travel settle onto the real door once it's built. */

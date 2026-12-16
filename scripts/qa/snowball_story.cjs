@@ -76,6 +76,37 @@ const rects = (p) => p.evaluate(() => {
     ctrls: [...document.querySelectorAll(".gt-cam-btn, .jump-btn, .boost-btn, .gt-snow-btn")].map(r).filter(Boolean) };
 });
 /** The card shows, inside the screen, over none of: minimap (+ its guide line), Story tracker, camera chip, touch buttons. */
+/** The first seconds on the quad: the arrival banner, control-hint chips and toasts sit over none of the snowball card,
+ * the minimap or the touch controls (and toasts not over the tracker either), and the banner doesn't repeat the
+ * tracker's guide text. Samples every 250 ms for ~3.2 s from the moment you arrive; a screenshot at ~1 s. */
+async function clutter(p, shot) {
+  const bad = []; let shotDone = false, saw = { banner: 0, chips: 0, toast: 0 }, repeat = "";
+  const t0 = Date.now();
+  while (Date.now() - t0 < 3200) {
+    const r = await p.evaluate(() => {
+      const r = (el) => { if (!el) return null; const cs = getComputedStyle(el); if (cs.visibility === "hidden" || cs.display === "none" || +cs.opacity < 0.05 || el.closest("[hidden]")) return null; const b = el.getBoundingClientRect(); return b.width && b.height ? { left: b.left, top: b.top, right: b.right, bottom: b.bottom } : null; };
+      const mm = document.querySelector(".gt-mm"), off = mm?.classList.contains("is-off");
+      const tk = document.querySelector(".sy-tracker");
+      return { mm: off ? null : r(mm?.querySelector(".gt-mm-card")) ?? r(mm?.querySelector(".gt-mm-show")), card: r(document.querySelector(".gt-snow")), tracker: r(tk),
+        how: r(tk) ? tk.querySelector(".sy-tk-how")?.textContent ?? "" : "",
+        ctrls: [...document.querySelectorAll(".gt-cam-btn, .jump-btn, .boost-btn, .gt-snow-btn, .joy")].map(r).filter(Boolean),
+        banner: r(document.querySelector(".sy-arrive")), bannerText: document.querySelector(".sy-arrive:not([hidden])")?.textContent ?? "",
+        chips: [...document.querySelectorAll(".ob-keys .ob-key")].map(r).filter(Boolean),
+        toasts: [...document.querySelectorAll(".gt-toast.is-in")].map(r).filter(Boolean) };
+    });
+    const items = [...(r.banner ? [["banner", r.banner]] : []), ...r.chips.map((c) => ["chip", c]), ...r.toasts.map((t) => ["toast", t])];
+    if (r.banner) saw.banner++; if (r.chips.length) saw.chips++; if (r.toasts.length) saw.toast++;
+    for (const [k, a] of items) {
+      const hit = [["card", r.card], ["minimap", r.mm], ...r.ctrls.map((c) => ["control", c]), ...(k !== "chip" ? [["tracker", r.tracker]] : [])].find(([, b]) => overlap(a, b));
+      const R = (q) => [q.left, q.top, q.right, q.bottom].map(Math.round).join(",");
+      if (hit) bad.push(`${k} [${R(a)}] over ${hit[0]} [${R(hit[1])}] at ${Date.now() - t0}ms`);
+    }
+    if (r.bannerText && r.how && r.bannerText.includes(r.how.trim())) repeat = r.how.trim();
+    if (!shotDone && Date.now() - t0 > 1000) { shotDone = true; await p.screenshot({ path: shot }); }
+    await p.waitForTimeout(250);
+  }
+  return { bad: [...new Set(bad)], saw, repeat };
+}
 const clearAll = (r) => !!r.card && !overlap(r.card, r.mm) && !overlap(r.card, r.mmGuide) && !overlap(r.card, r.tracker) && !r.ctrls.some((c) => overlap(r.card, c)) && r.card.bottom <= r.h && r.card.left >= 0;
 
 (async () => {
@@ -142,7 +173,13 @@ const clearAll = (r) => !!r.card && !overlap(r.card, r.mm) && !overlap(r.card, r
     await p.evaluate(() => window.__gt.extras.story.dev.jump("y2f_s_snow", 0));
     await p.evaluate((q) => window.__gt.tp(q.x + 110, q.z), QUAD); await p.waitForTimeout(800);
     await p.setViewportSize({ width: 690, height: 700 });
+    await p.waitForTimeout(600);
     await p.evaluate((q) => window.__gt.tp(q.x, q.z), QUAD);
+    {
+      const c = await clutter(p, `${out}/arrive_690x700.png`);
+      ok(`desktop 690×700 arrival: banner / hint chips / toasts clear of the card, minimap and controls (${c.bad.join("; ") || "none"}; seen ${JSON.stringify(c.saw)})`, !c.bad.length);
+      ok(`desktop 690×700 arrival: the banner doesn't repeat the tracker's guide (${JSON.stringify(c.repeat)})`, !c.repeat);
+    }
     await p.waitForFunction(() => window.__gt.extras.snowball.qa().spar, null, { timeout: 30000, polling: 250 }).catch(() => {});
     await p.waitForTimeout(1200);
     r = await rects(p);
@@ -161,6 +198,11 @@ const clearAll = (r) => !!r.card && !overlap(r.card, r.mm) && !overlap(r.card, r
     const { ctx, p } = await boot(b, sz, true);
     ok(`phone ${sz.width}×${sz.height}: jump to the snowball step`, await atSnowStep(p));
     await p.evaluate((q) => window.__gt.tp(q.x, q.z), QUAD);
+    {
+      const c = await clutter(p, `${out}/arrive_${sz.width}x${sz.height}.png`);
+      ok(`phone ${sz.width}×${sz.height} arrival: banner / hint chips / toasts clear of the card, minimap, tracker and controls (${c.bad.join("; ") || "none"}; seen ${JSON.stringify(c.saw)})`, !c.bad.length);
+      ok(`phone ${sz.width}×${sz.height} arrival: the banner doesn't repeat the tracker's guide (${JSON.stringify(c.repeat)})`, !c.repeat);
+    }
     const on = await p.waitForFunction(() => window.__gt.extras.snowball.qa().spar, null, { timeout: 30000, polling: 250 }).then(() => true).catch(() => false);
     await p.waitForTimeout(2000);
     const r = await rects(p);

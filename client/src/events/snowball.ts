@@ -284,9 +284,9 @@ export class SnowballFight {
       this.zone = zone;
       if (zone) {
         const how = this.touch ? "hold Throw" : `hold ${keymap.short("throw")} to throw`;
-        if (spar) this.h.toast(`❄ Dev and Omar want a snowball fight. Land ${SPAR_HITS} hits — ${how}.`, 4500);
-        else if (!online) { if (!this.noNetToast) { this.noNetToast = true; this.h.toast("Snowball fights need multiplayer — the server is offline.", 3500); } }
-        else this.h.toast(`❄ Snowball fight on the ${SNOW_ZONES[zone].name}: ${how}. Three hits and you're out for 10 s.`, 4000);
+        // story sparring: no toast — the scoreboard card already names Dev and Omar and says "Hold Throw · 3 more hits to win"
+        if (!spar && !online) { if (!this.noNetToast) { this.noNetToast = true; this.h.toast("Snowball fights need multiplayer — the server is offline.", 3500); } }
+        else if (!spar) this.h.toast(`❄ Snowball fight on the ${SNOW_ZONES[zone].name}: ${how}. Three hits and you're out for 10 s.`, 4000);
         if (online) this.h.net.send("snow_board", {});
       }
     }

@@ -18,6 +18,7 @@ import * as THREE from "three";
 import "./onboarding.css";
 import { ScreenPin } from "../story/hud";
 import { overlays } from "../story/ui";
+import { activityUp, placeAside } from "./clear";
 import type { Activity } from "../activities/types";
 import type { Building } from "../world/buildings";
 import type { World } from "../world/world";
@@ -71,7 +72,8 @@ export function setupOnboarding(h: OnboardHost): Onboarding {
   let ctlRaw: string | null = get(K_CTL);
   try { if (ctlRaw) used = { ...used, ...JSON.parse(ctlRaw) }; } catch { /* ignore */ }
   let hintOn = (firstTime || !!ctlRaw) && !CTLS.every((c) => used[c]);
-  let hintSeen = 0;
+  let hintSeen = 0, calm = 0, placeT = 0;
+  const CALM = 2.5;
   const hint = document.createElement("div");
   hint.className = "ob-keys" + (touch ? " is-touch" : ""); hint.hidden = true; hint.setAttribute("role", "note"); hint.setAttribute("aria-label", "Controls");
   const label: Record<Ctl, string> = touch
@@ -182,7 +184,13 @@ export function setupOnboarding(h: OnboardHost): Onboarding {
       if (!modal && !h.runner.busy && (h.input.joy.lengthSq() > 0.03 || (["forward", "back", "left", "right"] as const).some((a) => keymap.held(a, k))) && Math.hypot(h.player.vel.x, h.player.vel.z) > 0.8) markUsed("move");
       if (h.input.scooter || h.input.rideUsed) markUsed("b");
       if (document.querySelector('.gt-sheet[data-kind="map"][aria-hidden="false"]')) markUsed("m");
-      hint.hidden = !hintOn || modal || h.runner.busy || h.inside() || !!h.story.tutorial;
+      // DECLUTTER: not while an activity card is up (ui/clear.ts) or the Story arrival banner shows — and only after
+      // a calm moment (CALM s of none of that); never over the minimap, tracker, card or touch controls (moves, else waits)
+      const blocked = !hintOn || modal || h.runner.busy || h.inside() || !!h.story.tutorial || activityUp() || !!document.querySelector(".sy-arrive:not([hidden])");
+      calm = blocked ? 0 : calm + dt;
+      const was = !hint.hidden;
+      hint.hidden = blocked || calm < CALM;
+      if (!hint.hidden && (!was || (placeT += dt) > 0.25)) { placeT = 0; if (!placeAside(hint, true)) { hint.hidden = true; calm = 0; } }
       // DECLUTTER: never a persistent chip row — after ~45 s on screen it has been seen; it retires for good
       if (hintOn && !hint.hidden && (hintSeen += dt) > 45) { for (const c of CTLS) markUsed(c); }
     }

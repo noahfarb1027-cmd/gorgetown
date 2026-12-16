@@ -8,8 +8,8 @@
  * are inline styles, written and measured in one task, so nothing flickers.
  */
 const GAP = 10, BOTTOM_RESERVE = 150; // clear of the bottom controls (joystick, jump / throw buttons)
-const watched = new Set<HTMLElement>();
-let timer = 0;
+const watched = new Set<HTMLElement>(), asides = new Set<HTMLElement>(); // activity cards; passing things kept clear of them (keepAside)
+let timer = 0, cardUp = false;
 
 function box(el: HTMLElement | null): DOMRect | null {
   if (!el || !el.isConnected || el.hidden || el.classList.contains("is-off")) return null;
@@ -24,8 +24,19 @@ const hits = (a: DOMRect, b: DOMRect) => a.left < b.right + GAP && b.left - GAP 
 const CONTROLS = ".gt-cam-btn, .jump-btn, .boost-btn, .gt-snow-btn";
 const over = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
-/** Re-place one card now. */
-export function placeClear(el: HTMLElement) {
+/** Re-place one card now (and the passing things around it, keepAside). */
+export function placeClear(el: HTMLElement) { placeCard(el); noteCards(); placeAsides(); }
+/** A watched card that is up or fading in (its own show transition: opacity may still be 0 — box() would skip it). */
+function cardBox(el: HTMLElement): DOMRect | null {
+  if (!el.isConnected || el.hidden || el.classList.contains("is-off") || getComputedStyle(el).display === "none") return null;
+  const r = el.getBoundingClientRect();
+  return r.width && r.height ? r : null;
+}
+function noteCards() {
+  const up = [...watched].some((e) => !!cardBox(e));
+  if (up !== cardUp) { cardUp = up; document.body.classList.toggle("gt-activity", up); }
+}
+function placeCard(el: HTMLElement) {
   const s = el.style;
   s.top = s.right = s.left = s.transform = s.maxWidth = "";
   el.classList.remove("is-tight");
@@ -72,7 +83,83 @@ export function placeClear(el: HTMLElement) {
 
 /** Keep `el` clear of the minimap (and the Story tracker) while it shows; returns a stop function. */
 export function keepClearOfMinimap(el: HTMLElement) {
-  watched.add(el);
-  if (!timer) timer = window.setInterval(() => { for (const e of watched) if (!e.isConnected) watched.delete(e); else placeClear(e); }, 250);
+  watched.add(el); start();
   return () => { watched.delete(el); };
+}
+/** Re-place `el` with placeAside() on the same 4 Hz pass, right after the cards (so it never lags a card that moved). */
+export function keepAside(el: HTMLElement) { asides.add(el); start(); }
+function start() {
+  if (!timer) timer = window.setInterval(() => {
+    for (const e of watched) if (!e.isConnected) watched.delete(e); else placeCard(e);
+    noteCards(); placeAsides();
+  }, 250);
+}
+function placeAsides() { for (const e of asides) if (!e.isConnected) asides.delete(e); else if (e.children.length && !e.hidden) placeAside(e); }
+
+// ── the smaller things that come and go (arrival banner, control-hint chips, toasts) ──
+/** An activity card (snowball scoreboard, challenge card) is showing — as of the last 4 Hz check (no DOM read here). */
+export const activityUp = () => cardUp;
+/** Phone-sized layout: a touch screen, or a window narrower than the phone breakpoint (styles.css 759 px) or very short. */
+const compactMq = matchMedia("(pointer: coarse), (max-width: 759px), (max-height: 500px)");
+export const compact = () => compactMq.matches;
+
+/** Everything a passing banner / chip / toast must not sit over: minimap, Story tracker, activity cards, on-screen controls. */
+/** HUD chrome a passing thing should not cover either (top buttons + status chips, bottom bar, the E prompt). */
+const CHROME = ".gt-btnrow, .gt-phone-btn, .gt-status, .gt-bottom .gt-btn, .gt-prompt";
+function busyRects(tracker = true, chrome = false): DOMRect[] {
+  const els = [document.querySelector<HTMLElement>(".gt-mm"), ...(tracker ? [document.querySelector<HTMLElement>(".sy-tracker")] : []),
+    ...document.querySelectorAll<HTMLElement>(`${CONTROLS}, .joy${chrome ? `, ${CHROME}` : ""}`)];
+  return [...els.map(box), ...[...watched].map(cardBox)].filter((r): r is DOMRect => !!r);
+}
+/** `el` (showing) overlaps none of the busy areas. */
+export function isClear(el: HTMLElement, tracker = true) {
+  const r = box(el); if (!r) return true;
+  return !busyRects(tracker).some((b) => over(r, b));
+}
+
+/**
+ * A passing thing (toast column, arrival banner, control-hint chips) on a phone-sized screen: its usual spot runs over
+ * the tracker, the minimap, an activity card or the touch controls. Move it to the nearest clear spot: its own place,
+ * else a height just under / above one of those things, in the widest free stretch across at that height (narrowed to
+ * fit, centred in it). Inline styles, reset first; returns whether it ended up clear (the caller may skip it when not).
+ * Wide screens (unless `always`): its own place, untouched.
+ */
+export function placeAside(el: HTMLElement, always = false): boolean {
+  const s = el.style;
+  s.top = s.left = s.width = s.transform = s.bottom = "";
+  if ((!always && !compact()) || el.hidden || !el.isConnected) return true;
+  const busy = busyRects(true, true), must = busyRects(); // must: what it may never cover; busy: also the HUD chrome
+  const ok = () => { const r = el.getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight - 8 && !busy.some((b) => over(r, b)); };
+  if (ok()) return true;
+  // nothing clean (tiny screens): the spot that covers the chrome only, else the least
+  let fall: { cost: number; css: string[] } | null = null;
+  const note = () => {
+    const r = el.getBoundingClientRect(), area = (b: DOMRect) => Math.max(0, Math.min(r.right, b.right) - Math.max(r.left, b.left)) * Math.max(0, Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top));
+    const cost = must.reduce((a, b) => a + area(b) * 100, 0) + busy.reduce((a, b) => a + area(b), 0) + (r.bottom > innerHeight - 8 ? 1e7 : 0);
+    if (!fall || cost < fall.cost) fall = { cost, css: [s.top, s.left, s.width, s.transform, s.bottom] };
+  };
+  note();
+  const r0 = el.getBoundingClientRect(), H = innerHeight, W = innerWidth;
+  // candidate heights, nearest its own first: its own, under each thing, above each thing
+  const ys = [r0.top, ...busy.map((b) => b.bottom + GAP), ...busy.map((b) => b.top - GAP - r0.height)]
+    .filter((y) => y >= 8 && y + r0.height <= H - 8).sort((a, b) => Math.abs(a - r0.top) - Math.abs(b - r0.top));
+  for (const y of ys) {
+    let h = r0.height;
+    for (let pass = 0; pass < 3; pass++) { // a narrower box is taller: measure again
+      const band = busy.filter((b) => b.top < y + h + GAP && b.bottom > y - GAP).sort((a, b) => a.left - b.left);
+      let L = 8, best: [number, number] = [0, 0];
+      for (const b of [...band, { left: W - 8 + GAP, right: W } as DOMRect]) { const R = b.left - GAP; if (R - L > best[1] - best[0]) best = [L, R]; L = Math.max(L, b.right + GAP); }
+      const room = best[1] - best[0];
+      if (room < Math.min(200, r0.width)) break;
+      const w = Math.min(r0.width, room);
+      s.transform = "none"; s.bottom = "auto"; s.top = `${y}px`; s.width = `${w}px`; s.left = `${best[0] + (room - w) / 2}px`;
+      if (ok()) return true;
+      note();
+      const nh = el.getBoundingClientRect().height; if (nh <= h) break; h = nh;
+    }
+    s.top = s.left = s.width = s.transform = s.bottom = "";
+  }
+  const f = fall as { cost: number; css: string[] } | null;
+  if (f) [s.top, s.left, s.width, s.transform, s.bottom] = f.css;
+  return !!f && f.cost < 100; // over the chrome a little at most: still fine to show
 }
