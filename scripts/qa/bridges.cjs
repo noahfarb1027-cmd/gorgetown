@@ -34,7 +34,7 @@ const base = (args.find((a) => !a.startsWith("--")) || "http://localhost:4730").
 const ONLY = opt("only", "") ? opt("only", "").split(",") : null;
 const SHOTS = opt("shots", "") ? opt("shots", "").split(",") : [];
 const TAG = opt("tag", "after");
-const OUT = path.join(__dirname, "..", "..", "docs", "screens");
+const OUT = require("./lib/docs.cjs").shotsDir("bridges");
 
 (async () => {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });

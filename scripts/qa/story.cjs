@@ -12,6 +12,7 @@
 // Usage: node scripts/qa/story.cjs [baseUrl=http://localhost:4173]   (a frozen build; never the HMR dev server)
 const { chromium } = require("playwright");
 const base = process.argv[2] || "http://localhost:4173";
+const { docsOn, DOCS_DIR } = require("./lib/docs.cjs"), DOCS = docsOn();
 const out = process.env.GT_QA_OUT || "/tmp/claude-0/qa/story"; require("fs").mkdirSync(out, { recursive: true });
 let shots = 0;
 (async () => {
@@ -43,7 +44,7 @@ let shots = 0;
     }
     return !(await p.$(".sy-dlg"));
   };
-  const docs = async (name) => { if (process.env.GT_QA_DOCS && process.env.GT_QA_DOCS !== "0") await p.screenshot({ path: `${__dirname}/../../docs/screens/${name}.png` }); };
+  const docs = async (name) => { if (DOCS) await p.screenshot({ path: `${DOCS_DIR}/${name}.png` }); };
   const tpTo = async (t) => { await S((q) => window.__gt.tp(q.x, q.z), t); await p.waitForTimeout(1200); };
   // the orientation (scripts/qa/story_tutorial.cjs plays it): skip it here, then answer story text pop-ups as they come
   const skipTutorial = async () => {
@@ -98,22 +99,22 @@ let shots = 0;
   ok(`typing a West hall explains first-years live on North ("${wrongHint.slice(0, 60)}…")`, /later years|North/.test(wrongHint));
   if (inp) { await inp.fill("dickson"); await p.waitForTimeout(300); }
   await shot("dorm_picker");
-  if (process.env.GT_QA_DOCS && process.env.GT_QA_DOCS !== "0") await S(() => window.__gt.extras.story.dev.cinePause(true)); // docs: hold the first pose
+  if (DOCS) await S(() => window.__gt.extras.story.dev.cinePause(true)); // docs: hold the first pose
   if (inp) await inp.press("Enter");
   // move-in sweep: letterboxed camera over the actual hall → its doorway → into your room
   const sweep = await p.waitForSelector(".sy-sweep", { timeout: 60000 }).catch(() => null);
   const sweepT0 = Date.now();
   ok("move-in camera sweep starts after picking the hall", sweep);
   // docs screenshots: hold the pose while the (slow, SwiftShader) screenshot is taken, then let the shot continue
-  if (process.env.GT_QA_DOCS && process.env.GT_QA_DOCS !== "0") { await p.waitForTimeout(4000); await docs("story-sweep-hall"); await S(() => window.__gt.extras.story.dev.cineNext()); } // still paused: the swoop starts held
+  if (DOCS) { await p.waitForTimeout(4000); await docs("story-sweep-hall"); await S(() => window.__gt.extras.story.dev.cineNext()); } // still paused: the swoop starts held
   await p.waitForFunction(() => /Room \d/.test(document.querySelector(".sy-sweep .sy-cine-t")?.textContent ?? ""), null, { timeout: 60000, polling: 50 }).catch(() => {});
-  if (process.env.GT_QA_DOCS && process.env.GT_QA_DOCS !== "0") { await S(() => { window.__gt.extras.story.dev.cinePause(true); window.__gt.extras.story.dev.cineSeek(0.92); }); await p.waitForTimeout(4000); await docs("story-sweep-door"); await S(() => window.__gt.extras.story.dev.cinePause(false)); }
+  if (DOCS) { await S(() => { window.__gt.extras.story.dev.cinePause(true); window.__gt.extras.story.dev.cineSeek(0.92); }); await p.waitForTimeout(4000); await docs("story-sweep-door"); await S(() => window.__gt.extras.story.dev.cinePause(false)); }
   const swept = await p.waitForFunction(() => !document.querySelector(".sy-sweep"), null, { timeout: 60000, polling: 200 }).then(() => true).catch(() => false);
   const sweepS = (Date.now() - sweepT0) / 1000;
   const inRoom = await waitCur(() => window.__gt.inside()?.fac === "3018" && window.__gt.extras.story.dev.current()?.obj?.k === "decorate", 20000);
   const sm = await S(() => window.__gt.extras.story.dev.sweepMs());
   // designed length ≤ 8 s (shots run on wall-clock time; SwiftShader's ~1 fps frames are capped at 1 s each, so allow slack here)
-  ok(`sweep ends in your own room (${(sm?.planned / 1000).toFixed(1)} s of shots; measured ${(sm?.shots / 1000).toFixed(1)} s + room load ${(sm?.roomLoad / 1000).toFixed(1)} s on this GPU)`, swept && inRoom && sm && sm.planned <= 8000 && (process.env.GT_QA_DOCS ? true : sm.shots < 20000) /* docs mode holds poses for screenshots */);
+  ok(`sweep ends in your own room (${(sm?.planned / 1000).toFixed(1)} s of shots; measured ${(sm?.shots / 1000).toFixed(1)} s + room load ${(sm?.roomLoad / 1000).toFixed(1)} s on this GPU)`, swept && inRoom && sm && sm.planned <= 8000 && (DOCS ? true : sm.shots < 20000) /* docs mode holds poses for screenshots */);
   ok(`sweep shots: ${JSON.stringify(sm?.captions)}`, sm && /Clara Dickson/.test(sm.captions[0] ?? "") && sm.captions.some((c) => /Room \d/.test(c)) && sm.captions.some((c) => /YOUR ROOM/.test(c)));
   ok(`establishing shot is high and wide (${sm?.establish} m from the door)`, sm && sm.establish > 40);
   await p.waitForTimeout(1500);

@@ -16,7 +16,7 @@
 const { chromium } = require("playwright");
 const path = require("path");
 const base = (process.argv[2] || "http://localhost:4752").replace(/\/$/, "");
-const docs = path.join(__dirname, "../../docs/screens");
+const docs = require("./lib/docs.cjs").shotsDir("haunted");
 (async () => {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
   const p = await b.newPage({ viewport: { width: 1100, height: 680 } });

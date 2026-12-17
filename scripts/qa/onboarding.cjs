@@ -3,12 +3,12 @@
 // "Quick Tour" trail appears with pin + card + controls hint → follow it with real keys (W toward the pin, E at the
 // minigame marker, Enter to start, Esc out; walk to the landmark; M for the map; B for the scooter) → trail done and
 // every control chip gone → reload: no trail → fresh Story Mode player: no trail → phone viewport (390×844, touch):
-// trail + touch hint. No page errors anywhere. Screenshots: docs/screens/onboard-*.png.
+// trail + touch hint. No page errors anywhere. Screenshots: onboard-*.png (docs/screens only with GT_QA_DOCS=1 — lib/docs.cjs).
 // Usage: node scripts/qa/onboarding.cjs [baseUrl=http://127.0.0.1:4431]
 const { chromium } = require("playwright");
 const path = require("path");
 const base = process.argv[2] || "http://127.0.0.1:4431";
-const shots = path.join(__dirname, "../../docs/screens"); require("fs").mkdirSync(shots, { recursive: true });
+const shots = require("./lib/docs.cjs").shotsDir("onboarding"); require("fs").mkdirSync(shots, { recursive: true });
 const Q = "/?hour=14&wx=clear&q=low&intro=0";
 const results = {}; const ok = (k, v) => { results[k] = !!v; console.log((v ? "✓ " : "✗ ") + k); };
 const errors = [];

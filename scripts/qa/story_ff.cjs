@@ -75,7 +75,7 @@ async function run(b, college, club, runIdx, P) {
     });
     try {
       if (ui.yb) {
-        if (!seen.yb) { seen.yb = await S(() => [...document.querySelectorAll(".sy-yb-card .sy-yb-p")].map((f) => [f.querySelector("b")?.textContent, !!f.querySelector("img")])); seen.dec = await S(() => [...document.querySelectorAll(".sy-yb-card .sy-dec > div")].map((d) => d.innerText.replace(/\s+/g, " "))); await p.waitForTimeout(800); if (runIdx === 0) { await shot("yearbook"); if (process.env.GT_QA_DOCS) await p.screenshot({ path: `${__dirname}/../../docs/screens/story-yearbook.png` }); } }
+        if (!seen.yb) { seen.yb = await S(() => [...document.querySelectorAll(".sy-yb-card .sy-yb-p")].map((f) => [f.querySelector("b")?.textContent, !!f.querySelector("img")])); seen.dec = await S(() => [...document.querySelectorAll(".sy-yb-card .sy-dec > div")].map((d) => d.innerText.replace(/\s+/g, " "))); await p.waitForTimeout(800); if (runIdx === 0) { await shot("yearbook"); if (require("./lib/docs.cjs").docsOn()) await p.screenshot({ path: `${require("./lib/docs.cjs").DOCS_DIR}/story-yearbook.png` }); } }
         await click(".sy-yb-card [data-a=yb-next]");
       } else if (ui.diploma) { seen.epi ??= await S(() => document.querySelector(".sy-diploma .sy-epi")?.textContent ?? ""); if (!shotG && runIdx === 0) { shotG = true; await shot("diploma"); } await click(".sy-diploma .sy-btn.go"); }
       else if (ui.grad) { seen.call ??= await S(() => document.querySelector(".sy-grad .sy-call")?.innerText ?? ""); await p.waitForTimeout(1500); await click(".sy-grad .sy-skip"); }

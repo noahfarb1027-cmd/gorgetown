@@ -41,7 +41,7 @@ const opt = (n, d) => { const a = args.find((x) => x.startsWith(`--${n}=`)); ret
 const flag = (n) => args.includes(`--${n}`);
 const base = (args.find((a) => !a.startsWith("--")) || "http://localhost:4890").replace(/\/$/, "");
 const ONLY = opt("only", ""), TAG = opt("tag", "after"), SHOTS = flag("shots"), PLATES = flag("plates") || ONLY === "plates";
-const OUT = path.join(__dirname, "..", "..", "docs", "screens");
+const OUT = require("./lib/docs.cjs").shotsDir("edges");
 
 /** Rims: a start on the near bank and the heading at the gorge (x east, z south). */
 const RIMS = [

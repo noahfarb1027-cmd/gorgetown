@@ -14,7 +14,7 @@
 const { chromium } = require("playwright");
 const fs = require("fs"), path = require("path");
 const after = process.argv[2] || "http://localhost:4790", before = process.argv[3] || null;
-const shots = path.join(__dirname, "../../docs/screens"); fs.mkdirSync(shots, { recursive: true });
+const shots = require("./lib/docs.cjs").shotsDir("declutter"); fs.mkdirSync(shots, { recursive: true });
 const ROUTE_S = +(process.env.ROUTE_S || 120);
 const results = {}; const ok = (k, v, d = "") => { results[k] = !!v; console.log((v ? "✓ " : "✗ ") + k + (d ? `  (${d})` : "")); };
 

@@ -10,7 +10,7 @@
 const { chromium } = require("playwright");
 const path = require("path");
 const [base = "http://127.0.0.1:4740", head = "", runsArg = "3"] = process.argv.slice(2);
-const shots = path.join(__dirname, "../../docs/screens");
+const shots = require("./lib/docs.cjs").shotsDir("title");
 const Q = "/?hour=14&wx=clear&q=low&intro=0";
 const results = {}; const ok = (k, v, d = "") => { results[k] = !!v; console.log((v ? "✓ " : "✗ ") + k + (d ? `  (${d})` : "")); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

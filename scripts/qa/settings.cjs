@@ -8,7 +8,7 @@
 const { chromium } = require("playwright");
 const path = require("path");
 const base = process.argv[2] || "http://127.0.0.1:4740";
-const shots = path.join(__dirname, "../../docs/screens");
+const shots = require("./lib/docs.cjs").shotsDir("settings");
 const results = {}; const ok = (k, v, d = "") => { results[k] = !!v; console.log((v ? "✓ " : "✗ ") + k + (d ? `  (${d})` : "")); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

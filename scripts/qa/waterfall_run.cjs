@@ -20,7 +20,7 @@
 const { chromium } = require("playwright");
 const path = require("path"), fs = require("fs");
 const base = (process.argv[2] || "http://localhost:4720").replace(/\/$/, "");
-const shots = path.join(__dirname, "../../docs/screens"); fs.mkdirSync(shots, { recursive: true });
+const shots = require("./lib/docs.cjs").shotsDir("waterfall_run"); fs.mkdirSync(shots, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 (async () => {

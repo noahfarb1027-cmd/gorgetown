@@ -22,7 +22,7 @@ const opt = (n, d) => { const a = args.find((x) => x.startsWith(`--${n}=`)); ret
 const bases = args.filter((a) => !a.startsWith("--")).map((b) => b.replace(/\/$/, ""));
 if (!bases.length) bases.push("http://localhost:4730");
 const SHOTS = +opt("shots", "0");
-const OUT = path.join(__dirname, "..", "..", "docs", "screens");
+const OUT = require("./lib/docs.cjs").shotsDir("road_smooth");
 
 async function measure(base) {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });

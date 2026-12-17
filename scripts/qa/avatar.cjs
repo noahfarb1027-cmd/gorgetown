@@ -19,7 +19,7 @@ const flag = (n) => args.includes(`--${n}`);
 const opt = (n, d) => { const a = args.find((x) => x.startsWith(`--${n}=`)); return a ? a.slice(n.length + 3) : d; };
 const base = (args.find((a) => !a.startsWith("--")) || "http://localhost:4580").replace(/\/$/, "");
 const SHOTS_ONLY = flag("shots-only"), PERF = flag("perf") || flag("perf-only"), PERF_ONLY = flag("perf-only") || SHOTS_ONLY, SHOTS = flag("shots") || SHOTS_ONLY;
-const OUT = opt("out", path.join(__dirname, "..", "..", "docs", "screens"));
+const OUT = (opt("out", "") || require("./lib/docs.cjs").shotsDir("avatar"));
 const SLIDE = 0.15;
 
 (async () => {

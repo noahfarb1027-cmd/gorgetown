@@ -14,7 +14,7 @@
 const { chromium } = require("playwright");
 const path = require("path");
 const base = (process.argv[2] || "http://localhost:4531").replace(/\/$/, "");
-const DOCS = path.join(__dirname, "../../docs/screens");
+const DOCS = require("./lib/docs.cjs").shotsDir("views");
 const W = 960, H = 600;
 
 (async () => {

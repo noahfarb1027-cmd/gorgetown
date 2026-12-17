@@ -8,16 +8,16 @@
 // Also: the soft boundary walks a wanderer back, texts in the first 2 minutes are few and spaced, the move-in text
 // pop-up holds the game until answered, a finished player isn't re-locked after reload (nor on "Start over"), and
 // "Skip tutorial" unlocks everything at once. The open world gets none of it.
-// Screenshots: docs/screens/tut-*.png (GT_QA_DOCS=0 to skip). Usage: node scripts/qa/story_tutorial.cjs [base=http://127.0.0.1:4540]
+// Screenshots: tut-*.png in docs/screens with GT_QA_DOCS=1, else $GT_QA_OUT or a temp dir (lib/docs.cjs). Usage: node scripts/qa/story_tutorial.cjs [base=http://127.0.0.1:4540]
 //   GT_QA_VIEW=desktop,phone,skip,free (default: all)
 const { chromium } = require("playwright");
 const path = require("path");
 const base = process.argv[2] || "http://127.0.0.1:4540";
-const docsDir = path.join(__dirname, "../../docs/screens"); require("fs").mkdirSync(docsDir, { recursive: true });
+const docsDir = require("./lib/docs.cjs").shotsDir("story_tutorial");
 const Q = "/?hour=14&wx=clear&q=low&intro=0&life=0&enc=0";
 const results = {}; const ok = (k, v, extra = "") => { results[k] = !!v; console.log((v ? "✓ " : "✗ ") + k + (extra && !v ? `  — ${extra}` : "")); };
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
-const docs = process.env.GT_QA_DOCS !== "0";
+const docs = true; // docsDir: docs/screens only with GT_QA_DOCS=1 (lib/docs.cjs)
 
 async function boot(b, opts, name) {
   const ctx = await b.newContext(opts);

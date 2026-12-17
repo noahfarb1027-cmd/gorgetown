@@ -15,7 +15,7 @@
 const { chromium } = require("playwright");
 const path = require("path");
 const base = (process.argv[2] || "http://localhost:4531").replace(/\/$/, "");
-const DOCS = path.join(__dirname, "../../docs/screens");
+const DOCS = require("./lib/docs.cjs").shotsDir("gorge_mode");
 /** ONLY=mantle skips the jump / hop / glide / slide checks (quicker reruns). */
 const ONLY = process.env.ONLY || "";
 

@@ -14,7 +14,7 @@ const { chromium } = require("playwright");
 const fs = require("fs"), path = require("path");
 const a = process.argv.slice(2), opt = (k, d) => { const x = a.find((s) => s.startsWith(`--${k}=`)); return x ? x.slice(k.length + 3) : d; };
 const base = (a.find((s) => !s.startsWith("--")) || "http://localhost:4491").replace(/\/$/, "");
-const OUT = opt("out", path.join(__dirname, "../../docs/screens")), ONLY = opt("only", "").split(",").filter(Boolean);
+const OUT = (opt("out", "") || require("./lib/docs.cjs").shotsDir("dorm_screens")), ONLY = opt("only", "").split(",").filter(Boolean);
 fs.mkdirSync(OUT, { recursive: true });
 // room boxes from shared/dorm.ts ROOM_DIMS: the room view stands in the corner across from the door
 const DIMS = {};
