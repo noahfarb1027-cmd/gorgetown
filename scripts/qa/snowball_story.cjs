@@ -207,6 +207,8 @@ const clearAll = (r) => !!r.card && !overlap(r.card, r.mm) && !overlap(r.card, r
       ok(`phone ${sz.width}×${sz.height} arrival: the banner doesn't repeat the tracker's guide (${JSON.stringify(c.repeat)})`, !c.repeat);
     }
     const on = await p.waitForFunction(() => window.__gt.extras.snowball.qa().spar, null, { timeout: 30000, polling: 250 }).then(() => true).catch(() => false);
+    // the jumped year's moving-day pop-up can still be up on a fast runner (it freezes you and hides the card): wait it out
+    await p.waitForFunction(() => !window.__gt.player.frozen && !document.querySelector(".sy-scrim, .sy-cine, .sy-popwrap") && !!document.querySelector(".gt-snow:not([hidden])"), null, { timeout: 60000, polling: 250 }).catch(() => {});
     await p.waitForTimeout(2000);
     const r = await rects(p);
     const btn = await p.evaluate(() => { const e = document.querySelector(".gt-snow-btn"); return e && !e.hidden; });

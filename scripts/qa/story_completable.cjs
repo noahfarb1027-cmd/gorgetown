@@ -129,17 +129,19 @@ async function touristStep(p) {
   const guiding = await p.waitForFunction(() => window.__visitor?.phase() === "guide", null, { timeout: 15000 }).then(() => true).catch(() => false);
   ok(`${id}: "Show them to …" accepted`, asked && guiding);
   const tgt = await p.evaluate(() => window.__visitor?.target ?? null);
-  if (tgt) await p.evaluate((t) => new Promise((res) => { // lead them (scripts/qa/visitor.cjs): 4 m a frame (a fast runner can draw 2+ frames per game tick, and > 18 m a tick counts as travelling off), the visitor carried 2.5 m behind
-    const g = window.__gt, b = g.world.buildings.byFac.get(t.fac)[0], ds = g.world.buildings.doorsOf(b), e = ds.find((q) => q.main) ?? ds[0];
-    const gx = e ? e.x + e.nx * 4 : t.x, gz = e ? e.z + e.nz * 4 : t.z; let n = 0, last = performance.now();
-    const f = () => {
-      const now = performance.now(), fr = now - last; last = now; // 4 m a frame at 60 fps (several frames can share a game tick), up to 10 m on slow headless frames
-      const P = g.player.pos, dx = gx - P.x, dz = gz - P.z, d = Math.hypot(dx, dz) || 1e-6, st = Math.min(d, Math.max(4, Math.min(10, fr / 16 * 4)));
+  if (tgt) await p.evaluate((t) => new Promise((res) => { // lead them (scripts/qa/visitor.cjs): 10 m per GAME TICK (hooked on world.update, so the
+    // step doesn't depend on how many frames a runner draws per tick; > 18 m a tick counts as travelling off), the visitor carried 2.5 m behind
+    const g = window.__gt, W = g.world, b = W.buildings.byFac.get(t.fac)[0], ds = W.buildings.doorsOf(b), e = ds.find((q) => q.main) ?? ds[0];
+    const gx = e ? e.x + e.nx * 4 : t.x, gz = e ? e.z + e.nz * 4 : t.z; let n = 0;
+    const orig = W.update;
+    W.update = function (...a) {
+      const r = orig.apply(this, a);
+      const P = g.player.pos, dx = gx - P.x, dz = gz - P.z, d = Math.hypot(dx, dz) || 1e-6, st = Math.min(d, 10);
       g.tp(P.x + (dx / d) * st, P.z + (dz / d) * st);
-      const v = window.__visitor?.pos; if (v) { v.set(g.player.pos.x - (dx / d) * 2.5, v.y, g.player.pos.z - (dz / d) * 2.5); v.y = g.world.floorAt(v.x, v.z, 999); }
-      if (d < 1 || ++n > 1500) res(); else requestAnimationFrame(f);
+      const v = window.__visitor?.pos; if (v) { v.set(g.player.pos.x - (dx / d) * 2.5, v.y, g.player.pos.z - (dz / d) * 2.5); v.y = W.floorAt(v.x, v.z, 999); }
+      if (d < 1 || ++n > 1500) { W.update = orig; res(); }
+      return r;
     };
-    requestAnimationFrame(f);
   }), tgt);
   const led = await p.waitForFunction((q) => !!window.__gt.extras.story.dev.state().done[q], id, { timeout: 60000 }).then(() => true).catch(() => false);
   if (!led) console.log("   diag:", JSON.stringify(await p.evaluate(() => { const v = window.__visitor, P = window.__gt.player.pos; return { phase: v?.phase(), v: v && { x: v.pos.x, z: v.pos.z }, me: { x: P.x, z: P.z }, target: v?.target, toasts: [...document.querySelectorAll(".gt-toast, [class*=toast]")].map((e) => e.textContent).slice(-6) }; })));

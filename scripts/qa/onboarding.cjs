@@ -6,6 +6,8 @@
 // trail + touch hint. No page errors anywhere. Screenshots: onboard-*.png (docs/screens only with GT_QA_DOCS=1 — lib/docs.cjs).
 // Usage: node scripts/qa/onboarding.cjs [baseUrl=http://127.0.0.1:4431]
 const { chromium } = require("playwright");
+// screenshots are evidence, not checks: on a GPU-less CI runner one frame can take > 30 s, so allow longer and never fail on it
+const shot = (pg, o) => pg.screenshot({ timeout: 90000, ...o }).catch((e) => console.log(`   (screenshot ${o.path} skipped: ${String(e.message).split("\n")[0]})`));
 const path = require("path");
 const base = process.argv[2] || "http://127.0.0.1:4431";
 const shots = require("./lib/docs.cjs").shotsDir("onboarding"); require("fs").mkdirSync(shots, { recursive: true });
@@ -92,7 +94,7 @@ async function walkTo(p, until, { tpOffset = 5, maxMs = 150000 } = {}) {
     log("arrow", ar);
     ok("card arrow points the same side as the pin", ar.rad != null && (Math.abs(ar.px) < 80 || Math.sign(ar.rad) === Math.sign(ar.px)));
     ok("controls hint shows WASD, E, B, M", ui.keys.length === 4 && /W.*A.*S.*D/.test(ui.keys[0]));
-    await p.screenshot({ path: path.join(shots, "onboard-desktop.png") });
+    await shot(p, { path: path.join(shots, "onboard-desktop.png") });
 
     // step 1: walk to the marker, press E at its prompt, Enter to play, then leave
     const w1 = await walkTo(p, async () => p.evaluate(() => /^\s*E?\s*Play:/i.test(document.querySelector(".gt-prompt:not([hidden])")?.innerText ?? "")), { tpOffset: 1.5 });
@@ -114,14 +116,14 @@ async function walkTo(p, until, { tpOffset = 5, maxMs = 150000 } = {}) {
     s = await st(p); log("step 2:", s.goal, s.target);
     ok(`step 2 goal "${s.goal}" with a pin`, s.step === 1 && s.target);
     await p.waitForTimeout(800);
-    await p.screenshot({ path: path.join(shots, "onboard-desktop-landmark.png") });
+    await shot(p, { path: path.join(shots, "onboard-desktop-landmark.png") });
     const w2 = await walkTo(p, async () => (await st(p)).step >= 2, { tpOffset: 30 });
     log("step 2 walk", w2);
     ok("step 2 done at the landmark", await p.waitForFunction(() => window.__gt.onboard.state().step >= 2, null, { timeout: 30000 }).then(() => true).catch(() => false));
     await p.waitForTimeout(1500);
     s = await st(p); log("step 3:", s.goal, s.target);
     ok(`step 3 goal "${s.goal}"`, s.step === 2);
-    await p.screenshot({ path: path.join(shots, "onboard-desktop-step3.png") });
+    await shot(p, { path: path.join(shots, "onboard-desktop-step3.png") });
     // M: the map (its chip fades), Esc closes it
     await p.keyboard.press("KeyM"); await p.waitForTimeout(2500);
     ok("M chip fades after opening the map", await p.evaluate(() => !window.__gt.onboard.state().hint?.includes("m")));
@@ -135,7 +137,7 @@ async function walkTo(p, until, { tpOffset = 5, maxMs = 150000 } = {}) {
     ok("done flag saved", (await p.evaluate(() => localStorage.getItem("gt_onboard"))) === "done");
     await p.keyboard.press("KeyB");
     await p.waitForTimeout(2500);
-    await p.screenshot({ path: path.join(shots, "onboard-desktop-done.png") });
+    await shot(p, { path: path.join(shots, "onboard-desktop-done.png") });
 
     // reload: no trail, no hint
     await enter(p, { fresh: false });
@@ -155,7 +157,7 @@ async function walkTo(p, until, { tpOffset = 5, maxMs = 150000 } = {}) {
     for (let i = 0; i < 25; i++) { await p.waitForTimeout(1000); const s = await st(p); if (s.trail === "active" || !(await p.evaluate(() => document.querySelector(".ob-trail").hidden))) seen = true; }
     const s = await st(p);
     ok(`story mode: no Quick Tour trail (trail=${s.trail})`, !seen && s.trail !== "active");
-    await p.screenshot({ path: path.join(shots, "onboard-story-none.png") });
+    await shot(p, { path: path.join(shots, "onboard-story-none.png") });
     await ctx.close();
   }
   // ───────── 3. phone viewport, touch ─────────
@@ -169,7 +171,7 @@ async function walkTo(p, until, { tpOffset = 5, maxMs = 150000 } = {}) {
     log("phone keys:", t.keys.join(" · "));
     ok("phone: touch hint (joystick / tap / scooter / map)", /joystick/i.test(t.keys.join(" ")) && /scooter/i.test(t.keys.join(" ")) && t.keys.length === 4);
     ok("phone: card and hint fit the screen", t.card.right <= 390 && t.keysBox && t.keysBox.left >= 0 && t.keysBox.right <= 390 && t.sw <= 390);
-    await p.screenshot({ path: path.join(shots, "onboard-phone.png") });
+    await shot(p, { path: path.join(shots, "onboard-phone.png") });
     // skip works
     await p.tap(".ob-trail [data-a=skip]");
     await p.waitForTimeout(1000);
