@@ -243,6 +243,9 @@ const clearAll = (r) => !!r.card && !overlap(r.card, r.mm) && !overlap(r.card, r
           const card = document.querySelector(".gt-snow"), cr = vis(card) ? card.getBoundingClientRect() : null;
           return { card: cr && { left: cr.left, top: cr.top, right: cr.right, bottom: cr.bottom }, labels: [...document.querySelectorAll(".gt-wp-pin, .sy-pin, .gt-ch-mk")].filter(vis).map((el) => {
             const parts = [...el.children].filter((c) => getComputedStyle(c).display !== "none" && c.getBoundingClientRect().width).map((c) => c.getBoundingClientRect());
+            // is-under = the game has faded it (opacity 0 over a .15 s transition, which a slow runner may not have
+            // drawn yet): only a label over the card WITHOUT it is a failure
+            if (el.classList.contains("is-under")) return null;
             return parts.length ? { cls: el.className, text: el.textContent.trim().slice(0, 40), r: { left: Math.min(...parts.map((q) => q.left)), top: Math.min(...parts.map((q) => q.top)), right: Math.max(...parts.map((q) => q.right)), bottom: Math.max(...parts.map((q) => q.bottom)) } } : null;
           }).filter(Boolean) };
         });
