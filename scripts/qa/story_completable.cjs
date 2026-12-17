@@ -88,6 +88,12 @@ async function snowStep(p, id) {
   await p.waitForFunction(() => !window.__gt.player.frozen && !document.querySelector(".sy-scrim, .sy-cine, .sy-popwrap"), null, { timeout: 60000 }).catch(() => {});
   let landed = 0;
   for (let i = 0; on && i < 40 && landed < 3 && !(await done(p, id)); i++) {
+    // the jumped year's moving day can finish after the partners showed up and move you off the quad (fast CI runners): walk back on
+    if (!(await p.evaluate(() => window.__gt.extras.snowball.qa().spar))) {
+      await p.evaluate((q) => window.__gt.tp(q.x, q.z), QUAD);
+      await p.waitForFunction(() => window.__gt.extras.snowball.qa().spar && window.__gt.extras.snowball.qa().pals.length > 0, null, { timeout: 30000, polling: 250 }).catch(() => {});
+      await p.waitForTimeout(800);
+    }
     await p.evaluate(() => {
       const s = window.__gt.extras.snowball.qa(), P = window.__gt.player.pos;
       const t = s.pals.filter((x) => !x.out).sort((a, c) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(c.x - P.x, c.z - P.z))[0];
