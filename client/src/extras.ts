@@ -143,7 +143,7 @@ export function setupExtras(h: ExtrasHost) {
     inside: () => (h.isInside() ? h.insideFac() ?? "" : null), // indoors the lost visitor waits at the door
   });
 
-  let storyEvT = 0, storyEvN = 0; // STORY: throttle for the "a step is waiting on trivia / free food" check
+  let storyEvT = 0; // STORY: throttle for the "a step is waiting on trivia / free food" check
   // ── snowball fight (SPECS §11) ──
   const snowball = new SnowballFight({
     scene: h.scene, world: h.world, player: h.player, net: h.net, // DECLUTTER: hit / KO chatter never queues
@@ -545,7 +545,7 @@ export function setupExtras(h: ExtrasHost) {
         if (storyRef.wantsEvent("trivia")) trivia.storyRound();
         // free food / a lost visitor (was a random roll every ~4 min): both wanted (two open quests) → they take turns
         const want = (["food", "tourist"] as const).filter((k) => storyRef!.wantsEvent(k === "food" ? "free_food" : k));
-        if (want.length) events.request(want[storyEvN++ % want.length]);
+        if (want.length) events.request(want.find((k) => k !== events.last) ?? want[0]);
       }
       if (eventsOn) dragon.update(dt); // also before it: parade timing + toasts keep running while you're indoors
       life?.setVisible(!h.isInside());

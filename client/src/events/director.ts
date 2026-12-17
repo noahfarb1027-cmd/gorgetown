@@ -48,6 +48,8 @@ export class EventDirector {
     if (q) this.wait = 2, (this.forced = q);
   }
   private forced: string | null = null;
+  /** The event that started last ("food" | "tourist" | "bus"): Story Mode alternates two wanted events by it. */
+  last: string | null = null;
   private offered = false; private called = false;
   /** Story Mode bus stops: standing within 5 m of one offers a bus; it pulls in 6–18 s after you ask. */
   private busOffer() {
@@ -92,6 +94,7 @@ export class EventDirector {
     this.forced = null;
     if (this.offered) { this.offered = false; this.h.prompt(null); }
     this.active = pick === "food" ? food(this.h) : pick === "bus" ? bus(this.h) : chars ? tourist(this.h) : null;
+    if (this.active) this.last = this.active.id;
     if (!this.active) { this.wait = wasForced ? 0.3 : 30; this.forced = wasForced; }
     else this.h.begin?.(this.active.id); // a forced event retries until its conditions hold
   }

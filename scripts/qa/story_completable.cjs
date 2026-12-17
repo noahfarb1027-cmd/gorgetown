@@ -83,7 +83,9 @@ async function snowStep(p, id) {
   await p.evaluate((q) => window.__gt.tp(q.x, q.z), QUAD);
   const on = await p.waitForFunction(() => { const s = window.__gt.extras.snowball.qa(); return s.active && s.spar && s.pals.length === 2; }, null, { timeout: 60000, polling: 250 }).then(() => true).catch(() => false);
   if (!on) console.log("   diag:", JSON.stringify(await p.evaluate(() => ({ qa: window.__gt.extras.snowball.qa(), cur: window.__gt.extras.story.dev.current(), want: window.__gt.extras.story.wantsEvent("snowball") }))));
-  ok(`${id}: sparring partners on the snowless quad`, on);
+  ok(`${id}: sparring partners on the quad`, on);
+  // a pop-up still finishing (the jumped year's moving-day card) freezes the player: throws wait for it
+  await p.waitForFunction(() => !window.__gt.player.frozen && !document.querySelector(".sy-scrim, .sy-cine, .sy-popwrap"), null, { timeout: 60000 }).catch(() => {});
   let landed = 0;
   for (let i = 0; on && i < 40 && landed < 3 && !(await done(p, id)); i++) {
     await p.evaluate(() => {
@@ -96,6 +98,7 @@ async function snowStep(p, id) {
     await p.waitForTimeout(1600);
     landed = (await p.evaluate(() => window.__gt.extras.snowball.qa())).landed;
   }
+  if (landed < 3) console.log("   diag:", JSON.stringify(await p.evaluate(() => ({ qa: window.__gt.extras.snowball.qa(), frozen: window.__gt.player.frozen, modal: !!document.querySelector(".sy-scrim, .sy-cine, .sy-popwrap"), cur: window.__gt.extras.story.dev.current() }))).slice(0, 600));
   ok(`${id}: three hits complete the step (landed ${landed})`, await p.waitForFunction((q) => !!window.__gt.extras.story.dev.state().done[q], id, { timeout: 20000 }).then(() => true).catch(() => false));
   await p.evaluate((q) => window.__gt.tp(q.x + 150, q.z), QUAD); await p.waitForTimeout(1500); // off the quad: the partners leave
 }
@@ -107,9 +110,9 @@ async function touristStep(p) {
   // Ho Plaza, outdoors; a random event already running (free food at lunch) would hold the visitor until it ends: end it
   await p.evaluate(() => { window.__gt.tp(-75, 25); window.__gt.extras.events.stop(); });
   const t0 = Date.now();
-  // this jumped save also has freshman fall's free-food side quest open: the two story events take turns, so free food
-  // may come first (it would go when you grab it or it runs out) — end it here to get on with the visitor
-  const came = await p.waitForFunction(() => { const ev = window.__gt.extras.events; if (ev.active?.id === "food") ev.stop(); return !!window.__visitor; }, null, { timeout: 60000, polling: 500 }).then(() => true).catch(() => false);
+  // this jumped save also has freshman fall's free-food side quest open: the two story events take turns (never the same
+  // one twice running), so free food may come first (it would go when you grab it or it runs out) — end it here
+  const came = await p.waitForFunction(() => { const ev = window.__gt.extras.events; if (ev.active?.id === "food") ev.stop(); return !!window.__visitor; }, null, { timeout: 180000, polling: 500 }).then(() => true).catch(() => false); // a loaded box runs game time slowly
   ok(`${id}: a lost visitor comes to you (${((Date.now() - t0) / 1000).toFixed(0)} s wall clock, headless)`, came);
   if (!came) console.log("   diag:", JSON.stringify(await p.evaluate(() => { const ev = window.__gt.extras.events, st = window.__gt.extras.story; return { active: ev.active?.id ?? null, forced: ev.forced, wait: ev.wait, called: ev.called, want: st.wantsEvent("tourist"), cur: st.dev.current(), inside: window.__gt.inside(), locks: st.dev.tut().locks, pos: window.__gt.player.pos }; })));
   if (!came) return;
@@ -143,7 +146,7 @@ function audit(quests) {
   const metCase = (k) => new RegExp(`case "${k}":`).test(engine.slice(engine.indexOf("private met("), engine.indexOf("private advance(")));
   const actCase = (k) => new RegExp(`o\\.k === "${k}"\\) \\{? ?(const|await)`).test(engine.slice(engine.indexOf("private async act("), engine.indexOf("private async talk(")));
   /** extras.ts asks the director for free food / a lost visitor whenever an open quest waits on one */
-  const storyEvents = () => /\(\["food", "tourist"\] as const\)\.filter\(\(k\) => storyRef!\.wantsEvent\(k === "food" \? "free_food" : k\)\)/.test(extras) && /events\.request\(want\[/.test(extras);
+  const storyEvents = () => /\(\["food", "tourist"\] as const\)\.filter\(\(k\) => storyRef!\.wantsEvent\(k === "food" \? "free_food" : k\)\)/.test(extras) && /events\.request\(want\.find\(\(k\) => k !== events\.last\)/.test(extras) && /this\.last = this\.active\.id/.test(director);
   /** event id → the solo path (never another player, the server, the weather or a random roll) */
   const EVENTS = {
     trivia: () => /wantsEvent\("trivia"\)\) trivia\.storyRound\(\)/.test(extras),
