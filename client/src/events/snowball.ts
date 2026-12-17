@@ -274,7 +274,10 @@ export class SnowballFight {
     this.lastSeen = performance.now();
     const P = this.h.player.pos;
     const snowy = this.snowy;
-    const zone = snowy ? snowZoneAt(P.x, P.z) : null;
+    // STORY: no snow on the ground (story weather is by date — a fall or late-spring step could wait for months):
+    // Dev and Omar haul Lynah's Zamboni shavings onto the quad, so the step's sparring fight runs anyway (staged)
+    const staged = !snowy && (this.sparOn || this.sparLeaveT > 0 || (!this.sparDone && !!this.h.spar?.wanted()));
+    const zone = snowy || staged ? snowZoneAt(P.x, P.z) : null;
     const online = !!this.h.net.room;
     // STORY: a step waits on a snowball fight → sparring partners (until it's done and they've walked off)
     // a won fight only counts for the step it was for: once the story stops waiting (step done) the next step that wants one (Y3) gets a fresh fight
@@ -291,7 +294,7 @@ export class SnowballFight {
         if (online) this.h.net.send("snow_board", {});
       }
     }
-    this.setActive(!!zone && (online || spar));
+    this.setActive(!!zone && ((online && snowy) || spar));
     if (this.charge !== null) this.charge = (performance.now() - this.chargeT0) / 1000;
     // (no prompt hint: the card says which key throws — E stays "interact" only, never a throw)
     if (this.promptShown) { this.h.prompt(null); this.promptShown = false; }

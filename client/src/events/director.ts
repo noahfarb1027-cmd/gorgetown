@@ -65,7 +65,7 @@ export class EventDirector {
   }
 
   /** Story Mode: a quest is waiting on this event — start it within a few seconds (outdoors, once nothing else is running) instead of the cooldown / random pick / mealtime window. */
-  request(kind: "food") {
+  request(kind: "food" | "tourist") {
     if (this.active?.id === kind) return;
     if (this.forced !== kind && !this.called) this.forced = kind;
     if (this.forced === kind) this.wait = Math.min(this.wait, 3);

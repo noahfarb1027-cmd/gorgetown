@@ -539,11 +539,12 @@ export function setupExtras(h: ExtrasHost) {
       // STORY: the orientation holds live events until campus opens (lock.ts "events"); free roam never locks
       const eventsOn = !featureLocked("events");
       if (eventsOn) trivia.update(dt); // before the indoor early return: trivia happens inside Willard Straight
-      // STORY: a step waiting on Trivia Night / free food gets it now, not at 9 pm or on a random roll (open world unchanged)
+      // STORY: a step waiting on Trivia Night / free food / a lost visitor gets it now, not at 9 pm or on a random roll (open world unchanged)
       if (eventsOn && storyRef?.active && (storyEvT -= dt) <= 0) {
         storyEvT = 1;
         if (storyRef.wantsEvent("trivia")) trivia.storyRound();
         if (storyRef.wantsEvent("free_food")) events.request("food");
+        else if (storyRef.wantsEvent("tourist")) events.request("tourist"); // a lost visitor finds you (was a random roll every ~4 min)
       }
       if (eventsOn) dragon.update(dt); // also before it: parade timing + toasts keep running while you're indoors
       life?.setVisible(!h.isInside());
