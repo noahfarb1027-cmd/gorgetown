@@ -8,6 +8,7 @@ import { Avatar } from "../avatar";
 import { DEFAULT_LOOK } from "../../../shared/config";
 import { cast } from "../story/cast";
 import { keepClearOfMinimap, placeClear } from "../ui/clear";
+import { sparAim, palSway } from "./snowAim";
 
 /**
  * Snowball fight on the Arts Quad (docs/SPECS.md §11). Active only when the world has snow (look.snow > 0.2,
@@ -168,8 +169,7 @@ export class SnowballFight {
     const now = performance.now();
     if (now - this.lastThrow < SNOW.throwGapMs) return; // server enforces this too
     this.lastThrow = now;
-    const power = 0.45 + 0.55 * Math.min(1, held / 0.7);
-    const dir = this.aim(power);
+    const { dir, power } = this.aim(0.45 + 0.55 * Math.min(1, held / 0.7));
     if (this.h.net.room) { this.h.net.throwSnowball(dir, power); return; }
     // offline sparring: the same arc the server would spawn, flown here
     const P = this.h.player.pos, hl = Math.hypot(dir.x, dir.z) || 1, sp = SNOW.speed * Math.max(SNOW.minPower, power);
@@ -208,27 +208,15 @@ export class SnowballFight {
       if (c > best) { best = c; pick = pal.av.root.position; palPick = true; palT = pal; }
     }
     if (pick) { const dx = pick.x - P.x, dz = pick.z - P.z, d = Math.hypot(dx, dz); fx = dx / d; fz = dz / d; }
-    if (pick && palPick) {
-      // STORY sparring: the assist also picks the loft — the lower arc that reaches the partner's chest at this power
-      // (too far for it: 45°, the longest throw). Between real players the loft stays yours.
-      // …and leads the partner: they shuffle on a fixed sway (updatePals), so aim where they'll be when the ball arrives
-      // (at full frame rate they move ~1 m during the flight, more than the hit radius).
-      const v = SNOW.speed * Math.max(SNOW.minPower, power), g = SNOW.gravity;
-      let tx = pick.x, tz = pick.z, th = Math.PI / 4;
-      for (let it = 0; it < 3; it++) {
-        const d = Math.max(0.5, Math.hypot(tx - P.x, tz - P.z) - 0.7), dy = pick.y + 0.8 - (P.y + SNOW.release);
-        const disc = v ** 4 - g * (g * d * d + 2 * dy * v * v);
-        th = disc >= 0 ? Math.atan((v * v - Math.sqrt(disc)) / (g * d)) : Math.PI / 4;
-        if (!palT) break;
-        const t = d / Math.max(0.1, v * Math.cos(th)), k = Math.sin((palT.phase + t) * 0.8) * 2.2;
-        tx = palT.hx + palT.lx * k; tz = palT.hz + palT.lz * k;
-      }
-      const dd = Math.hypot(tx - P.x, tz - P.z) || 1; fx = (tx - P.x) / dd; fz = (tz - P.z) / dd;
-      return { x: fx * Math.cos(th), y: Math.sin(th), z: fz * Math.cos(th) };
+    if (pick && palPick && palT) {
+      // STORY sparring: the assist also picks the loft (and, when the held power can't carry that far, just enough
+      // power) and leads the partner's sway — events/snowAim.ts. Between real players the loft and power stay yours.
+      const a = sparAim(P, { y: pick.y, hx: palT.hx, hz: palT.hz, lx: palT.lx, lz: palT.lz, phase: palT.phase }, power, SNOW);
+      return { dir: { x: a.x, y: a.y, z: a.z }, power: a.power };
     }
     const up = 0.12 + 0.2 * power;
     const n = Math.hypot(fx, up, fz);
-    return { x: fx / n, y: up / n, z: fz / n };
+    return { dir: { x: fx / n, y: up / n, z: fz / n }, power };
   }
 
   /** Line of sight for the aim assist: no building between thrower and target (the camera's wall clip, world.ts clipCamera). */
@@ -391,7 +379,7 @@ export class SnowballFight {
     if (this.pals.length && !this.sparDone && Math.hypot(this.pals[0].hx - P.x, this.pals[0].hz - P.z) > 22) this.homePals(); // you ran off: they come along
     for (const p of this.pals) {
       p.phase += dt;
-      const ox = p.x, oz = p.z, k = Math.sin(p.phase * 0.8) * 2.2; // shuffle side to side
+      const ox = p.x, oz = p.z, k = palSway(p.phase); // shuffle side to side (snowAim.ts leads this)
       p.x = p.hx + p.lx * k; p.z = p.hz + p.lz * k;
       const r = p.av.root;
       r.position.set(p.x, this.h.world.floorAt(p.x, p.z, r.position.y + 1), p.z);
