@@ -109,6 +109,10 @@ const ACT_TRACK: Record<string, Track> = {
   fish_toss: "social", dragon_build: "social", swim_test: "ath", run_400: "ath", lynah_shootout: "ath", field_goal: "ath", slope_sprint: "ath",
   slope_sled: "ath", tcat_catch: "explore",
 };
+/** QA (dev.quests): an objective's kind, text and what completes it (event id, activity key, alternatives). */
+type SlimObj = { k: Obj["k"]; t: string; id?: string; key?: string; of?: SlimObj[]; at?: Place; fac?: string[]; from?: number; to?: number };
+const slimObj = (o: Obj): SlimObj => ({ k: o.k, t: o.t, ...(o.k === "event" ? { id: o.id } : o.k === "play" ? { key: o.key } : o.k === "any" ? { of: o.of.map(slimObj) }
+  : o.k === "enter" ? { fac: o.fac } : o.k === "go" || o.k === "talk" ? { at: o.at } : o.k === "time" ? { from: o.from, to: o.to, ...(o.at ? { at: o.at } : {}) } : {}) });
 const PAY_EVENT: Record<string, Extract<Obj, { k: "event" }>["id"]> = { free_food: "free_food", tourist_tip: "tourist", snowball_ko: "snowball", trivia_night: "trivia" };
 const NORTH_SPAWN = { x: 500, z: -905 };
 /** The classmate who texts you about your college's course quests (credits roll). */
@@ -1343,7 +1347,9 @@ export class Story {
     /** Guidance for the focused objective: instruction, wait reason, pin point, approach (QA: story_guide.cjs). */
     guide: () => { const q = this.focus(); const o = q && S.objOf(q, this.s); if (!q || !o) return null; const g = this.guide(q, o); return { id: q.id, o: this.s.prog[q.id]?.o ?? 0, k: o.k, t: o.t, ...g, approach: this.approach(o), target: this.target(o), banner: this.banner.text, banners: this.banner.count, lastBanner: this.banner.last, pin: !this.pin.el.hidden ? this.pin.el.textContent : null }; },
     /** QA: every quest (required in order, then sides) with its objectives' kinds and texts. */
-    quests: () => CHAPTERS.flatMap((c, ch) => [...c.quests.map((q) => ({ q, side: false })), ...c.sides.map((q) => ({ q, side: true }))].map(({ q, side }) => ({ id: q.id, ch, side, title: q.title, only: q.only ?? null, objs: q.objs.map((o) => ({ k: o.k, t: o.t })) }))),
+    quests: () => CHAPTERS.flatMap((c, ch) => [...c.quests.map((q) => ({ q, side: false })), ...c.sides.map((q) => ({ q, side: true }))].map(({ q, side }) => ({ id: q.id, ch, side, title: q.title, only: q.only ?? null, objs: q.objs.map(slimObj) }))),
+    /** QA (story_completable.cjs): the campus encounters' quests, same shape as quests(). */
+    encounterQuests: () => [...ENC_BY_ID.values()].map(({ q }) => ({ id: q.id, ch: -1, side: true, title: q.title, only: q.only ?? null, objs: q.objs.map(slimObj) })),
     /** QA: jump the story to quest `id`, objective `o` (earlier required quests marked done; variant choices set). */
     jump: (id: string, o = 0) => {
       const e = QUEST_BY_ID.get(id); if (!e) return false;
