@@ -1,12 +1,13 @@
 # Browser checks of gameplay on a QA build: Story Mode can be played through (story.cjs) and every Story step has a
 # solo completion path (story_completable.cjs), movement/jump feel and settings hold (settings.cjs), and touch
-# controls never sit on top of each other or the minimap (touch_layout.cjs). Separate from ci.yml because it needs
+# controls never sit on top of each other or the minimap (touch_layout.cjs), plus the snowball fight, scooters,
+# onboarding and every world activity. Separate from ci.yml because it needs
 # Chromium and a full world load (minutes); failures here block nothing but mark main red.
 name: Game checks
 on:
   push:
     branches: [main]
-    paths: ["client/**", "scripts/qa/story*.cjs", "scripts/qa/settings.cjs", "scripts/qa/touch_layout.cjs", ".github/workflows/game-checks.yml"]
+    paths: ["client/**", "shared/**", "scripts/qa/**", ".github/workflows/game-checks.yml"]
   workflow_dispatch:
 jobs:
   play:
@@ -35,3 +36,18 @@ jobs:
         run: node scripts/qa/story_completable.cjs http://localhost:4840
       - name: Story Mode play-through
         run: node scripts/qa/story.cjs http://localhost:4840
+      - name: Snowball fight (Story, solo) and cards clear of the HUD
+        if: ${{ !cancelled() }}
+        run: node scripts/qa/snowball_story.cjs http://localhost:4840
+      - name: Snowball aim simulation (sparring hit rate)
+        if: ${{ !cancelled() }}
+        run: npx tsx scripts/qa/snow_aim_sim.mjs
+      - name: Scooter stations, battery, charging
+        if: ${{ !cancelled() }}
+        run: node scripts/qa/scooter_stations.cjs http://localhost:4840
+      - name: New-player onboarding
+        if: ${{ !cancelled() }}
+        run: node scripts/qa/onboarding.cjs http://localhost:4840
+      - name: Every world activity plays
+        if: ${{ !cancelled() }}
+        run: node scripts/qa/play_all_world.cjs http://localhost:4840
