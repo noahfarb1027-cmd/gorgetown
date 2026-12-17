@@ -64,7 +64,8 @@ const CSS = `
   background: rgba(30,31,27,.92); color: #fff; border: 1px solid rgba(255,255,255,.4); font: 600 calc(14px * var(--ts, 1)) var(--sans); letter-spacing: .02em; touch-action: none; user-select: none;
   -webkit-user-select: none; box-shadow: 0 6px 22px rgba(0,0,0,.3); }
 .gt-snow-btn[hidden] { display: none; } .gt-snow-btn.is-charging { background: #f3efe7; color: #1e1f1b; }
-@media (max-height: 500px) { .gt-snow { width: 210px; padding: 8px 11px 8px; } .gt-snow h3 { display: none; } .gt-snow-k { margin-bottom: 4px; } } /* landscape phones: beside the minimap, above the sprint button */
+@media (max-height: 500px) { .gt-snow { width: 210px; padding: 8px 11px 8px; } .gt-snow h3 { display: none; } .gt-snow-k { margin-bottom: 4px; }
+  .gt-snow-btn { right: calc(max(22px, var(--sar, 0px)) + 166px); bottom: calc(max(12px, var(--sab, 0px)) + 76px); width: 66px; height: 66px; } } /* landscape phones: beside the minimap, above the sprint button */
 .gt-snow.is-tight { padding: 8px 11px 8px; } .gt-snow.is-tight h3 { display: none; } .gt-snow.is-tight .gt-snow-k { margin-bottom: 4px; } /* ui/clear.ts: no room at full size */
 @media (max-width: 560px) { .gt-snow { top: calc(132px + env(safe-area-inset-top)); width: 196px; font-size: calc(12px * var(--ts, 1)); } .gt-snow h3 { font-size: calc(20px * var(--ts, 1)); } }
 `;
