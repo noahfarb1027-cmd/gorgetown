@@ -100,6 +100,9 @@ export function labelUnderCard(x: number, top: number, bottom: number, hw: numbe
 /** Rough half-width of a label line of `n` characters at ~12 px (no DOM read), capped at its CSS max width / 2. */
 export const labelHalfW = (n: number, max: number) => Math.min(max, n * 3.4 + 10);
 
+/** Re-place every watched card and passing thing now: the minimap just showed or hid (ui/waypoint.ts), so a toast
+ * placed while it was off must move before the next timed pass (up to 100 ms — longer on a busy main thread). */
+export function relayout() { for (const e of watched) if (e.isConnected && !e.hidden) placeCard(e); noteCards(); placeAsides(); }
 /** Keep `el` clear of the minimap (and the Story tracker) while it shows; returns a stop function. */
 export function keepClearOfMinimap(el: HTMLElement) {
   watched.add(el); start();

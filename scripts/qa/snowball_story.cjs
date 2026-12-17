@@ -82,7 +82,7 @@ const rects = (p) => p.evaluate(() => {
  * the minimap or the touch controls (and toasts not over the tracker either), and the banner doesn't repeat the
  * tracker's guide text. Samples every 250 ms for ~3.2 s from the moment you arrive; a screenshot at ~1 s. */
 async function clutter(p, shot) {
-  const bad = []; let shotDone = false, saw = { banner: 0, chips: 0, toast: 0 }, repeat = "";
+  const bad = []; let prevMm = true, shotDone = false, saw = { banner: 0, chips: 0, toast: 0 }, repeat = "";
   const t0 = Date.now();
   while (Date.now() - t0 < 3200) {
     const r = await p.evaluate(() => {
@@ -101,8 +101,9 @@ async function clutter(p, shot) {
     for (const [k, a] of items) {
       const hit = [["card", r.card], ["minimap", r.mm], ...r.ctrls.map((c) => ["control", c]), ...(k !== "chip" ? [["tracker", r.tracker]] : [])].find(([, b]) => overlap(a, b));
       const R = (q) => [q.left, q.top, q.right, q.bottom].map(Math.round).join(",");
-      if (hit) bad.push(`${k} [${R(a)}] over ${hit[0]} [${R(hit[1])}] at ${Date.now() - t0}ms`);
+      if (hit) bad.push(`${k} [${R(a)}] over ${hit[0]} [${R(hit[1])}] at ${Date.now() - t0}ms${hit[0] === "minimap" && !prevMm ? " (minimap just came back)" : ""}`);
     }
+    prevMm = !!r.mm;
     if (r.bannerText && r.how && r.bannerText.includes(r.how.trim())) repeat = r.how.trim();
     if (!shotDone && Date.now() - t0 > 1000) { shotDone = true; await p.screenshot({ path: shot }); }
     await p.waitForTimeout(250);

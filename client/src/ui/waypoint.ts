@@ -8,6 +8,7 @@ import { keymap } from "../input/keymap";
 import * as THREE from "three";
 import { featureLocked } from "../story/lock";
 import { Minimap, onBuilding, type MinimapHost } from "./minimap";
+import { relayout } from "./clear";
 import { nav, navHooks, navStats, fmtDist, type NavMark } from "./nav";
 import type { Hud } from "./index";
 import { labelUnderCard, labelHalfW } from "./clear";
@@ -141,8 +142,9 @@ export function setupNav(o: NavSetup) {
     const b = document.body;
     why = o.inside() ? "inside" : o.busy() ? "busy" : b.classList.contains("gt-shooting") ? "photo" : b.classList.contains("sy-cine-on") || !!document.querySelector(".sy-cine") ? "cinematic"
       : featureLocked("map") ? "locked" : hudRoot?.classList.contains("has-sheet") ? "sheet" : document.querySelector(".gt-phone:not([hidden])") ? "phone" : "";
-    shown = !why;
+    const was = shown; shown = !why;
     mm.el.classList.toggle("is-off", !shown);
+    if (shown !== was) relayout(); // toasts / cards placed while it was off move off it now (ui/clear.ts)
     arrow.avoid = shown ? mm.el.getBoundingClientRect() : null;
   };
   check();
