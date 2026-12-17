@@ -132,13 +132,23 @@ async function touristStep(p) {
   if (tgt) await p.evaluate((t) => new Promise((res) => { // lead them (scripts/qa/visitor.cjs): 10 m per GAME TICK (hooked on world.update, so the
     // step doesn't depend on how many frames a runner draws per tick; > 18 m a tick counts as travelling off), the visitor carried 2.5 m behind
     const g = window.__gt, W = g.world, b = W.buildings.byFac.get(t.fac)[0], ds = W.buildings.doorsOf(b), e = ds.find((q) => q.main) ?? ds[0];
-    const gx = e ? e.x + e.nx * 4 : t.x, gz = e ? e.z + e.nz * 4 : t.z; let n = 0;
+    const gx = e ? e.x + e.nx * 4 : t.x, gz = e ? e.z + e.nz * 4 : t.z, seen = []; let n = 0;
     const orig = W.update;
     W.update = function (...a) {
       const r = orig.apply(this, a);
-      const P = g.player.pos, dx = gx - P.x, dz = gz - P.z, d = Math.hypot(dx, dz) || 1e-6, st = Math.min(d, 10);
-      g.tp(P.x + (dx / d) * st, P.z + (dz / d) * st);
-      const v = window.__visitor?.pos; if (v) { v.set(g.player.pos.x - (dx / d) * 2.5, v.y, g.player.pos.z - (dz / d) * 2.5); v.y = W.floorAt(v.x, v.z, 999); }
+      const P = g.player.pos, dx = gx - P.x, dz = gz - P.z, d = Math.hypot(dx, dz) || 1e-6, st = Math.min(d, 8), a0 = Math.atan2(dx, dz);
+      // steer round buildings: the first heading (straight, then ±25°, ±50° … ±150°) whose landing spot is clear and not
+      // one we stood on lately (a straight line can end against a wall and get pushed back every tick on a fast runner)
+      let ux = dx / d, uz = dz / d;
+      for (const k of [0, 25, -25, 50, -50, 75, -75, 100, -100, 125, -125, 150, -150]) {
+        const a = a0 + (k * Math.PI) / 180, sx = Math.sin(a), sz = Math.cos(a), q = P.clone(); q.x += sx * st; q.z += sz * st;
+        const qx = q.x, qz = q.z; W.buildings.collide(q, 0.4);
+        if (Math.hypot(q.x - qx, q.z - qz) > 0.05 || seen.some((s) => Math.hypot(s[0] - qx, s[1] - qz) < 3)) continue;
+        ux = sx; uz = sz; break;
+      }
+      seen.push([P.x, P.z]); if (seen.length > 40) seen.shift();
+      g.tp(P.x + ux * st, P.z + uz * st);
+      const v = window.__visitor?.pos; if (v) { v.set(g.player.pos.x - ux * 2.5, v.y, g.player.pos.z - uz * 2.5); v.y = W.floorAt(v.x, v.z, 999); }
       if (d < 1 || ++n > 1500) { W.update = orig; res(); }
       return r;
     };

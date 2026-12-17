@@ -157,7 +157,9 @@ const st = (p) => p.evaluate(() => window.__gt.scooters.qa.state());
     await p.keyboard.press("KeyE"); await p.waitForTimeout(300);
     s = await st(p); const sA3 = s.stations.find((q) => q.id === A.id);
     ok("docking: count rises and the ride ends", !s.riding && !s.scooter && sA3.here === sA2.here + 1, `${A.name}: ${sA2.here} → ${sA3.here}`);
-    ok("gauge hidden after docking", !s.gauge);
+    // the gauge repaints on the next drawn frame; on a GPU-less CI runner one frame can take seconds, so wait for it
+    const gaugeOff = await p.waitForFunction(() => !window.__gt.scooters.qa.state().gauge, null, { timeout: 20000, polling: 200 }).then(() => true).catch(() => false);
+    ok("gauge hidden after docking", gaugeOff);
     // charging: skip 3 min, the docked scooter is full
     await p.evaluate(() => window.__gt.scooters.qa.skip(3 * 60_000 + 1000));
     s = await st(p);
