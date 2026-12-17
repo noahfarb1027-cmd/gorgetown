@@ -458,3 +458,7 @@ body.gt-shooting .boost-btn, body.gt-shooting .scoot-btn { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .gt-live-dot { animation: none; } }
 .gt-welcome.line { padding: 10px 14px; border-top-width: 2px; } .gt-welcome.line p { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .gt-welcome-live { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-weight: 600; }
+/* small phones (ui/clear.ts keepAside): the compact card when the full one fits nowhere clear of the controls */
+.gt-welcome.is-tight { padding: 7px 30px 9px 11px; border-top-width: 2px; } .gt-welcome.is-tight .gt-welcome-k { display: none; }
+.gt-welcome.is-tight b { font-size: calc(16px * var(--ts, 1)); margin: 0 0 2px; } .gt-welcome.is-tight p { font-size: calc(12.5px * var(--ts, 1)); line-height: 1.35; }
+.gt-welcome.is-tight .gt-welcome-live { display: none; } /* the status chips already say how many are online */ .gt-welcome.is-tight .gt-welcome-x { top: 2px; right: 2px; }

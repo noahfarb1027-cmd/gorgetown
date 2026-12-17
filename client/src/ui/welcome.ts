@@ -32,7 +32,7 @@ export function setupWelcome(h: { pos(): { x: number; z: number }; busy(): boole
   const el = document.createElement("aside");
   el.className = "gt-welcome"; el.hidden = true; el.setAttribute("role", "status"); el.setAttribute("aria-live", "polite");
   (document.getElementById("ui") ?? document.body).appendChild(el);
-  keepAside(el, true); // never over the Quick Tour card, minimap or touch controls (ui/clear.ts)
+  keepAside(el, true, "is-tight"); // never over the Quick Tour card, minimap or touch controls (ui/clear.ts); compact when that's all that fits
   let lastT = 0, i = 0, t = 0, shownT = 0, on = false, walked = 0, last: { x: number; z: number } | null = null;
   const paint = () => {
     const [h1, body0] = tips[i], lv = i === 0 ? h.live() : null;
@@ -71,5 +71,7 @@ export function setupWelcome(h: { pos(): { x: number; z: number }; busy(): boole
       if ((walked > 25 && i >= 2 && t > 4) || shownT > 45) close();
     },
     debug: () => ({ on, i, n: tips.length }),
+    /** QA (scripts/qa/touch_layout.cjs): show tip `n` now (opening the card if needed), its timer restarted. */
+    tip(n: number) { if (!on) open(); i = Math.max(0, Math.min(tips.length - 1, n)); t = 0; shownT = 0; paint(); },
   };
 }

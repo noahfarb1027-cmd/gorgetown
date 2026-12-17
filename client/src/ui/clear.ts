@@ -8,7 +8,7 @@
  * are inline styles, written and measured in one task, so nothing flickers.
  */
 const GAP = 10, BOTTOM_RESERVE = 150, MIN_W = 160; // clear of the bottom controls (joystick, jump / throw buttons)
-const watched = new Set<HTMLElement>(), asides = new Map<HTMLElement, boolean>(); // activity cards; passing things kept clear of them (keepAside)
+const watched = new Set<HTMLElement>(), asides = new Map<HTMLElement, { always: boolean; tight?: string }>(); // activity cards; passing things kept clear of them (keepAside)
 let timer = 0, asideTimer = 0, cardUp = false;
 
 function box(el: HTMLElement | null): DOMRect | null {
@@ -89,9 +89,12 @@ export function keepClearOfMinimap(el: HTMLElement) {
   watched.add(el); start();
   return () => { watched.delete(el); };
 }
-/** Re-place `el` with placeAside() on the same 4 Hz pass, right after the cards (so it never lags a card that moved). */
-export function keepAside(el: HTMLElement, always = false) {
-  asides.set(el, always); start();
+/**
+ * Re-place `el` with placeAside() on the same 4 Hz pass, right after the cards (so it never lags a card that moved).
+ * `tight`: a class that makes `el` compact, added only when its full size fits nowhere clear (small phones).
+ */
+export function keepAside(el: HTMLElement, always = false, tight?: string) {
+  asides.set(el, { always, tight }); start();
   // 10 Hz while one shows (a toast's few seconds): the minimap / tracker / a card can come up under it at any time
   if (!asideTimer) asideTimer = window.setInterval(() => { for (const [e] of asides) if (e.isConnected && e.children.length && !e.hidden) { placeAsides(); break; } }, 100);
 }
@@ -101,7 +104,15 @@ function start() {
     noteCards(); placeAsides();
   }, 250);
 }
-function placeAsides() { for (const [e, always] of asides) if (!e.isConnected) asides.delete(e); else if (e.children.length && !e.hidden) placeAside(e, always); }
+function placeAsides() {
+  for (const [e, o] of asides) {
+    if (!e.isConnected) { asides.delete(e); continue; }
+    if (!e.children.length || e.hidden) continue;
+    // full size first; compact (o.tight) only when that fits nowhere — measured and set in one task: no flicker
+    if (o.tight) e.classList.remove(o.tight);
+    if (!placeAside(e, o.always) && o.tight) { e.classList.add(o.tight); placeAside(e, o.always); }
+  }
+}
 
 // ── the smaller things that come and go (arrival banner, control-hint chips, toasts) ──
 /** An activity card (snowball scoreboard, challenge card) is showing — as of the last 4 Hz check (no DOM read here). */

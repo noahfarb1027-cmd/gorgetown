@@ -5,6 +5,8 @@
 // (Photograph / This place / Connections, the emote button). Also checks that ui/clear.ts CONTROLS lists them.
 // The scooter is ridden for real (the kick scooter); the snowball fight and Story-only parts (battery, guide chip) are
 // shown through their own elements (their text filled as in play), since a real fight needs a Story save.
+// The first-visit tips card (ui/welcome.ts), each tip in turn, riding: shown, on screen, and clear of all of those and
+// the Story tracker.
 // Screenshots: $GT_QA_OUT (default /tmp/claude-0/qa/touch_layout/).
 // Usage: node scripts/qa/touch_layout.cjs [baseUrl=http://localhost:4898]   (a `vite build --mode qa` build)
 const { chromium } = require("playwright");
@@ -77,6 +79,31 @@ const over = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top
     }
     if (!R.obst.minimap) bad.push("minimap not visible");
     ok(`${tag}: every touch control visible, on screen, clear of each other, the minimap + guide and the bottom row`, !bad.length, bad.join(", "));
+    // the first-visit tips card, each tip (their lengths differ), while riding with every control up
+    const wbad = [];
+    const hasTips = await p.evaluate(() => !!window.__gt.welcome?.tip);
+    if (!hasTips) wbad.push("no __gt.welcome.tip (QA build?)");
+    for (let i = 0; hasTips && i < 5; i++) {
+      await p.evaluate((i) => {
+        window.__gt.welcome.tip(i);
+        // the first tip carries the live count in play (no server here): add it as welcome.ts does
+        const q = document.querySelector(".gt-welcome p");
+        if (i === 0 && q && !q.querySelector(".gt-welcome-live")) q.insertAdjacentHTML("beforeend", ' <span class="gt-welcome-live"><i class="gt-live-dot"></i>You’re one of 12 people on campus right now.</span>');
+      }, i); await showAll(); await p.waitForTimeout(900);
+      const W = await p.evaluate(() => {
+        const el = document.querySelector(".gt-welcome"); if (!el || el.hidden || el.classList.contains("out")) return null;
+        const cs = getComputedStyle(el); if (cs.visibility === "hidden" || cs.display === "none") return null;
+        const q = el.getBoundingClientRect(); const tr = [...document.querySelectorAll(".sy-tracker")].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
+        return { r: { left: q.left, top: q.top, right: q.right, bottom: q.bottom }, tr: tr.map((q) => ({ left: q.left, top: q.top, right: q.right, bottom: q.bottom })), txt: el.querySelector("b")?.textContent };
+      });
+      const R2 = await rects();
+      if (!W) { wbad.push(`tip ${i} not showing`); continue; }
+      if (W.r.left < 0 || W.r.top < 0 || W.r.right > R2.w || W.r.bottom > R2.h) wbad.push(`tip ${i} off screen`);
+      for (const [k, c] of [...Object.entries(R2.btn), ...Object.entries(R2.obst), ...W.tr.map((q, j) => ["tracker" + j, q])]) if (c && over(W.r, c)) wbad.push(`tip ${i} × ${k}`);
+      if (i === 2) await p.screenshot({ path: path.join(out, `${tag}-tips.png`) });
+    }
+    await p.evaluate(() => window.__gt.welcome?.close());
+    ok(`${tag}: the tips card (every tip, riding) is on screen and clear of the controls, minimap + guide, tracker and bottom row`, !wbad.length, wbad.join(", "));
     const f = (q) => (q ? `${Math.round(q.left)},${Math.round(q.top)}–${Math.round(q.right)},${Math.round(q.bottom)}` : "—");
     table.push({ size: tag, ...Object.fromEntries(Object.entries({ ...R.btn, minimap: R.obst.minimap, guide: R.obst.guide, row0: R.obst.row0 }).map(([k, q]) => [k, f(q)])) });
   }
