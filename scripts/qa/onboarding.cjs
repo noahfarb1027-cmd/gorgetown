@@ -77,6 +77,8 @@ async function walkTo(p, until, { tpOffset = 5, maxMs = 150000 } = {}) {
     const spawn = await pos(p);
     const d0 = Math.hypot(s.target.x - spawn.x, s.target.z - spawn.z);
     ok(`nearest minigame marker ${Math.round(d0)} m from spawn (≤ 420 m = 60 s jog)`, d0 <= 420);
+    // the controls hint waits for a calm moment (~2.5 s with nothing else up, ui/onboarding.ts CALM) before it shows
+    await p.waitForFunction(() => { const k = document.querySelector(".ob-keys"); return k && !k.hidden; }, null, { timeout: 10000, polling: 200 }).catch(() => {});
     const ui = await p.evaluate(() => ({
       card: !document.querySelector(".ob-trail").hidden ? document.querySelector(".ob-trail").innerText : "",
       pin: !document.querySelector(".ob-pin").hidden ? document.querySelector(".ob-pin").innerText : "",

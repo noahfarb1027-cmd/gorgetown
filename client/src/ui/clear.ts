@@ -8,7 +8,7 @@
  * are inline styles, written and measured in one task, so nothing flickers.
  */
 const GAP = 10, BOTTOM_RESERVE = 150; // clear of the bottom controls (joystick, jump / throw buttons)
-const watched = new Set<HTMLElement>(), asides = new Set<HTMLElement>(); // activity cards; passing things kept clear of them (keepAside)
+const watched = new Set<HTMLElement>(), asides = new Map<HTMLElement, boolean>(); // activity cards; passing things kept clear of them (keepAside)
 let timer = 0, cardUp = false;
 
 function box(el: HTMLElement | null): DOMRect | null {
@@ -42,7 +42,7 @@ function placeCard(el: HTMLElement) {
   el.classList.remove("is-tight");
   if (el.hidden || !el.isConnected) return;
   const mm = box(document.querySelector<HTMLElement>(".gt-mm"));
-  const avoid = [mm, box(document.querySelector<HTMLElement>(".sy-tracker"))].filter((r): r is DOMRect => !!r);
+  const avoid = [mm, ...[...document.querySelectorAll<HTMLElement>(".sy-tracker")].map(box)].filter((r): r is DOMRect => !!r); // Story tracker, Quick Tour card
   const ctrls = [...document.querySelectorAll<HTMLElement>(CONTROLS)].map(box).filter((r): r is DOMRect => !!r);
   const r0 = el.getBoundingClientRect();
   if (!r0.width) return;
@@ -87,14 +87,14 @@ export function keepClearOfMinimap(el: HTMLElement) {
   return () => { watched.delete(el); };
 }
 /** Re-place `el` with placeAside() on the same 4 Hz pass, right after the cards (so it never lags a card that moved). */
-export function keepAside(el: HTMLElement) { asides.add(el); start(); }
+export function keepAside(el: HTMLElement, always = false) { asides.set(el, always); start(); }
 function start() {
   if (!timer) timer = window.setInterval(() => {
     for (const e of watched) if (!e.isConnected) watched.delete(e); else placeCard(e);
     noteCards(); placeAsides();
   }, 250);
 }
-function placeAsides() { for (const e of asides) if (!e.isConnected) asides.delete(e); else if (e.children.length && !e.hidden) placeAside(e); }
+function placeAsides() { for (const [e, always] of asides) if (!e.isConnected) asides.delete(e); else if (e.children.length && !e.hidden) placeAside(e, always); }
 
 // ── the smaller things that come and go (arrival banner, control-hint chips, toasts) ──
 /** An activity card (snowball scoreboard, challenge card) is showing — as of the last 4 Hz check (no DOM read here). */
@@ -105,11 +105,12 @@ export const compact = () => compactMq.matches;
 
 /** Everything a passing banner / chip / toast must not sit over: minimap, Story tracker, activity cards, on-screen controls. */
 /** HUD chrome a passing thing should not cover either (top buttons + status chips, bottom bar, the E prompt). */
-const CHROME = ".gt-btnrow, .gt-phone-btn, .gt-status, .gt-bottom .gt-btn, .gt-prompt";
-function busyRects(tracker = true, chrome = false): DOMRect[] {
-  const els = [document.querySelector<HTMLElement>(".gt-mm"), ...(tracker ? [document.querySelector<HTMLElement>(".sy-tracker")] : []),
+/** …and each other: the first-visit tips card, the control-hint chips, a toast. */
+const CHROME = ".gt-btnrow, .gt-phone-btn, .gt-status, .gt-bottom .gt-btn, .gt-prompt, .gt-welcome:not(.out), .ob-keys, .gt-toast.is-in";
+function busyRects(tracker = true, chrome = false, self?: HTMLElement): DOMRect[] {
+  const els = [document.querySelector<HTMLElement>(".gt-mm"), ...(tracker ? document.querySelectorAll<HTMLElement>(".sy-tracker") : []),
     ...document.querySelectorAll<HTMLElement>(`${CONTROLS}, .joy${chrome ? `, ${CHROME}` : ""}`)];
-  return [...els.map(box), ...[...watched].map(cardBox)].filter((r): r is DOMRect => !!r);
+  return [...els.filter((e) => !self?.contains(e)).map(box), ...[...watched].filter((e) => e !== self).map(cardBox)].filter((r): r is DOMRect => !!r);
 }
 /** `el` (showing) overlaps none of the busy areas. */
 export function isClear(el: HTMLElement, tracker = true) {
@@ -128,7 +129,7 @@ export function placeAside(el: HTMLElement, always = false): boolean {
   const s = el.style;
   s.top = s.left = s.width = s.transform = s.bottom = "";
   if ((!always && !compact()) || el.hidden || !el.isConnected) return true;
-  const busy = busyRects(true, true), must = busyRects(); // must: what it may never cover; busy: also the HUD chrome
+  const busy = busyRects(true, true, el), must = busyRects(true, false, el); // must: what it may never cover; busy: also the HUD chrome
   const ok = () => { const r = el.getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight - 8 && !busy.some((b) => over(r, b)); };
   if (ok()) return true;
   // nothing clean (tiny screens): the spot that covers the chrome only, else the least

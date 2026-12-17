@@ -8,6 +8,7 @@
  */
 import { keymap } from "../input/keymap";
 import { esc } from "./dom";
+import { keepAside } from "./clear";
 
 const KEY = "gt_ow_intro";
 export const welcomeSeen = () => { try { return localStorage.getItem(KEY) === "1"; } catch { return true; } };
@@ -31,6 +32,7 @@ export function setupWelcome(h: { pos(): { x: number; z: number }; busy(): boole
   const el = document.createElement("aside");
   el.className = "gt-welcome"; el.hidden = true; el.setAttribute("role", "status"); el.setAttribute("aria-live", "polite");
   (document.getElementById("ui") ?? document.body).appendChild(el);
+  keepAside(el, true); // never over the Quick Tour card, minimap or touch controls (ui/clear.ts)
   let lastT = 0, i = 0, t = 0, shownT = 0, on = false, walked = 0, last: { x: number; z: number } | null = null;
   const paint = () => {
     const [h1, body0] = tips[i], lv = i === 0 ? h.live() : null;
