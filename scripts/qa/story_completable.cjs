@@ -129,14 +129,14 @@ async function touristStep(p) {
   const guiding = await p.waitForFunction(() => window.__visitor?.phase() === "guide", null, { timeout: 15000 }).then(() => true).catch(() => false);
   ok(`${id}: "Show them to …" accepted`, asked && guiding);
   const tgt = await p.evaluate(() => window.__visitor?.target ?? null);
-  if (tgt) await p.evaluate((t) => new Promise((res) => { // lead them (scripts/qa/visitor.cjs): 10 m a frame, the visitor carried 2.5 m behind
+  if (tgt) await p.evaluate((t) => new Promise((res) => { // lead them (scripts/qa/visitor.cjs): 4 m a frame (a fast runner can draw 2+ frames per game tick, and > 18 m a tick counts as travelling off), the visitor carried 2.5 m behind
     const g = window.__gt, b = g.world.buildings.byFac.get(t.fac)[0], ds = g.world.buildings.doorsOf(b), e = ds.find((q) => q.main) ?? ds[0];
     const gx = e ? e.x + e.nx * 4 : t.x, gz = e ? e.z + e.nz * 4 : t.z; let n = 0;
     const f = () => {
-      const P = g.player.pos, dx = gx - P.x, dz = gz - P.z, d = Math.hypot(dx, dz) || 1e-6, st = Math.min(d, 10);
+      const P = g.player.pos, dx = gx - P.x, dz = gz - P.z, d = Math.hypot(dx, dz) || 1e-6, st = Math.min(d, 4);
       g.tp(P.x + (dx / d) * st, P.z + (dz / d) * st);
       const v = window.__visitor?.pos; if (v) { v.set(g.player.pos.x - (dx / d) * 2.5, v.y, g.player.pos.z - (dz / d) * 2.5); v.y = g.world.floorAt(v.x, v.z, 999); }
-      if (d < 1 || ++n > 400) res(); else requestAnimationFrame(f);
+      if (d < 1 || ++n > 1500) res(); else requestAnimationFrame(f);
     };
     requestAnimationFrame(f);
   }), tgt);
