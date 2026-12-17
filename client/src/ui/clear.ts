@@ -175,6 +175,9 @@ export function placeAside(el: HTMLElement, always = false): boolean {
   };
   note();
   const r0 = el.getBoundingClientRect(), H = innerHeight, W = innerWidth;
+  // narrowest box worth trying: 200 px, less on a portrait phone (~40 % of it: 156 px at 390), where the Story HUD
+  // (tracker, minimap + guide, a scoreboard, the controls) leaves only a narrow free column for a long toast
+  const minRoom = Math.min(200, Math.max(150, W * 0.4));
   // candidate heights, nearest its own first: its own, under each thing, above each thing
   const ys = [r0.top, ...busy.map((b) => b.bottom + GAP), ...busy.map((b) => b.top - GAP - r0.height)]
     .filter((y) => y >= 8 && y + r0.height <= H - 8).sort((a, b) => Math.abs(a - r0.top) - Math.abs(b - r0.top));
@@ -185,7 +188,7 @@ export function placeAside(el: HTMLElement, always = false): boolean {
       let L = 8, best: [number, number] = [0, 0];
       for (const b of [...band, { left: W - 8 + GAP, right: W } as DOMRect]) { const R = b.left - GAP; if (R - L > best[1] - best[0]) best = [L, R]; L = Math.max(L, b.right + GAP); }
       const room = best[1] - best[0];
-      if (room < Math.min(200, r0.width)) break;
+      if (room < Math.min(minRoom, r0.width)) break;
       const w = Math.min(r0.width, room);
       s.transform = "none"; s.bottom = "auto"; s.top = `${y}px`; s.width = `${w}px`; s.left = `${best[0] + (room - w) / 2}px`;
       if (ok()) return true;
