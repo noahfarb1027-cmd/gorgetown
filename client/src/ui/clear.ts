@@ -9,7 +9,7 @@
  */
 const GAP = 10, BOTTOM_RESERVE = 150; // clear of the bottom controls (joystick, jump / throw buttons)
 const watched = new Set<HTMLElement>(), asides = new Map<HTMLElement, boolean>(); // activity cards; passing things kept clear of them (keepAside)
-let timer = 0, cardUp = false;
+let timer = 0, asideTimer = 0, cardUp = false;
 
 function box(el: HTMLElement | null): DOMRect | null {
   if (!el || !el.isConnected || el.hidden || el.classList.contains("is-off")) return null;
@@ -87,7 +87,11 @@ export function keepClearOfMinimap(el: HTMLElement) {
   return () => { watched.delete(el); };
 }
 /** Re-place `el` with placeAside() on the same 4 Hz pass, right after the cards (so it never lags a card that moved). */
-export function keepAside(el: HTMLElement, always = false) { asides.set(el, always); start(); }
+export function keepAside(el: HTMLElement, always = false) {
+  asides.set(el, always); start();
+  // 10 Hz while one shows (a toast's few seconds): the minimap / tracker / a card can come up under it at any time
+  if (!asideTimer) asideTimer = window.setInterval(() => { for (const [e] of asides) if (e.isConnected && e.children.length && !e.hidden) { placeAsides(); break; } }, 100);
+}
 function start() {
   if (!timer) timer = window.setInterval(() => {
     for (const e of watched) if (!e.isConnected) watched.delete(e); else placeCard(e);
