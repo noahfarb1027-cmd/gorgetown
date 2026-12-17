@@ -71,7 +71,10 @@ async function enter(b, mode, q, ctxOpt = { viewport: { width: 1000, height: 620
   });
   return p;
 }
+// two animation frames: the HUD prompt (and its E action) reflects where the last evaluate() put you, not the spot before
+const frames = (p) => p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
 const promptNow = async (p, re) => {
+  await frames(p);
   await p.waitForFunction((src) => { const e = document.querySelector(".gt-prompt"); return !!e && !e.hidden && new RegExp(src, "i").test(e.textContent); }, re.source, { timeout: 20000, polling: 250 }).catch(() => {});
   return p.evaluate(() => { const e = document.querySelector(".gt-prompt"); return e && !e.hidden ? e.textContent : ""; });
 };
@@ -167,11 +170,24 @@ const st = (p) => p.evaluate(() => window.__gt.scooters.qa.state());
     ok("an abandoned scooter returns to its home station after 5 min", outBefore === 1 && s.out.length === 0 && s.stations.find((q) => q.id === homeId)?.here === homeBefore + 1 && s.stats.returned === 1, `out ${outBefore} → ${s.out.length}`);
     // step off anywhere with B: it stays there
     await p.evaluate((B) => window.__behind(B), Bst); await p.evaluate(() => window.__step(0.3));
-    await promptNow(p, /Take a scooter/); await p.keyboard.press("KeyE"); await p.waitForTimeout(200);
-    await p.evaluate(() => window.__step(3, { joy: [0, 1] }));
-    await p.keyboard.press("KeyB"); await p.waitForTimeout(300);
+    await promptNow(p, /Take a scooter/); await p.keyboard.press("KeyE");
+    await p.waitForFunction(() => window.__gt.scooters.qa.state().riding, null, { timeout: 20000 }).catch(() => {});
+    // ride straight away from the station (an explicit heading: "forward" is camera-relative, and how far the camera has
+    // turned after the teleport depends on how many real frames ran), and make sure no dock is in reach before B
+    const away = await p.evaluate((B) => {
+      const g = window.__gt, fx = -Math.sin(B.ry), fz = -Math.cos(B.ry), P = g.player.pos;
+      let r = null;
+      for (let k = 0; k < 4; k++) {
+        const a = Math.atan2(-fx, -fz) + k * Math.PI / 2, tx = P.x + Math.sin(a) * 40, tz = P.z + Math.cos(a) * 40;
+        r = window.__step(2.5, { to: [tx, tz] });
+        if (g.scooters.prompt() === null) break;
+      }
+      return { r, dock: g.scooters.prompt()?.text ?? null };
+    }, Bst);
+    await p.keyboard.press("KeyB");
+    await p.waitForFunction(() => !window.__gt.scooters.qa.state().riding, null, { timeout: 20000 }).catch(() => {});
     s = await st(p);
-    ok("B while riding steps off; the scooter stays (out)", !s.riding && s.out.length === 1);
+    ok("B while riding steps off; the scooter stays (out)", !s.riding && s.out.length === 1, `out ${s.out.length}${away.dock ? `, dock in reach: ${away.dock}` : ""}`);
     // persisted across a reload
     await p.evaluate(() => window.__gt.scooters.qa.save());
     const snap = JSON.stringify(s.stations.map((q) => q.here)) + "|" + s.out.length;
