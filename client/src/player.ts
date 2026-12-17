@@ -32,7 +32,7 @@ const JUMP = 5.4, GRAV = 20; // real human scale (1.75 m)
 const COYOTE = 0.1, JUMP_BUF = 0.12;
 /** A2: gravity multiplier on the way down; releasing jump early multiplies the rising speed by K once (not before MIN_S). */
 const FALL_K = 1.5, JUMP_CUT = { K: 0.5, MIN_S: 0.05 } as const;
-/** A2: take-off speed with the new arc: a full hold peaks at ~0.73 m at 60 fps (JUMP 5.4 peaks at 0.68 m stepped). */
+/** A2: take-off speed with the new arc: a full hold peaks at 5.55²/2g ≈ 0.77 m at any frame rate (a tap: ≈ 0.38 m). */
 const JUMP_ARC = 5.55;
 const RADIUS = 0.32, SUBSTEP = 0.2; // substep < radius: no tunnelling through walls, trunks or lamp posts
 /**
@@ -496,10 +496,26 @@ export class Player {
   /** Take off (a ground jump, or one in coyote time). */
   private launch() {
     this.vel.y = FEEL.arc ? JUMP_ARC : JUMP; this.grounded = false;
-    this.coyote = 0; this.jumpBuf = 0; this.airJump = true; this.input.jumpPressed = false; this.cutT = 0; this.onJump?.();
+    this.coyote = 0; this.jumpBuf = 0; this.airJump = true; this.input.jumpPressed = false; this.cutT = 0; this.relT = -1;
+    this.jumpY0 = this.pos.y; this.jumpV0 = this.vel.y; this.onJump?.();
   }
   /** A2: seconds since a jump took off while its rise may still be cut on release (-1 = no cut pending). */
   private cutT = -1;
+  /** A2: flight time at which the release was first seen (-1 = still held); take-off height and speed. */
+  private relT = -1; private jumpY0 = 0; private jumpV0 = 0;
+  /**
+   * A2: cut the rise as if it had been cut exactly at max(MIN_S, release) flight time, whatever the frame rate: the
+   * speed that reaches that ideal apex from the height reached now (the vertical step below is exact, so this is exact).
+   * A big frame (a 20 fps phone steps 0.05 s) no longer flies on past MIN_S before the cut, nor cuts a tick late.
+   */
+  private cutRise() {
+    const v0 = this.jumpV0, tc = Math.max(JUMP_CUT.MIN_S, this.relT), vc = v0 - GRAV * tc;
+    // something else changed the rise (a gorge move): the old plain cut
+    if (vc <= 0 || Math.abs(this.vel.y - (v0 - GRAV * this.cutT)) > 0.5) { this.vel.y *= JUMP_CUT.K; return; }
+    const apex = v0 * tc - (GRAV * tc * tc) / 2 + (JUMP_CUT.K * vc) ** 2 / (2 * GRAV);
+    const left = apex - (this.pos.y - this.jumpY0);
+    this.vel.y = Math.min(this.vel.y, left > 0 ? Math.sqrt(2 * GRAV * left) : 0);
+  }
 
   /** A5: seconds left in which speed carried out of a gorge slide bleeds off gently instead of the stop ramp. */
   carryT = 0;
@@ -570,11 +586,25 @@ export class Player {
     // (the time counts ticks already flown, so a 20 fps phone still rises one tick before a quick tap is cut)
     if (FEEL.arc && this.cutT >= 0) {
       if (this.grounded || this.vel.y <= 0) this.cutT = -1;
-      else if (this.cutT >= JUMP_CUT.MIN_S && !this.input.jumpHeld()) { this.vel.y *= JUMP_CUT.K; this.cutT = -1; }
-      else this.cutT += dt;
+      else {
+        if (this.relT < 0 && !this.input.jumpHeld()) this.relT = this.cutT;
+        if (this.cutT >= JUMP_CUT.MIN_S && this.relT >= 0) { this.cutRise(); this.cutT = -1; }
+        else this.cutT += dt;
+      }
     }
-    this.vel.y -= GRAV * dt * (FEEL.arc && !this.grounded && this.vel.y < 0 ? FALL_K : 1);
+    // Gravity, stepped exactly (the average speed over the tick moves the feet, not the end speed): the apex, airtime
+    // and landing are the same at 2, 20 and 60 fps. The heavier fall (FALL_K) starts at the apex inside the tick.
+    const vy0 = this.vel.y, fk = FEEL.arc && !this.grounded ? FALL_K : 1;
+    let vyMove: number;
+    if (fk !== 1 && vy0 > 0 && vy0 < GRAV * dt) {
+      const t1 = vy0 / GRAV, v1 = -GRAV * fk * (dt - t1);
+      this.vel.y = v1; vyMove = (vy0 * t1 + v1 * (dt - t1)) / 2 / dt;
+    } else {
+      this.vel.y -= GRAV * dt * (vy0 < 0 ? fk : 1); vyMove = (vy0 + this.vel.y) / 2;
+    }
+    const vyG = this.vel.y;
     this.moves?.fall?.(this, dt);
+    if (this.vel.y !== vyG) vyMove = this.vel.y; // a move set the fall itself (the glider)
 
     // Substep so a fast mover can't skip through a wall, trunk or lamp post in one frame.
     const travel = Math.hypot(this.vel.x, this.vel.z) * dt;
@@ -585,7 +615,7 @@ export class Player {
     const guard = !this.auto && !!this.space.edgeGuard && !this.moves?.free?.(this);
     for (let i = 0; i < n; i++) {
       const ox = this.pos.x, oz = this.pos.z, oy = this.pos.y;
-      this.pos.x += this.vel.x * h; this.pos.z += this.vel.z * h; this.pos.y += this.vel.y * h;
+      this.pos.x += this.vel.x * h; this.pos.z += this.vel.z * h; this.pos.y += vyMove * h;
       if (!this.auto) this.space.collide(this.pos, RADIUS);
       if (guard && this.space.edgeGuard!(ox, oz, oy, this.pos)) {
         // held at the rim: the blocked part of the velocity goes (a scooter bumps to a stop, it doesn't grind on)
@@ -595,7 +625,7 @@ export class Player {
       }
       const floor = this.space.floorAt(this.pos.x, this.pos.z, this.pos.y);
       const snap = FEEL.slope ? this.crestSnap(ox, oz, oy, floor, h) : 0.25;
-      if (this.pos.y <= floor) { this.pos.y = floor; if (!this.grounded && this.vel.y < 0) this.onLand?.(-this.vel.y); if (this.vel.y < 0) this.vel.y = 0; this.grounded = true; }
+      if (this.pos.y <= floor) { this.pos.y = floor; if (!this.grounded && this.vel.y < 0) this.onLand?.(-this.vel.y); if (this.vel.y < 0) { this.vel.y = 0; vyMove = Math.max(0, vyMove); } this.grounded = true; }
       else if (this.pos.y - floor > snap) this.grounded = false;
       if (this.grounded && this.vel.y <= 0 && this.pos.y - floor < snap) this.pos.y = floor; // stick to slopes
     }

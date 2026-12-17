@@ -40,18 +40,19 @@ const PROBE = process.env.PROBE;
       I.jumpPressed = true; I.keys.add("Space"); P.tick(1 / 60); I.keys.clear();
       return { left, jumped: P.vel.y > 3 };
     };
-    const jump = (hold, pressAt) => {
+    // dt: the tick (1/60 s, or 0.05 s = the clamped step of a slow phone / headless run at a few fps)
+    const jump = (hold, pressAt, dt = 1 / 60) => {
       F.at(...FLAT); const y0 = P.pos.y; let top = 0, air = 0, takeoffs = 0, landT = -1, gr = P.grounded;
       I.jumpPressed = true; if (hold) I.keys.add("Space");
-      for (let i = 0; i < 120; i++) {
+      for (let i = 0; i < Math.round(2 / dt); i++) {
         if (i === pressAt) I.jumpPressed = true;
-        P.tick(1 / 60);
+        P.tick(dt);
         if (gr && !P.grounded && P.vel.y > 3) takeoffs++;
         if (!P.grounded && takeoffs === 1) air++;
         if (P.grounded && !gr && landT < 0) landT = i;
         gr = P.grounded; top = Math.max(top, P.pos.y - y0);
       }
-      I.keys.clear(); return { top: +top.toFixed(3), air: +(air / 60).toFixed(3), landT, takeoffs };
+      I.keys.clear(); return { top: +top.toFixed(3), air: +(air * dt).toFixed(3), landT, takeoffs };
     };
     // A5: the scooter at 20 m/s from `back` m before (x, z) along heading ry; airborne ticks
     const ride = (x, z, ry, back) => {
@@ -64,7 +65,7 @@ const PROBE = process.env.PROBE;
     const cam = (dt) => { F.at(...FLAT); I.dist = 5.2; F.run(60, 1 / 60); I.dist = 12; F.run(Math.round(0.2 / dt), dt); const c = g.camera.position.clone(); I.dist = 5.2; return c; };
     window.__sc = {
       kerb: { at: KERB, run() { const out = { left: offKerb(5).left, coyote83: offKerb(5).jumped }; let w = 0; for (let k = 1; k <= 12; k++) { if (offKerb(k).jumped) w = k; else break; } out.coyoteMs = Math.round((w * 1000) / 60); return out; } },
-      flat: { at: FLAT, run() { const held = jump(true), tap = jump(false); F.at(...FLAT); const c30 = cam(1 / 30), c60 = cam(1 / 60); return { held, tap, buffered: jump(true, held.landT - 6).takeoffs, camDiff: +c30.distanceTo(c60).toFixed(4) }; } },
+      flat: { at: FLAT, run() { const held = jump(true), tap = jump(false); F.at(...FLAT); const c30 = cam(1 / 30), c60 = cam(1 / 60); return { held, tap, held20: jump(true, -1, 0.05), tap20: jump(false, -1, 0.05), buffered: jump(true, held.landT - 6).takeoffs, camDiff: +c30.distanceTo(c60).toFixed(4) }; } },
       // the steep hillside crests at the west edge (a flat top, then a grade of ~1.6) and a 0.36 m terrace step
       crest: { at: [-683.4 + 10.6, 216.6 + 10.6, 0.79], run: () => ({ crestAir: ride(-683.4, 216.6, 0.79, 15) }) },
       crest2: { at: [-614.4 + 10.6, -664.4 + 10.6, 0.79], run: () => ({ crest2Air: ride(-614.4, -664.4, 0.79, 15) }) },
@@ -87,6 +88,10 @@ const PROBE = process.env.PROBE;
   ok("A2 tap jump is lower than a held jump", NEW.tap.top < NEW.held.top - 0.15, `tap ${NEW.tap.top} m / held ${NEW.held.top} m`);
   ok("A2 held jump reaches >= 0.7 m", NEW.held.top >= 0.7, `${NEW.held.top} m, airtime ${NEW.held.air} s (old ${OLD.held.top} m, ${OLD.held.air} s)`);
   ok("A2 ?oldjump: tap = hold", OLD.tap.top === OLD.held.top);
+  // the arc must not depend on the frame rate (headless runs and slow phones step 0.05 s): same apex, same airtime
+  ok("A2 held jump: same apex at 20 and 60 fps", Math.abs(NEW.held20.top - NEW.held.top) < 0.02, `${NEW.held20.top} / ${NEW.held.top} m`);
+  ok("A2 tap hop: same apex at 20 and 60 fps", Math.abs(NEW.tap20.top - NEW.tap.top) < 0.02, `${NEW.tap20.top} / ${NEW.tap.top} m`);
+  ok("A2 held jump: same airtime at 20 and 60 fps", Math.abs(NEW.held20.air - NEW.held.air) < 0.06, `${NEW.held20.air} / ${NEW.held.air} s`);
   ok("A5 scooter stays grounded over the crest", NEW.crestAir === 0 && NEW.crest2Air === 0, `air frames ${NEW.crestAir}/${NEW.crest2Air} (old ${OLD.crestAir}/${OLD.crest2Air})`);
   ok("A5 ?oldslope: the crest launched it", OLD.crest2Air > 0);
   ok("A5 a terrace step still drops the scooter", NEW.stepAir > 0, `${NEW.stepAir} air frames`);

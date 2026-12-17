@@ -33,13 +33,26 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await sleep(2500);
     await p.mouse.click(550, 500); // focus the page (no element)
   };
-  /** Highest rise (m) above the start within ms after pressing key. */
+  /**
+   * Highest rise (m) above the start after pressing key and holding it through the rise (a full jump, ~0.77 m; a bare
+   * tap is a hop of ~0.38 m by design: player.ts A2). Follows the jump until it lands, not a fixed wall-clock window:
+   * headless runs at ~2 fps, where a whole jump takes several seconds.
+   */
   const jumpWith = async (key) => {
     await sleep(600);
     const y0 = await gt(() => window.__gt.player.pos.y);
-    await p.keyboard.press(key);
-    let top = 0; const end = Date.now() + 1800;
-    while (Date.now() < end) { top = Math.max(top, (await gt(() => window.__gt.player.pos.y)) - y0); await sleep(60); }
+    await p.keyboard.down(key);
+    let top = 0, held = true; const t0 = Date.now();
+    while (Date.now() < t0 + 10000) {
+      const s = await gt(() => ({ y: window.__gt.player.pos.y, g: window.__gt.player.grounded }));
+      const rise = s.y - y0;
+      if (held && top > 0.05 && rise < top - 0.01) { await p.keyboard.up(key); held = false; } // past the apex
+      top = Math.max(top, rise);
+      if (Date.now() > t0 + 1800 && (top < 0.05 || (s.g && !held))) break; // no jump, or landed
+      await sleep(60);
+    }
+    if (held) await p.keyboard.up(key);
+    await sleep(300);
     return top;
   };
   /** Top speed (m/s) while holding the keys. */
