@@ -43,7 +43,7 @@ let shots = 0;
     }
     return !(await p.$(".sy-dlg"));
   };
-  const docs = async (name) => { if (process.env.GT_QA_DOCS) await p.screenshot({ path: `${__dirname}/../../docs/screens/${name}.png` }); };
+  const docs = async (name) => { if (process.env.GT_QA_DOCS && process.env.GT_QA_DOCS !== "0") await p.screenshot({ path: `${__dirname}/../../docs/screens/${name}.png` }); };
   const tpTo = async (t) => { await S((q) => window.__gt.tp(q.x, q.z), t); await p.waitForTimeout(1200); };
   // the orientation (scripts/qa/story_tutorial.cjs plays it): skip it here, then answer story text pop-ups as they come
   const skipTutorial = async () => {
@@ -98,16 +98,16 @@ let shots = 0;
   ok(`typing a West hall explains first-years live on North ("${wrongHint.slice(0, 60)}…")`, /later years|North/.test(wrongHint));
   if (inp) { await inp.fill("dickson"); await p.waitForTimeout(300); }
   await shot("dorm_picker");
-  if (process.env.GT_QA_DOCS) await S(() => window.__gt.extras.story.dev.cinePause(true)); // docs: hold the first pose
+  if (process.env.GT_QA_DOCS && process.env.GT_QA_DOCS !== "0") await S(() => window.__gt.extras.story.dev.cinePause(true)); // docs: hold the first pose
   if (inp) await inp.press("Enter");
   // move-in sweep: letterboxed camera over the actual hall → its doorway → into your room
   const sweep = await p.waitForSelector(".sy-sweep", { timeout: 60000 }).catch(() => null);
   const sweepT0 = Date.now();
   ok("move-in camera sweep starts after picking the hall", sweep);
   // docs screenshots: hold the pose while the (slow, SwiftShader) screenshot is taken, then let the shot continue
-  if (process.env.GT_QA_DOCS) { await p.waitForTimeout(4000); await docs("story-sweep-hall"); await S(() => window.__gt.extras.story.dev.cineNext()); } // still paused: the swoop starts held
+  if (process.env.GT_QA_DOCS && process.env.GT_QA_DOCS !== "0") { await p.waitForTimeout(4000); await docs("story-sweep-hall"); await S(() => window.__gt.extras.story.dev.cineNext()); } // still paused: the swoop starts held
   await p.waitForFunction(() => /Room \d/.test(document.querySelector(".sy-sweep .sy-cine-t")?.textContent ?? ""), null, { timeout: 60000, polling: 50 }).catch(() => {});
-  if (process.env.GT_QA_DOCS) { await S(() => { window.__gt.extras.story.dev.cinePause(true); window.__gt.extras.story.dev.cineSeek(0.92); }); await p.waitForTimeout(4000); await docs("story-sweep-door"); await S(() => window.__gt.extras.story.dev.cinePause(false)); }
+  if (process.env.GT_QA_DOCS && process.env.GT_QA_DOCS !== "0") { await S(() => { window.__gt.extras.story.dev.cinePause(true); window.__gt.extras.story.dev.cineSeek(0.92); }); await p.waitForTimeout(4000); await docs("story-sweep-door"); await S(() => window.__gt.extras.story.dev.cinePause(false)); }
   const swept = await p.waitForFunction(() => !document.querySelector(".sy-sweep"), null, { timeout: 60000, polling: 200 }).then(() => true).catch(() => false);
   const sweepS = (Date.now() - sweepT0) / 1000;
   const inRoom = await waitCur(() => window.__gt.inside()?.fac === "3018" && window.__gt.extras.story.dev.current()?.obj?.k === "decorate", 20000);
