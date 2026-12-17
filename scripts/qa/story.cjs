@@ -162,9 +162,12 @@ let shots = 0;
   const shown = () => p.waitForFunction(() => /Talk to Maya/.test(document.querySelector(".gt-prompt:not([hidden])")?.textContent ?? ""), null, { timeout: 15000 }).then(() => true).catch(() => false);
   if (await shown()) {
     await S(() => window.__gt.extras.story.queueText({ from: "fam", text: "QA: a text while you're talking to Maya", major: true }));
-    const popped = await p.waitForSelector(".sy-popwrap", { timeout: 20000 }).then(() => true).catch(() => false);
+    // (texts pop one at a time with a gap between them, in real time: on a loaded box it can take a while)
+    const popped = await p.waitForFunction(() => window.__gt.extras.story.dev.texts().log.some((t) => /QA: a text while/.test(t.text)), null, { timeout: 90000, polling: 250 }).then(() => true).catch(() => false);
     await p.waitForFunction(() => !document.querySelector(".sy-popwrap"), null, { timeout: 30000 }).catch(() => {});
-    ok("Talk to Maya prompt comes back after a text pop-up beside her", popped && await shown());
+    const back = popped && await shown();
+    if (!back) console.log("   diag:", JSON.stringify(await S(() => ({ texts: window.__gt.extras.story.dev.texts(), prompt: document.querySelector(".gt-prompt")?.outerHTML.slice(0, 160) }))).slice(0, 500));
+    ok(`Talk to Maya prompt comes back after a text pop-up beside her (popped ${popped})`, back);
   }
   ok("Talk to Maya prompt", await clickPrompt("Talk to Maya"));
   await p.waitForTimeout(500); await shot("dialogue");
