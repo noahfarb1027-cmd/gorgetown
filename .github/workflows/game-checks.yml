@@ -51,3 +51,7 @@ jobs:
       - name: Every world activity plays
         if: ${{ !cancelled() }}
         run: node scripts/qa/play_all_world.cjs http://localhost:4840
+      - name: Screenshots from failed checks
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with: { name: qa-shots, path: /tmp/qa_out, retention-days: 7, if-no-files-found: ignore }
