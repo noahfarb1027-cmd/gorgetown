@@ -150,6 +150,7 @@ body.sy-cine-on .gt-prompt, body.sy-cine-on .sy-tracker { visibility: hidden; }
 .sy-pin[hidden] { display: none; }
 .sy-pin b { font-size: calc(12px * var(--ts, 1)); font-weight: 600; max-width: 160px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: rgba(24,25,22,.72); padding: 2px 7px; border-radius: 3px; text-shadow: none; }
 .sy-pin small { font-size: calc(max(11px, var(--fs-min, 0px)) * var(--ts, 1)); font-variant-numeric: tabular-nums; }
+.sy-pin { transition: opacity .15s ease; } .sy-pin.is-under { opacity: 0; } /* over an activity card / the tracker (ui/clear.ts labelUnderCard) */
 .sy-pin-a { order: 3; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--red, #b31b1b); color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.4); }
 .sy-pin.edge { margin: -20px 0 0 -60px; } .sy-pin.edge .sy-pin-a { order: 0; width: 30px; height: 30px; }
 .sy-pin.edge b { max-width: 110px; }

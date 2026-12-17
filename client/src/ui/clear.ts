@@ -32,8 +32,12 @@ function cardBox(el: HTMLElement): DOMRect | null {
   const r = el.getBoundingClientRect();
   return r.width && r.height ? r : null;
 }
+/** Activity cards + Story tracker on screen, as of the last 4 Hz pass (labelUnderCard reads these: no DOM read per frame). */
+let cardRects: DOMRect[] = [];
 function noteCards() {
-  const up = [...watched].some((e) => !!cardBox(e));
+  const cards = [...watched].map(cardBox).filter((r): r is DOMRect => !!r);
+  cardRects = [...cards, ...[...document.querySelectorAll<HTMLElement>(".sy-tracker")].map(box).filter((r): r is DOMRect => !!r)];
+  const up = cards.length > 0;
   if (up !== cardUp) { cardUp = up; document.body.classList.toggle("gt-activity", up); }
 }
 function placeCard(el: HTMLElement) {
@@ -83,6 +87,18 @@ function placeCard(el: HTMLElement) {
   // 4. nothing fits cleanly (tiny screens): compact, under the minimap — never over it
   reset(); s.top = `${mm.bottom + GAP}px`;
 }
+
+/**
+ * A screen-projected world label (waypoint pin, Story objective pin, challenge marker) centred at x with its box from
+ * `top` to `bottom` and half-width `hw` would draw over an activity card (snowball scoreboard, challenge cards) or the
+ * Story tracker: the label fades out there instead (labels are moved every frame; cards hold still, so the card wins).
+ */
+export function labelUnderCard(x: number, top: number, bottom: number, hw: number) {
+  for (const c of cardRects) if (x - hw < c.right + 4 && c.left - 4 < x + hw && top < c.bottom + 4 && c.top - 4 < bottom) return true;
+  return false;
+}
+/** Rough half-width of a label line of `n` characters at ~12 px (no DOM read), capped at its CSS max width / 2. */
+export const labelHalfW = (n: number, max: number) => Math.min(max, n * 3.4 + 10);
 
 /** Keep `el` clear of the minimap (and the Story tracker) while it shows; returns a stop function. */
 export function keepClearOfMinimap(el: HTMLElement) {

@@ -27,6 +27,7 @@
 
 .gt-wp-pin { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none !important; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 120px; margin: -50px 0 0 -60px; text-align: center; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .8); }
 .gt-wp-pin[hidden] { display: none; }
+.gt-wp-pin { transition: opacity .15s ease; } .gt-wp-pin.is-under { opacity: 0; } /* over an activity card (ui/clear.ts labelUnderCard) */
 .gt-wp-pin .gt-wp-a { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgba(30, 31, 27, .82); color: #f6d58e; box-shadow: 0 2px 10px rgba(0, 0, 0, .35); order: 3; }
 .gt-wp-pin b { font: 600 calc(12px * var(--ts, 1))/1.2 var(--sans); max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gt-wp-pin small { font: 500 calc(max(11px, var(--fs-min, 0px)) * var(--ts, 1))/1.2 var(--sans); opacity: .9; font-variant-numeric: tabular-nums; }

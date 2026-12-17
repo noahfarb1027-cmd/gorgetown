@@ -3,7 +3,9 @@
 // A save sitting at the "Join a snowball fight" side quest (y2f_s_snow) — like a player stuck there before the fix —
 // walks onto the snowy Arts Quad: Dev and Omar show up and throw, three hits on them complete the step (the story
 // advances), with no other player on the quad. Also: the throw key is Z (its own key; F still cycles the camera), and
-// the snowball card never overlaps the minimap (nor the Story tracker card) at desktop and phone sizes (and the same for the challenge cards).
+// the snowball card never overlaps the minimap (nor the Story tracker card) at desktop and phone sizes (and the same for the challenge cards),
+// and on phones no screen-projected world label (objective pin, waypoint pin, challenge marker) draws over the card while
+// the camera turns all the way round.
 // Usage: node scripts/qa/snowball_story.cjs [baseUrl=http://localhost:4885]   (a frozen QA build; a game server on
 // :2567 is optional — with it the throws go through the server, without it they fly locally)
 const { chromium } = require("playwright");
@@ -209,6 +211,45 @@ const clearAll = (r) => !!r.card && !overlap(r.card, r.mm) && !overlap(r.card, r
     const btn = await p.evaluate(() => { const e = document.querySelector(".gt-snow-btn"); return e && !e.hidden; });
     ok(`phone ${r.w}×${r.h}: fight on (${on}), Throw button (${btn}), card ${JSON.stringify(r.card)} clear of minimap ${JSON.stringify(r.mm)}, tracker and controls`, on && btn && clearAll(r));
     await p.screenshot({ path: `${out}/phone_${sz.width}x${sz.height}.png` });
+    // the camera turns full circle: a world label that projects onto the card fades out there (ui/clear.ts labelUnderCard)
+    {
+      const bad = []; let seen = 0, faded = 0, shot = false;
+      // off the pinned spot (still on the quad), so the objective pin swings across the screen as the camera turns
+      await p.evaluate((q) => window.__gt.tp(q.x + 16, q.z + 12), QUAD); await p.waitForTimeout(1200);
+      for (let i = 0; i < 16; i++) {
+        const L = await p.evaluate((i) => {
+          const yaw = (i / 16) * Math.PI * 2; window.__gt.player.ry = yaw; if (window.__gt.player.input) window.__gt.player.input.yaw = yaw;
+          const vis = (el) => { if (!el || el.closest("[hidden]")) return false; const cs = getComputedStyle(el); return cs.display !== "none" && cs.visibility !== "hidden" && +cs.opacity > 0.05; };
+          const card = document.querySelector(".gt-snow"), cr = vis(card) ? card.getBoundingClientRect() : null;
+          const out = [];
+          for (const el of document.querySelectorAll(".gt-wp-pin, .sy-pin, .gt-ch-mk")) {
+            if (el.closest("[hidden]") || el.hidden) continue;
+            const under = el.classList.contains("is-under");
+            // what draws: the label text, the distance, the arrow (the pin's own box is a fixed 120 px)
+            const parts = [...el.children].filter((c) => { const cs = getComputedStyle(c); return cs.display !== "none" && c.getBoundingClientRect().width; }).map((c) => c.getBoundingClientRect());
+            if (!parts.length) continue;
+            const r = { left: Math.min(...parts.map((q) => q.left)), top: Math.min(...parts.map((q) => q.top)), right: Math.max(...parts.map((q) => q.right)), bottom: Math.max(...parts.map((q) => q.bottom)) };
+            out.push({ cls: el.className, text: el.textContent.trim().slice(0, 40), r, under, shown: vis(el) && !under });
+          }
+          return { card: cr && { left: cr.left, top: cr.top, right: cr.right, bottom: cr.bottom }, labels: out };
+        }, i);
+        await p.waitForTimeout(500);
+        // read again after the fade (the label settles; .15 s transition)
+        const L2 = await p.evaluate(() => {
+          const vis = (el) => { if (!el || el.closest("[hidden]") || el.hidden) return false; const cs = getComputedStyle(el); return cs.display !== "none" && cs.visibility !== "hidden" && +cs.opacity > 0.05; };
+          const card = document.querySelector(".gt-snow"), cr = vis(card) ? card.getBoundingClientRect() : null;
+          return { card: cr && { left: cr.left, top: cr.top, right: cr.right, bottom: cr.bottom }, labels: [...document.querySelectorAll(".gt-wp-pin, .sy-pin, .gt-ch-mk")].filter(vis).map((el) => {
+            const parts = [...el.children].filter((c) => getComputedStyle(c).display !== "none" && c.getBoundingClientRect().width).map((c) => c.getBoundingClientRect());
+            return parts.length ? { cls: el.className, text: el.textContent.trim().slice(0, 40), r: { left: Math.min(...parts.map((q) => q.left)), top: Math.min(...parts.map((q) => q.top)), right: Math.max(...parts.map((q) => q.right)), bottom: Math.max(...parts.map((q) => q.bottom)) } } : null;
+          }).filter(Boolean) };
+        });
+        void L;
+        seen += L2.labels.length; faded += L.labels.filter((x) => x.under).length;
+        for (const l of L2.labels) if (overlap(l.r, L2.card)) bad.push(`${l.cls} "${l.text}" over the card at yaw ${i}/16`);
+        if (!shot && L.labels.some((x) => x.under) && L2.labels.length) { shot = true; await p.screenshot({ path: `${out}/label_faded_${sz.width}x${sz.height}.png` }); }
+      }
+      ok(`phone ${sz.width}×${sz.height}: no world label over the snowball card, camera full circle (labels seen ${seen}, faded over the card ${faded}${bad.length ? "; " + [...new Set(bad)].join("; ") : ""})`, !bad.length);
+    }
     await ctx.close();
   }
   await b.close();

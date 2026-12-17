@@ -5,7 +5,7 @@
 import * as THREE from "three";
 import "./story.css";
 import { esc } from "./ui";
-import { activityUp, compact, isClear, placeAside } from "../ui/clear";
+import { activityUp, compact, isClear, placeAside, labelUnderCard, labelHalfW } from "../ui/clear";
 
 export interface TrackerView {
   kicker: string; quest: string; obj: string;
@@ -100,6 +100,9 @@ export class ScreenPin {
     this.el.hidden = false;
     this.el.classList.toggle("edge", !on);
     this.el.style.transform = `translate(${Math.round(sx)}px, ${Math.round(sy)}px)`;
+    // never over the snowball scoreboard / a challenge card / the tracker: fade out there (ui/clear.ts)
+    const under = on ? labelUnderCard(sx, sy - 50, sy + 24, labelHalfW(p.label.length, 88)) : labelUnderCard(sx, sy - 24, sy + 50, labelHalfW(p.label.length, 62));
+    if (under !== this.el.classList.contains("is-under")) this.el.classList.toggle("is-under", under);
     const d = p.dist < 1000 ? `${Math.round(p.dist)} m` : `${(p.dist / 1000).toFixed(1)} km`;
     const key = `${p.label}|${d}|${on ? 0 : Math.round(ang * 20)}`;
     if (key !== this.key) {
