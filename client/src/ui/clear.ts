@@ -21,7 +21,7 @@ function box(el: HTMLElement | null): DOMRect | null {
 const hits = (a: DOMRect, b: DOMRect) => a.left < b.right + GAP && b.left - GAP < a.right && a.top < b.bottom + GAP && b.top - GAP < a.bottom;
 
 /** On-screen controls a card must not cover either: camera chip, touch jump / run / throw buttons. */
-const CONTROLS = ".gt-cam-btn, .jump-btn, .boost-btn, .gt-snow-btn";
+const CONTROLS = ".gt-cam-btn, .jump-btn, .boost-btn, .gt-snow-btn, .scoot-btn, .gt-batt";
 const over = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
 /** Re-place one card now (and the passing things around it, keepAside). */

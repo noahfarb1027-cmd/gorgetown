@@ -5,6 +5,8 @@
 .gt-cam-btn[hidden] { display: none; }
 @media (pointer: fine) { .gt-cam-btn { right: max(20px, var(--sar, 0px)); bottom: calc(max(16px, var(--sab, 0px)) + 152px); } }
 body.gt-shooting .gt-cam-btn { visibility: hidden; }
+/* landscape phones: top of the control column left of the minimap (styles.css --tl-r) */
+@media (max-height: 500px) and (pointer: coarse) { .gt-cam-btn { right: var(--tl-r); bottom: calc(var(--tl-b) + 148px); } }
 .gt-cam-sel { font: 500 calc(14px * var(--ts, 1)) var(--sans, system-ui); padding: 4px 8px; border-radius: 6px; border: 1px solid var(--paper-2, #ddd); background: var(--paper, #fff); color: inherit; }
 .gt-cam-set input[type=range], .gt-gorge input[type=range] { width: 140px; }
 .gt-gorge .ph-stat.sub { padding-left: 14px; font-size: calc(13px * var(--ts, 1)); }

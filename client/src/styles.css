@@ -286,6 +286,16 @@ button.gt-row:hover { background: rgba(30, 31, 27, .04); } .gt-row.is-sel { back
 .scoot-btn kbd { position: absolute; right: -4px; bottom: -4px; min-width: 16px; padding: 0 4px; border-radius: 5px; background: var(--paper); color: var(--ink); font: 700 calc(max(10px, var(--fs-min, 0px)) * var(--ts, 1))/16px var(--sans); box-shadow: 0 1px 3px rgba(0, 0, 0, .35); }
 .scoot-btn.on kbd { background: var(--ink); color: var(--paper); }
 body.gt-shooting .boost-btn, body.gt-shooting .scoot-btn { visibility: hidden; }
+/* Landscape phones: the minimap (+ its guide chip, up to 168 px wide) fills the right edge down to ~y 275 and the
+   bottom row (Photograph / This place / Connections) the corner under it, so the touch controls stand in two columns
+   just left of the guide chip, above the bottom row. Column A (right edge --tl-r): jump, Throw (snowball), camera chip;
+   column B (80 px further left): run, scooter, the battery gauge beside it. scripts/qa/touch_layout.cjs checks it. */
+@media (max-height: 500px) and (pointer: coarse) {
+  :root { --tl-r: calc(max(18px, var(--sar)) + 176px); --tl-b: calc(max(12px, var(--sab)) + 58px); }
+  .jump-btn { right: var(--tl-r); bottom: var(--tl-b); width: 68px; height: 68px; }
+  .boost-btn { right: calc(var(--tl-r) + 84px); bottom: calc(var(--tl-b) + 4px); width: 60px; height: 60px; }
+  .scoot-btn:not(.desk) { right: calc(var(--tl-r) + 88px); bottom: calc(var(--tl-b) + 82px); }
+}
 /* door transitions: a quick dark veil (compositor-driven, keeps moving during an interior bake) */
 .gt-fade { position: fixed; inset: 0; z-index: 8; pointer-events: none; background: #0d0c0a; opacity: 0; transition: opacity .2s ease; will-change: opacity; display: grid; place-items: center; }
 .gt-fade.on { opacity: 1; }

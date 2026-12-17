@@ -60,12 +60,15 @@ const CSS = `
 .gt-snow-me kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 3px; background: var(--ink, #1e1f1b); color: #f3efe7; font: 600 calc(11px * var(--ts, 1)) var(--sans); }
 .gt-snow-bar { height: 4px; margin-top: 6px; background: #e2dccf; border-radius: 2px; overflow: hidden; }
 .gt-snow-bar i { display: block; height: 100%; width: 0; background: var(--ink, #1e1f1b); }
-.gt-snow-btn { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: calc(176px + env(safe-area-inset-bottom)); z-index: 4; width: 76px; height: 76px; border-radius: 50%;
+.gt-snow-btn { position: fixed; right: calc(max(22px, var(--sar, 0px)) + 88px); bottom: calc(max(12px, var(--sab, 0px)) + 142px); z-index: 4; width: 66px; height: 66px; border-radius: 50%;
   background: rgba(30,31,27,.92); color: #fff; border: 1px solid rgba(255,255,255,.4); font: 600 calc(14px * var(--ts, 1)) var(--sans); letter-spacing: .02em; touch-action: none; user-select: none;
   -webkit-user-select: none; box-shadow: 0 6px 22px rgba(0,0,0,.3); }
 .gt-snow-btn[hidden] { display: none; } .gt-snow-btn.is-charging { background: #f3efe7; color: #1e1f1b; }
 @media (max-height: 500px) { .gt-snow { width: 210px; padding: 8px 11px 8px; } .gt-snow h3 { display: none; } .gt-snow-k { margin-bottom: 4px; }
-  .gt-snow-btn { right: calc(max(22px, var(--sar, 0px)) + 166px); bottom: calc(max(12px, var(--sab, 0px)) + 76px); width: 66px; height: 66px; } } /* landscape phones: beside the minimap, above the sprint button */
+}
+/* portrait: over the run button, left of the scooter button (it sat on the scooter button). Landscape phones: over
+   jump in the control column left of the minimap (styles.css --tl-r; scripts/qa/touch_layout.cjs) */
+@media (max-height: 500px) and (pointer: coarse) { .gt-snow-btn { right: calc(var(--tl-r) + 4px); bottom: calc(var(--tl-b) + 78px); width: 60px; height: 60px; } }
 .gt-snow.is-tight { padding: 8px 11px 8px; } .gt-snow.is-tight h3 { display: none; } .gt-snow.is-tight .gt-snow-k { margin-bottom: 4px; } /* ui/clear.ts: no room at full size */
 @media (max-width: 560px) { .gt-snow { top: calc(132px + env(safe-area-inset-top)); width: 196px; font-size: calc(12px * var(--ts, 1)); } .gt-snow h3 { font-size: calc(20px * var(--ts, 1)); } }
 `;
