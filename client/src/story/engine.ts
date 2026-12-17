@@ -135,6 +135,10 @@ export class Story {
   private lastInside: string | null = null;
   private timeAt = new Map<string, number>();
   private promptNpc: string | null = null;
+  /** Hide the NPC's "Talk to …" prompt (a text pop-up, a dialogue) AND forget it was shown: placeNpcs() puts it back
+   *  when you're still standing there. (Hiding it alone left it gone — stale text, hidden button — until you walked
+   *  3.4 m off and back: the Floor Meeting's "Talk to Maya" vanished when a text popped up beside her.) */
+  private dropPrompt() { this.promptNpc = null; this.h.setPrompt(null); }
   private evalT = 0;
   /** The story clock (clock.ts): drives gameNow() while a story run is active. */
   clock = new StoryClock();
@@ -280,7 +284,7 @@ export class Story {
     const q = t.q ? (t.q === TUT_ID ? TUT_QUEST : QUEST_BY_ID.get(t.q)?.q ?? null) : null;
     const o = q && q.id !== TUT_ID ? S.objOf(q, this.s) : null;
     const startsChoice = o?.k === "choice" && o.choice.options.length <= 6 ? o.choice : null;
-    this.popping = true; this.busy = true; this.h.freeze?.(true); this.h.setPrompt(null);
+    this.popping = true; this.busy = true; this.h.freeze?.(true); this.dropPrompt();
     this.text(t.from, t.text, "none");
     let pick: string | null = null;
     try {
@@ -304,7 +308,7 @@ export class Story {
   // ───────────────────────── mode + onboarding ─────────────────────────
   setMode(m: "story" | "free") {
     this.s.mode = m; this.save(); track("story_mode", { mode: m });
-    if (m === "free") { this.tracker.hide(); this.world.setBeacon(null); this.world.setNpcs([]); this.h.setPrompt(null); this.tut.show(null); this.texts.clear(); }
+    if (m === "free") { this.tracker.hide(); this.world.setBeacon(null); this.world.setNpcs([]); this.dropPrompt(); this.tut.show(null); this.texts.clear(); }
   }
   /** Fresh story from move-in day. */
   async startNew() { if (!isStory()) return; this.s = S.reset(); YB.resetYearbook(); this.s.mode = "story"; this.rollMate(); this.save(); await this.intro(); }
@@ -527,7 +531,7 @@ export class Story {
   private async talk(q: Quest, o: Extract<Obj, { k: "talk" }>) {
     if (this.busy) return; this.busy = true;
     try {
-      this.h.setPrompt(null);
+      this.dropPrompt();
       const pick = await UI.dialogue(cast(o.npc), o.lines, o.choice);
       if (o.choice && !pick) return;
       if (o.choice && pick) this.applyChoice(o.choice, pick);

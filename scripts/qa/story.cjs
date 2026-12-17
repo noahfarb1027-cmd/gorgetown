@@ -27,8 +27,10 @@ let shots = 0;
   const cur = () => S(() => window.__gt.extras.story.dev.current());
   const waitCur = (pred, ms = 20000) => p.waitForFunction(pred, null, { timeout: ms, polling: 250 }).then(() => true).catch(() => false);
   const clickPrompt = async (re, ms = 15000) => {
-    const okp = await p.waitForFunction((r) => new RegExp(r, "i").test(document.querySelector(".gt-prompt")?.textContent ?? ""), re, { timeout: ms }).then(() => true).catch(() => false);
-    if (okp) await p.click(".gt-prompt"); return okp;
+    // a SHOWN prompt: a hidden one keeps its last text (hud.setPrompt(null) only hides it), so matching the text alone
+    // passed on a hidden button and the click then waited for it to become visible
+    const okp = await p.waitForFunction((r) => new RegExp(r, "i").test(document.querySelector(".gt-prompt:not([hidden])")?.textContent ?? ""), re, { timeout: ms }).then(() => true).catch(() => false);
+    if (okp) await p.click(".gt-prompt", { timeout: 20000 }); return okp;
   };
   const finishDialogue = async (choose) => {
     await p.waitForSelector(".sy-dlg", { timeout: 60000 });
@@ -155,6 +157,15 @@ let shots = 0;
   const maya = npcs.find((n) => n.id === "maya");
   if (maya) await tpTo({ x: maya.x + 2.2, z: maya.z + 1 });
   await p.waitForTimeout(2500); await shot("npc_maya");
+  // a text popping up while you stand beside her (a side quest's text arriving) hides the prompt; once it's dismissed
+  // the prompt must come back (it used to stay hidden until you walked off and back — the old "click times out")
+  const shown = () => p.waitForFunction(() => /Talk to Maya/.test(document.querySelector(".gt-prompt:not([hidden])")?.textContent ?? ""), null, { timeout: 15000 }).then(() => true).catch(() => false);
+  if (await shown()) {
+    await S(() => window.__gt.extras.story.queueText({ from: "fam", text: "QA: a text while you're talking to Maya", major: true }));
+    const popped = await p.waitForSelector(".sy-popwrap", { timeout: 20000 }).then(() => true).catch(() => false);
+    await p.waitForFunction(() => !document.querySelector(".sy-popwrap"), null, { timeout: 30000 }).catch(() => {});
+    ok("Talk to Maya prompt comes back after a text pop-up beside her", popped && await shown());
+  }
   ok("Talk to Maya prompt", await clickPrompt("Talk to Maya"));
   await p.waitForTimeout(500); await shot("dialogue");
   ok("Maya's dialogue ends in the icebreaker pick", await finishDialogue("talent") && await waitCur(() => window.__gt.extras.story.dev.state().choices.icebreaker, 20000));
