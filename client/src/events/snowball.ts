@@ -199,21 +199,31 @@ export class SnowballFight {
       const c = (dx * fx + dz * fz) / d;
       if (c > best && this.clearShot(P, p)) { best = c; pick = p; }
     }
+    let palT: Pal | null = null;
     for (const pal of this.pals) {
       if (pal.outT > 0) continue;
       const dx = pal.x - P.x, dz = pal.z - P.z, d = Math.hypot(dx, dz);
       if (d < 1 || d > 22) continue;
       const c = (dx * fx + dz * fz) / d;
-      if (c > best) { best = c; pick = pal.av.root.position; palPick = true; }
+      if (c > best) { best = c; pick = pal.av.root.position; palPick = true; palT = pal; }
     }
     if (pick) { const dx = pick.x - P.x, dz = pick.z - P.z, d = Math.hypot(dx, dz); fx = dx / d; fz = dz / d; }
     if (pick && palPick) {
       // STORY sparring: the assist also picks the loft — the lower arc that reaches the partner's chest at this power
       // (too far for it: 45°, the longest throw). Between real players the loft stays yours.
+      // …and leads the partner: they shuffle on a fixed sway (updatePals), so aim where they'll be when the ball arrives
+      // (at full frame rate they move ~1 m during the flight, more than the hit radius).
       const v = SNOW.speed * Math.max(SNOW.minPower, power), g = SNOW.gravity;
-      const d = Math.max(0.5, Math.hypot(pick.x - P.x, pick.z - P.z) - 0.7), dy = pick.y + 0.8 - (P.y + SNOW.release);
-      const disc = v ** 4 - g * (g * d * d + 2 * dy * v * v);
-      const th = disc >= 0 ? Math.atan((v * v - Math.sqrt(disc)) / (g * d)) : Math.PI / 4;
+      let tx = pick.x, tz = pick.z, th = Math.PI / 4;
+      for (let it = 0; it < 3; it++) {
+        const d = Math.max(0.5, Math.hypot(tx - P.x, tz - P.z) - 0.7), dy = pick.y + 0.8 - (P.y + SNOW.release);
+        const disc = v ** 4 - g * (g * d * d + 2 * dy * v * v);
+        th = disc >= 0 ? Math.atan((v * v - Math.sqrt(disc)) / (g * d)) : Math.PI / 4;
+        if (!palT) break;
+        const t = d / Math.max(0.1, v * Math.cos(th)), k = Math.sin((palT.phase + t) * 0.8) * 2.2;
+        tx = palT.hx + palT.lx * k; tz = palT.hz + palT.lz * k;
+      }
+      const dd = Math.hypot(tx - P.x, tz - P.z) || 1; fx = (tx - P.x) / dd; fz = (tz - P.z) / dd;
       return { x: fx * Math.cos(th), y: Math.sin(th), z: fz * Math.cos(th) };
     }
     const up = 0.12 + 0.2 * power;
