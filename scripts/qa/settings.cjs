@@ -38,17 +38,21 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
    * tap is a hop of ~0.38 m by design: player.ts A2). Follows the jump until it lands, not a fixed wall-clock window:
    * headless runs at ~2 fps, where a whole jump takes several seconds.
    */
+  /** Rendered frames so far (a page-side rAF counter): waits are in game frames as well as wall time, so a loaded
+   * machine (a few fps) and a 60 fps runner both give the game enough ticks. */
+  const frames = () => gt(() => { if (!window.__qaF) { window.__qaF = 1; const f = () => { window.__qaF++; requestAnimationFrame(f); }; requestAnimationFrame(f); } return window.__qaF; });
   const jumpWith = async (key) => {
     await sleep(600);
     const y0 = await gt(() => window.__gt.player.pos.y);
+    const f0 = await frames();
     await p.keyboard.down(key);
     let top = 0, held = true; const t0 = Date.now();
-    while (Date.now() < t0 + 10000) {
-      const s = await gt(() => ({ y: window.__gt.player.pos.y, g: window.__gt.player.grounded }));
+    while (Date.now() < t0 + 30000) {
+      const s = await gt(() => ({ y: window.__gt.player.pos.y, g: window.__gt.player.grounded, f: window.__qaF }));
       const rise = s.y - y0;
       if (held && top > 0.05 && rise < top - 0.01) { await p.keyboard.up(key); held = false; } // past the apex
       top = Math.max(top, rise);
-      if (Date.now() > t0 + 1800 && (top < 0.05 || (s.g && !held))) break; // no jump, or landed
+      if (Date.now() > t0 + 1800 && s.f - f0 >= 12 && (top < 0.05 || (s.g && !held))) break; // no jump (after ≥ 12 frames), or landed
       await sleep(60);
     }
     if (held) await p.keyboard.up(key);
@@ -58,8 +62,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   /** Top speed (m/s) while holding the keys. */
   const holdSpeed = async (keys, ms = 3500) => {
     for (const k of keys) await p.keyboard.down(k);
-    let top = 0; const end = Date.now() + ms;
-    while (Date.now() < end) { top = Math.max(top, await gt(() => window.__gt.player.speed)); await sleep(80); }
+    let top = 0; const end = Date.now() + ms, f0 = await frames();
+    // ≥ 40 rendered frames as well: up to speed even at a few fps
+    while (Date.now() < end || (await frames()) - f0 < 40) { top = Math.max(top, await gt(() => window.__gt.player.speed)); await sleep(80); }
     for (const k of [...keys].reverse()) await p.keyboard.up(k);
     await sleep(1200);
     return top;

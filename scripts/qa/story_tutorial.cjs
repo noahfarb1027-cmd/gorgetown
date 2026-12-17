@@ -135,7 +135,8 @@ async function play(b, name, opts, touch) {
   // 5. follow the pin — first wander off: the soft boundary walks you back
   await p.waitForTimeout(600); await shot(p, `4-follow-${name}`);
   await p.evaluate((a) => window.__gt.tp(a.x + a.r + 80, a.z), s.area);
-  await p.waitForTimeout(2500);
+  // wait for the walk-back in game time (a loaded machine may draw only a frame or two in a fixed 2.5 s)
+  await p.waitForFunction((a) => { const P = window.__gt.player.pos; return Math.hypot(P.x - a.x, P.z - a.z) < a.r; }, s.area, { timeout: 30000, polling: 250 }).catch(() => {});
   const back = await p.evaluate((a) => { const P = window.__gt.player.pos; return Math.hypot(P.x - a.x, P.z - a.z); }, s.area);
   // (the toast can land a frame or two after the walk-back at software-GL frame rates)
   const bt = await p.waitForFunction(() => window.__toasts.some((t) => /volunteer waves you back/.test(t.text)), null, { timeout: 10000 }).then(() => 1).catch(() => 0);
