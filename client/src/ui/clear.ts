@@ -7,7 +7,7 @@
  * Checked four times a second for each watched card that is showing (DOM reads stay out of the frame path); the moves
  * are inline styles, written and measured in one task, so nothing flickers.
  */
-const GAP = 10, BOTTOM_RESERVE = 150; // clear of the bottom controls (joystick, jump / throw buttons)
+const GAP = 10, BOTTOM_RESERVE = 150, MIN_W = 160; // clear of the bottom controls (joystick, jump / throw buttons)
 const watched = new Set<HTMLElement>(), asides = new Map<HTMLElement, boolean>(); // activity cards; passing things kept clear of them (keepAside)
 let timer = 0, asideTimer = 0, cardUp = false;
 
@@ -57,14 +57,17 @@ function placeCard(el: HTMLElement) {
     // 2. under everything it touches there
     () => { s.top = `${mm.bottom + GAP}px`; const r = el.getBoundingClientRect(), under = avoid.filter((a) => hits(r, a));
       s.top = `${Math.max(mm.bottom, ...under.map((a) => a.bottom)) + GAP}px`; return BOTTOM_RESERVE; },
-    // 3. beside the minimap, to its left, from its top (and left of any control it would cover)
+    // 3. beside the minimap, to its left, from its top (and left of any control it would cover; landscape phones
+    //    have a column of them there), right of the Story tracker (narrower, down to MIN_W, when that is all the room)
     () => {
       let edge = mm.left - GAP;
-      for (let i = 0; i < 3; i++) {
-        const room = edge - 12;
-        if (room < Math.min(r0.width, 180)) return Infinity;
-        s.left = "auto"; s.transform = "none"; s.right = `${innerWidth - edge}px`; s.top = `${Math.max(8, mm.top)}px`;
-        s.maxWidth = room < r0.width ? `${room}px` : "";
+      for (let i = 0; i < 6; i++) {
+        s.left = "auto"; s.transform = "none"; s.right = `${innerWidth - edge}px`; s.top = `${Math.max(8, mm.top)}px`; s.maxWidth = "";
+        const r1 = el.getBoundingClientRect();
+        const lb = Math.max(12, ...avoid.filter((a) => a !== mm && a.left < edge && a.top < r1.bottom + GAP && r1.top < a.bottom + GAP).map((a) => a.right + GAP));
+        const room = edge - lb;
+        if (room < Math.min(r0.width, MIN_W)) return Infinity;
+        s.maxWidth = room < r1.width ? `${room}px` : "";
         const r = el.getBoundingClientRect(), c = ctrls.filter((b) => over(r, b));
         if (!c.length) break;
         edge = Math.min(...c.map((b) => b.left)) - GAP;
