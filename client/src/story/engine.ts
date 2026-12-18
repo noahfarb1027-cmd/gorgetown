@@ -303,6 +303,10 @@ export class Story {
     if (!q || !o || S.objOf(q, this.s) !== o) return;
     if (startsChoice && pick) { this.applyChoice(startsChoice, pick); this.advance(q); return; }
     if ((o.k === "dorm" || o.k === "move") && pick) await this.act(q, o);
+    // a choice too long for the pop-up's replies (the college card's ten) offered no "Later": its card opens next
+    // (onObjStart held it back for this text, so nothing else would) — only for the quest you're on, and never over an
+    // activity such as a snowball fight (a side quest's choice waits for the tracker's Decide)
+    else if (o.k === "choice" && !startsChoice && this.focus() === q && !activityUp()) await this.act(q, o);
   }
 
   private save() { S.save(this.s); this.h.changed(); }

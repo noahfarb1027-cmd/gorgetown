@@ -1,0 +1,183 @@
+diff --git a/client/index.html b/client/index.html
+index b792d65..3d5603a 100644
+--- a/client/index.html
++++ b/client/index.html
+@@ -27,9 +27,29 @@
+     #gt-boot .dek { margin: 16px auto 0; max-width: 30ch; font-family: "Instrument Serif", Georgia, serif; font-size: 21px; line-height: 1.22; color: #35362f; }
+     #gt-boot .gt-load { display: flex; align-items: center; gap: 10px; height: 14px; }
+     #gt-boot .gt-load-bar { flex: 1; height: 2px; background: #d9d3c5; overflow: hidden; position: relative; }
++    #gt-bg { position: fixed; inset: 0; background: #0e1424 center / cover no-repeat; opacity: 0; transition: opacity .6s ease; }
++    #gt-bg.on { opacity: 1; }
+   </style>
+ </head>
+ <body class="gt-booting">
++  <div id="gt-bg" aria-hidden="true"></div>
++  <script>
++    // Backdrop photo of campus at the attract camera's pose, for Ithaca's current light (day / dusk / night), so the
++    // page is never an empty void and the live 3D view cross-fades in over a matching picture (main.ts reveal()).
++    (function () {
++      try {
++        var p = new URLSearchParams(location.search), d = new Date();
++        var ny = new Date(d.toLocaleString("en-US", { timeZone: "America/New_York" }));
++        var h = p.get("hour") !== null ? Number(p.get("hour")) : ny.getHours() + ny.getMinutes() / 60, m = ny.getMonth();
++        var rise = [7.5, 7.1, 7.3, 6.6, 5.9, 5.5, 5.7, 6.2, 6.75, 7.25, 6.85, 7.35][m], set = [16.8, 17.4, 19.1, 19.75, 20.25, 20.75, 20.7, 20.1, 19.25, 18.4, 16.85, 16.6][m];
++        var k = h < rise - 0.6 || h > set + 0.7 ? "night" : Math.abs(h - set) <= 0.7 || Math.abs(h - rise) <= 0.6 ? "dusk" : "day";
++        var bg = document.getElementById("gt-bg"), img = new Image();
++        img.onload = function () { bg.style.backgroundImage = "url(" + img.src + ")"; bg.className = "on"; };
++        var sn = m <= 1 || m == 11 ? "winter" : m <= 4 ? "spring" : m <= 7 ? "summer" : "fall";
++        img.src = "/landing/" + sn + "-" + k + ".jpg";
++      } catch (e) { /* no backdrop: the dark page colour stays */ }
++    })();
++  </script>
+   <canvas id="game"></canvas>
+   <div id="ui"><div class="landing" id="gt-boot"><main class="landing-card" role="dialog" aria-label="Gorge Town">
+     <header class="masthead">
+diff --git a/client/src/main.ts b/client/src/main.ts
+index 7fc089b..af3916a 100644
+--- a/client/src/main.ts
++++ b/client/src/main.ts
+@@ -75,10 +75,13 @@ async function boot() {
+   // ── attract camera: slow orbit of McGraw Tower while signing in ──
+   const tower = B.byFac.get("2010T")?.[0];
+   const tx = tower?.cx ?? 0, tz = tower?.cz ?? 0, ty = world.terrain.heightAt(tx, tz);
+-  let attract = true, t0 = performance.now(), lastA = 0;
++  // Orbit time advances by clamped frame dt (not wall clock), so a long frame while campus streams in
++  // never makes the camera jump; it eases in from rest so the live view picks up exactly where the backdrop photo was.
++  let attract = true, orbitT = 0, lastA = 0, revealed = false;
++  const shotMode = new URLSearchParams(location.search).has("shot"); // QA: hold the backdrop pose (scripts/qa/landing_backdrop.cjs)
+   const focus = new THREE.Vector3(tx, ty, tz);
+   const attractPose = () => {
+-    const t = (performance.now() - t0) / 1000, a = 3.6 + t * 0.045;
++    const t = shotMode ? 0 : orbitT, a = 3.6 + 0.045 * (t < 4 ? (t * t) / 8 : t - 2);
+     camera.position.set(tx + Math.cos(a) * 190, ty + 70, tz + Math.sin(a) * 190);
+     camera.lookAt(tx, ty + 28, tz);
+     focus.set(tx + Math.cos(a) * 80, ty, tz + Math.sin(a) * 80);
+@@ -89,6 +92,7 @@ async function boot() {
+     // ~30 fps is plenty for a slow orbit and leaves the main thread free for typing on the card
+     if (now - lastA < 30) return;
+     const dt = Math.min(0.05, (now - lastA) / 1000); lastA = now;
++    if (revealed) orbitT += dt;
+     attractPose();
+     world.update(dt, focus, camera);
+     pipe.setNight(world.look.night);
+@@ -106,13 +110,20 @@ async function boot() {
+   pipe.render(scene, camera, 1 / 60);
+   await frame();
+   performance.mark("gt:first-frame");
+-  document.body.classList.remove("gt-booting");
+   pct = 100; label = "Ready";
+-  t0 = performance.now(); attractLoop();
+-  // trees stream in behind the card now that campus is visible (textures, upload and shaders in small tasks)
+-  world.startDeferred(camera).then(() => performance.mark("gt:trees"));
++  lastA = performance.now(); attractLoop();
++  // The backdrop photo (index.html) covers the canvas until trees have streamed in and frames are steady, then the
++  // live view cross-fades in at the same pose; signing in first reveals immediately (the fly-in takes over).
++  const reveal = () => { if (revealed) return; revealed = true; document.body.classList.remove("gt-booting"); document.body.classList.add("gt-live"); };
++  world.startDeferred(camera).then(async () => {
++    performance.mark("gt:trees");
++    let calm = 0; const end = performance.now() + 6000;
++    while (!revealed && calm < 8 && performance.now() < end) { const a = performance.now(); await frame(); calm = performance.now() - a < 70 ? calm + 1 : 0; }
++    reveal();
++  });
+ 
+   const session: Session = await sessionP;
++  reveal();
+   attract = false;
+ 
+   // ── player ──
+@@ -138,6 +149,7 @@ async function boot() {
+       title: GAME.displayName,
+     });
+   }
++  input.setScooterAllowed(true); // the on-screen scooter button appears once play starts
+ 
+   // ── interiors ──
+   let interiors: Interiors | null = null;
+@@ -262,7 +274,7 @@ async function boot() {
+       net.holdAt = inside.outPos;
+       activeScene = h.scene;
+       scene.remove(avatar.root); h.scene.add(avatar.root);
+-      player.space = h.space; player.indoor = true; player.camClip = cam.clip;
++      player.space = h.space; player.indoor = true; player.camClip = cam.clip; input.setScooterAllowed(false);
+       camera.near = 0.08; camera.far = 4000; camera.updateProjectionMatrix();
+       outdoorDist = input.dist;
+       input.setZoomRange(cam.min, cam.max, Math.min(outdoorDist, cam.max * 0.85), 0.8);
+@@ -310,7 +322,7 @@ async function boot() {
+     if (out) outPos.set(out.x, outPos.y, out.z); // an exit to a particular real door
+     const d = (out ? null : inside.door) ?? B.doorNear(outPos.x, outPos.z, 6);
+     h.scene.remove(avatar.root); scene.add(avatar.root); cam.dispose(); back.dispose(); h.dispose();
+-    activeScene = scene; player.space = world; player.indoor = false; player.camClip = null; player.auto = null;
++    activeScene = scene; player.space = world; player.indoor = false; player.camClip = null; player.auto = null; input.setScooterAllowed(true);
+     camera.near = CAM_NEAR; camera.far = CAM_FAR; camera.updateProjectionMatrix();
+     input.setZoomRange(3, 40, outdoorDist);
+     if (d) {
+diff --git a/client/src/player.ts b/client/src/player.ts
+index da71f38..4dc59d2 100644
+--- a/client/src/player.ts
++++ b/client/src/player.ts
+@@ -64,6 +64,25 @@ export class Input {
+     el.addEventListener("pointercancel", end);
+     el.addEventListener("wheel", (e) => { this.dist = THREE.MathUtils.clamp(this.dist + e.deltaY * 0.01 * Math.max(0.35, this.dist / 8), this.distMin, this.distMax); }, { passive: true });
+     this.mountJoystick();
++    this.mountScooter();
++  }
++
++  /** On-screen scooter toggle, on every device (touch: thumb button; desktop: icon with its B key). */
++  private mountScooter() {
++    const touch = matchMedia("(pointer: coarse)").matches;
++    const sc = document.createElement("button");
++    sc.className = "scoot-btn off" + (touch ? "" : " desk"); // shown once play starts (main.ts: setScooterAllowed)
++    sc.setAttribute("aria-label", "Scooter (B)"); sc.title = "Scooter (B)";
++    sc.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="2.5"/><circle cx="18.5" cy="17.5" r="2.5"/><path d="M8 17.5h7.5L17 5h3"/></svg>${touch ? "" : "<kbd>B</kbd>"}`;
++    sc.addEventListener("pointerdown", (e) => { e.stopPropagation(); e.preventDefault(); this.setScooter(!this.scooter); });
++    document.body.appendChild(sc);
++    this.scootBtn = sc;
++  }
++
++  /** Indoors there is no scooter: hide the button and step off. */
++  setScooterAllowed(ok: boolean) {
++    this.scootBtn?.classList.toggle("off", !ok);
++    if (!ok) this.setScooter(false);
+   }
+ 
+   setScooter(on: boolean) {
+@@ -103,13 +122,6 @@ export class Input {
+     boost.addEventListener("pointerdown", bOn);
+     boost.addEventListener("pointerup", bOff); boost.addEventListener("pointercancel", bOff); boost.addEventListener("lostpointercapture", bOff);
+     document.body.appendChild(boost);
+-    // scooter toggle
+-    const sc = document.createElement("button");
+-    sc.className = "scoot-btn"; sc.setAttribute("aria-label", "Scooter");
+-    sc.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="2.5"/><circle cx="18.5" cy="17.5" r="2.5"/><path d="M8 17.5h7.5L17 5h3"/></svg>`;
+-    sc.addEventListener("pointerdown", (e) => { e.stopPropagation(); this.setScooter(!this.scooter); });
+-    document.body.appendChild(sc);
+-    this.scootBtn = sc;
+     let id = -1;
+     const R = 56;
+     const set = (e: PointerEvent) => {
+diff --git a/client/src/styles.css b/client/src/styles.css
+index aa96c97..39f15bb 100644
+--- a/client/src/styles.css
++++ b/client/src/styles.css
+@@ -68,7 +68,8 @@ button { font: inherit; cursor: pointer; color: inherit; }
+ .gt-skel .l { width: 38%; height: 11px; } .gt-skel .f { height: 50px; } .gt-skel .b { height: 52px; margin-top: 7px; background: #cfc8b9; }
+ @keyframes gt-skel { to { opacity: .55; } }
+ /* the 3D view fades in behind the card only once shaders are compiled and the first frame is drawn */
+-#game { transition: opacity .9s ease; }
++#game { transition: opacity 1.4s ease; }
++body.gt-live #gt-bg { visibility: hidden; transition: visibility 0s 1.6s; }
+ body.gt-booting #game { opacity: 0; }
+ .fine { font-size: 11px; line-height: 1.45; color: #8a8475; margin: 8px 0 0; } .fine a { color: inherit; text-underline-offset: 2px; }
+ 
+@@ -265,6 +266,11 @@ button.gt-row:hover { background: rgba(30, 31, 27, .04); } .gt-row.is-sel { back
+ .boost-btn.on { background: var(--red); border-color: rgba(255, 255, 255, .7); }
+ .scoot-btn { position: fixed; right: max(30px, var(--sar)); bottom: calc(max(12px, var(--sab)) + 172px); width: 52px; height: 52px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .42); background: rgba(30, 31, 27, .78); color: #fff; display: grid; place-items: center; box-shadow: 0 6px 22px rgba(0, 0, 0, .3); z-index: 5; touch-action: none; }
+ .scoot-btn.on { background: var(--paper); color: var(--ink); }
++.scoot-btn.off { display: none; }
++.scoot-btn.desk { right: max(20px, var(--sar)); bottom: calc(max(16px, var(--sab)) + 92px); width: 50px; height: 50px; cursor: pointer; }
++.scoot-btn.desk:hover { background: rgba(30, 31, 27, .92); } .scoot-btn.desk.on:hover { background: var(--paper); }
++.scoot-btn kbd { position: absolute; right: -4px; bottom: -4px; min-width: 16px; padding: 0 4px; border-radius: 5px; background: var(--paper); color: var(--ink); font: 700 10px/16px var(--sans); box-shadow: 0 1px 3px rgba(0, 0, 0, .35); }
++.scoot-btn.on kbd { background: var(--ink); color: var(--paper); }
+ body.gt-shooting .boost-btn, body.gt-shooting .scoot-btn { visibility: hidden; }
+ /* door transitions: a quick dark veil (compositor-driven, keeps moving during an interior bake) */
+ .gt-fade { position: fixed; inset: 0; z-index: 8; pointer-events: none; background: #0d0c0a; opacity: 0; transition: opacity .2s ease; will-change: opacity; display: grid; place-items: center; }
