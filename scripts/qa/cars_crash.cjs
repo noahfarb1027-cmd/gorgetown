@@ -2,10 +2,13 @@
 // traffic, so cross traffic at junctions went straight through. Runs the traffic sim headless at full density for 4 sim-minutes
 // around the start and four busy junctions; counts crash events (two vehicle footprints, as oriented boxes, start to overlap),
 // gridlock (a car stopped ≥ 40 s) and mean speed (traffic must still flow).
-// Usage: node scripts/qa/cars_crash.cjs [base=http://localhost:4840]   (a `vite build -c vite.qa.config.ts --mode qa` build)
+// Usage: node scripts/qa/cars_crash.cjs [base=http://localhost:4840] [seeds=1,2,3,4,5,6]   (a `vite build -c vite.qa.config.ts --mode qa` build)
 const { chromium } = require("playwright");
 const base = (process.argv[2] || "http://localhost:4840").replace(/\/$/, "");
-const seeds = (process.argv[3] || "1,2,3").split(",").map(Number); // traffic RNG seeds: every run is reproducible
+// RNG seeds. Each (seed, spot) run starts from the same state: cars cleared, junction claims cleared, buses placed by
+// the seed, pedestrians respawned from their own seeded RNG (the buses and walkers used to carry over from however long
+// the page had been running, so a seed's result changed with the machine's frame rate: CI failed 6 runs in 19)
+const seeds = (process.argv[3] || "1,2,3,4,5,6").split(",").map(Number);
 (async () => {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
   const p = await b.newPage({ viewport: { width: 640, height: 400 } });
@@ -41,6 +44,11 @@ const seeds = (process.argv[3] || "1,2,3").split(",").map(Number); // traffic RN
       for (const seed of seeds) for (const [px, pz] of spots) {
         T.rand = rng(seed * 7919 + Math.round(px) * 31 + Math.round(pz)); Math.random = rng(seed * 104729 + Math.round(px));
         for (const v of T.V) if (!v.bus && v.on) { v.on = false; T.active--; }
+        for (const q of T.J) { q.hold.length = 0; q.cor.length = 0; q.wv.length = 0; q.wc.length = 0; q.wt.length = 0; }
+        for (const v of T.V) { v.hj.length = 0; v.jw = 0; v.idle = 0; v.held = 0; }
+        const br = rng(seed * 31337 + Math.round(px));
+        for (const v of T.V) if (v.bus) { const r = T.routes[v.route]; v.rs = br() * r.total; v.dwell = 0; v.speed = 0; v.nextStop = r.stops.findIndex((s) => s > v.rs); if (v.nextStop < 0) v.nextStop = 0; }
+        L.peds.rand = rng(seed * 4241 + Math.round(px) * 17); L.peds.lastPX = 1e9; L.peds.lastPZ = 1e9; L.peds.candT = 0; // (a "jump": all respawn)
         const touching = new Set(), still = new Map(), hist = new Map();
         for (let i = 0; i < steps; i++) {
           // pedestrians move too (frozen walkers would stand in a lane for ever and read as gridlock)
