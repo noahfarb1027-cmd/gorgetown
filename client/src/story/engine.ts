@@ -286,6 +286,9 @@ export class Story {
     const q = t.q ? (t.q === TUT_ID ? TUT_QUEST : QUEST_BY_ID.get(t.q)?.q ?? null) : null;
     const o = q && q.id !== TUT_ID ? S.objOf(q, this.s) : null;
     const startsChoice = o?.k === "choice" && o.choice.options.length <= 6 ? o.choice : null;
+    // a choice too long for replies whose card won't open on its own after this text (not the quest you're on, or an
+    // activity is up): the pop-up asks — "Decide now" opens its card, "Later" leaves it for the tracker's Decide
+    const asksChoice = o?.k === "choice" && !startsChoice && !(this.focus() === q && !activityUp());
     this.popping = true; this.popQ = q?.id ?? null; this.busy = true; this.h.freeze?.(true); this.dropPrompt();
     this.text(t.from, t.text, "none");
     let pick: string | null = null;
@@ -295,18 +298,18 @@ export class Story {
         who: cast(t.from), text: t.text,
         kicker: enc ? `CAMPUS ENCOUNTER · ${q!.title.toUpperCase()}` : q && q.id !== TUT_ID ? `NEW QUEST · ${q.title.toUpperCase()}` : "NEW TEXT",
         replies: t.replies ?? startsChoice?.options.map((x) => ({ id: x.id, label: x.label })),
-        primary: o?.k === "dorm" ? "Choose your hall" : o?.k === "move" ? "Choose housing" : undefined,
-        later: startsChoice || o?.k === "dorm" || o?.k === "move" ? "Later" : false,
+        primary: o?.k === "dorm" ? "Choose your hall" : o?.k === "move" ? "Choose housing" : asksChoice ? "Decide now" : undefined,
+        later: startsChoice || asksChoice || o?.k === "dorm" || o?.k === "move" ? "Later" : false,
       });
     } finally { this.h.freeze?.(false); this.busy = false; this.popping = false; this.popQ = null; }
     track("story_text_pop", { q: q?.id ?? "-", pick: pick ?? "later" });
     if (!q || !o || S.objOf(q, this.s) !== o) return;
     if (startsChoice && pick) { this.applyChoice(startsChoice, pick); this.advance(q); return; }
-    if ((o.k === "dorm" || o.k === "move") && pick) await this.act(q, o);
+    if ((o.k === "dorm" || o.k === "move" || asksChoice) && pick) await this.act(q, o); // pressing "Decide now" is asking, even over an activity
     // a choice too long for the pop-up's replies (the college card's ten) offered no "Later": its card opens next
     // (onObjStart held it back for this text, so nothing else would) — only for the quest you're on, and never over an
-    // activity such as a snowball fight (a side quest's choice waits for the tracker's Decide)
-    else if (o.k === "choice" && !startsChoice && this.focus() === q && !activityUp()) await this.act(q, o);
+    // activity such as a snowball fight (there the pop-up asked: "Decide now" / "Later")
+    else if (o.k === "choice" && !startsChoice && !asksChoice && this.focus() === q && !activityUp()) await this.act(q, o);
   }
 
   private save() { S.save(this.s); this.h.changed(); }
@@ -1344,6 +1347,8 @@ export class Story {
     /** QA: texts delivered so far (performance.now ms) and still queued. */
     texts: () => ({ log: this.texts.log.slice(), queued: this.texts.items.map((t) => ({ from: t.from, major: t.major })), now: performance.now(), popping: this.popping }),
     skipTut: () => this.skipTutorial(false),
+    /** QA (story_choice_pop.cjs): queue quest `id`'s opening text as a pop-up again (as deliver() does). */
+    pop: (id: string) => { const q = QUEST_BY_ID.get(id)?.q; if (!q) return false; this.queueText({ from: q.from, text: q.sms, major: true, q: q.id }); return true; },
     current: () => { const q = this.focus(); return q ? { id: q.id, obj: S.objOf(q, this.s), o: this.s.prog[q.id]?.o ?? 0, busy: this.busy, overlays: UI.overlays } : null; },
     /** Simulate a finished activity (same path as the runner's onActivity). */
     activity: (key: string, passed = true, score = 500) => this.onActivity({ key, title: key } as Activity, { score, passed, display: `${score}` }),

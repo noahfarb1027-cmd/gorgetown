@@ -44,7 +44,8 @@ async function boot(b) {
     if (t !== "orient" && !(await p.$(".sy-cine"))) break;
     await p.waitForTimeout(1000);
   }
-  await p.evaluate(() => { window.__qaPop ||= setInterval(() => { document.querySelector(".sy-popwrap [data-a=ok]")?.click(); document.querySelector(".sy-scrim [data-a=rand]")?.click(); document.querySelector(".sy-scrim .sy-card .sy-btn.go")?.click(); document.querySelector(".sy-chapter [data-a=go]")?.click(); }, 400); });
+  // a long choice's text while another quest is tracked asks "Decide now" / "Later": Later (its card would sit open)
+  await p.evaluate(() => { window.__qaPop ||= setInterval(() => { const ok = document.querySelector(".sy-popwrap [data-a=ok]"); (/Decide now/.test(ok?.textContent ?? "") ? document.querySelector(".sy-popwrap [data-a=later]") : ok)?.click(); document.querySelector(".sy-scrim [data-a=rand]")?.click(); document.querySelector(".sy-scrim .sy-card .sy-btn.go")?.click(); document.querySelector(".sy-chapter [data-a=go]")?.click(); }, 400); });
   await settle(p);
   return { ctx, p };
 }
@@ -53,7 +54,7 @@ async function settle(p) {
   for (let i = 0, quiet = 0; i < 90 && quiet < 3; i++) {
     const busy = await p.evaluate(() => {
       const sc = document.querySelector(".sy-scrim");
-      (sc?.querySelector("[data-a=rand]") ?? sc?.querySelector(".sy-btn.go"))?.click();
+      (sc?.querySelector("[data-a=rand]") ?? (/Decide now/.test(sc?.querySelector(".sy-btn.go")?.textContent ?? "") ? sc?.querySelector("[data-a=later]") : sc?.querySelector(".sy-btn.go")))?.click(); // "Decide now" pop-up: Later
       document.querySelector(".sy-cine-skip")?.click();
       return !!document.querySelector(".sy-scrim, .sy-cine");
     });
