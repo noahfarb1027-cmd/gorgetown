@@ -129,8 +129,9 @@ const clearAll = (r) => !!r.card && !overlap(r.card, r.mm) && !overlap(r.card, r
     const g0 = await p.evaluate(() => window.__gt.extras.story.dev.guide());
     console.log("   guide:", g0?.how, "|", g0?.wait ?? "");
     await p.evaluate((q) => window.__gt.tp(q.x, q.z), QUAD);
-    const on = await p.waitForFunction(() => { const s = window.__gt.extras.snowball.qa(); return s.active && s.spar && s.pals.length === 2; }, null, { timeout: 30000, polling: 250 }).then(() => true).catch(() => false);
-    const s1 = await p.evaluate(() => window.__gt.extras.snowball.qa());
+    // read the state in the same poll that saw the fight start (a second read could land mid-restart on a fast runner)
+    const h1 = await p.waitForFunction(() => { const s = window.__gt.extras.snowball.qa(); return s.active && s.spar && s.pals.length === 2 && s.card ? JSON.stringify({ pals: s.pals, card: s.card }) : false; }, null, { timeout: 30000, polling: 250 }).catch(() => null);
+    const on = !!h1, s1 = on ? JSON.parse(await h1.jsonValue()) : await p.evaluate(() => window.__gt.extras.snowball.qa());
     if (!on) console.log("   diag:", JSON.stringify(await p.evaluate(() => ({ qa: window.__gt.extras.snowball.qa(), inside: window.__gt.inside(), pos: window.__gt.player.pos, cur: window.__gt.extras.story.dev.current()?.id, tut: window.__gt.extras.story.dev.tut().stage, locks: window.__gt.extras.story.dev.tut().locks, active: window.__gt.extras.story.active, snow: window.__gt.world.look.snow, scrim: !!document.querySelector(".sy-scrim"), cine: !!document.querySelector(".sy-cine") }))));
     ok(`the fight starts on the quad with sparring partners (${JSON.stringify(s1.pals.map((x) => x.id))}), card up`, on && !!s1.card);
     ok(`the card says which key throws (${JSON.stringify(s1.card?.split("\n").slice(-1)[0])})`, /Hold Z to throw|Hold\s*Z/.test(s1.card ?? ""));
