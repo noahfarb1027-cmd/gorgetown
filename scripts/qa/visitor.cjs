@@ -13,6 +13,7 @@
  * Usage: node scripts/qa/visitor.cjs [base=http://localhost:4600] [--shots=docs/screens]
  * Exit 0 only if every scenario passes.
  */
+const leadVisitor = require("./lib/lead.cjs");
 const { chromium } = require("playwright");
 const args = process.argv.slice(2);
 const base = (args.find((a) => !a.startsWith("--")) || "http://localhost:4600").replace(/\/$/, "");
@@ -160,31 +161,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   if (await spawn() && (await accept())) {
     const tgt = await page.evaluate(() => window.__visitor?.target ?? null);
     if (tgt) {
-      // lead the visitor to the destination's main door (same as story_completable.cjs): 8 m per GAME TICK, hooked on
-      // world.update so it doesn't depend on the runner's frame rate (> 18 m a tick counts as travelling off),
-      // steering round buildings (a straight line can end against a wall), the visitor carried 2.5 m behind
-      await page.evaluate((t) => new Promise((res) => {
-        const g = window.__gt, W = g.world, b = W.buildings.byFac.get(t.fac)[0], ds = W.buildings.doorsOf(b), e = ds.find((q) => q.main) ?? ds[0];
-        const gx = e.x + e.nx * 4, gz = e.z + e.nz * 4, seen = [];
-        let n = 0;
-        const orig = W.update;
-        W.update = function (...a) {
-          const r = orig.apply(this, a);
-          const P = g.player.pos, dx = gx - P.x, dz = gz - P.z, d = Math.hypot(dx, dz) || 1e-6, st = Math.min(d, 8), a0 = Math.atan2(dx, dz);
-          let ux = dx / d, uz = dz / d;
-          for (const k of [0, 25, -25, 50, -50, 75, -75, 100, -100, 125, -125, 150, -150]) {
-            const an = a0 + (k * Math.PI) / 180, sx = Math.sin(an), sz = Math.cos(an), q = P.clone(); q.x += sx * st; q.z += sz * st;
-            const qx = q.x, qz = q.z; W.buildings.collide(q, 0.4);
-            if (Math.hypot(q.x - qx, q.z - qz) > 0.05 || seen.some((s) => Math.hypot(s[0] - qx, s[1] - qz) < 3)) continue;
-            ux = sx; uz = sz; break;
-          }
-          seen.push([P.x, P.z]); if (seen.length > 40) seen.shift();
-          g.tp(P.x + ux * st, P.z + uz * st);
-          const v = window.__visitor?.pos; if (v) { v.set(g.player.pos.x - ux * 2.5, v.y, g.player.pos.z - uz * 2.5); v.y = W.floorAt(v.x, v.z, 999); }
-          if (d < 1 || ++n > 1500) { W.update = orig; res(); }
-          return r;
-        };
-      }), tgt);
+      await leadVisitor(page, tgt); // walking route search, then 8 m per game tick (scripts/qa/lib/lead.cjs)
       const n0 = toasts.length; const g = await gone(3);
       ok("6 arrive: tip paid and visitor despawns", g && toasts.some((t) => /Go Big Red/.test(t)), toasts.slice(Math.max(0, n0 - 2)).join(" | ").slice(0, 160));
     } else ok("6 arrive (needs the fixed build's __visitor hook)", false);

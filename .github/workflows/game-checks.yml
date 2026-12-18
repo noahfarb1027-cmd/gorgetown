@@ -21,11 +21,11 @@ jobs:
       matrix:
         include:
           - name: Story
-            checks: "story_completable.cjs story.cjs story_tutorial.cjs"
+            checks: "story_completable.cjs story.cjs story_tutorial.cjs story_choice_pop.cjs"
           - name: Snowball, scooter, settings
             checks: "settings.cjs touch_layout.cjs snowball_story.cjs snow_aim_sim.mjs scooter_stations.cjs"
           - name: Onboarding and lost visitor
-            checks: "onboarding.cjs visitor.cjs"
+            checks: "onboarding.cjs visitor.cjs textsize.cjs"
           - name: World activities
             checks: "play_all_world.cjs"
     env:

@@ -15,6 +15,7 @@
 //      y2f_s_snow / y3s_s_snow (snowball: used to need snow on the ground, and before that a real player's KO),
 //      y3f_s_tourist (lost visitor: used to need a random roll).
 // Usage: node scripts/qa/story_completable.cjs [baseUrl=http://localhost:4897]   (a frozen QA build)
+const leadVisitor = require("./lib/lead.cjs");
 const { chromium } = require("playwright");
 const fs = require("fs"), path = require("path");
 const base = process.argv[2] || "http://localhost:4897";
@@ -130,30 +131,7 @@ async function touristStep(p) {
   const guiding = await p.waitForFunction(() => window.__visitor?.phase() === "guide", null, { timeout: 15000 }).then(() => true).catch(() => false);
   ok(`${id}: "Show them to …" accepted`, asked && guiding);
   const tgt = await p.evaluate(() => window.__visitor?.target ?? null);
-  if (tgt) await p.evaluate((t) => new Promise((res) => { // lead them (scripts/qa/visitor.cjs): 10 m per GAME TICK (hooked on world.update, so the
-    // step doesn't depend on how many frames a runner draws per tick; > 18 m a tick counts as travelling off), the visitor carried 2.5 m behind
-    const g = window.__gt, W = g.world, b = W.buildings.byFac.get(t.fac)[0], ds = W.buildings.doorsOf(b), e = ds.find((q) => q.main) ?? ds[0];
-    const gx = e ? e.x + e.nx * 4 : t.x, gz = e ? e.z + e.nz * 4 : t.z, seen = []; let n = 0;
-    const orig = W.update;
-    W.update = function (...a) {
-      const r = orig.apply(this, a);
-      const P = g.player.pos, dx = gx - P.x, dz = gz - P.z, d = Math.hypot(dx, dz) || 1e-6, st = Math.min(d, 8), a0 = Math.atan2(dx, dz);
-      // steer round buildings: the first heading (straight, then ±25°, ±50° … ±150°) whose landing spot is clear and not
-      // one we stood on lately (a straight line can end against a wall and get pushed back every tick on a fast runner)
-      let ux = dx / d, uz = dz / d;
-      for (const k of [0, 25, -25, 50, -50, 75, -75, 100, -100, 125, -125, 150, -150]) {
-        const a = a0 + (k * Math.PI) / 180, sx = Math.sin(a), sz = Math.cos(a), q = P.clone(); q.x += sx * st; q.z += sz * st;
-        const qx = q.x, qz = q.z; W.buildings.collide(q, 0.4);
-        if (Math.hypot(q.x - qx, q.z - qz) > 0.05 || seen.some((s) => Math.hypot(s[0] - qx, s[1] - qz) < 3)) continue;
-        ux = sx; uz = sz; break;
-      }
-      seen.push([P.x, P.z]); if (seen.length > 40) seen.shift();
-      g.tp(P.x + ux * st, P.z + uz * st);
-      const v = window.__visitor?.pos; if (v) { v.set(g.player.pos.x - ux * 2.5, v.y, g.player.pos.z - uz * 2.5); v.y = W.floorAt(v.x, v.z, 999); }
-      if (d < 1 || ++n > 1500) { W.update = orig; res(); }
-      return r;
-    };
-  }), tgt);
+  if (tgt) { const lr = await leadVisitor(p, tgt); if (!lr.routed) console.log("   diag: no walking route found to", JSON.stringify(tgt)); }
   const led = await p.waitForFunction((q) => !!window.__gt.extras.story.dev.state().done[q], id, { timeout: 60000 }).then(() => true).catch(() => false);
   if (!led) console.log("   diag:", JSON.stringify(await p.evaluate(() => { const v = window.__visitor, P = window.__gt.player.pos; return { phase: v?.phase(), v: v && { x: v.pos.x, z: v.pos.z }, me: { x: P.x, z: P.z }, target: v?.target, toasts: [...document.querySelectorAll(".gt-toast, [class*=toast]")].map((e) => e.textContent).slice(-6) }; })));
   ok(`${id}: leading the visitor there completes the step`, led);

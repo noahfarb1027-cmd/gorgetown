@@ -225,13 +225,14 @@ async function play(b, name, opts, touch) {
   ok(`[${name}] everything unlocked (${JSON.stringify(s.locks)})`, s.stage === "done" && !s.on && Object.values(s.locks).every((v) => !v) && !s.otherAct && !(await p.$(".sy-tut:not([hidden])")));
   const tabs2 = await p.evaluate(() => { window.__gt.extras.phone.open("Story"); const t = [...document.querySelectorAll(".gt-phone [data-tab]")].map((b) => b.dataset.tab); window.__gt.extras.phone.close(); return t; });
   ok(`[${name}] the whole Phone is back (${tabs2.length} tabs)`, tabs2.join(",") === "Home,Inbox,Activities,Collection,Settings" && (await p.evaluate(() => { window.__gt.extras.phone.open(); const s = !!document.querySelector('.gt-phone [data-page="Store"]'); window.__gt.extras.phone.close(); return s; })));
-  // texts: few in the first 2 minutes, never two on top of each other
+  // texts: few in the first 2 minutes, never two on top of each other. Most follow the steps, and a bot on a fast
+  // runner finishes the whole orientation inside 2 minutes (a person takes longer), so: at most 2 pop-ups, 6 texts
   const tx = await p.evaluate(() => window.__gt.extras.story.dev.texts());
   const first = tx.log.filter((l) => l.at - 0 < tx.log[0]?.at + 120000);
   const in2 = tx.log.filter((l) => l.at <= (tx.log[0]?.at ?? 0) + 120000);
   const gaps = tx.log.slice(1).map((l, i) => l.at - tx.log[i].at);
   const phoneToasts = await p.evaluate((t0) => window.__toasts.filter((t) => /📱/.test(t.text) && t.t - t0 < 120000).length, t0);
-  ok(`[${name}] texts in the first 2 minutes: ${in2.length} story texts (${in2.map((l) => (l.major ? "POP " : "") + l.from).join(", ")}), ${phoneToasts} 📱 toasts — one at a time (min gap ${Math.round(Math.min(...gaps, 99999) / 100) / 10} s)`, in2.length <= 4 && phoneToasts <= 4 && gaps.every((g) => g >= 2400));
+  ok(`[${name}] texts in the first 2 minutes: ${in2.length} story texts (${in2.map((l) => (l.major ? "POP " : "") + l.from).join(", ")}), ${phoneToasts} 📱 toasts — one at a time (min gap ${Math.round(Math.min(...gaps, 99999) / 100) / 10} s)`, in2.filter((l) => l.major).length <= 2 && in2.length <= 6 && phoneToasts <= 4 && gaps.every((g) => g >= 2400));
   void first;
   // reload: never re-locked
   await p.reload({ timeout: 180000 });
