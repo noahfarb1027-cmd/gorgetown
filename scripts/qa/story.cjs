@@ -198,7 +198,7 @@ let shots = 0;
   const cinp = await p.waitForSelector(".sy-card input[data-filter]", { timeout: 60000 }).catch(() => null);
   if (!cinp) console.log("   diag:", JSON.stringify(await S(() => ({ cur: window.__gt.extras.story.dev.current(), choices: window.__gt.extras.story.dev.state().choices,
     dlg: document.querySelector(".sy-dlg")?.textContent?.slice(0, 160) ?? null, cards: [...document.querySelectorAll(".sy-card, .sy-scrim, .sy-cine, .sy-popwrap, .sy-tut")].map((e) => `${e.className}${e.hidden ? "[hidden]" : ""}: ${e.textContent.trim().slice(0, 100)}`),
-    frozen: window.__gt.player.frozen, prompt: document.querySelector(".gt-prompt:not([hidden])")?.textContent ?? null }))));
+    texts: window.__gt.extras.story.dev.texts().log.slice(-4), queued: window.__gt.extras.story.dev.texts().queued, frozen: window.__gt.player.frozen, prompt: document.querySelector(".gt-prompt:not([hidden])")?.textContent ?? null }))));
   if (!cinp) await shot("college_card_missing");
   const nOpts = await S(() => document.querySelectorAll(".sy-scrim .sy-opt").length);
   ok(`college card lists ${nOpts} colleges and schools`, cinp && nOpts === 10);
