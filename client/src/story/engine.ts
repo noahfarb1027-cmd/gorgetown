@@ -160,6 +160,8 @@ export class Story {
   tut: Tutorial;
   texts = new TextQueue();
   private popping = false;
+  /** The quest whose text is popped up right now (its pop-up's reply or "Later" decides; nothing else opens its card). */
+  private popQ: string | null = null;
   private lastSideAt = 0;
   private caughtUp = false;
   private lockToastAt = 0;
@@ -284,7 +286,7 @@ export class Story {
     const q = t.q ? (t.q === TUT_ID ? TUT_QUEST : QUEST_BY_ID.get(t.q)?.q ?? null) : null;
     const o = q && q.id !== TUT_ID ? S.objOf(q, this.s) : null;
     const startsChoice = o?.k === "choice" && o.choice.options.length <= 6 ? o.choice : null;
-    this.popping = true; this.busy = true; this.h.freeze?.(true); this.dropPrompt();
+    this.popping = true; this.popQ = q?.id ?? null; this.busy = true; this.h.freeze?.(true); this.dropPrompt();
     this.text(t.from, t.text, "none");
     let pick: string | null = null;
     try {
@@ -296,7 +298,7 @@ export class Story {
         primary: o?.k === "dorm" ? "Choose your hall" : o?.k === "move" ? "Choose housing" : undefined,
         later: startsChoice || o?.k === "dorm" || o?.k === "move" ? "Later" : false,
       });
-    } finally { this.h.freeze?.(false); this.busy = false; this.popping = false; }
+    } finally { this.h.freeze?.(false); this.busy = false; this.popping = false; this.popQ = null; }
     track("story_text_pop", { q: q?.id ?? "-", pick: pick ?? "later" });
     if (!q || !o || S.objOf(q, this.s) !== o) return;
     if (startsChoice && pick) { this.applyChoice(startsChoice, pick); this.advance(q); return; }
@@ -476,7 +478,17 @@ export class Story {
       this.queueText({ from: "maya", text: "Keys ✓ 🔑 Texts like this one land in your Phone (📱 top right), next to the campus map. Next: the Dairy Bar — they're one scooper short.", major: false, tut: true });
     }
     // a choice / housing step opens its card — unless its quest's text is about to pop up (the pop-up's reply does it)
-    if (o.k === "choice" || o.k === "dorm" || o.k === "move") setTimeout(() => { if (S.objOf(q, this.s) === o && !this.busy && !this.popping && UI.overlays === 0 && !this.texts.has(q.id)) void this.act(q, o); }, o.k === "dorm" ? 600 : 1800);
+    // (re-checked until the screen is free: a dialogue closing, a pop-up or another card at that moment used to skip it
+    // for good, leaving only the tracker's button)
+    if (o.k === "choice" || o.k === "dorm" || o.k === "move") {
+      let tries = 0;
+      const open = () => {
+        if (S.objOf(q, this.s) !== o || this.texts.has(q.id) || this.popQ === q.id) return; // its own pop-up decides ("Later" means later)
+        if (!this.busy && !this.popping && UI.overlays === 0) { void this.act(q, o); return; }
+        if (++tries < 120) setTimeout(open, 500);
+      };
+      setTimeout(open, o.k === "dorm" ? 600 : 1800);
+    }
     if (o.k === "ceremony") setTimeout(() => void this.act(q, o), 400);
   }
 
