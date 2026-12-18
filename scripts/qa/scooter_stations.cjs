@@ -109,6 +109,9 @@ const st = (p) => p.evaluate(() => window.__gt.scooters.qa.state());
     const sA1 = s.stations.find((q) => q.id === A.id);
     ok("taking one: riding an e-scooter", s.riding && s.scooter && s.electric, `bat ${s.bat?.toFixed(2)}`);
     ok("station count drops (3 → 2)", sA1.here === 2 && sA1.free === 3);
+    // the gauge and the avatar's scooter look update on the next drawn frame (seconds on a GPU-less CI runner): wait for them
+    await p.waitForFunction(() => { const a = window.__gt.player.avatar; return /%/.test(window.__gt.scooters.qa.state().gauge ?? "") && a.electric; }, null, { timeout: 20000, polling: 200 }).catch(() => {});
+    s = await st(p);
     ok("battery gauge shows while riding", s.gauge && /%/.test(s.gauge), s.gauge);
     const kick = await p.evaluate(() => { const a = window.__gt.player.avatar; return { el: a.electric, net: a.netCode }; });
     ok("rides as an e-scooter (no kick; net state scooter + electric bit)", kick.el && (kick.net & 0x0f) === 3 && (kick.net & 0x20) !== 0, JSON.stringify(kick));
