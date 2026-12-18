@@ -10,3 +10,6 @@ data/cache
 client/dist-qa
 !client/.env.production
 docs/clips/
+
+# Claude Code worktrees (several GB)
+.claude/
