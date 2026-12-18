@@ -212,6 +212,9 @@ const clearAll = (r) => !!r.card && !overlap(r.card, r.mm) && !overlap(r.card, r
     // the jumped year's moving-day pop-up can still be up on a fast runner (it freezes you and hides the card): wait it out
     await p.waitForFunction(() => !window.__gt.player.frozen && !document.querySelector(".sy-scrim, .sy-cine, .sy-popwrap") && !!document.querySelector(".gt-snow:not([hidden])"), null, { timeout: 60000, polling: 250 }).catch(() => {});
     await p.waitForTimeout(2000);
+    // a story text arriving mid-fight hides the card + Throw button while it's up (by design): measure once both are back
+    const back = await p.waitForFunction(() => { const c = document.querySelector(".gt-snow"), e = document.querySelector(".gt-snow-btn"); return !!c && !c.hidden && !!e && !e.hidden && !document.querySelector(".sy-scrim, .sy-cine, .sy-popwrap"); }, null, { timeout: 45000, polling: 250 }).then(() => true).catch(() => false);
+    if (!back) console.log("   diag:", JSON.stringify(await p.evaluate(() => ({ qa: (({ active, spar, card }) => ({ active, spar, card }))(window.__gt.extras.snowball.qa()), frozen: window.__gt.player.frozen, pop: document.querySelector(".sy-popwrap")?.textContent?.slice(0, 120), scrim: !!document.querySelector(".sy-scrim"), cine: !!document.querySelector(".sy-cine"), btn: document.querySelector(".gt-snow-btn")?.hidden }))));
     const r = await rects(p);
     const btn = await p.evaluate(() => { const e = document.querySelector(".gt-snow-btn"); return e && !e.hidden; });
     ok(`phone ${r.w}×${r.h}: fight on (${on}), Throw button (${btn}), card ${JSON.stringify(r.card)} clear of minimap ${JSON.stringify(r.mm)}, tracker and controls`, on && btn && clearAll(r));
