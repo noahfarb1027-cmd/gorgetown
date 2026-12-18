@@ -11,8 +11,23 @@ on:
   workflow_dispatch:
 jobs:
   play:
+    # four groups in parallel (about 10 min each instead of 35 min in one job); every check in a group runs even if
+    # an earlier one fails, and the group fails at the end if any did
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Story
+            checks: "story_completable.cjs story.cjs story_tutorial.cjs"
+          - name: Snowball, scooter, settings
+            checks: "settings.cjs touch_layout.cjs snowball_story.cjs snow_aim_sim.mjs scooter_stations.cjs"
+          - name: Onboarding and lost visitor
+            checks: "onboarding.cjs visitor.cjs"
+          - name: World activities
+            checks: "play_all_world.cjs"
     env:
       GT_QA_OUT: /tmp/qa_out
     steps:
@@ -28,30 +43,19 @@ jobs:
         run: |
           cd client && (npx vite preview -c vite.qa.config.ts --outDir /tmp/qa_dist --port 4840 --strictPort > /tmp/preview.log 2>&1 &)
           for i in $(seq 1 30); do curl -sf http://localhost:4840/ > /dev/null && break; sleep 1; done
-      - name: Settings and jump
-        run: node scripts/qa/settings.cjs http://localhost:4840
-      - name: Touch controls layout
-        run: node scripts/qa/touch_layout.cjs http://localhost:4840
-      - name: Every Story step completable solo
-        run: node scripts/qa/story_completable.cjs http://localhost:4840
-      - name: Story Mode play-through
-        run: node scripts/qa/story.cjs http://localhost:4840
-      - name: Snowball fight (Story, solo) and cards clear of the HUD
-        if: ${{ !cancelled() }}
-        run: node scripts/qa/snowball_story.cjs http://localhost:4840
-      - name: Snowball aim simulation (sparring hit rate)
-        if: ${{ !cancelled() }}
-        run: npx tsx scripts/qa/snow_aim_sim.mjs
-      - name: Scooter stations, battery, charging
-        if: ${{ !cancelled() }}
-        run: node scripts/qa/scooter_stations.cjs http://localhost:4840
-      - name: New-player onboarding
-        if: ${{ !cancelled() }}
-        run: node scripts/qa/onboarding.cjs http://localhost:4840
-      - name: Every world activity plays
-        if: ${{ !cancelled() }}
-        run: node scripts/qa/play_all_world.cjs http://localhost:4840
+      - name: Checks
+        run: |
+          failed=""
+          for c in ${{ matrix.checks }}; do
+            echo "::group::$c"
+            case "$c" in
+              *.mjs) npx tsx "scripts/qa/$c" || failed="$failed $c" ;;
+              *) node "scripts/qa/$c" http://localhost:4840 || failed="$failed $c" ;;
+            esac
+            echo "::endgroup::"
+          done
+          if [ -n "$failed" ]; then echo "::error::failed:$failed"; exit 1; fi
       - name: Screenshots from failed checks
         if: ${{ failure() }}
         uses: actions/upload-artifact@v4
-        with: { name: qa-shots, path: /tmp/qa_out, retention-days: 7, if-no-files-found: ignore }
+        with: { name: "qa-shots-${{ strategy.job-index }}", path: /tmp/qa_out, retention-days: 7, if-no-files-found: ignore }
