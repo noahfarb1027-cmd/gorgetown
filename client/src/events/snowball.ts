@@ -42,6 +42,7 @@ const PALS = ["dev", "omar"] as const, PAL_GAP: [number, number] = [2.4, 3.8], S
 interface Puff { g: THREE.Group; mat: THREE.MeshBasicMaterial; age: number; dirs: THREE.Vector3[] }
 type BoardRow = Extract<SnowMsg, { k: "board" }>["rows"][number];
 
+const AV_A = new THREE.Vector3(), AV_B = new THREE.Vector3();
 const POOL = 24, PUFFS = 10, PUFF_BITS = 7, PUFF_LIFE = 0.55;
 const CSS = `
 .gt-snow { position: fixed; right: max(18px, env(safe-area-inset-right)); top: calc(168px + env(safe-area-inset-top)); width: 236px; z-index: 4; pointer-events: none;
@@ -70,7 +71,9 @@ const CSS = `
 /* portrait: over the run button, left of the scooter button (it sat on the scooter button). Landscape phones: over
    jump in the control column left of the minimap (styles.css --tl-r; scripts/qa/touch_layout.cjs) */
 @media (max-height: 500px) and (pointer: coarse) { .gt-snow-btn { right: calc(var(--tl-r) + 4px); bottom: calc(var(--tl-b) + 78px); width: 60px; height: 60px; } }
-.gt-snow.is-tight { padding: 8px 11px 8px; } .gt-snow.is-tight h3 { display: none; } .gt-snow.is-tight .gt-snow-k { margin-bottom: 4px; } /* ui/clear.ts: no room at full size */
+.gt-snow.is-tight { padding: 8px 11px 8px; } .gt-snow.is-tight h3 { display: none; } /* ui/clear.ts: no room at full size */
+.gt-snow.is-tight .gt-snow-k { margin-bottom: 4px; letter-spacing: .05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gt-snow.is-tight li { padding: 2px 0; } .gt-snow.is-tight .gt-snow-me { margin-top: 5px; } /* landscape phones: fits beside your avatar */
 @media (max-width: 560px) { .gt-snow { top: calc(132px + env(safe-area-inset-top)); width: 196px; font-size: calc(12px * var(--ts, 1)); } .gt-snow h3 { font-size: calc(20px * var(--ts, 1)); } }
 `;
 
@@ -123,7 +126,7 @@ export class SnowballFight {
     this.card.hidden = true;
     this.card.setAttribute("aria-live", "polite");
     document.body.appendChild(this.card);
-    keepClearOfMinimap(this.card); // the scoreboard never sits over the minimap (ui/clear.ts)
+    keepClearOfMinimap(this.card, () => this.avatarBox()); // the scoreboard never sits over the minimap, nor (phones) over you (ui/clear.ts)
     this.btn = document.createElement("button");
     this.btn.className = "gt-snow-btn";
     this.btn.type = "button";
@@ -220,6 +223,21 @@ export class SnowballFight {
   }
 
   /** Line of sight for the aim assist: no building between thrower and target (the camera's wall clip, world.ts clipCamera). */
+  /**
+   * Your avatar's box on screen (feet a little below the ground to a jump above the head, ~0.3 m each side), through the
+   * game camera; null in first person or off screen. ui/clear.ts keeps the scoreboard off it on phones.
+   */
+  private avatarBox(): DOMRect | null {
+    const pl = this.h.player, cam = (pl as unknown as { camera?: THREE.Camera }).camera;
+    if (!cam || pl.avatar.firstPerson) return null;
+    const P = pl.pos, W = innerWidth, H = innerHeight;
+    const a = AV_A.set(P.x, P.y - 0.15, P.z).project(cam), b = AV_B.set(P.x, P.y + 2.3, P.z).project(cam);
+    if (Math.abs(a.z) > 1 || Math.abs(b.z) > 1) return null;
+    const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x), top = (1 - b.y) / 2 * H, bot = (1 - a.y) / 2 * H;
+    if (bot < 0 || top > H) return null;
+    const hw = Math.max(24, (bot - top) * 0.13);
+    return new DOMRect((x0 + 1) / 2 * W - hw, top, (x1 - x0) / 2 * W + 2 * hw, bot - top);
+  }
   private clearShot(a: THREE.Vector3, b: THREE.Vector3) {
     const B = this.h.world.buildings;
     if (!B) return true;

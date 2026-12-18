@@ -214,6 +214,17 @@ const clearAll = (r) => !!r.card && !overlap(r.card, r.mm) && !overlap(r.card, r
     const btn = await p.evaluate(() => { const e = document.querySelector(".gt-snow-btn"); return e && !e.hidden; });
     ok(`phone ${r.w}×${r.h}: fight on (${on}), Throw button (${btn}), card ${JSON.stringify(r.card)} clear of minimap ${JSON.stringify(r.mm)}, tracker and controls`, on && btn && clearAll(r));
     await p.screenshot({ path: `${out}/phone_${sz.width}x${sz.height}.png` });
+    // the card keeps off your own avatar: its body (feet + 1 m, and the head at + 1.7 m) projected through the game
+    // camera lands outside the card's box, with a margin
+    {
+      const av = await p.evaluate(() => {
+        const g = window.__gt, cam = g.camera ?? g.world?.camera, pt = (dy) => { const v = g.player.pos.clone(); v.y += dy; v.project(cam); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; };
+        return cam ? [pt(1), pt(1.7)] : null;
+      });
+      const card = (await rects(p)).card, M = 12;
+      const covers = (q) => !!card && q.x > card.left - M && q.x < card.right + M && q.y > card.top - M && q.y < card.bottom + M;
+      ok(`phone ${r.w}×${r.h}: the card ${JSON.stringify(card && Object.fromEntries(Object.entries(card).map(([k, v]) => [k, Math.round(v)])))} keeps off the player's avatar (body ${JSON.stringify(av?.map((q) => [Math.round(q.x), Math.round(q.y)]))})`, !!av && !av.some(covers));
+    }
     // the camera turns full circle: a world label that projects onto the card fades out there (ui/clear.ts labelUnderCard)
     {
       const bad = []; let seen = 0, faded = 0, shot = false;
