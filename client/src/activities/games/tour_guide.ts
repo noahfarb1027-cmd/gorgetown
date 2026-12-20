@@ -325,6 +325,7 @@ const tourGuide: Activity = {
     const pos = new THREE.Vector3(START.x, 0, START.z); pos.y = stage.floorAt(pos.x, pos.z, stage.heightAt(pos.x, pos.z) + 0.5); stage.collide(pos, BODY);
     const camDir = new THREE.Vector2(), heading = new THREE.Vector2(); // heading: where W walks this frame (QA)
     let face = 0, snap = false; // the guide FACES the group (so walks backwards toward the next stop); snap: entry.settle
+    let qaDir: THREE.Vector2 | null = null; // QA: a fixed heading instead of the way to the stop (__tourQA.fixHeading)
     const hud = ctx.hud;
     hud.innerHTML = `<div style="position:absolute;inset:0;pointer-events:none;font-family:var(--sans,system-ui);color:#1e1f1b">
       <div style="position:absolute;top:16px;left:16px;max-width:calc(60% - 24px);background:#f3efe7;padding:10px 14px;border-radius:3px"><div style="font:600 calc(max(10px, var(--fs-min, 0px)) * var(--ts, 1)) var(--sans);letter-spacing:.16em;color:#7a776c">NEXT STOP</div><div class="tg-n" style="font-family:var(--serif,Georgia);font-size:clamp(18px,5vw,22px);line-height:1.1"></div><div class="tg-d" style="font:500 calc(12px * var(--ts, 1)) var(--sans)"></div><div class="tg-p" style="font:600 calc(max(10px, var(--fs-min, 0px)) * var(--ts, 1)) var(--sans);letter-spacing:.12em;color:#7a776c;margin-top:4px"></div></div>
@@ -368,7 +369,7 @@ const tourGuide: Activity = {
         $(".tg-n").textContent = target.name; $(".tg-d").textContent = `${Math.round(toStop.length())} m · follow the gold beacon`; $(".tg-p").textContent = `STOP ${Math.min(stop + 1, STOPS.length)} OF ${STOPS.length} · ${Math.max(0, Math.ceil(LIMIT - t))} S LEFT`;
         beacon.position.set(target.x, h(target.x, target.z) + 30, target.z);
         stopRings.forEach((r, i) => (r.visible = i >= stop));
-        const [wx, wz] = aim(target.x, target.z, dt), dir = new THREE.Vector2(wx - pos.x, wz - pos.z).normalize(), side = new THREE.Vector2(-dir.y, dir.x);
+        const [wx, wz] = aim(target.x, target.z, dt), dir = qaDir ? qaDir.clone() : new THREE.Vector2(wx - pos.x, wz - pos.z).normalize(), side = new THREE.Vector2(-dir.y, dir.x);
         heading.copy(dir);
         if (!atStop) {
           // movement: stick y = walk (backwards) toward the stop, round any building in the way; the guide faces the group
@@ -418,6 +419,10 @@ const tourGuide: Activity = {
        *  afresh from the new spot: a corner kept from where the guide was before (still "clear" from here) turned the
        *  heading, and so the strafe, partway through a probe, and the bot read the slide along a wall as stopping short. */
       place: (x: number, z: number) => { pos.set(x, stage.floorAt(x, z, stage.heightAt(x, z) + 0.5), z); stage.collide(pos, BODY); wayTo = ""; snap = true; run.update(0); },
+      /** Hold the heading (and so the strafe: D walks along (−hz, hx)) fixed, or null to follow the way to the stop
+       *  again. The probes walk the guide in one straight line at what they measure; the way's next corner turns the
+       *  heading as the guide moves, which curved the strafe off the probe line (scripts/qa/tour_solid.cjs). */
+      fixHeading: (hx: number | null, hz = 0) => { qaDir = hx === null ? null : new THREE.Vector2(hx, hz).normalize(); },
       /** Every leg a route may walk ("s" = START): [from, to]. */
       legs: () => [...CLEAR].map((k) => k.split("-")).map(([a, b]) => [a === "s" ? START : POOL[+a], POOL[+b]]),
       /** Simulate the guide (held W, 30 Hz, no rendering) from (ax, az) toward (bx, bz) until within the 3.6 m stop ring. */
