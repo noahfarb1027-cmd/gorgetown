@@ -197,34 +197,35 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
       };
       /** Strafe (D / A: a plain walk with the same collision; W walks the way round buildings) straight at (ox, oz) from
        *  `back` metres away; with a wall normal, the strafe key most head-on to it. */
-      const probe = async (label, ox, oz, back, nrm = null, obst = null) => {
-        const st = await page.evaluate(([ox, oz, back, nrm]) => {
+      /** Walk the guide straight at (ox, oz) from `back` metres away and hold it there: the heading is fixed for the
+       *  probe (__tourQA.fixHeading) so the strafe (D) walks one straight line, the same walk and collision as play.
+       *  Walls: head-on to the wall normal, turned by `ang`. Props: the first of 8 directions whose start spot is free
+       *  and whose line meets nothing visible before the prop. */
+      const probe = async (label, ox, oz, back, nrm = null, obst = null, ang = 0) => {
+        const st = await page.evaluate(([ox, oz, back, nrm, ang, e]) => {
           const Q = window.__tourQA;
-          let best = null;
-          for (const key of ["KeyD", "KeyA"]) {
-            let u = [1, 0];
-            for (let it = 0; it < 3; it++) { // the strafe axis turns with where you stand: settle it
-              const [hx, hz] = Q.heading(); u = key === "KeyD" ? [-hz, hx] : [hz, -hx];
-              Q.place(ox - u[0] * back, oz - u[1] * back);
-            }
-            const dot = nrm ? -(u[0] * nrm[0] + u[1] * nrm[1]) / Math.hypot(nrm[0], nrm[1]) : 1;
-            if (!best || dot > best.dot) best = { key, u, dot };
-            if (!nrm) break;
+          const dirs = nrm ? [[-nrm[0] * Math.cos(ang) + nrm[1] * Math.sin(ang), -nrm[1] * Math.cos(ang) - nrm[0] * Math.sin(ang)]] : Array.from({ length: 8 }, (_, i) => [Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)]);
+          let why = "start spot not free";
+          for (let [ux, uz] of dirs) {
+            const l = Math.hypot(ux, uz); ux /= l; uz /= l;
+            Q.fixHeading(uz, -ux); // D walks along (−hz, hx) = (ux, uz)
+            const gx = ox - ux * back, gz = oz - uz * back;
+            Q.place(gx, gz);
+            const p = Q.pos;
+            if (Math.hypot(p.x - gx, p.z - gz) > 0.05) continue;
+            // the frontmost visible surface; of the heights that see it (within 0.15 m), the highest: the body's main
+            // volume meets that, not a 7 cm base course or plinth trim at the ankles
+            const hits = [0.15, 0.35, 0.6, 1.0, 1.4].map((h) => { const r = Q.ray(p.x, p.y + h, p.z, ux, uz, 12); return r && { ...r, h }; }).filter(Boolean);
+            const dMin = Math.min(...hits.map((r) => r.d));
+            let hit = null; for (const r of hits) if (r.d <= dMin + 0.15) hit = r;
+            if (!nrm && hit && hit.d < back - e - 0.4) { why = "something else stands in the way"; continue; }
+            return { x: p.x, z: p.z, u: [ux, uz], hit, R: Q.BODY, key: "KeyD", dot: nrm ? Math.cos(ang) : 1 };
           }
-          const { key, u, dot } = best, gx = ox - u[0] * back, gz = oz - u[1] * back;
-          Q.place(gx, gz);
-          const p = Q.pos;
-          let hit = null;
-          // the frontmost visible surface; of the heights that see it (within 0.15 m), the highest: the body's main volume
-          // meets that, not a 7 cm base course or plinth trim at the ankles
-          const hits = [0.15, 0.35, 0.6, 1.0, 1.4].map((h) => { const r = Q.ray(p.x, p.y + h, p.z, u[0], u[1], 12); return r && { ...r, h }; }).filter(Boolean);
-          const dMin = Math.min(...hits.map((r) => r.d));
-          for (const r of hits) if (r.d <= dMin + 0.15) hit = r;
-          return { x: p.x, z: p.z, moved: Math.hypot(p.x - gx, p.z - gz), u, hit, R: Q.BODY, key, dot };
-        }, [ox, oz, back, nrm]);
+          Q.fixHeading(null);
+          return { skip: why };
+        }, [ox, oz, back, nrm, ang, obst ? obst.e : 0]);
+        if (st.skip) return st;
         const key = st.key;
-        if (nrm && st.dot < 0.5) return { skip: "no strafe walks at it head-on enough" };
-        if (st.moved > 0.05) return { skip: "start spot not free" };
         // a visible mesh the raycaster can't see (trees: GPU-placed trunks; racks: thin tubes the rays pass between):
         // judge against the collider and say so (the screenshot shows the trunk / rack)
         const viaCollider = obst && (obst.kind === "rack" || !st.hit || st.hit.d > colliderDist(obst, st.x, st.z) + 0.4); // racks: open hoops on 5 cm legs
@@ -235,7 +236,11 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
           const gaps = ss.map((q) => colliderDist(obst, q.x, q.z) - st.R);
           return { hit: { name: `${obst.kind} collider (mesh not raycastable)`, d: colliderDist(obst, st.x, st.z), h: "-" }, minGap: Math.min(...gaps), maxPen: Math.max(0, ...ss.map((q) => q.pen)), near: ss.length, key };
         }
-        const H = st.hit, nl = Math.hypot(H.nx, H.nz), nx = H.nx / nl, nz = H.nz / nl, ux = st.u[0], uz = st.u[1];
+        const H = st.hit, ux = st.u[0], uz = st.u[1];
+        // posts (round colliders) are drawn as a few flat facets: the face the ray meets can turn 70° from the walk
+        // (lamp at 27.2, −188.0), and its plane then reads a guide stopped at the pole as 0.18 m inside it. Walked at
+        // through the centre, the gap to a post is measured along the walk.
+        const round = obst?.r !== undefined, nl = Math.hypot(H.nx, H.nz), nx = round ? -ux : H.nx / nl, nz = round ? -uz : H.nz / nl;
         const sign = (H.x - st.x) * nx + (H.z - st.z) * nz < 0 ? 1 : -1; // normal pointing back toward the guide
         let minGap = Infinity, maxPen = 0, near = 0;
         for (const q of ss) {
@@ -272,16 +277,18 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
       });
       let nb = 0;
       for (const w of walls) {
-        if (nb >= 4) break;
-        // the strafe most head-on to that wall, starting 2.4 m in front of it
-        const H = w.best;
-        const r = await probe("building", H.x, H.z, 2.4 + 0.32, [H.nx, H.nz]);
-        if (r.skip) { console.log(`   · skip wall by ${w.name}: ${r.skip}`); continue; }
-        nb++;
-        const ok = r.near > 0 && r.minGap >= -0.05 && r.minGap <= 0.15 && r.maxPen <= 0.05;
-        check(ok, `building wall by ${w.name.padEnd(17)} (${r.key}, ${(Math.acos(Math.min(1, r.dot)) * 180 / Math.PI).toFixed(0)}° off head-on): visible "${r.hit.name}" ${r.hit.d.toFixed(2)} m ahead → stopped ${r.minGap.toFixed(3)} m from it, penetration ${r.maxPen.toFixed(3)} m`);
-        if (nb === 1) { await page.keyboard.down(r.key); await shot("building"); await page.keyboard.up(r.key); }
+        // starting 2.4 m in front of the wall: head-on, then 29° off (sliding along it once it meets it)
+        const H = w.best; let met = false;
+        for (const ang of [0, 0.5]) {
+          const r = await probe("building", H.x, H.z, 2.4 + 0.32, [H.nx, H.nz], null, ang);
+          if (r.skip) { console.log(`   · skip wall by ${w.name} (${(ang * 180 / Math.PI).toFixed(0)}°): ${r.skip}`); continue; }
+          if (!met) { met = true; nb++; }
+          const ok = r.near > 0 && r.minGap >= -0.05 && r.minGap <= 0.15 && r.maxPen <= 0.05;
+          check(ok, `building wall by ${w.name.padEnd(17)} (${(Math.acos(Math.min(1, r.dot)) * 180 / Math.PI).toFixed(0).padStart(2)}° off head-on): visible "${r.hit.name}" ${r.hit.d.toFixed(2)} m ahead → stopped ${r.minGap.toFixed(3)} m from it, penetration ${r.maxPen.toFixed(3)} m`);
+          if (nb === 1 && ang === 0) { await page.keyboard.down(r.key); await shot("building"); await page.keyboard.up(r.key); }
+        }
       }
+      await page.evaluate(() => window.__tourQA.fixHeading(null)); // the group check walks the real way again
       check(nb >= 3, `walked into ${nb} building walls`);
       for (const k of ["tree", "lamp", "bench"]) check(done.has(k), `probed at least one ${k}`);
 

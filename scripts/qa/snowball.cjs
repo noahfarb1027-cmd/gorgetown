@@ -52,6 +52,8 @@ const waitFor = async (log, pred, ms = 2000) => {
   C.room.send("hit", { target: b, id: 1 });
   await sleep(300);
   ok(cLeft && !B.log.some((m) => m.k === "hit"), "forged client 'hit' message is refused (sender disconnected, no hit)");
+  // and its body is gone at once: no 20 s reconnection seat for a client the server threw out (it stands between A and B)
+  ok(!A.room.state.players?.has?.(C.room.sessionId), "the thrown-out forger leaves the world at once (no ghost in the line of fire)");
 
   // 3) three hits
   const lat = [], total = [], late = [];

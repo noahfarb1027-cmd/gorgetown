@@ -289,6 +289,25 @@ export class World implements Space {
    *  fit here?" checks (moves/gorge.ts ledge mantle). */
   collideAt(pos: THREE.Vector3, radius: number): void { this.collideOnce(pos, radius); }
 
+  /** A bridge railing or parapet stands between (x0, z0) and (x1, z1) for a body whose feet are at y: Gorge mode's
+   *  climbs and vaults never go over one (they are what keeps you on the deck; scripts/qa/bridges.cjs rails). */
+  railBetween(x0: number, z0: number, x1: number, z1: number, y: number): boolean {
+    if (!COLLIDE.bridges || !this.bridges) return false;
+    const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(L / 0.04));
+    for (const D of this.bridges.decks) {
+      if (Math.hypot(x0 - D.x, z0 - D.z) > D.r + L) continue;
+      for (const r of D.rails) {
+        if (y > r.y1 || y + 1.7 < r.y0) continue;
+        const co = Math.cos(r.rot), si = Math.sin(r.rot);
+        for (let i = 0; i <= n; i++) {
+          const t = i / n, rx = x0 + (x1 - x0) * t - r.x, rz = z0 + (z1 - z0) * t - r.z;
+          if (Math.abs(rx * co + rz * si) <= r.hx && Math.abs(-rx * si + rz * co) <= r.hz + 0.02) return true;
+        }
+      }
+    }
+    return false;
+  }
+
   /** Forget the swept-collision anchor (after a teleport the caller knows about; QA bots). */
   resetSweep() { this.lastPos.x = NaN; }
 
