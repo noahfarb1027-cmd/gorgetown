@@ -11,7 +11,7 @@
 const { chromium } = require("playwright");
 const path = require("path");
 const base = process.argv[2] || "http://localhost:4173";
-const docs = path.join(__dirname, "../../docs/screens");
+const docs = require("./lib/docs.cjs").shotsDir("minimap");
 const only = process.env.GT_QA_ONLY; // free | story | phone (default: all three)
 (async () => {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });

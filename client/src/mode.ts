@@ -1,7 +1,7 @@
 /**
  * The two ways into Gorge Town (docs/SPECS.md §0, docs/STORY.md §0):
  *
- *  - OPEN WORLD — one tap on the landing card, no account, for anyone. Everything playable (walking, bikes, every
+ *  - OPEN WORLD — one tap on the landing card, no account, for anyone. Everything playable (walking, the scooter, every
  *    minigame, the Waterfall Run, the Haunted House, dorm look-around, Gorge mode). Its character, Bux (preview Bux),
  *    personal bests and progress live on this device. It joins the game server ANONYMOUSLY (never with an account
  *    token, even when this browser also holds a Story sign-in), so it sees everyone live and is seen by them, and can

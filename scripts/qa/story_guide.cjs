@@ -124,6 +124,8 @@ const LOCATED = new Set(["go", "enter", "talk", "play", "collect", "time", "any"
     const st = tgt && Math.hypot(tgt.x, tgt.z) < 300 ? { x: 500, z: -905 } : { x: 0, z: 0 };
     await S((t) => window.__gt.extras.story.dev.tp(t.x, t.z), st); await settle(800);
     await S(([id, i]) => window.__gt.extras.story.dev.jump(id, i), [q.id, o]); await settle(500);
+    // P0.4: Travel only goes where you've been (story/reach.ts): this audit is about what Travel does, so count the spot as visited
+    await S(() => window.__gt.extras.story.dev.markReached?.());
     const k = r.k;
     if (["dorm", "move", "choice"].includes(k)) { // these open their own card (or the tracker's Decide button does)
       await clearCards(); await S(([id, i]) => window.__gt.extras.story.dev.jump(id, i), [q.id, o]); // a fresh start: no stale card holds the engine

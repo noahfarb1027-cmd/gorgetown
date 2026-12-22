@@ -1,13 +1,15 @@
 /**
  * One keymap for every rebindable keyboard action (docs/REFERENCE_SSIM.md "Settings/pause panel", ui/settings.ts).
  *
- * Bindings are KeyboardEvent.code values ("KeyW", "Space", "ShiftLeft"), optionally prefixed "Shift+" ("Shift+KeyB" is
- * the kick scooter, "Shift+Slash" the help sheet). A plain binding still fires with Shift held unless some action
- * binds that same key with Shift (then plain B = bike, Shift+B = scooter). Each action keeps up to two bindings.
+ * Bindings are KeyboardEvent.code values ("KeyW", "Space", "ShiftLeft"), optionally prefixed "Shift+" ("Shift+Slash" is
+ * the help sheet). A plain binding still fires with Shift held unless some action binds that same key with Shift
+ * (then plain / = search, Shift+/ = help). Each action keeps up to two bindings.
  *
- * Contexts: keys only conflict inside one context. "campus" is everything that is live while you walk or ride the open
- * world; "snowball" and "waterfall" are overlays that only listen while that event runs and deliberately win over a
- * campus key (snowball throw shares F with the view cycle by default).
+ * One key, one meaning: every action here can be live at the same time ("snowball" and "waterfall" are overlays that
+ * listen while that event runs, on top of every campus key), so no two actions may share a key — `conflicts` checks
+ * across all of them and `duplicates()` (QA: scripts/qa/keys_unique.mjs) must stay empty for the defaults. The ctx only
+ * labels when an action applies. Minigames (activities/runner.ts) take the whole keyboard while they run: the runner
+ * swallows every key in the capture phase, so their own keys never reach a campus action.
  *
  * Not rebindable (stage-local, documented in the settings sheet): Esc (close / settings), Enter, the number keys that
  * pick answers and replies (trivia, story choices, challenge picker, rock-paper-scissors), each minigame's own keys
@@ -34,22 +36,20 @@ export type ActionId =
   | "forward" | "back" | "left" | "right" | "run" | "jump" | "interact" | "sit"
   | "view" | "firstPerson" | "shoulder"
   | "map" | "search" | "minimap" | "phone" | "photo" | "help" | "challenge"
-  | "bike" | "scooter" | "bell"
+  | "scooter"
   | "glide" | "slide" | "hop"
   | "throw" | "giveUp";
 
 export const ACTIONS: readonly KeyAction[] = [
-  { id: "forward", label: "Forward", group: "Move", ctx: "campus", def: ["KeyW", "ArrowUp"], hold: true, note: "On a bike: pedal" },
-  { id: "back", label: "Back", group: "Move", ctx: "campus", def: ["KeyS", "ArrowDown"], hold: true, note: "On a bike: brake" },
+  { id: "forward", label: "Forward", group: "Move", ctx: "campus", def: ["KeyW", "ArrowUp"], hold: true },
+  { id: "back", label: "Back", group: "Move", ctx: "campus", def: ["KeyS", "ArrowDown"], hold: true },
   { id: "left", label: "Left", group: "Move", ctx: "campus", def: ["KeyA", "ArrowLeft"], hold: true },
   { id: "right", label: "Right", group: "Move", ctx: "campus", def: ["KeyD", "ArrowRight"], hold: true },
-  { id: "run", label: "Run (double-tap: sprint)", group: "Move", ctx: "campus", def: ["ShiftLeft", "ShiftRight"], hold: true, note: "On a bike: stand on the pedals" },
-  { id: "jump", label: "Jump", group: "Move", ctx: "campus", def: ["Space"], note: "On a bike: hop" },
-  { id: "interact", label: "Interact / enter / ride", group: "Move", ctx: "campus", def: ["KeyE"] },
+  { id: "run", label: "Run (double-tap: sprint)", group: "Move", ctx: "campus", def: ["ShiftLeft", "ShiftRight"], hold: true },
+  { id: "jump", label: "Jump", group: "Move", ctx: "campus", def: ["Space"] },
+  { id: "interact", label: "Interact / enter / take a scooter", group: "Move", ctx: "campus", def: ["KeyE"] },
   { id: "sit", label: "Sit down / stand up", group: "Move", ctx: "campus", def: ["KeyC"] },
-  { id: "bike", label: "Call your bike", group: "Ride", ctx: "campus", def: ["KeyB"] },
-  { id: "scooter", label: "Kick scooter", group: "Ride", ctx: "campus", def: ["Shift+KeyB"] },
-  { id: "bell", label: "Ring the bell (riding)", group: "Ride", ctx: "campus", def: ["KeyH"] },
+  { id: "scooter", label: "Scooter", group: "Ride", ctx: "campus", def: ["KeyB"], note: "Story Mode: take one at a scooter station (E), B steps off" },
   { id: "view", label: "Cycle camera views", group: "Camera", ctx: "campus", def: ["KeyF"] },
   { id: "firstPerson", label: "First person", group: "Camera", ctx: "campus", def: ["KeyV"] },
   { id: "shoulder", label: "Swap shoulder", group: "Camera", ctx: "campus", def: ["KeyQ"] },
@@ -63,7 +63,7 @@ export const ACTIONS: readonly KeyAction[] = [
   { id: "glide", label: "Gorge glider", group: "Gorge mode", ctx: "campus", def: ["KeyG"] },
   { id: "slide", label: "Slope slide (hold)", group: "Gorge mode", ctx: "campus", def: ["KeyX"], hold: true },
   { id: "hop", label: "Tower hop (hold, release)", group: "Gorge mode", ctx: "campus", def: ["KeyR"], hold: true },
-  { id: "throw", label: "Snowball: hold to charge, release to throw", group: "Events", ctx: "snowball", def: ["KeyF"], hold: true, note: "Only during a snowball fight; wins over the campus key" },
+  { id: "throw", label: "Snowball: hold to charge, release to throw", group: "Events", ctx: "snowball", def: ["KeyZ"], hold: true, note: "Only during a snowball fight" },
   { id: "giveUp", label: "Waterfall Run: hold to give up", group: "Events", ctx: "waterfall", def: ["KeyL"], hold: true, note: "Only during a run" },
 ];
 
@@ -97,6 +97,13 @@ function load() {
       }
     }
   } catch { /* private mode / bad JSON: defaults */ }
+  // one key, one action: a saved key that now collides with another action's key (e.g. an old save from when the
+  // snowball throw shared F with the camera views) stays with the action the player chose it for; the other drops it
+  const chosen = (id: ActionId) => (binds.get(id) ?? []).join(",") !== BY_ID.get(id)!.def.join(",");
+  const owner = new Map<string, ActionId>();
+  for (const a of [...ACTIONS].sort((x, y) => +chosen(y.id) - +chosen(x.id))) {
+    binds.set(a.id, (binds.get(a.id) ?? []).filter((k) => { if (owner.has(k)) return false; owner.set(k, a.id); return true; }));
+  }
   rebuild();
 }
 function save() {
@@ -149,10 +156,16 @@ export const keymap = {
   short(id: ActionId) { const b = binds.get(id) ?? []; return b.length ? codeLabel(b[0]) : "—"; },
   /** `<kbd>` caps of an action for HTML hints. */
   kbd(id: ActionId, all = false) { const b = binds.get(id) ?? []; return (all ? b : b.slice(0, 1)).map((k) => `<kbd>${esc(codeLabel(k))}</kbd>`).join("") || "<kbd>—</kbd>"; },
-  /** Other actions in the same context that already use `key` (the would-be conflicts of binding it to `id`). */
+  /** Other actions that already use `key` (the would-be conflicts of binding it to `id`): every action can be live at
+   *  once (the event overlays sit on top of the campus keys), so a key may only mean one thing. */
   conflicts(id: ActionId, key: string): ActionId[] {
-    const ctx = BY_ID.get(id)!.ctx;
-    return ACTIONS.filter((a) => a.id !== id && a.ctx === ctx && (binds.get(a.id) ?? []).includes(key)).map((a) => a.id);
+    return ACTIONS.filter((a) => a.id !== id && (binds.get(a.id) ?? []).includes(key)).map((a) => a.id);
+  },
+  /** Keys bound to more than one action right now (QA: should be empty). Shift+X and plain X are different keys. */
+  duplicates(): { key: string; actions: ActionId[] }[] {
+    const by = new Map<string, ActionId[]>();
+    for (const a of ACTIONS) for (const k of binds.get(a.id) ?? []) by.set(k, [...(by.get(k) ?? []), a.id]);
+    return [...by].filter(([, v]) => v.length > 1).map(([key, actions]) => ({ key, actions }));
   },
   /** Bind `key` into slot 0/1 of `id`. With swap, each conflicting action gets this slot's old key instead (or loses it). */
   set(id: ActionId, slot: number, key: string | null, swap = false) {

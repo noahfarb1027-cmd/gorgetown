@@ -16,7 +16,7 @@
 const { chromium } = require("playwright");
 const path = require("path");
 const base = (process.argv[2] || "http://localhost:4752").replace(/\/$/, "");
-const docs = path.join(__dirname, "../../docs/screens");
+const docs = require("./lib/docs.cjs").shotsDir("haunted");
 (async () => {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
   const p = await b.newPage({ viewport: { width: 1100, height: 680 } });
@@ -96,7 +96,7 @@ const docs = path.join(__dirname, "../../docs/screens");
   ok("walk up to the doorstep", await walk([[door.x + door.nx * 2.4, door.z + door.nz * 2.4], [door.x + door.nx * 1.4, door.z + door.nz * 1.4]], 0.45, "to the door"));
   await shot("objective-doorstep");
   await look(door.x, door.z);
-  // the prompt as shown: a hidden .gt-prompt keeps its last text ("Ride your bike" from the start)
+  // the prompt as shown: a hidden .gt-prompt keeps its last text from before
   const shown = () => { const e = document.querySelector(".gt-prompt"); return e && !e.hidden ? e.textContent.trim() : ""; };
   await p.waitForFunction((src) => /Haunted House/.test(eval(src)()), shown.toString(), { timeout: 15000 }).catch(() => {});
   const prompt = await S((src) => eval(src)(), shown.toString());

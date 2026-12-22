@@ -3,7 +3,7 @@
  *   jump      a short whoosh
  *   landing   a thud scaled by fall speed; on a hard landing (a drop, not a plain jump) also a dust puff (the
  *             sprint dust, player.ts Dust), a small camera dip and a 15–30 ms buzz on phones
- *   bike bump a little camera trauma shake and a buzz (bike/sfx.ts thud calls bump())
+ *   bump      a little camera trauma shake and a buzz (bump(): a station scooter's battery cutting out)
  * The camera parts honour Reduced motion and scale with Camera motion (camera/rigs.ts). The buzz follows
  * Settings → Vibration (feel/settings.ts). `?nojuice` switches all of it off.
  */
@@ -62,7 +62,7 @@ export function setupJuice(h: JuiceHost) {
   };
 }
 
-/** A bike bump (bike/sfx.ts thud), k ~0..1. */
+/** A bump (scooter/index.ts: the battery cutting out), k ~0..1. */
 export function bump(k: number) {
   if (!host) return;
   juiceStats.bumps++;

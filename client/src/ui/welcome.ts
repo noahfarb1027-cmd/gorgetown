@@ -1,6 +1,6 @@
 /**
  * Open world, first visit (mode.ts): a short, NON-BLOCKING intro to what Gorge Town is and what to try — no clicks
- * needed. A small card in the top left steps through a few tips on its own (minimap, markers + minigames, your bike,
+ * needed. A small card in the top left steps through a few tips on its own (minimap, markers + minigames, the scooter,
  * camera views), and fades away once the player has moved around and seen them (or after ~40 s). The controls chips
  * and the Quick Tour trail (onboarding.ts) do the rest, marking themselves done as each control is used.
  * Touch devices get touch wording. Shown once per device (localStorage "gt_ow_intro"); Help → "Show the intro again"
@@ -8,6 +8,7 @@
  */
 import { keymap } from "../input/keymap";
 import { esc } from "./dom";
+import { keepAside } from "./clear";
 
 const KEY = "gt_ow_intro";
 export const welcomeSeen = () => { try { return localStorage.getItem(KEY) === "1"; } catch { return true; } };
@@ -20,17 +21,18 @@ export function setupWelcome(h: { pos(): { x: number; z: number }; busy(): boole
     ["Move", "Drag the joystick (bottom left) to walk; drag anywhere else to look around."],
     ["Minimap", "Top right: you're the red arrow, other players are white dots. Tap it for the full campus map."],
     ["Minigames", "Orange markers on the map are minigames. Walk up and tap the prompt to play."],
-    ["Get around faster", "The bike and scooter buttons (bottom right) — and the camera button switches views."],
+    ["Get around faster", "The scooter button (bottom right) — and the camera button switches views."],
   ] : [
     ["Gorge Town", "The real Cornell campus, building for building — and everyone you see is another player, live."],
     ["Move", `${k("forward")}${k("left")}${k("back")}${k("right")} to walk, hold ${k("run")} to run, drag the mouse to look.`],
     ["Minimap", `Top right: you're the red arrow, other players are white dots. ${k("map")} opens the full campus map.`],
     ["Minigames", `Orange markers are minigames: walk up and press ${k("interact")} to play. Bux you win stay on this device.`],
-    ["Get around", `${k("bike")} calls your bike, ${k("view")} switches camera views. Phone → Settings changes your look.`],
+    ["Get around", `${k("scooter")} hops on the scooter, ${k("view")} switches camera views. Phone → Settings changes your look.`],
   ];
   const el = document.createElement("aside");
   el.className = "gt-welcome"; el.hidden = true; el.setAttribute("role", "status"); el.setAttribute("aria-live", "polite");
   (document.getElementById("ui") ?? document.body).appendChild(el);
+  keepAside(el, true, "is-tight"); // never over the Quick Tour card, minimap or touch controls (ui/clear.ts); compact when that's all that fits
   let lastT = 0, i = 0, t = 0, shownT = 0, on = false, walked = 0, last: { x: number; z: number } | null = null;
   const paint = () => {
     const [h1, body0] = tips[i], lv = i === 0 ? h.live() : null;
@@ -69,5 +71,7 @@ export function setupWelcome(h: { pos(): { x: number; z: number }; busy(): boole
       if ((walked > 25 && i >= 2 && t > 4) || shownT > 45) close();
     },
     debug: () => ({ on, i, n: tips.length }),
+    /** QA (scripts/qa/touch_layout.cjs): show tip `n` now (opening the card if needed), its timer restarted. */
+    tip(n: number) { if (!on) open(); i = Math.max(0, Math.min(tips.length - 1, n)); t = 0; shownT = 0; paint(); },
   };
 }

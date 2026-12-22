@@ -37,7 +37,7 @@ const fs = require("fs");
 const base = (process.argv[2] || "http://127.0.0.1:4590").replace(/\/$/, "");
 const WS = process.argv[3] || "ws://localhost:2567";
 const REF = "njnwdjligpigmzkamfgz", PROJECT = `https://${REF}.supabase.co`;
-const SHOTS = path.join(__dirname, "../../docs/screens");
+const SHOTS = require("./lib/docs.cjs").shotsDir("modes");
 const ANON = fs.readFileSync(path.join(__dirname, "../../client/.env.production"), "utf8").match(/VITE_SUPABASE_ANON_KEY=(.*)/)[1].trim();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const session = (n) => JSON.parse(execFileSync("python3", [path.join(__dirname, "test_account.py"), String(n)], { encoding: "utf8" }));

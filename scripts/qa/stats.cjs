@@ -41,7 +41,7 @@ const until = async (pred, ms = 20000) => { const t = Date.now(); let v; while (
   const line = await page.waitForFunction(() => { const e = document.querySelector(".gt-live"); return e && !e.hidden && e.textContent; }, null, { timeout: 30000 }).then((h) => h.jsonValue()).catch(() => null);
   ok(`landing card: the live line ("${line}")`, new RegExp(`^${s.online} playing now`).test(line ?? ""));
   ok("…without opening a websocket", sockets.length === 0, sockets.join(", "));
-  await page.screenshot({ path: path.join(__dirname, "../../docs/screens/modes-live-count.png") });
+  await page.screenshot({ path: path.join(require("./lib/docs.cjs").shotsDir("stats"), "modes-live-count.png") });
   // everyone leaves: online drops (cache ≤ 10 s, card refresh 20 s) → it leads with "today"
   a.leave(); b.leave();
   const after = await until((v) => v.online === before.online, 25000);

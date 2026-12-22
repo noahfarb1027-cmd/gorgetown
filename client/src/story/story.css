@@ -13,7 +13,11 @@
 .sy-tk-b { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .sy-tk-b button, .sy-btn { min-height: 32px; padding: 0 11px; border-radius: 3px; border: 1px solid rgba(255,255,255,.34); background: rgba(255,255,255,.08); color: #fff; font: 500 calc(12.5px * var(--ts, 1)) var(--sans, system-ui); cursor: pointer; }
 .sy-tk-b button.go, .sy-btn.go { background: var(--paper, #f3efe7); color: var(--ink, #1e1f1b); border-color: var(--paper, #f3efe7); }
-.sy-tracker.min .sy-tk-o, .sy-tracker.min .sy-tk-d, .sy-tracker.min .sy-tk-b { display: none; }
+.sy-tracker.min .sy-tk-o, .sy-tracker.min .sy-tk-d, .sy-tracker.min .sy-tk-b, .sy-tracker.min .sy-tk-walk { display: none; }
+/* phones, while an activity card is up (story/hud.ts Tracker.auto): the quest line only — the card is the guide */
+.sy-tracker.min.is-auto .sy-tk-how, .sy-tracker.min.is-auto .sy-tk-wait { display: none; }
+/* P0.4: in place of Travel before your first visit: one quiet line, no button */
+.sy-tk-walk { margin: 7px 0 0 23px; font-size: calc(12px * var(--ts, 1)); line-height: 1.35; color: rgba(255,255,255,.82); }
 
 .sy-scrim { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(14, 15, 13, .45); font-family: var(--sans, system-ui); animation: sy-fade .3s ease both; padding: 16px; }
 .sy-card { width: min(460px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; background: var(--paper, #f3efe7); color: var(--ink, #1e1f1b); border-radius: 4px; border-top: 3px solid var(--red, #b31b1b); box-shadow: 0 24px 70px rgba(0,0,0,.4); padding: 18px 20px 18px; animation: gt-rise .3s var(--ease, ease) both; }
@@ -146,12 +150,15 @@ body.sy-cine-on .gt-prompt, body.sy-cine-on .sy-tracker { visibility: hidden; }
 .sy-pin[hidden] { display: none; }
 .sy-pin b { font-size: calc(12px * var(--ts, 1)); font-weight: 600; max-width: 160px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: rgba(24,25,22,.72); padding: 2px 7px; border-radius: 3px; text-shadow: none; }
 .sy-pin small { font-size: calc(max(11px, var(--fs-min, 0px)) * var(--ts, 1)); font-variant-numeric: tabular-nums; }
+.sy-pin { transition: opacity .15s ease; } .sy-pin.is-under { opacity: 0; } /* over an activity card / the tracker (ui/clear.ts labelUnderCard) */
 .sy-pin-a { order: 3; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--red, #b31b1b); color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.4); }
 .sy-pin.edge { margin: -20px 0 0 -60px; } .sy-pin.edge .sy-pin-a { order: 0; width: 30px; height: 30px; }
 .sy-pin.edge b { max-width: 110px; }
 .sy-arrive { position: absolute; left: 50%; bottom: calc(210px + var(--sab, 0px)); transform: translateX(-50%); z-index: 6; width: min(520px, calc(100vw - 32px)); background: var(--paper, #f3efe7); color: var(--ink, #1e1f1b); border-radius: 4px; border-top: 3px solid #ffd38a; padding: 10px 16px 11px; font-family: var(--sans, system-ui); box-shadow: 0 18px 50px rgba(0,0,0,.35); pointer-events: none; text-align: center; }
 .sy-arrive[hidden] { display: none; }
-.sy-arrive.in { animation: gt-rise .3s ease both; }
+.sy-arrive.in { animation: sy-arrive-in .3s ease both; } /* `translate`, not `transform`: keeps the centring (and any inline spot, ui/clear.ts) while it rises */
+@keyframes sy-arrive-in { from { translate: 0 14px; opacity: 0; } }
+.sy-arrive.one { padding: 8px 16px 9px; }
 .sy-arrive p { margin: 3px 0 0; font: 600 calc(16px * var(--ts, 1))/1.35 var(--sans, system-ui); }
 .sy-arrive small { display: block; margin-top: 4px; font-size: calc(12.5px * var(--ts, 1)); color: var(--muted, #6c675c); }
 

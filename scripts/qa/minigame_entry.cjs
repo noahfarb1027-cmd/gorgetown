@@ -23,7 +23,7 @@ const args = process.argv.slice(2);
 const opt = (n, d) => { const a = args.find((x) => x.startsWith(`--${n}=`)); return a ? a.slice(n.length + 3) : d; };
 const flag = (n) => args.includes(`--${n}`);
 const base = (args.find((a) => !a.startsWith("--")) || "http://localhost:4850").replace(/\/$/, "");
-const DWELL = +opt("dwell", 4000), STRIP = (opt("strip", "") || "").split(",").filter(Boolean), SHOTS = opt("shots", "docs/screens");
+const DWELL = +opt("dwell", 4000), STRIP = (opt("strip", "") || "").split(",").filter(Boolean), SHOTS = opt("shots", "") || require("./lib/docs.cjs").shotsDir("minigame_entry");
 const REDUCED = flag("reduced");
 const PARAMS = { slope_sled: "&snow=1", dragon_build: "&dragon=1" };
 const ALL = ["chimes", "dairy_scoop", "dragon_build", "field_goal", "fish_toss", "lynah_shootout", "prelim", "run_400", "shelver", "slope_sled", "slope_sprint", "stargazing", "stir_fry", "swim_test", "tcat_catch", "tour_guide"];

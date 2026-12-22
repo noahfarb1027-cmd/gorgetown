@@ -33,6 +33,7 @@ class Ped {
   speed = 1.3; phase = 0; amp = 0; sit = 0; timer = 0; lane = 0.4; avoid = 0; sitYaw = 0;
   goal = Goal.Wander; gx = 0; gz = 0; gNode = -1; gId = -1; steps = 0; leaving = false;
   hist = new Int32Array(6).fill(-1); hi = 0;
+  wait = 0; // seconds spent waiting at the kerb for a vehicle
   jog = false; flags = 0; sc = 1; st = 0; hw = 0;
   top = [0, 0, 0] as readonly number[]; pants = [0, 0, 0] as readonly number[]; acc = [0, 0, 0] as readonly number[]; skin = 0;
 }
@@ -69,6 +70,8 @@ export class Pedestrians {
   readonly peds: Ped[] = [];
   /** Active pedestrians' positions bucketed in 8 m cells (cars query it at crosswalks). */
   readonly grid = new Grid(8);
+  /** Vehicles (set by CampusLife): walkers wait rather than step into a car's or bus's path. */
+  cars: { blocks(x: number, z: number, r: number, look?: number): boolean } | null = null;
   target = 0; active = 0;
   private rand = Math.random;
   private cand = new Int32Array(0); private candW = new Float32Array(0); private candN = 0; private candX = 1e9; private candZ = 1e9; private candT = 0; private meanField = 0.5;
@@ -339,6 +342,14 @@ export class Pedestrians {
       if (dP < 1.1) slow = 0.6;
     }
     p.avoid += (want - p.avoid) * Math.min(1, dt * 4);
+    // traffic: don't step into a moving vehicle's path (the road it covers in the next ~1 s) or into a standing one; if
+    // already in a path, keep going to clear it. A standing vehicle is waited out for 8 s at most (it may be waiting for us).
+    const C = this.cars;
+    if (C && (p.m === M.Walk || p.m === M.Leg)) {
+      const qx = p.x + p.hx * 0.9, qz = p.z + p.hz * 0.9, body = C.blocks(qx, qz, 0.35, 0);
+      if (!(body || C.blocks(qx, qz, 0.35)) || C.blocks(p.x, p.z, 0.3)) p.wait = 0;
+      else if (!body || p.wait < 8) { p.wait += dt; slow = 0; moving = false; }
+    }
 
     if (p.m === M.Walk) {
       p.s += p.speed * slow * dt;

@@ -17,6 +17,7 @@ import { forecastText, storyWeather } from "./climate";
 import { HALLS, firstYearOk, hallKind, upperYearOk, type Hall } from "../dorm/halls";
 import { roomNumber } from "../dorm/rooms";
 import { CHAPTERS, ORD, QUEST_BY_ID } from "./quests";
+import { SPOT } from "./quests/kit";
 import type { ChoiceDef, Obj, Place, Quest, Track } from "./types";
 import { COLLEGES, CLUBS, TRACKS, YEAR_NAME } from "./types";
 import { CAST, cast, fromLabel } from "./cast";
@@ -40,6 +41,9 @@ import type { BranchKey } from "./types";
 import { CALLBACKS, decisions, epilogue } from "./branches";
 import { entranceEdge, markerAvoid, openSpot, spotHost, standSpot, usableDoor, venueSpot } from "./targets"; // DESTINATIONS
 import { nextHop } from "../ui/route"; // A7 route-aware arrow
+import { stinger } from "../audio/stingers"; // A11 music cues
+import { Reach } from "./reach"; // P0.4: Travel only goes where you've been
+import { activityUp, compact } from "../ui/clear"; // keep passing banners off the activity cards / phones
 
 /** What the player should do for the focused objective (engine.guide). */
 export interface Guide { how: string; wait?: string; point?: { x: number; y: number; z: number; label: string; indoor?: boolean }; here?: boolean }
@@ -95,6 +99,8 @@ export interface StoryHost {
   phoneTab?(): string | null;
   /** Close the HUD's sheets (map) and the Phone: Travel lands you in the world, not behind a panel. */
   closePanels?(): void;
+  /** Snow on the ground where the snowball fight looks for it (events/snowball.ts): the guide follows what you see. */
+  snowy?(): boolean;
 }
 
 /** Activity → track for the per-play bonus. */
@@ -103,6 +109,10 @@ const ACT_TRACK: Record<string, Track> = {
   fish_toss: "social", dragon_build: "social", swim_test: "ath", run_400: "ath", lynah_shootout: "ath", field_goal: "ath", slope_sprint: "ath",
   slope_sled: "ath", tcat_catch: "explore",
 };
+/** QA (dev.quests): an objective's kind, text and what completes it (event id, activity key, alternatives). */
+type SlimObj = { k: Obj["k"]; t: string; id?: string; key?: string; of?: SlimObj[]; at?: Place; fac?: string[]; from?: number; to?: number };
+const slimObj = (o: Obj): SlimObj => ({ k: o.k, t: o.t, ...(o.k === "event" ? { id: o.id } : o.k === "play" ? { key: o.key } : o.k === "any" ? { of: o.of.map(slimObj) }
+  : o.k === "enter" ? { fac: o.fac } : o.k === "go" || o.k === "talk" ? { at: o.at } : o.k === "time" ? { from: o.from, to: o.to, ...(o.at ? { at: o.at } : {}) } : {}) });
 const PAY_EVENT: Record<string, Extract<Obj, { k: "event" }>["id"]> = { free_food: "free_food", tourist_tip: "tourist", snowball_ko: "snowball", trivia_night: "trivia" };
 const NORTH_SPAWN = { x: 500, z: -905 };
 /** The classmate who texts you about your college's course quests (credits roll). */
@@ -125,6 +135,10 @@ export class Story {
   private lastInside: string | null = null;
   private timeAt = new Map<string, number>();
   private promptNpc: string | null = null;
+  /** Hide the NPC's "Talk to …" prompt (a text pop-up, a dialogue) AND forget it was shown: placeNpcs() puts it back
+   *  when you're still standing there. (Hiding it alone left it gone — stale text, hidden button — until you walked
+   *  3.4 m off and back: the Floor Meeting's "Talk to Maya" vanished when a text popped up beside her.) */
+  private dropPrompt() { this.promptNpc = null; this.h.setPrompt(null); }
   private evalT = 0;
   /** The story clock (clock.ts): drives gameNow() while a story run is active. */
   clock = new StoryClock();
@@ -146,6 +160,8 @@ export class Story {
   tut: Tutorial;
   texts = new TextQueue();
   private popping = false;
+  /** The quest whose text is popped up right now (its pop-up's reply or "Later" decides; nothing else opens its card). */
+  private popQ: string | null = null;
   private lastSideAt = 0;
   private caughtUp = false;
   private lockToastAt = 0;
@@ -235,7 +251,7 @@ export class Story {
     while (this.busy) await new Promise((r) => setTimeout(r, 120));
     this.busy = true;
     try {
-      await UI.infoCard(`ORIENTATION COMPLETE · ${TUT_GROUPS.length} OF ${TUT_GROUPS.length}`, "Campus is open", `<b>Everything's unlocked.</b> All 16 minigames (every glowing ring), live campus events — free food, lost visitors, Trivia Night — side quests from your friends, the Store and the rest of your Phone. In Story Mode the map's Go there is off, but <b>Travel</b> in the tracker takes you straight to your current objective. Anywhere else: walk, hustle or ride your scooter. Maya's floor meeting is next.`, "Let's go");
+      await UI.infoCard(`ORIENTATION COMPLETE · ${TUT_GROUPS.length} OF ${TUT_GROUPS.length}`, "Campus is open", `<b>Everything's unlocked.</b> All 16 minigames (every glowing ring), live campus events — free food, lost visitors, Trivia Night — side quests from your friends, the Store and the rest of your Phone. In Story Mode the map's Go there is off. The first time you go somewhere, walk, hustle or grab a scooter at a station (dock it at any station to charge) — the tracker's arrow shows the way. After that, <b>Travel</b> in the tracker takes you back there in a tap. Maya's floor meeting is next.`, "Let's go");
     } finally { this.busy = false; }
   }
   /** "Skip tutorial" (the orientation card / tracker): confirm, then everything unlocks; never asked again here. */
@@ -270,7 +286,10 @@ export class Story {
     const q = t.q ? (t.q === TUT_ID ? TUT_QUEST : QUEST_BY_ID.get(t.q)?.q ?? null) : null;
     const o = q && q.id !== TUT_ID ? S.objOf(q, this.s) : null;
     const startsChoice = o?.k === "choice" && o.choice.options.length <= 6 ? o.choice : null;
-    this.popping = true; this.busy = true; this.h.freeze?.(true); this.h.setPrompt(null);
+    // a choice too long for replies whose card won't open on its own after this text (not the quest you're on, or an
+    // activity is up): the pop-up asks — "Decide now" opens its card, "Later" leaves it for the tracker's Decide
+    const asksChoice = o?.k === "choice" && !startsChoice && !(this.focus() === q && !activityUp());
+    this.popping = true; this.popQ = q?.id ?? null; this.busy = true; this.h.freeze?.(true); this.dropPrompt();
     this.text(t.from, t.text, "none");
     let pick: string | null = null;
     try {
@@ -279,14 +298,18 @@ export class Story {
         who: cast(t.from), text: t.text,
         kicker: enc ? `CAMPUS ENCOUNTER · ${q!.title.toUpperCase()}` : q && q.id !== TUT_ID ? `NEW QUEST · ${q.title.toUpperCase()}` : "NEW TEXT",
         replies: t.replies ?? startsChoice?.options.map((x) => ({ id: x.id, label: x.label })),
-        primary: o?.k === "dorm" ? "Choose your hall" : o?.k === "move" ? "Choose housing" : undefined,
-        later: startsChoice || o?.k === "dorm" || o?.k === "move" ? "Later" : false,
+        primary: o?.k === "dorm" ? "Choose your hall" : o?.k === "move" ? "Choose housing" : asksChoice ? "Decide now" : undefined,
+        later: startsChoice || asksChoice || o?.k === "dorm" || o?.k === "move" ? "Later" : false,
       });
-    } finally { this.h.freeze?.(false); this.busy = false; this.popping = false; }
+    } finally { this.h.freeze?.(false); this.busy = false; this.popping = false; this.popQ = null; }
     track("story_text_pop", { q: q?.id ?? "-", pick: pick ?? "later" });
     if (!q || !o || S.objOf(q, this.s) !== o) return;
     if (startsChoice && pick) { this.applyChoice(startsChoice, pick); this.advance(q); return; }
-    if ((o.k === "dorm" || o.k === "move") && pick) await this.act(q, o);
+    if ((o.k === "dorm" || o.k === "move" || asksChoice) && pick) await this.act(q, o); // pressing "Decide now" is asking, even over an activity
+    // a choice too long for the pop-up's replies (the college card's ten) offered no "Later": its card opens next
+    // (onObjStart held it back for this text, so nothing else would) — only for the quest you're on, and never over an
+    // activity such as a snowball fight (there the pop-up asked: "Decide now" / "Later")
+    else if (o.k === "choice" && !startsChoice && !asksChoice && this.focus() === q && !activityUp()) await this.act(q, o);
   }
 
   private save() { S.save(this.s); this.h.changed(); }
@@ -294,7 +317,7 @@ export class Story {
   // ───────────────────────── mode + onboarding ─────────────────────────
   setMode(m: "story" | "free") {
     this.s.mode = m; this.save(); track("story_mode", { mode: m });
-    if (m === "free") { this.tracker.hide(); this.world.setBeacon(null); this.world.setNpcs([]); this.h.setPrompt(null); this.tut.show(null); this.texts.clear(); }
+    if (m === "free") { this.tracker.hide(); this.world.setBeacon(null); this.world.setNpcs([]); this.dropPrompt(); this.tut.show(null); this.texts.clear(); }
   }
   /** Fresh story from move-in day. */
   async startNew() { if (!isStory()) return; this.s = S.reset(); YB.resetYearbook(); this.s.mode = "story"; this.rollMate(); this.save(); await this.intro(); }
@@ -344,6 +367,7 @@ export class Story {
     this.flushTexts();
     // objective checks ~6×/s
     if ((this.evalT += dt) < 0.16) return; this.evalT = 0;
+    this.walkTick();
     for (const q of S.available(this.s)) this.check(q);
     this.dripSide();
     this.expireEncounters();
@@ -461,7 +485,17 @@ export class Story {
       this.queueText({ from: "maya", text: "Keys ✓ 🔑 Texts like this one land in your Phone (📱 top right), next to the campus map. Next: the Dairy Bar — they're one scooper short.", major: false, tut: true });
     }
     // a choice / housing step opens its card — unless its quest's text is about to pop up (the pop-up's reply does it)
-    if (o.k === "choice" || o.k === "dorm" || o.k === "move") setTimeout(() => { if (S.objOf(q, this.s) === o && !this.busy && !this.popping && UI.overlays === 0 && !this.texts.has(q.id)) void this.act(q, o); }, o.k === "dorm" ? 600 : 1800);
+    // (re-checked until the screen is free: a dialogue closing, a pop-up or another card at that moment used to skip it
+    // for good, leaving only the tracker's button)
+    if (o.k === "choice" || o.k === "dorm" || o.k === "move") {
+      let tries = 0;
+      const open = () => {
+        if (S.objOf(q, this.s) !== o || this.texts.has(q.id) || this.popQ === q.id) return; // its own pop-up decides ("Later" means later)
+        if (!this.busy && !this.popping && UI.overlays === 0) { void this.act(q, o); return; }
+        if (++tries < 120) setTimeout(open, 500);
+      };
+      setTimeout(open, o.k === "dorm" ? 600 : 1800);
+    }
     if (o.k === "ceremony") setTimeout(() => void this.act(q, o), 400);
   }
 
@@ -496,6 +530,7 @@ export class Story {
     if (q.id === TUT_ID && p.o >= q.objs.length) { this.h.toast(`✓ ${q.objs[p.o - 1].t}`, 3500); this.finishOrientation(); return; }
     if (p.o >= q.objs.length) { void this.completeQuest(q); return; }
     const next = q.objs[p.o];
+    if (q.id !== TUT_ID) stinger("step"); // the orientation's control steps come too fast for a cue each
     this.h.toast(`✓ ${q.objs[p.o - 1].t} — next: ${next.t}`, 4000);
     this.onObjStart(q); this.save();
   }
@@ -515,7 +550,7 @@ export class Story {
   private async talk(q: Quest, o: Extract<Obj, { k: "talk" }>) {
     if (this.busy) return; this.busy = true;
     try {
-      this.h.setPrompt(null);
+      this.dropPrompt();
       const pick = await UI.dialogue(cast(o.npc), o.lines, o.choice);
       if (o.choice && !pick) return;
       if (o.choice && pick) this.applyChoice(o.choice, pick);
@@ -611,6 +646,8 @@ export class Story {
   onCollect() { if (!this.active || !this.s.intro) return; this.s.pts.explore += 5; this.save(); }
   /** An available quest is waiting on this live event right now: the host brings it on promptly (free food spawns, the Straight runs a story trivia round) instead of the player waiting on the clock or a random roll. */
   wantsEvent(id: Extract<Obj, { k: "event" }>["id"]): boolean { if (!this.active || !this.s.intro) return false; for (const q of S.available(this.s)) for (const l of this.leaves(S.objOf(q, this.s))) if (l.k === "event" && l.id === id) return true; return false; }
+  /** Snow on the ground in the story's weather, as the sky draws it (world/sky.ts) and the snowball fight reads it (> 0.2). */
+  private snowOn() { if (this.h.snowy) return this.h.snowy(); const w = this.wx; return !!w && Math.max(w.snowDepth * 12, w.snowing ? 0.35 : 0) > 0.2; }
   /** Dragon parade seen (host checks proximity to a running parade). */
   onEvent(id: Extract<Obj, { k: "event" }>["id"]) { if (!this.active || !this.s.intro) return; for (const q of S.available(this.s)) for (const l of this.leaves(S.objOf(q, this.s))) if (l.k === "event" && l.id === id) { this.advance(q); break; } }
 
@@ -622,6 +659,7 @@ export class Story {
     this.s.pts[r.track] += r.pts;
     if (!this.h.online()) { if (r.bux) this.h.pay(r.bux, `story:${q.id}`); if (r.gift?.length) this.h.gift(r.gift); }
     else void Sync.claimQuest(q.id).then((c) => { if (c.ok) { this.s.claimed[q.id] = 1; if (c.balance != null) this.h.setBux(c.balance); if (r.gift?.length) this.h.gift(r.gift); this.save(); } else console.warn("story claim", q.id, c.error); });
+    stinger("quest");
     this.h.toast(`★ ${q.title} complete · +${r.pts} points${r.bux ? ` · +${r.bux} Bux` : ""}`, 5000);
     if (q.done) this.queueText({ from: q.from, text: q.done, major: false });
     track("story_quest", { id: q.id });
@@ -871,7 +909,7 @@ export class Story {
         return null;
       }
       case "tut": return o.via ? this.target(o.via) : null;
-      case "event": return o.id === "trivia" ? this.target(TRIVIA_ENTER) : null;
+      case "event": return o.id === "trivia" ? this.target(TRIVIA_ENTER) : o.id === "snowball" ? this.place(SPOT.artsQuad) : null; // snow or not: events/snowball.ts stages the fight for the step
       case "any": { for (const l of o.of) { if (l.k === "play") { const a = this.h.activities().find((x) => x.key === l.key); if (a?.unavailable?.({ snow: Math.min(1, (this.wx?.snowDepth ?? 0) * 12), season: 0, night: 0 } as never, gameNow())) continue; } const t = this.target(l); if (t) return t; } return null; }
       default: return null;
     }
@@ -929,6 +967,32 @@ export class Story {
   private kicker() {
     if (this.tutorial) { const o = this.tutO(); const g = o === null ? TUT_ROOM_GROUP : tutGroup(o); return `ORIENTATION · ${g + 1} OF ${TUT_GROUPS.length}`; }
     const c = S.chapter(this.s); return c.term === "Commencement" ? "COMMENCEMENT" : `${YEAR_NAME[c.year]} ${c.term} · Ch. ${this.s.ch + 1}`.toUpperCase(); }
+  // ───────────────────────── where you've been (reach.ts): Travel only goes there ─────────────────────────
+  private reachObj: Reach | null = null;
+  private reach() { if (!this.reachObj || this.reachObj.arr !== this.s.walked) this.reachObj = new Reach((this.s.walked ??= [])); return this.reachObj; }
+  private walkPrev: { x: number; z: number; t: number } | null = null;
+  /** After a teleport (Travel, a scripted move): the landing spot, which doesn't count until you walk ~30 m off it. */
+  private landing: { x: number; z: number } | null = null;
+  private walkSavedAt = 0;
+  /** ~6×/s outdoors: mark the ground under you as reached, unless you just teleported there. */
+  private walkTick() {
+    if (this.h.inside()) return; // the last outdoor spot stays (you leave by the door you came in by)
+    const P = this.h.player().pos, now = performance.now(), L = this.walkPrev;
+    // a jump no walk, scooter or bus could make in the time since the last sample = a teleport
+    if (L && Math.hypot(P.x - L.x, P.z - L.z) > 30 + 40 * ((now - L.t) / 1000)) this.landing = { x: P.x, z: P.z };
+    this.walkPrev = { x: P.x, z: P.z, t: now };
+    if (this.landing) { if (Math.hypot(P.x - this.landing.x, P.z - this.landing.z) < 30) return; this.landing = null; }
+    if (this.reach().add(P.x, P.z) && now - this.walkSavedAt > 5000) { this.walkSavedAt = now; this.save(); }
+  }
+  /** Where Travel would take you for this objective (its target, else the guide's pin: the nearest find). */
+  private travelPoint(o: Obj): { x: number; z: number } | null { return this.target(o) ?? this.guideNow?.point ?? null; }
+  /** Travel may go to objective o: you've been there before — or it's the orientation's Travel lesson. */
+  private reached(q: Quest, o: Obj): boolean {
+    if (q.id === TUT_ID && o.k === "tut" && o.id === "travel") return true;
+    const tp = this.travelPoint(o);
+    return !tp || this.reach().near(tp.x, tp.z);
+  }
+
   private renderTracker() {
     if (this.s.gradAt) { this.tracker.set({ kicker: "ALUM", quest: "You graduated!", obj: "Campus is yours. Phone → Story has your diploma and transcript.", buttons: [] }); this.world.setBeacon(null); return; }
     const q = this.focus(); if (!q) { this.tracker.hide(); this.world.setBeacon(null); return; }
@@ -946,7 +1010,12 @@ export class Story {
     }
     const g = (this.guideNow = this.guide(q, o));
     const tp = t ?? g.point ?? null; // collect steps have no fixed target: the pin (nearest find) is where Travel goes
-    if (tp && !g.here && (inside || Math.hypot(tp.x - P.x, tp.z - P.z) > 25) && o.k !== "room" && o.k !== "decorate" && !this.lockReason("travel")) buttons.push({ id: "travel", label: "Travel", go: !buttons.some((b) => b.go) });
+    let note: string | undefined;
+    if (tp && !g.here && (inside || Math.hypot(tp.x - P.x, tp.z - P.z) > 25) && o.k !== "room" && o.k !== "decorate" && !this.lockReason("travel")) {
+      // P0.4: Travel only to places you've reached yourself; the first time, you walk (the arrow takes the right bridge)
+      if (this.reached(q, o)) buttons.push({ id: "travel", label: "Travel", go: !buttons.some((b) => b.go) });
+      else note = inside ? "First time: head out and walk there — follow the arrow." : "First time: walk there — follow the arrow.";
+    }
     if (this.tutorial) buttons.push({ id: "skiptut", label: "Skip tutorial" });
     let objText = o.t;
     if (o.k === "collect") objText += ` (${Math.max(0, Math.min(o.n, this.h.collected() - (this.prog(q).base ?? 0)))}/${o.n})`;
@@ -954,7 +1023,7 @@ export class Story {
     if (o.k === "time" && !inWindow(nyHour(), o.from, o.to)) objText += ` — it's ${fmtHour(nyHour())} in Ithaca`;
     const side = QUEST_BY_ID.get(q.id)?.side;
     if (q.id === TUT_ID) objText = o.t;
-    this.tracker.set({ kicker: (side ? "SIDE QUEST · " : "") + this.kicker(), quest: q.title, obj: `${objText}${q.objs.length > 1 && q.id !== TUT_ID ? ` · ${(this.prog(q).o ?? 0) + 1}/${q.objs.length}` : ""}`, dist: t && !inside ? Math.hypot(t.x - P.x, t.z - P.z) : null, inside: inside && !!t, buttons, how: g.how, wait: g.wait });
+    this.tracker.set({ kicker: (side ? "SIDE QUEST · " : "") + this.kicker(), quest: q.title, obj: `${objText}${q.objs.length > 1 && q.id !== TUT_ID ? ` · ${(this.prog(q).o ?? 0) + 1}/${q.objs.length}` : ""}`, dist: t && !inside ? Math.hypot(t.x - P.x, t.z - P.z) : null, inside: inside && !!t, buttons, how: g.how, wait: g.wait, note });
     // phones: the orientation card stands in for the tracker (one card, not two) — except at Travel, which it teaches
     this.tracker.el.classList.toggle("sy-tk-off", q.id === TUT_ID && this.tut.touch && !(o.k === "tut" && o.id === "travel"));
     this.arrival(q, o, g, t);
@@ -975,7 +1044,7 @@ export class Story {
     if (id === "act") return this.act(q, o);
     if (id === "room") { const hl = this.h.home(); if (hl) await this.h.enterRoom(hl.fac, "dorm"); return; }
     if (id === "phone") return this.h.openPhone();
-    if (id === "travel") { if (this.lockReason("travel")) return; return this.travel(q, o); }
+    if (id === "travel") { if (this.lockReason("travel") || !this.reached(q, o)) return; return this.travel(q, o); }
     if (id === "wait" && o.k === "time") {
       this.busy = true;
       try { await UI.infoCard("TIME PASSES", `Hours later…`, `You wait it out until ${fmtHour(o.from)}. (Ithaca's real clock didn't move — the story did.)`); } finally { this.busy = false; }
@@ -1027,7 +1096,7 @@ export class Story {
     const closed = o.k === "any" ? o.of.map((x) => (x.k === "play" ? this.unavailable(x.key) : null)).find(Boolean) ?? undefined : undefined;
     const g = (x: Guide): Guide => ({ ...x, how: x.how + alt, wait: x.wait ?? (closed ? `${closed} Use the other option.` : undefined) });
     const lift = (x: number, z: number, y = 2.7) => this.h.floorAt(x, z) + y;
-    const out = (fac: string | null) => (inside && here !== fac ? `You're inside ${this.bname(this.h.building(here ?? ""), here ?? "")}: walk out the way you came (or press Travel). ` : "");
+    const out = (fac: string | null) => (inside && here !== fac ? `You're inside ${this.bname(this.h.building(here ?? ""), here ?? "")}: walk out the way you came. ` : "");
     if (o.k === "tut") return o.via ? { how: `Press Travel (above) to go straight to ${this.target(o.via)?.name ?? "it"}.` } : { how: this.tut.touch ? "Follow the orientation card on screen." : "Follow the orientation card at the bottom of the screen.", here: true };
     switch (L.k) {
       case "go": { const t = this.place(L.at); if (!t) return { how: L.t };
@@ -1082,8 +1151,8 @@ export class Story {
       case "event": {
         const E: Record<string, [string, string]> = {
           free_food: ["A free-food alert goes out within a few seconds (outdoors): a toast says where — walk there and grab a plate.", "Waiting for the free-food alert (step outside if you're indoors)."],
-          tourist: ["A lost visitor appears somewhere on campus at random: a toast says where — walk up and help.", "Waiting for a lost visitor to appear (random)."],
-          snowball: ["Snowball fights start on a snowy quad when there's snow: a toast says where — join in.", "Waiting for a snowball fight (needs snow on the ground)."],
+          tourist: ["A lost visitor waves you down within a few seconds (outdoors): walk up, press the prompt and lead them to the building they ask for.", "Waiting for a lost visitor (step outside if you're indoors)."],
+          snowball: ["Walk onto the Arts Quad (pinned): Dev and Omar are waiting with snowballs. Land 3 hits to win the fight.", "Walk onto the Arts Quad (pinned): no snow yet, so Dev and Omar hauled Lynah's Zamboni shavings over. Land 3 hits to win the fight."],
           trivia: ["Walk into Willard Straight Hall: a Trivia Night round starts for you a few seconds after you arrive.", "Head into Willard Straight Hall to play."],
           dragon: ["Dragon Day's parade crosses the Arts Quad: be there when it runs.", "Waiting for the Dragon Day parade."],
         };
@@ -1093,6 +1162,10 @@ export class Story {
           const b = this.h.building(TRIVIA_VENUE.fac);
           if (b) { const d = (!b.doors.length && !b.entrances.length ? this.doorless(b) : null) ?? this.doorOf(b);
             return g({ how: `${out(TRIVIA_VENUE.fac)}${h}`, wait: w, point: { x: d.x, y: lift(d.x, d.z, 2.9), z: d.z, label: `${b.facts?.short ?? TRIVIA_VENUE.name} · Trivia Night` } }); }
+        }
+        if (L.id === "snowball") { // the fight comes to you on the quad (events/snowball.ts sparring partners) once there's snow
+          const Q = SPOT.artsQuad;
+          return g({ how: `${out(null)}${this.snowOn() ? h : w}`, point: { x: Q.x, y: lift(Q.x, Q.z, 2.4), z: Q.z, label: "Arts Quad · snowball fight" } });
         }
         return g({ how: h, wait: w });
       }
@@ -1121,7 +1194,14 @@ export class Story {
     if (!near) return;
     this.arrivedKey = key;
     const where = t?.name ?? g.point?.label ?? this.h.building(this.h.insideFac() ?? "")?.facts?.name ?? "";
-    this.banner.show(where ? `YOU'RE AT ${where.toUpperCase()} · ${q.title.toUpperCase()}` : q.title.toUpperCase(), g.how, g.wait ?? "");
+    // never a second copy of what's already on screen: an activity card (snowball scoreboard, challenge) is the guide
+    // now; when the tracker card shows the action line, the banner is one line ("You're at …") — and none on a phone
+    if (activityUp()) return;
+    const tk = this.tracker.el, tkHow = !tk.hidden && !tk.classList.contains("sy-tk-off") && !tk.classList.contains("is-auto") && !!tk.querySelector(".sy-tk-how");
+    if (tkHow && compact()) return;
+    const kicker = where ? `YOU'RE AT ${where.toUpperCase()} · ${q.title.toUpperCase()}` : q.title.toUpperCase();
+    if (tkHow) this.banner.show(kicker, "", "", 3000);
+    else this.banner.show(kicker, g.how, compact() ? "" : g.wait ?? "", 4500);
   }
 
   /** Every frame: the on-screen pin (indoors too), and the post-Travel settle onto the real door once it's built. */
@@ -1216,6 +1296,7 @@ export class Story {
     if (!ap) return;
     this.h.closePanels?.();
     this.h.teleport(ap.x, ap.z); this.h.face?.(ap.fx, ap.fz);
+    this.landing = { x: ap.x, z: ap.z }; this.walkPrev = { x: ap.x, z: ap.z, t: performance.now() }; // a teleport: the landing isn't "been here"
     this.settle = ap.fac ? { fac: ap.fac, until: performance.now() + 20000, x: ap.x, z: ap.z } : null;
     this.arrivedKey = ""; // the arrival banner says what to do here
     this.h.toast(`Travelled to ${ap.name}`, 2500);
@@ -1266,6 +1347,8 @@ export class Story {
     /** QA: texts delivered so far (performance.now ms) and still queued. */
     texts: () => ({ log: this.texts.log.slice(), queued: this.texts.items.map((t) => ({ from: t.from, major: t.major })), now: performance.now(), popping: this.popping }),
     skipTut: () => this.skipTutorial(false),
+    /** QA (story_choice_pop.cjs): queue quest `id`'s opening text as a pop-up again (as deliver() does). */
+    pop: (id: string) => { const q = QUEST_BY_ID.get(id)?.q; if (!q) return false; this.queueText({ from: q.from, text: q.sms, major: true, q: q.id }); return true; },
     current: () => { const q = this.focus(); return q ? { id: q.id, obj: S.objOf(q, this.s), o: this.s.prog[q.id]?.o ?? 0, busy: this.busy, overlays: UI.overlays } : null; },
     /** Simulate a finished activity (same path as the runner's onActivity). */
     activity: (key: string, passed = true, score = 500) => this.onActivity({ key, title: key } as Activity, { score, passed, display: `${score}` }),
@@ -1289,7 +1372,9 @@ export class Story {
     /** Guidance for the focused objective: instruction, wait reason, pin point, approach (QA: story_guide.cjs). */
     guide: () => { const q = this.focus(); const o = q && S.objOf(q, this.s); if (!q || !o) return null; const g = this.guide(q, o); return { id: q.id, o: this.s.prog[q.id]?.o ?? 0, k: o.k, t: o.t, ...g, approach: this.approach(o), target: this.target(o), banner: this.banner.text, banners: this.banner.count, lastBanner: this.banner.last, pin: !this.pin.el.hidden ? this.pin.el.textContent : null }; },
     /** QA: every quest (required in order, then sides) with its objectives' kinds and texts. */
-    quests: () => CHAPTERS.flatMap((c, ch) => [...c.quests.map((q) => ({ q, side: false })), ...c.sides.map((q) => ({ q, side: true }))].map(({ q, side }) => ({ id: q.id, ch, side, title: q.title, only: q.only ?? null, objs: q.objs.map((o) => ({ k: o.k, t: o.t })) }))),
+    quests: () => CHAPTERS.flatMap((c, ch) => [...c.quests.map((q) => ({ q, side: false })), ...c.sides.map((q) => ({ q, side: true }))].map(({ q, side }) => ({ id: q.id, ch, side, title: q.title, only: q.only ?? null, objs: q.objs.map(slimObj) }))),
+    /** QA (story_completable.cjs): the campus encounters' quests, same shape as quests(). */
+    encounterQuests: () => [...ENC_BY_ID.values()].map(({ q }) => ({ id: q.id, ch: -1, side: true, title: q.title, only: q.only ?? null, objs: q.objs.map(slimObj) })),
     /** QA: jump the story to quest `id`, objective `o` (earlier required quests marked done; variant choices set). */
     jump: (id: string, o = 0) => {
       const e = QUEST_BY_ID.get(id); if (!e) return false;
@@ -1310,6 +1395,12 @@ export class Story {
     door: (fac: string) => { const b = this.h.building(fac); if (!b) return null; const P = this.h.player().pos, d = this.doorOf(b), pl = this.h.plaqueNear?.(P.x, P.z, 5); return { P: { x: P.x, z: P.z }, d, doors: b.doors.length, near: !!b.near, entryAtP: this.h.entryAt?.(P.x, P.z), plaque: pl ? Math.hypot(pl.x - P.x, pl.z - P.z) : null, dDist: Math.hypot(d.x - P.x, d.z - P.z), landing: this.doorLanding(d, fac), ent: b.entrances }; },
     /** QA: move like a scripted cut (leaves any interior). */
     tp: (x: number, z: number) => this.h.teleport(x, z),
+    /** QA (story_travel.cjs): ground covered (cells), whether the current objective counts as reached, the landing hold. */
+    reach: () => { const q = this.focus(), o = q && S.objOf(q, this.s); return { cells: this.reach().size, reached: q && o ? this.reached(q, o) : null, point: o ? this.travelPoint(o) : null, landing: this.landing }; },
+    /** QA: forget where you've been (this save). */
+    /** QA (story_guide.cjs): count the current objective's spot as visited, so its Travel shows. */
+    markReached: () => { const q = this.focus(), o = q && S.objOf(q, this.s), tp = o ? this.travelPoint(o) : null; if (tp) this.reach().add(tp.x, tp.z); return !!tp; },
+    forgetReach: () => { this.s.walked = []; this.reachObj = null; this.landing = null; this.walkPrev = null; this.save(); },
     sweepMs: () => this.sweepMs,
     /** QA: put the story on a branch (riley close|mended|apart|drift, focus books|scene|none, summer intern|research|none, advice …). */
     branch: (k: BranchKey, v: string) => { S.setBranch(this.s, k, v); this.save(); return S.branchOf(this.s, k); },

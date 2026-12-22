@@ -219,10 +219,11 @@ export function setupChallenges(h: ChallengeHost) {
       if (incoming) { eat(); reply(true); return; }
       if (live) return;
       if (picker) { eat(); closePicker(); return; }
-      if (target && !h.player.frozen) { eat(); openPicker(target); }
+      if (target && !h.player.frozen && !document.body.classList.contains("gt-trivia-q")) { eat(); openPicker(target); }
       return;
     }
     const dg = /^(Digit|Numpad)([1-3])$/.exec(e.code);
+    if (dg && document.body.classList.contains("gt-trivia-q")) return; // a trivia question owns 1–4 while it's up (events/trivia.ts)
     if (dg) {
       const i = +dg[2] - 1;
       if (picker) { eat(); const w = !!document.querySelector<HTMLInputElement>(".gt-ch-pick [data-w]")?.checked; ask(picker.id, (["tag", "race", "rps"] as ChGame[])[i], w); return; }
@@ -347,6 +348,8 @@ export function setupChallenges(h: ChallengeHost) {
 
   const api = {
     update,
+    /** A race with wheels allowed is running (Story Mode lends the free kick scooter for it: scooter/index.ts). */
+    wheelsRace: () => !!live && live.s.game === "race" && !!live.s.wheels,
     /** QA (scripts/qa/challenge.cjs): read-only state plus the same actions the keys/buttons take. */
     debug: {
       state: () => ({ target, picker: picker?.id ?? null, outgoing, incoming: incoming && { id: incoming.id, from: incoming.from, game: incoming.game }, live: live && { gid: live.s.gid, game: live.s.game, it: live.it, itMs: live.itMs, pin: live.s.pin, goAt: live.s.goAt, endsAt: live.s.endsAt, wins: live.wins, round: live.round }, lastEnd: lastEnd?.msg ?? null, pill: ui.pill.hidden ? null : ui.pill.textContent, invite: ui.inv.hidden ? null : ui.inv.textContent, results: ui.res.hidden ? null : ui.res.textContent, strip: ui.strip.hidden ? null : ui.strip.textContent }),

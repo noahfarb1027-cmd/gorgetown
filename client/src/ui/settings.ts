@@ -9,7 +9,7 @@
  * search keys close it and do their thing, so a stray Esc never traps the keyboard.
  *
  * Tabs: Controls (rebinding, input/keymap.ts) · Camera (camera/rigs.ts) · Display & sound · Play (which mode you're in,
- * the switch back through the title card, Restart Story Mode; Gorge mode) · Character (look, your bike's colour). In
+ * the switch back through the title card, Restart Story Mode; Gorge mode) · Character (look). In
  * Story Mode the look is fixed to the account: Character only points at the Store (mode.ts, story/account.ts).
  */
 import "./settings.css";
@@ -20,6 +20,7 @@ import { overlays } from "../story/ui";
 import { track } from "../analytics";
 import { feelSettings, canVibrate, lookSettings } from "../feel/settings";
 import { textSize, TEXT_SIZES } from "./textsize";
+import { musicSettings } from "../audio/stingers";
 
 export interface SettingsHost {
   /** Something owns the screen (activity, cutscene, door transition, frozen player): don't open, and close if open. */
@@ -34,7 +35,6 @@ export interface SettingsHost {
   mode(el: HTMLElement, close: () => void): void;
   camera(el: HTMLElement): void;
   gorge(el: HTMLElement): void;
-  bike(el: HTMLElement): void;
   sound?(k: "open" | "close"): void;
 }
 
@@ -117,7 +117,6 @@ export function setupSettings(h: SettingsHost) {
         : `<div class="ph-stat"><span>Your student<small class="ph-s"> · made once for Story Mode</small></span></div>
            <p class="ph-s">Your student is set for this account. Items you buy in Phone → Store can be worn or taken off there. To make a new student, use Play → Restart Story Mode.</p>`;
       sec.querySelector<HTMLButtonElement>("[data-avatar]")?.addEventListener("click", () => { close(); edit?.(); });
-      h.bike(sec);
     }
   }
 
@@ -143,12 +142,14 @@ export function setupSettings(h: SettingsHost) {
       <p class="ph-s">Changing graphics reloads the page (your place and progress are kept).</p>
       <div class="ph-stat"><span>Sound</span><span class="ph-seg"><button data-m="0" class="${!s.muted ? "on" : ""}">On</button><button data-m="1" class="${s.muted ? "on" : ""}">Off</button></span></div>
       ${s.setVolume ? `<div class="ph-stat"><span>Volume</span><input type="range" class="ph-vol" data-vol min="0" max="100" step="1" value="${Math.round((s.volume ?? 0.8) * 100)}" aria-label="Volume"${s.muted ? " disabled" : ""}></div>` : ""}
+      ${musicSettings.urlOff ? "" : `<div class="ph-stat"><span>Music cues<small class="ph-s"> · short tunes for quests, medals, discoveries</small></span><span class="ph-seg"><button data-mus="1" class="${musicSettings.on ? "on" : ""}">On</button><button data-mus="0" class="${!musicSettings.on ? "on" : ""}">Off</button></span></div>`}
       <div class="ph-stat"><span>Text size</span><span class="ph-seg">${TEXT_SIZES.map((t) => `<button data-ts="${t.v}" class="${Math.abs(textSize.scale - t.v) < 0.01 ? "on" : ""}">${t.label}</button>`).join("")}</span></div>
-      ${canVibrate() ? `<div class="ph-stat"><span>Vibration<small class="ph-s"> · hard landings, bike bumps</small></span><span class="ph-seg"><button data-vib="1" class="${feelSettings.vibrate ? "on" : ""}">On</button><button data-vib="0" class="${!feelSettings.vibrate ? "on" : ""}">Off</button></span></div>` : ""}
+      ${canVibrate() ? `<div class="ph-stat"><span>Vibration<small class="ph-s"> · hard landings</small></span><span class="ph-seg"><button data-vib="1" class="${feelSettings.vibrate ? "on" : ""}">On</button><button data-vib="0" class="${!feelSettings.vibrate ? "on" : ""}">Off</button></span></div>` : ""}
       <p class="ph-s"><a href="/privacy.html" target="_blank" rel="noopener">Privacy</a> · ${esc(GAME.disclaimer)}</p>`;
     sec.querySelectorAll<HTMLButtonElement>("[data-q]").forEach((b) => (b.onclick = () => { if (b.dataset.q !== s.quality) s.setQuality(b.dataset.q as "high" | "low"); }));
     sec.querySelectorAll<HTMLButtonElement>("[data-m]").forEach((b) => (b.onclick = () => { s.setMuted(b.dataset.m === "1"); render(); }));
     sec.querySelectorAll<HTMLButtonElement>("[data-ts]").forEach((b) => (b.onclick = () => { textSize.set(Number(b.dataset.ts)); track("text_size", { v: textSize.scale }); render(); }));
+    sec.querySelectorAll<HTMLButtonElement>("[data-mus]").forEach((b) => (b.onclick = () => { musicSettings.set(b.dataset.mus === "1"); render(); }));
     sec.querySelectorAll<HTMLButtonElement>("[data-vib]").forEach((b) => (b.onclick = () => { feelSettings.setVibrate(b.dataset.vib === "1"); render(); }));
     sec.querySelector<HTMLInputElement>("[data-vol]")?.addEventListener("input", (e) => s.setVolume?.(Number((e.target as HTMLInputElement).value) / 100));
   }

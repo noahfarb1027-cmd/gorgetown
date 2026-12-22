@@ -64,7 +64,7 @@ async function juice(p, tag) {
   ok("hard landing: navigator.vibrate(15–30)", on.h.vibes >= 1 && on.h.vib.length >= 1 && on.h.vib.every((m) => m >= 15 && m <= 30), `vib=${JSON.stringify(on.h.vib)}`);
   ok("plain jump landing does not buzz", on.j.vib.length === 0);
 
-  // ── A11 air rush (feel/rush.ts): by speed, only on the scooter / a bike / the glider, on the same context ──
+  // ── A11 air rush (feel/rush.ts): by speed, only on the scooter / the glider, on the same context ──
   const R = (p) => p.evaluate(() => window.__gt.rush());
   const ride = async (scoot, v) => {
     await p.evaluate(([scoot, v]) => { const P = window.__gt.player; if (P.input.scooter !== scoot) P.input.setScooter(scoot); window.__rushV = v; }, [scoot, v]);

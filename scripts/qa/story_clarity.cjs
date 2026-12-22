@@ -11,7 +11,7 @@
 const { chromium } = require("playwright");
 const base = process.argv[2] || "http://localhost:4173";
 const out = process.env.GT_QA_OUT || "/tmp/claude-0/qa/story"; require("fs").mkdirSync(out, { recursive: true });
-const docsDir = `${__dirname}/../../docs/screens`;
+const { docsOn, DOCS_DIR: docsDir } = require("./lib/docs.cjs");
 const results = {};
 const ok = (k, v) => { results[k] = !!v; console.log((v ? "✓ " : "✗ ") + k); };
 
@@ -21,7 +21,7 @@ async function run(b, name, ctxOpts, exitToFree) {
   p.setDefaultTimeout(120000); // a loaded shared box: clicks can wait a long time for the renderer
   const errors = []; p.on("pageerror", (e) => errors.push(e.message));
   const S = (f, a) => p.evaluate(f, a);
-  const shot = async (tag) => { await p.screenshot({ path: `${out}/clarity_${tag}_${name}.png` }); if (process.env.GT_QA_DOCS) await p.screenshot({ path: `${docsDir}/story2-${tag}-${name}.png` }); };
+  const shot = async (tag) => { await p.screenshot({ path: `${out}/clarity_${tag}_${name}.png` }); if (docsOn()) await p.screenshot({ path: `${docsDir}/story2-${tag}-${name}.png` }); };
   // a card is usable when it sits inside the viewport sideways and its buttons can be scrolled to
   const fits = (sel) => S((q) => {
     const c = document.querySelector(q); if (!c) return { ok: false, why: "missing" };

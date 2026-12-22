@@ -68,7 +68,7 @@ export const accountLook = () => base;
 type Bundle = { v: 2; at: number; story: S.Save; keys: Record<string, string>; pos: { x: number; z: number } | null };
 /** Per-character keys (Story scope, mode.ts) that travel with the story: wallet-side state lives on the server already. */
 const BUNDLE_KEYS = ["gt_progress_v1", "gt_collect_v1", "gt_dorm", "gt_dorm_layout_v1", "gt_inbox", "gt_look_set", "gt_base_hoodie",
-  "gt_tut_done", "gt_onboard", "gt_wfr_v1", "gt.preview.v1", "gt_bike", "gt_ch_blocks_v1", "gt_story_tk_min"];
+  "gt_tut_done", "gt_onboard", "gt_wfr_v1", "gt.preview.v1", "gt_scoot_v1", "gt_ch_blocks_v1", "gt_story_tk_min"];
 const POS_KEY = "gt_story_pos", YB_KEY = "gt_story_yearbook_v1";
 let pushT = 0, lastPushed = 0, cloudOff = false, dirty = false, token = "", tickT = 0;
 let posSrc: (() => { x: number; z: number } | null) | null = null;

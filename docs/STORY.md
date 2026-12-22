@@ -382,7 +382,10 @@ takes a yearbook photo on completion; `walk: true` plays the last-walk montage o
 ## 9. UI
 
 - **Tracker** (top-left, under the place title): chapter kicker, quest title, objective, distance, bearing arrow,
-  buttons: *Travel* (teleports to the **current objective's** target only), *Go to room* when the objective is in
+  buttons: *Travel* (teleports to the **current objective's** target only, and only once you've been within ~45 m
+  of it yourself in this save — walking, scooter or bus, never a teleport: `story/reach.ts`, the save's `walked`
+  cells; before that the tracker shows one line, "First time: walk there — follow the arrow"; the orientation's
+  Travel lesson to the Dairy Bar is the one exception), *Go to room* when the objective is in
   your room, *Talk/Decide/Wait* when relevant. Collapsible. The map's "Go there" and the Phone's go-to are
   locked during a story run (`story/lock.ts`); scripted moves are move-in day, moving day between years and the
   commencement credits.

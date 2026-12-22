@@ -5,12 +5,15 @@
 import * as THREE from "three";
 import "./story.css";
 import { esc } from "./ui";
+import { activityUp, compact, isClear, placeAside, labelUnderCard, labelHalfW } from "../ui/clear";
 
 export interface TrackerView {
   kicker: string; quest: string; obj: string;
   dist?: number | null; inside?: boolean;
   /** the exact action ("Press E at the glowing marker…"), and what a gated step is waiting for */
   how?: string; wait?: string;
+  /** one short line where Travel would be when you haven't been there yet ("First time: walk there…") */
+  note?: string;
   buttons: { id: string; label: string; go?: boolean }[];
 }
 
@@ -19,6 +22,8 @@ export class Tracker {
   private arrow: HTMLElement | null = null;
   private last = "";
   private min = false;
+  /** phones: collapsed on its own while an activity card is up (ui/clear.ts); `peek` = the player opened it anyway */
+  private auto = false; private peek = false;
   onButton: (id: string) => void = () => {};
   onOpen: () => void = () => {};
 
@@ -29,6 +34,7 @@ export class Tracker {
     for (const ev of ["pointerdown", "wheel", "touchstart"]) this.el.addEventListener(ev, (e) => e.stopPropagation(), { passive: true });
     this.el.addEventListener("click", (e) => {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button"); if (!b) return;
+      if (b.dataset.a === "min" && this.auto) { this.peek = true; this.last = ""; this.el.classList.remove("min", "is-auto"); return; }
       if (b.dataset.a === "min") { this.min = !this.min; try { localStorage.setItem("gt_story_tk_min", this.min ? "1" : "0"); } catch { /* ignore */ } this.last = ""; this.el.classList.toggle("min", this.min); return; }
       if (b.dataset.a === "open") return this.onOpen();
       if (b.dataset.b) this.onButton(b.dataset.b);
@@ -39,14 +45,19 @@ export class Tracker {
     if (!v) { this.el.hidden = true; this.last = ""; return; }
     this.el.hidden = false;
     const dist = v.inside ? "Indoors" : v.dist == null ? "" : v.dist < 15 ? "You're here" : v.dist < 1000 ? `${Math.round(v.dist)} m` : `${(v.dist / 1000).toFixed(1)} km`;
-    const key = JSON.stringify([v.kicker, v.quest, v.obj, dist, v.buttons, this.min, v.how, v.wait]);
+    const act = activityUp();
+    if (!act) this.peek = false;
+    this.auto = !this.min && !this.peek && act && compact();
+    const min = this.min || this.auto;
+    const key = JSON.stringify([v.kicker, v.quest, v.obj, dist, v.buttons, min, this.auto, v.how, v.wait, v.note]);
     if (key === this.last) return; this.last = key;
-    this.el.classList.toggle("min", this.min);
-    this.el.innerHTML = `<div class="sy-tk-k"><button data-a="open" title="Open Phone → Story">${esc(v.kicker)}</button><button data-a="min" aria-label="${this.min ? "Expand" : "Collapse"} tracker">${this.min ? "▸" : "▾"}</button></div>
+    this.el.classList.toggle("min", min); this.el.classList.toggle("is-auto", this.auto);
+    this.el.innerHTML = `<div class="sy-tk-k"><button data-a="open" title="Open Phone → Story">${esc(v.kicker)}</button><button data-a="min" aria-label="${min ? "Expand" : "Collapse"} tracker">${min ? "▸" : "▾"}</button></div>
       <div class="sy-tk-q">${esc(v.quest)}</div>
       <div class="sy-tk-o"><i></i><span>${esc(v.obj)}</span></div>
       ${v.how ? `<div class="sy-tk-how">${esc(v.how)}</div>` : ""}${v.wait ? `<div class="sy-tk-wait">⏳ ${esc(v.wait)}</div>` : ""}
       ${dist ? `<div class="sy-tk-d">${v.dist != null && !v.inside ? `<span class="sy-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M12 3l6 15-6-4-6 4z" fill="#fff"/></svg></span>` : ""}<span>${esc(dist)}</span></div>` : ""}
+      ${v.note ? `<div class="sy-tk-walk">${esc(v.note)}</div>` : ""}
       ${v.buttons.length ? `<div class="sy-tk-b">${v.buttons.map((b) => `<button data-b="${esc(b.id)}" class="${b.go ? "go" : ""}">${esc(b.label)}</button>`).join("")}</div>` : ""}`;
     this.arrow = this.el.querySelector(".sy-arrow");
   }
@@ -89,6 +100,9 @@ export class ScreenPin {
     this.el.hidden = false;
     this.el.classList.toggle("edge", !on);
     this.el.style.transform = `translate(${Math.round(sx)}px, ${Math.round(sy)}px)`;
+    // never over the snowball scoreboard / a challenge card / the tracker: fade out there (ui/clear.ts)
+    const under = on ? labelUnderCard(sx, sy - 50, sy + 24, labelHalfW(p.label.length, 88)) : labelUnderCard(sx, sy - 24, sy + 50, labelHalfW(p.label.length, 62));
+    if (under !== this.el.classList.contains("is-under")) this.el.classList.toggle("is-under", under);
     const d = p.dist < 1000 ? `${Math.round(p.dist)} m` : `${(p.dist / 1000).toFixed(1)} km`;
     const key = `${p.label}|${d}|${on ? 0 : Math.round(ang * 20)}`;
     if (key !== this.key) {
@@ -99,22 +113,31 @@ export class ScreenPin {
   }
 }
 
-/** Arrival banner: "You're at Olin Library — Walk in through the door under the beacon." Non-blocking, fades out. */
+/**
+ * Arrival banner: "You're at Olin Library — Walk in through the door under the beacon." Non-blocking, fades out.
+ * Never over the minimap, the tracker, an activity card or the touch controls (ui/clear.ts): on a phone it moves to a
+ * clear spot, and steps aside at once if something comes up under it.
+ */
 export class ArrivalBanner {
   el = document.createElement("div");
-  private t = 0;
+  private t = 0; private watch = 0;
   /** QA: how many banners have shown, and the last one's text */
   count = 0; last = "";
   constructor() {
     this.el.className = "sy-arrive"; this.el.hidden = true; this.el.setAttribute("role", "status"); this.el.setAttribute("aria-live", "polite");
     (document.getElementById("ui") ?? document.body).appendChild(this.el);
   }
-  show(kicker: string, action: string, sub = "", ms = 7000) {
-    this.el.innerHTML = `<div class="sy-k">${esc(kicker)}</div><p>${esc(action)}</p>${sub ? `<small>${esc(sub)}</small>` : ""}`;
-    this.count++; this.last = `${kicker} · ${action}`;
-    this.el.hidden = false; this.el.classList.remove("out"); void this.el.offsetWidth; this.el.classList.add("in");
+  /** `action` empty: the one-line form ("You're at the Arts Quad · Snowball Fight") when the tracker already says what to do. */
+  show(kicker: string, action: string, sub = "", ms = 4500) {
+    this.el.innerHTML = `<div class="sy-k">${esc(kicker)}</div>${action ? `<p>${esc(action)}</p>` : ""}${sub ? `<small>${esc(sub)}</small>` : ""}`;
+    this.el.classList.toggle("one", !action);
+    this.el.hidden = false; this.el.classList.remove("in");
+    if (!placeAside(this.el, true)) { this.hide(); return; } // no clear spot on this screen: the tracker has it
+    this.count++; this.last = `${kicker}${action ? ` · ${action}` : ""}`;
+    void this.el.offsetWidth; this.el.classList.add("in");
     clearTimeout(this.t); this.t = window.setTimeout(() => this.hide(), ms);
+    clearInterval(this.watch); this.watch = window.setInterval(() => { if (!isClear(this.el)) this.hide(); }, 250);
   }
-  hide() { this.el.classList.remove("in"); this.el.hidden = true; }
+  hide() { this.el.classList.remove("in"); this.el.hidden = true; clearInterval(this.watch); }
   get text() { return this.el.hidden ? "" : this.el.textContent ?? ""; }
 }

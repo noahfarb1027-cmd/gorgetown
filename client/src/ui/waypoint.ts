@@ -8,8 +8,10 @@ import { keymap } from "../input/keymap";
 import * as THREE from "three";
 import { featureLocked } from "../story/lock";
 import { Minimap, onBuilding, type MinimapHost } from "./minimap";
+import { relayout } from "./clear";
 import { nav, navHooks, navStats, fmtDist, type NavMark } from "./nav";
 import type { Hud } from "./index";
+import { labelUnderCard, labelHalfW } from "./clear";
 import { nextHop, planRoute, buildNow, setRouteWorld, routeStats, type RouteWorld } from "./route";
 
 export const ARRIVE_M = 8;
@@ -80,6 +82,9 @@ class ScreenArrow {
     if (on === this.el.classList.contains("is-edge")) this.el.classList.toggle("is-edge", !on);
     const tr = `translate(${Math.round(sx)}px, ${Math.round(sy)}px)`;
     if (tr !== this.tr) { this.tr = tr; this.el.style.transform = tr; }
+    // never over the snowball scoreboard / a challenge card / the Story tracker: fade out there (ui/clear.ts)
+    const under = on ? labelUnderCard(sx, sy - 52, sy + 14, labelHalfW(p.label.length, 60)) : labelUnderCard(sx, sy - 26, sy + 20, 34);
+    if (under !== this.el.classList.contains("is-under")) this.el.classList.toggle("is-under", under);
     const d = fmtDist(p.dist), key = `${p.label}|${d}|${on ? 0 : Math.round(ang * 20)}`;
     if (key === this.key) return;
     this.key = key;
@@ -137,8 +142,9 @@ export function setupNav(o: NavSetup) {
     const b = document.body;
     why = o.inside() ? "inside" : o.busy() ? "busy" : b.classList.contains("gt-shooting") ? "photo" : b.classList.contains("sy-cine-on") || !!document.querySelector(".sy-cine") ? "cinematic"
       : featureLocked("map") ? "locked" : hudRoot?.classList.contains("has-sheet") ? "sheet" : document.querySelector(".gt-phone:not([hidden])") ? "phone" : "";
-    shown = !why;
+    const was = shown; shown = !why;
     mm.el.classList.toggle("is-off", !shown);
+    if (shown !== was) relayout(); // toasts / cards placed while it was off move off it now (ui/clear.ts)
     arrow.avoid = shown ? mm.el.getBoundingClientRect() : null;
   };
   check();

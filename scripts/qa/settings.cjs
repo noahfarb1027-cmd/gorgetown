@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 // Settings sheet + key rebinding (client/src/ui/settings.ts, client/src/input/keymap.ts):
 //   Esc opens it when nothing else is open; input is paused while it is open (the world keeps running);
-//   rebind Jump → J and Run → Z (Shift cleared), conflicts (Photo → M clashes with the map: swap), the new keys work in
+//   rebind Jump → J and Run → K (Shift cleared), conflicts (Photo → M clashes with the map: swap), the new keys work in
 //   play and the old ones don't, the help sheet shows the new keys, the map key closes the sheet and opens the map,
 //   Phone → Settings → Open, persistence across a reload, Reset all keys.
 // Usage: node scripts/qa/settings.cjs [baseUrl=http://127.0.0.1:4740]
 const { chromium } = require("playwright");
 const path = require("path");
 const base = process.argv[2] || "http://127.0.0.1:4740";
-const shots = path.join(__dirname, "../../docs/screens");
+const shots = require("./lib/docs.cjs").shotsDir("settings");
 const results = {}; const ok = (k, v, d = "") => { results[k] = !!v; console.log((v ? "✓ " : "✗ ") + k + (d ? `  (${d})` : "")); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -33,20 +33,38 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await sleep(2500);
     await p.mouse.click(550, 500); // focus the page (no element)
   };
-  /** Highest rise (m) above the start within ms after pressing key. */
+  /**
+   * Highest rise (m) above the start after pressing key and holding it through the rise (a full jump, ~0.77 m; a bare
+   * tap is a hop of ~0.38 m by design: player.ts A2). Follows the jump until it lands, not a fixed wall-clock window:
+   * headless runs at ~2 fps, where a whole jump takes several seconds.
+   */
+  /** Rendered frames so far (a page-side rAF counter): waits are in game frames as well as wall time, so a loaded
+   * machine (a few fps) and a 60 fps runner both give the game enough ticks. */
+  const frames = () => gt(() => { if (!window.__qaF) { window.__qaF = 1; const f = () => { window.__qaF++; requestAnimationFrame(f); }; requestAnimationFrame(f); } return window.__qaF; });
   const jumpWith = async (key) => {
     await sleep(600);
     const y0 = await gt(() => window.__gt.player.pos.y);
-    await p.keyboard.press(key);
-    let top = 0; const end = Date.now() + 1800;
-    while (Date.now() < end) { top = Math.max(top, (await gt(() => window.__gt.player.pos.y)) - y0); await sleep(60); }
+    const f0 = await frames();
+    await p.keyboard.down(key);
+    let top = 0, held = true; const t0 = Date.now();
+    while (Date.now() < t0 + 30000) {
+      const s = await gt(() => ({ y: window.__gt.player.pos.y, g: window.__gt.player.grounded, f: window.__qaF }));
+      const rise = s.y - y0;
+      if (held && top > 0.05 && rise < top - 0.01) { await p.keyboard.up(key); held = false; } // past the apex
+      top = Math.max(top, rise);
+      if (Date.now() > t0 + 1800 && s.f - f0 >= 12 && (top < 0.05 || (s.g && !held))) break; // no jump (after ≥ 12 frames), or landed
+      await sleep(60);
+    }
+    if (held) await p.keyboard.up(key);
+    await sleep(300);
     return top;
   };
   /** Top speed (m/s) while holding the keys. */
   const holdSpeed = async (keys, ms = 3500) => {
     for (const k of keys) await p.keyboard.down(k);
-    let top = 0; const end = Date.now() + ms;
-    while (Date.now() < end) { top = Math.max(top, await gt(() => window.__gt.player.speed)); await sleep(80); }
+    let top = 0; const end = Date.now() + ms, f0 = await frames();
+    // ≥ 40 rendered frames as well: up to speed even at a few fps
+    while (Date.now() < end || (await frames()) - f0 < 40) { top = Math.max(top, await gt(() => window.__gt.player.speed)); await sleep(80); }
     for (const k of [...keys].reverse()) await p.keyboard.up(k);
     await sleep(1200);
     return top;
@@ -75,10 +93,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await p.keyboard.press("KeyJ"); await sleep(400);
   ok("Jump → J", JSON.stringify(await binds("jump")) === '["KeyJ"]', JSON.stringify(await binds("jump")));
 
-  // ── rebind Run (sprint) → Z, clear the second Shift ──
-  await p.click('[data-bind="run"][data-slot="0"]'); await sleep(200); await p.keyboard.press("KeyZ"); await sleep(300);
+  // ── rebind Run (sprint) → K, clear the second Shift ──
+  await p.click('[data-bind="run"][data-slot="0"]'); await sleep(200); await p.keyboard.press("KeyK"); await sleep(300);
   await p.click('[data-bind="run"][data-slot="1"]'); await sleep(200); await p.keyboard.press("Backspace"); await sleep(300);
-  ok("Run → Z only (Shift keys cleared)", JSON.stringify(await binds("run")) === '["KeyZ"]', JSON.stringify(await binds("run")));
+  ok("Run → K only (Shift keys cleared)", JSON.stringify(await binds("run")) === '["KeyK"]', JSON.stringify(await binds("run")));
 
   // ── a reserved key is refused ──
   await p.click('[data-bind="sit"][data-slot="0"]'); await sleep(200); await p.keyboard.press("Digit2"); await sleep(300);
@@ -101,8 +119,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   ok("Cancel leaves both as they were", JSON.stringify(await binds("map")) === '["KeyP"]' && !(await p.locator(".gt-kb-conf").count()));
   await p.click('[data-reset="photo"]'); await sleep(200); await p.click('[data-reset="map"]'); await sleep(300);
   ok("per-action reset (↺): Photo = P, Campus map = M", JSON.stringify(await binds("photo")) === '["KeyP"]' && JSON.stringify(await binds("map")) === '["KeyM"]');
-  // same key in another context is fine: Snowball throw shares F with the view cycle by default
-  ok("contexts: snowball throw (F) and camera view (F) are not a conflict", (await gt(() => window.__gt.settings.keymap.conflicts("throw", "KeyF"))).length === 0);
+  // one key, one meaning: the snowball throw has its own key, and taking F for it would collide with the camera views
+  ok("snowball throw (Z) and camera view (F) are separate; F for the throw is a conflict", JSON.stringify(await gt(() => window.__gt.settings.keymap.conflicts("throw", "KeyF"))) === '["view"]' && (await gt(() => window.__gt.settings.keymap.duplicates())).length === 0);
   await p.locator(".gt-set-body").evaluate((e) => { e.scrollTop = 0; });
   await p.screenshot({ path: path.join(shots, "settings-rebound.png") });
   await p.keyboard.press("Escape"); await sleep(600);
@@ -114,16 +132,16 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   ok(`J jumps (rise ${jJ.toFixed(2)} m)`, jJ > 0.4);
   const walk = await holdSpeed(["KeyW"]);
   const shiftRun = await holdSpeed(["Shift", "KeyW"]);
-  const zRun = await holdSpeed(["KeyZ", "KeyW"]);
+  const zRun = await holdSpeed(["KeyK", "KeyW"]);
   ok(`Shift+W only walks now (${shiftRun.toFixed(1)} m/s; walk ${walk.toFixed(1)})`, shiftRun < 3.3); // walking is 2.8 m/s since d957578, running ≥ 4
-  ok(`Z+W runs (${zRun.toFixed(1)} m/s)`, zRun > 3.4);
+  ok(`K+W runs (${zRun.toFixed(1)} m/s)`, zRun > 3.4);
 
   // ── the help sheet shows the current keys ──
   await p.keyboard.press("Shift+Slash"); await sleep(1200);
   const help = await gt(() => Object.fromEntries([...document.querySelectorAll(".gt-keys > div")].map((d) => [d.querySelector("dd")?.textContent.trim(), d.querySelector("dt")?.textContent.trim()])));
   const row = (label) => help[label] ?? "";
   ok(`help: Jump shows J ("${row("Jump")}")`, /^J$/.test(row("Jump").trim()));
-  ok(`help: Run shows Z ("${row("Run · double-tap to sprint")}")`, /Z/.test(row("Run · double-tap to sprint")) && !/Shift/.test(row("Run · double-tap to sprint")));
+  ok(`help: Run shows K ("${row("Run · double-tap to sprint")}")`, /K/.test(row("Run · double-tap to sprint")) && !/Shift/.test(row("Run · double-tap to sprint")));
   await p.screenshot({ path: path.join(shots, "settings-help.png") });
   // help → "Change keys and settings"
   await p.click("[data-keys]"); await sleep(700);
@@ -156,7 +174,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // ── persistence across a reload ──
   await enter();
-  ok("after reload: Jump is still J, Run still Z", JSON.stringify(await binds("jump")) === '["KeyJ"]' && JSON.stringify(await binds("run")) === '["KeyZ"]');
+  ok("after reload: Jump is still J, Run still K", JSON.stringify(await binds("jump")) === '["KeyJ"]' && JSON.stringify(await binds("run")) === '["KeyK"]');
   ok("after reload: J jumps", (await jumpWith("KeyJ")) > 0.4);
   ok("after reload: Space doesn't", (await jumpWith("Space")) < 0.15);
 

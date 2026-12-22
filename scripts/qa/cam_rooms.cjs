@@ -14,7 +14,7 @@ const args = process.argv.slice(2);
 const opt = (n, d) => { const a = args.find((x) => x.startsWith(`--${n}=`)); return a ? a.slice(n.length + 3) : d; };
 const base = (args.find((a) => !a.startsWith("--")) || "http://localhost:4530").replace(/\/$/, "");
 const TAG = opt("tag", "after"), JSON_OUT = opt("json", null), SHOTS = !args.includes("--noshots");
-const DOCS = path.join(__dirname, "../../docs/screens");
+const DOCS = require("./lib/docs.cjs").shotsDir("cam_rooms");
 
 // [name, fac, room, spot]: spot "spawn" walks in from the room's spawn; "bath" finds the tightest tiled spot on the floor
 const ROOMS = [

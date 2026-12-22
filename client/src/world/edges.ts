@@ -1,8 +1,8 @@
 /**
  * Gorge edges (content rule: nobody goes into gorge water). The campus terrain is a 4 m height field, and Fall Creek,
  * Cascadilla and Beebe Lake sit at the bottom of 20–45 m walls that are just steep terrain there: with nothing else in
- * the way any mover (walk, sprint, the 20 m/s scooter, the bike) followed the ground straight down a wall and into the
- * creek. One rule set, used by every mover (Player substeps — walk, run, sprint, scooter, Gorge mode — and the bike):
+ * the way any mover (walk, sprint, the 20 m/s scooter) followed the ground straight down a wall and into the
+ * creek. One rule set, used by every mover (Player substeps — walk, run, sprint, scooter, Gorge mode):
  *
  *   water   inside a creek / lake polygon (water.json kinds creek and lake: the gorges' creeks, Beebe and Cayuga Lake;
  *           the same set the Waterfall Run voids on) at ground level: never enterable

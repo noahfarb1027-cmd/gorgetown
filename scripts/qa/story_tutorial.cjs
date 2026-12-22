@@ -8,16 +8,16 @@
 // Also: the soft boundary walks a wanderer back, texts in the first 2 minutes are few and spaced, the move-in text
 // pop-up holds the game until answered, a finished player isn't re-locked after reload (nor on "Start over"), and
 // "Skip tutorial" unlocks everything at once. The open world gets none of it.
-// Screenshots: docs/screens/tut-*.png (GT_QA_DOCS=0 to skip). Usage: node scripts/qa/story_tutorial.cjs [base=http://127.0.0.1:4540]
+// Screenshots: tut-*.png in docs/screens with GT_QA_DOCS=1, else $GT_QA_OUT or a temp dir (lib/docs.cjs). Usage: node scripts/qa/story_tutorial.cjs [base=http://127.0.0.1:4540]
 //   GT_QA_VIEW=desktop,phone,skip,free (default: all)
 const { chromium } = require("playwright");
 const path = require("path");
 const base = process.argv[2] || "http://127.0.0.1:4540";
-const docsDir = path.join(__dirname, "../../docs/screens"); require("fs").mkdirSync(docsDir, { recursive: true });
+const docsDir = require("./lib/docs.cjs").shotsDir("story_tutorial");
 const Q = "/?hour=14&wx=clear&q=low&intro=0&life=0&enc=0";
 const results = {}; const ok = (k, v, extra = "") => { results[k] = !!v; console.log((v ? "✓ " : "✗ ") + k + (extra && !v ? `  — ${extra}` : "")); };
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
-const docs = process.env.GT_QA_DOCS !== "0";
+const docs = true; // docsDir: docs/screens only with GT_QA_DOCS=1 (lib/docs.cjs)
 
 async function boot(b, opts, name) {
   const ctx = await b.newContext(opts);
@@ -135,7 +135,8 @@ async function play(b, name, opts, touch) {
   // 5. follow the pin — first wander off: the soft boundary walks you back
   await p.waitForTimeout(600); await shot(p, `4-follow-${name}`);
   await p.evaluate((a) => window.__gt.tp(a.x + a.r + 80, a.z), s.area);
-  await p.waitForTimeout(2500);
+  // wait for the walk-back in game time (a loaded machine may draw only a frame or two in a fixed 2.5 s)
+  await p.waitForFunction((a) => { const P = window.__gt.player.pos; return Math.hypot(P.x - a.x, P.z - a.z) < a.r; }, s.area, { timeout: 30000, polling: 250 }).catch(() => {});
   const back = await p.evaluate((a) => { const P = window.__gt.player.pos; return Math.hypot(P.x - a.x, P.z - a.z); }, s.area);
   // (the toast can land a frame or two after the walk-back at software-GL frame rates)
   const bt = await p.waitForFunction(() => window.__toasts.some((t) => /volunteer waves you back/.test(t.text)), null, { timeout: 10000 }).then(() => 1).catch(() => 0);
@@ -224,13 +225,14 @@ async function play(b, name, opts, touch) {
   ok(`[${name}] everything unlocked (${JSON.stringify(s.locks)})`, s.stage === "done" && !s.on && Object.values(s.locks).every((v) => !v) && !s.otherAct && !(await p.$(".sy-tut:not([hidden])")));
   const tabs2 = await p.evaluate(() => { window.__gt.extras.phone.open("Story"); const t = [...document.querySelectorAll(".gt-phone [data-tab]")].map((b) => b.dataset.tab); window.__gt.extras.phone.close(); return t; });
   ok(`[${name}] the whole Phone is back (${tabs2.length} tabs)`, tabs2.join(",") === "Home,Inbox,Activities,Collection,Settings" && (await p.evaluate(() => { window.__gt.extras.phone.open(); const s = !!document.querySelector('.gt-phone [data-page="Store"]'); window.__gt.extras.phone.close(); return s; })));
-  // texts: few in the first 2 minutes, never two on top of each other
+  // texts: few in the first 2 minutes, never two on top of each other. Most follow the steps, and a bot on a fast
+  // runner finishes the whole orientation inside 2 minutes (a person takes longer), so: at most 2 pop-ups, 6 texts
   const tx = await p.evaluate(() => window.__gt.extras.story.dev.texts());
   const first = tx.log.filter((l) => l.at - 0 < tx.log[0]?.at + 120000);
   const in2 = tx.log.filter((l) => l.at <= (tx.log[0]?.at ?? 0) + 120000);
   const gaps = tx.log.slice(1).map((l, i) => l.at - tx.log[i].at);
   const phoneToasts = await p.evaluate((t0) => window.__toasts.filter((t) => /📱/.test(t.text) && t.t - t0 < 120000).length, t0);
-  ok(`[${name}] texts in the first 2 minutes: ${in2.length} story texts (${in2.map((l) => (l.major ? "POP " : "") + l.from).join(", ")}), ${phoneToasts} 📱 toasts — one at a time (min gap ${Math.round(Math.min(...gaps, 99999) / 100) / 10} s)`, in2.length <= 4 && phoneToasts <= 4 && gaps.every((g) => g >= 2400));
+  ok(`[${name}] texts in the first 2 minutes: ${in2.length} story texts (${in2.map((l) => (l.major ? "POP " : "") + l.from).join(", ")}), ${phoneToasts} 📱 toasts — one at a time (min gap ${Math.round(Math.min(...gaps, 99999) / 100) / 10} s)`, in2.filter((l) => l.major).length <= 2 && in2.length <= 6 && phoneToasts <= 4 && gaps.every((g) => g >= 2400));
   void first;
   // reload: never re-locked
   await p.reload({ timeout: 180000 });

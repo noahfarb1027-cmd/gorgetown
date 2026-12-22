@@ -1,6 +1,6 @@
 /**
  * The game's one AudioContext (B4). iOS Safari allows only a few per page and each one costs a hardware stream, so the
- * world audio (ambient.ts, and feel/ on its fxBus), the activity sfx, the bikes, the haunted house and the minigames
+ * world audio (ambient.ts, and feel/ on its fxBus), the activity sfx, the haunted house and the minigames
  * all build their sub-graphs into this one. Created lazily (the first time inside a user gesture), resumed on every
  * gesture (iOS parks it after calls / Siri: "interrupted"), suspended while the tab is hidden or sound is muted.
  * Nobody else closes or suspends it: a module that is done disconnects its own nodes.

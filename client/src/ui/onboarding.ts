@@ -18,6 +18,7 @@ import * as THREE from "three";
 import "./onboarding.css";
 import { ScreenPin } from "../story/hud";
 import { overlays } from "../story/ui";
+import { activityUp, placeAside } from "./clear";
 import type { Activity } from "../activities/types";
 import type { Building } from "../world/buildings";
 import type { World } from "../world/world";
@@ -28,7 +29,7 @@ export interface OnboardHost {
   world: World;
   hud: Hud;
   player: { pos: THREE.Vector3; vel: THREE.Vector3; indoor: boolean };
-  input: { scooter: boolean; joy: THREE.Vector2; keys: Set<string>; /** a bike was called / ridden (bike/) */ rideUsed?: boolean };
+  input: { scooter: boolean; joy: THREE.Vector2; keys: Set<string>; /** a scooter was ridden (Story Mode: a station scooter, scooter/) */ rideUsed?: boolean };
   runner: { active: boolean; busy: boolean };
   story: { mode: "story" | "free" | null; active: boolean; /** Story Mode's orientation is teaching the controls itself */ tutorial?: boolean };
   /** First visit on this device for this character (the open world makes no creator stop; extras.ts firstVisit). */
@@ -71,12 +72,13 @@ export function setupOnboarding(h: OnboardHost): Onboarding {
   let ctlRaw: string | null = get(K_CTL);
   try { if (ctlRaw) used = { ...used, ...JSON.parse(ctlRaw) }; } catch { /* ignore */ }
   let hintOn = (firstTime || !!ctlRaw) && !CTLS.every((c) => used[c]);
-  let hintSeen = 0;
+  let hintSeen = 0, calm = 0, placeT = 0;
+  const CALM = 2.5;
   const hint = document.createElement("div");
   hint.className = "ob-keys" + (touch ? " is-touch" : ""); hint.hidden = true; hint.setAttribute("role", "note"); hint.setAttribute("aria-label", "Controls");
   const label: Record<Ctl, string> = touch
-    ? { move: `<i class="ob-joy"></i><span>Joystick: move</span>`, e: `<kbd>Tap</kbd><span>prompts</span>`, b: `<kbd>🛴</kbd><span>Scooter</span>`, m: `<kbd>Map</kbd><span>top right</span>` }
-    : { move: `${keymap.kbd("forward")}${keymap.kbd("left")}${keymap.kbd("back")}${keymap.kbd("right")}<span>Move · drag to look</span>`, e: `${keymap.kbd("interact")}<span>Interact</span>`, b: `${keymap.kbd("bike")}<span>Your bike</span>`, m: `${keymap.kbd("map")}<span>Map</span>` }; // keymap.ts (rebindable)
+    ? { move: `<i class="ob-joy"></i><span>Joystick: move</span>`, e: `<kbd>Tap</kbd><span>prompts</span>`, b: isOpenWorld() ? `<kbd>🛴</kbd><span>Scooter</span>` : `<kbd>⚡</kbd><span>Scooter stations</span>`, m: `<kbd>Map</kbd><span>top right</span>` }
+    : { move: `${keymap.kbd("forward")}${keymap.kbd("left")}${keymap.kbd("back")}${keymap.kbd("right")}<span>Move · drag to look</span>`, e: `${keymap.kbd("interact")}<span>Interact</span>`, b: isOpenWorld() ? `${keymap.kbd("scooter")}<span>Scooter</span>` : `${keymap.kbd("interact")}<span>Scooter at a station</span>`, m: `${keymap.kbd("map")}<span>Map</span>` }; // keymap.ts (rebindable)
   hint.innerHTML = CTLS.map((c) => `<div class="ob-key${used[c] ? " used" : ""}" data-c="${c}">${label[c]}</div>`).join("");
   const ui = document.getElementById("ui") ?? document.body;
   ui.appendChild(hint);
@@ -148,8 +150,8 @@ export function setupOnboarding(h: OnboardHost): Onboarding {
     const d = b ? doorOf(b) ?? { x: b.cx + b.radius, z: b.cz, y: ground(b.cx + b.radius, b.cz) } : null;
     const name = b ? b.facts?.short ?? b.facts?.name ?? "this building" : "";
     return {
-      kicker: "Quick Tour · 3 of 3", title: touch ? "Ride the scooter or walk inside" : "Call your bike or walk inside",
-      how: touch ? `Tap the scooter button — or walk in through the door of ${name}.` : `Press B to call your bike — or walk in through the door of ${name}.`,
+      kicker: "Quick Tour · 3 of 3", title: "Ride the scooter or walk inside",
+      how: touch ? `Tap the scooter button — or walk in through the door of ${name}.` : `Press ${keymap.short("scooter")} for the scooter — or walk in through the door of ${name}.`,
       target: d ? { x: d.x, z: d.z, y: d.y + 2.6, label: `Walk into ${name}` } : null,
       done: () => h.input.scooter || !!h.input.rideUsed || h.player.indoor,
     };
@@ -182,7 +184,13 @@ export function setupOnboarding(h: OnboardHost): Onboarding {
       if (!modal && !h.runner.busy && (h.input.joy.lengthSq() > 0.03 || (["forward", "back", "left", "right"] as const).some((a) => keymap.held(a, k))) && Math.hypot(h.player.vel.x, h.player.vel.z) > 0.8) markUsed("move");
       if (h.input.scooter || h.input.rideUsed) markUsed("b");
       if (document.querySelector('.gt-sheet[data-kind="map"][aria-hidden="false"]')) markUsed("m");
-      hint.hidden = !hintOn || modal || h.runner.busy || h.inside() || !!h.story.tutorial;
+      // DECLUTTER: not while an activity card is up (ui/clear.ts) or the Story arrival banner shows — and only after
+      // a calm moment (CALM s of none of that); never over the minimap, tracker, card or touch controls (moves, else waits)
+      const blocked = !hintOn || modal || h.runner.busy || h.inside() || !!h.story.tutorial || activityUp() || !!document.querySelector(".sy-arrive:not([hidden])");
+      calm = blocked ? 0 : calm + dt;
+      const was = !hint.hidden;
+      hint.hidden = blocked || calm < CALM;
+      if (!hint.hidden && (!was || (placeT += dt) > 0.25)) { placeT = 0; if (!placeAside(hint, true)) { hint.hidden = true; calm = 0; } }
       // DECLUTTER: never a persistent chip row — after ~45 s on screen it has been seen; it retires for good
       if (hintOn && !hint.hidden && (hintSeen += dt) > 45) { for (const c of CTLS) markUsed(c); }
     }

@@ -5,6 +5,7 @@ import { ICON, $, $$, el, esc, uiRoot } from "./dom";
 import { connectionsPanel, guidePanel, helpPanel, placePanel, type Ctx, type PanelKind, type PanelView } from "./panels";
 import { photoSheet } from "./photo";
 import { keymap } from "../input/keymap";
+import { keepAside, placeAside } from "./clear";
 import type { Hud, HudHost, PlaceEntry, Session } from "./index";
 
 const PHRASES = ["Hi!", "Go Big Red!", "Race you!", "Nice!", "GG", "Follow me", "Thanks!", "LOL"];
@@ -164,12 +165,14 @@ export function createHud(session: Session, host: HudHost, opts: HudOptions = {}
   const TOAST_GAP = 4000, TOAST_STALE = 12000;
   let cur: { text: string; el: HTMLElement; t: number } | null = null, nextOk = 0, pumpT = 0;
   const queue: { text: string; ms: number; at: number }[] = [];
+  keepAside(toasts); // phones: re-placed with the cards around it (ui/clear.ts)
   const tStats = { shown: 0, dropped: 0 };
   let onToast: (() => void) | null = null;
   function showToast(text: string, ms: number) {
     if (cur) { const o = cur.el; clearTimeout(cur.t); o.classList.remove("is-in"); setTimeout(() => o.remove(), 220); }
     const n = el("div", "gt-toast"); n.textContent = text;
     toasts.appendChild(n);
+    placeAside(toasts); // phones: clear of the tracker, minimap, activity card and controls (ui/clear.ts)
     requestAnimationFrame(() => n.classList.add("is-in"));
     const now = performance.now();
     nextOk = now + TOAST_GAP; tStats.shown++;

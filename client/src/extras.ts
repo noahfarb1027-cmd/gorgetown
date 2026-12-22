@@ -113,10 +113,20 @@ export function setupExtras(h: ExtrasHost) {
     // online: server RPCs own the balance (collect / claim_mission_step); offline: shared preview store
     if (!h.online()) h.hud.setBux(creditPreview(bux, reason));
     else evPay.pay(reason); // free food / lost visitor: finish their server session; snowball / trivia: re-read the balance
+    gained(bux);
+    storyRef?.onPay(reason); // STORY: event objectives (free food, lost visitor, snowball, trivia)
+  };
+  const gained = (bux: number) => {
     h.hud.gain?.(bux); // DECLUTTER: a quiet "+N" by the Bux chip
     const r = progress.report({ bux });
     if (r.rankUp) rankUp(r.rankUp);
-    storyRef?.onPay(reason); // STORY: event objectives (free food, lost visitor, snowball, trivia)
+  };
+  /** STORY: the Story Trivia round's Bux (10 + 5 per right answer). Offline: the preview store. Signed in: the server's
+   *  story_trivia activity (0025, once per hour) — the "+N" shows only what it actually credited. The step completes either way. */
+  const storyTriviaPay = (correct: number) => {
+    if (!h.online()) { pay(10 + 5 * correct, "trivia_night"); return; }
+    storyRef?.onPay("trivia_night");
+    void evPay.finish("story_trivia", correct).then((r) => { if (r && r.payout > 0) gained(r.payout); });
   };
   const rankUp = (rank: string) => { h.hud.toast(`Rank up: ${rank}.`, 5000); track("rank_up", { rank }); };
 
@@ -138,12 +148,15 @@ export function setupExtras(h: ExtrasHost) {
   const snowball = new SnowballFight({
     scene: h.scene, world: h.world, player: h.player, net: h.net, // DECLUTTER: hit / KO chatter never queues
     toast: (t, ms) => h.hud.toast(t, ms, "low"), prompt: (t, a) => h.setPromptOverride(t, a), pay,
+    // STORY: a step waiting on a snowball fight gets sparring partners (no other player has to be on the quad)
+    spar: { wanted: () => !!storyRef?.active && storyRef.wantsEvent("snowball"), done: () => storyRef?.onEvent("snowball") },
   });
 
   // ── Cornell Trivia Night (SPECS §13) — an indoor event in Willard Straight ──
   const trivia = new TriviaNight({
     net: h.net, insideFac: () => h.insideFac(),
     toast: (t, ms) => h.hud.toast(t, ms), prompt: (t, a) => h.setPromptOverride(t, a), pay,
+    storyBegin: () => evPay.begin("story_trivia"), storyPay: storyTriviaPay,
   });
 
   // ── Dragon Day parade (SPECS §12) — calendar-gated NPC dragon across the Arts Quad ──
@@ -242,15 +255,16 @@ export function setupExtras(h: ExtrasHost) {
     // STORY: the orientation checks (tutorial.ts) read the player's motion and the camera input — read-only
     motion: () => {
       const pl = h.player, inp = (pl as unknown as { input?: { yaw: number; pitch: number; dist: number } }).input;
-      // running = the run key (Shift / touch boost) held or a sprint, on foot (no scooter / bike), and really moving faster
+      // running = the run key (Shift / touch boost) held or a sprint, on foot (no scooter), and really moving faster
       // than a walk (player.ts SPEED) — not a raw speed threshold, so gait tuning can't break the tutorial's run step
       const sp = Math.hypot(pl.vel.x, pl.vel.z);
-      const onFoot = !pl.input.scooter && !pl.vehicle?.riding();
+      const onFoot = !pl.input.scooter;
       const running = !pl.frozen && onFoot && (pl.sprinting || pl.input.move().boost) && sp > SPEED.WALK + 0.5;
       return { speed: sp, running, vy: pl.vel.y, grounded: pl.grounded, yaw: inp?.yaw ?? pl.ry, pitch: inp?.pitch ?? 0, zoom: inp?.dist ?? 0, frozen: pl.frozen };
     },
     phoneTab: () => (phone.isOpen ? phone.tab : null),
     closePanels: () => { h.hud.closePanels(); phone.close(); },
+    snowy: () => snowball.snowy,
     // STORY: Travel lands you facing the target (the avatar faces -z at ry 0; the camera's forward is -z rotated by yaw)
     face: (x, z) => h.player.faceToward(x, z),
     // STORY: the indoor pin reads the current interior's hotspots / exits from main.ts's dev handle (no main.ts change)
@@ -472,6 +486,7 @@ export function setupExtras(h: ExtrasHost) {
     },
     /** Activity finished (from the runner). */
     story, // STORY (dev hooks: __gt.extras.story.dev)
+    snowball, // QA: snowball.qa()
     /**
      * Where the player should be pointed after a teleport / door / activity: the story step's pin (outdoors or, with
      * indoor = true, the hotspot / exit in this room), else its target; in free roam the first open mission step's goal.
@@ -524,11 +539,13 @@ export function setupExtras(h: ExtrasHost) {
       // STORY: the orientation holds live events until campus opens (lock.ts "events"); free roam never locks
       const eventsOn = !featureLocked("events");
       if (eventsOn) trivia.update(dt); // before the indoor early return: trivia happens inside Willard Straight
-      // STORY: a step waiting on Trivia Night / free food gets it now, not at 9 pm or on a random roll (open world unchanged)
+      // STORY: a step waiting on Trivia Night / free food / a lost visitor gets it now, not at 9 pm or on a random roll (open world unchanged)
       if (eventsOn && storyRef?.active && (storyEvT -= dt) <= 0) {
         storyEvT = 1;
         if (storyRef.wantsEvent("trivia")) trivia.storyRound();
-        if (storyRef.wantsEvent("free_food")) events.request("food");
+        // free food / a lost visitor (was a random roll every ~4 min): both wanted (two open quests) → they take turns
+        const want = (["food", "tourist"] as const).filter((k) => storyRef!.wantsEvent(k === "food" ? "free_food" : k));
+        if (want.length) events.request(want.find((k) => k !== events.last) ?? want[0]);
       }
       if (eventsOn) dragon.update(dt); // also before it: parade timing + toasts keep running while you're indoors
       life?.setVisible(!h.isInside());

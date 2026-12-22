@@ -21,7 +21,7 @@
 const { chromium } = require("playwright");
 const path = require("path"), fs = require("fs");
 const base = (process.argv[2] || "http://localhost:4720").replace(/\/$/, "");
-const shots = path.join(__dirname, "../../docs/screens"); fs.mkdirSync(shots, { recursive: true });
+const shots = require("./lib/docs.cjs").shotsDir("waterfall_run"); fs.mkdirSync(shots, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 (async () => {
@@ -72,16 +72,16 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // ── run on foot: HUD, waypoint, tagging, give up ──
   ok("Start → countdown → run", await startRun());
   let s = await wfr();
-  ok("mode tag on foot", s.mode === "foot" && /On foot/.test(await W(() => document.querySelector(".wfr-hud [data-mode]")?.textContent ?? "")));
+  { const tag = await W(() => document.querySelector(".wfr-hud [data-mode]")?.textContent ?? ""); ok("mode tag on foot", s.mode === "foot" && /On foot/.test(tag), `${s.mode} / ${tag}`); }
   await p.keyboard.down("KeyW"); await sleep(2200); await p.keyboard.up("KeyW");
   const clock = await W(() => document.querySelector(".wfr-hud [data-clock]")?.textContent ?? "");
   ok("timer HUD ticking", /^0:0[1-9]\.\d$/.test(clock), clock);
   ok("next checkpoint is the nav waypoint", await W(() => { const n = window.__gtNav?.nav.get(); return !!n && Math.abs(n.x - -468) < 1 && Math.abs(n.z - 399) < 1 && /Stewart/.test(n.label); }));
   await p.screenshot({ path: `${shots}/waterfall-hud.png` });
-  await p.keyboard.press("Shift+KeyB"); await sleep(1200); // the kick scooter
+  await p.keyboard.press("KeyB"); await sleep(1200); // the scooter (B)
   s = await wfr();
   ok("scooter mid-run → tagged On wheels", s.mode === "bike" && /On wheels/.test(await W(() => document.querySelector(".wfr-hud [data-mode]")?.textContent ?? "")));
-  await p.keyboard.press("Shift+KeyB"); await sleep(300);
+  await p.keyboard.press("KeyB"); await sleep(300);
   // Gorge mode is on by default (A8), but only a Gorge move made mid-run tags it: a double jump (Space, Space in the air)
   ok("Gorge mode on but unused → not tagged Gorge mode", (await wfr()).mode === "bike");
   await p.keyboard.down("Space"); await sleep(160); await p.keyboard.up("Space"); await sleep(60); await p.keyboard.press("Space"); await sleep(1200);
@@ -129,7 +129,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // ── a complete run on wheels (DEV autopilot at 16 m/s) ──
   await toStart();
-  await p.keyboard.press("Shift+KeyB"); await sleep(800);
+  await p.keyboard.press("KeyB"); await sleep(800);
   const bux0 = await W(() => JSON.parse(localStorage.getItem("gt.preview.v1") ?? '{"bux":0}').bux ?? 0);
   ok("complete run: started", await startRun());
   await W(() => { window.__gt.wfr.dev.autopilot = 16; });

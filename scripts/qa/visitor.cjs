@@ -13,6 +13,7 @@
  * Usage: node scripts/qa/visitor.cjs [base=http://localhost:4600] [--shots=docs/screens]
  * Exit 0 only if every scenario passes.
  */
+const leadVisitor = require("./lib/lead.cjs");
 const { chromium } = require("playwright");
 const args = process.argv.slice(2);
 const base = (args.find((a) => !a.startsWith("--")) || "http://localhost:4600").replace(/\/$/, "");
@@ -160,20 +161,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   if (await spawn() && (await accept())) {
     const tgt = await page.evaluate(() => window.__visitor?.target ?? null);
     if (tgt) {
-      // lead the visitor to the destination's main door: a fast walk in game time (10 m a frame, under the teleport
-      // threshold), the visitor carried 2.5 m behind every frame (its own steering is covered by scenarios 2/3/7)
-      await page.evaluate((t) => new Promise((res) => {
-        const g = window.__gt, b = g.world.buildings.byFac.get(t.fac)[0], ds = g.world.buildings.doorsOf(b), e = ds.find((q) => q.main) ?? ds[0];
-        const gx = e.x + e.nx * 4, gz = e.z + e.nz * 4;
-        let n = 0;
-        const f = () => {
-          const p = g.player.pos, dx = gx - p.x, dz = gz - p.z, d = Math.hypot(dx, dz) || 1e-6, st = Math.min(d, 10);
-          g.tp(p.x + (dx / d) * st, p.z + (dz / d) * st);
-          const v = window.__visitor?.pos; if (v) { v.set(g.player.pos.x - (dx / d) * 2.5, v.y, g.player.pos.z - (dz / d) * 2.5); v.y = g.world.floorAt(v.x, v.z, 999); }
-          if (d < 1 || ++n > 400) res(); else requestAnimationFrame(f);
-        };
-        requestAnimationFrame(f);
-      }), tgt);
+      await leadVisitor(page, tgt); // walking route search, then 8 m per game tick (scripts/qa/lib/lead.cjs)
       const n0 = toasts.length; const g = await gone(3);
       ok("6 arrive: tip paid and visitor despawns", g && toasts.some((t) => /Go Big Red/.test(t)), toasts.slice(Math.max(0, n0 - 2)).join(" | ").slice(0, 160));
     } else ok("6 arrive (needs the fixed build's __visitor hook)", false);

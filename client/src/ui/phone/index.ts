@@ -29,6 +29,7 @@ import { keymap } from "../../input/keymap";
 import type { PhoneHost } from "../phone";
 import type { Story } from "../../story/engine";
 import { storyLead, storyQuests, storyRecord, wireStory } from "./story";
+import { musicSettings } from "../../audio/stingers";
 
 export interface PhoneHostV2 extends PhoneHost {
   /** Story Mode's engine (Home's lead, Activities' quests, Collection's record). Null / absent in the open world. */
@@ -215,6 +216,7 @@ export function createPhone(host: PhoneHostV2) {
       <div class="ph-stat"><span>Graphics</span><span class="ph-seg"><button data-q="high" class="${s.quality === "high" ? "on" : ""}">High</button><button data-q="low" class="${s.quality === "low" ? "on" : ""}">Battery saver</button></span></div>
       <div class="ph-stat"><span>Sound</span><span class="ph-seg"><button data-m="0" class="${!s.muted ? "on" : ""}">On</button><button data-m="1" class="${s.muted ? "on" : ""}">Off</button></span></div>
       ${s.setVolume ? `<div class="ph-stat"><span>Volume</span><input type="range" class="ph-vol" data-vol="1" min="0" max="100" step="1" value="${Math.round((s.volume ?? 0.8) * 100)}" aria-label="Volume"${s.muted ? " disabled" : ""}></div>` : ""}
+      ${musicSettings.urlOff ? "" : `<div class="ph-stat"><span>Music cues<small class="ph-s"></small></span><span class="ph-seg"><button data-mus="1" class="${musicSettings.on ? "on" : ""}">On</button><button data-mus="0" class="${!musicSettings.on ? "on" : ""}">Off</button></span></div>`}
       ${s.editAvatar ? `<div class="ph-stat"><span>Your character</span><button class="ph-go" data-avatar="1">Edit look</button></div>` : `<div class="ph-stat"><span>Your student<small class="ph-s"> · wear what you buy in the Store</small></span></div>`}
       <p class="ph-s"><a href="/privacy.html" target="_blank">Privacy</a> · ${GAME.disclaimer}</p>`;
   }
@@ -268,6 +270,7 @@ export function createPhone(host: PhoneHostV2) {
     el.querySelectorAll<HTMLButtonElement>("[data-q]").forEach((b) => (b.onclick = () => host.settings.setQuality(b.dataset.q as "high" | "low")));
     el.querySelectorAll<HTMLButtonElement>("[data-m]").forEach((b) => (b.onclick = () => { host.settings.setMuted(b.dataset.m === "1"); render(); }));
     el.querySelector<HTMLInputElement>("[data-vol]")?.addEventListener("input", (e) => host.settings.setVolume?.(Number((e.target as HTMLInputElement).value) / 100));
+    el.querySelectorAll<HTMLButtonElement>("[data-mus]").forEach((b) => (b.onclick = () => { musicSettings.set(b.dataset.mus === "1"); render(); }));
     el.querySelector<HTMLButtonElement>("[data-avatar]")?.addEventListener("click", () => { close(); host.settings.editAvatar?.(); });
     el.querySelector<HTMLButtonElement>("[data-allset]")?.addEventListener("click", () => { close(); host.settings.openAll?.(); });
   }

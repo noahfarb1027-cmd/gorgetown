@@ -4,6 +4,7 @@
  * edge-of-screen markers, the rock-paper-scissors pad and the results board. Pure DOM; index.ts drives it.
  */
 import { CH_GAMES, type ChGame, type ChRow, type RpsMove } from "../../../shared/challenge";
+import { keepClearOfMinimap, labelUnderCard, labelHalfW } from "../ui/clear";
 import { keymap } from "../input/keymap";
 
 const CSS = `
@@ -50,6 +51,7 @@ const CSS = `
   filter: drop-shadow(0 1px 3px rgba(0,0,0,.5)); }
 .gt-ch-mk.it i { border-top-color: var(--red, #b31b1b); } .gt-ch-mk.it b { color: #ffd7d2; }
 .gt-ch-mk.pin i { border-top-color: #e8b34a; }
+.gt-ch-mk { transition: opacity .15s ease; } .gt-ch-mk.is-under { opacity: 0; }
 .gt-ch-mk.edge i { transform: rotate(var(--a, 0deg)); }
 .gt-ch-rps { left: 50%; bottom: calc(110px + env(safe-area-inset-bottom)); transform: translateX(-50%); text-align: center; }
 .gt-ch-rps .row { justify-content: center; }
@@ -89,6 +91,7 @@ export class ChallengeUI {
     const st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
     if (touch) document.body.classList.add("is-touch-ch");
     this.pill.type = "button";
+    for (const e of [this.inv, this.strip]) keepClearOfMinimap(e); // top cards: never over the minimap (ui/clear.ts)
     this.inv.setAttribute("role", "alertdialog"); this.res.setAttribute("role", "dialog"); this.strip.setAttribute("aria-live", "polite");
   }
 
@@ -154,7 +157,9 @@ export class ChallengeUI {
   marker(el: HTMLElement, at: { x: number; y: number; edge: boolean; angle: number } | null, label = "", cls = "") {
     if (!at) { el.hidden = true; return; }
     el.hidden = false;
-    el.className = `gt-ch-mk${cls ? " " + cls : ""}${at.edge ? " edge" : ""}`;
+    // never over the snowball scoreboard / a card / the Story tracker: fade out there (ui/clear.ts)
+    const under = labelUnderCard(at.x, at.y - 22, at.y + 22, labelHalfW(label.length, 110));
+    el.className = `gt-ch-mk${cls ? " " + cls : ""}${at.edge ? " edge" : ""}${under ? " is-under" : ""}`;
     el.style.left = `${at.x}px`; el.style.top = `${at.y}px`;
     el.style.setProperty("--a", `${at.angle}deg`);
     const b = el.querySelector("b")!; if (b.textContent !== label) b.textContent = label;

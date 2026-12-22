@@ -289,6 +289,14 @@ export class Minimap {
       for (let i = 0; i < 10; i++) { const r = (i % 2 ? 2.2 : 5.2) * d, t = -Math.PI / 2 + (i * Math.PI) / 5; if (i) g.lineTo(p.x + Math.cos(t) * r, p.y + Math.sin(t) * r); else g.moveTo(p.x + Math.cos(t) * r, p.y + Math.sin(t) * r); }
       g.closePath(); g.fillStyle = "#e0563f"; g.fill(); g.lineJoin = "round"; g.lineWidth = 1.3 * d; g.strokeStyle = "#fffdf9"; g.stroke();
     }
+    // Story Mode scooter stations: a small green rounded square with a bolt (they differ from stars / dots by shape)
+    for (const st of navHooks.stations()) {
+      const p = at(st.x, st.z); if (!inside(p, -6 * d)) continue;
+      const r = 4.2 * d;
+      g.beginPath(); g.roundRect(p.x - r, p.y - r, r * 2, r * 2, 1.6 * d); g.fillStyle = "#2f8f57"; g.fill(); g.lineWidth = 1.2 * d; g.strokeStyle = "#fffdf9"; g.stroke();
+      g.beginPath(); g.moveTo(p.x + 0.6 * d, p.y - 3 * d); g.lineTo(p.x - 1.8 * d, p.y + 0.4 * d); g.lineTo(p.x, p.y + 0.4 * d); g.lineTo(p.x - 0.6 * d, p.y + 3 * d); g.lineTo(p.x + 1.8 * d, p.y - 0.4 * d); g.lineTo(p.x, p.y - 0.4 * d); g.closePath();
+      g.fillStyle = "#fffdf9"; g.fill();
+    }
     // other players (everyone live, open world and Story alike)
     for (const o of this.host.online()) {
       const p = at(o.x, o.z); if (!inside(p)) continue;

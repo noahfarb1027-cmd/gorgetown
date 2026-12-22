@@ -18,7 +18,8 @@ import { lookSettings } from "./feel/settings";
 /**
  * Speeds (m/s), Avatar v3 (docs/REFERENCE_SSIM.md "Avatar v3" §8): a human walk by default (W), a run with Shift held
  * (or the touch boost button), a sprint on a double-tap of Shift (double-tap the boost button) that spends stamina;
- * B toggles the kick scooter for distance (and the TCAT buses / map travel). Indoors: a slower walk and run, no
+ * B toggles the kick scooter for distance (Open World; in Story Mode you take an e-scooter from a station instead,
+ * client/src/scooter/). Indoors: a slower walk and run, no
  * sprint. NET.maxSpeed (shared/config.ts) must stay above SCOOT plus margin: the server rejects faster moves.
  * JOG / BOOST are the old jog / boost paces, kept as reference speeds (the camera's speed lens starts above JOG; door
  * walk-ins carry at most IN_JOG).
@@ -31,7 +32,7 @@ const JUMP = 5.4, GRAV = 20; // real human scale (1.75 m)
 const COYOTE = 0.1, JUMP_BUF = 0.12;
 /** A2: gravity multiplier on the way down; releasing jump early multiplies the rising speed by K once (not before MIN_S). */
 const FALL_K = 1.5, JUMP_CUT = { K: 0.5, MIN_S: 0.05 } as const;
-/** A2: take-off speed with the new arc: a full hold peaks at ~0.73 m at 60 fps (JUMP 5.4 peaks at 0.68 m stepped). */
+/** A2: take-off speed with the new arc: a full hold peaks at 5.55²/2g ≈ 0.77 m at any frame rate (a tap: ≈ 0.38 m). */
 const JUMP_ARC = 5.55;
 const RADIUS = 0.32, SUBSTEP = 0.2; // substep < radius: no tunnelling through walls, trunks or lamp posts
 /**
@@ -68,9 +69,9 @@ export interface CameraRig {
   first: number; eyeY: number;
   /** Preferred over-the-shoulder side: 1 right, -1 left (the other side is used when this one has no room). */
   side: number;
-  /** HOOK (bikes, client/src/bike/): outdoors, look this far (m) ahead of the pivot along the view (0 / unset = none). */
+  /** HOOK (rigs): outdoors, look this far (m) ahead of the pivot along the view (0 / unset = none). */
   ahead?: number;
-  /** HOOK (bikes): outdoor distance multiplier on the zoom (1 / unset = the zoom as set). */
+  /** HOOK (rigs): outdoor distance multiplier on the zoom (1 / unset = the zoom as set). */
   distK?: number;
 }
 export const DEFAULT_RIG: Readonly<CameraRig> = {
@@ -112,9 +113,14 @@ export class Input {
   private stamEl: HTMLDivElement | null = null;
   /** Scooter on (B key / touch button). */
   scooter = false;
-  /** HOOK (bikes): B pressed (shift = Shift held); return true to use it (the bike call), false = the scooter toggle. */
-  onRideKey?: (shift: boolean) => boolean;
-  /** A ride (scooter, called bike, bike share) was used this session (onboarding). */
+  /** HOOK (scooter stations, client/src/scooter/): the player pressed B or the scooter button; return true when it
+   *  handled it (Story Mode: no free toggle — step off the station scooter, or take one at a station). */
+  scooterGate?: () => boolean;
+  /** Top-speed factor on the scooter (a low e-scooter battery: < 1, an empty one: 0). */
+  scootK = 1;
+  /** The scooter is an e-scooter (no kicking; scooter/index.ts). */
+  electric = false;
+  /** A ride (the scooter, a station scooter) was used this session (onboarding). */
   rideUsed = false;
   jumpPressed = false;
   /** A2: the touch jump button is held down (a key is checked through the keymap). */
@@ -139,12 +145,11 @@ export class Input {
     addEventListener("keydown", (e) => {
       if ((e.target as HTMLElement)?.tagName === "INPUT" || (e.target as HTMLElement)?.tagName === "TEXTAREA") return;
       this.keys.add(e.code);
-      // keys come from the keymap (input/keymap.ts: rebindable in Settings); defaults Shift run, Space jump, B bike
+      // keys come from the keymap (input/keymap.ts: rebindable in Settings); defaults Shift run, Space jump, B scooter
       if (keymap.matches("run", e) && !e.repeat) this.runDown();
-      if (keymap.matches("jump", e) && !e.repeat) this.jumpPressed = true; // auto-repeat must not re-fire jumps, bike hops or gorge double-jumps
-      // B calls your bike (client/src/bike/); Shift+B (or B with no bikes) toggles the kick scooter
-      if (keymap.matches("scooter", e) && !e.repeat) { if (!this.onRideKey?.(true)) this.setScooter(!this.scooter); }
-      else if (keymap.matches("bike", e) && !e.repeat && !this.onRideKey?.(false)) this.setScooter(!this.scooter);
+      if (keymap.matches("jump", e) && !e.repeat) this.jumpPressed = true; // auto-repeat must not re-fire jumps or gorge double-jumps
+      // B: the scooter (Story Mode: scooter/index.ts decides — stations only)
+      if (keymap.matches("scooter", e) && !e.repeat) this.toggleScooter();
     });
     addEventListener("keyup", (e) => { this.keys.delete(e.code); if (keymap.usesCode("run", e.code)) this.runUp(); });
     addEventListener("blur", () => { this.keys.clear(); this.touchBoost = false; this.jumpTouch = false; });
@@ -174,20 +179,24 @@ export class Input {
     sc.className = "scoot-btn off" + (touch ? "" : " desk"); // shown once play starts (main.ts: setScooterAllowed)
     const paint = () => {
       const kl = keymap.short("scooter");
-      sc.setAttribute("aria-label", `Scooter (${kl})`); sc.title = `Kick scooter (${kl})`;
+      sc.setAttribute("aria-label", `Scooter (${kl})`); sc.title = `Scooter (${kl})`;
       sc.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="2.5"/><circle cx="18.5" cy="17.5" r="2.5"/><path d="M8 17.5h7.5L17 5h3"/></svg>${touch ? "" : keymap.kbd("scooter")}`;
     };
     paint(); keymap.onChange(paint);
-    sc.addEventListener("pointerdown", (e) => { e.stopPropagation(); e.preventDefault(); this.setScooter(!this.scooter); });
+    sc.addEventListener("pointerdown", (e) => { e.stopPropagation(); e.preventDefault(); this.toggleScooter(); });
     document.body.appendChild(sc);
     this.scootBtn = sc;
   }
+  /** B / the scooter button: the free toggle (Open World), or whatever scooterGate does (Story Mode stations). */
+  toggleScooter() { if (!this.scooterGate?.()) this.setScooter(!this.scooter); }
 
   /** Indoors there is no scooter: hide the button and step off. */
   setScooterAllowed(ok: boolean) {
     this.scootBtn?.classList.toggle("off", !ok);
     if (!ok) this.setScooter(false);
   }
+  /** Story Mode with no station scooter under you: the scooter button is hidden (scooter/index.ts). */
+  setScooterButtonHidden(v: boolean) { this.scootBtn?.classList.toggle("gone", v); }
 
   setScooter(on: boolean) {
     if (on === this.scooter) return;
@@ -361,9 +370,6 @@ export class Player {
   indoorFov = 70;
   /** Movement extensions (Gorge mode), null = the regular moves only. */
   moves: MoveExt | null = null;
-  /** HOOK (bikes, client/src/bike/): a vehicle that owns the movement while mounting / riding (tick returns true when
-   *  it did: position, velocity, heading and the avatar are its; Player still runs the camera and dust). */
-  vehicle: { tick(p: Player, dt: number): boolean; riding(): boolean } | null = null;
   private lagPos = new THREE.Vector3();
   private lagInit = false;
   /** camera.near before first person lowered it (restored when leaving first person). */
@@ -440,7 +446,6 @@ export class Player {
   }
 
   sitDown(s: SeatSpot) {
-    if (this.vehicle?.riding()) return;
     if (this.frozen || this.auto || !this.grounded) return;
     this.input.setScooter(false);
     this.sit = s; this.vel.set(0, 0, 0); this.speed = 0; this.groundSpeed = 0;
@@ -491,10 +496,26 @@ export class Player {
   /** Take off (a ground jump, or one in coyote time). */
   private launch() {
     this.vel.y = FEEL.arc ? JUMP_ARC : JUMP; this.grounded = false;
-    this.coyote = 0; this.jumpBuf = 0; this.airJump = true; this.input.jumpPressed = false; this.cutT = 0; this.onJump?.();
+    this.coyote = 0; this.jumpBuf = 0; this.airJump = true; this.input.jumpPressed = false; this.cutT = 0; this.relT = -1;
+    this.jumpY0 = this.pos.y; this.jumpV0 = this.vel.y; this.onJump?.();
   }
   /** A2: seconds since a jump took off while its rise may still be cut on release (-1 = no cut pending). */
   private cutT = -1;
+  /** A2: flight time at which the release was first seen (-1 = still held); take-off height and speed. */
+  private relT = -1; private jumpY0 = 0; private jumpV0 = 0;
+  /**
+   * A2: cut the rise as if it had been cut exactly at max(MIN_S, release) flight time, whatever the frame rate: the
+   * speed that reaches that ideal apex from the height reached now (the vertical step below is exact, so this is exact).
+   * A big frame (a 20 fps phone steps 0.05 s) no longer flies on past MIN_S before the cut, nor cuts a tick late.
+   */
+  private cutRise() {
+    const v0 = this.jumpV0, tc = Math.max(JUMP_CUT.MIN_S, this.relT), vc = v0 - GRAV * tc;
+    // something else changed the rise (a gorge move): the old plain cut
+    if (vc <= 0 || Math.abs(this.vel.y - (v0 - GRAV * this.cutT)) > 0.5) { this.vel.y *= JUMP_CUT.K; return; }
+    const apex = v0 * tc - (GRAV * tc * tc) / 2 + (JUMP_CUT.K * vc) ** 2 / (2 * GRAV);
+    const left = apex - (this.pos.y - this.jumpY0);
+    this.vel.y = Math.min(this.vel.y, left > 0 ? Math.sqrt(2 * GRAV * left) : 0);
+  }
 
   /** A5: seconds left in which speed carried out of a gorge slide bleeds off gently instead of the stop ramp. */
   carryT = 0;
@@ -513,7 +534,6 @@ export class Player {
   }
 
   tick(dt: number) {
-    if (this.vehicle?.tick(this, dt)) { this.jumpBuf = 0; this.dust.tick(dt); this.updateCamera(dt, this.speed); return; }
     if (this.sit && this.tickSit(dt)) return;
     if (this.moves?.own?.(this, dt)) {
       this.avatar.root.position.copy(this.pos); this.avatar.root.rotation.y = this.ry; this.moves.pose?.(this);
@@ -532,7 +552,7 @@ export class Player {
     this.sprinting = wantSprint && (this.sprinting ? this.stamina > 0 : this.stamina > 0.15);
     this.stamina = THREE.MathUtils.clamp(this.stamina + (this.sprinting ? -dt / STAMINA.RUN_S : dt / STAMINA.REFILL_S), 0, 1);
     this.input.setStamina(this.stamina, this.sprinting || (this.stamina < 0.999 && !this.indoor));
-    const top = scoot ? SPEED.SCOOT : this.indoor ? (m.boost ? SPEED.IN_RUN : SPEED.IN_WALK) : this.sprinting ? SPEED.SPRINT : m.boost ? SPEED.RUN : SPEED.WALK;
+    const top = scoot ? SPEED.SCOOT * this.input.scootK : this.indoor ? (m.boost ? SPEED.IN_RUN : SPEED.IN_WALK) : this.sprinting ? SPEED.SPRINT : m.boost ? SPEED.RUN : SPEED.WALK;
     const target = _target.set(dx, 0, dz);
     if (target.lengthSq() > 1e-8) target.normalize().multiplyScalar(top * mag); else target.set(0, 0, 0);
     if (this.auto) target.copy(this.auto);
@@ -566,11 +586,25 @@ export class Player {
     // (the time counts ticks already flown, so a 20 fps phone still rises one tick before a quick tap is cut)
     if (FEEL.arc && this.cutT >= 0) {
       if (this.grounded || this.vel.y <= 0) this.cutT = -1;
-      else if (this.cutT >= JUMP_CUT.MIN_S && !this.input.jumpHeld()) { this.vel.y *= JUMP_CUT.K; this.cutT = -1; }
-      else this.cutT += dt;
+      else {
+        if (this.relT < 0 && !this.input.jumpHeld()) this.relT = this.cutT;
+        if (this.cutT >= JUMP_CUT.MIN_S && this.relT >= 0) { this.cutRise(); this.cutT = -1; }
+        else this.cutT += dt;
+      }
     }
-    this.vel.y -= GRAV * dt * (FEEL.arc && !this.grounded && this.vel.y < 0 ? FALL_K : 1);
+    // Gravity, stepped exactly (the average speed over the tick moves the feet, not the end speed): the apex, airtime
+    // and landing are the same at 2, 20 and 60 fps. The heavier fall (FALL_K) starts at the apex inside the tick.
+    const vy0 = this.vel.y, fk = FEEL.arc && !this.grounded ? FALL_K : 1;
+    let vyMove: number;
+    if (fk !== 1 && vy0 > 0 && vy0 < GRAV * dt) {
+      const t1 = vy0 / GRAV, v1 = -GRAV * fk * (dt - t1);
+      this.vel.y = v1; vyMove = (vy0 * t1 + v1 * (dt - t1)) / 2 / dt;
+    } else {
+      this.vel.y -= GRAV * dt * (vy0 < 0 ? fk : 1); vyMove = (vy0 + this.vel.y) / 2;
+    }
+    const vyG = this.vel.y;
     this.moves?.fall?.(this, dt);
+    if (this.vel.y !== vyG) vyMove = this.vel.y; // a move set the fall itself (the glider)
 
     // Substep so a fast mover can't skip through a wall, trunk or lamp post in one frame.
     const travel = Math.hypot(this.vel.x, this.vel.z) * dt;
@@ -581,7 +615,7 @@ export class Player {
     const guard = !this.auto && !!this.space.edgeGuard && !this.moves?.free?.(this);
     for (let i = 0; i < n; i++) {
       const ox = this.pos.x, oz = this.pos.z, oy = this.pos.y;
-      this.pos.x += this.vel.x * h; this.pos.z += this.vel.z * h; this.pos.y += this.vel.y * h;
+      this.pos.x += this.vel.x * h; this.pos.z += this.vel.z * h; this.pos.y += vyMove * h;
       if (!this.auto) this.space.collide(this.pos, RADIUS);
       if (guard && this.space.edgeGuard!(ox, oz, oy, this.pos)) {
         // held at the rim: the blocked part of the velocity goes (a scooter bumps to a stop, it doesn't grind on)
@@ -591,7 +625,7 @@ export class Player {
       }
       const floor = this.space.floorAt(this.pos.x, this.pos.z, this.pos.y);
       const snap = FEEL.slope ? this.crestSnap(ox, oz, oy, floor, h) : 0.25;
-      if (this.pos.y <= floor) { this.pos.y = floor; if (!this.grounded && this.vel.y < 0) this.onLand?.(-this.vel.y); if (this.vel.y < 0) this.vel.y = 0; this.grounded = true; }
+      if (this.pos.y <= floor) { this.pos.y = floor; if (!this.grounded && this.vel.y < 0) this.onLand?.(-this.vel.y); if (this.vel.y < 0) { this.vel.y = 0; vyMove = Math.max(0, vyMove); } this.grounded = true; }
       else if (this.pos.y - floor > snap) this.grounded = false;
       if (this.grounded && this.vel.y <= 0 && this.pos.y - floor < snap) this.pos.y = floor; // stick to slopes
     }
@@ -614,6 +648,7 @@ export class Player {
       this.ry += d * ease(scoot ? 7 : 12, dt);
     }
     const av = this.avatar;
+    av.electric = scoot && this.input.electric;
     av.anim = !this.grounded && !scoot ? 3 : scoot ? 4 : this.sprinting && gs > SPEED.RUN + 0.5 ? 2 : gs > 0.4 ? 1 : 0;
     this.moves?.pose?.(this);
     av.root.position.copy(this.pos);
@@ -707,7 +742,7 @@ export class Player {
     // room (looking at the pivot from 0.5 m would stare at the floor by your feet)
     const ahead = THREE.MathUtils.clamp((R.fadeOut - near) / Math.max(0.01, R.fadeOut - R.fadeIn), 0, 1) * R.lookAhead;
     const look = _look.set(pivot.x - Math.sin(yaw) * ahead, this.headY + R.lookY - this.sitLift - ahead * 0.2, pivot.z - Math.cos(yaw) * ahead);
-    if (R.ahead && !this.indoor) { look.x -= Math.sin(yaw) * R.ahead; look.z -= Math.cos(yaw) * R.ahead; } // bikes: look down the road
+    if (R.ahead && !this.indoor) { look.x -= Math.sin(yaw) * R.ahead; look.z -= Math.cos(yaw) * R.ahead; }
     if (fp > 0.001) {
       // first person: the eyes (at the avatar's eye height), looking along yaw / pitch (pitch > 0 looks down)
       const pp = this.input.pitch, ey = this.headY + R.eyeY - this.sitLift;

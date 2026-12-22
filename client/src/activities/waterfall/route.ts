@@ -15,6 +15,7 @@
  * one known chain of straight lines.
  */
 
+/** "bike" = on wheels (the scooter): the name is kept because it is the wallet / server key (waterfall_run_bike). */
 export type RunMode = "foot" | "bike" | "gorge";
 export const MODES: readonly RunMode[] = ["foot", "bike", "gorge"];
 export const MODE_LABEL: Record<RunMode, string> = { foot: "On foot", bike: "On wheels", gorge: "Gorge mode" };
@@ -23,7 +24,7 @@ export const MODE_RANK: Record<RunMode, number> = { foot: 0, bike: 1, gorge: 2 }
 
 /**
  * Horizontal speed ceilings (m/s) used for the plausibility floor, with margin: on foot the sprint (player.ts
- * SPEED.SPRINT 7.8) +10 %; on wheels the kick scooter (SPEED.SCOOT 20, faster than the bike's 16) +10 %; Gorge mode
+ * SPEED.SPRINT 7.8) +10 %; on wheels the scooter (SPEED.SCOOT 20) +10 %; Gorge mode
  * the server's NET.maxSpeed (26, shared/config.ts), which already bounds the slide (18) and the glider (11).
  */
 export const VMAX: Record<RunMode, number> = { foot: 8.6, bike: 22, gorge: 26 };

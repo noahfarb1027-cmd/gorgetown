@@ -217,7 +217,7 @@ export class CameraRigs {
   }
 
   private onKey = (e: KeyboardEvent) => {
-    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return; // F also throws snowballs (events/snowball.ts)
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
     const tag = (e.target as HTMLElement)?.tagName;
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
     // keymap.ts (rebindable; defaults F, V, Q)

@@ -12,6 +12,7 @@
 // Usage: node scripts/qa/story.cjs [baseUrl=http://localhost:4173]   (a frozen build; never the HMR dev server)
 const { chromium } = require("playwright");
 const base = process.argv[2] || "http://localhost:4173";
+const { docsOn, DOCS_DIR } = require("./lib/docs.cjs"), DOCS = docsOn();
 const out = process.env.GT_QA_OUT || "/tmp/claude-0/qa/story"; require("fs").mkdirSync(out, { recursive: true });
 let shots = 0;
 (async () => {
@@ -27,8 +28,10 @@ let shots = 0;
   const cur = () => S(() => window.__gt.extras.story.dev.current());
   const waitCur = (pred, ms = 20000) => p.waitForFunction(pred, null, { timeout: ms, polling: 250 }).then(() => true).catch(() => false);
   const clickPrompt = async (re, ms = 15000) => {
-    const okp = await p.waitForFunction((r) => new RegExp(r, "i").test(document.querySelector(".gt-prompt")?.textContent ?? ""), re, { timeout: ms }).then(() => true).catch(() => false);
-    if (okp) await p.click(".gt-prompt"); return okp;
+    // a SHOWN prompt: a hidden one keeps its last text (hud.setPrompt(null) only hides it), so matching the text alone
+    // passed on a hidden button and the click then waited for it to become visible
+    const okp = await p.waitForFunction((r) => new RegExp(r, "i").test(document.querySelector(".gt-prompt:not([hidden])")?.textContent ?? ""), re, { timeout: ms }).then(() => true).catch(() => false);
+    if (okp) await p.click(".gt-prompt", { timeout: 20000 }); return okp;
   };
   const finishDialogue = async (choose) => {
     await p.waitForSelector(".sy-dlg", { timeout: 60000 });
@@ -41,7 +44,7 @@ let shots = 0;
     }
     return !(await p.$(".sy-dlg"));
   };
-  const docs = async (name) => { if (process.env.GT_QA_DOCS) await p.screenshot({ path: `${__dirname}/../../docs/screens/${name}.png` }); };
+  const docs = async (name) => { if (DOCS) await p.screenshot({ path: `${DOCS_DIR}/${name}.png` }); };
   const tpTo = async (t) => { await S((q) => window.__gt.tp(q.x, q.z), t); await p.waitForTimeout(1200); };
   // the orientation (scripts/qa/story_tutorial.cjs plays it): skip it here, then answer story text pop-ups as they come
   const skipTutorial = async () => {
@@ -96,22 +99,22 @@ let shots = 0;
   ok(`typing a West hall explains first-years live on North ("${wrongHint.slice(0, 60)}…")`, /later years|North/.test(wrongHint));
   if (inp) { await inp.fill("dickson"); await p.waitForTimeout(300); }
   await shot("dorm_picker");
-  if (process.env.GT_QA_DOCS) await S(() => window.__gt.extras.story.dev.cinePause(true)); // docs: hold the first pose
+  if (DOCS) await S(() => window.__gt.extras.story.dev.cinePause(true)); // docs: hold the first pose
   if (inp) await inp.press("Enter");
   // move-in sweep: letterboxed camera over the actual hall → its doorway → into your room
   const sweep = await p.waitForSelector(".sy-sweep", { timeout: 60000 }).catch(() => null);
   const sweepT0 = Date.now();
   ok("move-in camera sweep starts after picking the hall", sweep);
   // docs screenshots: hold the pose while the (slow, SwiftShader) screenshot is taken, then let the shot continue
-  if (process.env.GT_QA_DOCS) { await p.waitForTimeout(4000); await docs("story-sweep-hall"); await S(() => window.__gt.extras.story.dev.cineNext()); } // still paused: the swoop starts held
+  if (DOCS) { await p.waitForTimeout(4000); await docs("story-sweep-hall"); await S(() => window.__gt.extras.story.dev.cineNext()); } // still paused: the swoop starts held
   await p.waitForFunction(() => /Room \d/.test(document.querySelector(".sy-sweep .sy-cine-t")?.textContent ?? ""), null, { timeout: 60000, polling: 50 }).catch(() => {});
-  if (process.env.GT_QA_DOCS) { await S(() => { window.__gt.extras.story.dev.cinePause(true); window.__gt.extras.story.dev.cineSeek(0.92); }); await p.waitForTimeout(4000); await docs("story-sweep-door"); await S(() => window.__gt.extras.story.dev.cinePause(false)); }
+  if (DOCS) { await S(() => { window.__gt.extras.story.dev.cinePause(true); window.__gt.extras.story.dev.cineSeek(0.92); }); await p.waitForTimeout(4000); await docs("story-sweep-door"); await S(() => window.__gt.extras.story.dev.cinePause(false)); }
   const swept = await p.waitForFunction(() => !document.querySelector(".sy-sweep"), null, { timeout: 60000, polling: 200 }).then(() => true).catch(() => false);
   const sweepS = (Date.now() - sweepT0) / 1000;
   const inRoom = await waitCur(() => window.__gt.inside()?.fac === "3018" && window.__gt.extras.story.dev.current()?.obj?.k === "decorate", 20000);
   const sm = await S(() => window.__gt.extras.story.dev.sweepMs());
   // designed length ≤ 8 s (shots run on wall-clock time; SwiftShader's ~1 fps frames are capped at 1 s each, so allow slack here)
-  ok(`sweep ends in your own room (${(sm?.planned / 1000).toFixed(1)} s of shots; measured ${(sm?.shots / 1000).toFixed(1)} s + room load ${(sm?.roomLoad / 1000).toFixed(1)} s on this GPU)`, swept && inRoom && sm && sm.planned <= 8000 && (process.env.GT_QA_DOCS ? true : sm.shots < 20000) /* docs mode holds poses for screenshots */);
+  ok(`sweep ends in your own room (${(sm?.planned / 1000).toFixed(1)} s of shots; measured ${(sm?.shots / 1000).toFixed(1)} s + room load ${(sm?.roomLoad / 1000).toFixed(1)} s on this GPU)`, swept && inRoom && sm && sm.planned <= 8000 && (DOCS ? true : sm.shots < 20000) /* docs mode holds poses for screenshots */);
   ok(`sweep shots: ${JSON.stringify(sm?.captions)}`, sm && /Clara Dickson/.test(sm.captions[0] ?? "") && sm.captions.some((c) => /Room \d/.test(c)) && sm.captions.some((c) => /YOUR ROOM/.test(c)));
   ok(`establishing shot is high and wide (${sm?.establish} m from the door)`, sm && sm.establish > 40);
   await p.waitForTimeout(1500);
@@ -155,6 +158,18 @@ let shots = 0;
   const maya = npcs.find((n) => n.id === "maya");
   if (maya) await tpTo({ x: maya.x + 2.2, z: maya.z + 1 });
   await p.waitForTimeout(2500); await shot("npc_maya");
+  // a text popping up while you stand beside her (a side quest's text arriving) hides the prompt; once it's dismissed
+  // the prompt must come back (it used to stay hidden until you walked off and back — the old "click times out")
+  const shown = () => p.waitForFunction(() => /Talk to Maya/.test(document.querySelector(".gt-prompt:not([hidden])")?.textContent ?? ""), null, { timeout: 15000 }).then(() => true).catch(() => false);
+  if (await shown()) {
+    await S(() => window.__gt.extras.story.queueText({ from: "fam", text: "QA: a text while you're talking to Maya", major: true }));
+    // (texts pop one at a time with a gap between them, in real time: on a loaded box it can take a while)
+    const popped = await p.waitForFunction(() => window.__gt.extras.story.dev.texts().log.some((t) => /QA: a text while/.test(t.text)), null, { timeout: 90000, polling: 250 }).then(() => true).catch(() => false);
+    await p.waitForFunction(() => !document.querySelector(".sy-popwrap"), null, { timeout: 30000 }).catch(() => {});
+    const back = popped && await shown();
+    if (!back) console.log("   diag:", JSON.stringify(await S(() => ({ texts: window.__gt.extras.story.dev.texts(), prompt: document.querySelector(".gt-prompt")?.outerHTML.slice(0, 160) }))).slice(0, 500));
+    ok(`Talk to Maya prompt comes back after a text pop-up beside her (popped ${popped})`, back);
+  }
   ok("Talk to Maya prompt", await clickPrompt("Talk to Maya"));
   await p.waitForTimeout(500); await shot("dialogue");
   ok("Maya's dialogue ends in the icebreaker pick", await finishDialogue("talent") && await waitCur(() => window.__gt.extras.story.dev.state().choices.icebreaker, 20000));
@@ -181,6 +196,10 @@ let shots = 0;
   await finishDialogue();
   // the college card lists every undergraduate college and school; typed nicknames filter it
   const cinp = await p.waitForSelector(".sy-card input[data-filter]", { timeout: 60000 }).catch(() => null);
+  if (!cinp) console.log("   diag:", JSON.stringify(await S(() => ({ cur: window.__gt.extras.story.dev.current(), choices: window.__gt.extras.story.dev.state().choices,
+    dlg: document.querySelector(".sy-dlg")?.textContent?.slice(0, 160) ?? null, cards: [...document.querySelectorAll(".sy-card, .sy-scrim, .sy-cine, .sy-popwrap, .sy-tut")].map((e) => `${e.className}${e.hidden ? "[hidden]" : ""}: ${e.textContent.trim().slice(0, 100)}`),
+    texts: window.__gt.extras.story.dev.texts().log.slice(-4), queued: window.__gt.extras.story.dev.texts().queued, frozen: window.__gt.player.frozen, prompt: document.querySelector(".gt-prompt:not([hidden])")?.textContent ?? null }))));
+  if (!cinp) await shot("college_card_missing");
   const nOpts = await S(() => document.querySelectorAll(".sy-scrim .sy-opt").length);
   ok(`college card lists ${nOpts} colleges and schools`, cinp && nOpts === 10);
   const aliasHits = {};

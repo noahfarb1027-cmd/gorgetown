@@ -58,7 +58,7 @@ export function storyIntro(o: { riley: CastMember; mate: { name: string; blurb: 
       <div class="sy-intro-who">${avatar(o.riley)}<div><b>Riley — your roommate</b><span>${esc(o.mate.name)}: ${esc(o.mate.blurb)} You'll meet at the floor meeting. How you treat Riley changes the story, all the way to graduation.</span></div></div>
       <div class="sy-intro-rows">
         <div><b>Your choices shape your path</b><span>Your college, your club, your roommate, your summers. When a card says <em class="sy-remember-i">◆ This will be remembered</em>, the pick changes which quests, people and places you get later.</span></div>
-        <div><b>How it plays</b><span>The tracker (top left) shows what to do next and where; <em>Travel</em> takes you there. Texts from your friends arrive on your Phone.</span></div>
+        <div><b>How it plays</b><span>The tracker (top left) shows what to do next and where; walk there the first time, and after that <em>Travel</em> takes you back in a tap. Texts from your friends arrive on your Phone.</span></div>
         <div><b>Take a break, or leave</b><span>Nothing in Story Mode is on a timer, and it saves to your account as you go. <em>Settings → Play → Switch to open world</em> takes you back to the title card; <em>Continue Story</em> there brings you back where you left off.</span></div>
       </div>
       <div class="sy-row"><button class="sy-btn go" data-a="go">Start move-in day</button><button class="sy-btn" data-a="free">Not now — back to the title</button></div></div>`;

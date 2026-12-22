@@ -10,7 +10,7 @@
  */
 import * as THREE from "three";
 import type { World } from "../world";
-import { buildGraphAsync, carSpeed, field, footTraffic, hotspots, ithacaClock, loadLifeData, spotWeights, weatherFactor, weatherNow, FOOT_KINDS, Grid, type Clock, type Entrance, type Graph, type Spot } from "./data";
+import { buildGraphAsync, carSpeed, clearOfBuildings, field, footTraffic, hotspots, ithacaClock, loadLifeData, spotWeights, weatherFactor, weatherNow, FOOT_KINDS, Grid, type Clock, type Entrance, type Graph, type Spot } from "./data";
 import { Pedestrians } from "./pedestrians";
 import { Traffic } from "./traffic";
 import { Wildlife } from "./wildlife";
@@ -35,6 +35,7 @@ export class CampusLife {
   private pm = new THREE.Matrix4();
   private ms = 0; private msMax = 0; private msN = 0; private msAcc = 0;
   private foot: Graph | null = null;
+  private footClipMs = 0;
   ready: Promise<void>;
 
   constructor(private h: CampusLifeHost) {
@@ -47,7 +48,11 @@ export class CampusLife {
     const { world } = this.h;
     const low = world.quality === "low", shadows = !low;
     const data = await loadLifeData();
-    const foot = await buildGraphAsync(data.roads.filter((w) => FOOT_KINDS.has(w.kind) && !w.tunnel), world, 10, () => 1);
+    // footways off through-building stretches (indoor corridors, ground the game builds solid): walkers have no collision
+    const clip = { ms: 0 };
+    const footWays = await clearOfBuildings(data.roads.filter((w) => FOOT_KINDS.has(w.kind) && !w.tunnel), world, clip);
+    this.footClipMs = clip.ms; // main-thread time, in ≤ 8 ms slices
+    const foot = await buildGraphAsync(footWays, world, 10, () => 1);
     const roadWays = data.roads.filter((w) => carSpeed(w.kind) > 0 && !w.tunnel);
     const road = await buildGraphAsync(roadWays, world, 8, (w) => carSpeed(w.kind));
     this.foot = foot;
@@ -60,6 +65,7 @@ export class CampusLife {
     const cross: [number, number][] = [];
     for (const w of data.roads) if (w.kind === "footway:crosswalk" || w.kind === "cycleway:cycle_crossing") { const p = w.pts, m = p[Math.floor(p.length / 2)], q = p[Math.max(0, Math.floor(p.length / 2) - 1)]; cross.push([(m[0] + q[0]) / 2, (m[1] + q[1]) / 2]); }
     this.traffic = new Traffic(world, road, low ? 12 : 24, cross, data.props.busStops ?? [], low ? 1 : 2, shadows);
+    this.peds.cars = this.traffic;
     this.wild = new Wildlife(world, this.spots, data.water, data.trees, foot, low ? 10 : 22, shadows);
     // the main camera (perspective) is caught as it renders us: used next frame for frustum culling and LOD distance
     const grab = (_r: unknown, _s: unknown, camera: THREE.Camera) => { if ((camera as THREE.PerspectiveCamera).isPerspectiveCamera) { this.cam = camera; this.camT = 0; } };
@@ -131,7 +137,7 @@ export class CampusLife {
       ms: { last: +this.ms.toFixed(3), avg: +avg.toFixed(3), max: +this.msMax.toFixed(3) },
       spots: this.spots.map((s, i) => ({ name: s.name, x: Math.round(s.x), z: Math.round(s.z), w: +this.spotW[i].toFixed(2) })),
       fieldHere: +field(this.spots, this.spotW, this.h.player.pos.x, this.h.player.pos.z).toFixed(2),
-      footNodes: this.foot?.n ?? 0,
+      footNodes: this.foot?.n ?? 0, footClipMs: Math.round(this.footClipMs),
       buses: this.traffic?.stats(), geese: this.wild?.stats(),
     };
     this.msAcc = 0; this.msN = 0; this.msMax = 0;

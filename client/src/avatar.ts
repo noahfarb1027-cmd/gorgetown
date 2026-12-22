@@ -192,7 +192,15 @@ export interface AvatarDbg {
 }
 
 /** Wire codes for the v3 animation state (MoveMsg.s): remote players run the same pose code from it. */
-export const NET_STATE = { none: 0, ground: 1, air: 2, scooter: 3, sitSeat: 4, sitGround: 5, sitStep: 6, sprint: 0x10 } as const;
+export const NET_STATE = { none: 0, ground: 1, air: 2, scooter: 3, sitSeat: 4, sitGround: 5, sitStep: 6, sprint: 0x10, electric: 0x20 } as const;
+/**
+ * A remote state from an older client that still had bikes (low nibble 7 riding, 8 getting on, 9 getting off, with
+ * colour / bell flags): riding shows as the scooter, getting on / off as standing. Anything else passes through.
+ */
+export function legacyNetState(st: number): number {
+  const n = st & 0x0f;
+  return n === 7 ? NET_STATE.scooter : n === 8 || n === 9 ? NET_STATE.ground : n > 9 ? NET_STATE.ground : st;
+}
 
 export class Avatar {
   /** Avatar v3 marker (QA). */
@@ -209,13 +217,9 @@ export class Avatar {
   viewer: THREE.Object3D | null | undefined = undefined;
   /** QA: compute the foot-slide readout (dbg.stanceSpeed) every update. */
   static debug = false;
-  /** HOOK (bikes, client/src/bike/): poses an avatar that is riding (the local player or a remote rider: net state);
-   *  tick returns true when it posed this avatar this frame (the ground / air / sit pose code is skipped). */
-  static vehicle: { tick(a: Avatar, dt: number): boolean } | null = null;
-  /** HOOK (bikes): the wire state while riding (net.ts sends s / a / v from it instead of netCode / anim / vy). */
-  netOverride: { s: number; a: number; v: number } | null = null;
-  /** Posed by Avatar.vehicle last update (on a bike). */
-  riding = false;
+  /** On the scooter (anim 4): an e-scooter from a station (no kicking, a battery box under the deck). Remote players:
+   *  NET_STATE.electric. */
+  electric = false;
 
   root = new THREE.Group();
   /** Bones (games may pose them directly after tick()). `body` is the root bone (scaled by SCALE, 0.95 above the soles). */
@@ -425,10 +429,9 @@ export class Avatar {
 
   /** The state this avatar is in, as a wire code (net.ts sends it to other players). */
   get netCode(): number {
-    if (this.netOverride) return this.netOverride.s;
     const a = this.anim;
     if (a >= 5) return a === 5 ? NET_STATE.sitSeat : a === 6 ? NET_STATE.sitGround : NET_STATE.sitStep;
-    if (a === 4) return NET_STATE.scooter;
+    if (a === 4) return NET_STATE.scooter | (this.electric ? NET_STATE.electric : 0);
     if (a === 3) return NET_STATE.air;
     return NET_STATE.ground | (a === 2 ? NET_STATE.sprint : 0);
   }
@@ -453,10 +456,6 @@ export class Avatar {
     dt = Math.min(dt, 0.25);
     this.t += dt;
     this.measureMotion(dt, true);
-    // on a bike (client/src/bike/): the rider pose replaces the state machine; feet re-plant when getting off
-    const rode = Avatar.vehicle ? Avatar.vehicle.tick(this, dt) : false;
-    if (rode !== this.riding) { this.riding = rode; if (!rode) { this.loco.reset(this.locoIn(0)); this.wasAir = false; } }
-    if (rode) { this.secondary(dt); this.after(dt); return; }
     const ns = this.netState & 0x0f;
     const a = ns ? [0, 0, 3, 4, 5, 6, 7][ns] ?? this.anim : this.anim;
     const sprint = ns ? (this.netState & NET_STATE.sprint) !== 0 : this.anim === 2;
@@ -600,8 +599,9 @@ export class Avatar {
   private scootPose(dt: number, v: number) {
     const T = this.T;
     for (const wh of this.wheels) wh.rotation.x -= (v * dt) / 0.09;
-    this.kickT = v < 14 ? this.kickT + dt * 6.5 : Math.max(0, this.kickT - dt * 4) * 0.9;
-    const kick = v < 14 ? Math.max(0, Math.sin(this.kickT)) : 0;
+    const e = this.isElectric; // an e-scooter rides on its motor: no kicking
+    this.kickT = v < 14 && !e ? this.kickT + dt * 6.5 : Math.max(0, this.kickT - dt * 4) * 0.9;
+    const kick = v < 14 && !e ? Math.max(0, Math.sin(this.kickT)) : 0;
     T.set(SCOOT);
     for (let i = 0; i < NCH; i++) T[i] += KICK[i] * kick;
   }
@@ -795,7 +795,9 @@ export class Avatar {
     d.onFrame?.(d);
   }
 
-  private scooter: THREE.Group | null = null; private wheels: THREE.Mesh[] = [];
+  private scooter: THREE.Group | null = null; private wheels: THREE.Mesh[] = []; private eBits: THREE.Group | null = null;
+  /** Local: `electric`; remote: the NET_STATE.electric bit. */
+  private get isElectric() { return this.electric || ((this.netState & 0x0f) === NET_STATE.scooter && (this.netState & NET_STATE.electric) !== 0); }
   private setScooter(on: boolean) {
     if (on && !this.scooter) {
       const g = new THREE.Group(), m = (c: string) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7 });
@@ -806,13 +808,20 @@ export class Avatar {
       for (const z of [-0.42, 0.4]) {
         const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.05, 14), tyre); wh.rotation.z = Math.PI / 2; wh.position.set(0, 0.09, z); g.add(wh); this.wheels.push(wh);
       }
+      // e-scooter extras (shown when electric): battery box under the deck, a headlight, a green charge light
+      const eb = new THREE.Group();
+      const bat = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.05, 0.5), m("#3c4048")); bat.position.set(0, 0.065, 0.0); eb.add(bat);
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.04, 0.03), new THREE.MeshStandardMaterial({ color: "#fff6d8", emissive: "#fff2c0", emissiveIntensity: 0.8 })); lamp.position.set(0, 0.86, -0.49); eb.add(lamp);
+      const led = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.02, 0.05), new THREE.MeshStandardMaterial({ color: "#6fd08a", emissive: "#3fbf6a", emissiveIntensity: 0.9 })); led.position.set(0, 1.1, -0.47); eb.add(led);
+      g.add(eb); this.eBits = eb;
       g.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).castShadow = true; });
       this.scooter = g; this.root.add(g);
     }
     if (this.scooter) this.scooter.visible = on;
+    if (this.eBits && on) this.eBits.visible = this.isElectric;
   }
   private after(dt: number) {
-    this.setScooter(!this.riding && (this.anim === 4 || (this.netState & 0x0f) === NET_STATE.scooter));
+    this.setScooter(this.anim === 4 || (this.netState & 0x0f) === NET_STATE.scooter);
     if (this.bubble && (this.bubbleT -= dt) <= 0) { this.root.remove(this.bubble); this.bubble = null; }
   }
 }

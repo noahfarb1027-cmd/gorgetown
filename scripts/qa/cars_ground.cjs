@@ -21,10 +21,11 @@ const base = (process.argv[2] || "http://localhost:4840").replace(/\/$/, "");
       const kind = (x, z) => W.groundAt(x, z, W.floorAt(x, z, 999));
       const nearWater = (x, z) => { for (let a = 0; a < 8; a++) for (let r = 4; r <= 40; r += 4) if (W.groundAt(x + Math.cos(a * 0.785) * r, z + Math.sin(a * 0.785) * r, 0) === 2) return true; return false; };
       const hoy = (x, z) => x > 180 && x < 645 && z > 185 && z < 445;
-      const out = { n: g.n, landFloat: 0, landMax: 0, hoyFloat: 0, hoyMax: 0, hoySpanMax: 0, spans: 0, sunk: 0, worst: [] };
+      const out = { n: g.n, landFloat: 0, landMax: 0, hoyFloat: 0, hoyMax: 0, hoySpanMax: 0, spans: 0, sunk: 0, worst: [], underDeck: 0, ud: [] };
       for (let i = 0; i < g.n; i++) {
         const x = g.x[i], z = g.z[i], d = g.y[i] - W.floorAt(x, z, T.heightAt(x, z) + 0.6), k = kind(x, z);
         if (d < -0.5) out.sunk++;
+        const deck = W.floorAt(x, z, g.y[i] + 3) - g.y[i]; if (deck > 0.5) { out.underDeck++; if (out.ud.length < 6) out.ud.push(`${x.toFixed(0)},${z.toFixed(0)} -${deck.toFixed(1)}m`); }
         if (k === 0 && !(d > 1 && nearWater(x, z))) {
           if (d > 1) { out.landFloat++; if (out.worst.length < 6) out.worst.push(`${x.toFixed(0)},${z.toFixed(0)} +${d.toFixed(1)}m`); }
           out.landMax = Math.max(out.landMax, d);
@@ -38,6 +39,7 @@ const base = (process.argv[2] || "http://localhost:4840").replace(/\/$/, "");
     ok("whole map: no car node floats > 1 m over land", r.landFloat === 0, `${r.landFloat} of ${r.n}, max +${r.landMax.toFixed(1)} m ${r.worst.join(" | ")}`);
     ok("bridge spans still raised (Hoy Road over Cascadilla Creek)", r.hoySpanMax > 3, `${r.spans} span nodes map-wide, Hoy +${r.hoySpanMax.toFixed(1)} m`);
     ok("no car node sunk below the ground", r.sunk === 0, `${r.sunk}`);
+    ok("no car node buried under a bridge deck (owner report: the bus sinks into the bridge)", r.underDeck === 0, `${r.underDeck} ${r.ud.join(" | ")}`);
   }
   ok("no page errors", errs.length === 0, errs.slice(0, 2).join(" | "));
   await b.close(); process.exit(fails ? 1 : 0);

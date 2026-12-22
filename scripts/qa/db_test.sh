@@ -27,3 +27,5 @@ echo "== story account (0015; expected errors: already made ×2, only store item
 psql -h /var/tmp -p $PORT -U postgres -d gt_test -tA -f scripts/qa/db/story_account.sql 2>&1 | grep -v "^$\|CONTEXT\|^LINE\|^ *\^\|PL/pgSQL"
 echo "== minigame payouts (0018; expected: formula 160|160|80|40|16|16|5|0, runs 1-6 pay 160, 7-9 pay 80/40/20, too fast 0, balance 1200)"
 psql -h /var/tmp -p $PORT -U postgres -d gt_test -tA -f scripts/qa/db/activity_pay.sql 2>&1 | grep -v "^$\|CONTEXT\|^LINE\|^ *\^\|PL/pgSQL"
+echo "== story trivia (0025; must print 'story_trivia checks passed', fails the run otherwise)"
+psql -h /var/tmp -p $PORT -U postgres -d gt_test -tA -v ON_ERROR_STOP=1 -f scripts/qa/db/story_trivia.sql 2>&1 | grep -v "^$\|CONTEXT\|^LINE\|^ *\^\|PL/pgSQL"; [ "${PIPESTATUS[0]}" = 0 ] || { echo "story trivia checks FAILED"; exit 1; }

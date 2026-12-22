@@ -17,7 +17,7 @@ const { chromium } = require("playwright");
 const fs = require("fs"), path = require("path");
 const args = process.argv.slice(2);
 const base = (args.find((a) => !a.startsWith("--")) || "http://127.0.0.1:4590").replace(/\/$/, "");
-const SHOTS = (args.find((a) => a.startsWith("--shots=")) || "--shots=docs/screens").slice(8);
+const SHOTS = (args.find((a) => a.startsWith("--shots=")) || "--shots=").slice(8) || require("./lib/docs.cjs").shotsDir("open_world");
 fs.mkdirSync(SHOTS, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const T0 = Date.now();

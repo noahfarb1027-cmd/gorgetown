@@ -16,7 +16,7 @@
 const { chromium } = require("playwright");
 const fs = require("fs"), path = require("path");
 const after = process.argv[2] || "http://localhost:4790", before = process.argv[3] || null, mid = process.argv[4] || null;
-const shots = path.join(__dirname, "../../docs/screens"); fs.mkdirSync(shots, { recursive: true });
+const shots = require("./lib/docs.cjs").shotsDir("phone"); fs.mkdirSync(shots, { recursive: true });
 const results = {}; const ok = (k, v, d = "") => { results[k] = !!v; console.log((v ? "✓ " : "✗ ") + k + (d ? `  (${d})` : "")); };
 const ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
 const SEED = { id: 1, kind: "event", from: "Campus alert", text: "Free pizza outside Willard Straight Hall! First ones there get it.", at: Date.now() - 60000, clock: "Mon 2:10 PM" };

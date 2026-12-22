@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 concurrency: fly-server
 jobs:
-  checks: # the same gates as CI (typecheck, server tests, bike model, budget); nothing deploys if they fail
+  checks: # the same gates as CI (typecheck, server tests, budget); nothing deploys if they fail
     uses: ./.github/workflows/ci.yml
   deploy:
     needs: checks
