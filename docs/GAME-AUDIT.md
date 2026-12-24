@@ -29,8 +29,8 @@ Status legend: `HAVE` · `HAVE (off)` exists behind a switch that is off · `PAR
 | Ledge forgiveness | HAVE (off) | gorge.ts:159-197 mantle, gorge mode off by default | small step-up assist for everyone |
 | Step-up / step offset | HAVE | buildings.ts:25 STEP 0.5 | — |
 | Slope handling | PARTIAL | player.ts:531-533 0.25 m snap | scooter leaves ground on crests; uphill slowdown |
-| Animation cancelling | PARTIAL | avatar.ts:510; mantle not cancellable | jump cancels mantle end |
-| Animation principles | PARTIAL | landing crouch avatar.ts:508; no take-off anticipation | 2-frame crouch pose |
+| Animation cancelling | HAVE | avatar.ts landing crouch; a jump pressed late in a mantle is buffered and fires once you stand on top (gorge.ts MANTLE_BUF), an early press is dropped (QA photo_jump.cjs) | — |
+| Animation principles | HAVE | landing crouch; take-off anticipation: a ~100 ms crouch layer (clips.ts TAKEOFF_CROUCH, avatar.ts ANTIC_S), purely visual, impulse on the press (QA photo_jump.cjs) | — |
 | Squash and stretch | N/A | realistic humans | — |
 | Easing curves | HAVE | camera/rigs.ts:62, gorge.ts:146 | — |
 | Root motion | N/A | code-driven movement, planted feet | — |
@@ -99,7 +99,7 @@ Core loop as the code implements it: walk or ride to a glowing ring → 30-90 s 
 | Social presence | HAVE | minimap.ts:288, challenges | traces of others at venues |
 | Collections / completionism | HAVE | badges, ID set bonuses | per-area progress on the map |
 | Daily rhythm | HAVE | audio/places.ts:62 meal rush, hour bells | hour-specific events |
-| Photo mode | PARTIAL | ui/photo.ts:8-41 (no free camera) | free camera, HUD off |
+| Photo mode | HAVE | ui/photomode.ts + camera/photocam.ts: HUD off, free camera (drag orbit, move keys / Q E, wheel; touch: drag, two fingers, pinch) within 25 m (7 m indoors), clipped out of buildings / ground; ui/photo.ts sheet (QA photo_jump.cjs) | — |
 | Replayability | HAVE | kit.ts:62-72 variants | — |
 
 ## Interface

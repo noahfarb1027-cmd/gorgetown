@@ -235,6 +235,11 @@ export const STAND = pose({ RootY: -0.012, ALz: 6, ARz: 6, ALx: 2, ARx: 2, ELx: 
 /** Take-off: legs driving straight, arms swung up and forward. */
 export const TAKEOFF = pose({ RootY: 0.02, BodyX: -6, ChX: 4, HdX: 6, ALx: 70, ARx: 70, ALz: 12, ARz: 12, ELx: 30, ERx: 30,
   LLx: 10, LRx: -12, KLx: 12, KRx: 18, FLx: -30, FRx: -38 });
+/** Take-off anticipation, added on top for the first ~100 ms of a jump (avatar.ts ANTIC_S): hips dropped, knees bent,
+ *  chest over the knees and the arms swung back — the push-off reads before the legs drive straight into TAKEOFF.
+ *  Purely visual: the jump's impulse is applied on the press (player.ts launch), this only poses it. */
+export const TAKEOFF_CROUCH = pose({ RootY: -0.14, RootZ: 0.02, BodyX: -12, ChX: -5, HdX: 10, ALx: -42, ARx: -42, ALz: 8, ARz: 8, ELx: 16, ERx: 16,
+  LLx: 34, LRx: 30, KLx: 56, KRx: 50, FLx: -14, FRx: -12 });
 /** Rising: knees tucked a little, arms up and out for balance. */
 export const AIR_UP = pose({ RootY: 0.0, BodyX: -4, ChX: 3, HdX: 4, ALx: 40, ARx: 25, ALz: 32, ARz: 34, ELx: 40, ERx: 45,
   LLx: 52, LRx: 18, KLx: 78, KRx: 62, FLx: -18, FRx: -24 });

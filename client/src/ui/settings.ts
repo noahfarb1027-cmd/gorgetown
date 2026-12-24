@@ -238,7 +238,7 @@ export function setupSettings(h: SettingsHost) {
   keyHook = (e) => {
     if (!isOpen) {
       // remember (before the panel / phone handlers below close themselves) whether this Esc had nothing to close
-      if (e.code === "Escape") escWasFree = !h.othersOpen() && !h.busy() && !document.querySelector(".gt-creator, .wfr-layer, .gt-photo, .sy-scrim, .gt-hud.has-sheet, .gt-pop:not([hidden]), .gt-phone:not([hidden]), .gt-ch-pick:not([hidden]), .gt-ch-inv:not([hidden]), .gt-ch-res:not([hidden])") && overlays === 0;
+      if (e.code === "Escape") escWasFree = !h.othersOpen() && !h.busy() && !document.querySelector(".gt-creator, .wfr-layer, .gt-photo, .gt-pm, .sy-scrim, .gt-hud.has-sheet, .gt-pop:not([hidden]), .gt-phone:not([hidden]), .gt-ch-pick:not([hidden]), .gt-ch-inv:not([hidden]), .gt-ch-res:not([hidden])") && overlays === 0;
       return;
     }
     if (capture) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) captured(e); return; }

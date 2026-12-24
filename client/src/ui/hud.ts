@@ -4,6 +4,7 @@ import { track } from "../analytics";
 import { ICON, $, $$, el, esc, uiRoot } from "./dom";
 import { connectionsPanel, guidePanel, helpPanel, placePanel, type Ctx, type PanelKind, type PanelView } from "./panels";
 import { photoSheet } from "./photo";
+import { photoMode } from "./photomode";
 import { keymap } from "../input/keymap";
 import { keepAside, placeAside } from "./clear";
 import type { Hud, HudHost, PlaceEntry, Session } from "./index";
@@ -104,21 +105,37 @@ export function createHud(session: Session, host: HudHost, opts: HudOptions = {}
   }
   function setPop(on: boolean) { pop.hidden = !on; $('[data-a="say"]', root).setAttribute("aria-expanded", String(on)); }
 
-  async function photograph() {
-    if (shooting) return;
-    shooting = true;
-    closePanel(); setPop(false);
+  /** Capture the frame (the HUD hidden for it), flash, then the preview sheet; resolves when the sheet is closed. */
+  async function snap() {
     root.classList.add("is-shooting"); document.body.classList.add("gt-shooting");
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     let blob: Blob | null = null;
     try { blob = await host.photograph(); } catch (e) { console.warn(e); }
     root.classList.add("is-flash");
     setTimeout(() => root.classList.remove("is-flash"), 260);
-    root.classList.remove("is-shooting"); document.body.classList.remove("gt-shooting");
-    if (!blob) { shooting = false; return hud.toast("The camera couldn't capture that frame.", 3500, "critical"); }
+    root.classList.remove("is-shooting");
+    if (!blob) return hud.toast("The camera couldn't capture that frame.", 3500, "critical");
     track("photo_taken");
     await photoSheet(root, blob, focus ? (focus.facts?.name || focus.name) : title);
-    shooting = false;
+  }
+  let pm: ReturnType<typeof photoMode> | null = null;
+  /** P / Photograph: photo mode with its free camera (ui/photomode.ts); a plain snapshot where there is none. */
+  async function photograph() {
+    if (shooting) return;
+    shooting = true;
+    closePanel(); setPop(false);
+    const cam = host.freeCam?.() ?? null;
+    if (!cam || !cam.enter()) {
+      try { await snap(); } finally { document.body.classList.remove("gt-shooting"); shooting = false; }
+      return;
+    }
+    track("photo_mode");
+    root.classList.add("is-shooting"); document.body.classList.add("gt-shooting");
+    pm = photoMode({
+      cam, parent: uiRoot(), touch,
+      shoot: async () => { await snap(); if (cam.active) { root.classList.add("is-shooting"); document.body.classList.add("gt-shooting"); } },
+      done: () => { pm = null; root.classList.remove("is-shooting"); document.body.classList.remove("gt-shooting"); shooting = false; },
+    });
   }
 
   root.addEventListener("click", (e) => {
@@ -279,7 +296,7 @@ export function createHud(session: Session, host: HudHost, opts: HudOptions = {}
       if (best) openPanel("map", best.id); else if (open !== "map") openPanel("map");
     },
     closePanels() { closePanel(); setPop(false); },
-    dispose() { offKeys(); removeEventListener("keydown", onKey); timers.forEach(clearInterval); view?.dispose?.(); root.remove(); document.body.classList.remove("gt-shooting"); },
+    dispose() { pm?.close(); offKeys(); removeEventListener("keydown", onKey); timers.forEach(clearInterval); view?.dispose?.(); root.remove(); document.body.classList.remove("gt-shooting"); },
   };
   if (session.profile) hud.setBux(session.profile.bux);
   hud.setPlace([], GAME.displayName);

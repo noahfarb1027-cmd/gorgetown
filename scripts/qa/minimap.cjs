@@ -28,7 +28,9 @@ const only = process.env.GT_QA_ONLY; // free | story | phone (default: all three
   const enter = async (p, pre) => {
     await p.evaluate((pre) => { localStorage.clear(); localStorage.setItem("gt_look_set", "1"); localStorage.setItem("gt_story_hint", "1"); for (const [k, v] of Object.entries(pre || {})) localStorage.setItem(k, v); }, pre);
     await p.reload({ timeout: 120000 });
-    await p.waitForSelector("input", { timeout: 90000 }); await p.fill("input", "Map Bot"); await p.keyboard.press("Enter");
+    // the landing asks "Are you at Cornell?" now (No → the open world); older builds asked for a name
+    await p.waitForSelector("button#no, input", { timeout: 90000 });
+    if (await p.$("button#no")) await p.click("button#no"); else { await p.fill("input", "Map Bot"); await p.keyboard.press("Enter"); }
     return p.waitForFunction(() => window.__gt && window.__gt.extras && window.__gtNav, null, { timeout: 240000 }).then(() => true).catch(() => false);
   };
   const S = (p, f, a) => p.evaluate(f, a);
@@ -95,9 +97,14 @@ const only = process.env.GT_QA_ONLY; // free | story | phone (default: all three
     ok("N collapses the minimap to a button and brings it back", hid && back);
     const photoHidden = await S(p, async () => { document.querySelector('.gt-hud [data-a="photo"]').click(); await new Promise((r) => requestAnimationFrame(() => r())); const v = getComputedStyle(document.querySelector(".gt-mm-card")).visibility; return v; });
     ok(`hidden in photo mode (${photoHidden})`, photoHidden === "hidden");
+    // photo mode (ui/photomode.ts): shoot, close the preview, then Done
+    await p.waitForSelector(".gt-pm-shoot", { timeout: 30000 }).catch(() => {});
+    await S(p, () => document.querySelector(".gt-pm-shoot")?.click());
     await p.waitForSelector(".gt-photo", { timeout: 30000 }).catch(() => {}); await p.waitForTimeout(600);
     await S(p, () => document.querySelector('.gt-photo [data-a="close"]')?.click());
     await p.waitForFunction(() => !document.querySelector(".gt-photo"), null, { timeout: 10000 }).catch(() => {}); await p.waitForTimeout(500);
+    await S(p, () => document.querySelector('.gt-pm [data-a="done"]')?.click());
+    await p.waitForFunction(() => !document.querySelector(".gt-pm"), null, { timeout: 10000 }).catch(() => {}); await p.waitForTimeout(300);
 
     // ── waypoint: open the map, right-click open ground ~260 m away, Set waypoint ──
     const me = await S(p, () => ({ x: __gt.player.pos.x, z: __gt.player.pos.z }));

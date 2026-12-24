@@ -235,12 +235,12 @@ export function helpPanel(ctx: Ctx, body: HTMLElement): PanelView {
   const k = (...keys: string[]) => keys.map((x) => `<kbd>${x}</kbd>`).join("");
   const K = (...ids: ActionId[]) => ids.map((id) => keymap.kbd(id)).join("");
   const rows: [string, string][] = ctx.touch
-    ? [["Left thumb", "Joystick — push to the edge to run"], ["Drag the view", "Look around"], ["Round button", "Jump"], ["Prompt", "Tap to enter or interact"], ["Tap the map", "Drop a waypoint"], ["Throw button", "Snowball fight: hold, release to throw"]]
+    ? [["Left thumb", "Joystick — push to the edge to run"], ["Drag the view", "Look around"], ["Round button", "Jump"], ["Prompt", "Tap to enter or interact"], ["Tap the map", "Drop a waypoint"], ["Throw button", "Snowball fight: hold, release to throw"], ["Photograph", "Photo mode: drag to orbit, two fingers to move, pinch to zoom"]]
     // the live keymap (input/keymap.ts): rebinding in Settings shows here at once
     : [[K("forward", "left", "back", "right"), "Walk"], [K("run"), "Run · double-tap to sprint"], [K("jump"), "Jump"], ["Drag", "Look around"], ["Scroll", "Camera distance"],
       [K("view"), "Cycle camera views"], [K("firstPerson"), "First person"], [K("shoulder"), "Swap shoulder"], [K("interact"), "Enter or interact"], [K("sit"), "Sit down anywhere (bench, steps, grass)"],
       [K("scooter"), "Scooter (Story Mode: at a station)"], [K("map"), "Campus map"], [K("search"), "Search the map"], [K("minimap"), "Show or hide the minimap"],
-      ["Right-click map", "Drop a waypoint"], [K("phone"), "Phone"], [K("photo"), "Photograph"], [K("challenge"), "Challenge a player"], [K("throw"), "Snowball fight: hold to charge, release to throw"], [K("giveUp"), "Waterfall Run: hold to give up"], [k("Esc"), "Close a panel · Settings and keys"]];
+      ["Right-click map", "Drop a waypoint"], [K("phone"), "Phone"], [K("photo"), "Photo mode (free camera: drag, move keys, Q / E; press again to shoot)"], [K("challenge"), "Challenge a player"], [K("throw"), "Snowball fight: hold to charge, release to throw"], [K("giveUp"), "Waterfall Run: hold to give up"], [k("Esc"), "Close a panel · Settings and keys"]];
   body.innerHTML = `
     <p class="gt-crumbs-ink">How to get around</p>
     <h2 class="gt-h">Controls</h2>

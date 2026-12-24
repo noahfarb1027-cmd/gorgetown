@@ -9,7 +9,9 @@
  * listen while that event runs, on top of every campus key), so no two actions may share a key — `conflicts` checks
  * across all of them and `duplicates()` (QA: scripts/qa/keys_unique.mjs) must stay empty for the defaults. The ctx only
  * labels when an action applies. Minigames (activities/runner.ts) take the whole keyboard while they run: the runner
- * swallows every key in the capture phase, so their own keys never reach a campus action.
+ * swallows every key in the capture phase, so their own keys never reach a campus action. Photo mode (ui/photomode.ts)
+ * does the same while it is open: the move keys move its free camera, Q / E (stage-local) lower / raise it, the
+ * photograph key shoots, Esc leaves — no campus action fires underneath.
  *
  * Not rebindable (stage-local, documented in the settings sheet): Esc (close / settings), Enter, the number keys that
  * pick answers and replies (trivia, story choices, challenge picker, rock-paper-scissors), each minigame's own keys

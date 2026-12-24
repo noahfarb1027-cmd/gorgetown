@@ -46,6 +46,8 @@ export const GORGE = {
   GLIDE_SPEED: 11, GLIDE_SINK: 1.85, LIFT_SINK: 0.6, LIFT_CLEAR: 14, RIDGE_SINK: 0.75, GLIDE_MIN_CLEAR: 0.6,
   DOUBLE_V: 5.2, SLIDE_MAX: 18, HOP_MIN: 2, HOP_MAX: 9, HOP_FULL_S: 0.9, GRAV: 20,
   MANTLE_MIN: 0.45, MANTLE_MAX: 1.6, MANTLE_S: 0.42,
+  /** A jump pressed from this far through a mantle (0..1) is kept and fires once you stand on top; earlier presses are dropped. */
+  MANTLE_BUF: 0.5,
 } as const;
 
 export interface GorgeHost {
@@ -90,7 +92,11 @@ export class GorgeMoves implements MoveExt {
   private lastActive = false;
   /** QA: counters of what happened (scripts/qa/gorge_mode.cjs). */
   probe: { reach: number; rise: number; blockedT: number } | null = null;
-  stats = { glides: 0, mantles: 0, doubles: 0, slides: 0, hops: 0, maxH: 0 };
+  stats = { glides: 0, mantles: 0, doubles: 0, slides: 0, hops: 0, maxH: 0, mantleJumps: 0 };
+  /** A jump pressed near the end of a mantle: it waits for the climb to finish, then fires from the top. */
+  private mantleJump = false;
+  /** Climbing a ledge / vaulting a wall right now (QA). */
+  get mantling() { return this.mantle !== null; }
   /** Gorge moves made so far (glides, mantles, double jumps, slides, hops): the Waterfall Run tags a run "Gorge mode"
    *  only when this grows during it, not merely because the switch is on (A8 turned it on for everyone). */
   get used() { const s = this.stats; return s.glides + s.mantles + s.doubles + s.slides + s.hops; }
@@ -109,7 +115,7 @@ export class GorgeMoves implements MoveExt {
   setMove(m: MoveId, on: boolean) { this.settings.moves[m] = on; this.save(); }
   private save() { try { localStorage.setItem(KEY, JSON.stringify(this.settings)); } catch { /* private mode */ } }
   /** Fold everything (the gate closed, a teleport, the switch went off). */
-  stop() { this.gliding = false; this.sliding = false; this.charge = null; this.hopV = 0; this.mantle = null; this.showWing(false); this.showMeter(null); }
+  stop() { this.gliding = false; this.sliding = false; this.charge = null; this.hopV = 0; this.mantle = null; this.mantleJump = false; this.showWing(false); this.showMeter(null); }
 
   private onDown = (e: KeyboardEvent) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -148,6 +154,9 @@ export class GorgeMoves implements MoveExt {
     this.lastActive = true;
     if (this.mantle) {
       const M = this.mantle; M.t += dt / GORGE.MANTLE_S;
+      // a jump pressed during the climb never cuts its finish short: one in the last stretch is buffered and fires once
+      // you stand on top (a mantle → jump chain); one pressed early (still on the way up) is dropped, never a stale jump
+      if (p.input.jumpPressed) { if (M.t >= GORGE.MANTLE_BUF) this.mantleJump = true; p.input.jumpPressed = false; }
       const t = Math.min(1, M.t), up = Math.min(1, t / 0.6), fwd = Math.max(0, (t - 0.45) / 0.55);
       // onto a ledge: up, then forward onto it; over a low wall (peak): up to its top, then forward and down beyond
       const y = M.peak == null ? M.y0 + (M.y1 + 0.02 - M.y0) * Math.sin((up * Math.PI) / 2)
@@ -162,6 +171,8 @@ export class GorgeMoves implements MoveExt {
       }
       return true;
     }
+    // the climb has finished (last tick put you on top, grounded): now the buffered jump goes, as a normal ground jump
+    if (this.mantleJump) { this.mantleJump = false; p.input.jumpPressed = true; this.stats.mantleJumps++; }
     // start a mantle: pressing into a ledge within reach (on the ground or in the air)
     // (only when actually stopped by it: walking up a flight of steps never turns into a climb)
     const moved = dt > 0 ? Math.hypot(p.pos.x - this.prev.x, p.pos.z - this.prev.z) / dt : 0;

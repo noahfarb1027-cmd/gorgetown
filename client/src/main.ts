@@ -32,6 +32,7 @@ import { createPromptGate, faces } from "./ui/prompt_gate"; // DECLUTTER
 import { featureLocked } from "./story/lock";
 import { setupChallenges } from "./challenge";
 import { CameraRigs } from "./camera/rigs";
+import { PhotoCam } from "./camera/photocam";
 import { setupJuice, cameraFx, juiceDebug } from "./feel/juice";
 import { setupRush, rushTick, rushDebug } from "./feel/rush";
 import { setupMouseLock } from "./feel/look";
@@ -286,6 +287,7 @@ async function boot() {
       track("place_goto", { place: p.name });
     },
     photograph: async () => { pipe.render(activeScene, camera, 0); return await new Promise((r) => renderer.domElement.toBlob((bl) => r(bl), "image/jpeg", 0.92)); },
+    freeCam: () => photoCam,
     map: world.backdrop.mapImage,
     emote: (e) => { net.send("emote", e); avatar.emote = e; setTimeout(() => (avatar.emote = ""), 3000); },
     say: (t) => net.send("say", t),
@@ -688,6 +690,25 @@ async function boot() {
     const a = new Avatar({ ...DEFAULT_LOOK, ...l }, name); a.root.position.set(x, world.floorAt(x, z, 999), z); a.root.rotation.y = ry; a.anim = anim;
     scene.add(a.root); dummies.push(a); return dummies.length - 1;
   };
+  // PHOTO MODE (camera/photocam.ts, ui/photomode.ts): a free camera within 25 m of the player (7 m in a room), kept
+  // out of buildings and above the ground by the gameplay camera's own clip; the player stands still meanwhile
+  const photoCam = new PhotoCam({
+    camera,
+    head: (o) => o.set(player.pos.x, player.pos.y + 1.45, player.pos.z),
+    clip: (a, b) => {
+      if (player.camClip) { player.camClip(a, b); return; }
+      world.clipCamera(a, b);
+      const g = world.floorAt(b.x, b.z, b.y + 0.3) + 0.35; if (b.y < g) b.y = g; // decks, roofs, steps
+    },
+    radius: () => (inside ? 7 : 25),
+    allowed: () => !runner.busy && !transit && !veiled && !cutscene(),
+    // nothing held carries in: the player stops where it stands (keys / stick / jump), the pointer is let go
+    begin: () => {
+      input.keys.clear(); input.joy.set(0, 0); input.jumpPressed = false; input.jumpTouch = false; input.touchBoost = false;
+      if (document.pointerLockElement) document.exitPointerLock?.();
+    },
+    placed: () => { avatar.firstPerson = false; avatar.setOpacity(1); avatar.showTag(false); }, // whole, no name tag in the shot
+  });
   // ── main loop ──
   let last = performance.now(), slowT = 0, envT = 15;
   const loop = () => {
@@ -698,6 +719,7 @@ async function boot() {
     if (!runner.busy) { player.tick(dt); doorway(); }
     scooters.update(dt);
     if (!runner.busy) cameraFx(dt); // landing dip / bump shake on top of the placed camera
+    photoCam.frame(dt); // photo mode: the free camera replaces the placed one
     rushTick(dt); // air rush by speed (feel/rush.ts)
     wfrRef?.update(dt); // WATERFALL RUN
     net.tick(dt);
@@ -811,7 +833,7 @@ async function boot() {
   // samples (?nodyn: off)
   initPerf(quality, { base: renderer.getPixelRatio(), set: (dpr) => pipe.setPixelRatio(dpr) });
   loop();
-  (window as any).__gt = { world, player, net, hud, hasInteriors: () => !!interiors, tp: (x: number, z: number) => { player.pos.set(x, world.floorAt(x, z, 999), z); player.vel.set(0, 0, 0); net.teleport(player.pos.x, player.pos.y, player.pos.z); }, enter: (fac: string) => { const b = B.byFac.get(fac)?.[0]; if (b) return enterBuilding(b); }, room: async (fac: string, room: string) => { if (inside) exitInterior(); const b = B.byFac.get(fac)?.[0]; if (b) await enterBuilding(b, room); }, goRoom: (to: string) => goRoom(to), camera, roomCam: () => inside?.cam ?? null, objective, host, markerNear: (r: number) => markers?.nearest(player.pos, r)?.activity.key ?? null, markerSpots: () => allActs.filter((a) => a.venue.marker).map((a) => ({ key: a.key, x: a.venue.marker!.x, z: a.venue.marker!.z })), travelTo: (x: number, z: number) => { const l = approach(x, z); arrive(l.x, l.z, { x, z }); }, warmed: () => warmFor?.b.rec.id ?? null, enterDoor: (fac: string) => { const b = B.byFac.get(fac)?.[0], ds = b ? B.doorsOf(b) : [], d = b ? mainDoorOf(ds, b.entrances) : undefined; if (b) return enterBuilding(b, undefined, d ?? null); }, exit: () => walkOut(), doors: () => ({ transit, doorArmed, exitArmed }), runner, sit, dummy, dummies, Avatar, seats: () => inside?.h.seats ?? [], hotspots: () => inside?.h.hotspots ?? [], exits: () => inside?.h.exits ?? [], inside: () => (inside ? { fac: inside.b.rec.fac, id: inside.h.id, title: inside.h.title, spawnRy: inside.h.spawn.ry } : null), play: (key: string) => loadActivity(key).then(playActivity), prompts, extras, onboard, rigs, gorge, gorgeGate: () => ({ allowed: !gorgeWhy(), why: gorgeWhy() }), mode: session.mode };
+  (window as any).__gt = { world, player, net, hud, hasInteriors: () => !!interiors, photoCam, tp: (x: number, z: number) => { player.pos.set(x, world.floorAt(x, z, 999), z); player.vel.set(0, 0, 0); net.teleport(player.pos.x, player.pos.y, player.pos.z); }, enter: (fac: string) => { const b = B.byFac.get(fac)?.[0]; if (b) return enterBuilding(b); }, room: async (fac: string, room: string) => { if (inside) exitInterior(); const b = B.byFac.get(fac)?.[0]; if (b) await enterBuilding(b, room); }, goRoom: (to: string) => goRoom(to), camera, roomCam: () => inside?.cam ?? null, objective, host, markerNear: (r: number) => markers?.nearest(player.pos, r)?.activity.key ?? null, markerSpots: () => allActs.filter((a) => a.venue.marker).map((a) => ({ key: a.key, x: a.venue.marker!.x, z: a.venue.marker!.z })), travelTo: (x: number, z: number) => { const l = approach(x, z); arrive(l.x, l.z, { x, z }); }, warmed: () => warmFor?.b.rec.id ?? null, enterDoor: (fac: string) => { const b = B.byFac.get(fac)?.[0], ds = b ? B.doorsOf(b) : [], d = b ? mainDoorOf(ds, b.entrances) : undefined; if (b) return enterBuilding(b, undefined, d ?? null); }, exit: () => walkOut(), doors: () => ({ transit, doorArmed, exitArmed }), runner, sit, dummy, dummies, Avatar, seats: () => inside?.h.seats ?? [], hotspots: () => inside?.h.hotspots ?? [], exits: () => inside?.h.exits ?? [], inside: () => (inside ? { fac: inside.b.rec.fac, id: inside.h.id, title: inside.h.title, spawnRy: inside.h.spawn.ry } : null), play: (key: string) => loadActivity(key).then(playActivity), prompts, extras, onboard, rigs, gorge, gorgeGate: () => ({ allowed: !gorgeWhy(), why: gorgeWhy() }), mode: session.mode };
   (window as any).__gt.scooters = scooters; // QA: scripts/qa/scooter_stations.cjs
   (window as any).__gt.wfr = wfrRef; // WATERFALL RUN (QA: scripts/qa/waterfall_run.cjs)
   if (import.meta.env.DEV || import.meta.env.MODE === "qa") { (window as any).__gt.feel = juiceDebug; (window as any).__gt.rush = rushDebug; (window as any).__gt.look = lookSettings; (window as any).__gt.welcome = welcome; } // QA: scripts/qa/feel_fx.cjs

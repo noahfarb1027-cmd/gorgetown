@@ -7,7 +7,7 @@ import {
 } from "./avatar_rig";
 import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {
-  C, NCH, newPose, STAND, BREATH, IDLES, GAITS, TAKEOFF, AIR_UP, AIR_DOWN, FLAIL, LAND_SOFT, LAND_HARD, SIT_SEAT, SIT_GROUND, SIT_STEP, SCOOT, KICK, WAVE, CHEER, DANCE, type Pose,
+  C, NCH, newPose, STAND, BREATH, IDLES, GAITS, TAKEOFF, TAKEOFF_CROUCH, AIR_UP, AIR_DOWN, FLAIL, LAND_SOFT, LAND_HARD, SIT_SEAT, SIT_GROUND, SIT_STEP, SCOOT, KICK, WAVE, CHEER, DANCE, type Pose,
 } from "./anim/clips";
 import { Locomotion, type Ground } from "./anim/locomotion";
 import { solveTwoBone, worldQuat, type TwoBone } from "./anim/ik";
@@ -25,6 +25,8 @@ import { solveTwoBone, worldQuat, type TwoBone } from "./anim/ik";
  * scooter and emotes; secondary springs on the hair and the pack / hood, blinking, a talking jaw and a look-at.
  * Distant avatars use a lighter mesh and update less often.
  */
+/** Take-off anticipation (s): the crouch layer at the start of a jump, eased out over this long (TAKEOFF_CROUCH). */
+const ANTIC_S = 0.1;
 const MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78 });
 MAT.name = "avatar";
 
@@ -186,6 +188,8 @@ export interface AvatarDbg {
   /** Fastest world speed (m/s) of a planted foot's contact point this frame (null: no foot stayed planted). */
   stanceSpeed: number | null;
   hipY: number; lastLandDip: number; ik: number;
+  /** Weight of the take-off anticipation crouch this frame (0 outside a jump's first ANTIC_S). */
+  antic: number;
   /** How far (m) a foot target was out of the leg's reach this frame. */
   short: number;
   onFrame: null | ((d: AvatarDbg) => void);
@@ -279,7 +283,7 @@ export class Avatar {
   /** Keep planted feet still in the world (false: they follow the body — turntables, previews). */
   footLock = true;
   /** Debug / QA readout (scripts/qa/avatar.cjs); onFrame is called after every update. */
-  readonly dbg: AvatarDbg = { state: "idle", gait: "", dir: "fwd", steps: 0, stanceSpeed: null, hipY: 0, lastLandDip: 0, ik: 0, short: 0, onFrame: null };
+  readonly dbg: AvatarDbg = { state: "idle", gait: "", dir: "fwd", steps: 0, stanceSpeed: null, hipY: 0, lastLandDip: 0, ik: 0, antic: 0, short: 0, onFrame: null };
 
   constructor(public look: Look = DEFAULT_LOOK, name?: string, guest = false) {
     const b = this;
@@ -509,6 +513,11 @@ export class Avatar {
       const src = this.landHard ? LAND_HARD : LAND_SOFT, w = env * this.landAmt * (1 - 0.6 * this.moveK);
       for (let i = 0; i < NCH; i++) P[i] += src[i] * w;
     }
+    // take-off anticipation on top: the first ANTIC_S of a jump starts from a crouch (hips down, arms back) and drives
+    // out of it, so the push-off reads. The impulse is already applied (no input lag): this is only the pose.
+    const antic = air && !this.funPose && this.takeT < ANTIC_S ? 1 - THREE.MathUtils.smoothstep(this.takeT, ANTIC_S * 0.35, ANTIC_S) : 0;
+    if (antic > 0.001) for (let i = 0; i < NCH; i++) P[i] += TAKEOFF_CROUCH[i] * antic;
+    this.dbg.antic = antic;
     this.emotePose(P);
     this.leanAndLook(P, dt, gK);
     // ── apply FK, then legs by IK ──

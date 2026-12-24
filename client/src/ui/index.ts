@@ -2,6 +2,7 @@ import "../styles.css";
 import type { Profile } from "../supabase";
 import type { PlaceFacts } from "../world/types";
 import type { Mode } from "../mode";
+import type { FreeCam } from "../camera/photocam";
 
 /**
  * Who entered, and how (mode.ts). Open world: no token or profile, `anonName` is the name sent to the game server.
@@ -20,6 +21,8 @@ export interface HudHost {
   player(): { x: number; z: number; ry: number };
   goTo(placeId: string): void;
   photograph(): Promise<Blob | null>;
+  /** Photo mode's free camera (camera/photocam.ts); absent / null = P takes a plain snapshot of the current view. */
+  freeCam?(): FreeCam | null;
   map: { url: string; minX: number; minZ: number; maxX: number; maxZ: number } | null;
   emote(e: string): void; say(phrase: string): void;
   online(): { name: string; x: number; z: number }[];
