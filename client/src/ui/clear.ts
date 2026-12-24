@@ -196,6 +196,14 @@ function busyRects(tracker = true, chrome = false, self?: HTMLElement): DOMRect[
     ...document.querySelectorAll<HTMLElement>(`${CONTROLS}, .joy${chrome ? `, ${CHROME}` : ""}`)];
   return [...els.filter((e) => !self?.contains(e)).map(box), ...[...watched].filter((e) => e !== self).map(cardBox)].filter((r): r is DOMRect => !!r);
 }
+/** Phones: the player's avatar while a card that keeps off it (the snowball scoreboard) is up — a toast must not
+ * cover you mid-fight either. Projected fresh on every call (the chase camera moves it). */
+function avatarRects(): DOMRect[] {
+  if (!compact()) return [];
+  const out: DOMRect[] = [];
+  for (const [e, f] of avatarOf) if (cardBox(e)) { const r = f(); if (r) out.push(r); }
+  return out;
+}
 /** `el` (showing) overlaps none of the busy areas. */
 export function isClear(el: HTMLElement, tracker = true) {
   const r = box(el); if (!r) return true;
@@ -204,7 +212,7 @@ export function isClear(el: HTMLElement, tracker = true) {
 
 /**
  * A passing thing (toast column, arrival banner, control-hint chips) on a phone-sized screen: its usual spot runs over
- * the tracker, the minimap, an activity card or the touch controls. Move it to the nearest clear spot: its own place,
+ * the tracker, the minimap, an activity card, the touch controls or (snowball fight) your avatar. Move it to the nearest clear spot: its own place,
  * else a height just under / above one of those things, in the widest free stretch across at that height (narrowed to
  * fit, centred in it). Inline styles, reset first; returns whether it ended up clear (the caller may skip it when not).
  * Wide screens (unless `always`): its own place, untouched.
@@ -213,7 +221,8 @@ export function placeAside(el: HTMLElement, always = false): boolean {
   const s = el.style;
   s.top = s.left = s.width = s.transform = s.bottom = "";
   if ((!always && !compact()) || el.hidden || !el.isConnected) return true;
-  const busy = busyRects(true, true, el), must = busyRects(true, false, el); // must: what it may never cover; busy: also the HUD chrome
+  const av = avatarRects(); // mid-fight on a phone: your avatar too
+  const busy = [...busyRects(true, true, el), ...av], must = [...busyRects(true, false, el), ...av]; // must: what it may never cover; busy: also the HUD chrome
   const ok = () => { const r = el.getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight - 8 && !busy.some((b) => over(r, b)); };
   if (ok()) return true;
   // nothing clean (tiny screens): the spot that covers the chrome only, else the least

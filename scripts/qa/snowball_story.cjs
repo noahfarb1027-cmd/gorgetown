@@ -5,7 +5,9 @@
 // advances), with no other player on the quad. Also: the throw key is Z (its own key; F still cycles the camera), and
 // the snowball card never overlaps the minimap (nor the Story tracker card) at desktop and phone sizes (and the same for the challenge cards),
 // and on phones no screen-projected world label (objective pin, waypoint pin, challenge marker) draws over the card while
-// the camera turns all the way round.
+// the camera turns all the way round. The aim assist needs line of sight: a partner straight behind a building on the quad's
+// edge gets no assist, no hit, your ball stops at the wall and they don't lob back through it. Phones: the scoreboard's
+// header fits (no ellipsis, compact too), and toasts keep off your avatar mid-fight.
 // Usage: node scripts/qa/snowball_story.cjs [baseUrl=http://localhost:4885]   (a frozen QA build; a game server on
 // :2567 is optional — with it the throws go through the server, without it they fly locally)
 const { chromium } = require("playwright");
@@ -111,6 +113,86 @@ async function clutter(p, shot) {
   }
   return { bad: [...new Set(bad)], saw, repeat };
 }
+/**
+ * Stand on the quad facing a building with a sparring partner straight behind it, and throw (aimed a little off the
+ * partner, so an aim assist that ignored the wall would turn the throw onto them). Samples in the page, every frame, how
+ * far along the line your balls get and whether a partner's ball reaches your side, until the throw is resolved.
+ */
+async function wallCase(p) {
+  // the quad's buildings stand round its edge (McGraw, White, Lincoln, ...): you on the lawn, the partner just past
+  // one of them, the straight line between you through it — with the wall a few metres in front of you, and the
+  // throw's own line (a little off the partner) through it too
+  const setup = await p.evaluate((OFF) => {
+    const g = window.__gt, B = g.world.buildings, Z = { x0: -100, x1: 30, z0: -422, z1: -126 };
+    const solid = B.list.filter((b) => b.solid && b.rec.ring?.length > 2 && b.rec.top - b.rec.base > 5 && b.cx > Z.x0 - 80 && b.cx < Z.x1 + 80 && b.cz > Z.z0 - 80 && b.cz < Z.z1 + 80);
+    const pip = (x, z, r) => { let o = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if (a[1] > z !== b[1] > z && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0]) o = !o; } return o; };
+    const inside = (x, z) => B.list.some((b) => b.rec.ring?.length > 2 && Math.hypot(b.cx - x, b.cz - z) < b.radius + 2 && pip(x, z, b.rec.ring));
+    let best = null;
+    for (let x = Z.x0 + 2; x <= Z.x1 - 2; x += 3) for (let z = Z.z0 + 2; z <= Z.z1 - 2; z += 3) {
+      if (!solid.some((b) => Math.hypot(b.cx - x, b.cz - z) - b.radius < 12) || inside(x, z)) continue;
+      const fm = g.world.floorAt(x, z, 999), y = fm + 1.2;
+      for (let k = 0; k < 48; k++) {
+        const th = (k / 48) * Math.PI * 2, dx = Math.cos(th), dz = Math.sin(th);
+        for (let d = 10; d <= 20; d += 2) {
+          const pal = { x: x + dx * d, z: z + dz * d };
+          const tA = B.segmentHit(x, z, pal.x, pal.z, y);
+          if (tA >= 1 || tA * d < 3 || tA * d > 8) continue;
+          const tB = B.segmentHit(pal.x, pal.z, x, z, y), near = tA * d, far = tB * d, chord = d - near - far;
+          if (far < 2.5 || chord < 3 || inside(pal.x, pal.z) || Math.abs(g.world.floorAt(pal.x, pal.z, 999) - fm) > 2) continue;
+          // the throw's line (yaw OFF off the partner) hits the wall too, well before the partner's side
+          const yaw = Math.atan2(-dx, -dz) + OFF, tx = -Math.sin(yaw), tz = -Math.cos(yaw);
+          const tT = B.segmentHit(x, z, x + tx * 25, z + tz * 25, y);
+          if (tT * 25 < 2.5 || tT * 25 > 9) continue;
+          const score = Math.min(near - 3, far, chord) + (d <= 16 ? 1 : 0);
+          if (!best || score > best.score) {
+            const b = solid.find((q) => q.rec.top >= y && Math.hypot(q.cx - (x + dx * (near + chord / 2)), q.cz - (z + dz * (near + chord / 2))) < q.radius + 1);
+            best = { name: b?.rec.name ?? "a building", me: { x, z }, pal, dx, dz, d, dA: near, tx, tz, dT: tT * 25, yaw, score };
+          }
+        }
+      }
+    }
+    return best;
+  }, 0.08);
+  if (!setup) return { setup };
+  await p.evaluate((S) => window.__gt.tp(S.me.x, S.me.z), setup);
+  // stand both partners behind the wall, side by side on the spot, still (no sway)
+  const placed = await p.waitForFunction((S) => {
+    const sb = window.__gt.extras.snowball, P = window.__gt.player.pos;
+    if (!sb.pals?.length || Math.hypot(P.x - S.me.x, P.z - S.me.z) > 0.6) { window.__gt.tp(S.me.x, S.me.z); return false; }
+    sb.pals.forEach((q, i) => { q.hx = q.x = S.pal.x + (i ? -S.dz * 0.4 : 0); q.hz = q.z = S.pal.z + (i ? S.dx * 0.4 : 0); q.lx = q.lz = 0; q.outT = 0; });
+    const s = sb.qa();
+    return s.spar && !s.done && s.pals.every((q) => Math.hypot(q.x - S.pal.x, q.z - S.pal.z) < 1.5) && !s.ballsAt.some((b) => b.k !== "npc") ? JSON.stringify({ landed: s.landed, thrown: s.thrown }) : false;
+  }, setup, { timeout: 30000, polling: 200 }).then((h) => h.jsonValue()).then(JSON.parse).catch(() => null);
+  if (!placed) return { setup, landed0: null, res: null };
+  // per-frame sampler: furthest a ball of yours gets along the line; a partner's ball on your side of the wall
+  await p.evaluate((S) => {
+    const s0 = window.__gt.extras.snowball.qa();
+    const st = (window.__qaWall = { far: 0, samples: 0, stop: false, npc0: s0.thrown.npc, prev: s0.pals.map((q) => q.next), chances: s0.pals.map(() => 0) });
+    const tick = () => {
+      if (st.stop) return;
+      const s = window.__gt.extras.snowball.qa();
+      // a partner's throw timer came round (reset upward): it had its chance to throw at you
+      s.pals.forEach((q, i) => { if (q.next > st.prev[i] + 0.5) st.chances[i]++; st.prev[i] = q.next; });
+      for (const b of s.ballsAt) {
+        if (b.k !== "npc") { st.far = Math.max(st.far, (b.x - S.me.x) * S.tx + (b.z - S.me.z) * S.tz); st.samples++; } // along the throw
+      }
+      requestAnimationFrame(tick);
+    };
+    tick();
+  }, setup);
+  // face the partner, a little off (0.08 rad): an assist that ignored the wall would turn the throw onto them
+  await p.evaluate((S) => { window.__gt.player.ry = S.yaw; if (window.__gt.player.input) window.__gt.player.input.yaw = S.yaw; }, setup);
+  await p.keyboard.down("KeyZ"); await p.waitForTimeout(1500); await p.keyboard.up("KeyZ");
+  // resolved: the throw was made, none of your balls is still in flight, and each partner's throw timer has come
+  // round at least once (each had a chance to lob one back over the wall) — read in the same poll
+  const res = await p.waitForFunction((n0) => {
+    const s = window.__gt.extras.snowball.qa(), st = window.__qaWall;
+    if (s.thrown.mine + s.thrown.net <= n0 || s.ballsAt.some((b) => b.k !== "npc") || st.chances.some((c) => c < 1)) return false;
+    st.stop = true;
+    return JSON.stringify({ landed: s.landed, lastAim: s.lastAim, thrown: s.thrown, far: st.far, npcThrown: s.thrown.npc - st.npc0, chances: st.chances, samples: st.samples });
+  }, placed.thrown.mine + placed.thrown.net, { timeout: 90000, polling: 100 }).then((h) => h.jsonValue()).then(JSON.parse).catch(() => null);
+  return { setup, landed0: placed.landed, res };
+}
 const clearAll = (r) => !!r.card && !overlap(r.card, r.mm) && !overlap(r.card, r.mmGuide) && !overlap(r.card, r.tracker) && !r.ctrls.some((c) => overlap(r.card, c)) && r.card.bottom <= r.h && r.card.left >= 0;
 
 (async () => {
@@ -195,6 +277,18 @@ const clearAll = (r) => !!r.card && !overlap(r.card, r.mm) && !overlap(r.card, r
       r = await rects(p);
       ok(`desktop ${r.w}×${r.h}: card clear of minimap`, clearAll(r));
     }
+    // ── aim assist needs line of sight: a sparring partner straight behind a building (events/snowball.ts clearShot) ──
+    {
+      const w = await wallCase(p);
+      ok(`a building on the quad with you on one side and a partner right behind it (${w.setup ? `${w.setup.name}: wall ${w.setup.dA.toFixed(1)} m ahead, partner at ${w.setup.d.toFixed(1)} m` : "none found"})`, !!w.setup);
+      if (w.setup) {
+        ok(`the throw happened (${JSON.stringify(w.res?.thrown)})`, !!w.res);
+        ok(`the aim assist doesn't turn toward the partner behind the wall (assist: ${JSON.stringify(w.res?.lastAim)})`, !!w.res && w.res.lastAim !== "pal");
+        ok(`no hit counts through the wall (landed ${w.landed0} → ${w.res?.landed})`, !!w.res && w.res.landed === w.landed0);
+        ok(`your ball stops at the wall (furthest ${w.res?.far.toFixed(1)} m along the throw; wall at ${w.setup.dT.toFixed(1)} m; ${w.res?.samples} samples)`, !!w.res && w.res.far <= w.setup.dT + 0.6);
+        ok(`the partners don't lob through the wall at you either (${w.res ? `${w.res.npcThrown} thrown in ${w.res.chances.join(" + ")} turns` : "?"})`, !!w.res && w.res.npcThrown === 0);
+      }
+    }
     await ctx.close();
   }
 
@@ -229,6 +323,51 @@ const clearAll = (r) => !!r.card && !overlap(r.card, r.mm) && !overlap(r.card, r
       const card = (await rects(p)).card, M = 12;
       const covers = (q) => !!card && q.x > card.left - M && q.x < card.right + M && q.y > card.top - M && q.y < card.bottom + M;
       ok(`phone ${r.w}×${r.h}: the card ${JSON.stringify(card && Object.fromEntries(Object.entries(card).map(([k, v]) => [k, Math.round(v)])))} keeps off the player's avatar (body ${JSON.stringify(av?.map((q) => [Math.round(q.x), Math.round(q.y)]))})`, !!av && !av.some(covers));
+    }
+    // the card's header (kicker) fits: no ellipsis, nothing cut off — at full size and compact (.is-tight)
+    {
+      const k = await p.evaluate(() => {
+        const c = document.querySelector(".gt-snow"), e = c?.querySelector(".gt-snow-k");
+        if (!e || c.hidden) return null;
+        const m = (how) => {
+          const cs = getComputedStyle(e), r = e.getBoundingClientRect(), cr = c.getBoundingClientRect();
+          return { how, text: e.innerText.trim(), w: Math.round(cr.width), fits: /snowball fight/i.test(e.innerText) && e.scrollWidth <= e.clientWidth + 1 && r.left >= cr.left - 1 && r.right <= cr.right + 1, ellipsis: cs.textOverflow === "ellipsis" && e.scrollWidth > e.clientWidth };
+        };
+        // as placed now, then compact (.is-tight) at its width and at the narrowest a card gets (ui/clear.ts MIN_FREE_W):
+        // measured and put back in this one task (the 4 Hz placement pass can't run in between)
+        const tight0 = c.classList.contains("is-tight"), w0 = c.style.width, out = [m(tight0 ? "tight (placed)" : "full (placed)")];
+        c.classList.add("is-tight"); out.push(m("tight"));
+        c.style.width = "140px"; out.push(m("tight 140px"));
+        c.style.width = w0; c.classList.toggle("is-tight", tight0);
+        return out;
+      });
+      ok(`phone ${sz.width}×${sz.height}: the scoreboard header fits, no ellipsis (${JSON.stringify(k)})`, !!k && k.every((q) => q.fits && !q.ellipsis));
+    }
+    // toasts keep off your avatar while the fight is on (ui/clear.ts placeAside), checked every frame while each shows
+    {
+      const t = await p.evaluate(() => new Promise((done) => {
+        const g = window.__gt, cam = g.camera ?? g.world?.camera, M = 6, bad = [];
+        let samples = 0, n = 0;
+        const body = () => [0.2, 1, 1.7].map((dy) => { const v = g.player.pos.clone(); v.y += dy; v.project(cam); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; });
+        const texts = ["❄ Direct hit on Omar", "❄ Hit by Dev · 1 of 3 — a longer toast line, to see where a long one lands"];
+        const show = () => { g.hud.toast(texts[n], 1800, "critical"); n++; };
+        show();
+        const t0 = performance.now();
+        const tick = () => {
+          const el = [...document.querySelectorAll(".gt-toast.is-in")].filter((e) => +getComputedStyle(e).opacity > 0.05);
+          if (el.length) {
+            samples++;
+            const pts = body();
+            for (const e of el) { const r = e.getBoundingClientRect(); for (const q of pts) if (q.x > r.left - M && q.x < r.right + M && q.y > r.top - M && q.y < r.bottom + M) bad.push(`"${e.textContent.slice(0, 24)}" [${[r.left, r.top, r.right, r.bottom].map(Math.round)}] over the avatar at ${[q.x, q.y].map(Math.round)}`); }
+          }
+          const el2 = performance.now() - t0;
+          if (n < texts.length && el2 > 2200) show();
+          if (el2 > 4600) return done({ samples, bad: [...new Set(bad)].slice(0, 4) });
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }));
+      ok(`phone ${sz.width}×${sz.height}: toasts keep off the player's avatar mid-fight (${t.samples} frames with a toast${t.bad.length ? "; " + t.bad.join("; ") : ""})`, t.samples > 0 && !t.bad.length);
     }
     // the camera turns full circle: a world label that projects onto the card fades out there (ui/clear.ts labelUnderCard)
     {

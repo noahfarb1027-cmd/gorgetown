@@ -35,7 +35,8 @@ export interface SnowballHost {
 }
 
 /** kind: "net" = drawn from the server (by = session id), "mine" = my local throw (offline sparring), "npc" = a sparring partner's. */
-interface Ball { id: number; mesh: THREE.Mesh; vel: THREE.Vector3; age: number; by: string; kind: "net" | "mine" | "npc"; floor: number }
+/** ox/oz: where the thrower stood (a ball released 0.7 m out can start inside a wall the thrower is hugging). */
+interface Ball { id: number; mesh: THREE.Mesh; vel: THREE.Vector3; age: number; by: string; kind: "net" | "mine" | "npc"; floor: number; ox: number; oz: number }
 interface Pal { id: string; name: string; av: Avatar; x: number; z: number; hx: number; hz: number; lx: number; lz: number; phase: number; hits: number; landed: number; next: number; outT: number }
 /** Sparring partners (story cast ids) and when they throw (s between throws). */
 const PALS = ["dev", "omar"] as const, PAL_GAP: [number, number] = [2.4, 3.8], SPAR_HITS = 3;
@@ -72,7 +73,8 @@ const CSS = `
    jump in the control column left of the minimap (styles.css --tl-r; scripts/qa/touch_layout.cjs) */
 @media (max-height: 500px) and (pointer: coarse) { .gt-snow-btn { right: calc(var(--tl-r) + 4px); bottom: calc(var(--tl-b) + 78px); width: 60px; height: 60px; } }
 .gt-snow.is-tight { padding: 8px 11px 8px; } .gt-snow.is-tight h3 { display: none; } /* ui/clear.ts: no room at full size */
-.gt-snow.is-tight .gt-snow-k { margin-bottom: 4px; letter-spacing: .05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* compact (landscape phones): the kicker drops the zone name (you are standing in it) and never truncates — it wraps if it must */
+.gt-snow.is-tight .gt-snow-k { margin-bottom: 4px; letter-spacing: .05em; } .gt-snow.is-tight .gt-snow-z { display: none; }
 .gt-snow.is-tight li { padding: 2px 0; } .gt-snow.is-tight .gt-snow-me { margin-top: 5px; } /* landscape phones: fits beside your avatar */
 @media (max-width: 560px) { .gt-snow { top: calc(132px + env(safe-area-inset-top)); width: 196px; font-size: calc(12px * var(--ts, 1)); } .gt-snow h3 { font-size: calc(20px * var(--ts, 1)); } }
 `;
@@ -111,6 +113,7 @@ export class SnowballFight {
   private npcHits = 0;
   private localId = -1;
   private thrown = { mine: 0, npc: 0, net: 0 }; // QA counters
+  private lastAim: "pal" | "player" | null = null; // QA: what the aim assist turned the last throw toward
 
   constructor(private h: SnowballHost) {
     const q = new URLSearchParams(location.search);
@@ -176,16 +179,16 @@ export class SnowballFight {
     if (this.h.net.room) { this.h.net.throwSnowball(dir, power); return; }
     // offline sparring: the same arc the server would spawn, flown here
     const P = this.h.player.pos, hl = Math.hypot(dir.x, dir.z) || 1, sp = SNOW.speed * Math.max(SNOW.minPower, power);
-    this.spawn(this.localId--, "mine", "me", P.x + (dir.x / hl) * 0.7, P.y + SNOW.release, P.z + (dir.z / hl) * 0.7, dir.x * sp, dir.y * sp, dir.z * sp, P.y);
+    this.spawn(this.localId--, "mine", "me", P.x + (dir.x / hl) * 0.7, P.y + SNOW.release, P.z + (dir.z / hl) * 0.7, dir.x * sp, dir.y * sp, dir.z * sp, P.y, P.x, P.z);
   }
 
-  private spawn(id: number, kind: Ball["kind"], by: string, x: number, y: number, z: number, vx: number, vy: number, vz: number, floor: number) {
+  private spawn(id: number, kind: Ball["kind"], by: string, x: number, y: number, z: number, vx: number, vy: number, vz: number, floor: number, ox = x, oz = z) {
     this.thrown[kind]++;
     const mesh = this.free.pop() ?? this.makeBall();
     mesh.position.set(x, y, z);
     mesh.visible = true;
     this.h.scene.add(mesh);
-    this.balls.set(id, { id, mesh, vel: new THREE.Vector3(vx, vy, vz), age: 0, by, kind, floor });
+    this.balls.set(id, { id, mesh, vel: new THREE.Vector3(vx, vy, vz), age: 0, by, kind, floor, ox, oz });
   }
 
   /** Camera forward (player yaw), with a small aim assist toward a player inside a narrow cone (with line of sight), lofted by power. */
@@ -208,8 +211,9 @@ export class SnowballFight {
       const dx = pal.x - P.x, dz = pal.z - P.z, d = Math.hypot(dx, dz);
       if (d < 1 || d > 22) continue;
       const c = (dx * fx + dz * fz) / d;
-      if (c > best) { best = c; pick = pal.av.root.position; palPick = true; palT = pal; }
+      if (c > best && this.clearShot(P, pal.av.root.position)) { best = c; pick = pal.av.root.position; palPick = true; palT = pal; }
     }
+    this.lastAim = pick ? (palPick ? "pal" : "player") : null;
     if (pick) { const dx = pick.x - P.x, dz = pick.z - P.z, d = Math.hypot(dx, dz); fx = dx / d; fz = dz / d; }
     if (pick && palPick && palT) {
       // STORY sparring: the assist also picks the loft (and, when the held power can't carry that far, just enough
@@ -222,7 +226,6 @@ export class SnowballFight {
     return { dir: { x: fx / n, y: up / n, z: fz / n }, power };
   }
 
-  /** Line of sight for the aim assist: no building between thrower and target (the camera's wall clip, world.ts clipCamera). */
   /**
    * Your avatar's box on screen (feet a little below the ground to a jump above the head, ~0.3 m each side), through the
    * game camera; null in first person or off screen. ui/clear.ts keeps the scoreboard off it on phones.
@@ -238,6 +241,7 @@ export class SnowballFight {
     const hw = Math.max(24, (bot - top) * 0.13);
     return new DOMRect((x0 + 1) / 2 * W - hw, top, (x1 - x0) / 2 * W + 2 * hw, bot - top);
   }
+  /** Line of sight (aim assist, the partners' throws): no building between thrower and target (the camera's wall clip, world.ts clipCamera). */
   private clearShot(a: THREE.Vector3, b: THREE.Vector3) {
     const B = this.h.world.buildings;
     if (!B) return true;
@@ -326,10 +330,13 @@ export class SnowballFight {
       const mineSpar = this.pals.length > 0 && (b.kind === "mine" || b.by === me);
       const n = Math.max(1, Math.min(24, Math.ceil((b.vel.length() * dt) / 0.2))), h = dt / n; // ≤ 0.2 m a step: no tunnelling at low frame rates
       for (let i = 0; i < n && this.balls.has(b.id); i++) {
+        const p = b.mesh.position, px = b.age === 0 ? b.ox : p.x, pz = b.age === 0 ? b.oz : p.z; // first step: from the thrower
         b.age += h;
         b.vel.y -= SNOW.gravity * h;
-        b.mesh.position.addScaledVector(b.vel, h);
-        const p = b.mesh.position;
+        p.addScaledVector(b.vel, h);
+        // the balls flown here (mine, the partners') stop at a wall: no throwing through Goldwin Smith (between real
+        // players the server's arc is drawn as sent)
+        if ((b.kind !== "net" || mineSpar) && this.wallHit(px, pz, p)) { this.drop(b.id); this.puff(p.x, p.y, p.z); break; }
         if (b.kind === "npc") {
           if (this.bodyHit(p, P)) { this.drop(b.id); this.puff(p.x, p.y, p.z); this.onNpcHit(b.by); break; }
         } else if (mineSpar) {
@@ -351,6 +358,15 @@ export class SnowballFight {
     if (this.active) this.renderMe();
   }
 
+  /** The step from (ax, az) to p (at the ball's height) runs into a building: the ball is left where it hit. */
+  private wallHit(ax: number, az: number, p: THREE.Vector3) {
+    const B = this.h.world.buildings;
+    if (!B) return false;
+    const t = B.segmentHit(ax, az, p.x, p.z, p.y);
+    if (t >= 1) return false;
+    p.x = ax + (p.x - ax) * t; p.z = az + (p.z - az) * t;
+    return true;
+  }
   /** Same capsule as the server (shared/snowball.ts): feet-relative height band, horizontal radius. */
   private bodyHit(b: THREE.Vector3, feet: THREE.Vector3) {
     const ry = b.y - feet.y;
@@ -410,10 +426,10 @@ export class SnowballFight {
       // a lob at you, a little off (about half of them land)
       const y0 = r.position.y + SNOW.release, tx = P.x + (Math.random() - 0.5) * 1.2, tz = P.z + (Math.random() - 0.5) * 1.2, ty = P.y + 0.8;
       const ax = tx - p.x, az = tz - p.z, a = Math.hypot(ax, az);
-      if (a < 2 || a > 24) continue;
+      if (a < 2 || a > 24 || !this.clearShot(r.position, P)) continue; // no lobbing through a building at you
       const sx = p.x + (ax / a) * 0.7, sz = p.z + (az / a) * 0.7, dx = tx - sx, dz = tz - sz, d = Math.hypot(dx, dz); // released 0.7 m out, like yours
       const T = Math.max(0.4, d / 10), vy = (ty - y0 + 0.5 * SNOW.gravity * T * T) / T;
-      this.spawn(this.localId--, "npc", p.id, sx, y0, sz, dx / T, vy, dz / T, Math.min(r.position.y, P.y) - 0.3);
+      this.spawn(this.localId--, "npc", p.id, sx, y0, sz, dx / T, vy, dz / T, Math.min(r.position.y, P.y) - 0.3, p.x, p.z);
     }
   }
   private onPalHit(p: Pal) {
@@ -460,7 +476,7 @@ export class SnowballFight {
     const rows = board.length
       ? board.map((r) => `<li class="${r.cls}"><span>${esc(r.nm)}</span><span>${r.hits}</span><span>${r.kos}</span></li>`).join("")
       : `<li><span>No throws yet.</span><span></span><span></span></li>`;
-    this.card.innerHTML = `<p class="gt-snow-k">${esc(z)} · Snowball fight</p><h3>Scoreboard</h3>
+    this.card.innerHTML = `<p class="gt-snow-k"><span class="gt-snow-z">${esc(z)} · </span>Snowball fight</p><h3>Scoreboard</h3>
       <ol><li class="hd"><span>Player</span><span>Hits</span><span>KOs</span></li>${rows}</ol>
       <p class="gt-snow-me"></p><div class="gt-snow-bar"><i></i></div>`;
     this.lastMe = ""; // a fresh (empty) line: write it again
@@ -520,7 +536,7 @@ export class SnowballFight {
   /** QA (scripts/qa/snowball_story.cjs): what the fight looks like right now. */
   qa() {
     return { active: this.active, zone: this.zone, spar: this.sparOn, done: this.sparDone, landed: this.sparLanded, npcHits: this.npcHits, balls: this.balls.size,
-      pals: this.pals.map((p) => ({ id: p.id, x: p.x, z: p.z, y: p.av.root.position.y, out: p.outT > 0, next: p.next })), ballsAt: [...this.balls.values()].map((b) => ({ k: b.kind, age: +b.age.toFixed(2), x: +b.mesh.position.x.toFixed(1), y: +b.mesh.position.y.toFixed(2), z: +b.mesh.position.z.toFixed(1), f: +b.floor.toFixed(2) })), frozen: this.h.player.frozen, me: { x: this.h.player.pos.x, y: this.h.player.pos.y, z: this.h.player.pos.z }, thrown: this.thrown, card: this.card.hidden ? null : this.card.innerText };
+      pals: this.pals.map((p) => ({ id: p.id, x: p.x, z: p.z, y: p.av.root.position.y, out: p.outT > 0, next: p.next })), ballsAt: [...this.balls.values()].map((b) => ({ k: b.kind, age: +b.age.toFixed(2), x: +b.mesh.position.x.toFixed(1), y: +b.mesh.position.y.toFixed(2), z: +b.mesh.position.z.toFixed(1), f: +b.floor.toFixed(2) })), lastAim: this.lastAim, frozen: this.h.player.frozen, me: { x: this.h.player.pos.x, y: this.h.player.pos.y, z: this.h.player.pos.z }, thrown: this.thrown, card: this.card.hidden ? null : this.card.innerText };
   }
 
   dispose() {
