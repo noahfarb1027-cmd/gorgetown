@@ -27,6 +27,10 @@ export const pick = <T>(a: readonly T[], r: number) => a[Math.min(a.length - 1, 
 
 class Ped {
   m = M.Off; x = 0; z = 0; y = 0; yaw = 0; hx = 0; hz = -1;
+  /** Where the body is drawn: the path position plus the keep-right / side-step offset (what vehicles look out for). */
+  rx = 0; rz = 0;
+  /** Walking (not waiting, sitting or idling) this frame. */
+  mv = false;
   a = 0; b = 0; s = 0; len = 1; ya = 0; yb = 0;
   // straight leg off the graph (to a door / bench, or from a door to the footway)
   lx0 = 0; lz0 = 0; ly0 = 0; lx1 = 0; lz1 = 0; ly1 = 0; lt = 0; lL = 1; then = Then.Node; thenId = 0;
@@ -34,6 +38,8 @@ class Ped {
   goal = Goal.Wander; gx = 0; gz = 0; gNode = -1; gId = -1; steps = 0; leaving = false;
   hist = new Int32Array(6).fill(-1); hi = 0;
   wait = 0; // seconds spent waiting at the kerb for a vehicle
+  back = false; // turned back from a standing vehicle: pause at the next node (else they walk straight back to it)
+  yw = 0; // seconds waiting at the kerb for a vehicle's turn at a crossing (< 0: went anyway, ignores turns a while)
   jog = false; flags = 0; sc = 1; st = 0; hw = 0;
   top = [0, 0, 0] as readonly number[]; pants = [0, 0, 0] as readonly number[]; acc = [0, 0, 0] as readonly number[]; skin = 0;
 }
@@ -68,10 +74,10 @@ export class Pedestrians {
   readonly near: THREE.InstancedMesh;
   readonly far: THREE.InstancedMesh;
   readonly peds: Ped[] = [];
-  /** Active pedestrians' positions bucketed in 8 m cells (cars query it at crosswalks). */
+  /** Active pedestrians' drawn positions (rx, rz) bucketed in 8 m cells (cars query it at crosswalks). */
   readonly grid = new Grid(8);
   /** Vehicles (set by CampusLife): walkers wait rather than step into a car's or bus's path. */
-  cars: { blocks(x: number, z: number, r: number, look?: number): boolean } | null = null;
+  cars: { blocks(x: number, z: number, r: number, look?: number): boolean; yields(x0: number, z0: number, x1: number, z1: number): boolean } | null = null;
   target = 0; active = 0;
   private rand = Math.random;
   private cand = new Int32Array(0); private candW = new Float32Array(0); private candN = 0; private candX = 1e9; private candZ = 1e9; private candT = 0; private meanField = 0.5;
@@ -126,7 +132,8 @@ export class Pedestrians {
       this.step(p, dt, px, pz);
       if ((p.m as M) === M.Off) continue;
       if ((p.x - px) ** 2 + (p.z - pz) ** 2 > KEEP * KEEP) { this.despawn(p); continue; }
-      this.grid.add(p.x, p.z, i);
+      this.drawn(p);
+      this.grid.add(p.rx, p.rz, i);
     }
   }
 
@@ -184,7 +191,7 @@ export class Pedestrians {
     p.top = p.jog ? pick(SPORT, r()) : puffer ? pick(PUFFERS, r()) : pick(TOPS, r());
     p.pants = p.jog ? (r() < 0.6 ? PANTS[2] : PANTS[4]) : pick(PANTS, r());
     p.acc = pick(ACC, r());
-    p.leaving = false; p.avoid = 0; p.sit = 0; p.amp = 0; p.phase = r() * 6.28; p.steps = 0; p.hist.fill(-1);
+    p.leaving = false; p.back = false; p.wait = 0; p.yw = 0; p.avoid = 0; p.sit = 0; p.amp = 0; p.phase = r() * 6.28; p.steps = 0; p.hist.fill(-1);
   }
 
   private spawn(p: Ped, px: number, pz: number, initial: boolean): boolean {
@@ -208,10 +215,12 @@ export class Pedestrians {
       if (initial || (g.x[node] - px) ** 2 + (g.z[node] - pz) ** 2 > 110 * 110) break;
     }
     if (node < 0 || g.start[node + 1] === g.start[node]) return false;
-    this.activate(p);
     const k = g.start[node] + Math.floor(this.rand() * (g.start[node + 1] - g.start[node]));
     this.setEdge(p, node, g.adj[k]); p.s = this.rand() * p.len;
     this.place(p);
+    // (not in a vehicle's footprint or the road it covers in the next 1.5 s: someone used to appear in front of a car)
+    if (this.cars?.blocks(p.x, p.z, 1.2, 1.5)) return false;
+    this.activate(p);
     p.yaw = Math.atan2(-p.hx, -p.hz);
     this.newGoal(p);
     if (initial && this.rand() < 0.08) this.idle(p, 3 + this.rand() * 15);
@@ -322,6 +331,7 @@ export class Pedestrians {
       p.sitYaw = th;
       this.startLeg(p, g.x[node], g.z[node], sx, sz, 0, Then.Sit, p.gId); return;
     }
+    if (p.back) { p.back = false; this.setEdge(p, node, this.choose(p, node)); this.idle(p, 5 + this.rand() * 4); return; }
     const dg = Math.hypot(p.gx - g.x[node], p.gz - g.z[node]);
     if ((p.goal === Goal.Wander && dg < 10) || p.steps > 90) {
       if (p.goal === Goal.Wander && !p.jog && this.rand() < 0.18) { this.newGoal(p); this.setEdge(p, node, this.choose(p, node)); this.idle(p, 3 + this.rand() * 12); return; }
@@ -343,12 +353,24 @@ export class Pedestrians {
     }
     p.avoid += (want - p.avoid) * Math.min(1, dt * 4);
     // traffic: don't step into a moving vehicle's path (the road it covers in the next ~1 s) or into a standing one; if
-    // already in a path, keep going to clear it. A standing vehicle is waited out for 8 s at most (it may be waiting for us).
+    // already in a path, keep going to clear it. A standing vehicle is waited out for 8 s at most (it may be waiting for
+    // us): then they turn back and wait a little at the last corner (they used to walk through it). Checked where the
+    // body is drawn (keep-right offset in).
+    // A vehicle that has waited its turn at a crossing claims it: people not on it yet wait at the kerb, those on it
+    // walk on and clear it (Traffic.yields). After 15 s they go anyway (the car still stops for them).
     const C = this.cars;
     if (C && (p.m === M.Walk || p.m === M.Leg)) {
-      const qx = p.x + p.hx * 0.9, qz = p.z + p.hz * 0.9, body = C.blocks(qx, qz, 0.35, 0);
-      if (!(body || C.blocks(qx, qz, 0.35)) || C.blocks(p.x, p.z, 0.3)) p.wait = 0;
+      this.drawn(p);
+      const ox = p.rx, oz = p.rz, qx = ox + p.hx * 0.9, qz = oz + p.hz * 0.9;
+      let kerb = false;
+      if (p.yw < 0) p.yw = Math.min(0, p.yw + dt);
+      else if (C.yields(ox, oz, qx, qz)) { p.yw += dt; if (p.yw > 15) p.yw = -6; else kerb = true; }
+      else p.yw = 0;
+      const body = C.blocks(qx, qz, 0.35, 0);
+      if (kerb) { slow = 0; moving = false; }
+      else if (!(body || C.blocks(qx, qz, 0.35)) || C.blocks(ox, oz, 0.3)) p.wait = 0;
       else if (!body || p.wait < 8) { p.wait += dt; slow = 0; moving = false; }
+      else if (p.m === M.Walk) { p.wait = 0; p.back = true; const s = p.s; this.setEdge(p, p.b, p.a); p.s = Math.max(0, p.len - s); this.place(p); }
     }
 
     if (p.m === M.Walk) {
@@ -378,6 +400,7 @@ export class Pedestrians {
       moving = false;
       if ((p.timer -= dt) <= 0) { p.m = M.Walk; this.place(p); }
     }
+    p.mv = moving && slow > 0 && (p.m === M.Walk || p.m === M.Leg);
     // heading
     const ty = p.m === M.Sit ? p.sitYaw : Math.atan2(-p.hx, -p.hz);
     let dy = ty - p.yaw; dy -= Math.round(dy / (2 * Math.PI)) * 2 * Math.PI;
@@ -390,6 +413,11 @@ export class Pedestrians {
     if (moving) p.phase += dt * p.speed * slow * (p.jog ? 2.9 : 4.4);
   }
 
+  /** Where the body is drawn (rx, rz): to the right of the path position by the lane offset plus any side-step. */
+  private drawn(p: Ped) {
+    const off = p.m === M.Sit || p.m === M.Idle ? 0 : p.m === M.Leg ? p.avoid : p.lane + p.avoid;
+    p.rx = p.x + Math.cos(p.yaw) * off; p.rz = p.z - Math.sin(p.yaw) * off;
+  }
   /** Position on the current edge, keeping to the right of the path (plus any side-step). */
   private place(p: Ped) {
     const g = this.c.foot, t = Math.min(1, p.s / p.len);
@@ -420,9 +448,8 @@ export class Pedestrians {
     for (const p of this.peds) {
       if ((p.m as M) === M.Off) continue;
       // lateral offset uses the smoothed facing so corners stay continuous
-      const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), rx = -fz, rz = fx;
-      const off = p.m === M.Sit || p.m === M.Idle ? 0 : p.m === M.Leg ? p.avoid : p.lane + p.avoid;
-      const x = p.x + rx * off, z = p.z + rz * off;
+      this.drawn(p);
+      const x = p.rx, z = p.rz;
       const d2 = (x - cx) ** 2 + (z - cz) ** 2;
       if (d2 > FAR * FAR) continue;
       if (frustum) { sph.center.set(x, p.y + 1, z); if (!frustum.intersectsSphere(sph)) continue; }

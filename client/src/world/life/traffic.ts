@@ -35,7 +35,17 @@ class Vehicle {
   jwhy = "";
   /** The box it last waited for on a clash, and whose path (a holder's, or a longer waiter's) it crossed (debug/QA). */
   jbox = -1; jblk: Vehicle | null = null;
+  /**
+   * Its turn at a crosswalk: after waiting YIELD_AFTER s for people it claims the road just ahead of its nose (a box,
+   * kerb to kerb, fixed when taken): people who haven't stepped onto it yet wait at the kerb, those on it finish
+   * crossing, then it goes. yc: claimed; yx/yz origin, yfx/yfz along, ylo..yhi: the box across (offset
+   * to its (fz, −fx) side), y0..y1: the box along; yt: when taken; yo: seconds stood with the crossing clear;
+   * ycool: no new claim before this (sim seconds), so people get their turn back.
+   */
+  yc = false; yx = 0; yz = 0; yfx = 0; yfz = 1; ylo = 0; yhi = 0; y0 = 0; y1 = 0; yt = 0; yo = 0; ycool = -1e9;
 }
+/** Seconds a vehicle waits for people at a crosswalk before it takes its turn (see Vehicle.yc). */
+const YIELD_AFTER = 6;
 
 /**
  * A vehicle's swept corridor through a junction box: segments (x0,z0,x1,z1 each) covering where its body goes from just
@@ -92,6 +102,19 @@ export class Traffic {
       if (Math.abs(lr) < hw && lf > -hl && lf < hl + ext) return true;
     }
     return false;
+  }
+  /** Is (x, z) in the road ahead of a vehicle taking its turn at a crosswalk (see Vehicle.yc)? */
+  private inYield(v: Vehicle, x: number, z: number) {
+    const rx = x - v.yx, rz = z - v.yz, f = rx * v.yfx + rz * v.yfz, l = rx * v.yfz - rz * v.yfx;
+    return f > v.y0 && f < v.y1 && l > v.ylo && l < v.yhi;
+  }
+  /** Would a step from (x0, z0) to (x1, z1) take someone onto a crossing a vehicle is taking its turn at? (Someone
+   *  already on one walks on: they clear it. That includes one claimed by a car the other way: people between two
+   *  claims used to stand in one car's lane, waiting for the other's.) */
+  yields(x0: number, z0: number, x1: number, z1: number): boolean {
+    let into = false;
+    for (const v of this.V) if (v.on && v.yc) { if (this.inYield(v, x0, z0)) return false; if (!into && this.inYield(v, x1, z1)) into = true; }
+    return into;
   }
   readonly cars: THREE.InstancedMesh;
   readonly buses: THREE.InstancedMesh;
@@ -347,7 +370,7 @@ export class Traffic {
   private dropAll(v: Vehicle) { while (v.hj.length) this.drop(v.hj[v.hj.length - 1], v); }
   /** Take a car off the road: its claims and its place in any queue at a box edge go with it. */
   private despawn(v: Vehicle) {
-    v.on = false; this.active--; this.dropAll(v);
+    v.on = false; this.active--; this.dropAll(v); v.yc = false;
     for (let j = 0; j < this.J.length; j++) if (this.J[j].wv.length) this.unwait(j, v);
   }
   /** The vehicle's corridor along its path from d0 to d1 (a path not known that far makes it take the whole box). */
@@ -505,7 +528,7 @@ export class Traffic {
     if (this.active < this.target) for (const v of this.V) {
       if (v.bus || v.on) continue;
       if (tries-- <= 0 || this.active >= this.target) break;
-      this.spawnCar(v, px, pz);
+      this.spawnCar(v, px, pz, peds);
     }
     for (const v of this.V) {
       if (!v.on) continue;
@@ -517,7 +540,7 @@ export class Traffic {
     }
   }
 
-  private spawnCar(v: Vehicle, px: number, pz: number) {
+  private spawnCar(v: Vehicle, px: number, pz: number, peds: Pedestrians) {
     const g = this.road;
     const cand: number[] = [];
     g.grid.each(px, pz, 230, (i) => { const d2 = (g.x[i] - px) ** 2 + (g.z[i] - pz) ** 2; if (d2 > 70 * 70 && d2 < 230 * 230 && g.start[i + 1] > g.start[i]) cand.push(i); });
@@ -535,7 +558,13 @@ export class Traffic {
     if (nearBox(n)) return;
     // keep clear of other cars
     for (const o of this.V) if (o.on && (o.x - g.x[n]) ** 2 + (o.z - g.z[n]) ** 2 < 30 * 30) return;
-    v.on = true; this.active++; this.dropAll(v); v.jw = 0;
+    // and of people, round it and on the road it drives on at once (a car used to appear on top of someone crossing,
+    // or too close to stop for them)
+    const b0 = g.adj[k], el = Math.hypot(g.x[b0] - g.x[n], g.z[b0] - g.z[n]) || 1, ax = g.x[n] + (g.x[b0] - g.x[n]) / el * 12, az = g.z[n] + (g.z[b0] - g.z[n]) / el * 12;
+    let ped = false;
+    for (const [x, z] of [[g.x[n], g.z[n]], [ax, az]]) peds.grid.each(x, z, 8, (i) => { const p = peds.peds[i]; if ((p.rx - x) ** 2 + (p.rz - z) ** 2 < 8 * 8) ped = true; });
+    if (ped) return;
+    v.on = true; this.active++; this.dropAll(v); v.jw = 0; v.yc = false;
     v.paint = PAINT[Math.floor(this.rand() * PAINT.length)];
     const suv = this.rand() < 0.35;
     v.sx = suv ? 1.06 : 0.96 + this.rand() * 0.06; v.sy = suv ? 1.22 : 0.95 + this.rand() * 0.08; v.sz = suv ? 1.06 : 0.92 + this.rand() * 0.12;
@@ -587,7 +616,10 @@ export class Traffic {
         // dead end: turn around (out of sight) or leave
         if ((v.x - px) ** 2 + (v.z - pz) ** 2 < 120 * 120) { this.despawn(v); return; }
         // the way back out is only taken once its start is clear (another car may have just turned there)
-        if (this.V.some((o) => o.on && o !== v && (o.x - g.x[v.b]) ** 2 + (o.z - g.z[v.b]) ** 2 < 7 * 7)) { v.s = v.len - 0.01; v.speed = 0; break; }
+        // (and of people: it swings round into the other lane. Someone who stays there, it leaves to: it's out of sight)
+        let ped = false; peds.grid.each(g.x[v.b], g.z[v.b], 6, (i) => { const p = peds.peds[i]; if ((p.rx - g.x[v.b]) ** 2 + (p.rz - g.z[v.b]) ** 2 < 6 * 6) ped = true; });
+        if (ped && v.idle > 4) { this.despawn(v); return; }
+        if (ped || this.V.some((o) => o.on && o !== v && (o.x - g.x[v.b]) ** 2 + (o.z - g.z[v.b]) ** 2 < 7 * 7)) { v.s = v.len - 0.01; v.speed = 0; break; }
         const k = this.slotOf(v.b, v.a); this.setEdge(v, v.b, v.a, g.width[k], g.cls[k]); v.yaw += Math.PI;
       } else { const k = v.next; this.setEdge(v, v.b, g.adj[k], g.width[k], g.cls[k]); }
     }
@@ -669,25 +701,80 @@ export class Traffic {
     const cx = v.x + fx * 9, cz = v.z + fz * 9;
     // (held 6 s: only people actually in its path count; someone waiting at the kerb beside it would wait for it forever)
     const pw = v.held > 6 ? (v.bus ? 1.3 : 0.92 * v.sx) + 0.3 : 1.7;
-    peds.grid.each(cx, cz, 10, (i) => { const p = peds.peds[i]; const q = ahead(p.x, p.z, 16, pw); if (q >= 0) { stopAt(q, 2, "ped"); pedD = Math.min(pedD, q); } });
+    let pedQ = -1; // nearest person in its path (where its turn at a crossing is taken, if it comes to that)
+    // (someone walking toward its lane counts from further out: they may be about to step in front of it)
+    const narrow = pw < 1.7, sx = fz, sz = -fx, bend = _bend; bend.length = 0;
+    peds.grid.each(cx, cz, 10, (i) => {
+      const p = peds.peds[i]; let q = ahead(p.rx, p.rz, 16, pw);
+      if (q < 0 && narrow && p.mv) { const l = (p.rx - v.x) * sx + (p.rz - v.z) * sz; if (l * (p.hx * sx + p.hz * sz) < 0) q = ahead(p.rx, p.rz, 16, 2.6); }
+      if (q >= 0) { stopAt(q, 2, "ped"); pedD = Math.min(pedD, q); if (pedQ < 0 || q < pedQ) pedQ = q; }
+      else if ((p.rx - v.x) * fx + (p.rz - v.z) * fz > 0) bend.push(p.rx, p.rz);
+    });
+    // and anyone on its path round a bend or a turn (the straight look above sees them too late to stop)
+    if (bend.length && pedQ < 0) {
+      const ln = v.bus ? 2.1 : Math.min(2.6, Math.max(1.4, v.w / 4));
+      let [qx, qz] = this.pathAt(v, 0.5);
+      walk: for (let d = 2; d <= 16; d += 1.5) {
+        const [ux, uz] = this.pathAt(v, d), tl = Math.hypot(ux - qx, uz - qz);
+        if (tl < 0.2) break;
+        const tx = (ux - qx) / tl, tz = (uz - qz) / tl, ox = ux - tz * ln, oz = uz + tx * ln; qx = ux; qz = uz;
+        for (let k = 0; k < bend.length; k += 2) if ((bend[k] - ox) ** 2 + (bend[k + 1] - oz) ** 2 < pw * pw) { stopAt(d, 2, "ped"); pedD = Math.min(pedD, d); pedQ = d; break walk; }
+      }
+    }
     // crosswalks: slow down; stop while someone is on or beside it (a car already in a junction box gives up waiting
     // sooner: everyone else at the junction is waiting on it)
     const inJ = this.junctionAt(v.x, v.z) >= 0;
+    let cwQ = -1; // nearest busy crosswalk it stops at
     this.cross.each(cx, cz, 14, (i) => {
       const x = this.crossX[i], z = this.crossZ[i], q = ahead(x, z, 22, 5);
       if (q < 0) return;
       lim = Math.min(lim, 4.2 + q * 0.25);
+      // (once it has taken its turn, people waiting at the kerb don't count: only those still on the crossing)
       let busy = false;
-      peds.grid.each(x, z, 4, (k) => { const p = peds.peds[k]; if ((p.x - x) ** 2 + (p.z - z) ** 2 < 4.5 * 4.5) busy = true; });
+      peds.grid.each(x, z, 4, (k) => { const p = peds.peds[k]; if ((p.rx - x) ** 2 + (p.rz - z) ** 2 < 4.5 * 4.5 && (!v.yc || this.inYield(v, p.rx, p.rz))) busy = true; });
       // a steady stream of people beside a crosswalk would hold traffic for ever: after 10 s the car edges on (it still
       // stops for anyone in its lane, and people wait at the kerb for a moving car)
-      if (busy && v.held < (inJ ? 3 : 10)) { stopAt(q, 3, "crosswalk"); pedD = Math.min(pedD, q); }
+      if (busy && v.held < (inJ ? 3 : 10)) { stopAt(q, 3, "crosswalk"); pedD = Math.min(pedD, q); if (cwQ < 0 || q < cwQ) cwQ = q; }
     });
+    this.yieldTurn(v, half, pedQ, cwQ, peds);
     // junctions: one vehicle in a box at a time. Last, so a car held up by people or the player doesn't take a box it
     // can't use yet (it would hold everyone else up with it)
     const jd = this.junctionGate(v, half, room, rv, laneLead, pedD); if (jd >= 0) stopAt(jd, 0.5, "junction");
     v.idle = v.speed < 0.1 ? v.idle + this.dtNow : 0;
     return lim;
+  }
+
+  /**
+   * Cars and people take turns at a crossing: a vehicle held YIELD_AFTER s by people ahead (pedQ: the nearest in its
+   * path, cwQ: a busy crosswalk it stops at; −1 if none) claims the road in front of it, kerb to kerb, so no one else
+   * steps out; those already crossing finish and it drives on. The claim ends once its tail is past the box, after 20 s,
+   * or once it has stood 2 s with the crossing clear (something else holds it up: a junction ahead, the car in front —
+   * people shouldn't wait at the kerb for a car that isn't going).
+   */
+  private yieldTurn(v: Vehicle, half: number, pedQ: number, cwQ: number, peds: Pedestrians) {
+    const dt = this.dtNow, byPeople = v.why === "ped" || v.why === "crosswalk";
+    if (v.yc) {
+      const along = (v.x - v.yx) * v.yfx + (v.z - v.yz) * v.yfz;
+      let on = false;
+      if (v.speed < 0.5) {
+        const m = (v.y0 + v.y1) / 2, ml = (v.ylo + v.yhi) / 2, cx = v.yx + v.yfx * m + v.yfz * ml, cz = v.yz + v.yfz * m - v.yfx * ml;
+        peds.grid.each(cx, cz, (v.y1 - v.y0) / 2 + (v.yhi - v.ylo) / 2, (i) => { const p = peds.peds[i]; if (!on && this.inYield(v, p.rx, p.rz)) on = true; });
+      }
+      v.yo = v.speed >= 0.5 || on ? 0 : v.yo + dt;
+      if (along - half > v.y1 || this.time - v.yt > 20 || v.yo > 2) { v.yc = false; v.ycool = this.time + 8; }
+      return;
+    }
+    if (!byPeople || v.held < YIELD_AFTER || this.time < v.ycool) return;
+    const q = Math.max(pedQ, cwQ); if (q < 0) return;
+    const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), lane = v.bus ? 2.1 : Math.min(2.6, Math.max(1.4, v.w / 4));
+    v.yc = true; v.yt = this.time; v.yo = 0;
+    v.yx = v.x; v.yz = v.z; v.yfx = fx; v.yfz = fz;
+    // kerb to kerb: placeCar puts it `lane` off the centre line to its (−fz, fx) side, so the road spans lane ± w/2 to
+    // the other; at least its own body's width plus a step on its kerb side (a narrow road's lane runs to the kerb,
+    // and someone waiting there beside its bonnet is in its way)
+    const hw = v.bus ? 1.3 : 0.92 * v.sx;
+    v.ylo = Math.min(lane - v.w / 2, -hw - 0.6) - 0.2; v.yhi = lane + v.w / 2 + 0.2;
+    v.y0 = half - 1; v.y1 = Math.min(28, Math.max(half + 8, q + 4.5));
   }
 
   private stepBus(v: Vehicle, dt: number, px: number, pz: number, peds: Pedestrians) {
@@ -776,6 +863,7 @@ function clash(A: Corridor, B: Corridor): boolean {
   return false;
 }
 const _near: Vehicle[] = [], _pb: Vehicle[] = [];
+const _bend: number[] = [];
 const _sph = new THREE.Sphere(new THREE.Vector3(), 3.5), _e = new THREE.Euler(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4();
 
 /** Time-weighted shortest path on the road graph (edge cost = length / class speed). */
