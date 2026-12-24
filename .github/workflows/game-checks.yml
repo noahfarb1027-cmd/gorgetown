@@ -25,7 +25,7 @@ jobs:
           - name: Snowball, scooter, settings
             checks: "settings.cjs touch_layout.cjs snowball_story.cjs snow_aim_sim.mjs scooter_stations.cjs"
           - name: Onboarding and lost visitor
-            checks: "onboarding.cjs visitor.cjs textsize.cjs"
+            checks: "onboarding.cjs visitor.cjs textsize.cjs photo_jump.cjs"
           - name: World activities
             checks: "play_all_world.cjs"
           # two browser players on a local game server (started by the script): drop, resume, rejoin, ?noreconnect
