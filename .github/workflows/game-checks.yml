@@ -1,17 +1,17 @@
 # Browser checks of gameplay on a QA build: Story Mode can be played through (story.cjs) and every Story step has a
 # solo completion path (story_completable.cjs), movement/jump feel and settings hold (settings.cjs), and touch
 # controls never sit on top of each other or the minimap (touch_layout.cjs), plus the snowball fight, scooters,
-# onboarding and every world activity. Separate from ci.yml because it needs
+# onboarding, every world activity and reconnecting after a dropped connection. Separate from ci.yml because it needs
 # Chromium and a full world load (minutes); failures here block nothing but mark main red.
 name: Game checks
 on:
   push:
     branches: [main]
-    paths: ["client/**", "shared/**", "scripts/qa/**", ".github/workflows/game-checks.yml"]
+    paths: ["client/**", "shared/**", "server/**", "scripts/qa/**", ".github/workflows/game-checks.yml"]
   workflow_dispatch:
 jobs:
   play:
-    # four groups in parallel (about 10 min each instead of 35 min in one job); every check in a group runs even if
+    # five groups in parallel (about 10 min each instead of 35 min in one job); every check in a group runs even if
     # an earlier one fails, and the group fails at the end if any did
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
@@ -28,6 +28,9 @@ jobs:
             checks: "onboarding.cjs visitor.cjs textsize.cjs"
           - name: World activities
             checks: "play_all_world.cjs"
+          # two browser players on a local game server (started by the script): drop, resume, rejoin, ?noreconnect
+          - name: Reconnect
+            checks: "reconnect.cjs"
     env:
       GT_QA_OUT: /tmp/qa_out
     steps:

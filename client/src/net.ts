@@ -34,6 +34,12 @@ interface Remote {
 }
 
 export function serverUrl() {
+  // dev / QA builds only: `?server=ws://127.0.0.1:4943` points the page at any local server (scripts/qa/reconnect.cjs).
+  // Never in production: a link could otherwise send a Story player's access token to someone else's server.
+  if (import.meta.env.MODE !== "production" && typeof location !== "undefined") {
+    const q = new URLSearchParams(location.search).get("server");
+    if (q && /^wss?:\/\/[^/?#]+$/.test(q)) return q;
+  }
   const env = import.meta.env.VITE_GAME_SERVER_URL as string | undefined;
   if (env) return env;
   if (location.hostname === "localhost" || location.hostname.startsWith("192.168.")) return `ws://${location.hostname}:2567`;
@@ -80,7 +86,14 @@ export class Net {
   private corrLeft = 0;
   private stallAt = NaN;
 
-  constructor(private scene: THREE.Scene, private me: Player) {}
+  constructor(private scene: THREE.Scene, private me: Player) {
+    if (typeof window === "undefined") return;
+    // Closing or reloading the tab is a real leave: tell the server (consented), else it holds our seat 20 s for a resume
+    // that never comes and everyone nearby sees a frozen copy of us (plus one on the live count) next to the reloaded tab.
+    window.addEventListener("pagehide", () => { void this.room?.leave(true); });
+    // back from the back/forward cache after that leave: join again
+    window.addEventListener("pageshow", (e) => { if (e.persisted && !this.room) { this.rejoinTries = 0; this.scheduleRejoin(); } });
+  }
 
   async connect(opts: { token?: string; name?: string; look: Look }) {
     const url = serverUrl();
@@ -95,6 +108,10 @@ export class Net {
     this.rejoinTries = 0;
     this.room.reconnection.enabled = !this.noReconnect;
     this.room.reconnection.maxDelay = 4000; // retries within the server's 20 s seat hold
+    // Resume even a session that is only seconds old. The SDK's default (5 s) gives up on those and we rejoin as a NEW
+    // session while the server still holds the old one for 20 s: everyone else sees us twice (a frozen ghost) and the
+    // count reads one too many. A session the server won't resume (kicked, expired) fails the resume → rejoin as before.
+    this.room.reconnection.minUptime = 0;
     if (this.pendingTp) { this.room.send("tp", this.pendingTp); this.pendingTp = null; }
     this.room.onMessage("correct", (p: { x: number; y: number; z: number }) => this.correct(p));
     if (!OLDNET) { this.clock = new PatchClock(NET.patchRateMs); this.room.onStateChange(this.ingest); }
@@ -113,6 +130,7 @@ export class Net {
       for (const id of this.remotes.keys()) this.drop(id);
       this.room = null;
       this.online = 0; // the next tick after a rejoin reports the count again
+      this.onCount?.(1); // meanwhile it's just us (the HUD would otherwise keep the last count while we're offline)
       if (code !== CloseCode.CONSENTED) this.scheduleRejoin();
     });
     for (const cb of this.roomCbs) cb();
