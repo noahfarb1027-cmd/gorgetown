@@ -1,21 +1,7 @@
 import * as THREE from "three";
-import { Effect, EffectComposer, RenderPass, EffectPass, BloomEffect, SMAAEffect, SMAAPreset, ToneMappingEffect, ToneMappingMode, VignetteEffect, KernelSize } from "postprocessing";
-import { N8AOPostPass } from "n8ao";
-import { WARM } from "./gpuwarm";
+import type { EffectComposer, RenderPass, BloomEffect, ToneMappingEffect } from "postprocessing";
 
 export type Quality = "high" | "low";
-
-/** Replaces NaN/Inf pixels and clamps extremes so one bad fragment can't be smeared across the screen by bloom. */
-class SanitizeEffect extends Effect {
-  constructor() {
-    super("Sanitize", `void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
-      vec3 c = inputColor.rgb;
-      uvec3 b = floatBitsToUint(c) & uvec3(0x7f800000u);   // exponent all-ones = NaN or Inf (immune to fast-math)
-      if (any(equal(b, uvec3(0x7f800000u)))) c = vec3(0.0);
-      outputColor = vec4(clamp(c, 0.0, 48.0), 1.0);
-    }`);
-  }
-}
 
 export function pickQuality(): Quality {
   const q = new URLSearchParams(location.search).get("q");
@@ -76,40 +62,19 @@ export class Pipeline {
   constructor(private renderer: THREE.WebGLRenderer, private quality: Quality, scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
     this.outdoor = scene;
     if (quality !== "high") return;
-    const qp = new URLSearchParams(location.search);
-    const composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: 0 });
-    this.render1 = new RenderPass(scene, camera);
-    composer.addPass(this.render1);
-    if (!qp.has("noao")) try {
-      this.ao = new N8AOPostPass(scene, camera, innerWidth, innerHeight);
-      const c = this.ao.configuration;
-      Object.assign(c, AO_OUTDOOR); c.aoSamples = 12; c.denoiseSamples = 6; c.halfRes = true; c.depthAwareUpsampling = true; c.screenSpaceRadius = false;
-      c.color = new THREE.Color(0.02, 0.025, 0.04);
-      composer.addPass(this.ao);
-    } catch (e) { console.warn("AO unavailable", e); this.ao = null; }
-    this.bloom = new BloomEffect({ luminanceThreshold: 2.2, luminanceSmoothing: 0.4, intensity: 0.5, mipmapBlur: false, kernelSize: KernelSize.MEDIUM });
-    this.tone = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
-    const vig = new VignetteEffect({ darkness: 0.32, offset: 0.36 });
-    const smaa = new SMAAEffect({ preset: SMAAPreset.HIGH });
-    composer.addPass(new EffectPass(camera, new SanitizeEffect()));
-    // Bloom is opt-in (?bloom=1): its blur produced black blocks under software GL and it is unverified on real GPUs.
-    composer.addPass(qp.has("bloom") ? new EffectPass(camera, this.bloom, this.tone, vig) : new EffectPass(camera, this.tone, vig));
-    composer.addPass(new EffectPass(camera, smaa));
-    this.composer = composer;
-    // The scene is drawn into the composer's half-float buffer (linear output), not the canvas (sRGB output): a
-    // program compiled for the canvas is a different program. Compile (compileAsync, warmGpu) for the buffer too, so
-    // warmed programs are the ones the first frames really use (else every one is compiled again on first draw).
-    const rt = (composer as unknown as { inputBuffer?: THREE.WebGLRenderTarget }).inputBuffer;
-    if (rt?.isWebGLRenderTarget) {
-      WARM.target = rt;
-      const c0 = renderer.compile.bind(renderer);
-      renderer.compile = ((s: THREE.Object3D, cam: THREE.Camera, t?: THREE.Scene | null) => {
-        if (renderer.getRenderTarget()) return c0(s, cam, t);
-        renderer.setRenderTarget(rt);
-        try { return c0(s, cam, t); } finally { renderer.setRenderTarget(null); }
-      }) as typeof renderer.compile;
-    }
+    // the composer, AO and effects (postprocessing + n8ao, ~110 KB gzip) are only used on "high", so phones and "low"
+    // never download them: post_high.ts is a lazy chunk, fetched here at startup in parallel with the campus data.
+    // Until it arrives render() draws nothing; main.ts awaits `ready` before warming shaders and the first frame.
+    this.ready = import("./post_high").then((m) => {
+      const h = m.buildHigh(renderer, scene, camera);
+      this.composer = h.composer; this.render1 = h.render1; this.ao = h.ao; this.bloom = h.bloom; this.tone = h.tone;
+      if (this.night !== null) this.setNight(this.night);
+    }).catch((e) => { console.warn("post-processing unavailable", e); this.failed = true; });
   }
+  /** Resolves once the high-quality pipeline is built (at once for "low"). */
+  readonly ready: Promise<void> = Promise.resolve();
+  private failed = false;
+  private night: number | null = null;
 
   /** Swap what is being rendered (exterior world ↔ an interior scene). */
   setScene(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
@@ -130,6 +95,7 @@ export class Pipeline {
   private camera: THREE.PerspectiveCamera | null = null;
 
   setNight(n: number) {
+    this.night = n;
     if (this.bloom) this.bloom.intensity = 0.45 + 0.9 * n;
     if (this.quality === "low") this.renderer.toneMappingExposure = 0.85 + 0.3 * n;
   }
@@ -152,6 +118,6 @@ export class Pipeline {
     if (this.composer) {
       if (this.scene !== scene || this.camera !== camera) this.setScene(scene, camera);
       this.composer.render(dt);
-    } else this.renderer.render(scene, camera);
+    } else if (this.quality !== "high" || this.failed) this.renderer.render(scene, camera);
   }
 }

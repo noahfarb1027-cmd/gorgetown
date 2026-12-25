@@ -1,5 +1,5 @@
 import { GAME, isCornellEmail, lastInitialFromNetId, displayName } from "../../../shared/config";
-import { supabase, authEnabled, myProfile, detachSupabase, type Profile } from "../supabase";
+import { supabase, authEnabled, myProfile, detachSupabase, loadSupabase, type Profile } from "../supabase";
 import { track, identify, tagSession } from "../analytics";
 import { setMode, resumeMode, takePick, openWorldBefore, rememberedEmail, rememberEmail, scopeStory, openWorldName, OPEN_WORLD_BLURB, STORY_BLURB } from "../mode";
 import { pullSave } from "../story/account";
@@ -107,19 +107,22 @@ export function runLanding(opts?: { progress?: Progress }): Promise<Session> {
   return new Promise((resolve) => {
     const resume = resumeMode(), pick = takePick();
     if ((resume === "open_world" && !pick) || pick === "open_world") return enterOpenWorld(resolve, !pick);
-    if (!supabase) {
-      if (resume === "story" && !pick) return enterLocalStory(resolve);
-      if (pick) return modeFlow(resolve);
-      return openWorldBefore() ? enterOpenWorld(resolve, true) : cornellFlow(resolve);
-    }
-    supabase.auth.getSession().then(async ({ data }) => {
-      const p = data.session ? await myProfile() : null;
-      if (resume === "story" && data.session && p && !pick) return enterStory(resolve, data.session.access_token, p, true);
-      if (data.session) return signedFlow(resolve, { email: data.session.user.email ?? "", profile: p });
-      if (pick === "story") { tagSession({ mode: "story" }); track("story_start", { returning: false, signed_in: false, from: "settings" }); return emailFlow(resolve); }
-      if (pick) return modeFlow(resolve);
-      if (openWorldBefore()) return enterOpenWorld(resolve, true);
-      cornellFlow(resolve);
+    // the client is a lazy chunk (supabase.ts): fetched now, in parallel with the campus; the static boot card shows meanwhile
+    void loadSupabase().then((sb) => {
+      if (!sb) {
+        if (resume === "story" && !pick) return enterLocalStory(resolve);
+        if (pick) return modeFlow(resolve);
+        return openWorldBefore() ? enterOpenWorld(resolve, true) : cornellFlow(resolve);
+      }
+      sb.auth.getSession().then(async ({ data }) => {
+        const p = data.session ? await myProfile() : null;
+        if (resume === "story" && data.session && p && !pick) return enterStory(resolve, data.session.access_token, p, true);
+        if (data.session) return signedFlow(resolve, { email: data.session.user.email ?? "", profile: p });
+        if (pick === "story") { tagSession({ mode: "story" }); track("story_start", { returning: false, signed_in: false, from: "settings" }); return emailFlow(resolve); }
+        if (pick) return modeFlow(resolve);
+        if (openWorldBefore()) return enterOpenWorld(resolve, true);
+        cornellFlow(resolve);
+      });
     });
   });
 }

@@ -188,6 +188,7 @@ async function boot() {
   // Behind the card, before the 3D is shown: compile every material in parallel (KHR_parallel_shader_compile),
   // then draw one frame while the canvas is still transparent so its GPU uploads don't stall a visible frame.
   const frame = () => new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+  await pipe.ready; // the "high" composer (post_high.ts, a lazy chunk fetched at startup): warm shaders for its buffer
   attractPose(); world.update(1 / 60, focus, camera); pipe.setNight(world.look.night);
   pct = 90; await frame();
   // compile programs and upload buffers a few meshes per task (one first frame would stall the GPU for seconds)
