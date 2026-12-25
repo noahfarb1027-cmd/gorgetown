@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Title flyover (client/src/title/flyover.ts) behind the landing card:
-//   - time to the card (#gname / button#guest) and to "Campus ready", this build vs a baseline build (HEAD), alternated
+//   - time to the card ("Are you at Cornell?") and to "Campus ready", this build vs a baseline build (HEAD), alternated
 //   - the flyover runs (?flyover=1 on software GL), captions appear and change at the cuts, no page errors
 //   - on software GL without ?flyover=1 it falls back to the plain orbit (slow-frame guard)
 //   - entering stops it (caption + veil gone, camera handed to the game)
@@ -24,7 +24,8 @@ const med = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor
     p.errors = []; p.on("pageerror", (e) => { p.errors.push(e.message); console.log("[pageerror]", e.message.slice(0, 200)); });
     return p;
   };
-  const card = (p) => p.waitForSelector("button#guest, #gname", { state: "visible", timeout: 120000 });
+  // the landing card: "Are you at Cornell?" Yes / No (older baselines: #guest / #gname)
+  const card = (p) => p.waitForSelector("button#no, button#guest, #gname", { state: "visible", timeout: 120000 });
 
   // ── 1. time to the card / campus ready: this build vs the baseline ──
   const timing = async (url) => {
@@ -98,7 +99,8 @@ const med = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor
   ok(`captions for ${names.length + 1} shots (${["Central Campus", ...names].join(", ")})`, names.length >= 5 && names.every(Boolean));
   ok("caption never covers the card (desktop)", await p.evaluate(() => { const c = document.querySelector(".gt-fly")?.getBoundingClientRect(), k = document.querySelector(".landing-card")?.getBoundingClientRect(); return !!c && !!k && (c.right <= k.left || c.left >= k.right || c.bottom <= k.top || c.top >= k.bottom); }));
   // ── 4. entering stops it ──
-  if (await p.locator("button#guest").count()) await p.click("button#guest"); else { await p.fill("#gname", "Bot"); await p.keyboard.press("Enter"); }
+  if (await p.locator("button#no").count()) await p.click("button#no"); // No → the open world
+  else if (await p.locator("button#guest").count()) await p.click("button#guest"); else { await p.fill("#gname", "Bot"); await p.keyboard.press("Enter"); }
   await p.waitForFunction(() => window.__gt && window.__gt.extras, null, { timeout: 200000 });
   await sleep(1500);
   await p.waitForFunction(() => !document.querySelector(".gt-fly, .gt-fly-veil"), null, { timeout: 15000 }).catch(() => {});

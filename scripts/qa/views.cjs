@@ -49,7 +49,8 @@ const W = 960, H = 600;
   await p.goto(base + "/?hour=14&wx=clear&q=low&intro=0&life=0&enc=0&story=0", { timeout: 120000 });
   await S(() => { localStorage.clear(); localStorage.setItem("gt_look_set", "1"); });
   await p.reload({ timeout: 120000 });
-  await p.waitForSelector("input", { timeout: 90000 }); await p.fill("input", "View Bot"); await p.keyboard.press("Enter");
+  // the landing card asks "Are you at Cornell?": No → the open world
+  await p.waitForSelector("button#no", { timeout: 90000 }); await p.click("button#no");
   ok("world loads", await p.waitForFunction(() => window.__gt && window.__gt.rigs && window.__gt.hasInteriors(), null, { timeout: 240000 }).then(() => true).catch(() => false));
   await wait(2500);
   await p.click(".sy-opt[data-m=free]", { timeout: 2500 }).catch(() => {});
@@ -141,7 +142,9 @@ const W = 960, H = 600;
   await key("KeyF"); await wait(200); // → follow
   await key("KeyF"); await wait(200); // → shoulder
   await p.reload({ timeout: 120000 });
-  await p.waitForSelector("input", { timeout: 90000 }).then(async () => { await p.fill("input", "View Bot"); await p.keyboard.press("Enter"); }).catch(() => {});
+  // (a returning open-world player goes straight back in; the card only if it asks again)
+  await p.waitForFunction(() => document.querySelector("button#no, button#open") || window.__gt?.rigs, null, { timeout: 120000 });
+  if (await p.locator("button#no").count()) await p.click("button#no"); else if (await p.locator("button#open").count()) await p.click("button#open");
   await p.waitForFunction(() => window.__gt && window.__gt.rigs, null, { timeout: 240000 }).catch(() => {});
   await wait(1500);
   const re = await cam();

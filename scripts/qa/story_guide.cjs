@@ -33,11 +33,49 @@ const LOCATED = new Set(["go", "enter", "talk", "play", "collect", "time", "any"
   const S = (f, a) => p.evaluate(f, a);
   await p.goto(base + "/?hour=14&wx=clear&q=low&intro=0&life=0&enc=0", { timeout: 120000 });
   await S(() => { localStorage.clear(); localStorage.setItem("gt_look_set", "1"); localStorage.setItem("gt_story_hint", "1"); localStorage.setItem("gt_dorm", "3018"); localStorage.setItem("gt_story_v1", JSON.stringify({ v: 1, mode: "story", intro: true, ch: 0, chShown: 0, startedAt: Date.UTC(2026, 7, 1) })); });
-  await p.goto(base + "/?hour=14&wx=clear&q=low&intro=0&life=0&enc=0&story=1", { timeout: 120000 });
-  await p.waitForSelector("input", { timeout: 90000 }); await p.fill("input", "Guide Bot"); await p.keyboard.press("Enter");
+  await p.goto(base + "/?hour=14&wx=clear&q=low&intro=0&life=0&enc=0&tut=0&story=1", { timeout: 120000 }); // tut=0: the orientation counts as skipped (else every dev jump is refused)
+  // whatever stands between the page and the world (as story_travel.cjs): the landing card ("Are you at Cornell?" Yes →
+  // Story Mode), the avatar creator
+  for (let i = 0; i < 120; i++) {
+    const st = await S(() => {
+      if (window.__gt && window.__gt.extras && window.__gt.extras.story && !document.querySelector(".gt-creator")) return "in";
+      const c = (q) => { const e = document.querySelector(q); if (e) e.click(); return !!e; };
+      if (c(".gt-creator [data-a=done]")) return "creator";
+      if (document.querySelector("button#story")) return c("button#story") && "story";
+      if (c("button#yes")) return "yes";
+      return "";
+    }).catch(() => "");
+    if (st === "in") break;
+    await p.waitForTimeout(2000);
+  }
   await p.waitForFunction(() => window.__gt && window.__gt.extras && window.__gt.extras.story, null, { timeout: 240000 });
   await p.waitForTimeout(3000);
   await S(() => document.querySelectorAll(".sy-title").forEach((e) => e.click()));
+  // a fresh Story save (the landing card's "Story Mode" starts one under the local account key, so the preset above is
+  // not what loads) opens on the intro card, then the orientation, which owns the tracker (focus) and would answer
+  // every jump below: take the intro, skip the orientation (Skip tutorial, as story_travel.cjs does), answer what that
+  // opens (the housing picker, a title card, a text pop-up)
+  const clear = async () => {
+    for (let i = 0; i < 8; i++) {
+      const did = await S(() => {
+        const c = (q) => { const e = document.querySelector(q); if (e) e.click(); return !!e; };
+        if (c(".sy-intro [data-a=go]") || c(".sy-title") || c(".sy-cine-skip") || c(".sy-popwrap [data-a=ok]")) return true;
+        if (document.querySelector('.sy-card input[aria-label="Residence hall"]')) return c(".sy-card [data-a=rand]");
+        if (document.querySelector(".sy-dlg")) return c(".sy-dlg [data-o]") || c(".sy-dlg .sy-more button");
+        return c(".sy-scrim .sy-opt") || c(".sy-scrim .sy-btn.go");
+      });
+      if (!did) break; await p.waitForTimeout(600);
+    }
+    await p.waitForFunction(() => { const c = window.__gt.extras.story.dev.current(); return !c || (!c.busy && !c.overlays); }, null, { timeout: 30000, polling: 300 }).catch(() => {});
+  };
+  await clear();
+  await S(() => window.__gt.extras.story.dev.skipTut()); await p.waitForTimeout(1500);
+  // skipping opens move-in day's housing picker (maybe after a text): answer cards until a hall is chosen, so steps
+  // that point at "home" (Maya outside your hall) have a place to pin
+  for (let i = 0; i < 30 && !(await S(() => !!window.__gt.extras.story.h?.home?.())); i++) { await clear(); await p.waitForTimeout(1000); }
+  await clear();
+  if (!(await S(() => !!window.__gt.extras.story.h?.home?.()))) console.log("  (warning: no residence hall chosen yet)");
+  if (await S(() => window.__gt.extras.story.s.tut !== "done")) console.log("  (warning: the orientation is still on: tut =", await S(() => window.__gt.extras.story.s.tut), ")");
   const quests = (await S(() => window.__gt.extras.story.dev.quests())).filter((q) => !q.side && q.ch < 8);
   const rows = []; // { id, o, k, t, how, wait, issues[], live }
   const g = () => S(() => window.__gt.extras.story.dev.guide());
@@ -47,16 +85,18 @@ const LOCATED = new Set(["go", "enter", "talk", "play", "collect", "time", "any"
   // one in-page pass (no frame waits): jump → guidance → approach, for every objective
   const st = await S((list) => {
     const D = window.__gt.extras.story.dev, res = [];
-    for (const q of list) for (let o = 0; o < q.objs.length; o++) { D.jump(q.id, o); res.push({ id: q.id, o, x: D.guide() }); }
+    // (inside: move-in day can leave the player in the dorm room, where a collect step has no outdoor pin by design)
+    const inside = !!window.__gt.extras.story.h?.inside?.();
+    for (const q of list) for (let o = 0; o < q.objs.length; o++) { D.jump(q.id, o); res.push({ id: q.id, o, x: D.guide(), inside }); }
     return res;
   }, quests);
-  for (const { id, o, x } of st) {
+  for (const { id, o, x, inside } of st) {
     const q = quests.find((y) => y.id === id), issues = [];
     if (!x || x.id !== id) { rows.push({ id, o, k: q.objs[o].k, t: q.objs[o].t, issues: ["jump failed: " + (x?.id ?? "none")] }); continue; }
     const k = x.k;
     if (!x.how || x.how.length < 18) issues.push("vague instruction");
     if (LOCATED.has(k) && !(k === "time" && !x.target)) {
-      if (!x.point && k !== "event") issues.push("no pin point");
+      if (!x.point && k !== "event" && !(k === "collect" && inside)) issues.push("no pin point"); // (the live pass checks the collect pin outdoors)
       if (!x.approach) issues.push("no Travel landing");
       if (x.approach && x.point && k !== "time") {
         const d = Math.hypot(x.approach.x - x.point.x, x.approach.z - x.point.z);
@@ -80,7 +120,10 @@ const LOCATED = new Set(["go", "enter", "talk", "play", "collect", "time", "any"
     console.log(`route ${R.college}/${R.club} riley=${R.riley} focus=${R.focus} summer=${R.summer} advice=${R.advice}: ${req.length} required quests, ${objs.length} objectives, ${bad.length} with issues${missing.length ? `, MISSING ${missing.join(",")}` : ""}`);
     if (bad.length) routeIssues.push(...bad.map((r) => `${r.id} o${r.o + 1}: ${r.issues.join("; ")}`));
     if (missing.length) routeIssues.push(`route quests without objectives: ${missing.join(", ")}`);
-    if (req.length !== 54) routeIssues.push(`route has ${req.length} required quests (want 54: one per slot, y1f → y4s)`);
+    // one per slot (a slot = a quest id before its ".variant"), y1f → y4s; counted from the quest list, not hard-coded
+    const nSlots = new Set(quests.filter((q) => q.id !== "tut_orient").map((q) => q.id.split(".")[0])).size;
+    const reqSlots = new Set(req.filter((id) => id !== "tut_orient").map((id) => id.split(".")[0])).size;
+    if (reqSlots !== nSlots || req.filter((id) => id !== "tut_orient").length !== nSlots) routeIssues.push(`route has ${req.length} required quests in ${reqSlots} slots (want ${nSlots}: one per slot, y1f → y4s)`);
   }
   if (routes.length >= 2) {
     const [a, b2] = routes, base = (id) => id.split(".")[0];
@@ -144,7 +187,7 @@ const LOCATED = new Set(["go", "enter", "talk", "play", "collect", "time", "any"
     if (hasTravel) {
       const n0 = await S(() => window.__gt.extras.story.dev.guide()?.banners ?? 0);
       await S(() => document.querySelector('.sy-tracker [data-b="travel"]').click());
-      banner = await p.waitForFunction((n) => { const g = window.__gt.extras.story.dev.guide(); return !g ? "advanced" : g.banners > n ? g.lastBanner : ""; }, n0, { timeout: 20000, polling: 300 }).then((h) => h.jsonValue()).catch(() => "");
+      banner = await p.waitForFunction((n) => { const g = window.__gt.extras.story.dev.guide(); return !g ? "advanced" : g.banners > n ? g.lastBanner : ""; }, n0, { timeout: 45000, polling: 300 }).then((h) => h.jsonValue()).catch(() => "");
     }
     if (k === "go") await p.waitForFunction(([id, i]) => { const g = window.__gt.extras.story.dev.guide(); return !g || g.id !== id || g.o !== i; }, [q.id, o], { timeout: 8000, polling: 250 }).catch(() => {});
     // what the hint names should show up within a few seconds (streaming + door settle on a slow GPU)
@@ -157,7 +200,11 @@ const LOCATED = new Set(["go", "enter", "talk", "play", "collect", "time", "any"
     const adv = !v.g || v.g.id !== q.id || v.g.o !== o;
     if (adv) { r.live.ok = "done on arrival"; return; }
     if (!v.how) r.issues.push("tracker shows no action line");
-    if (hasTravel && !v.banner) r.issues.push("no arrival banner after Travel");
+    // (engine.ts arrival(): while an activity card is up — the snowball scoreboard on the Arts Quad, a challenge — that
+    // card is the guide and the banner is held back by design)
+    const cardUp = await S(() => document.body.classList.contains("gt-activity"));
+    if (hasTravel && !v.banner && !cardUp) r.issues.push("no arrival banner after Travel");
+    if (hasTravel && !v.banner && cardUp) r.live.note = "banner held back: activity card up";
     if (LOCATED.has(k) && r.point && !v.pin && k !== "time") r.issues.push("pin not on screen after Travel");
     const L = v.g.how;
     if ((/door/.test(L) && /Walk into/.test(L)) || /when it says “Enter/.test(L)) { // enter (or an indoor activity's building): the door prompt must show

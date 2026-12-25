@@ -25,8 +25,8 @@ const results = []; const ok = (k, v, extra = "") => { results.push([k, !!v]); c
 const shot = (page, name) => page.screenshot({ path: path.join(SHOTS, `open-world-${name}.png`) }).catch((e) => console.log("shot failed", name, e.message));
 
 // hosts that are part of the deploy but not of this local preview / sandbox (not guest traffic): weather, fonts,
-// the /api/menu Vercel function, the /ingest analytics proxy. Reported, never counted as open-world failures.
-const ENV_NOISE = /open-meteo\.com|fonts\.(googleapis|gstatic)\.com|\/api\/menu|favicon|\/ingest/;
+// the /api/menu Vercel function, the /ingest analytics proxy and PostHog itself (blocked in sandboxes). Reported, never counted as open-world failures.
+const ENV_NOISE = /open-meteo\.com|fonts\.(googleapis|gstatic)\.com|\/api\/menu|favicon|\/ingest|posthog\.com/;
 
 (async () => {
   const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--autoplay-policy=no-user-gesture-required"] });
@@ -212,8 +212,11 @@ const ENV_NOISE = /open-meteo\.com|fonts\.(googleapis|gstatic)\.com|\/api\/menu|
   await page.waitForFunction(() => window.__gt && window.__gt.extras, null, { timeout: 300000 }).catch(() => {});
   const local3 = await gt(() => JSON.parse(localStorage.getItem("gt.preview.v1") ?? "null"));
   ok(`reload: minigame bests + Bux kept (${local3?.bux} Bux)`, local3 && local3.runs?.prelim?.length && local3.runs?.shelver?.length && local3.bux >= local.bux && !(await page.locator("#email").count()));
-  await gt(() => window.__gt.extras.phone.open("Activities")); await sleep(800);
-  ok("reload: Phone → Activities shows your bests", /Your best|Best \d/.test(await page.evaluate(() => document.querySelector(".gt-phone")?.innerText ?? "")));
+  await gt(() => window.__gt.extras.phone.open("Activities"));
+  // the games list fills in once the activities have loaded ("Games are loading…" until then); the tags are upper-cased
+  // by CSS, so innerText reads "BEST 1000 POINTS"
+  const bests = await page.waitForFunction(() => { const t = document.querySelector(".gt-phone")?.innerText ?? ""; return !/Games are loading/i.test(t) && /your best|best \d/i.test(t) ? t : ""; }, null, { timeout: 60000, polling: 500 }).then(() => true).catch(() => false);
+  ok("reload: Phone → Activities shows your bests", bests);
   await shot(page, "phone-activities");
   // ── 12. Story Mode is a separate game: Settings → Play Story Mode → the Cornell email card ──
   await gt(() => window.__gt.extras.phone.open("Settings")); await sleep(500);
@@ -228,7 +231,8 @@ const ENV_NOISE = /open-meteo\.com|fonts\.(googleapis|gstatic)\.com|\/api\/menu|
   ok(`no failing requests${realFails.length ? ": " + realFails.slice(0, 4).join(", ") : ""}`, realFails.length === 0);
   const envFails = [...new Set(failed.filter((f) => ENV_NOISE.test(f)).map((f) => f.replace(/\?.*?(?= \()/, "")))];
   if (envFails.length) console.log("  (environment only, not open-world traffic:", envFails.join(" · ") + ")");
-  const consoleReal = consoleErrs.filter((t) => !/Failed to load resource/.test(t));
+  // (a CORS refusal of an environment host — open-meteo answering 429 without CORS headers — is the same noise)
+  const consoleReal = consoleErrs.filter((t) => !/Failed to load resource/.test(t) && !(/blocked by CORS|Access to fetch/.test(t) && ENV_NOISE.test(t)));
   ok(`no console errors${consoleReal.length ? ": " + consoleReal.slice(0, 3).join(" | ") : ""}`, consoleReal.length === 0);
   ok(`no page errors${errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""}`, errors.length === 0);
   closing = true; await browser.close();

@@ -27,7 +27,7 @@ const pad = (s, n) => String(s).slice(0, n).padEnd(n);
   p.on("console", (m) => { if (m.type() === "error") console.log("[console.error]", m.text().slice(0, 160)); });
   await p.goto(base + "/?hour=14&wx=clear&q=low&intro=0", { timeout: 120000 });
   await p.evaluate(() => localStorage.setItem("gt_look_set", "1"));
-  await p.waitForSelector("input", { timeout: 60000 }); await p.fill("input", "WalkBot"); await p.keyboard.press("Enter");
+  await p.waitForSelector("button#no", { timeout: 90000 }); await p.click("button#no"); // "Are you at Cornell?" No → the open world
   await p.waitForFunction(() => window.__gt && window.__gt.world && window.__gt.world.qa && window.__gt.extras, null, { timeout: 240000 });
   await p.evaluate((bf) => { const f = window.__gt.world.qa.flags; for (const k of Object.keys(f)) f[k] = !bf; window.__gt.player.frozen = true; }, before);
   const zones = await p.evaluate((Z) => Object.entries(Z).map(([name, facs]) => {
