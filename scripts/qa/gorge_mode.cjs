@@ -226,17 +226,33 @@ const ONLY = process.env.ONLY || "";
   const gate = await S(() => ({ mode: window.__gt.mode, ...window.__gt.gorgeGate() }));
   ok("open world: Gorge mode allowed without an account", gate.mode === "open_world" && gate.allowed === true, JSON.stringify(gate));
 
-  // ── 10. forced off in Story Mode (this tab resumes Story Mode after a reload; a QA build needs no sign-in) ──
-  await S(() => sessionStorage.setItem("gt_mode_tab", "story"));
+  // ── 10. forced off in Story Mode. Entered the way a player does it: "Are you at Cornell?" Yes → Story Mode (a QA
+  // build needs no sign-in), make the student, the intro's Go, orientation skipped. (The URL above carries ?story=0,
+  // which pauses the story engine, so a reload of it would never be in Story Mode.)
+  await p.goto(base + "/?hour=14&wx=clear&q=low&intro=0&life=0&enc=0", { timeout: 120000 });
+  await S(() => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem("gt_look_set", "1"); });
   await p.reload({ timeout: 120000 });
-  await p.waitForFunction(() => window.__gt && window.__gt.gorge && window.__gt.mode === "story", null, { timeout: 240000 }).catch(() => {});
-  await p.locator('.gt-creator [data-a="done"]').click({ timeout: 30000 }).catch(() => {}); // a Story student, once
+  await p.waitForSelector("button#yes", { timeout: 90000 }); await p.click("button#yes"); await p.click("button#story");
+  await p.waitForFunction(() => window.__gt && window.__gt.gorge && window.__gt.extras && window.__gt.extras.story && window.__gt.mode === "story", null, { timeout: 240000 }).catch(() => {});
+  if (await p.waitForSelector(".gt-creator [data-a=done]", { timeout: 60000 }).catch(() => null)) await S(() => document.querySelector(".gt-creator [data-a=done]")?.click());
+  await p.waitForSelector(".sy-intro", { timeout: 60000 }).catch(() => null);
+  await S(() => document.querySelector(".sy-intro [data-a=go]")?.click());
+  for (let i = 0; i < 60; i++) {
+    const t = await S(() => { const d = window.__gt.extras.story.dev; document.querySelector(".sy-cine-skip")?.click(); if (d.tut().stage === "orient") d.skipTut(); return d.tut().stage; }).catch(() => "orient");
+    if (t !== "orient" && !(await p.$(".sy-cine"))) break;
+    await wait(1000);
+  }
   await wait(1500);
   await S(() => { window.__gt.gorge.settings.on = true; });
   const sm = await stats();
-  await p.keyboard.press("Space"); await wait(250); await p.keyboard.press("KeyG"); await wait(500);
-  const why = await S(() => document.body.innerText.includes("Gorge mode is off in Story Mode"));
-  ok("Story Mode forces it off (G says why)", sm.on && !sm.active && why && !(await S(() => window.__gt.gorgeGate().allowed)));
+  // G toasts why. Story Mode's opening queues its own toasts (one on screen at a time, ≥ 4 s apart, stale after 12 s:
+  // ui/hud.ts), so wait for them to pass first, then poll for the answer instead of reading once after a fixed wait.
+  await S(() => { window.__qaPop ||= setInterval(() => { document.querySelector(".sy-popwrap [data-a=ok]")?.click(); document.querySelector(".sy-scrim [data-a=rand]")?.click(); }, 400); });
+  await p.waitForFunction(() => { const t = window.__gt.hud.toastStats(); return t.visible === 0 && t.queued === 0; }, null, { timeout: 60000, polling: 200 }).catch(() => {});
+  await p.keyboard.press("Space"); await wait(250); await p.keyboard.press("KeyG");
+  const why = await p.waitForFunction(() => document.body.innerText.includes("Gorge mode is off in Story Mode"), null, { timeout: 20000, polling: 100 }).then(() => true).catch(() => false);
+  const gateSm = await S(() => ({ story: window.__gt.extras.story.active, ...window.__gt.gorgeGate() }));
+  ok("Story Mode forces it off (G says why)", sm.on && !sm.active && why && gateSm.story && !gateSm.allowed, JSON.stringify({ ...sm, why, ...gateSm }));
 
   // ── A8: a fresh player (no saved setting, no ?nogorge) has it on ──
   await p.goto(base + "/?hour=14&wx=clear&q=low&intro=0&life=0&enc=0&story=0", { timeout: 120000 });

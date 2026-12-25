@@ -577,7 +577,10 @@ export class Player {
       this.input.jumpPressed = this.jumpBuf > 0; // the gorge moves see the buffered press too
       if (this.input.jumpPressed && !this.grounded && this.coyote > 0 && !this.airJump && this.vel.y <= 0.5) this.launch();
     }
-    if (canJump && this.moves?.jump?.(this, dt)) { this.input.jumpPressed = false; this.jumpBuf = 0; this.coyote = 0; if (this.vel.y > 0) this.airJump = true; }
+    // a gorge move took the press (double jump, hop, mantle jump): its rise is its own, so a ground jump's pending A2 cut
+    // (released a moment ago, not yet cut) must not halve it — at a low frame rate the release and the second press
+    // often land in the same tick
+    if (canJump && this.moves?.jump?.(this, dt)) { this.input.jumpPressed = false; this.jumpBuf = 0; this.coyote = 0; this.cutT = -1; if (this.vel.y > 0) this.airJump = true; }
     if (this.input.jumpPressed && this.grounded && canJump) this.launch();
     this.input.jumpPressed = false;
     this.jumpBuf = Math.max(0, this.jumpBuf - dt);

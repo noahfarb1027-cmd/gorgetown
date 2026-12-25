@@ -55,7 +55,9 @@ export interface GorgeHost {
   allowed(): boolean;
   /** Why not, for a toast when a key is pressed ("" = allowed). */
   whyNot(): string;
-  toast(t: string, ms?: number): void;
+  /** `why` = the answer to a key the player pressed while the moves are off here (waits its turn behind other toasts
+   *  instead of being dropped as ambient feedback). */
+  toast(t: string, ms?: number, why?: boolean): void;
   floorAt(x: number, z: number, y: number): number;
   collide(pos: THREE.Vector3, radius: number): void;
   /** A bridge railing stands between the two points at feet height y (World.railBetween): never climb or vault it. */
@@ -126,7 +128,7 @@ export class GorgeMoves implements MoveExt {
     const glide = keymap.matches("glide", e), hop = keymap.matches("hop", e);
     if (!glide && !hop && !keymap.matches("slide", e)) return;
     if (e.repeat || !this.settings.on) return; // off: these keys do nothing at all
-    if (!this.h.allowed()) { const w = glide ? this.h.whyNot() : ""; if (w) this.h.toast(w, 2600); return; }
+    if (!this.h.allowed()) { const w = glide ? this.h.whyNot() : ""; if (w) this.h.toast(w, 2600, true); return; }
     if (glide) this.wantGlide = true;
     if (hop && this.settings.moves.hop) this.wantCharge = true;
   };

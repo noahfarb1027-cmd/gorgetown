@@ -33,6 +33,25 @@ const only = process.env.GT_QA_ONLY; // free | story | phone (default: all three
     if (await p.$("button#no")) await p.click("button#no"); else { await p.fill("input", "Map Bot"); await p.keyboard.press("Enter"); }
     return p.waitForFunction(() => window.__gt && window.__gt.extras && window.__gtNav, null, { timeout: 240000 }).then(() => true).catch(() => false);
   };
+  /** Story Mode the way a player gets there: "Are you at Cornell?" Yes → Story Mode (a QA build needs no sign-in),
+   *  make the student, the intro's Go, past the move-in cinematic, orientation skipped (story_tutorial.cjs plays it). */
+  const enterStory = async (p) => {
+    await p.evaluate(() => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem("gt_look_set", "1"); localStorage.setItem("gt_story_hint", "1"); });
+    await p.reload({ timeout: 120000 });
+    await p.waitForSelector("button#yes", { timeout: 90000 }); await p.click("button#yes"); await p.click("button#story");
+    const up = await p.waitForFunction(() => window.__gt && window.__gt.extras && window.__gt.extras.story && window.__gtNav, null, { timeout: 240000 }).then(() => true).catch(() => false);
+    if (!up) return false;
+    const creator = await p.waitForSelector(".gt-creator [data-a=done]", { timeout: 60000 }).catch(() => null);
+    if (creator) await p.evaluate(() => document.querySelector(".gt-creator [data-a=done]")?.click());
+    await p.waitForSelector(".sy-intro", { timeout: 60000 }).catch(() => null);
+    await p.evaluate(() => document.querySelector(".sy-intro [data-a=go]")?.click());
+    for (let i = 0; i < 60; i++) {
+      const t = await p.evaluate(() => { const d = window.__gt.extras.story.dev; document.querySelector(".sy-cine-skip")?.click(); if (d.tut().stage === "orient") d.skipTut(); return d.tut().stage; });
+      if (t !== "orient" && !(await p.$(".sy-cine"))) break;
+      await p.waitForTimeout(1000);
+    }
+    return p.evaluate(() => window.__gt.mode === "story" && window.__gt.extras.story.active);
+  };
   const S = (p, f, a) => p.evaluate(f, a);
   /** wait until the minimap has drawn a frame newer than now (draws are capped at 10 Hz) */
   const redraw = async (p) => { const n = await S(p, () => __gtNav.stats.draws); await p.waitForFunction((n) => __gtNav.stats.draws > n + 1, n, { timeout: 30000, polling: 50 }).catch(() => {}); };
@@ -193,9 +212,8 @@ const only = process.env.GT_QA_ONLY; // free | story | phone (default: all three
 
   // ───────────── Story Mode: travel locked, waypoints still work, story objective on the minimap ─────────────
   if (!only || only === "story") {
-    const { ctx, p } = await open({ viewport: { width: 1280, height: 720 } }, "?hour=14&wx=clear&q=low&intro=0&life=0&enc=0&story=1&tut=0");
-    const story = { gt_dorm: "3018", gt_story_v1: JSON.stringify({ v: 1, mode: "story", intro: true, ch: 0, chShown: 0, startedAt: Date.UTC(2026, 7, 1) }) };
-    ok("world loads (Story Mode)", await enter(p, story));
+    const { ctx, p } = await open({ viewport: { width: 1280, height: 720 } }, "?hour=14&wx=clear&q=low&intro=0&life=0&enc=0");
+    ok("world loads (Story Mode)", await enterStory(p));
     await p.waitForTimeout(3000); await clearCards(p);
     await S(p, () => { window.__qaPop ||= setInterval(() => document.querySelectorAll(".sy-popwrap [data-a=ok], .sy-card [data-a=ok]").forEach((x) => x.click()), 400); });
     const settle = async () => { for (let i = 0; i < 6; i++) { await clearCards(p); await S(p, () => [...document.querySelectorAll(".sy-scrim button, .sy-card button")].find((x) => /surprise me|continue|got it|let's go|ok/i.test(x.textContent))?.click()); await p.waitForTimeout(700); } };

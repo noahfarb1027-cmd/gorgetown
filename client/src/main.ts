@@ -408,7 +408,7 @@ async function boot() {
   const gorge = new GorgeMoves({
     allowed: () => !gorgeWhy() && !inside && !transit && !runner.busy && !player.frozen && !player.auto && !player.sit && !cutscene(),
     whyNot: () => gorgeWhy() || (inside ? "Gorge moves work outdoors." : ""),
-    toast: (t, ms) => hud.toast(t, ms, "low"),
+    toast: (t, ms, why) => hud.toast(t, ms, why ? "normal" : "low"),
     floorAt: (x, z, y) => world.floorAt(x, z, y), collide: (q, r) => world.collideAt(q, r),
     railBetween: (x0, z0, x1, z1, y) => world.railBetween(x0, z0, x1, z1, y),
   });
