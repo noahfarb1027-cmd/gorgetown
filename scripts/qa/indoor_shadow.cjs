@@ -75,7 +75,7 @@ const HALO_MAX = +opt("halo", 1200); // px (at 640×400) the avatar may darken o
     const w = r.silBox[1] - r.silBox[0] + 1;
     const nearFeet = !r.haloBox || (r.haloBox[0] >= r.silBox[0] - w * 0.6 && r.haloBox[2] <= r.silBox[1] + w * 0.6 && r.haloBox[3] <= r.silBox[2] + w * 0.8);
     ok(`${spec} (${where.title}): no shadow-casting light indoors`, r.casters.length === 0, r.casters.join(","));
-    ok(`${spec}: avatar's darkening outside its silhouette is a small contact shadow (≤ ${HALO_MAX} px, near the feet)`, r.silN > 200 && r.halo <= HALO_MAX && nearFeet, `avatar ${r.silN} px, halo ${r.halo} px, mean −${r.mean}, box ${JSON.stringify(r.haloBox)}`);
+    ok(`${spec}: avatar's darkening outside its silhouette is a small contact shadow (≤ ${HALO_MAX} px, near the feet)`, r.silN > 200 && r.halo <= HALO_MAX && nearFeet, `avatar ${r.silN} px, halo ${r.halo} px, mean −${r.mean}, box ${JSON.stringify(r.haloBox)}, avatar x/maxY ${JSON.stringify(r.silBox)}`);
     await page.evaluate(() => window.__gt.exit()); await page.waitForTimeout(3500);
   }
   // outdoors: the sun shadow is still there
