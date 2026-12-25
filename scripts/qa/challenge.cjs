@@ -67,7 +67,9 @@ const kill = setTimeout(() => { console.log("✗ TIMEOUT"); process.exit(2); }, 
   moveB();
   const waitB = async (pred, ms = 8000, from = 0) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const m = bLog.slice(from).find(pred); if (m) return m; await sleep(50); } return null; };
   const waitA = async (pred, ms = 15000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const s = await A(); if (pred(s)) return s; await sleep(250); } return null; };
-  const aState = () => b.state.players.get(aSid);
+  // A's position from A's own page: the server sends players by interest (server/src/interest.ts), so B's state holds A
+  // only while B is near (after a race B is hundreds of metres away)
+  const aState = async () => b.state.players.get(aSid) ?? page.evaluate(() => { const p = window.__gt.player.pos; return { x: p.x, y: p.y, z: p.z }; });
   const aLog = () => page.evaluate(() => window.__gtChallenge.log());
   const aLast = async (k) => (await aLog()).filter((m) => m.k === k).pop() ?? null;
 
@@ -163,7 +165,7 @@ const kill = setTimeout(() => { console.log("✗ TIMEOUT"); process.exit(2); }, 
     while (Date.now() - t0 < 60000) {
       const e = bLog.slice(n0).find((m) => m.k === "end"); if (e) return e;
       const evs = bLog.slice(n0).filter((m) => m.k === "event" && m.kind === "tag"); tags = evs.length; if (evs.length) it = evs[evs.length - 1].target;
-      const pa = aState();
+      const pa = await aState();
       if (pa && Date.now() > st.goAt) {
         B.y = pa.y;
         // B: chase when "it"; before the first tag also walk into A (to be tagged); afterwards keep 8 m away
@@ -202,7 +204,7 @@ const kill = setTimeout(() => { console.log("✗ TIMEOUT"); process.exit(2); }, 
     const rs = await waitB((m) => m.k === "start", 5000, from);
     ok(`${label}: race starts with a pin`, rs?.game === "race" && !!rs.pin, rs?.pin && `${rs.pin.name}`);
     if (!rs) return null;
-    const pa = aState(), mx = (pa.x + B.x) / 2, mz = (pa.z + B.z) / 2, pd = Math.hypot(rs.pin.x - mx, rs.pin.z - mz);
+    const pa = await aState(), mx = (pa.x + B.x) / 2, mz = (pa.z + B.z) / 2, pd = Math.hypot(rs.pin.x - mx, rs.pin.z - mz);
     ok(`${label}: pin is ${Math.round(pd)} m away (150–450)`, pd >= 140 && pd <= 460);
     await play(rs, from);
     return waitB((m) => m.k === "end", 60000, from);
@@ -220,7 +222,7 @@ const kill = setTimeout(() => { console.log("✗ TIMEOUT"); process.exit(2); }, 
   const aREnd = (await waitA((s) => s.lastEnd?.gid === rEnd?.gid, 10000))?.lastEnd;
   ok("race: A sees the same result and gets 5", aREnd?.winner === b.sessionId && aREnd.pay.bux === 5, JSON.stringify(aREnd?.pay));
   await page.keyboard.press("Escape");
-  const backToA = async () => { const pa = aState(); B.x = pa.x + 3; B.z = pa.z; B.y = pa.y; b.send("tp", { x: B.x, y: B.y, z: B.z }); await sleep(1000); moveB(); };
+  const backToA = async () => { const pa = await aState(); B.x = pa.x + 3; B.z = pa.z; B.y = pa.y; b.send("tp", { x: B.x, y: B.y, z: B.z }); await sleep(1000); moveB(); };
   await backToA(); // walk-back via map travel (outside a game that's allowed)
 
   // ── map travel mid-race = forfeit (server checks positions) ──

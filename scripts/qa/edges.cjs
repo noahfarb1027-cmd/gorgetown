@@ -289,7 +289,11 @@ const MODES = ["walk", "sprint", "scooter", "scooter40", "scooterjump"]; // (the
             I.yaw = (k / 8) * Math.PI * 2; I.keys.add("KeyW"); if (i % 30 === 0) I.jumpPressed = true; pl.tick(1 / 60);
             if (g.inside()) break;
             const t = T.heightAt(pl.pos.x, pl.pos.z); maxRel = Math.max(maxRel, pl.pos.y - t);
-            if (pl.grounded && pl.pos.y > t + 0.05) { const f = window.__edges.belowIn(meshes, pl.pos.x, pl.pos.z, pl.pos.y), gap = pl.pos.y - f;
+            if (pl.grounded && pl.pos.y > t + 0.05) {
+              // on the museum, or on whatever building the run has carried you to (a neighbour's steps / plinth)
+              let f = window.__edges.belowIn(meshes, pl.pos.x, pl.pos.z, pl.pos.y);
+              if (!(pl.pos.y - f < 0.05)) { const ms = []; for (const bb of W.buildings.around(pl.pos.x, pl.pos.z)) bb.near?.group.traverse((o) => { if (o.isMesh && o.visible && o.name !== "shadow" && o.name !== "shadow-far") ms.push(o); }); f = Math.max(f, window.__edges.belowIn(ms, pl.pos.x, pl.pos.z, pl.pos.y)); }
+              const gap = pl.pos.y - f;
               if (!(gap < 0.05)) { const gg = Number.isFinite(gap) ? gap : 99; if (gg > maxFloat) { maxFloat = +gg.toFixed(2); at = [+pl.pos.x.toFixed(1), +pl.pos.y.toFixed(2), +pl.pos.z.toFixed(1)]; } } }
           }
           window.__edges.clearKeys();

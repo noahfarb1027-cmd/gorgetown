@@ -44,7 +44,7 @@ const SLIDE = 0.15;
     await p.goto(base + "/?hour=14&wx=clear&q=low&intro=0&life=0&story=0", { timeout: 120000 });
     await S(() => { localStorage.clear(); localStorage.setItem("gt_look_set", "1"); });
     await p.reload({ timeout: 120000 });
-    await p.waitForSelector("input", { timeout: 90000 }); await p.fill("input", "Avatar Bot"); await p.keyboard.press("Enter");
+    await p.waitForSelector("button#no", { timeout: 90000 }); await p.click("button#no"); // landing "Are you at Cornell?" → No = open world
     ok("world loads", await p.waitForFunction(() => window.__gt && window.__gt.extras, null, { timeout: 240000 }).then(() => true).catch(() => false));
     await wait(4000);
     // where the player spawned (open ground)
@@ -113,7 +113,8 @@ const SLIDE = 0.15;
       ok("strafe", (side.dirs.strafeR || 0) + (side.dirs.strafeL || 0) > 60, JSON.stringify(side.dirs));
       await reset(); const turn = await step(2.5, { turn: 2.6 });
       ok("turn in place takes steps", turn.steps >= 2 && (turn.states.turn || 0) > 0, `${turn.steps} steps, ${JSON.stringify(turn.states)}`);
-      await reset(); await p.keyboard.press("Space"); const jump = await step(2);
+      // hold Space through the rise: a bare tap is a short hop by design (player.ts A2), too brief for the air state
+      await reset(); await p.keyboard.down("Space"); const jump = await step(2); await p.keyboard.up("Space");
       ok("jump take-off / air / land", (jump.states.takeoff || 0) > 0 && (jump.states.air || 0) > 10 && (jump.states.land || 0) > 0, JSON.stringify(jump.states));
       ok("landing crouch", jump.dip > 0.03, `pelvis dip ${(jump.dip * 100).toFixed(1)} cm`);
       await reset();
@@ -264,11 +265,11 @@ const SLIDE = 0.15;
     });
     await cam(Math.PI, 5, 2.6, 1.2, 50); await wait(3500); await shot("crowd");
     await S(() => { window.__crowd = null; window.__camOv = null; const g = window.__gt; for (const d of g.dummies.splice(0)) { d.root.removeFromParent(); d.dispose?.(); } });
-    // customisation: the creator (first session: no saved look yet)
-    await S(() => { localStorage.removeItem("gt_look_set"); localStorage.removeItem("gt_look"); });
-    await p.reload({ timeout: 120000 });
-    await p.waitForSelector("input", { timeout: 90000 }); await p.fill("input", "Avatar Bot"); await p.keyboard.press("Enter");
-    const cr = await p.waitForSelector(".gt-creator", { timeout: 240000 }).then(() => true).catch(() => false);
+    // customisation: the creator (open world: Esc → Settings → Character → Edit look; no creator stop on first entry)
+    await p.mouse.click(480, 300); await p.keyboard.press("Escape");
+    await p.click('.gt-set-tabs [data-tab="Character"]', { timeout: 30000 }).catch(() => {});
+    await p.click(".gt-set [data-avatar]", { timeout: 15000 }).catch(() => {});
+    const cr = await p.waitForSelector(".gt-creator", { timeout: 60000 }).then(() => true).catch(() => false);
     if (cr) {
       await wait(1500);
       for (const [k, v] of [["build", "0"], ["hair", "5"], ["top", "2"], ["bottom", "2"]]) { await p.click(`.gt-creator [data-k="${k}"] button[data-v="${v}"]`).catch(() => {}); await wait(400); }

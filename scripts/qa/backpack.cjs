@@ -3,7 +3,7 @@
  * Backpack QA (client/src/avatar.ts secondary(): the pack rides Bone.Pack, a child of the chest, with a small spring sway):
  * the pack stays on the torso. Measured each update: a point on the pack (its lower middle) against where it sits when
  * rigid on the chest (world metres). "dev" = largest offset, "jump" = largest change of that offset in one update.
- *   creator   "Make your student" (client/src/ui/creator.ts, opened on first entry): its own loop stepped through
+ *   creator   "Make your student" (client/src/ui/creator.ts, opened from Settings → Edit look): its own loop stepped through
  *             __gtCreator with uneven frame times (8–50 ms, hitches): idle turntable, 20 fps turntable, outfit / body
  *             edits (each rebuilds the preview avatar); the preview updates every frame at full detail
  *   game      the local player stepped at uneven frame times: walk, sprint, fast turns while sprinting, teleports,
@@ -42,7 +42,15 @@ const DEV_MAX = 0.04, JUMP_MAX = 0.015, REST_MAX = 0.004;
     await p.waitForFunction(() => document.querySelector("button#no, button#open") || window.__gt, null, { timeout: 180000 });
     if (await p.locator("button#no").count()) await p.click("button#no"); else if (await p.locator("button#open").count()) await p.click("button#open");
     ok("world loads", await p.waitForFunction(() => window.__gt && window.__gt.extras, null, { timeout: 400000 }).then(() => true).catch(() => false));
-    ok("creator opens on first entry", await p.waitForFunction(() => !!window.__gtCreator, null, { timeout: 60000 }).then(() => true).catch(() => false));
+    // the open world has no creator stop on first entry (a random student, extras.ts): open it the way a player does,
+    // Esc → Settings → Character → Edit look
+    await p.waitForTimeout(2000);
+    await p.mouse.click(500, 320);
+    await p.keyboard.press("Escape");
+    await p.waitForSelector('.gt-set-tabs [data-tab="Character"]', { timeout: 30000 }).catch(() => {});
+    await p.click('.gt-set-tabs [data-tab="Character"]').catch(() => {});
+    await p.click(".gt-set [data-avatar]", { timeout: 15000 }).catch(() => {});
+    ok("creator opens (Settings → Edit look)", await p.waitForFunction(() => !!window.__gtCreator, null, { timeout: 60000 }).then(() => true).catch(() => false));
 
     // ── in-page probe: pack offset from its rigid place on the chest, per update ──
     await S(() => {

@@ -46,7 +46,8 @@ const tp = async (p, x, z, wait = 3500) => { await p.evaluate(([x, z]) => window
   const b = await chromium.launch({ args: ARGS });
   // ───────────── 1. the game ─────────────
   if (!process.env.ONLY || process.env.ONLY === "game") {
-    const { p, errors, loaded } = await boot(b, "?hour=14&wx=clear&q=low&intro=0&life=0");
+    // a fixed autumn day: birds sing by day except in winter (ambient.ts), so the real date must not decide the check
+    const { p, errors, loaded } = await boot(b, "?date=2026-10-15&hour=14&wx=clear&q=low&intro=0&life=0");
     ok("world loads", loaded);
     const s0 = await st(p);
     ok(`no AudioContext before a gesture (ctx=${s0.ctx})`, s0.ctx === null);
@@ -226,7 +227,10 @@ const tp = async (p, x, z, wait = 3500) => { await p.evaluate(([x, z]) => window
       await p.waitForTimeout(1500);
       // glide: up in the air (6 m, like a double jump off a ledge), then G — the gorge moves' own key path
       await p.mouse.click(500, 330);
-      await p.evaluate(() => { const P = window.__gt.player; P.pos.y += 6; P.vel.y = 2; });
+      // (a teleport up leaves `grounded` set until the next physics step, and the glider won't open on the ground: let
+      // a frame or two of game time pass so the player is really airborne before G)
+      await p.evaluate(() => { const P = window.__gt.player; P.pos.y += 6; P.vel.y = 2; P.grounded = false; });
+      await sim(p, 0.1);
       await p.keyboard.press("KeyG"); await sim(p, 0.6);
       const glides = await p.evaluate(() => window.__gt.gorge.stats.glides);
       await p.evaluate(() => { const G = window.__gt.gorge; if (G.gliding) G.stop(); });

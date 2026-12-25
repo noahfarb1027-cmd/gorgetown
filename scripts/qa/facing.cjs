@@ -8,20 +8,21 @@
  *   enter by a door       → into the room (spawn heading / most open way / the objective's indoor pin), not a wall
  *   exit                  → out of the door (or the objective, when roughly ahead)
  *   activity start → end  → the camera back behind you (toward the next objective when close)
- *   story Travel (UI)     → the objective's pin;  story scripted teleport → the objective's pin
+ *   story Travel (UI)     → the objective's pin;  story scripted teleport → the objective's pin  (a Story Mode page:
+ *                           landing "Yes" → Story; the spot counted as visited, since Travel only goes where you've been)
  * Each check: the angle between the camera's horizontal forward and the direction from the camera to the expected
  * target must be ≤ 30°, and the camera must not be mid-turn (forward ≈ the avatar's facing, a snap not a lerp).
  * Usage: node scripts/qa/facing.cjs [base=http://localhost:4530]
  */
 const { chromium } = require("playwright");
 const base = (process.argv[2] || "http://localhost:4530").replace(/\/$/, "");
-const out = "/tmp/claude-0/qa/facing"; require("fs").mkdirSync(out, { recursive: true });
+const out = process.env.GT_QA_OUT || "/tmp/claude-0/qa/facing"; require("fs").mkdirSync(out, { recursive: true });
 const LIMIT = 30;
 
 (async () => {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
-  const p = await b.newPage({ viewport: { width: 1000, height: 640 } });
-  const errors = []; p.on("pageerror", (e) => { errors.push(e.message); console.log("[pageerror]", e.message.slice(0, 200)); });
+  let p = await b.newPage({ viewport: { width: 1000, height: 640 } }); // `let`: the Story part runs on a fresh page
+  const errors = []; const onErr = (e) => { errors.push(e.message); console.log("[pageerror]", e.message.slice(0, 200)); }; p.on("pageerror", onErr);
   const results = {}; let shots = 0;
   const ok = (k, v, info = "") => { results[k] = !!v; console.log(`${v ? "✓" : "✗"} ${k}${info ? `  (${info})` : ""}`); };
   const S = (f, a) => p.evaluate(f, a);
@@ -46,7 +47,8 @@ const LIMIT = 30;
   await p.goto(base + "/?hour=14&wx=clear&q=low&intro=0&life=0&enc=0&story=0", { timeout: 120000 });
   await S(() => { localStorage.clear(); localStorage.setItem("gt_look_set", "1"); });
   await p.reload({ timeout: 120000 });
-  await p.waitForSelector("input", { timeout: 90000 }); await p.fill("input", "Facing Bot"); await p.keyboard.press("Enter");
+  // the landing card: "Are you at Cornell?" → No = the open world, one tap
+  await p.waitForSelector("button#no", { timeout: 90000 }); await p.click("button#no");
   ok("world loads", await p.waitForFunction(() => window.__gt && window.__gt.extras && window.__gt.hasInteriors(), null, { timeout: 240000 }).then(() => true).catch(() => false));
   await settle(2500);
   // close any first-session card / chooser that might be up (free roam)
@@ -89,17 +91,25 @@ const LIMIT = 30;
     await check(`map travel${mapUi ? " (UI)" : " (host.goTo)"} to ${dest.name} faces ${t.why}`, t);
   }
 
-  // 3. phone → Activities → Go: lands off the start marker, facing it
+  // 3. phone → Activities → a game → Go there: lands off the start marker, facing it
   await S(() => window.__gt.extras.phone.open("Activities"));
   await settle(800);
+  // the list rows open a detail page with the "Go there" button: pick a far game that has a world marker
+  const pick = await S(() => {
+    const P = window.__gt.player.pos, spots = window.__gt.markerSpots();
+    const rows = [...document.querySelectorAll('[data-page^="act:"]')].map((e) => e.dataset.page.slice(4));
+    const far = rows.map((k) => spots.find((m) => m.key === k)).filter((m) => m && Math.hypot(m.x - P.x, m.z - P.z) > 300);
+    return far[0]?.key ?? rows[0] ?? null;
+  });
+  if (pick) { await p.click(`[data-page="act:${pick}"]`).catch(() => {}); await settle(600); }
   const goBtn = await S(() => {
-    const P = window.__gt.player.pos;
-    const spots = window.__gt.markerSpots();
-    const bs = [...document.querySelectorAll(".ph-go[data-go]")].map((e, i) => { const [x, z] = e.dataset.go.split(",").map(Number); return { i, x, z, d: Math.hypot(x - P.x, z - P.z), marker: spots.some((m) => Math.hypot(m.x - x, m.z - z) < 0.5) }; }).filter((q) => q.d > 300);
-    return bs.find((q) => q.marker) ?? bs[0] ?? null;
+    const spots = window.__gt.markerSpots(), e = document.querySelector(".pn-btn[data-go]");
+    if (!e) return null;
+    const [x, z] = e.dataset.go.split(",").map(Number);
+    return { i: 0, x, z, marker: spots.some((m) => Math.hypot(m.x - x, m.z - z) < 0.5) };
   });
   if (goBtn) {
-    await p.locator(".ph-go[data-go]").nth(goBtn.i).click();
+    await p.locator(".pn-btn[data-go]").nth(goBtn.i).click();
     await settle(1200);
     await check("phone activity Go faces the activity marker", { x: goBtn.x, z: goBtn.z });
     if (goBtn.marker) {
@@ -110,8 +120,8 @@ const LIMIT = 30;
       const d = await S((m) => Math.round(Math.hypot(m.x - window.__gt.player.pos.x, m.z - window.__gt.player.pos.z) * 10) / 10, goBtn);
       ok("phone activity Go lands inside the marker's prompt radius (Play prompt up)", !!t && /Play/i.test(pr), `${d} m from the marker, prompt "${pr.trim().slice(0, 40)}"`);
     }
-  } else ok("phone activity Go faces the activity marker", false, "no activity Go button");
-  await p.keyboard.press("Escape").catch(() => {});
+  } else ok("phone activity Go faces the activity marker", false, `no activity Go button (game ${pick})`);
+  // (no Esc here: "Go there" already closed the phone, and Esc with nothing open opens Settings)
   await S(() => window.__gt.extras.phone.close());
 
   // 4. activity start → end (the marker's activity: E prompt → intro card → cancel)
@@ -166,15 +176,23 @@ const LIMIT = 30;
   }
 
   // ── Story Mode: Travel button + scripted teleport ──
+  // Story is chosen on the landing card (the open world hides the story UI): a fresh page, "Are you at Cornell?" Yes → Story
+  await p.close();
+  p = await b.newPage({ viewport: { width: 1000, height: 640 } }); p.on("pageerror", onErr);
+  await p.goto(base + "/?hour=14&wx=clear&q=low&intro=0&life=0&enc=0&tut=0", { timeout: 120000 });
+  await S(() => { localStorage.clear(); });
+  await p.reload({ timeout: 120000 });
+  ok("story loads", await require("./lib/story_entry.cjs")(p));
+  await S(() => { window.__qaPop ||= setInterval(() => { document.querySelector(".sy-popwrap [data-a=later]")?.click(); document.querySelector(".sy-popwrap [data-a=ok]")?.click(); }, 400); });
   const story = await S(async () => {
     const g = window.__gt, st = g.extras.story;
-    st.setMode("story"); st.s.intro = true; st.s.tut = "done";
     // straight to a known outdoor walk (Convocation at Schoellkopf), else the first chapter-one one found
     const all = st.dev.quests().filter((q) => !q.side && q.ch === 0), qs = [...all.filter((q) => q.id === "y1f_convo"), ...all];
     for (const q of qs) for (let o = 0; o < 4; o++) {
       if (!st.dev.jump(q.id, o)) break;
       const gd = st.dev.guide();
-      if (gd && gd.point && !gd.point.indoor && gd.approach && (gd.k === "go" || gd.k === "talk" || gd.k === "enter" || gd.k === "play")) return { id: q.id, o, k: gd.k, point: gd.point };
+      // Travel only goes where you've been (story/reach.ts): count this spot as visited, as a walk there would
+      if (gd && gd.point && !gd.point.indoor && gd.approach && (gd.k === "go" || gd.k === "talk" || gd.k === "enter" || gd.k === "play")) { st.dev.markReached(); return { id: q.id, o, k: gd.k, point: gd.point }; }
     }
     return null;
   });
@@ -198,7 +216,6 @@ const LIMIT = 30;
     await settle(1200);
     const pt2 = await S(() => { const g = window.__gt.extras.story.dev.guide(); return g?.point ? { x: g.point.x, z: g.point.z } : null; });
     await check("story scripted teleport faces the objective", pt2);
-    await S(() => window.__gt.extras.story.setMode("free"));
   }
 
   ok("no page errors", errors.length === 0, errors.slice(0, 2).join(" | "));

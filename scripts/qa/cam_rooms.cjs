@@ -35,7 +35,7 @@ const ROOMS = [
   p.on("pageerror", (e) => console.log("[pageerror]", e.message.slice(0, 200)));
   await p.goto(base + "/?hour=14&wx=clear&q=low&intro=0&life=0&story=0", { timeout: 120000 });
   await p.evaluate(() => { localStorage.setItem("gt_look_set", "1"); });
-  await p.waitForSelector("input", { timeout: 60000 }); await p.fill("input", "Bot"); await p.keyboard.press("Enter");
+  await p.waitForSelector("button#no", { timeout: 60000 }); await p.click("button#no"); // landing "Are you at Cornell?" → No = open world
   await p.waitForFunction(() => window.__gt && window.__gt.extras && window.__gt.hasInteriors(), null, { timeout: 200000 });
   await p.waitForTimeout(2000);
   const rows = []; let bad = 0;

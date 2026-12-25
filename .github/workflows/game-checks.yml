@@ -45,6 +45,15 @@ jobs:
           # and the title flyover
           - name: More checks C
             checks: "stage_shadow.cjs minigame_entry.cjs tour_solid.cjs waterfall_run.cjs title.cjs"
+          # movement, avatar and camera: one key one meaning, jump / feel, dynamic resolution, the shared AudioContext,
+          # the core loop, camera facing after every kind of placement, the avatar and its backpack, small-room camera,
+          # gorge rims / Johnson Museum edges, every bridge
+          - name: More checks A
+            checks: "keys_unique.mjs jump_repeat.cjs feel.cjs feel_fx.cjs dynres.cjs audio_shared.cjs core_loop.cjs facing.cjs avatar.cjs backpack.cjs cam_rooms.cjs edges.cjs bridges.cjs"
+          # the world: discovery stamps, the Haunted House played through, the UI declutter rules, and every Year 1 story
+          # step / minigame destination (Travel lands at the thing, in view, with its prompt)
+          - name: More checks D
+            checks: "discovery.cjs haunted.cjs declutter.cjs destinations.cjs"
     env:
       GT_QA_OUT: /tmp/qa_out
     steps:

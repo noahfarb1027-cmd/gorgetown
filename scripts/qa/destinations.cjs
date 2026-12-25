@@ -197,6 +197,10 @@ const bartonFront = (x, z) => x < 205.5 && x > 180 && z > 92 && z < 145;
     await S((t) => window.__gt.extras.story.dev.tp(t.x, t.z), f); await wait(500);
     await S(([id, o]) => window.__gt.extras.story.dev.jump(id, o), [st.id, st.o]); await wait(500);
     await clearCards();
+    // Travel only goes where you've been (story/reach.ts, P0.4): count the spot as visited, as a walk there would. After
+    // the cards: an "any" step's Travel point is the guide's pin, which the tracker only works out once it has rendered
+    await p.waitForFunction(() => { const D = window.__gt.extras.story.dev, a = D.reach().point, g = D.guide(), b = g?.target ?? g?.point; return a && b && Math.hypot(a.x - b.x, a.z - b.z) < 1; }, null, { timeout: 6000, polling: 200 }).catch(() => {});
+    await S(() => window.__gt.extras.story.dev.markReached());
     await p.waitForFunction(() => !!document.querySelector('.sy-tracker [data-b="travel"]'), null, { timeout: 6000, polling: 200 }).catch(() => {});
     const via = await S(() => { const t = document.querySelector('.sy-tracker [data-b="travel"]'); if (t) { t.click(); return true; } return false; });
     if (!via) { rows.push({ id: st.id, o: st.o, k: st.k, label: st.point.label, issues: ["no Travel button"] }); console.log(`✗ ${st.id} o${st.o + 1}: no Travel button`); continue; }
@@ -277,6 +281,7 @@ const bartonFront = (x, z) => x < 205.5 && x > 180 && z > 92 && z < 145;
   }, SK);
   await clearCards();
   await S(() => window.__gt.extras.story.dev.jump("y1f_convo", 0)); await wait(600);
+  await S(() => window.__gt.extras.story.dev.markReached()); // Travel only goes where you've been (story/reach.ts)
   await S(() => window.__gt.extras.story.dev.tp(0, 0)); await wait(500);
   await S(() => document.querySelector('.sy-tracker [data-b="travel"]')?.click()); await wait(2200);
   const during = await leftovers();

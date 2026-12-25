@@ -40,7 +40,7 @@ async function boot(b, setup) {
   await p.goto(base + "/?hour=14&wx=clear&q=low&intro=0&life=0&enc=0", { timeout: 120000 });
   await p.evaluate((s) => { localStorage.clear(); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v)); }, setup);
   await p.reload({ timeout: 120000 });
-  await p.waitForSelector("input", { timeout: 90000 }); await p.fill("input", "Decor Bot"); await p.keyboard.press("Enter");
+  await p.waitForSelector("button#no", { timeout: 90000 }); await p.click("button#no"); // landing "Are you at Cornell?" → No = open world
   await p.waitForFunction(() => window.__gt && window.__gt.extras && window.__gt.extras.phone, null, { timeout: 240000 });
   const cr = await p.waitForSelector(".gt-creator [data-a=done]", { timeout: 60000 }).catch(() => null); if (cr) await p.evaluate(() => document.querySelector(".gt-creator [data-a=done]").click());
   const fr = await p.waitForSelector(".sy-opt[data-m=free]", { timeout: 15000 }).catch(() => null); if (fr) await p.evaluate(() => document.querySelector(".sy-opt[data-m=free]").click());

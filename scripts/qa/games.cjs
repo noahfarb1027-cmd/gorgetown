@@ -497,7 +497,7 @@ async function worldCheck(browser) {
   page.on("pageerror", (e) => errors.push(e.message)); page.on("console", (m) => cons.push(`${m.type()}: ${m.text().slice(0, 160)}`));
   await page.goto(base + "/?hour=14&wx=clear&q=low&intro=0", { timeout: 120000 });
   await page.evaluate(() => { localStorage.setItem("gt_look_set", "1"); });
-  await page.waitForSelector("input", { timeout: 90000 }); await page.fill("input", "GameBot"); await page.keyboard.press("Enter");
+  await page.waitForSelector("button#no", { timeout: 90000 }); await page.click("button#no"); // landing "Are you at Cornell?" → No = open world
   await page.waitForFunction(() => window.__gt && window.__gt.extras, null, { timeout: 240000 });
   await sleep(4000);
   // free roam if the story mode chooser is up

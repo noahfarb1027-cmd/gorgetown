@@ -3,7 +3,7 @@
 // Usage: node scripts/qa/core_loop.cjs [baseUrl=http://localhost:4173]
 const { chromium } = require("playwright");
 const base = process.argv[2] || "http://localhost:4173";
-const out = "/tmp/claude-0/qa"; require("fs").mkdirSync(out, { recursive: true });
+const out = process.env.GT_QA_OUT || "/tmp/claude-0/qa"; require("fs").mkdirSync(out, { recursive: true });
 (async () => {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
   const p = await b.newPage({ viewport: { width: 1000, height: 640 } });
