@@ -175,10 +175,17 @@ let shots = 0;
   ok("Maya's dialogue ends in the icebreaker pick", await finishDialogue("talent") && await waitCur(() => window.__gt.extras.story.dev.state().choices.icebreaker, 20000));
   ok("next objective: meet Riley", await waitCur(() => window.__gt.extras.story.dev.current()?.obj?.npc === "riley"));
   await p.waitForTimeout(600);
-  npcs = await S(() => window.__gt.extras.story.dev.npcs());
-  const riley = npcs.find((n) => n.id === "riley");
-  if (riley) await tpTo({ x: riley.x + 1.6, z: riley.z });
-  ok("Talk to Riley prompt", await clickPrompt("Talk to Riley"));
+  // Riley was already standing about (the npcs list above): the new objective places her where you meet her, a frame
+  // or more later, so a spot read too early is her old one. Go to where she is now, again if she moved meanwhile
+  let rileyOk = false;
+  for (let i = 0; i < 3 && !rileyOk; i++) {
+    npcs = await S(() => window.__gt.extras.story.dev.npcs());
+    const riley = npcs.find((n) => n.id === "riley");
+    if (riley) await tpTo({ x: riley.x + 1.6, z: riley.z });
+    rileyOk = await clickPrompt("Talk to Riley");
+    if (!rileyOk) console.log(`   · no Riley prompt yet at ${riley ? `${riley.x.toFixed(1)}, ${riley.z.toFixed(1)}` : "(no Riley)"}: looking again`);
+  }
+  ok("Talk to Riley prompt", rileyOk);
   ok("Riley's dialogue ends in the window-bed pick", await finishDialogue("keep") && await waitCur(() => window.__gt.extras.story.dev.state().choices.bed, 20000));
   ok("Floor Meeting complete", await waitCur(() => !!window.__gt.extras.story.dev.state().done.y1f_floor));
 
