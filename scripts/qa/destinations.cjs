@@ -217,6 +217,8 @@ const bartonFront = (x, z) => x < 205.5 && x > 180 && z > 92 && z < 145;
       rows.push({ id: st.id, o: st.o, k: st.k, label: st.point.label, issues: ["no Travel button"] }); console.log(`✗ ${st.id} o${st.o + 1}: no Travel button  [${why}]`); continue;
     }
     await frames(); await wait(1800); await clearCards(); await frames(2);
+    const moved = await S((f) => Math.hypot(window.__gt.player.pos.x - f.x, window.__gt.player.pos.z - f.z), f);
+    if (moved < 30) console.log(`  · ${st.id} o${st.o + 1}: still ${moved.toFixed(0)} m from the start after Travel: ${await S(() => { const D = window.__gt.extras.story.dev, g = D.guide(); return JSON.stringify({ reach: D.reach(), guide: g && { id: g.id, o: g.o, k: g.k, point: g.point, how: g.how }, cur: D.current(), lock: window.__gt.extras.story.lockReason?.("travel") ?? null, tracker: document.querySelector(".sy-tracker")?.innerText.slice(0, 200) ?? null, toast: [...document.querySelectorAll(".gt-toast, .toast")].map((e) => e.textContent).join(" | ").slice(0, 200) }); })}`);
     const g = await S(() => window.__gt.extras.story.dev.guide());
     const advanced = !g || g.id !== st.id || g.o !== st.o;
     // the interactable: a talk step → the NPC as placed in the world; a play step → its marker / the door; go → the ring

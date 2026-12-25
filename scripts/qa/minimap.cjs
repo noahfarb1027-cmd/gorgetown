@@ -221,7 +221,9 @@ const only = process.env.GT_QA_ONLY; // free | story | phone (default: all three
     await S(p, () => { const D = __gt.extras.story.dev; D.jump("y1f_prelim.eng", 0); }); await p.waitForTimeout(1500); await settle();
     // the jump may walk you into Barton (a door transition: veil, streaming), and walking out is one too: let any
     // transition finish before asking to leave (walkOut ignores a request mid-transition), then wait for the street
-    for (let i = 0; i < 3; i++) {
+    // (and the story may still be busy putting you somewhere: move-in day's sweep ends in your dorm room)
+    await p.waitForFunction(() => { const c = __gt.extras.story.dev.current(); return !__gt.extras.story.busy && (!c || !c.busy) && !document.querySelector(".sy-cine"); }, null, { timeout: 60000, polling: 300 }).catch(() => {});
+    for (let i = 0; i < 4; i++) {
       await p.waitForFunction(() => !__gt.doors().transit, null, { timeout: 30000 }).catch(() => {});
       if (!(await S(p, () => !!__gt.inside()))) break;
       await S(p, () => __gt.exit()); await p.waitForTimeout(1000);
@@ -232,6 +234,7 @@ const only = process.env.GT_QA_ONLY; // free | story | phone (default: all three
     ok(`Story Mode is travel-locked (${(lk.block || "").slice(0, 40)}…)`, lk.active && !!lk.block);
     await redraw(p);
     const smk = await S(p, () => ({ ...__gtNav.minimap.state, why: __gtNav.why() }));
+    if (smk.why) console.log("  minimap hidden:", JSON.stringify(await S(p, () => ({ inside: __gt.inside(), doors: __gt.doors(), busy: __gt.extras.story.busy, cur: __gt.extras.story.dev.current(), P: __gt.player.pos }))));
     ok(`story objective on the minimap (shown ${smk.shown}${smk.why ? `, hidden: ${smk.why}` : ""})`, !lk.obj || lk.obj.indoor || (smk.shown && smk.marks.objective));
     const opened = await openMap(p).then(() => true).catch(() => false);
     if (opened) {

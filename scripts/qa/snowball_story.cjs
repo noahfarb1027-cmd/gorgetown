@@ -256,8 +256,15 @@ async function settledRects(p) {
     // F still cycles the camera (and throws nothing)
     const rig0 = await p.evaluate(() => window.__gt.rigs?.rig ?? null);
     const before = await p.evaluate(() => window.__gt.extras.snowball.qa().balls);
-    await p.keyboard.press("KeyF"); await p.waitForTimeout(800);
+    // (F is ignored while the story holds the player — a card or text pop-up landing mid-fight: wait that out first)
+    const held = () => p.evaluate(() => ({ frozen: window.__gt.player.frozen, runner: !!window.__gt.runner.active, cine: document.body.classList.contains("sy-cine-on") }));
+    await p.waitForFunction(() => !window.__gt.player.frozen && !window.__gt.runner.active && !document.body.classList.contains("sy-cine-on"), null, { timeout: 20000, polling: 100 }).catch(() => {});
+    const h0 = await held();
+    await p.keyboard.press("KeyF");
+    await p.waitForFunction((r0) => (window.__gt.rigs?.rig ?? null) !== r0, rig0, { timeout: 5000, polling: 100 }).catch(() => {});
+    await p.waitForTimeout(300);
     const rig1 = await p.evaluate(() => window.__gt.rigs?.rig ?? null);
+    if (rig0 === rig1) console.log(`   F diag: held at the press ${JSON.stringify(h0)}, now ${JSON.stringify(await held())}, keys blocked ${await p.evaluate(() => !!window.__gt.runner.busy)}`);
     ok(`F cycles the camera view (${rig0} → ${rig1}), not a throw`, rig0 !== rig1);
     await p.keyboard.press("KeyF"); await p.keyboard.press("KeyF"); await p.waitForTimeout(300);
     void before;

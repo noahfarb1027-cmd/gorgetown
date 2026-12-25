@@ -76,7 +76,17 @@ const results = {}; const ok = (k, v, extra = "") => { results[k] = !!v; console
   await clear(); if (pick) { await D((x) => window.__gt.extras.story.dev.jump(x.id, x.o), pick); await clear(); }
   ok(`found an objective that walking up to doesn't finish (${pick && pick.k}: ${pick && pick.id} #${pick && pick.o} → ${tgt && tgt.name})`, !!pick);
   // start 260 m off, out of any interior; forget everything this save has covered
-  const dir = { x: 0.8, z: 0.6 };
+  // a way in over good ground only: a line across a gorge wall or gorge water would have the rim's safety net
+  // (Player.keepOut) put the bot back on the rim mid-walk, which reads as a teleport (and isn't a walk anyone can make)
+  const dir = await D((t) => {
+    const W = window.__gt.world, kind = (x, z) => W.groundAt(x, z, W.floorAt(x, z, 999));
+    for (let i = 0; i < 24; i++) {
+      const a = Math.atan2(0.6, 0.8) + i * Math.PI / 12, d = { x: Math.cos(a), z: Math.sin(a) };
+      let good = true; for (let r = 6; r <= 264 && good; r += 2) if (kind(t.x + d.x * r, t.z + d.z * r) !== 0) good = false;
+      if (good) return d;
+    }
+    return { x: 0.8, z: 0.6 };
+  }, tgt);
   const far = { x: tgt.x + dir.x * 260, z: tgt.z + dir.z * 260 };
   await D((f) => window.__gt.extras.story.dev.tp(f.x, f.z), far); await p.waitForTimeout(1500);
   await D(() => window.__gt.extras.story.dev.forgetReach()); await clear();
@@ -98,6 +108,7 @@ const results = {}; const ok = (k, v, extra = "") => { results[k] = !!v; console
   ok(`teleporting there and back doesn't count as a visit (reached=${r1.reached})`, r1.reached === false && !(await travelBtn()));
 
   // walk there: 6 m steps every 250 ms (~24 m/s, a scooter's pace), then walk back out
+  const frames = (n) => p.evaluate((n) => new Promise((r) => { let k = 0; const f = () => (++k >= n ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n).catch(() => {});
   const trace = [];
   const walk = async (from, to) => {
     const d = Math.hypot(to.x - from.x, to.z - from.z), n = Math.ceil(d / 6);
@@ -108,13 +119,15 @@ const results = {}; const ok = (k, v, extra = "") => { results[k] = !!v; console
         P.x = q.x; P.z = q.z; P.y = g.world.floorAt(q.x, q.z, 999);
         return `${was}→${r.cells}c${r.landing ? "L" + Math.round(r.landing.x) + "," + Math.round(r.landing.z) : ""}${g.inside() ? "I" : ""}@${Math.round(performance.now() / 100) / 10}`;
       }, { x: from.x + (to.x - from.x) * k, z: from.z + (to.z - from.z) * k }));
-      await p.waitForTimeout(250);
+      // ≥ 250 ms and ≥ 4 drawn frames a step: the story samples where you stand every 0.16 s of game time, and the loop
+      // caps a frame at 50 ms of it, so on a box drawing ~1 frame a second a 250 ms step alone would go unseen
+      await Promise.all([p.waitForTimeout(250), frames(4)]);
     }
   };
   const near = { x: tgt.x + dir.x * 8, z: tgt.z + dir.z * 8 };
   console.log(`  · ${await fps(p)} fps before the walk`);
   const dbg = () => D(() => { const d = window.__gt.extras.story.dev, c = d.current(), r = d.reach(), P = window.__gt.player.pos; return JSON.stringify({ cells: r.cells, reached: r.reached, landing: r.landing, busy: c?.busy, overlays: c?.overlays, inside: !!window.__gt.inside?.(), P: [+P.x.toFixed(1), +P.z.toFixed(1)] }); });
-  await walk(far, near); console.log(`  · after the walk: ${await dbg()}`); await p.waitForTimeout(1200);
+  await walk(far, near); console.log(`  · after the walk: ${await dbg()}`); await Promise.all([p.waitForTimeout(1200), frames(5)]);
   const r2 = await D(() => window.__gt.extras.story.dev.reach());
   if (!r2.reached) console.log(`  · not reached: ${await dbg()}\n  · walk trace (player before each step → cells, landing, inside, page time s): ${trace.join(" | ")}`);
   ok(`walking up to ${tgt.name} marks it reached (${r2.cells} cells covered)`, r2.reached === true);
@@ -126,7 +139,9 @@ const results = {}; const ok = (k, v, extra = "") => { results[k] = !!v; console
   // the tracker's real Travel button (a tap)
   const bb = await (await p.$('.sy-tracker [data-b="travel"]'))?.boundingBox();
   if (bb) await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2);
-  await p.waitForTimeout(3000);
+  // (Travel fades out and in: on a slow box that outlasts a fixed wait)
+  await p.waitForFunction((t) => Math.hypot(window.__gt.player.pos.x - t.x, window.__gt.player.pos.z - t.z) < 40, tgt, { timeout: 30000, polling: 250 }).catch(() => {});
+  await p.waitForTimeout(1000);
   const P = await S(() => ({ x: window.__gt.player.pos.x, z: window.__gt.player.pos.z }));
   const dd = Math.hypot(P.x - tgt.x, P.z - tgt.z);
   ok(`Travel takes you to ${tgt.name} (${dd.toFixed(1)} m from its spot)`, dd < 40);
