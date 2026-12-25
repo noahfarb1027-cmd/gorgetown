@@ -136,7 +136,9 @@ const W = 960, H = 600;
   ok("Settings picker switches the rig", !!sel && (await cam()).rig === "telephoto");
   await p.click('.gt-cam-set [data-rm="on"]').catch(() => {}); await wait(300);
   await S(() => window.__gt.extras.phone.close());
-  await key("KeyF"); await wait(120);
+  // a frame must have run since the key (the rig blends in its per-frame update): a fixed 120 ms can pass without one
+  // while a software-GL box streams
+  await key("KeyF"); await wait(120); await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   const rm = await cam();
   ok("Reduced motion: switching is an instant cut, no speed lens kick", rm.reduced && rm.t === 1 && rm.speedFov === 0 && rm.rig === "overhead", `rig ${rm.rig}, blend ${rm.t}, kick ${rm.speedFov}`);
   await key("KeyF"); await wait(200); // → follow

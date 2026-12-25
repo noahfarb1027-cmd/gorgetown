@@ -112,14 +112,17 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
       return { qa: !!Q, guide: !!guide, guests: guests.length };
     }).then((r) => { if (!r.guide || r.guests < 6) throw new Error(`tour guide / group not found in the scene (${JSON.stringify(r)})`); return r.qa; });
     /** Hold a key (sampling every frame) until the guide has stood still for `still` ms after moving, or `cap` ms. */
+    // "stood still" counts frames as well as time: a software-GL box can draw a frame every few seconds while it streams
+    // (no frame drawn = the guide can't have moved), and up to 60 fps otherwise (stillness over 20+ frames is real)
+    const STILL_FRAMES = 20;
     const hold = async (key, cap = 20000, still = 1500, keepDown = false) => {
       await page.evaluate(() => { window.__samp = []; }); await page.keyboard.down(key);
-      const t0 = Date.now(); let last = null, lastT = Date.now();
-      while (Date.now() - t0 < cap) {
+      const t0 = Date.now(); let last = null, lastT = Date.now(), lastN = 0;
+      while (Date.now() - t0 < cap || (Date.now() - t0 < cap * 4 && lastN < STILL_FRAMES * 2)) {
         await sleep(250);
-        const q = await page.evaluate(() => window.__samp.at(-1));
-        if (q && (!last || Math.hypot(q.x - last.x, q.z - last.z) > 0.02)) { last = q; lastT = Date.now(); }
-        else if (Date.now() - lastT > still && Date.now() - t0 > still + 800) break;
+        const [q, n] = await page.evaluate(() => [window.__samp.at(-1), window.__samp.length]);
+        if (q && (!last || Math.hypot(q.x - last.x, q.z - last.z) > 0.02)) { last = q; lastT = Date.now(); lastN = n; }
+        else if (Date.now() - lastT > still && n - lastN >= STILL_FRAMES && Date.now() - t0 > still + 800) break;
       }
       if (!keepDown) { await page.keyboard.up(key); await sleep(250); }
       return page.evaluate(() => { const s = window.__samp; window.__samp = null; return s; });
@@ -147,16 +150,16 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
     const legs = [...(aim ? [[aim.keys, aim.d + 5, "a building"]] : []), [["KeyS"], 12, "the group"]];
     for (const [keys, want, what] of legs) {
       await page.evaluate(() => { window.__samp = []; }); for (const k of keys) await page.keyboard.down(k);
-      const t0 = Date.now(); let lastMove = Date.now(), prev = null;
+      const t0 = Date.now(); let lastMove = Date.now(), prev = null, moveN = 0, sn = 0;
       while (Date.now() - t0 < 120000) {
         await sleep(300);
-        const [a, s] = await page.evaluate(() => [window.__samp[0], window.__samp.at(-1)]);
+        const [a, s, n] = await page.evaluate(() => [window.__samp[0], window.__samp.at(-1), window.__samp.length]); sn = n;
         if (!a || !s) continue;
-        if (!prev || Math.hypot(s.x - prev.x, s.z - prev.z) > 0.02) { prev = s; lastMove = Date.now(); }
+        if (!prev || Math.hypot(s.x - prev.x, s.z - prev.z) > 0.02) { prev = s; lastMove = Date.now(); moveN = n; }
         const far = Math.hypot(s.x - a.x, s.z - a.z);
         // well inside the building (old builds) or pressed against its wall (fixed builds): screenshot
         if (!shotDone && what === "a building" && (s.pen > 1.2 || (prev && Date.now() - lastMove > 1500 && Math.hypot(s.x - a.x, s.z - a.z) > aim.d - 2))) { shotDone = true; await shot("sweep"); }
-        if (far >= want || Date.now() - lastMove > 4000) break;
+        if (far >= want || (Date.now() - lastMove > 4000 && sn - moveN >= STILL_FRAMES)) break;
       }
       if (!shotDone && what === "a building") { shotDone = true; await shot("sweep"); }
       for (const k of keys) await page.keyboard.up(k); await sleep(250);

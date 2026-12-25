@@ -53,8 +53,9 @@ const med = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor
     await p.waitForFunction(() => document.body.classList.contains("gt-live"), null, { timeout: 300000 });
     await p.waitForFunction(() => document.querySelector(".gt-fly:not(.is-out)"), null, { timeout: 30000 }).catch(() => {});
     await sleep(15000);
-    console.log("  default after 15 s:", JSON.stringify(await p.evaluate(() => window.__gtTitle.debug())));
-    await sleep(20000);
+    // the slow-frame guard decides after ~8 drawn frames: on a box drawing a frame every few seconds that is longer than
+    // 15 s, so wait for its verdict (frames counted, or lowFps set) rather than reading it half way
+    await p.waitForFunction(() => { const d = window.__gtTitle.debug(); return d.lowFps || d.frames >= 8 || d.frames === undefined; }, null, { timeout: 120000, polling: 500 }).catch(() => {});
     const d = await p.evaluate(() => window.__gtTitle.debug());
     console.log("  default:", JSON.stringify(d));
     ok("default: caption over the live view", /Central Campus/.test(d.caption ?? ""));

@@ -98,16 +98,25 @@ const results = {}; const ok = (k, v, extra = "") => { results[k] = !!v; console
   ok(`teleporting there and back doesn't count as a visit (reached=${r1.reached})`, r1.reached === false && !(await travelBtn()));
 
   // walk there: 6 m steps every 250 ms (~24 m/s, a scooter's pace), then walk back out
+  const trace = [];
   const walk = async (from, to) => {
     const d = Math.hypot(to.x - from.x, to.z - from.z), n = Math.ceil(d / 6);
-    for (let i = 1; i <= n; i++) { const k = i / n; await D((q) => { const P = window.__gt.player.pos; P.x = q.x; P.z = q.z; P.y = window.__gt.world.floorAt(q.x, q.z, 999); }, { x: from.x + (to.x - from.x) * k, z: from.z + (to.z - from.z) * k }); await p.waitForTimeout(250); }
+    for (let i = 1; i <= n; i++) {
+      const k = i / n;
+      trace.push(await D((q) => {
+        const g = window.__gt, P = g.player.pos, was = [+P.x.toFixed(1), +P.z.toFixed(1)], r = g.extras.story.dev.reach();
+        P.x = q.x; P.z = q.z; P.y = g.world.floorAt(q.x, q.z, 999);
+        return `${was}→${r.cells}c${r.landing ? "L" + Math.round(r.landing.x) + "," + Math.round(r.landing.z) : ""}${g.inside() ? "I" : ""}@${Math.round(performance.now() / 100) / 10}`;
+      }, { x: from.x + (to.x - from.x) * k, z: from.z + (to.z - from.z) * k }));
+      await p.waitForTimeout(250);
+    }
   };
   const near = { x: tgt.x + dir.x * 8, z: tgt.z + dir.z * 8 };
   console.log(`  · ${await fps(p)} fps before the walk`);
   const dbg = () => D(() => { const d = window.__gt.extras.story.dev, c = d.current(), r = d.reach(), P = window.__gt.player.pos; return JSON.stringify({ cells: r.cells, reached: r.reached, landing: r.landing, busy: c?.busy, overlays: c?.overlays, inside: !!window.__gt.inside?.(), P: [+P.x.toFixed(1), +P.z.toFixed(1)] }); });
   await walk(far, near); console.log(`  · after the walk: ${await dbg()}`); await p.waitForTimeout(1200);
   const r2 = await D(() => window.__gt.extras.story.dev.reach());
-  if (!r2.reached) console.log(`  · not reached: ${await dbg()}`);
+  if (!r2.reached) console.log(`  · not reached: ${await dbg()}\n  · walk trace (player before each step → cells, landing, inside, page time s): ${trace.join(" | ")}`);
   ok(`walking up to ${tgt.name} marks it reached (${r2.cells} cells covered)`, r2.reached === true);
   const back = { x: tgt.x + dir.x * 200, z: tgt.z + dir.z * 200 };
   await walk(near, back); await clear();

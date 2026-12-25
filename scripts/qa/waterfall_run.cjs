@@ -111,9 +111,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     let best = null;
     for (let x = -260; x <= 40; x += 2) for (let z = 380; z <= 470; z += 2) if (w.rules.inWater(x, z)) { const d = Math.hypot(x - P.x, z - P.z); if (!best || d < best.d) best = { x, z, d }; }
     if (!best) return null;
-    // steps of 3 m every 60 ms (≈ 50 m/s over a frame would be a jump; this is under the per-frame teleport cut)
+    // steps of 3 m, at most one per drawn frame and ≥ 60 ms apart (the run's teleport cut is per frame: 6 m plus what
+    // the fastest mode covers in that frame; two steps landing in one frame, as timers alone allow when a frame is
+    // slow, would read as a 6 m jump)
     const n = Math.ceil(best.d / 3), x0 = P.x, z0 = P.z;
-    for (let i = 1; i <= n; i++) { const k = i / n, x = x0 + (best.x - x0) * k, z = z0 + (best.z - z0) * k; P.set(x, world.terrain.heightAt(x, z), z); window.__gt.player.vel.set(0, 0, 0); await new Promise((r) => setTimeout(r, 60)); if (w.state !== "run") break; }
+    for (let i = 1; i <= n; i++) { const k = i / n, x = x0 + (best.x - x0) * k, z = z0 + (best.z - z0) * k; P.set(x, world.terrain.heightAt(x, z), z); window.__gt.player.vel.set(0, 0, 0); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); await new Promise((r) => setTimeout(r, 60)); if (w.state !== "run") break; }
     for (let i = 0; i < 40 && w.state === "run"; i++) { P.set(best.x, world.terrain.heightAt(best.x, best.z), best.z); await new Promise((r) => setTimeout(r, 60)); }
     return { ...best, state: w.state, why: w.lastVoid };
   });

@@ -28,6 +28,9 @@ const LIMIT = 30;
   const ok = (k, v, info = "") => { results[k] = !!v; console.log(`${v ? "✓" : "✗"} ${k}${info ? `  (${info})` : ""}`); };
   const S = (f, a) => p.evaluate(f, a);
   const settle = (ms = 700) => p.waitForTimeout(ms);
+  /** n more frames drawn: the camera is placed by the game loop, and right after a teleport the frames that stream the
+   *  new area in can each take seconds on a software-GL box (a fixed wait could still read the last spot's camera) */
+  const frames = (n = 3) => p.evaluate((n) => new Promise((r) => { let k = 0; const f = () => (++k >= n ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n).catch(() => {});
   /** Camera vs target: degrees off, plus camera-vs-avatar facing (behind the player?) and the time since the cut. */
   const aim = (t) => S((t) => {
     const g = window.__gt, c = g.camera, f = c.getWorldDirection(new c.position.constructor());
@@ -37,6 +40,7 @@ const LIMIT = 30;
     return { off: t ? +deg(t.x - c.position.x, t.z - c.position.z).toFixed(1) : null, behind: +deg(-Math.sin(ry), -Math.cos(ry)).toFixed(1), dist: t ? Math.round(Math.hypot(t.x - g.player.pos.x, t.z - g.player.pos.z)) : null };
   }, t);
   const check = async (name, target, extra = "") => {
+    await frames();
     const a = await aim(target);
     // indoors the camera sits over a shoulder, so its forward is off the avatar's by a few degrees
     ok(name, a.off != null && a.off <= LIMIT && a.behind <= LIMIT, `${a.off}° off target ${a.dist} m away, camera ${a.behind}° off the avatar's facing${extra ? `; ${extra}` : ""}`);

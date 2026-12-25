@@ -42,6 +42,9 @@ const bartonFront = (x, z) => x < 205.5 && x > 180 && z > 92 && z < 145;
   const errors = []; p.on("pageerror", (e) => { errors.push(e.message); console.log("[pageerror]", e.message.slice(0, 200)); });
   const S = (f, a) => p.evaluate(f, a);
   const wait = (ms) => p.waitForTimeout(ms);
+  /** n more frames drawn (the game loop is requestAnimationFrame-driven): after a Travel the first frames that stream the
+   *  new area in can each take seconds on a software-GL box, and the camera follows the player on the next frame */
+  const frames = (n = 4) => p.evaluate((n) => new Promise((r) => { let k = 0; const f = () => (++k >= n ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n).catch(() => {});
 
   // ── into Story Mode on a fresh device save, through whatever the landing / intro offers ──
   await p.goto(base + "/?hour=14&wx=clear&q=low&intro=0&life=0&enc=0", { timeout: 120000 });
@@ -202,10 +205,10 @@ const bartonFront = (x, z) => x < 205.5 && x > 180 && z > 92 && z < 145;
     // the cards: an "any" step's Travel point is the guide's pin, which the tracker only works out once it has rendered
     await p.waitForFunction(() => { const D = window.__gt.extras.story.dev, a = D.reach().point, g = D.guide(), b = g?.target ?? g?.point; return a && b && Math.hypot(a.x - b.x, a.z - b.z) < 1; }, null, { timeout: 6000, polling: 200 }).catch(() => {});
     await S(() => window.__gt.extras.story.dev.markReached());
-    await p.waitForFunction(() => !!document.querySelector('.sy-tracker [data-b="travel"]'), null, { timeout: 6000, polling: 200 }).catch(() => {});
+    await p.waitForFunction(() => !!document.querySelector('.sy-tracker [data-b="travel"]'), null, { timeout: 30000, polling: 200 }).catch(() => {});
     const via = await S(() => { const t = document.querySelector('.sy-tracker [data-b="travel"]'); if (t) { t.click(); return true; } return false; });
     if (!via) { rows.push({ id: st.id, o: st.o, k: st.k, label: st.point.label, issues: ["no Travel button"] }); console.log(`✗ ${st.id} o${st.o + 1}: no Travel button`); continue; }
-    await wait(1800); await clearCards();
+    await frames(); await wait(1800); await clearCards(); await frames(2);
     const g = await S(() => window.__gt.extras.story.dev.guide());
     const advanced = !g || g.id !== st.id || g.o !== st.o;
     // the interactable: a talk step → the NPC as placed in the world; a play step → its marker / the door; go → the ring
@@ -247,7 +250,7 @@ const bartonFront = (x, z) => x < 205.5 && x > 180 && z > 92 && z < 145;
   for (const m of PARTS.has("acts") ? marks : []) {
     await clearCards();
     await S((t) => window.__gt.extras.story.dev.tp(t.x, t.z), far(m.x, m.z)); await wait(500);
-    await S((m) => window.__gt.travelTo(m.x, m.z), m); await wait(1800);
+    await S((m) => window.__gt.travelTo(m.x, m.z), m); await frames(); await wait(1800); await frames(2);
     const I = { x: m.x, z: m.z, label: m.key, h: 0.6 };
     const v = await view(I);
     const row = { id: `act:${m.key}`, o: 0, k: "play", t: `Activities → Go: ${m.key}`, label: m.key, I: { x: m.x, z: m.z }, ...v, issues: [] };

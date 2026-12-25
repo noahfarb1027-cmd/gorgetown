@@ -219,7 +219,9 @@ const only = process.env.GT_QA_ONLY; // free | story | phone (default: all three
     const settle = async () => { for (let i = 0; i < 6; i++) { await clearCards(p); await S(p, () => [...document.querySelectorAll(".sy-scrim button, .sy-card button")].find((x) => /surprise me|continue|got it|let's go|ok/i.test(x.textContent))?.click()); await p.waitForTimeout(700); } };
     await settle();
     await S(p, () => { const D = __gt.extras.story.dev; D.jump("y1f_prelim.eng", 0); }); await p.waitForTimeout(1500); await settle();
+    // walking out is a door transition (veil, streaming): wait for it to finish, not a fixed time a slow box can outlast
     await S(p, () => { if (__gt.inside()) __gt.exit(); }); await p.waitForTimeout(2500);
+    await p.waitForFunction(() => !__gt.inside() && !__gt.doors().transit, null, { timeout: 30000 }).catch(() => {});
     const lk = await S(p, () => ({ block: __gtNav.nav.travelBlock(), active: __gt.extras.story.active, obj: __gt.objective() }));
     ok(`Story Mode is travel-locked (${(lk.block || "").slice(0, 40)}…)`, lk.active && !!lk.block);
     await redraw(p);
