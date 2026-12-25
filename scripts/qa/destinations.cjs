@@ -82,6 +82,12 @@ const bartonFront = (x, z) => x < 205.5 && x > 180 && z > 92 && z < 145;
         const c = (q) => { const e = document.querySelector(q); if (e) e.click(); return !!e; };
         return c(".sy-title") || c(".sy-cine-skip") || c(".sy-popwrap [data-a=later]") || c(".sy-popwrap [data-a=ok]") || c(".gt-creator [data-a=done]");
       }).catch(() => false);
+      // the move-in dorm picker can still be coming up (a slow box draws it seconds after the story says it's in):
+      // answer it as the entry did
+      if (!did && (await S(() => [...document.querySelectorAll(".sy-card input")].some((e) => e.getClientRects().length)).catch(() => false))) {
+        console.log("  · the dorm picker came up late: answering it");
+        await p.fill(".sy-card input", "dickson").catch(() => {}); await wait(300); await p.press(".sy-card input", "Enter").catch(() => {}); await wait(1200); continue;
+      }
       if (!did) break; await wait(400);
     }
     await p.waitForFunction(() => { const c = window.__gt.extras.story.dev.current(); return !c || (!c.busy && !c.overlays); }, null, { timeout: 15000, polling: 300 }).catch(() => {});
@@ -216,10 +222,13 @@ const bartonFront = (x, z) => x < 205.5 && x > 180 && z > 92 && z < 145;
       const why = await S(() => { const D = window.__gt.extras.story.dev, g = D.guide(); return JSON.stringify({ reach: D.reach(), guide: g && { id: g.id, o: g.o, k: g.k, point: g.point, target: g.target }, cur: D.current(), tracker: document.querySelector(".sy-tracker")?.innerText.slice(0, 160) ?? null }); });
       rows.push({ id: st.id, o: st.o, k: st.k, label: st.point.label, issues: ["no Travel button"] }); console.log(`✗ ${st.id} o${st.o + 1}: no Travel button  [${why}]`); continue;
     }
+    const atClick = await S(() => { const Y = window.__gt.extras.story, P = window.__gt.player.pos; return { P: [+P.x.toFixed(1), +P.z.toFixed(1)], clock: Y.clock.now().toISOString() }; });
     await frames(); await wait(1800); await clearCards(); await frames(2);
+    if (st.k === "any") console.log(`  · ${st.id} o${st.o + 1} (any) at the Travel click: ${JSON.stringify(atClick)}`);
     const moved = await S((f) => Math.hypot(window.__gt.player.pos.x - f.x, window.__gt.player.pos.z - f.z), f);
     if (moved < 30) console.log(`  · ${st.id} o${st.o + 1}: still ${moved.toFixed(0)} m from the start after Travel: ${await S(() => { const D = window.__gt.extras.story.dev, g = D.guide(); return JSON.stringify({ reach: D.reach(), guide: g && { id: g.id, o: g.o, k: g.k, point: g.point, how: g.how }, cur: D.current(), lock: window.__gt.extras.story.lockReason?.("travel") ?? null, tracker: document.querySelector(".sy-tracker")?.innerText.slice(0, 200) ?? null, toast: [...document.querySelectorAll(".gt-toast, .toast")].map((e) => e.textContent).join(" | ").slice(0, 200) }); })}`);
     const g = await S(() => window.__gt.extras.story.dev.guide());
+    if (st.k === "any") console.log(`  · ${st.id} o${st.o + 1} (any) after Travel: ${await S(() => { const Y = window.__gt.extras.story, g = Y.dev.guide(), P = window.__gt.player.pos; let un = null; try { const o = Y.dev.current()?.obj; un = o?.of?.map((l) => (l.k === "play" ? [l.key, Y.unavailable(l.key)] : [l.k, null])); } catch (e) { un = String(e); } return JSON.stringify({ P: [+P.x.toFixed(1), +P.z.toFixed(1)], clock: Y.clock.now().toISOString(), anim: Y.clock.animating, how: g?.how?.slice(0, 120), point: g?.point && [Math.round(g.point.x), Math.round(g.point.z), g.point.label], un }); })}`);
     const advanced = !g || g.id !== st.id || g.o !== st.o;
     // the interactable: a talk step → the NPC as placed in the world; a play step → its marker / the door; go → the ring
     const how = !advanced && g?.how ? g.how : st.how;

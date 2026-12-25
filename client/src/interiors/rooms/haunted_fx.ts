@@ -380,7 +380,7 @@ export function haunt(R: Room, h: InteriorHandle, A: Anchors, gentle: boolean): 
     const ms = (T - objective.t0) * 1000, s0 = objective.sess;
     // the finish card: outlives the house (walking out disposes it), fills in the Bux when the wallet answers
     const card = document.createElement("div"); card.id = "gt-haunt-end"; card.setAttribute("role", "status");
-    const mm = Math.floor(ms / 60000), ss = Math.round((ms % 60000) / 1000);
+    const secs = Math.round(ms / 1000), mm = Math.floor(secs / 60), ss = secs % 60; // round once: 119.6 s is 2:00, not 1:60
     card.innerHTML = `<div><div class="k">THE HAUNTED HOUSE</div><div class="h">You escaped.</div><div class="s">Three candles lit in ${mm}:${String(ss).padStart(2, "0")}<span class="b"></span></div></div>`;
     document.getElementById("gt-haunt-end")?.remove(); document.body.appendChild(card); requestAnimationFrame(() => card.classList.add("in"));
     setTimeout(() => { card.classList.remove("in"); setTimeout(() => card.remove(), 1400); }, 6500);

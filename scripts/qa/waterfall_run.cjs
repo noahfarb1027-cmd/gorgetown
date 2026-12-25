@@ -98,7 +98,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   s = await wfr();
   ok("a Gorge move mid-run (double jump) → tagged Gorge mode", s.mode === "gorge" && /Gorge mode/.test(await W(() => document.querySelector(".wfr-hud [data-mode]")?.textContent ?? "")), `mode ${s.mode}, doubles ${await W(() => window.__gt.gorge?.stats?.doubles)}`);
   console.log(`  · ${await fps(p)} fps; before the hold: ${JSON.stringify(await wfr())}`);
-  await p.keyboard.down("KeyL"); await sleep(1400); await p.keyboard.up("KeyL"); await sleep(300);
+  // hold L for the 1 s it takes: the hold counts real time per frame, capped at 0.5 s a frame (one hitch can't give
+  // up for you), so on a box drawing under a frame a second it needs a few frames' worth, not 1.4 s flat
+  const tL = Date.now(); await p.keyboard.down("KeyL"); await sleep(1400);
+  await p.waitForFunction(() => window.__gt.wfr.state !== "run", null, { timeout: 12000, polling: 100 }).catch(() => {});
+  await p.keyboard.up("KeyL"); const heldMs = Date.now() - tL; await sleep(300);
+  console.log(`  · L held ${heldMs} ms`);
   s = await wfr();
   ok("hold L gives up", s.state === "idle" && s.stats.giveUps === 1 && !(await W(() => !!document.querySelector(".wfr-hud"))), JSON.stringify(s));
   ok("give up restores the waypoint (none)", await W(() => !window.__gtNav?.nav.get()), JSON.stringify(await W(() => window.__gtNav?.nav.get() ?? null)));

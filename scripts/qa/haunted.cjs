@@ -211,14 +211,17 @@ const docs = require("./lib/docs.cjs").shotsDir("haunted");
   await look(0, 6.4); await p.waitForTimeout(800); await shot("objective-door");
   await p.keyboard.down("KeyW");
   const fin = await p.waitForSelector("#gt-haunt-end.in", { timeout: 30000 }).then(() => true).catch(() => false);
+  // keep walking until you're out: the card shows at the threshold, and a quick box covers only a step or two of the
+  // porch in the time it takes to see it (the doorway out is a little further on)
+  const outside = await p.waitForFunction(() => window.__gt.player.space === window.__gt.world, null, { timeout: 30000, polling: 100 }).then(() => true).catch(() => false);
   await p.keyboard.up("KeyW");
   await p.waitForTimeout(2500); await shot("objective-escaped");
   const endText = await S(() => document.querySelector("#gt-haunt-end")?.innerText.replace(/\s+/g, " ") ?? "");
   ok(`finish card: "${endText.slice(0, 80)}"`, fin && /You escaped/.test(endText));
   const bux1 = await S(() => JSON.parse(localStorage.getItem("gt.preview.v1") ?? '{"bux":0}').bux ?? 0);
   ok(`paid through the wallet (+${bux1 - bux0} Bux)`, bux1 - bux0 >= 30 && /\+30 Bux/.test(endText));
-  const outside = await p.waitForFunction(() => window.__gt.player.space === window.__gt.world, null, { timeout: 30000 }).then(() => true).catch(() => false);
-  ok("walked on out of the house; overlay + prompt + audio cleaned up", outside && (await S(() => !document.getElementById("gt-haunt") && !document.getElementById("gt-haunt-prompt") && !document.getElementById("gt-haunt-intro"))));
+  const left = await S(() => ({ out: window.__gt.player.space === window.__gt.world, inside: window.__gt.inside(), transit: window.__gt.doors().transit, P: window.__gt.player.pos.toArray().map((v) => +v.toFixed(1)), ui: !!document.getElementById("gt-haunt"), prompt: !!document.getElementById("gt-haunt-prompt"), intro: !!document.getElementById("gt-haunt-intro") }));
+  ok("walked on out of the house; overlay + prompt + audio cleaned up", outside && left.out && !left.ui && !left.prompt && !left.intro, JSON.stringify(left));
 
   ok(`no page errors (${errors.length})`, errors.length === 0, errors.slice(0, 3).join(" | "));
   await b.close();
