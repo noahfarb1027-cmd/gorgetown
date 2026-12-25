@@ -34,7 +34,7 @@ import {
 
 export interface WaterfallHost {
   scene: THREE.Scene;
-  player: { pos: THREE.Vector3; vel: THREE.Vector3; frozen: boolean; faceToward(x: number, z: number, pitch?: number): void };
+  player: { pos: THREE.Vector3; vel: THREE.Vector3; frozen: boolean; faceToward(x: number, z: number, pitch?: number): void; rescues?: number; rescuedFrom?: number };
   floorAt(x: number, z: number, y: number): number;
   terrainAt(x: number, z: number): number;
   wallet: Wallet;
@@ -96,7 +96,7 @@ export class WaterfallRun {
   private sess: WalletSession | null = null; private sessMode: RunMode = "foot";
   private pbAtStart: Best | null = null;
   private lastPos = new THREE.Vector3(); private lastT = 0;
-  private wetT = 0; private holdT = 0; private holdKey = false; private holdBtn = false;
+  private wetT = 0; private rescues = 0; private holdT = 0; private holdKey = false; private holdBtn = false;
   private cpY: number[] = [];
   private savedWp: Waypoint | null = null; private ourWp: Waypoint | null = null;
   private water: [number, number][][] | null = null;
@@ -224,7 +224,7 @@ export class WaterfallRun {
     this.gorge0 = this.h.gorgeMoves();
     this.mode = this.currentMode(); this.sessMode = this.mode;
     this.pbAtStart = loadBests().best[this.mode] ?? null;
-    this.t0 = performance.now(); this.elapsed = 0; this.lastT = this.t0; this.lastPos.copy(this.h.player.pos);
+    this.t0 = performance.now(); this.elapsed = 0; this.lastT = this.t0; this.lastPos.copy(this.h.player.pos); this.rescues = this.h.player.rescues ?? 0;
     this.setWp();
     track("activity_start", { key: this.act!.key, mode: this.mode });
     const sess = await this.h.wallet.start(this.modeActivity(this.sessMode)).catch(() => null);
@@ -249,8 +249,13 @@ export class WaterfallRun {
     const auto = this.dev.autopilot > 0 && DEV;
     if (auto) this.autopilot(Math.min(1, (now - this.lastT) / 1000)); // real time: software-GL QA boxes draw ~1 fps
     // (real seconds: the game loop clamps dt to 50 ms, so slow frames would stretch the hold / water timers)
-    const fdt = Math.max(1e-3, (now - this.lastT) / 1000), rdt = Math.min(0.5, fdt), moved = Math.hypot(P.x - this.lastPos.x, P.z - this.lastPos.z);
-    if (moved > VMAX.gorge * fdt * 1.6 + 6) return this.voidRun("teleport"); // any jump no movement can make
+    const fdt = Math.max(1e-3, (now - this.lastT) / 1000), rdt = Math.min(0.5, fdt);
+    // the rim safety net (Player.keepOut) put you back on good ground: out of gorge water that is the water rule (it acts
+    // after 0.35 s, before the 1 s wet timer below can at a smooth frame rate); off a gorge wall it is the game's own
+    // move, not a teleport
+    const rescues = this.h.player.rescues ?? 0;
+    if (rescues !== this.rescues) { this.rescues = rescues; if (this.h.player.rescuedFrom === 2 && !auto) return this.voidRun("water"); this.lastPos.copy(P); }
+    if (Math.hypot(P.x - this.lastPos.x, P.z - this.lastPos.z) > VMAX.gorge * fdt * 1.6 + 6) return this.voidRun("teleport"); // any jump no movement can make
     this.lastPos.copy(P); this.lastT = now;
     // mode tag: only ever upgrades
     const m = this.currentMode();

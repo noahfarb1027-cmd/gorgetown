@@ -427,8 +427,10 @@ export class Player {
   /** Last spot on good ground (world/edges.ts) and how long the feet have been on a gorge wall / in gorge water. */
   private safe = new THREE.Vector3(NaN, 0, 0);
   private badT = 0;
-  /** QA: how many times keepOut put the player back on the rim. */
+  /** How many times keepOut put the player back on the rim (QA; the Waterfall Run reads it), and what the last one was
+   *  out of: 1 = a gorge wall, 2 = gorge water. */
   rescues = 0;
+  rescuedFrom: 0 | 1 | 2 = 0;
   /**
    * The safety net under the rim rule: landed on a gorge wall well below the last good ground, or in gorge water (a
    * glide that came down short, a fall off a structure): back up to the last good spot on the rim.
@@ -440,7 +442,7 @@ export class Player {
     const S = this.safe, near = !Number.isNaN(S.x) && Math.hypot(S.x - this.pos.x, S.z - this.pos.z) < 80;
     if (!near || (g !== 2 && this.pos.y > S.y - 2)) { this.badT = 0; return; }
     if ((this.badT += dt) < 0.35) return;
-    this.badT = 0; this.rescues++;
+    this.badT = 0; this.rescues++; this.rescuedFrom = g === 2 ? 2 : 1;
     this.pos.copy(S); this.vel.set(0, 0, 0); this.grounded = true; this.edgeT = 0.3;
     this.snapCamera();
   }

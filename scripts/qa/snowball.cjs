@@ -60,6 +60,9 @@ const waitFor = async (log, pred, ms = 2000) => {
   for (let i = 1; i <= 3; i++) {
     const sent = Date.now();
     A.room.send("throw", { dir, power: 1 });
+    // rate limit: a second throw right behind the first is refused (sent at once: the first ball's ~0.5 s flight is as
+    // long as the 500 ms throw gap, so a re-throw sent after its hit came back could be legal again)
+    if (i === 1) A.room.send("throw", { dir, power: 1 });
     const th = await waitFor(B.log, (m) => m.k === "throw" && m.by === a && m.rx >= sent);
     const hit = th && (await waitFor(B.log, (m) => m.k === "hit" && m.id === th.id));
     ok(!!hit && hit.target === b && hit.hits === i, `throw ${i}: server reports hit on B (hits=${hit?.hits})`);
@@ -69,11 +72,7 @@ const waitFor = async (log, pred, ms = 2000) => {
       const tContact = (-292 - 0.6 - th.z) / th.vz;
       late.push(hit.rx - (th.t + tContact * 1000));
     }
-    if (i === 1) {
-      // rate limit: an immediate second throw is refused
-      A.room.send("throw", { dir, power: 1 });
-      ok(!!(await waitFor(A.log, (m) => m.k === "reject" && m.reason === "rate" && m.rx >= sent, 800)), "rapid re-throw is rate-limited");
-    }
+    if (i === 1) ok(!!(await waitFor(A.log, (m) => m.k === "reject" && m.reason === "rate" && m.rx >= sent, 800)), "rapid re-throw is rate-limited");
     await sleep(650);
   }
   const out = await waitFor(B.log, (m) => m.k === "out" && m.target === b, 500);
