@@ -186,7 +186,9 @@ export function createHud(session: Session, host: HudHost, opts: HudOptions = {}
   const tStats = { shown: 0, dropped: 0 };
   let onToast: (() => void) | null = null;
   function showToast(text: string, ms: number) {
-    if (cur) { const o = cur.el; clearTimeout(cur.t); o.classList.remove("is-in"); setTimeout(() => o.remove(), 220); }
+    // the one it replaces fades out on top, out of the flow (.is-gone): the column (placed by ui/clear.ts as one box)
+    // is then just the new toast, not both stacked — a box twice as tall finds no clear spot on a phone
+    if (cur) { const o = cur.el; clearTimeout(cur.t); o.classList.remove("is-in"); o.classList.add("is-gone"); setTimeout(() => o.remove(), 220); }
     const n = el("div", "gt-toast"); n.textContent = text;
     toasts.appendChild(n);
     placeAside(toasts); // phones: clear of the tracker, minimap, activity card and controls (ui/clear.ts)

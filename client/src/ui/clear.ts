@@ -222,40 +222,43 @@ export function placeAside(el: HTMLElement, always = false): boolean {
   s.top = s.left = s.width = s.transform = s.bottom = "";
   if ((!always && !compact()) || el.hidden || !el.isConnected) return true;
   const av = avatarRects(); // mid-fight on a phone: your avatar too
-  const busy = [...busyRects(true, true, el), ...av], must = [...busyRects(true, false, el), ...av]; // must: what it may never cover; busy: also the HUD chrome
+  // must: never covered (minimap, tracker, cards, controls); then your avatar; busy: also the HUD chrome
+  const must = busyRects(true, false, el), hard = [...must, ...av], busy = [...busyRects(true, true, el), ...av];
   const ok = () => { const r = el.getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight - 8 && !busy.some((b) => over(r, b)); };
   if (ok()) return true;
-  // nothing clean (tiny screens): the spot that covers the chrome only, else the least
+  // nothing clean (tiny screens): the spot that covers the chrome only, else the least — the controls, cards, minimap
+  // and tracker weigh most, your avatar less (a toast over you beats one over the Throw button), the chrome least
   let fall: { cost: number; css: string[] } | null = null;
   const note = () => {
     const r = el.getBoundingClientRect(), area = (b: DOMRect) => Math.max(0, Math.min(r.right, b.right) - Math.max(r.left, b.left)) * Math.max(0, Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top));
-    const cost = must.reduce((a, b) => a + area(b) * 100, 0) + busy.reduce((a, b) => a + area(b), 0) + (r.bottom > innerHeight - 8 ? 1e7 : 0);
+    const cost = must.reduce((a, b) => a + area(b) * 100, 0) + av.reduce((a, b) => a + area(b) * 30, 0) + busy.reduce((a, b) => a + area(b), 0) + (r.top < 0 || r.bottom > innerHeight - 8 ? 1e7 : 0);
     if (!fall || cost < fall.cost) fall = { cost, css: [s.top, s.left, s.width, s.transform, s.bottom] };
   };
   note();
   const r0 = el.getBoundingClientRect(), H = innerHeight, W = innerWidth;
-  // narrowest box worth trying: 200 px, less on a portrait phone (~40 % of it: 156 px at 390), where the Story HUD
-  // (tracker, minimap + guide, a scoreboard, the controls) leaves only a narrow free column for a long toast
-  // candidate heights, nearest its own first: its own, under each thing, above each thing
-  const ys = [r0.top, ...busy.map((b) => b.bottom + GAP), ...busy.map((b) => b.top - GAP - r0.height)]
-    .filter((y) => y >= 8 && y + r0.height <= H - 8).sort((a, b) => Math.abs(a - r0.top) - Math.abs(b - r0.top));
   // a clean spot at least 200 px wide; failing that (a tall tracker + a card + the minimap on a narrow phone leave no
-  // such gap) a narrower clean one, rather than the fallback over the minimap or tracker
-  for (const minW of [200, 140]) for (const y of ys) {
-    let h = r0.height;
-    for (let pass = 0; pass < 3; pass++) { // a narrower box is taller: measure again
-      const band = busy.filter((b) => b.top < y + h + GAP && b.bottom > y - GAP).sort((a, b) => a.left - b.left);
-      let L = 8, best: [number, number] = [0, 0];
-      for (const b of [...band, { left: W - 8 + GAP, right: W } as DOMRect]) { const R = b.left - GAP; if (R - L > best[1] - best[0]) best = [L, R]; L = Math.max(L, b.right + GAP); }
-      const room = best[1] - best[0];
-      if (room < Math.min(minW, r0.width)) break;
-      const w = Math.min(r0.width, room);
-      s.transform = "none"; s.bottom = "auto"; s.top = `${y}px`; s.width = `${w}px`; s.left = `${best[0] + (room - w) / 2}px`;
-      if (ok()) return true;
-      note();
-      const nh = el.getBoundingClientRect().height; if (nh <= h) break; h = nh;
+  // such gap) a narrower clean one (140 px: a portrait phone's free column); failing both, the same search clear of
+  // only the controls / cards / minimap / tracker / avatar (over a status chip, say) — rather than the fallback over them
+  for (const [obst, minW] of [[busy, 200], [busy, 140], [hard, 200], [hard, 140]] as [DOMRect[], number][]) {
+    // candidate heights, nearest its own first: its own, under each thing, above each thing
+    const ys = [r0.top, ...obst.map((b) => b.bottom + GAP), ...obst.map((b) => b.top - GAP - r0.height)]
+      .filter((y) => y >= 8 && y + r0.height <= H - 8).sort((a, b) => Math.abs(a - r0.top) - Math.abs(b - r0.top));
+    for (const y of ys) {
+      let h = r0.height;
+      for (let pass = 0; pass < 3; pass++) { // a narrower box is taller: measure again
+        const band = obst.filter((b) => b.top < y + h + GAP && b.bottom > y - GAP).sort((a, b) => a.left - b.left);
+        let L = 8, best: [number, number] = [0, 0];
+        for (const b of [...band, { left: W - 8 + GAP, right: W } as DOMRect]) { const R = b.left - GAP; if (R - L > best[1] - best[0]) best = [L, R]; L = Math.max(L, b.right + GAP); }
+        const room = best[1] - best[0];
+        if (room < Math.min(minW, r0.width)) break;
+        const w = Math.min(r0.width, room);
+        s.transform = "none"; s.bottom = "auto"; s.top = `${y}px`; s.width = `${w}px`; s.left = `${best[0] + (room - w) / 2}px`;
+        if (ok()) return true;
+        note();
+        const nh = el.getBoundingClientRect().height; if (nh <= h) break; h = nh;
+      }
+      s.top = s.left = s.width = s.transform = s.bottom = "";
     }
-    s.top = s.left = s.width = s.transform = s.bottom = "";
   }
   const f = fall as { cost: number; css: string[] } | null;
   if (f) [s.top, s.left, s.width, s.transform, s.bottom] = f.css;

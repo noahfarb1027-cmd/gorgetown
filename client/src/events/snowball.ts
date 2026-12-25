@@ -109,6 +109,9 @@ export class SnowballFight {
   private sparOn = false;
   private sparLanded = 0;
   private sparDone = false;
+  /** The won fight's step is over (the story stopped wanting a fight since): the next step that wants one gets a fresh
+   * fight once the partners have left — even if nothing ran in between (a story card up, the next step at once). */
+  private sparSpent = false;
   private sparLeaveT = 0;
   private npcHits = 0;
   private localId = -1;
@@ -304,7 +307,8 @@ export class SnowballFight {
     const online = !!this.h.net.room;
     // STORY: a step waits on a snowball fight → sparring partners (until it's done and they've walked off)
     // a won fight only counts for the step it was for: once the story stops waiting (step done) the next step that wants one (Y3) gets a fresh fight
-    if (this.sparDone && this.sparLeaveT <= 0 && !this.sparOn && !this.h.spar?.wanted()) this.sparDone = false;
+    if (this.sparDone && !this.h.spar?.wanted()) this.sparSpent = true;
+    if (this.sparDone && this.sparLeaveT <= 0 && !this.sparOn && this.sparSpent) { this.sparDone = false; this.sparSpent = false; }
     const spar = !!zone && (this.sparLeaveT > 0 || (!this.sparDone && !!this.h.spar?.wanted()));
     if (spar !== this.sparOn) { this.sparOn = spar; if (spar) this.startSpar(); else this.endSpar(); }
     if (zone !== this.zone) {
@@ -439,6 +443,7 @@ export class SnowballFight {
       this.sparDone = true; this.sparLeaveT = 3.5;
       this.h.toast(`${p.name}: "Okay, okay — truce! Good arm."`, 3500);
       this.h.spar?.done();
+      this.sparSpent = !this.h.spar?.wanted(); // the story advances at once (story/engine.ts onEvent)
     }
     this.render();
   }

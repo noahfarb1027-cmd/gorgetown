@@ -163,7 +163,7 @@ async function wallCase(p) {
     const s = sb.qa();
     return s.spar && !s.done && s.pals.every((q) => Math.hypot(q.x - S.pal.x, q.z - S.pal.z) < 1.5) && !s.ballsAt.some((b) => b.k !== "npc") ? JSON.stringify({ landed: s.landed, thrown: s.thrown }) : false;
   }, setup, { timeout: 30000, polling: 200 }).then((h) => h.jsonValue()).then(JSON.parse).catch(() => null);
-  if (!placed) return { setup, landed0: null, res: null };
+  if (!placed) { console.log("   diag (partners not placed):", await fightDiag(p)); return { setup, landed0: null, res: null }; }
   // per-frame sampler: furthest a ball of yours gets along the line; a partner's ball on your side of the wall
   await p.evaluate((S) => {
     const s0 = window.__gt.extras.snowball.qa();
@@ -191,9 +191,34 @@ async function wallCase(p) {
     st.stop = true;
     return JSON.stringify({ landed: s.landed, lastAim: s.lastAim, thrown: s.thrown, far: st.far, npcThrown: s.thrown.npc - st.npc0, chances: st.chances, samples: st.samples });
   }, placed.thrown.mine + placed.thrown.net, { timeout: 90000, polling: 100 }).then((h) => h.jsonValue()).then(JSON.parse).catch(() => null);
+  if (!res) console.log("   diag (throw not resolved):", await fightDiag(p), JSON.stringify(await p.evaluate(() => window.__qaWall)));
   return { setup, landed0: placed.landed, res };
 }
 const clearAll = (r) => !!r.card && !overlap(r.card, r.mm) && !overlap(r.card, r.mmGuide) && !overlap(r.card, r.tracker) && !r.ctrls.some((c) => overlap(r.card, c)) && r.card.bottom <= r.h && r.card.left >= 0;
+/** What the fight and the story are doing (printed when a check that needs the fight can't get it). */
+const fightDiag = (p) => p.evaluate(() => {
+  const g = window.__gt, q = g.extras.snowball.qa(), d = g.extras.story.dev;
+  return JSON.stringify({ active: q.active, zone: q.zone, spar: q.spar, done: q.done, landed: q.landed, pals: q.pals.length, card: !!q.card, frozen: q.frozen, me: q.me,
+    step: d.current()?.id, wants: g.extras.story.wantsEvent?.("snowball"), inside: !!g.inside(), scrim: !!document.querySelector(".sy-scrim"), cine: !!document.querySelector(".sy-cine"),
+    pop: document.querySelector(".sy-popwrap")?.textContent?.slice(0, 80) ?? null, toasts: [...document.querySelectorAll(".gt-toast")].map((e) => e.textContent.slice(0, 60)) });
+});
+/** Wait (≤ 60 s) until the fight is on with its card showing and no story card / cinematic over it — all read in one
+ * poll; returns "up", or the diag of the last poll. (A story text arriving mid-fight hides the card while it's up.) */
+async function fightUp(p) {
+  const h = await p.waitForFunction(() => {
+    const q = window.__gt.extras.snowball.qa(), c = document.querySelector(".gt-snow");
+    return q.active && q.spar && !q.done && q.pals.length === 2 && !!c && !c.hidden && !window.__gt.player.frozen && !document.querySelector(".sy-scrim, .sy-cine, .sy-popwrap");
+  }, null, { timeout: 60000, polling: 250 }).catch(() => null);
+  return h ? "up" : "not up: " + (await fightDiag(p));
+}
+/** The card's layout settles (ui/clear.ts re-places it four times a second, after a resize too): poll ≤ 6 s for a
+ * snapshot where it's clear; returns the last snapshot either way (the check reads that one). */
+async function settledRects(p) {
+  let r = null;
+  for (const t0 = Date.now(); Date.now() - t0 < 6000;) { r = await rects(p); if (clearAll(r)) return r; await p.waitForTimeout(250); }
+  console.log("   diag (card never clear):", await fightDiag(p));
+  return r;
+}
 
 (async () => {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
@@ -253,7 +278,9 @@ const clearAll = (r) => !!r.card && !overlap(r.card, r.mm) && !overlap(r.card, r
     const done = await p.waitForFunction(() => !!window.__gt.extras.story.dev.state().done["y2f_s_snow"], null, { timeout: 15000, polling: 250 }).then(() => true).catch(() => false);
     ok("the story step completes (y2f_s_snow done)", done);
     await p.screenshot({ path: `${out}/desktop_done.png` });
-    const gone = await p.waitForFunction(() => window.__gt.extras.snowball.qa().pals.length === 0, null, { timeout: 90000, polling: 250 }).then(() => true).catch(() => false);
+    // …and the step that wants a fight comes round again in the same task the partners left in, before the game's next
+    // frame (as on a fast runner, or when the story jumps straight on): it must still get a fresh fight below
+    const gone = await p.waitForFunction(() => { if (window.__gt.extras.snowball.qa().pals.length) return false; window.__gt.extras.story.dev.jump("y2f_s_snow", 0); return true; }, null, { timeout: 90000, polling: 250 }).then(() => true).catch(() => false);
     ok("the partners leave after the truce", gone);
 
     // narrower desktop window (~700 px), the owner's case
@@ -267,15 +294,15 @@ const clearAll = (r) => !!r.card && !overlap(r.card, r.mm) && !overlap(r.card, r
       ok(`desktop 690×700 arrival: banner / hint chips / toasts clear of the card, minimap and controls (${c.bad.join("; ") || "none"}; seen ${JSON.stringify(c.saw)})`, !c.bad.length);
       ok(`desktop 690×700 arrival: the banner doesn't repeat the tracker's guide (${JSON.stringify(c.repeat)})`, !c.repeat);
     }
-    await p.waitForFunction(() => window.__gt.extras.snowball.qa().spar, null, { timeout: 30000, polling: 250 }).catch(() => {});
-    await p.waitForTimeout(1200);
-    r = await rects(p);
+    // the second fight (a fresh one for the step jumped to again) is on and its card is up — no story card over it
+    { const up = await fightUp(p); ok(`desktop 690×700: a fresh fight starts for the step again (${up})`, up === "up"); }
+    r = await settledRects(p);
     ok(`desktop ${r.w}×${r.h}: card ${JSON.stringify(r.card)} clear of minimap ${JSON.stringify(r.mm)}, tracker and controls`, clearAll(r));
     await p.screenshot({ path: `${out}/desktop_690.png` });
     for (const sz of [{ width: 800, height: 450 }, { width: 1440, height: 900 }]) {
-      await p.setViewportSize(sz); await p.waitForTimeout(1200);
-      r = await rects(p);
-      ok(`desktop ${r.w}×${r.h}: card clear of minimap`, clearAll(r));
+      await p.setViewportSize(sz);
+      r = await settledRects(p);
+      ok(`desktop ${r.w}×${r.h}: card ${JSON.stringify(r.card)} clear of minimap ${JSON.stringify(r.mm)}`, clearAll(r));
     }
     // ── aim assist needs line of sight: a sparring partner straight behind a building (events/snowball.ts clearShot) ──
     {
