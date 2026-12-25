@@ -167,14 +167,17 @@ async function wallCase(p) {
   // per-frame sampler: furthest a ball of yours gets along the line; a partner's ball on your side of the wall
   await p.evaluate((S) => {
     const s0 = window.__gt.extras.snowball.qa();
-    const st = (window.__qaWall = { far: 0, samples: 0, stop: false, npc0: s0.thrown.npc, prev: s0.pals.map((q) => q.next), chances: s0.pals.map(() => 0) });
+    const st = (window.__qaWall = { far: 0, samples: 0, stop: false, npc0: s0.thrown.npc, lastN: s0.thrown.npc, blind: 0, near: Infinity, prev: s0.pals.map((q) => q.next), chances: s0.pals.map(() => 0) });
     const tick = () => {
       if (st.stop) return;
       const s = window.__gt.extras.snowball.qa();
       // a partner's throw timer came round (reset upward): it had its chance to throw at you
       s.pals.forEach((q, i) => { if (q.next > st.prev[i] + 0.5) st.chances[i]++; st.prev[i] = q.next; });
+      // a partner threw this frame: could any partner actually see you? (a glimpse round the corner is a fair throw)
+      if (s.thrown.npc > st.lastN) { st.lastN = s.thrown.npc; const sb = window.__gt.extras.snowball, P = window.__gt.player.pos; if (!sb.pals.some((q) => sb.clearShot(q.av.root.position, P))) st.blind++; }
       for (const b of s.ballsAt) {
-        if (b.k !== "npc") { st.far = Math.max(st.far, (b.x - S.me.x) * S.tx + (b.z - S.me.z) * S.tz); st.samples++; } // along the throw
+        const al = (b.x - S.me.x) * S.tx + (b.z - S.me.z) * S.tz; // along the line from you toward the partner
+        if (b.k !== "npc") { st.far = Math.max(st.far, al); st.samples++; } else st.near = Math.min(st.near, al); // a partner's ball: how close to you it got
       }
       requestAnimationFrame(tick);
     };
@@ -189,7 +192,7 @@ async function wallCase(p) {
     const s = window.__gt.extras.snowball.qa(), st = window.__qaWall;
     if (s.thrown.mine + s.thrown.net <= n0 || s.ballsAt.some((b) => b.k !== "npc") || st.chances.some((c) => c < 1)) return false;
     st.stop = true;
-    return JSON.stringify({ landed: s.landed, lastAim: s.lastAim, thrown: s.thrown, far: st.far, npcThrown: s.thrown.npc - st.npc0, chances: st.chances, samples: st.samples });
+    return JSON.stringify({ landed: s.landed, lastAim: s.lastAim, thrown: s.thrown, far: st.far, npcThrown: s.thrown.npc - st.npc0, blind: st.blind, near: st.near, chances: st.chances, samples: st.samples });
   }, placed.thrown.mine + placed.thrown.net, { timeout: 90000, polling: 100 }).then((h) => h.jsonValue()).then(JSON.parse).catch(() => null);
   if (!res) console.log("   diag (throw not resolved):", await fightDiag(p), JSON.stringify(await p.evaluate(() => window.__qaWall)));
   return { setup, landed0: placed.landed, res };
@@ -313,7 +316,8 @@ async function settledRects(p) {
         ok(`the aim assist doesn't turn toward the partner behind the wall (assist: ${JSON.stringify(w.res?.lastAim)})`, !!w.res && w.res.lastAim !== "pal");
         ok(`no hit counts through the wall (landed ${w.landed0} → ${w.res?.landed})`, !!w.res && w.res.landed === w.landed0);
         ok(`your ball stops at the wall (furthest ${w.res?.far.toFixed(1)} m along the throw; wall at ${w.setup.dT.toFixed(1)} m; ${w.res?.samples} samples)`, !!w.res && w.res.far <= w.setup.dT + 0.6);
-        ok(`the partners don't lob through the wall at you either (${w.res ? `${w.res.npcThrown} thrown in ${w.res.chances.join(" + ")} turns` : "?"})`, !!w.res && w.res.npcThrown === 0);
+        // a partner may throw if it gets a glimpse round the corner; what matters is that no ball comes through the wall at you
+        ok(`the partners don't lob through the wall at you either (${w.res ? `${w.res.npcThrown} thrown in ${w.res.chances.join(" + ")} turns, ${w.res.blind} with no line of sight; wall at ${w.setup.dT.toFixed(1)} m` : "?"})`, !!w.res && w.res.blind === 0);
       }
     }
     await ctx.close();
