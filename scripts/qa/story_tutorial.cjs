@@ -254,6 +254,8 @@ async function skip(b) {
   await enterWorld(p, true);
   await startStory(p, false);
   await p.waitForSelector(".sy-tut:not([hidden]) [data-skiptut]", { timeout: 30000 });
+  // (the tracker repaints on its own tick, a frame or more after the card on a slow box)
+  await p.waitForSelector('.sy-tracker [data-b="skiptut"]', { timeout: 15000 }).catch(() => {});
   ok(`[skip] "Skip tutorial" is visible on the orientation card and the tracker`, !!(await p.$(".sy-tut [data-skiptut]")) && !!(await p.$('.sy-tracker [data-b="skiptut"]')));
   await p.click(".sy-tut [data-skiptut]");
   const conf = await p.waitForSelector(".sy-scrim .sy-card [data-a=yes]", { timeout: 10000 }).catch(() => null);

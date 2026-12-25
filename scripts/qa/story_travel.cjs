@@ -107,21 +107,24 @@ const results = {}; const ok = (k, v, extra = "") => { results[k] = !!v; console
   const r1 = await D(() => window.__gt.extras.story.dev.reach());
   ok(`teleporting there and back doesn't count as a visit (reached=${r1.reached})`, r1.reached === false && !(await travelBtn()));
 
-  // walk there: 6 m steps every 250 ms (~24 m/s, a scooter's pace), then walk back out
+  // walk there, then back out: 2 m steps, ≥ 100 ms apart (≤ 20 m/s, a scooter's pace). Small steps: with a game server
+  // up (localhost:2567) every position the client sends must be one a scooter could make since the last (NET.maxSpeed
+  // 26 m/s + 2 m, server/src/guard.ts), or the server corrects you back
   const frames = (n) => p.evaluate((n) => new Promise((r) => { let k = 0; const f = () => (++k >= n ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n).catch(() => {});
   const trace = [];
   const walk = async (from, to) => {
-    const d = Math.hypot(to.x - from.x, to.z - from.z), n = Math.ceil(d / 6);
+    const d = Math.hypot(to.x - from.x, to.z - from.z), n = Math.ceil(d / 2);
     for (let i = 1; i <= n; i++) {
       const k = i / n;
-      trace.push(await D((q) => {
+      const tr = await D((q) => {
         const g = window.__gt, P = g.player.pos, was = [+P.x.toFixed(1), +P.z.toFixed(1)], r = g.extras.story.dev.reach();
         P.x = q.x; P.z = q.z; P.y = g.world.floorAt(q.x, q.z, 999);
         return `${was}→${r.cells}c${r.landing ? "L" + Math.round(r.landing.x) + "," + Math.round(r.landing.z) : ""}${g.inside() ? "I" : ""}@${Math.round(performance.now() / 100) / 10}`;
-      }, { x: from.x + (to.x - from.x) * k, z: from.z + (to.z - from.z) * k }));
-      // ≥ 250 ms and ≥ 4 drawn frames a step: the story samples where you stand every 0.16 s of game time, and the loop
-      // caps a frame at 50 ms of it, so on a box drawing ~1 frame a second a 250 ms step alone would go unseen
-      await Promise.all([p.waitForTimeout(250), frames(4)]);
+      }, { x: from.x + (to.x - from.x) * k, z: from.z + (to.z - from.z) * k });
+      if (i % 5 === 0 || i === n) trace.push(tr);
+      // ≥ 100 ms and ≥ 2 drawn frames a step: the story samples where you stand every 0.16 s of game time and the loop
+      // caps a frame at 50 ms of it, so on a box drawing ~1 frame a second a timed step alone could go unseen
+      await Promise.all([p.waitForTimeout(100), frames(2)]);
     }
   };
   const near = { x: tgt.x + dir.x * 8, z: tgt.z + dir.z * 8 };
@@ -129,7 +132,7 @@ const results = {}; const ok = (k, v, extra = "") => { results[k] = !!v; console
   const dbg = () => D(() => { const d = window.__gt.extras.story.dev, c = d.current(), r = d.reach(), P = window.__gt.player.pos; return JSON.stringify({ cells: r.cells, reached: r.reached, landing: r.landing, busy: c?.busy, overlays: c?.overlays, inside: !!window.__gt.inside?.(), P: [+P.x.toFixed(1), +P.z.toFixed(1)] }); });
   await walk(far, near); console.log(`  · after the walk: ${await dbg()}`); await Promise.all([p.waitForTimeout(1200), frames(5)]);
   const r2 = await D(() => window.__gt.extras.story.dev.reach());
-  if (!r2.reached) console.log(`  · not reached: ${await dbg()}\n  · walk trace (player before each step → cells, landing, inside, page time s): ${trace.join(" | ")}`);
+  if (!r2.reached) console.log(`  · not reached: ${await dbg()}\n  · walk trace (player before every 5th step → cells, landing, inside, page time s): ${trace.join(" | ")}`);
   ok(`walking up to ${tgt.name} marks it reached (${r2.cells} cells covered)`, r2.reached === true);
   const back = { x: tgt.x + dir.x * 200, z: tgt.z + dir.z * 200 };
   await walk(near, back); await clear();

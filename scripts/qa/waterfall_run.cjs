@@ -85,7 +85,16 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await p.keyboard.press("KeyB"); await sleep(300);
   // Gorge mode is on by default (A8), but only a Gorge move made mid-run tags it: a double jump (Space, Space in the air)
   ok("Gorge mode on but unused → not tagged Gorge mode", (await wfr()).mode === "bike");
-  await p.keyboard.down("Space"); await sleep(160); await p.keyboard.up("Space"); await sleep(60); await p.keyboard.press("Space"); await sleep(1200);
+  // the second Space must land while airborne, in a later frame than the take-off: on a box drawing a few frames a
+  // second a fixed 60 ms gap can fall inside one frame (no double jump), so wait for the air, and a frame, between them
+  const frame = () => p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await W(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); // off the scooter
+  await p.keyboard.down("Space");
+  await p.waitForFunction(() => !window.__gt.player.grounded, null, { timeout: 5000, polling: "raf" }).catch(() => {});
+  await sleep(160); await p.keyboard.up("Space"); await frame(); await sleep(60);
+  if (!(await W(() => window.__gt.player.grounded))) await p.keyboard.press("Space");
+  await p.waitForFunction(() => (window.__gt.gorge?.stats?.doubles ?? 0) > 0, null, { timeout: 4000, polling: "raf" }).catch(() => {});
+  await sleep(1200);
   s = await wfr();
   ok("a Gorge move mid-run (double jump) → tagged Gorge mode", s.mode === "gorge" && /Gorge mode/.test(await W(() => document.querySelector(".wfr-hud [data-mode]")?.textContent ?? "")), `mode ${s.mode}, doubles ${await W(() => window.__gt.gorge?.stats?.doubles)}`);
   console.log(`  · ${await fps(p)} fps; before the hold: ${JSON.stringify(await wfr())}`);
