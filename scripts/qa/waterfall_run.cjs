@@ -19,6 +19,7 @@
  * Usage: node scripts/qa/waterfall_run.cjs [base=http://localhost:4720]
  */
 const { chromium } = require("playwright");
+const fps = require("./lib/fps.cjs");
 const path = require("path"), fs = require("fs");
 const base = (process.argv[2] || "http://localhost:4720").replace(/\/$/, "");
 const shots = require("./lib/docs.cjs").shotsDir("waterfall_run"); fs.mkdirSync(shots, { recursive: true });
@@ -87,10 +88,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await p.keyboard.down("Space"); await sleep(160); await p.keyboard.up("Space"); await sleep(60); await p.keyboard.press("Space"); await sleep(1200);
   s = await wfr();
   ok("a Gorge move mid-run (double jump) → tagged Gorge mode", s.mode === "gorge" && /Gorge mode/.test(await W(() => document.querySelector(".wfr-hud [data-mode]")?.textContent ?? "")), `mode ${s.mode}, doubles ${await W(() => window.__gt.gorge?.stats?.doubles)}`);
+  console.log(`  · ${await fps(p)} fps; before the hold: ${JSON.stringify(await wfr())}`);
   await p.keyboard.down("KeyL"); await sleep(1400); await p.keyboard.up("KeyL"); await sleep(300);
   s = await wfr();
-  ok("hold L gives up", s.state === "idle" && s.stats.giveUps === 1 && !(await W(() => !!document.querySelector(".wfr-hud"))));
-  ok("give up restores the waypoint (none)", await W(() => !window.__gtNav?.nav.get()));
+  ok("hold L gives up", s.state === "idle" && s.stats.giveUps === 1 && !(await W(() => !!document.querySelector(".wfr-hud"))), JSON.stringify(s));
+  ok("give up restores the waypoint (none)", await W(() => !window.__gtNav?.nav.get()), JSON.stringify(await W(() => window.__gtNav?.nav.get() ?? null)));
 
   // ── void: fast travel (main.ts arrive) ──
   await startRun();

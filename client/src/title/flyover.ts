@@ -191,7 +191,7 @@ export class TitleFlyover {
   /** QA: the number of shots. */
   get count() { return this.shots.length; }
   /** QA: what is on screen. */
-  debug() { return { mode: this.mode, shot: this.i, phase: this.phase, title: this.shots[this.i]?.title, seen: [...this.seen], stopped: this.stopped, lowFps: this.lowFps, frameMs: this.slow.n ? Math.round(this.slow.sum / this.slow.n) : 0, holds: [...this.holds], caption: this.cap?.textContent ?? null }; }
+  debug() { return { mode: this.mode, shot: this.i, phase: this.phase, title: this.shots[this.i]?.title, seen: [...this.seen], stopped: this.stopped, lowFps: this.lowFps, frameMs: this.slow.n ? Math.round(this.slow.sum / this.slow.n) : 0, frames: this.slow.n, holds: [...this.holds], caption: this.cap?.textContent ?? null }; }
 
   /** While a shot is on screen, have the next one's area streamed in (its look point is where the world streams). */
   private prefetchNext() {

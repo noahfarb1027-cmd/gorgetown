@@ -229,7 +229,8 @@ async function beforeShots(b) {
   if (table.length) {
     const cols = ["build", "vp", "panel", "panelShare", "tabFont", "titleFont", "metaFont", "tabHeight", "rowHeight", "rowsFit", "rows", "tabs", "clippedTabs", "bodyOverflowX", "overlap"];
     console.log("\n" + cols.join(" | ")); for (const r of table) console.log(cols.map((c) => Array.isArray(r[c]) ? (r[c].join("/") || "—") : r[c]).join(" | "));
-    fs.writeFileSync(process.env.OUT_JSON || "/tmp/claude-0/qa-phone-measure.json", JSON.stringify(table, null, 1));
+    const outJson = process.env.OUT_JSON || path.join(process.env.GT_QA_OUT || require("os").tmpdir(), "qa-phone-measure.json");
+    fs.mkdirSync(path.dirname(outJson), { recursive: true }); fs.writeFileSync(outJson, JSON.stringify(table, null, 1));
   }
   const bad = Object.entries(results).filter(([, v]) => !v).map(([k]) => k);
   console.log(bad.length ? `\n${bad.length} failed: ${bad.join(" · ")}` : "\nall phone checks passed");

@@ -14,6 +14,7 @@
  * Exit 0 only if every check passed.
  */
 const { chromium } = require("playwright");
+const fps = require("./lib/fps.cjs");
 const fs = require("fs"), path = require("path");
 const args = process.argv.slice(2);
 const opt = (k, d) => { const a = args.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
@@ -251,8 +252,10 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
           minGap = Math.min(minGap, gap); maxPen = Math.max(maxPen, q.pen);
         }
         const along = Math.max(0, ...ss.map((q) => (q.x - st.x) * ux + (q.z - st.z) * uz));
-        return { hit: H, minGap, maxPen, near, along, samples: ss.length, key, dot: st.dot };
+        const end = ss.at(-1);
+        return { hit: H, minGap, maxPen, near, along, samples: ss.length, key, dot: st.dot, info: `${ss.length} samples, walked ${along.toFixed(2)} m, ended at (${end?.x.toFixed(2)}, ${end?.z.toFixed(2)}), ${near} on the line` };
       };
+      console.log(`   · ${await fps(page)} fps`);
       const done = new Map();
       for (const t of targets.list) {
         if ((done.get(t.kind) ?? 0) >= 2) continue;
@@ -260,7 +263,7 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
         if (r.skip) { console.log(`   · skip ${t.kind} at (${t.x.toFixed(1)}, ${t.z.toFixed(1)}): ${r.skip}`); continue; }
         done.set(t.kind, (done.get(t.kind) ?? 0) + 1);
         const ok = r.near > 0 && r.minGap >= -0.05 && r.minGap <= 0.15 && r.maxPen <= 0.05;
-        check(ok, `${t.kind.padEnd(8)} at (${t.x.toFixed(1)}, ${t.z.toFixed(1)}): "${r.hit.name}" ${r.hit.d.toFixed(2)} m ahead (ray at ${r.hit.h} m) → stopped ${r.minGap.toFixed(3)} m from it, penetration ${r.maxPen.toFixed(3)} m`);
+        check(ok, `${t.kind.padEnd(8)} at (${t.x.toFixed(1)}, ${t.z.toFixed(1)}): "${r.hit.name}" ${r.hit.d.toFixed(2)} m ahead (ray at ${r.hit.h} m) → stopped ${r.minGap.toFixed(3)} m from it, penetration ${r.maxPen.toFixed(3)} m${ok ? "" : ` [${r.info ?? `${r.near} samples`}]`}`);
         if ((done.get(t.kind) ?? 0) === 1 && ["tree", "lamp", "bench", "statue"].includes(t.kind)) { await page.keyboard.down(r.key); await shot(t.kind); await page.keyboard.up(r.key); }
       }
       // buildings: from route stop points (each ~5 m outside its building), find the wall and walk into it
@@ -284,7 +287,7 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
           if (r.skip) { console.log(`   · skip wall by ${w.name} (${(ang * 180 / Math.PI).toFixed(0)}°): ${r.skip}`); continue; }
           if (!met) { met = true; nb++; }
           const ok = r.near > 0 && r.minGap >= -0.05 && r.minGap <= 0.15 && r.maxPen <= 0.05;
-          check(ok, `building wall by ${w.name.padEnd(17)} (${(Math.acos(Math.min(1, r.dot)) * 180 / Math.PI).toFixed(0).padStart(2)}° off head-on): visible "${r.hit.name}" ${r.hit.d.toFixed(2)} m ahead → stopped ${r.minGap.toFixed(3)} m from it, penetration ${r.maxPen.toFixed(3)} m`);
+          check(ok, `building wall by ${w.name.padEnd(17)} (${(Math.acos(Math.min(1, r.dot)) * 180 / Math.PI).toFixed(0).padStart(2)}° off head-on): visible "${r.hit.name}" ${r.hit.d.toFixed(2)} m ahead → stopped ${r.minGap.toFixed(3)} m from it, penetration ${r.maxPen.toFixed(3)} m${ok ? "" : ` [${r.info}]`}`);
           if (nb === 1 && ang === 0) { await page.keyboard.down(r.key); await shot("building"); await page.keyboard.up(r.key); }
         }
       }

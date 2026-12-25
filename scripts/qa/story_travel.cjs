@@ -7,6 +7,7 @@
 // Screenshots: $GT_QA_OUT/travel_{walk,travel}_phone.png (the tracker without and with Travel).
 // Usage: node scripts/qa/story_travel.cjs [baseUrl=http://localhost:4173]
 const { chromium } = require("playwright");
+const fps = require("./lib/fps.cjs");
 const base = process.argv[2] || "http://localhost:4173";
 const out = process.env.GT_QA_OUT || "/tmp/claude-0/qa/story"; require("fs").mkdirSync(out, { recursive: true });
 const results = {}; const ok = (k, v, extra = "") => { results[k] = !!v; console.log((v ? "✓ " : "✗ ") + k + (extra ? "  " + extra : "")); };
@@ -102,8 +103,11 @@ const results = {}; const ok = (k, v, extra = "") => { results[k] = !!v; console
     for (let i = 1; i <= n; i++) { const k = i / n; await D((q) => { const P = window.__gt.player.pos; P.x = q.x; P.z = q.z; P.y = window.__gt.world.floorAt(q.x, q.z, 999); }, { x: from.x + (to.x - from.x) * k, z: from.z + (to.z - from.z) * k }); await p.waitForTimeout(250); }
   };
   const near = { x: tgt.x + dir.x * 8, z: tgt.z + dir.z * 8 };
-  await walk(far, near); await p.waitForTimeout(1200);
+  console.log(`  · ${await fps(p)} fps before the walk`);
+  const dbg = () => D(() => { const d = window.__gt.extras.story.dev, c = d.current(), r = d.reach(), P = window.__gt.player.pos; return JSON.stringify({ cells: r.cells, reached: r.reached, landing: r.landing, busy: c?.busy, overlays: c?.overlays, inside: !!window.__gt.inside?.(), P: [+P.x.toFixed(1), +P.z.toFixed(1)] }); });
+  await walk(far, near); console.log(`  · after the walk: ${await dbg()}`); await p.waitForTimeout(1200);
   const r2 = await D(() => window.__gt.extras.story.dev.reach());
+  if (!r2.reached) console.log(`  · not reached: ${await dbg()}`);
   ok(`walking up to ${tgt.name} marks it reached (${r2.cells} cells covered)`, r2.reached === true);
   const back = { x: tgt.x + dir.x * 200, z: tgt.z + dir.z * 200 };
   await walk(near, back); await clear();

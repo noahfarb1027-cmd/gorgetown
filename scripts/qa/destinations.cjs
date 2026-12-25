@@ -20,6 +20,7 @@
  * Usage: node scripts/qa/destinations.cjs [baseUrl=http://localhost:4815] [tag=after]   (a frozen QA build)
  */
 const { chromium } = require("playwright");
+const fps = require("./lib/fps.cjs");
 const fs = require("fs");
 const base = (process.argv[2] || "http://localhost:4815").replace(/\/$/, "");
 const tag = process.argv[3] || "after";
@@ -68,7 +69,7 @@ const bartonFront = (x, z) => x < 205.5 && x > 180 && z > 92 && z < 145;
     await wait(real ? 700 : 1500);
   }
   const inStory = await p.waitForFunction(() => window.__gt?.extras?.story?.dev?.state().tut === "done" && window.__gt.hasInteriors(), null, { timeout: 120000 }).then(() => true).catch(() => false);
-  console.log(`${inStory ? "✓" : "✗"} story loads (orientation skipped)`);
+  console.log(`${inStory ? "✓" : "✗"} story loads (orientation skipped; ${await fps(p)} fps)`);
   if (!inStory) { await p.screenshot({ path: `${out}/dest-entry-fail.png` }); await b.close(); process.exit(1); }
   // texts / pop-ups that arrive later: answer them as they come
   await S(() => { window.__qaPop ||= setInterval(() => { document.querySelector(".sy-popwrap [data-a=later]")?.click(); document.querySelector(".sy-popwrap [data-a=ok]")?.click(); }, 400); });
@@ -106,7 +107,7 @@ const bartonFront = (x, z) => x < 205.5 && x > 180 && z > 92 && z < 145;
     // the side of the building you land on: is the player inside any solid footprint?
     let inside = null; for (const bb of B.around(P.x, P.z)) { const r = bb.rec; if (bb.solid && r.kind !== "bridge" && bb.walkTop === null && ptIn(P.x, P.z, r.ring)) inside = bb.facts?.short ?? r.fac; }
     const ry = g.player.ry, a = Math.atan2(-(I.x - P.x), -(I.z - P.z)) - ry, face = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
-    return { camDist: +d.toFixed(1), inFrustum, block, inFootprint: inside, faceDeg: Math.round(face * 57.3), land: +Math.hypot(P.x - I.x, P.z - I.z).toFixed(1), P: { x: +P.x.toFixed(1), z: +P.z.toFixed(1) } };
+    return { cam: { x: +c.position.x.toFixed(1), z: +c.position.z.toFixed(1) }, camDist: +d.toFixed(1), inFrustum, block, inFootprint: inside, faceDeg: Math.round(face * 57.3), land: +Math.hypot(P.x - I.x, P.z - I.z).toFixed(1), P: { x: +P.x.toFixed(1), z: +P.z.toFixed(1) } };
   }, I);
   const promptNow = () => S(() => { const e = document.querySelector(".gt-prompt"); return e && !e.hidden && getComputedStyle(e).display !== "none" ? e.textContent.trim() : ""; });
   /** The prompt the step needs: standing still first, then a few steps toward the interactable. */
@@ -237,7 +238,7 @@ const bartonFront = (x, z) => x < 205.5 && x > 180 && z > 92 && z < 145;
       if (pr.steps < 0) row.issues.push(`no ${L === "play" ? "Play" : L === "talk" ? "Talk" : "Enter"} prompt (got "${pr.pr}")`);
     }
     rows.push(row);
-    console.log(`${row.issues.length ? "✗" : "✓"} ${row.id} o${row.o + 1} [${L}] ${row.label}: land ${v.land} m, cam ${v.camDist} m, frustum ${v.inFrustum}, block ${v.block ?? "-"}${row.prompt != null ? `, prompt "${row.prompt}"` : ""}${advanced ? ", done on arrival" : ""}${row.issues.length ? "  ← " + row.issues.join("; ") : ""}`);
+    console.log(`${row.issues.length ? "✗" : "✓"} ${row.id} o${row.o + 1} [${L}] ${row.label}: land ${v.land} m, cam ${v.camDist} m, frustum ${v.inFrustum}, block ${v.block ?? "-"}${row.prompt != null ? `, prompt "${row.prompt}"` : ""}${advanced ? ", done on arrival" : ""}${row.issues.length ? "  ← " + row.issues.join("; ") + ` [player ${JSON.stringify(v.P)} cam ${JSON.stringify(v.cam)} ${await fps(p, 1000)} fps]` : ""}`);
   }
 
   // ── outdoor minigames: the phone Activities / map "Go" path (main.ts approach + arrive) to each marker ──
@@ -261,7 +262,7 @@ const bartonFront = (x, z) => x < 205.5 && x > 180 && z > 92 && z < 145;
     if (pr.steps >= 0 && (await S(() => window.__gt.markerNear(3.4))) !== m.key) { pr.steps = -1; row.prompt += " (another marker)"; }
     if (pr.steps < 0) row.issues.push(`no Play prompt (got "${pr.pr}")`);
     rows.push(row);
-    console.log(`${row.issues.length ? "✗" : "✓"} ${row.id}: land ${v.land} m, cam ${v.camDist} m, frustum ${v.inFrustum}, block ${v.block ?? "-"}, prompt "${row.prompt}"${row.issues.length ? "  ← " + row.issues.join("; ") : ""}`);
+    console.log(`${row.issues.length ? "✗" : "✓"} ${row.id}: land ${v.land} m, cam ${v.camDist} m, frustum ${v.inFrustum}, block ${v.block ?? "-"}, prompt "${row.prompt}"${row.issues.length ? "  ← " + row.issues.join("; ") + ` [player ${JSON.stringify(v.P)} cam ${JSON.stringify(v.cam)} ${await fps(p, 1000)} fps]` : ""}`);
   }
 
   // ── Convocation clean-up: Alvarez + beacon at Schoellkopf during, nothing story-related after ──

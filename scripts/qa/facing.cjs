@@ -15,6 +15,7 @@
  * Usage: node scripts/qa/facing.cjs [base=http://localhost:4530]
  */
 const { chromium } = require("playwright");
+const fps = require("./lib/fps.cjs");
 const base = (process.argv[2] || "http://localhost:4530").replace(/\/$/, "");
 const out = process.env.GT_QA_OUT || "/tmp/claude-0/qa/facing"; require("fs").mkdirSync(out, { recursive: true });
 const LIMIT = 30;
@@ -212,8 +213,12 @@ const LIMIT = 30;
     await check(`story Travel faces the objective (${story.id})`, pt);
     // a scripted story teleport (StoryHost.teleport, e.g. move-in / moving day) near the objective faces it too
     const near = await S((q) => ({ x: q.x + 40, z: q.z + 25 }), pt ?? story.point);
+    console.log(`  · ${await fps(p)} fps`);
+    const st0 = () => S(() => { const g = window.__gt, P = g.player.pos, c = g.camera.position; return JSON.stringify({ P: [+P.x.toFixed(2), +P.z.toFixed(2)], ry: +g.player.ry.toFixed(2), cam: [+c.x.toFixed(1), +c.z.toFixed(1)], busy: g.extras.story.busy, cur: g.extras.story.dev.current()?.id }); });
     await S((q) => window.__gt.extras.story.dev.tp(q.x, q.z), near);
+    console.log(`  · right after the scripted teleport to ${JSON.stringify(near)}: ${await st0()}`);
     await settle(1200);
+    console.log(`  · 1.2 s later: ${await st0()}`);
     const pt2 = await S(() => { const g = window.__gt.extras.story.dev.guide(); return g?.point ? { x: g.point.x, z: g.point.z } : null; });
     await check("story scripted teleport faces the objective", pt2);
   }
