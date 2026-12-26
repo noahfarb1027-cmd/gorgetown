@@ -41,19 +41,25 @@ jobs:
           - name: More checks B
             checks: "no_retired_names.mjs places_sources.mjs prelim_pool.mjs story_balance.mjs routes.cjs street_life.cjs wallet.cjs phone.cjs story_travel.cjs story_clarity.cjs views.cjs"
             server_checks: "market.cjs snowball.cjs trivia.cjs"
-          # minigames in the harness and the world (stage shadows, entry camera, Tour Guide solidity, Waterfall Run)
-          # and the title flyover
-          - name: More checks C
-            checks: "stage_shadow.cjs minigame_entry.cjs tour_solid.cjs waterfall_run.cjs title.cjs"
+          # minigames in the harness and the world, and the title flyover. Split by measured time (medians on 2026-12-25:
+          # tour_solid 12 min, title 7, stage_shadow 5, minigame_entry 4, waterfall_run 4, destinations 4) because the
+          # slowest group sets how long the whole workflow takes.
+          - name: Tour Guide solidity
+            checks: "tour_solid.cjs"
+          - name: Title and stage shadows
+            checks: "title.cjs stage_shadow.cjs"
+          # entry camera, Waterfall Run, and every Year 1 story step / minigame destination (Travel lands at the thing,
+          # in view, with its prompt)
+          - name: Minigames and destinations
+            checks: "minigame_entry.cjs waterfall_run.cjs destinations.cjs"
           # movement, avatar and camera: one key one meaning, jump / feel, dynamic resolution, the shared AudioContext,
           # the core loop, camera facing after every kind of placement, the avatar and its backpack, small-room camera,
           # gorge rims / Johnson Museum edges, every bridge
           - name: More checks A
             checks: "keys_unique.mjs jump_repeat.cjs feel.cjs feel_fx.cjs dynres.cjs audio_shared.cjs core_loop.cjs facing.cjs avatar.cjs backpack.cjs cam_rooms.cjs edges.cjs bridges.cjs"
-          # the world: discovery stamps, the Haunted House played through, the UI declutter rules, and every Year 1 story
-          # step / minigame destination (Travel lands at the thing, in view, with its prompt)
+          # the world: discovery stamps, the Haunted House played through, the UI declutter rules
           - name: More checks D
-            checks: "discovery.cjs haunted.cjs declutter.cjs destinations.cjs"
+            checks: "discovery.cjs haunted.cjs declutter.cjs"
     env:
       GT_QA_OUT: /tmp/qa_out
     steps:
