@@ -160,8 +160,8 @@ export class Story {
   tut: Tutorial;
   texts = new TextQueue();
   private popping = false;
-  /** The quest whose text is popped up right now (its pop-up's reply or "Later" decides; nothing else opens its card). */
-  private popQ: string | null = null;
+  /** Quests whose text has popped up since their current step started: the pop-up's answer decides, not the step's timer */
+  private popped = new Set<string>();
   private lastSideAt = 0;
   private caughtUp = false;
   private lockToastAt = 0;
@@ -289,7 +289,7 @@ export class Story {
     // a choice too long for replies whose card won't open on its own after this text (not the quest you're on, or an
     // activity is up): the pop-up asks — "Decide now" opens its card, "Later" leaves it for the tracker's Decide
     const asksChoice = o?.k === "choice" && !startsChoice && !(this.focus() === q && !activityUp());
-    this.popping = true; this.popQ = q?.id ?? null; this.busy = true; this.h.freeze?.(true); this.dropPrompt();
+    this.popping = true; if (q) this.popped.add(q.id); this.busy = true; this.h.freeze?.(true); this.dropPrompt();
     this.text(t.from, t.text, "none");
     let pick: string | null = null;
     try {
@@ -301,7 +301,7 @@ export class Story {
         primary: o?.k === "dorm" ? "Choose your hall" : o?.k === "move" ? "Choose housing" : asksChoice ? "Decide now" : undefined,
         later: startsChoice || asksChoice || o?.k === "dorm" || o?.k === "move" ? "Later" : false,
       });
-    } finally { this.h.freeze?.(false); this.busy = false; this.popping = false; this.popQ = null; }
+    } finally { this.h.freeze?.(false); this.busy = false; this.popping = false; }
     track("story_text_pop", { q: q?.id ?? "-", pick: pick ?? "later" });
     if (!q || !o || S.objOf(q, this.s) !== o) return;
     if (startsChoice && pick) { this.applyChoice(startsChoice, pick); this.advance(q); return; }
@@ -489,8 +489,9 @@ export class Story {
     // for good, leaving only the tracker's button)
     if (o.k === "choice" || o.k === "dorm" || o.k === "move") {
       let tries = 0;
+      this.popped.delete(q.id);
       const open = () => {
-        if (S.objOf(q, this.s) !== o || this.texts.has(q.id) || this.popQ === q.id) return; // its own pop-up decides ("Later" means later)
+        if (S.objOf(q, this.s) !== o || this.texts.has(q.id) || this.popped.has(q.id)) return; // its own pop-up decides ("Later" means later), also when it was answered before this timer ran
         if (!this.busy && !this.popping && UI.overlays === 0) { void this.act(q, o); return; }
         if (++tries < 120) setTimeout(open, 500);
       };
