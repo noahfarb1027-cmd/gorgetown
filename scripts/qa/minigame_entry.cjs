@@ -171,11 +171,11 @@ async function measure(browser, key) {
   const keys = opt("only", null)?.split(",") ?? ALL;
   const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--autoplay-policy=no-user-gesture-required"] });
   const rows = [];
-  for (const k of keys) {
-    const r = await measure(browser, k);
-    const checks = [];
+  /** What is wrong with a measured entry; `stall` = a JS stall, the only check that depends on how busy the box is. */
+  const judge = (r) => {
+    const checks = []; let stall = false;
     if (!r.okPlay) checks.push("never reached play");
-    if (r.gaps300) checks.push(`${r.gaps300} JS stall(s) > 300 ms beyond a normal frame (${r.stalls.join(", ")} ms; steady frame ≤ ${r.steadyMax} ms)`);
+    if (r.gaps300) { stall = true; checks.push(`${r.gaps300} JS stall(s) > 300 ms beyond a normal frame (${r.stalls.join(", ")} ms; steady frame ≤ ${r.steadyMax} ms)`); }
     if (r.to) {
       if (r.endErr == null || r.endErr > 1e-3) checks.push(`move does not end at the gameplay pose (err ${r.endErr})`);
       if (r.firstJump != null && r.firstJump > 0.6) checks.push(`first gameplay frame jumps ${r.firstJump.toFixed(2)} m`);
@@ -186,6 +186,14 @@ async function measure(browser, key) {
     if (r.instanced?.bad?.length) checks.push(`instanced props culled: ${r.instanced.bad.join("; ")}`);
     if (!r.okExit) checks.push("exit failed");
     if (r.errors.length) checks.push(`errors: ${r.errors.slice(0, 2).join(" | ")}`);
+    return { checks, onlyStall: stall && checks.length === 1 };
+  };
+  for (const k of keys) {
+    let r = await measure(browser, k), v = judge(r);
+    // a shared CI machine can stretch one long task past the limit (swim_test and tcat_catch: 100–308 ms on the same
+    // code), so a stall counts when it happens twice in a row; anything else fails at once
+    if (v.onlyStall) { console.log(`      ${k}: ${v.checks[0]} — measuring again`); r = await measure(browser, k); v = judge(r); }
+    const checks = v.checks;
     r.pass = checks.length === 0; r.checks = checks;
     rows.push(r);
     console.log(`${r.pass ? "PASS" : "FAIL"}  ${k.padEnd(15)} play→interactive ${String(r.toInteractive).padStart(5)} ms · →stage ${String(r.toStage).padStart(5)} ms · long tasks ${r.ltCount} / ${r.ltTotal} ms (max ${r.ltMax}; opening ${r.openMax}, move ${r.moveMax}, countdown ${r.countMax}, steady play ${r.steadyMax}) · exit max ${r.exitLtMax ?? "-"} ms`
