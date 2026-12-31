@@ -113,11 +113,19 @@ const W = 960, H = 600;
     ok(`dorm room: ${rig} keeps the room camera (no wall between head and camera)`, r.rig === rig && r.wall === false && r.fov > 60, `fov ${r.fov.toFixed(1)}, camera ${r.d.toFixed(2)} m from the head`);
     if (rig === "follow" || rig === "shoulder") await shot(`${rig}-dorm`);
   }
-  // the refusal is ambient feedback (a "low" toast: dropped, not queued, while another toast is up), so let the last
-  // "View: …" toast clear first: a quick box gets here inside its 1.4 s
-  await p.waitForFunction(() => window.__gt.hud.toastStats().visible === 0, null, { timeout: 8000, polling: 100 }).catch(() => {}); await wait(400);
-  await key("KeyF"); await wait(300); // telephoto → overhead is skipped indoors (toast) → follow
-  const toast = await S(() => document.body.innerText.includes("Overhead view works outdoors"));
+  // the refusal is ambient feedback (a "low" toast): the HUD drops it while another toast is up or within 4 s of the
+  // last one (hud.ts TOAST_GAP), so press only after 4.2 s with no toast at all, then watch for it
+  await S(() => new Promise((res) => {
+    const h = window.__gt.hud, t0 = performance.now(); let shown = -1, quiet = t0;
+    const iv = setInterval(() => {
+      const s = h.toastStats(), now = performance.now();
+      if (s.shown !== shown || s.visible || s.queued) { shown = s.shown; quiet = now; }
+      if (now - quiet > 4200 || now - t0 > 30000) { clearInterval(iv); res(); }
+    }, 100);
+  }));
+  const seen = p.waitForFunction(() => document.body.innerText.includes("Overhead view works outdoors"), null, { timeout: 5000, polling: 50 }).then(() => true).catch(() => false);
+  await key("KeyF"); // telephoto → overhead is skipped indoors (toast) → follow
+  const toast = await seen;
   const afterOv = (await cam()).rig;
   ok("Overhead is refused indoors with a toast", toast && afterOv !== "overhead", `rig now ${afterOv}`);
   await key("KeyV"); await wait(1500);
