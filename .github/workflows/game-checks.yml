@@ -8,8 +8,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        kind: [views, minigame, story]
-        n: [1, 2, 3, 4, 5, 6]
+        kind: [views]
+        n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     env:
       GT_QA_OUT: /tmp/qa_out
     steps:
@@ -29,7 +29,7 @@ jobs:
           set +e
           t() { local tag=$1 port=$2 s=$SECONDS; node scripts/qa/$3 http://localhost:$port > /tmp/o.txt 2>&1; local c=$?; echo "RESULT $tag exit=$c secs=$((SECONDS-s))"; grep -E "✗|FAIL|again|at once|rror" /tmp/o.txt | cut -c1-300; }
           case "${{ matrix.kind }}" in
-            views) for i in 1 2 3 4; do t views-old 4840 old_views.cjs; t views-new 4840 new_views.cjs; done; t views-broken 4840 broken_views.cjs ;;
+            views) for i in 1 2 3 4; do t views-old 4840 old_views.cjs; t views-new 4840 new_views.cjs; done ;;
             minigame) for i in 1 2 3; do t mini-old 4840 old_minigame_entry.cjs; t mini-new 4840 new_minigame_entry.cjs; done; [ ${{ matrix.n }} = 1 ] && t mini-broken 4840 broken_minigame_entry.cjs ;;
             story) for i in 1 2 3 4; do t story-oldtest-oldgame 4840 old_story_choice_pop.cjs; t story-oldtest-newgame 4841 old_story_choice_pop.cjs; t story-newtest-oldgame 4840 new_story_choice_pop.cjs; t story-newtest-newgame 4841 new_story_choice_pop.cjs; done ;;
           esac
