@@ -94,6 +94,22 @@ const Q = "y2s_declare", TITLE = /Declare your major/;
   ok("focused quest: its card opens after the pop-up", auto);
   await closeCard();
 
+  // 4. "Later" is pressed the moment the pop-up shows: the step's own timer (1.8 s after it starts) must not open the card
+  // afterwards. The text queue spaces texts, so let it go quiet first: then the pop-up comes well inside those 1.8 s.
+  await p.waitForFunction(() => { const t = window.__gt.extras.story.dev.texts(); return !t.queued.length && !t.popping && t.now - (t.log.at(-1)?.at ?? -1e9) > 3000; }, null, { timeout: 30000 }).catch(() => {});
+  const quick = p.evaluate((q) => new Promise((res) => {
+    const t0 = performance.now(), iv = setInterval(() => {
+      const w = document.querySelector(".sy-popwrap"), mine = w?.querySelector(".sy-pop-bar")?.textContent.toUpperCase().includes(q);
+      if (mine) { const later = w.querySelector("[data-a=later]"); later?.click(); clearInterval(iv); res(later ? Math.round(performance.now() - t0) : null); }
+      else if (performance.now() - t0 > 60000) { clearInterval(iv); res(null); }
+    }, 50);
+  }), "DECLARE");
+  await p.evaluate(({ q, side }) => { const st = window.__gt.extras.story, d = st.dev; d.jump(q, 0); st.trackQuest(side); d.pop(q); }, { q: Q, side });
+  const quickMs = await quick;
+  await p.waitForTimeout(5000);
+  ok(`"Later" pressed at once (${quickMs} ms after the step starts): no card opens by itself (cards: "${await card()}")`, quickMs !== null && !TITLE.test(await card()) && (await stillChoice()));
+  await closeCard();
+
   ok("no page errors", !results.__errors);
   await b.close();
   const fails = Object.entries(results).filter(([k, v]) => k !== "__errors" && !v);
